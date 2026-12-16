@@ -3,38 +3,6 @@
   "max_age_days": 14,
   "entries": [
     {
-      "file": "tests/unit/server/peek.browser.test.ts",
-      "test": "issue 791: Peek (390 px) a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays",
-      "issue": 2127,
-      "guards": "none",
-      "added": "2026-12-07",
-      "evidence": {
-        "failed_run": 46468792622,
-        "failed_job": 142025963519,
-        "job": "tests (22.13.0, 8)",
-        "sha": "5a870ac5b20cf2931e078f3fb1dbeaecb47499a5",
-        "passed_run": 46468792622,
-        "passed_job": 142025963951,
-        "note": "Times out at line 251, waiting for every Peek socket to close after Escape. On the same sha it passed in tests (24.13.0, 8), job 142025963951. The same case also failed at line 251 without this test's file changing: run 46469292737, pr-shards (24.13.0, 5), on next/queue 27b38eef0, and run 46405248449, pr-shards (24.13.0, 7), on 0dfa06c5c. The whole file passed 3 of 3 through this repo's browser gate on Node 22.13.0 at 035072f6f. A red is never re-run. Kept 7 more days on 2026-12-13 so 0.4.111 can be cut; the fix PR deletes this entry."
-      }
-    },
-    {
-      "file": "tests/unit/server/peek.browser.test.ts",
-      "test": "issue 791: Peek (1280 px) a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays",
-      "issue": 2127,
-      "guards": "none",
-      "added": "2026-12-07",
-      "evidence": {
-        "failed_run": 46482283372,
-        "failed_job": 142073597563,
-        "job": "tests (22.13.0, 8)",
-        "sha": "035072f6f8c7672385232dea3b9f3b43cd8be9b1",
-        "passed_run": 46482283372,
-        "passed_job": 142073597937,
-        "note": "Times out at line 251, waiting for every Peek socket to close after Escape. On the same sha it passed in tests (24.13.0, 8), job 142073597937. The same case also failed at line 251 without this test's file changing: run 46469292737, pr-shards (24.13.0, 5), on next/queue 27b38eef0, and run 46405248449, pr-shards (24.13.0, 7), on 0dfa06c5c. The whole file passed 3 of 3 through this repo's browser gate on Node 22.13.0 at 035072f6f. A red is never re-run. Kept 7 more days on 2026-12-13 so 0.4.111 can be cut; the fix PR deletes this entry."
-      }
-    },
-    {
       "file": "tests/unit/server/agents-terminal.browser.test.ts",
       "test": "an agent's pane as a terminal (AG-4b) D40: picking an agent puts the keyboard in its terminal a pane already open: picking its row takes the keyboard there",
       "issue": 1992,
