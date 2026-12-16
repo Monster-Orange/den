@@ -482,6 +482,7 @@ export class SessionHost {
           launchd: this.launchd,
           den: this.denVersion,
           code: this.codeId,
+          node: process.execPath,
           pty: (() => {
             try {
               return (this.opts.ptyModule ?? loadedPtyModule)();

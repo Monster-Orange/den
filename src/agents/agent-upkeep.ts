@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { stableNode } from "../shared/stable-node.js";
 import * as path from "path";
 import {
   ROTATION_TICK_MS,
@@ -256,6 +257,7 @@ async function refreshAndReport(
       den: engineVersion() ?? null,
       code: hostCodeId(),
       pty: installedPtyModule(),
+      node: stableNode(),
     }),
     running: () => runningAgentIds(d),
     busy: async (ids) => {

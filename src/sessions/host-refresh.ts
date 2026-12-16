@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import type { HostClient } from "./client.js";
 import { fileIdentity, type PtyModuleInfo } from "./pty.js";
+import { versionedNode } from "../shared/stable-node.js";
 import type { SessionInfo } from "./types.js";
 
 export const HOST_RESTART_NOTE =
@@ -10,16 +11,18 @@ export interface HostRuns {
   den: string | null | undefined;
   code?: string | null;
   pty: PtyModuleInfo | null;
+  node?: string | null;
 }
 
 export interface Installed {
   den: string | null;
   code: string | null;
   pty: PtyModuleInfo | null;
+  node?: string | null;
 }
 
 export interface HostRestartNeed {
-  restart: "code" | "module";
+  restart: "code" | "module" | "node";
   why: string;
 }
 
@@ -40,6 +43,7 @@ export function hostCheck(
 ): HostRestartNeed | null {
   const code = (why: string): HostRestartNeed => ({ restart: "code", why });
   const mod = (why: string): HostRestartNeed => ({ restart: "module", why });
+  const node = (why: string): HostRestartNeed => ({ restart: "node", why });
   if (h.den === undefined || h.code === undefined)
     return code(
       "the terminal host is from an older version that can't say what code it runs",
@@ -48,6 +52,14 @@ export function hostCheck(
     return code(
       `the terminal host runs code ${short(h.code)}, ${short(inst.code)} is installed`,
     );
+  if (h.node && inst.node) {
+    if (!fs.existsSync(h.node))
+      return node(`the terminal host runs node ${h.node}, which is gone`);
+    if (versionedNode(h.node) && real(h.node) !== real(inst.node))
+      return node(
+        `the terminal host runs node ${h.node}, ${inst.node} is installed`,
+      );
+  }
   if (!h.pty) return null;
   if (fileIdentity(h.pty.path) === null)
     return mod(
@@ -77,7 +89,7 @@ export function hostStale(h: HostRuns, inst: Installed): string | null {
 }
 
 export function hostRuns(c: HostClient): HostRuns {
-  return { den: c.hostDen, code: c.hostCode, pty: c.hostPty };
+  return { den: c.hostDen, code: c.hostCode, pty: c.hostPty, node: c.hostNode };
 }
 
 export async function stopHost(
