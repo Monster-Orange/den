@@ -1,14 +1,14 @@
-/**
- * Issue 2893: `stopServer` returns only when the server's process group is
- * gone. A child that ignores SIGTERM, and keeps writing into a folder, is
- * SIGKILLed after the grace; the folder must be quiet and removable the
- * moment `stopServer` returns.
- */
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { groupAlive, spawnServer, stopServer } from "../../child-servers.js";
+import {
+  describeGroup,
+  groupAlive,
+  spawnServer,
+  stopServer,
+} from "../../child-servers.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
 
 const WRITER = `
 process.on("SIGTERM", () => {});
@@ -44,4 +44,57 @@ describe("stopServer waits for the group it killed (issue 2893)", () => {
     },
     20_000,
   );
+});
+
+describe("the teardown's removal and the error's words (issue 2893)", () => {
+  it("describeGroup names the pid and the command of a live group", async () => {
+    const child = spawnServer(
+      process.execPath,
+      ["-e", "setInterval(() => {}, 1000); // describe-group-2893"],
+      { stdio: "ignore" },
+      "describe-group-2893",
+    );
+    try {
+      const text = describeGroup(child.pid!);
+      expect(text).toContain(String(child.pid));
+      expect(text).toContain("describe-group-2893");
+    } finally {
+      await stopServer(child);
+    }
+  });
+
+  it("closeBrowserSuite removes again while something still writes into the folder", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-late-"));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    let calls = 0;
+    try {
+      await closeBrowserSuite({
+        after: () => {
+          for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f));
+          if (++calls < 4)
+            fs.writeFileSync(path.join(dir, `late-${calls}`), "");
+          fs.rmdirSync(dir);
+        },
+      });
+      expect(calls).toBe(4);
+      expect(fs.existsSync(dir)).toBe(false);
+      expect(String(warn.mock.calls[0]?.[0])).toContain("late-1");
+    } finally {
+      warn.mockRestore();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("any other error from the removal is thrown at once", async () => {
+    let calls = 0;
+    await expect(
+      closeBrowserSuite({
+        after: () => {
+          calls++;
+          throw Object.assign(new Error("EACCES"), { code: "EACCES" });
+        },
+      }),
+    ).rejects.toThrow("EACCES");
+    expect(calls).toBe(1);
+  });
 });

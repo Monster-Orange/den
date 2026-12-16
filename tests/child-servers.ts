@@ -1,4 +1,9 @@
-import { spawn, type ChildProcess, type SpawnOptions } from "child_process";
+import {
+  execFileSync,
+  spawn,
+  type ChildProcess,
+  type SpawnOptions,
+} from "child_process";
 import * as fs from "fs";
 import * as http from "http";
 import * as net from "net";
@@ -110,7 +115,10 @@ export async function stopServer(
     await new Promise((r) => setTimeout(r, 50));
   if (groupAlive(pgid)) {
     killGroup(pgid, "SIGKILL");
-    await goneWithin(() => groupAlive(pgid), `process group ${pgid}`);
+    await goneWithin(
+      () => groupAlive(pgid),
+      () => `process group ${pgid} (${describeGroup(pgid)})`,
+    );
   }
   try {
     await stopSessionHost(STATE_DIRS.get(pgid), graceMs);
@@ -120,14 +128,26 @@ export async function stopServer(
   }
 }
 
-/**
- * Issue 2893: a process just sent SIGKILL still exists until the kernel has
- * ended it; a folder removed before that can still be written to. Wait for
- * it to be gone, and say which one is not when it isn't.
- */
+export function describeGroup(pgid: number): string {
+  try {
+    const out = execFileSync("ps", ["-axo", "pid=,pgid=,command="], {
+      encoding: "utf-8",
+      maxBuffer: 32 << 20,
+    });
+    const rows = out
+      .split("\n")
+      .map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/))
+      .filter((m): m is RegExpMatchArray => !!m && Number(m[2]) === pgid)
+      .map((m) => `${m[1]} ${m[3]}`);
+    return rows.length ? rows.join("; ") : "no process listed";
+  } catch {
+    return "ps not available";
+  }
+}
+
 async function goneWithin(
   alive: () => boolean,
-  what: string,
+  what: () => string,
   ms = 5_000,
 ): Promise<void> {
   const deadline = Date.now() + ms;
@@ -135,7 +155,7 @@ async function goneWithin(
     await new Promise((r) => setTimeout(r, 10));
   if (alive())
     throw new Error(
-      `stopServer: ${what} was still there ${ms} ms after SIGKILL`,
+      `stopServer: ${what()} was still there ${ms} ms after SIGKILL`,
     );
 }
 
@@ -200,7 +220,7 @@ async function stopSessionHost(
   }
   await goneWithin(
     () => pidAlive(pid),
-    `the session host of ${stateDir} (pid ${pid})`,
+    () => `the session host of ${stateDir} (${describeGroup(pid)})`,
   );
 }
 
