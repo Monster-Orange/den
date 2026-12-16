@@ -44,19 +44,15 @@ export function phoneTermInput(term) {
   return term;
 }
 
-export function wirePhone(composer) {
-  phoneHooks.composer = composer;
-  window.matchMedia?.(TWO_SCREENS).addEventListener?.("change", () => {
-    for (const p of st.panes.values()) phoneTermInput(p.term ?? {});
-    paintPhoneScreen();
-  });
-  st.root.addEventListener("click", (e) => {
-    const b = e.target.closest?.('button[data-act="back"]');
-    if (b) phoneBack(b.closest(".pane")?.dataset.id);
-  });
-  watchKeyboard();
+window.matchMedia?.(TWO_SCREENS).addEventListener?.("change", () => {
+  for (const p of st.panes.values()) phoneTermInput(p.term ?? {});
   paintPhoneScreen();
-}
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.('button[data-act="back"]');
+  if (b) phoneBack(b.closest(".pane")?.dataset.id);
+});
+watchKeyboard();
 
 export function toggleTermKeys(p) {
   if (p.keys) {

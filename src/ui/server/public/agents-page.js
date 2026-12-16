@@ -72,7 +72,7 @@ export {
 import { MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
-import { rememberList, toggleTermKeys, wirePhone } from "/agents-phone.js";
+import { phoneHooks, rememberList, toggleTermKeys } from "/agents-phone.js";
 import { twoScreens } from "/phone-screen.js";
 import { VIEWS_KEY, claimSize, connect, keepInTab, refit, remeasure } from "/agents-term.js";
 import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal } from "/agents-panes.js";
@@ -2320,6 +2320,8 @@ function openSkillPackMenu(anchor, r, own) {
   });
 }
 
+phoneHooks.composer = (r) => void ensureComposer(r);
+
 function phoneMenuItems(r, b) {
   const p = st.panes.get(r.id);
   if (!twoScreens() || !p || isStopped(r) || p.lost || p.exited) return [];
@@ -2991,7 +2993,6 @@ export async function mountAgentsPage(root) {
     paintLayout();
     paintList();
   });
-  wirePhone((r) => void ensureComposer(r));
 
   const looking = () => {
     if (document.visibilityState !== "visible" || !document.hasFocus()) return;
