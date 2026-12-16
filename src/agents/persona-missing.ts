@@ -32,8 +32,12 @@ export const noPersonaMessage = (
     ),
   );
 
-export function refuseRetired(stateDir: string, rec: AgentRecord): void {
-  if (!isRetiredFromHub(stateDir, rec.persona, rec.personaHubTag)) return;
+export function refuseRetired(
+  d: { stateDir: () => string },
+  rec: AgentRecord,
+): AgentRecord {
+  if (!isRetiredFromHub(d.stateDir(), rec.persona, rec.personaHubTag))
+    return rec;
   throw new AgentError(
     `agent ${rec.id}'s persona "${rec.persona}" is no longer available in your company. Pick another persona.`,
     { status: 409, code: "persona_retired" },

@@ -544,8 +544,7 @@ export async function relaunchAgent(
         { code: "no_handoff", hints: [fresh, resume] },
       );
     const archive = source === handoffFile(files);
-    refuseRetired(d.stateDir(), rec);
-    const s = sessionOf(await hostSessions(d), rec);
+    const s = sessionOf(await hostSessions(d), refuseRetired(d, rec));
     if (s && !s.exited) {
       await notQuarantined(d, rec.runtime, rec.workspace);
       const stopped = await stopAgent(d, rec.id, ws);

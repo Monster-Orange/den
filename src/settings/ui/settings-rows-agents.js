@@ -767,15 +767,7 @@ export const AGENT_ROWS = [
     label: "New text versions",
     description:
       "What Den does with a newer approved version of a shared persona's text. Use them when they're approved: an agent takes it at its next start. Ask me first: Den holds the agent on the version it has until you allow the new one. A version that asks for more permission always waits for you. __DEN_CLI__ config hub.new_text_versions=auto",
-    keywords: [
-      "hub",
-      "persona",
-      "text",
-      "versions",
-      "update",
-      "approve",
-      "agents",
-    ],
+    keywords: ["hub", "persona", "text", "versions", "update", "approve"],
     scope: "user",
     keys: ["hub_new_text_versions"],
     control: seg([

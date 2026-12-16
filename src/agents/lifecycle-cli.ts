@@ -252,7 +252,7 @@ async function resumeLaunchAt(
 }
 
 async function resumable(d: AgentsResolved, rec: AgentRecord): Promise<void> {
-  refuseRetired(d.stateDir(), rec);
+  refuseRetired(d, rec);
   await notQuarantined(d, rec.runtime, rec.workspace);
   const cfg = agentsConfig(d);
   const rt = runtimeFor(rec.runtime);
@@ -290,7 +290,7 @@ export async function resumeAgent(
       throw refused(why, [
         `Start fresh: ${d.cli} agents start -w ${rec.workspace} --persona ${rec.persona} --id ${rec.id}`,
       ]);
-    refuseRetired(d.stateDir(), rec);
+    refuseRetired(d, rec);
     const cfg = agentsConfig(d);
     const grants = resumeGrants(rec, cfg);
     const persona = personaFor(
