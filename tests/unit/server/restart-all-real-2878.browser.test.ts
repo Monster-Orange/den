@@ -26,6 +26,7 @@ const OUT = process.env.DEN_2878_REAL ?? "";
 const BAR = '[data-note="tools-stale"]';
 const ALL = `${BAR} [data-act="tools-restart-all"]`;
 const say: unknown[] = [];
+let made = "";
 
 beforeAll(async () => {
   const { chromium } = await import("playwright");
@@ -37,6 +38,7 @@ beforeAll(async () => {
 }, 90_000);
 afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
+  if (made) fs.rmSync(made, { recursive: true, force: true });
 });
 
 const status = (p: Page) =>
@@ -93,11 +95,21 @@ describe("issue 2878 on a real server with real processes", () => {
     );
     const snap = path.join(s!.tmp, "shell-snapshots", "snapshot-zz.sh");
     fs.mkdirSync(path.dirname(snap), { recursive: true });
-    fs.writeFileSync(snap, "sleep 900\n");
+    const up = path.join(s!.tmp, "job-up");
+    fs.writeFileSync(snap, `: > ${up}\nsleep 900\n`);
+    const upSeen = new Promise<void>((done) => {
+      const w = fs.watch(s!.tmp, () => {
+        if (fs.existsSync(up)) {
+          w.close();
+          done();
+        }
+      });
+    });
     host.write(ids.ana, new TextEncoder().encode(`sh ${snap} &\n`));
-    await new Promise((x) => setTimeout(x, 2000));
+    await upSeen;
 
-    const dir = OUT || fs.mkdtempSync(path.join(os.tmpdir(), "den-2878-real-"));
+    const dir =
+      OUT || (made = fs.mkdtempSync(path.join(os.tmpdir(), "den-2878-real-")));
     const shots = (n: string) => path.join(dir, n);
     const ctx = await browser!.newContext({
       viewport: { width: 1280, height: 900 },
@@ -138,16 +150,21 @@ describe("issue 2878 on a real server with real processes", () => {
 
     await p.click('[data-rs-agent="ana"] [data-rs-now]');
     fs.appendFileSync(path.join(tdir, "tok-bo.jsonl"), rec("assistant", ended));
-    await p.waitForTimeout(1500);
+    await p.waitForSelector('[data-rs-agent="ana"][data-rs-state="job"]', {
+      state: "detached",
+      timeout: 20_000,
+    });
     await p.screenshot({ path: shots("real-4-restarting.png") });
-    const end = Date.now() + 120_000;
-    let last = await status(p);
-    while (last.run && Date.now() < end) {
-      await p.waitForTimeout(1000);
-      last = await status(p);
-    }
-    say.push({ finished: last });
-    await p.waitForTimeout(2500);
+    await p.waitForFunction(
+      () =>
+        fetch("/api/agents/restart-status")
+          .then((r) => r.json())
+          .then((o) => !o.run),
+      null,
+      { timeout: 120_000, polling: 1000 },
+    );
+    say.push({ finished: await status(p) });
+    await p.waitForSelector(BAR, { state: "detached", timeout: 20_000 });
     await p.screenshot({ path: shots("real-5-after.png") });
     const argvFile = path.join(s!.tmp, "argv.txt");
     const argv = fs.existsSync(argvFile)
