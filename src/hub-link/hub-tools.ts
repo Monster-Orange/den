@@ -247,7 +247,6 @@ export class HubToolsWatch {
   private seen: Record<string, Seen> = {};
   private readonly launches = new Map<string, Launch>();
   private tried: Record<string, string> = {};
-  private told: Record<string, string> = {};
   private retries: Record<string, { hash: string; n: number; at: number }> = {};
   private readonly running = new Map<string, Promise<void>>();
   private checking: Promise<void> | null = null;
@@ -261,7 +260,6 @@ export class HubToolsWatch {
         agents?: Record<string, Seen>;
         launches?: Record<string, Launch>;
         tried?: Record<string, string>;
-        told?: Record<string, string>;
         retries?: Record<string, { hash?: unknown; n?: unknown; at?: unknown }>;
       };
       if (isRecord(raw?.agents)) this.seen = raw.agents;
@@ -277,9 +275,6 @@ export class HubToolsWatch {
       if (isRecord(raw?.tried))
         for (const [id, h] of Object.entries(raw.tried))
           if (typeof h === "string") this.tried[id] = h;
-      if (isRecord(raw?.told))
-        for (const [id, h] of Object.entries(raw.told))
-          if (typeof h === "string") this.told[id] = h;
       if (isRecord(raw?.retries))
         for (const [id, r] of Object.entries(raw.retries))
           if (
@@ -363,13 +358,11 @@ export class HubToolsWatch {
       ...Object.keys(this.seen),
       ...this.launches.keys(),
       ...Object.keys(this.tried),
-      ...Object.keys(this.told),
       ...Object.keys(this.retries),
     ]))
       if (!ids.has(id)) {
         delete this.seen[id];
         delete this.tried[id];
-        delete this.told[id];
         delete this.retries[id];
         this.launches.delete(id);
         dirty = true;
@@ -437,11 +430,9 @@ export class HubToolsWatch {
       (s.hash === UNKNOWN
         ? `Hub's tools changed since this conversation started. ${NOTE_END.loaded}`
         : null);
-    if (note && this.told[a.id] !== live.hash) {
+    if (note) {
       if ((await this.d.state(a.id).catch(() => "busy")) !== "idle")
         return false;
-      this.told[a.id] = live.hash;
-      this.persist();
       await this.d.type(a.id, note).catch(() => false);
       this.d.log?.(`agent ${a.id}: told Hub's tools changed`);
     }
@@ -499,7 +490,6 @@ export class HubToolsWatch {
           agents: this.seen,
           launches: Object.fromEntries(this.launches),
           tried: this.tried,
-          told: this.told,
           retries: this.retries,
         }),
         { mode: 0o600 },

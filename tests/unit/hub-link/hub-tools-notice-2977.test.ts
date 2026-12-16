@@ -115,6 +115,21 @@ describe("issue 2977: Den loads new Hub tools itself", () => {
 });
 
 describe("issue 2977: the notice goes through the message queue, never raw typing", () => {
+  it("the watch's type hands the notice to the outbox: send(id, text, den), then a tick", async () => {
+    const { toolsNoticeDeps } =
+      await import("../../../src/hub-link/hub-tools-service.js");
+    const calls: string[] = [];
+    const deps = toolsNoticeDeps({} as never, async () => ({
+      send: (id, text, sender) => (
+        calls.push(`send ${id} ${text} ${sender.kind}`),
+        "m-1"
+      ),
+      tick: async (id) => void calls.push(`tick ${id}`),
+    }));
+    expect(await deps.type("ada", "text")).toBe(true);
+    expect(calls).toEqual(["send ada text den", "tick ada"]);
+  });
+
   it("one queued message, one tick, and true", async () => {
     const { noticeThroughQueue } =
       await import("../../../src/hub-link/hub-tools-service.js");
