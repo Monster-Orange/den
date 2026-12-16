@@ -6,8 +6,8 @@ import { transcriptFile } from "../shared/agents/den-claude.js";
 import { readRecord } from "../shared/agents/records.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { fileLedger, fileStore } from "./outbox-file-store.js";
-import { createOutbox, type OutboxStore } from "./outbox.js";
-import { recordHasId } from "./record-reader.js";
+import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
+import { recordCountId, recordHasId } from "./record-reader.js";
 import { outboxRoutes } from "./routes.js";
 import { locateSessionById } from "./session-files.js";
 import { socketRouteOn } from "./socket-switch.js";
@@ -22,9 +22,13 @@ export const outboxFiles = (stateDir: string): { messages: string; ledger: strin
 export const tickOwed = async (
   store: OutboxStore,
   tick: (agent: string) => Promise<void>,
+  now: () => number = Date.now,
+  watchMs = 600_000,
 ): Promise<void> => {
+  const lookingFor = (m: OutboxMsg): boolean =>
+    m.handovers >= 2 && m.state !== "failed" && now() - (m.settledAt ?? m.createdAt) < watchMs;
   const owed = Object.entries(store.load())
-    .filter(([, list]) => list.some((m) => m.state === "waiting" || m.state === "handed"))
+    .filter(([, list]) => list.some((m) => m.state === "waiting" || m.state === "handed" || lookingFor(m)))
     .map(([agent]) => agent);
   await Promise.all(owed.map((agent) => tick(agent).catch(() => undefined)));
 };
@@ -45,6 +49,10 @@ const build = (d: AgentsResolved, home: string) => {
         hasId: async (agent, id) => {
           const file = transcriptFile(token(agent));
           return file ? recordHasId(file, id) : false;
+        },
+        copies: async (agent, id) => {
+          const file = transcriptFile(token(agent));
+          return file ? recordCountId(file, id) : 0;
         },
         running: async (agent) => {
           const state = await agentInputState(d, agent);

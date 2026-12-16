@@ -5,6 +5,7 @@ import type { SessionSocket } from "./session-files.js";
 export type SocketDeps = {
   locate(agent: string): SessionSocket | null;
   hasId(agent: string, id: string): Promise<boolean>;
+  copies?(agent: string, id: string): Promise<number>;
   running(agent: string): Promise<boolean>;
   settleMs?: number;
   timeoutMs?: number;
@@ -49,4 +50,5 @@ export const socketRoute = (deps: SocketDeps): Route => ({
   async seen(agent: string, id: string): Promise<boolean> {
     return deps.hasId(agent, id);
   },
+  ...(deps.copies ? { copies: (agent: string, id: string) => deps.copies!(agent, id) } : {}),
 });

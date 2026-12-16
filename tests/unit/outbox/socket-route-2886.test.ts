@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import { recordHasId } from "../../../src/outbox/record-reader.js";
+import { recordCountId, recordHasId } from "../../../src/outbox/record-reader.js";
 import { locateSession } from "../../../src/outbox/session-files.js";
 import { socketRoute, type SocketDeps } from "../../../src/outbox/socket-route.js";
 
@@ -144,5 +144,16 @@ describe("the one switch: the socket route off sends everything by typing, and n
     on = false; o.send("a", "three", { kind: "den" }); await o.tick("a");
     expect(typed).toEqual(["[den:m1] one", "[den:m3] three"]);
     srv.close();
+  });
+});
+
+describe("counting copies of an id in the record (issue 2886)", () => {
+  it("counts first and again copies, never a longer id", () => {
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "copies-")), "r.jsonl");
+    fs.writeFileSync(f, ["[den:m1] a", "[den:m1 again] a", "[den:m10] b", "x [den:m1]"].join("\n"));
+    expect(recordCountId(f, "m1")).toBe(3);
+    expect(recordCountId(f, "m10")).toBe(1);
+    expect(recordCountId(f, "m2")).toBe(0);
+    expect(recordCountId(path.join(path.dirname(f), "none"), "m1")).toBe(0);
   });
 });

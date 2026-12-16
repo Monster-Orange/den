@@ -44,7 +44,7 @@ describe("the daily counts (issue 2886)", () => {
     o.send(A, "one", FROM); await o.tick(A); seen = true; await o.tick(A);
     seen = false;
     o.send(A, "two", FROM); await o.tick(A); t.t += CONFIRM + 1; await o.tick(A);
-    expect(o.counts(t.t - DAY)).toEqual({ sent: 2, delivered: 1, secondCopies: 1, fellBackToTyping: 1, failed: 0 });
+    expect(o.counts(t.t - DAY)).toEqual({ sent: 2, delivered: 1, secondCopies: 1, fellBackToTyping: 1, failed: 0, deliveredTwice: 0 });
   });
   it("counts still hold after the messages are pruned to the ledger, and ignore older ones", async () => {
     const { o, t } = setup([sentTexts([], "socket", true, () => true)], { keepSettledMs: 1000 });
@@ -52,5 +52,41 @@ describe("the daily counts (issue 2886)", () => {
     t.t += 2000; o.send(A, "two", FROM); await o.tick(A); await o.tick(A);
     expect(o.counts(0)).toMatchObject({ sent: 2, delivered: 2 });
     expect(o.counts(t.t - 1500)).toMatchObject({ sent: 1, delivered: 1 });
+  });
+});
+
+describe("a late first copy after the second was typed is noticed (issue 2886, trial late-copy)", () => {
+  const withRecord = () => {
+    const copies = { n: 0 };
+    const socket: Route = { id: "socket", canConfirm: true, ready: async () => true, handOver: async () => ({ ok: true }), seen: async () => copies.n > 0, copies: async () => copies.n };
+    const typing: Route = { id: "typing", canConfirm: false, ready: async () => true, handOver: async () => ({ ok: true }), seen: async () => false };
+    return { copies, ...setup([socket, typing]) };
+  };
+  it("the message settles as sent-not-confirmed, then a second copy in the record is marked and counted", async () => {
+    const { o, t, copies } = withRecord();
+    o.send(A, "do it", FROM); await o.tick(A);
+    t.t += CONFIRM + 1; await o.tick(A);
+    expect(o.status(A)[0]).toMatchObject({ state: "sent-not-confirmed", handovers: 2 });
+    copies.n = 2; t.t += 5000; await o.tick(A);
+    expect(o.status(A)[0]).toMatchObject({ state: "delivered", copies: 2 });
+    expect(o.counts(0)).toMatchObject({ delivered: 1, deliveredTwice: 1, secondCopies: 1 });
+  });
+  it("one copy in the record is delivered once, and keeps being looked at until the window ends", async () => {
+    const { o, t, copies } = withRecord();
+    o.send(A, "do it", FROM); await o.tick(A);
+    t.t += CONFIRM + 1; await o.tick(A);
+    copies.n = 1; t.t += 5000; await o.tick(A);
+    expect(o.status(A)[0]).toMatchObject({ state: "delivered", copies: 1 });
+    copies.n = 2; t.t += 5000; await o.tick(A);
+    expect(o.status(A)[0]).toMatchObject({ copies: 2 });
+    copies.n = 3; t.t += 11 * 60_000; await o.tick(A);
+    expect(o.status(A)[0]).toMatchObject({ copies: 2 });
+  });
+  it("a message sent once is not looked at again after it is delivered", async () => {
+    let looks = 0;
+    const r: Route = { id: "socket", canConfirm: true, ready: async () => true, handOver: async () => ({ ok: true }), seen: async () => true, copies: async () => (looks++, 1) };
+    const { o } = setup([r]);
+    o.send(A, "x", FROM); await o.tick(A); await o.tick(A); await o.tick(A);
+    expect(looks).toBe(0);
   });
 });

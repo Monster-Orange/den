@@ -16,6 +16,7 @@ export type OutboxMsg = {
   route?: string;
   incarnation?: string;
   handovers: number;
+  copies?: number;
   createdAt: number;
   handedAt?: number;
   settledAt?: number;
@@ -28,6 +29,7 @@ export type LedgerLine = {
   reason?: string;
   createdAt: number;
   handovers?: number;
+  copies?: number;
   route?: string;
 };
 
@@ -53,6 +55,7 @@ export type Route = {
   blocked?(agent: string): Promise<string | undefined>;
   handOver(agent: string, id: string, text: string, incarnation?: string): Promise<HandOver>;
   seen(agent: string, id: string): Promise<boolean>;
+  copies?(agent: string, id: string): Promise<number>;
 };
 
 export type OutboxOptions = {
@@ -67,6 +70,7 @@ export type OutboxOptions = {
   confirmMs?: number;
   brokenMs?: number;
   unconfirmedBrokenMs?: number;
+  watchCopiesMs?: number;
   incarnation?: (agent: string) => string | undefined;
 };
 
@@ -74,6 +78,7 @@ const MAX_HANDOVERS = 2;
 const DEFAULT_CONFIRM_MS = 120_000;
 const DEFAULT_BROKEN_MS = 60_000;
 const DEFAULT_UNCONFIRMED_BROKEN_MS = 600_000;
+const DEFAULT_WATCH_COPIES_MS = 600_000;
 const DEFAULT_KEEP_SETTLED_MS = 7 * 86_400_000;
 const DEFAULT_MAX_SETTLED = 200;
 const DEFAULT_MAX_LEDGER = 10_000;
@@ -278,6 +283,26 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
   await sendAgain(c, agent, msg, route);
 };
 
+const auditCopies = async (c: Ctx, agent: string, watchMs: number): Promise<void> => {
+  const counter = c.routes.find((r) => r.copies);
+  if (!counter?.copies) return;
+  for (const m of c.book.status(agent)) {
+    if (m.handovers < 2 || m.state === "failed" || m.state === "waiting") continue;
+    if (c.now() - (m.settledAt ?? m.handedAt ?? m.createdAt) >= watchMs) continue;
+    let n = 0;
+    try {
+      n = await counter.copies(agent, m.id);
+    } catch {
+      continue;
+    }
+    if (n < 1 || n === m.copies) continue;
+    c.book.patch(agent, m.id, (x) => {
+      x.copies = n;
+      x.state = "delivered";
+    });
+  }
+};
+
 const memoryLedger = (): LedgerStore => {
   let data: Record<string, LedgerLine[]> = {};
   return { load: () => structuredClone(data), save: (l) => void (data = structuredClone(l)) };
@@ -290,6 +315,7 @@ const ledgerLine = (m: OutboxMsg): LedgerLine => ({
   ...(m.reason === undefined ? {} : { reason: m.reason }),
   createdAt: m.createdAt,
   handovers: m.handovers,
+  ...(m.copies === undefined ? {} : { copies: m.copies }),
   ...(m.route === undefined ? {} : { route: m.route }),
 });
 
@@ -298,15 +324,17 @@ export type Counts = {
   delivered: number;
   secondCopies: number;
   fellBackToTyping: number;
+  deliveredTwice: number;
   failed: number;
 };
 
 const countLines = (lines: (OutboxMsg | LedgerLine)[]): Counts => {
-  const out: Counts = { sent: 0, delivered: 0, secondCopies: 0, fellBackToTyping: 0, failed: 0 };
+  const out: Counts = { sent: 0, delivered: 0, secondCopies: 0, fellBackToTyping: 0, deliveredTwice: 0, failed: 0 };
   for (const l of lines) {
     out.sent += 1;
     if (l.state === "delivered") out.delivered += 1;
     if (l.state === "failed") out.failed += 1;
+    if ((l.copies ?? 0) >= 2) out.deliveredTwice += 1;
     if ((l.handovers ?? 0) >= 2) {
       out.secondCopies += 1;
       if (l.route === "typing") out.fellBackToTyping += 1;
@@ -395,6 +423,7 @@ export const createOutbox = (opts: OutboxOptions) => {
     const going = running.get(agent);
     if (going) return going;
     const p = run(agent)
+      .then(() => auditCopies(c, agent, opts.watchCopiesMs ?? DEFAULT_WATCH_COPIES_MS))
       .then(() => keep.prune(agent))
       .finally(() => void running.delete(agent));
     running.set(agent, p);
