@@ -71,6 +71,7 @@ import {
   checkBox,
   defaultPlace,
   hostOnlyMatch,
+  type GateBox,
 } from "../boxes.js";
 import {
   SELF,
@@ -281,6 +282,23 @@ function machineWords(e: GateEntry): string {
   return e.kind === "browser" && (e.where || e.hostWhy)
     ? " on this machine"
     : "";
+}
+
+function grantedBox(s: GateStore, e: GateEntry): GateBox | undefined {
+  if (!e.box) return undefined;
+  const box = s.boxes().find((b) => b.name === e.box);
+  if (!box)
+    throw new Error(
+      `the test box ${e.box} is no longer set, so this run was not started; set the box again or ask for another`,
+    );
+  return box;
+}
+
+function grantLine(id: string, kind: string, e: GateEntry, label: string) {
+  const words = e.box
+    ? ` (only the browser is on box ${e.box}; the command runs on this machine)`
+    : "";
+  return `gate: ${id} holds ${kind}${machineWords(e)}; running ${label}${words}`;
 }
 
 export const GATE_RUN_SIGNALS: NodeJS.Signals[] = [
@@ -1016,22 +1034,12 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       e = s.get(id);
       if (!e) throw new Error(`the slot ${id} was ended while waiting`);
     }
-    const box = e.box ? s.boxes().find((b) => b.name === e!.box) : undefined;
-    if (e.box && !box)
-      throw new Error(
-        `the test box ${e.box} is no longer set, so this run was not started; set the box again or ask for another`,
-      );
+    const box = grantedBox(s, e);
     const held = await waitForLoad(d, id, label);
     if (cancelled !== undefined) return cancelled;
     if (held === "gone")
       throw new Error(`the slot ${id} was ended while waiting`);
-    d.err(
-      `gate: ${id} holds ${kind}${machineWords(e)}; running ${label}${
-        e.box
-          ? ` (only the browser is on box ${e.box}; the command runs on this machine)`
-          : ""
-      }`,
-    );
+    d.err(grantLine(id, kind, e, label));
     const slotEnv: Record<string, string> = {
       [GATE_SLOT_ENV]: id,
       [GATE_SLOT_KIND_ENV]: kind,

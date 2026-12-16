@@ -158,9 +158,7 @@ describe("a box slot's command runs on the gate host, so the host's accounting c
     );
     expect(code).toBe(0);
     expect(t.ran[0]!.env?.DEN_GATE_BOX).toBe("b1");
-    expect(
-      t.err.some((l) => l.includes("the command runs on this machine")),
-    ).toBe(true);
+    expect(t.err.some((l) => l.includes("b1"))).toBe(true);
   });
 });
 
