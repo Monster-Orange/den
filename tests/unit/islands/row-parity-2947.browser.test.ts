@@ -61,6 +61,42 @@ const NOW = "2025-06-01T00:00:00Z";
 const LAST = { at: "2025-01-02T03:04:05Z", by: "ward" };
 const base = { now: NOW, zone: "UTC" };
 
+const paneNumber = (id: string, label: string, min: number, max: number): Row => ({
+  kind: "text",
+  type: "number",
+  id,
+  label,
+  help: "Help",
+  value: String(min + 1),
+  min,
+  max,
+  step: 1,
+  attrs: { "data-scope": "user" },
+  who: ["People signed in to Den"],
+  last: null,
+});
+
+const PANE_ROWS: Row[] = [
+  paneNumber("server.address_check_retries", "Address check retries", 0, 20),
+  paneNumber("server.sessions_max", "Sessions at once", 1, 1000),
+  paneNumber("server.github_watches_max", "GitHub watches", 1, 1000),
+  paneNumber("embed.url_max", "Longest embed link", 64, 1000000),
+  {
+    kind: "picker",
+    id: "server.self_update",
+    label: "New versions",
+    help: "Help",
+    value: "ask",
+    attrs: { "data-scope": "user" },
+    who: ["People signed in to Den"],
+    last: null,
+    options: [
+      { value: "ask", label: "Ask" },
+      { value: "auto", label: "Auto" },
+    ],
+  },
+];
+
 const CASES: [string, Row][] = [
   [
     "toggle with help and a last-changed line",
@@ -170,6 +206,7 @@ const CASES: [string, Row][] = [
       last: null,
     },
   ],
+  ...PANE_ROWS.map((r): [string, Row] => [`${String(r.id)} in the shape its pane gives it`, r]),
   [
     "number, plain",
     {
@@ -293,4 +330,16 @@ describe("2947: a React settings row is the classic row, tag for tag", () => {
     const react = await normal(renderRow(without, "en"), String(row.id));
     expect(react).not.toBe(classic);
   });
+
+  it.each(PANE_ROWS.map((r) => [String(r.id), r] as [string, Row]))(
+    "%s fails the comparison when it loses its help line (planted difference)",
+    async (_id, row) => {
+      if (!page) return;
+      const { help: _h, ...without } = row;
+      void _h;
+      const classic = await normal(classicOf(row), String(row.id));
+      const react = await normal(renderRow(without, "en"), String(row.id));
+      expect(react).not.toBe(classic);
+    },
+  );
 });

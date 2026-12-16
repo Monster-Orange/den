@@ -598,7 +598,15 @@ const ensureCssHere = () =>
     "/settings/ui/settings-widgets.css",
   ]);
 
-const REACT_PANES = new Set(["agents", "tests"]);
+const REACT_PANES = new Set([
+  "agents",
+  "tests",
+  "general",
+  "server",
+  "github",
+  "updates",
+  "embed",
+]);
 const reactMounted = new WeakMap();
 const reactOwned = new Map();
 
