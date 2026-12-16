@@ -128,9 +128,11 @@ async function fetchFiles(
   hub: Hub,
   skill: HubSkill,
   opts: Opts,
+  stopped: boolean,
 ): Promise<SkippedWhy | null> {
   for (const f of skill.files) {
     if (fs.existsSync(hubBlobFile(stateDir, skill.key, f.sha256))) continue;
+    if (stopped) return "file_failed";
     const bytes = await fileBytes(base, hub, f.sha256, opts);
     if (!bytes) return "file_missing";
     const got = createHash("sha256").update(bytes).digest("hex");
@@ -138,6 +140,22 @@ async function fetchFiles(
     keepHubBlob(stateDir, skill.key, f.sha256, bytes);
   }
   return null;
+}
+
+const noAnswer = (e: unknown) => !(e instanceof HubCallError);
+
+type Round = { slow: string; unreached: string[] };
+const lastRound = new Map<string, Round>();
+
+function downloadOrder(rows: unknown[], round: Round | undefined) {
+  const rank = (row: unknown) => {
+    const id = String(record(row).skill ?? "");
+    if (round?.unreached.includes(id)) return 0;
+    return id === round?.slow ? 2 : 1;
+  };
+  return rows
+    .map((row, at) => ({ row, at, rank: rank(row) }))
+    .sort((a, b) => a.rank - b.rank || a.at - b.at);
 }
 
 async function keepRows(
@@ -157,27 +175,51 @@ async function keepRows(
       .filter((s) => !recalled.has(`${hubSkillId(s)}@${s.version}`))
       .map((s) => [hubSkillId(s), s]),
   );
-  const skills: HubSkill[] = [];
-  const skipped: { skill: string; why: SkippedWhy }[] = [];
+  const rows = list(body.skills).slice(0, MAX_SKILLS);
+  const roundKey = `${stateDir}|${key}`;
+  const results = new Map<
+    number,
+    { skill: HubSkill | null; why: SkippedWhy | null }
+  >();
+  const unreached: string[] = [];
   let failure: unknown = null;
-  for (const row of list(body.skills).slice(0, MAX_SKILLS)) {
+  let slow = "";
+  let stopped = false;
+  for (const { row, at } of downloadOrder(rows, lastRound.get(roundKey))) {
     const skill = parseRow(row, key);
     const id = String(record(row).skill ?? "");
     let why: SkippedWhy | null = "bad_row";
     if (skill)
       try {
-        why = await fetchFiles(stateDir, base, hub, skill, opts);
+        why = await fetchFiles(stateDir, base, hub, skill, opts, stopped);
+        if (stopped && why === "file_failed") unreached.push(id);
       } catch (e) {
         failure ??= e;
+        if (noAnswer(e)) {
+          stopped = true;
+          slow = id;
+        }
         why = "file_failed";
       }
-    if (!why) skills.push(skill!);
-    else {
-      skipped.push({ skill: id, why });
-      const last = held.get(id);
-      if (last) skills.push(last);
-    }
+    results.set(at, { skill, why });
   }
+  if (stopped) lastRound.set(roundKey, { slow, unreached });
+  else lastRound.delete(roundKey);
+  const skills: HubSkill[] = [];
+  const skipped: { skill: string; why: SkippedWhy }[] = [];
+  rows.forEach((row, at) => {
+    const { skill, why } = results.get(at)!;
+    const id = String(record(row).skill ?? "");
+    if (!why) return void skills.push(skill!);
+    skipped.push({ skill: id, why });
+    const last = held.get(id);
+    if (last)
+      skills.push(
+        skill
+          ? { ...last, from: skill.from, also: last.also ?? last.from }
+          : last,
+      );
+  });
   const onlyPersonas = list(body.personas)
     .map(record)
     .filter((p) => p.only === true && typeof p.slug === "string")
