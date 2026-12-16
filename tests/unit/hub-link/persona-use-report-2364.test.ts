@@ -56,7 +56,8 @@ function hub(offered: Record<string, number> = {}) {
       name: slug,
       summary: slug,
     }));
-    if (u.pathname === "/api/personas") return Response.json({ personas: rows });
+    if (u.pathname === "/api/personas")
+      return Response.json({ personas: rows });
     const one = rows.find((r) => u.pathname === `/api/personas/${r.slug}`);
     return one
       ? Response.json({ ...one, body: `${one.slug} v${one.version}` })
@@ -73,7 +74,12 @@ async function read(
   await syncHubPersonas(dir, at, { fetch: hub(offered).f });
 }
 
-function agent(dir: string, id: string, slug: string): void {
+function agent(
+  dir: string,
+  id: string,
+  slug: string,
+  extra: Record<string, unknown> = {},
+): void {
   const p = loadHubPersonas(dir).find((x) => x.id === `hub.${slug}`)!;
   writeRecord(dir, {
     id,
@@ -84,6 +90,7 @@ function agent(dir: string, id: string, slug: string): void {
     session: { kind: "tmux", name: id },
     sessionName: id,
     startedAt: "2026-12-13T00:00:00.000Z",
+    ...extra,
   } as unknown as AgentRecord);
 }
 
@@ -121,6 +128,17 @@ describe("2364: the Den tells its Hub which Hub personas it uses", () => {
         },
       },
     ]);
+  });
+
+  it("counts a stopped agent, which resumes with its persona, and not a test-bed agent", async () => {
+    const dir = state();
+    await read(dir, { reviewer: 1 });
+    agent(dir, "ag-1", "reviewer");
+    agent(dir, "ag-2", "reviewer", { stoppedAt: "2026-12-14T00:00:00.000Z" });
+    agent(dir, "ag-3", "reviewer", { testBed: true });
+    const h = hub();
+    await report(dir, h);
+    expect(lists(h)).toEqual([[{ slug: "reviewer", version: 1, agents: 2 }]]);
   });
 
   it("leaves out other personas and another Hub's personas", async () => {
@@ -207,7 +225,16 @@ describe("2364: the Den tells its Hub which Hub personas it uses", () => {
       await read(dir, { reviewer: 1 });
       const h = hub();
       h.answer.put = status;
-      expect(await report(dir, h, 0)).toBe("refused");
+      const lines: string[] = [];
+      expect(
+        await reportPersonaUse(dir, HUB, {
+          fetch: h.f,
+          now: () => 0,
+          log: (l) => lines.push(l),
+        }),
+      ).toBe("refused");
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toMatch(/\((\d{3}|rejected|forbidden|refused)\)/);
       expect(await report(dir, h, 999 * MIN)).toBe("waiting");
       await report(dir, h, 999 * MIN, { ...HUB, token: "new" });
       agent(dir, "ag-1", "reviewer");
@@ -236,6 +263,9 @@ describe("2364: the Den tells its Hub which Hub personas it uses", () => {
     await syncAndReport(dir, HUB, { fetch: h.f });
     agent(dir, "ag-1", "reviewer");
     await syncAndReport(dir, HUB, { fetch: h.f });
-    expect(lists(h)).toEqual([[], [{ slug: "reviewer", version: 2, agents: 1 }]]);
+    expect(lists(h)).toEqual([
+      [],
+      [{ slug: "reviewer", version: 2, agents: 1 }],
+    ]);
   });
 });

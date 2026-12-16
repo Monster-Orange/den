@@ -20,6 +20,13 @@ export type ReportOutcome =
   | "refused"
   | "unlinked";
 
+interface ReportOpts {
+  fetch?: typeof fetch;
+  now?: () => number;
+  timeoutMs?: number;
+  log?: (line: string) => void;
+}
+
 export interface LinkedHub {
   url: string;
   token: string;
@@ -39,7 +46,7 @@ export function personaUse(stateDir: string, hub: LinkedHub): PersonaUse[] {
   const rows = new Map<string, PersonaUse>();
   for (const rec of listRecords(stateDir)) {
     const slug = keptHubSlug(stateDir, hub, rec);
-    if (!slug) continue;
+    if (!slug || rec.testBed) continue;
     const version = rec.personaPin!;
     const id = `${slug}@${version}`;
     const row = rows.get(id) ?? { slug, version, agents: 0 };
@@ -53,7 +60,7 @@ export function personaUse(stateDir: string, hub: LinkedHub): PersonaUse[] {
 async function send(
   stateDir: string,
   hub: LinkedHub,
-  opts: { fetch?: typeof fetch; now?: () => number; timeoutMs?: number },
+  opts: ReportOpts,
 ): Promise<ReportOutcome> {
   const base = hub.url.replace(/\/+$/, "");
   const body = JSON.stringify({ personas: personaUse(stateDir, hub) });
@@ -92,6 +99,12 @@ async function send(
         ? Math.min(last.wait * 2, MAX_WAIT_MS)
         : FIRST_WAIT_MS;
     markers.set(stateDir, { key, wait, until: now + wait });
+    if (!retry) {
+      const status = e instanceof HubCallError ? (e.status ?? e.kind) : "";
+      (opts.log ?? console.warn)(
+        `hub personas used: Hub refused the list (${status}); Den waits until the list or the token changes`,
+      );
+    }
     return retry ? "retry" : "refused";
   }
 }
@@ -99,11 +112,7 @@ async function send(
 export async function reportPersonaUse(
   stateDir: string,
   hub: LinkedHub | null,
-  opts: {
-    fetch?: typeof fetch;
-    now?: () => number;
-    timeoutMs?: number;
-  } = {},
+  opts: ReportOpts = {},
 ): Promise<ReportOutcome> {
   if (!hub) return "unlinked";
   const busy = running.get(stateDir);
