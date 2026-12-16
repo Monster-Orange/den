@@ -659,19 +659,28 @@ describe("the scope breadcrumb (R4)", () => {
     await p.context().close();
   });
 
-  it("narrow: ≤860px hides keys, separators and the org; ≤720px hides the scope", async () => {
+  it("narrow: the names stay; ≤720px gives them their own line, without the env", async () => {
     if (!browser) return;
     const { p } = await mount("services");
     await shell(p, "setOrg", { id: "acme", title: "Acme" });
     await stubWorkspaces(p, [], { label: "none" });
     await p.setViewportSize({ width: 800, height: 700 });
     expect(await visibleScope(p)).toEqual([
+      "/",
+      "label:Company Acme",
+      "/",
       "button:Project none ▾",
+      "/",
       "button:Env local ▾",
     ]);
-    expect(await p.isVisible("#ws-pill .den-k")).toBe(false);
     await p.setViewportSize({ width: 700, height: 700 });
-    expect(await p.isVisible(".den-scope")).toBe(false);
+    expect(await p.isVisible("#ws-pill")).toBe(true);
+    expect((await p.innerText("#org-crumb")).trim()).toBe("Acme");
+    const bottom = (sel: string) =>
+      p.$eval(sel, (e) => e.getBoundingClientRect().bottom);
+    expect(await bottom("#ws-pill")).toBeGreaterThan(
+      await bottom("#den-menu-btn + a"),
+    );
     await p.context().close();
   });
 });

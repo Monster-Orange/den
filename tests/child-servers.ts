@@ -1,4 +1,9 @@
-import { spawn, type ChildProcess, type SpawnOptions } from "child_process";
+import {
+  execFileSync,
+  spawn,
+  type ChildProcess,
+  type SpawnOptions,
+} from "child_process";
 import * as fs from "fs";
 import * as http from "http";
 import * as net from "net";
@@ -108,13 +113,50 @@ export async function stopServer(
   const deadline = Date.now() + graceMs;
   while (groupAlive(pgid) && Date.now() < deadline)
     await new Promise((r) => setTimeout(r, 50));
-  if (groupAlive(pgid)) killGroup(pgid, "SIGKILL");
+  if (groupAlive(pgid)) {
+    killGroup(pgid, "SIGKILL");
+    await goneWithin(
+      () => groupAlive(pgid),
+      () => `process group ${pgid} (${describeGroup(pgid)})`,
+    );
+  }
   try {
     await stopSessionHost(STATE_DIRS.get(pgid), graceMs);
   } finally {
     STATE_DIRS.delete(pgid);
     forgetServer(child);
   }
+}
+
+export function describeGroup(pgid: number): string {
+  try {
+    const out = execFileSync("ps", ["-axo", "pid=,pgid=,command="], {
+      encoding: "utf-8",
+      maxBuffer: 32 << 20,
+    });
+    const rows = out
+      .split("\n")
+      .map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/))
+      .filter((m): m is RegExpMatchArray => !!m && Number(m[2]) === pgid)
+      .map((m) => `${m[1]} ${m[3]}`);
+    return rows.length ? rows.join("; ") : "no process listed";
+  } catch {
+    return "ps not available";
+  }
+}
+
+async function goneWithin(
+  alive: () => boolean,
+  what: () => string,
+  ms = 5_000,
+): Promise<void> {
+  const deadline = Date.now() + ms;
+  while (alive() && Date.now() < deadline)
+    await new Promise((r) => setTimeout(r, 10));
+  if (alive())
+    throw new Error(
+      `stopServer: ${what()} was still there ${ms} ms after SIGKILL`,
+    );
 }
 
 function stateDirOf(env: NodeJS.ProcessEnv): string | null {
@@ -176,6 +218,10 @@ async function stopSessionHost(
       `stopServer: could not SIGKILL the session host of ${stateDir} (pid ${pid}): ${(e as Error).message}`,
     );
   }
+  await goneWithin(
+    () => pidAlive(pid),
+    () => `the session host of ${stateDir} (${describeGroup(pid)})`,
+  );
 }
 
 export function forgetServer(child: ChildProcess | undefined): void {

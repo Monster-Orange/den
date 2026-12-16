@@ -12,6 +12,7 @@ import {
 import {
   toolsRestartButton,
   toolsRestartHtml,
+  staleKind,
   toolsStale,
 } from "/agent-groups.js";
 import {
@@ -37,7 +38,7 @@ import {
 import { viewWorkspaces, visibleIds } from "/agents-url.js";
 import { formatTime, timeHtml } from "/kit/time.js";
 import { modeLabel, overrideTips, ownModeLabel } from "/persona-ui.js";
-import { restartRowHtml } from "/updates/ui/restart-result.js";
+import { heldLine, restartRowHtml } from "/updates/ui/restart-result.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 
 function stateTone(r) {
@@ -422,18 +423,16 @@ function stoppedBodyHtml(r, wsTag) {
     : `<button type="button" class="den-btn sm" data-act="fresh" aria-label="${esc(t("ag.freshName", { id: r.agent }))}">${esc(t("ag.fresh"))}</button>`;
   const more = `<button type="button" class="den-btn sm" data-act="row-more" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("ag.more", { id: r.agent }))}" title="${esc(t("ag.more", { id: r.agent }))}">⋯</button>`;
   return (
-    `<div class="agst agst1" data-agent="${who}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${rot ? ` data-rotation="${rot}"` : ""}>` +
+    `<div class="agst agst1" data-agent="${who}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${rot ? ` data-rotation="${rot}"` : ""}${pcAttr(r.workspace)}>` +
     `<button type="button" class="agr" data-id="${esc(r.id)}" data-kind="agent" data-state="${esc(r.state)}"${pcAttr(r.workspace)} data-details=""` +
     ` aria-haspopup="dialog" aria-expanded="${agd.r?.id === r.id}"` +
     ` title="${esc(stoppedTip(r))}"` +
     ` aria-label="${esc(t("ag.det.label", { id: `${r.workspace} / ${name}` }))}">` +
     gripHtml(r) +
     `<span class="den-dot ${stateTone(r)} hollow" aria-hidden="true"></span>` +
-    `<span class="nm">${tileHtml(label)}${esc(label)}${wsTag ? ` <span class="id">${esc(r.workspace)}</span>` : ""}</span>` +
-    `<span class="stchip" title="${esc(chip)}">${esc(chip)}</span>` +
-    (at ? `<span class="when">${at}</span>` : "") +
+    `<span class="nm" data-name>${tileHtml(label)}${esc(label)}${wsTag ? ` <span class="id">${esc(r.workspace)}</span>` : ""}</span>` +
     `</button>` +
-    `<span class="agacts">${first}${more}</span>` +
+    `<span class="agacts"><span class="stchip" data-chip title="${esc(chip)}">${esc(chip)}</span>${at ? `<span class="when" data-when>${at}</span>` : ""}${first}${more}</span>` +
     (callout ? `<div class="agcallout">${callout}</div>` : "") +
     (compactingHtml(r)
       ? `<div class="agcallout">${compactingHtml(r)}</div>`
@@ -662,7 +661,7 @@ function runningHtml(r) {
     ` aria-label="${esc(t("ag.openName", { id: `${r.workspace} / ${displayName(r)}` }) + ` · ${t(`ag.chip.${attn}`)}` + (said ? ` · ${said}` : ""))}">` +
     gripHtml(r) +
     markHtml(attn) +
-    `<span class="nm">${tileHtml(r.kind === "agent" ? displayName(r) : r.label)}${nm}</span>${right}` +
+    `<span class="nm" data-name>${tileHtml(r.kind === "agent" ? displayName(r) : r.label)}${nm}</span>${right}` +
     (chip
       ? `<span class="agl2">${chip}${meta || ptag ? `<span class="meta" data-meta>${ptag}${meta}</span>` : ""}</span>`
       : meta || ptag
@@ -737,7 +736,8 @@ const rowMoreHtml = (r) =>
 const helperKey = (r) => `${r.workspace}\0${r.agent}`;
 
 function mcpStaleTag(r, withButton) {
-  const why = toolsStale(r);
+  const state = toolsStale(r);
+  const why = state === "queued" ? staleKind(r) : state;
   if (!why) return "";
   if (why === "restarting")
     return `<span class="tagx warn" data-tools-restarting="1" title="${esc(t("ag.mcp.reloadingTip"))}">${esc(t("ag.mcp.reloading"))}</span>`;
@@ -755,7 +755,7 @@ function mcpStaleTag(r, withButton) {
   } else {
     tag = `<span class="tagx warn" data-mcp-stale="${why}" title="${esc(t(`ag.mcp.${why}Tip`))}">${esc(t(`ag.mcp.${why}`))}</span>`;
   }
-  if (!withButton) return tag;
+  if (!withButton || state === "queued") return tag;
   return `<span class="agstale">${tag}${toolsRestartButton(r, t)}</span>`;
 }
 
@@ -791,11 +791,11 @@ function restartAnswerHtml(r) {
   const k = restartKey(r.workspace, r.agent);
   const a = st.restarts.get(k);
   const why = toolsStale(r);
-  if (a && (!why || why === "restarting") && a.state !== "failed") {
-    st.restarts.delete(k);
-    return toolsRestartHtml(r, t);
-  }
-  return a ? restartRowHtml(a, t) : toolsRestartHtml(r, t);
+  if (a && !r.restartQueued && (!why || why === "restarting") && a.state !== "failed")
+    return st.restarts.delete(k) && toolsRestartHtml(r, t);
+  const idle = rowState(r, seenMap()) === "idle" && r.activity !== "working";
+  const line = heldLine(r, a, idle);
+  return line ? restartRowHtml(line, t) : toolsRestartHtml(r, t);
 }
 
 const groupOf = (r) =>

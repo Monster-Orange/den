@@ -9,6 +9,7 @@ import {
   type AgentRecord,
 } from "../../../../src/shared/agents/records.js";
 import {
+  pipePtyFactory,
   scriptedFactory,
   type ScriptedPty,
 } from "../../sessions/helpers/fake-pty.js";
@@ -72,6 +73,7 @@ export async function startAgentsPageServer(
     hostPty?: { path: string; version: string | null; id: string | null };
     testInstall?: boolean;
     edgeProof?: boolean;
+    realPty?: boolean;
   } = {},
 ): Promise<AgentsPageServer> {
   const tmp = fs.realpathSync(
@@ -247,7 +249,9 @@ export async function startAgentsPageServer(
       webSecret: secret,
     });
   }
-  const { factory, made } = scriptedFactory(true);
+  const scripted = scriptedFactory(true);
+  const made = scripted.made;
+  const factory = opts.realPty ? pipePtyFactory : scripted.factory;
   const load: PtyLoad = { available: true, factory };
   const host = new SessionHost({
     stateDir,

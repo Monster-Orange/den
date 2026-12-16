@@ -197,7 +197,10 @@ describe("a fresh Den with no runtime", () => {
 describe("after setup", () => {
   let s: AgentsPageServer | null = null;
   beforeAll(async () => {
-    if (browser) s = await startAgentsPageServer();
+    if (browser)
+      s = await startAgentsPageServer({
+        userYml: "agents:\n  unasked_exit_window_minutes: 0\n",
+      });
   }, 60_000);
   afterAll(async () => {
     await closeBrowserSuite({
@@ -315,10 +318,12 @@ describe("after setup", () => {
 
   it("a project picked: the server agent is still listed once stopped, in each view the page offers", async () => {
     if (!browser) return;
+    const started = s!.made.length;
     for (const pty of s!.made) pty.exit(143);
     const got: Record<string, boolean> = {};
     for (const by of VIEWS)
       got[by] = await listed(by, "/agents?ws=north", true);
+    expect(s!.made).toHaveLength(started);
     expect(got).toEqual({
       need: true,
       project: true,
