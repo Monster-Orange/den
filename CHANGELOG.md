@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- In the Start an agent pop-up, the four Permission mode choices under Advanced are an even two-by-two grid at every width, with equal cells and no cut text (issue 2836).
 - The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
 
 ## [0.4.116] - unreleased
