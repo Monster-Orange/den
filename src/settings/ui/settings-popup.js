@@ -1,4 +1,4 @@
-import { mountSettingsShell, shellRowHtml } from "/kit/settings-shell.js";
+import { mountSettingsShell } from "/kit/settings-shell.js";
 import { kitT } from "/kit/strings.js";
 import {
   redrawLine,
@@ -457,6 +457,7 @@ function navTree(ctx) {
   };
 }
 
+const drawnPanes = new Map();
 async function spec(pane, project) {
   const made = await ready();
   const { ctx } = made;
@@ -471,8 +472,11 @@ async function spec(pane, project) {
   const counts = level === "projects" ? await overrideCounts(made) : null;
   const conv = await converter();
   const panes = [];
-  for (const c of categoriesAt(level))
-    panes.push(await paneOf(c, level, ctx, counts, conv));
+  for (const c of categoriesAt(level)) {
+    const one = await paneOf(c, level, ctx, counts, conv);
+    drawnPanes.set(c.id, one);
+    panes.push(one);
+  }
   const base = new URL(location.href);
   base.searchParams.delete("settings");
   const close = new URL(base);
@@ -603,7 +607,7 @@ async function mountReactPane(pane, body) {
   reactMounted.set(body, null);
   const cat = categoriesAt("den").find((c) => paneIdOf(c.id, "den") === pane);
   if (!cat) return;
-  const [{ mountPane }, made, conv] = await Promise.all([
+  const [{ mountOverlay }, made, conv] = await Promise.all([
     import("/islands/settings.js"),
     ready(),
     converter(),
@@ -611,17 +615,19 @@ async function mountReactPane(pane, body) {
   const { ctx } = made;
   const lang = shell()?.lang?.() || document.documentElement.lang || "en";
   const load = async () => {
+    const first = drawnPanes.get(cat.id);
+    if (first) {
+      drawnPanes.delete(cat.id);
+      return { rows: first.rows ?? [] };
+    }
     ctx.data = await made.getJson("/api/settings");
-    const spec = await paneOf(cat, "den", ctx, null, conv);
-    return { rows: spec.rows ?? [] };
+    const again = await paneOf(cat, "den", ctx, null, conv);
+    return { rows: again.rows ?? [] };
   };
-  body.innerHTML = "";
-  const host = document.createElement("div");
-  host.dataset.reactPane = pane;
-  body.append(host);
   reactMounted.set(
     body,
-    mountPane(host, {
+    mountOverlay(body, {
+      pane,
       key: ["settings"],
       load,
       rowsOf: (d) => d.rows,
@@ -630,7 +636,6 @@ async function mountReactPane(pane, body) {
         for (const c of changes) await saver.onChange(c.id, c.value);
         return load();
       },
-      legacyHtml: (row) => shellRowHtml(row, lang),
       words: {
         save: kitT(lang, "kit.verb.save"),
         cancel: kitT(lang, "kit.verb.cancel"),
@@ -688,9 +693,10 @@ function settingsNav() {
     },
     refreshRow,
     onPane: (pane, body) => {
-      if (REACT_PANES.has(pane) && body) return void mountReactPane(pane, body);
       void wireBody(pane, body);
       void mountRows(body);
+      if (REACT_PANES.has(pane) && current.level !== "project" && body)
+        void mountReactPane(pane, body);
     },
   });
   return nav;

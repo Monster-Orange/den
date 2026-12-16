@@ -30,7 +30,8 @@ afterAll(async () => {
 
 const PANE = "[data-react-pane='agents']";
 const SAVE = `${PANE} [data-act='save']`;
-const BATCH = `${PANE} [id='agents.resume_batch-in']`;
+const BATCH =
+  "[data-entry='agents.resume_batch'] [id='agents.resume_batch-in']";
 
 async function open(): Promise<Page> {
   const ctx = await browser!.newContext({
@@ -46,16 +47,25 @@ async function open(): Promise<Page> {
   try {
     await p.waitForSelector(SAVE, { timeout: 15_000 });
   } catch (e) {
-    const html = await p.evaluate(
-      () =>
-        document
-          .querySelector(".dn-pane:not([hidden])")
-          ?.outerHTML.slice(0, 1500) ?? document.body.innerHTML.slice(0, 1500),
+    const html = await p.evaluate(() =>
+      JSON.stringify({
+        hosts: document.querySelectorAll("[data-react-pane]").length,
+        ids: [...document.querySelectorAll("[data-entry*=resume]")]
+          .map(
+            (e) =>
+              `${e.getAttribute("data-entry")}:${e.className}:${e.children.length}`,
+          )
+          .slice(0, 8),
+      }),
     );
     throw new Error(`${logs.join("\n")}\n---\n${html}`);
   }
   return p;
 }
+
+const reveal = async (p: Page) => {
+  await p.click("[aria-controls='dn-more-agents']");
+};
 
 const stored = (p: Page) =>
   p.evaluate(async () => {
@@ -67,6 +77,7 @@ describe("2947: the agents settings pane is the React pane", () => {
   it("shows the pane's number rows and toggles as React, with one footer Save", async () => {
     if (!browser) return;
     const p = await open();
+    await reveal(p);
     await p.waitForSelector(BATCH);
     expect(await p.inputValue(BATCH)).toBe("4");
     expect(await p.$$(SAVE)).toHaveLength(1);
@@ -77,7 +88,10 @@ describe("2947: the agents settings pane is the React pane", () => {
   it("an edit wakes Save; Save stores it on the server and Save sleeps again", async () => {
     if (!browser) return;
     const p = await open();
+    await reveal(p);
     await p.fill(BATCH, "7");
+    await p.waitForTimeout(800);
+    expect((await stored(p)).agents_resume?.batch).not.toBe(7);
     expect(await p.isDisabled(SAVE)).toBe(false);
     await p.click(SAVE);
     await p.waitForSelector(`${PANE} [data-state="saved"]`);
