@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
-import { settledPane } from "./helpers/settings-popup.js";
+import {
+  footerSaved,
+  pressFooterSave,
+  settledPane,
+} from "./helpers/settings-popup.js";
+import { kitT } from "../../../packages/den-ui/src/strings.js";
 import { signInPage } from "./helpers/signed-in.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
@@ -325,17 +330,19 @@ describe("bell v6: a quieter bell", () => {
         { timeout: 10_000 },
       );
     await sw("waiting").click();
+    expect(await s!.settingsGet()).not.toMatchObject({
+      bell_kinds: { waiting: false },
+    });
+    await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await warned(true);
-    expect(
-      await p.evaluate(
-        (sel) => document.activeElement?.matches(sel) ?? false,
-        'dialog#dn-account[open] [data-entry="notifications.waiting"] input[role="switch"]',
-      ),
-    ).toBe(true);
+    expect(await sw("waiting").isChecked()).toBe(false);
     expect(await s!.settingsGet()).toMatchObject({
       bell_kinds: { waiting: false },
     });
     await sw("waiting").click();
+    await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await warned(false);
     await s!.settings({ bell_kinds: { waiting: null } });
     await p.context().close();

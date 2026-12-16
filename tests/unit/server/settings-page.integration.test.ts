@@ -11,7 +11,7 @@ import { spawnServer, stopServer } from "../../child-servers.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { boxOwnPort } from "@monster-orange/den/pw-guard";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import { openSettingRow, pressFooterSave } from "./helpers/settings-popup.js";
 
 const ENGINE = process.cwd();
 const PORT = 23876 + Math.floor(Math.random() * 1000);
@@ -541,6 +541,8 @@ describe("Settings writes only the file a setting lives in (R21)", () => {
     const dir = p.locator('dialog[open] [data-entry="graph.direction"]');
     let done = saved(p, "/api/settings");
     await dir.getByRole("radio", { name: "Left to right" }).check();
+    expect(posts).toEqual([]);
+    await pressFooterSave(p);
     expect((await done).ok()).toBe(true);
     expect(posts).toEqual([
       { url: "/api/settings", body: { graph: { direction: "right" } } },
@@ -564,6 +566,8 @@ describe("Settings writes only the file a setting lives in (R21)", () => {
     const pages = p.locator('dialog[open] [data-entry="shell.pages"]');
     done = saved(p, "/api/settings");
     await pages.getByRole("switch", { name: "Shown: Logs" }).uncheck();
+    expect(posts).toEqual([]);
+    await pressFooterSave(p);
     expect((await done).ok()).toBe(true);
     expect(posts).toEqual([
       { url: "/api/settings", body: { shell: { hidden: ["logs"] } } },
@@ -584,6 +588,8 @@ describe("Settings writes only the file a setting lives in (R21)", () => {
     expect(await ws.getByRole("button", { name: "Save" }).count()).toBe(0);
     done = saved(p, "/api/workspaces/settings");
     await ws.getByRole("radio", { name: /^Default/ }).check();
+    expect(posts).toEqual([]);
+    await pressFooterSave(p);
     expect((await done).ok()).toBe(true);
     expect(posts).toEqual([
       {
