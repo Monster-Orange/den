@@ -42,7 +42,10 @@ const watcher = () =>
       };
       if (!slow.has(dv.agent)) return Promise.resolve(done());
       return new Promise<boolean>((ok) => {
-        open.set(dv.id, () => ok(done()));
+        open.set(dv.id, () => {
+          open.delete(dv.id);
+          ok(done());
+        });
       });
     },
     now,
@@ -119,7 +122,7 @@ describe("issue 2918: a slow agent does not hold the others", () => {
     await flush();
     expect(started.map((d) => d.agent).sort()).toEqual(["alpha", "beta"]);
     expect(finished.map((d) => d.agent)).toEqual(["beta"]);
-    open.forEach((release) => release());
+    [...open.values()].forEach((release) => release());
     await all;
     expect(finished.map((d) => d.agent).sort()).toEqual(["alpha", "beta"]);
   });
@@ -158,7 +161,7 @@ describe("issue 2918: a slow agent does not hold the others", () => {
     const second = w.deliver();
     await flush();
     expect(started).toHaveLength(1);
-    open.forEach((release) => release());
+    [...open.values()].forEach((release) => release());
     await Promise.all([first, second]);
     expect(finished).toHaveLength(1);
     await w.deliver();
@@ -183,5 +186,55 @@ describe("issue 2918: polling goes on while a notice is slow", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe("issue 2918: a re-run while the first notice is still going out", () => {
+  it("tells the agent the re-run's result too", async () => {
+    const w = watcher();
+    slow.add("alpha");
+    await watching(w, [["alpha", 1]]);
+    const first = w.deliver();
+    await flush();
+    expect(started).toHaveLength(1);
+    const attempt2 = (status: string, conclusion: string | null) => {
+      gh.run(A, {
+        id: 1,
+        name: "ci",
+        status,
+        conclusion,
+        head_sha: SHA1,
+        check_suite_id: 1001,
+        run_attempt: 2,
+      });
+      gh.job(A, 1, {
+        id: 11,
+        name: "lint",
+        status,
+        conclusion,
+        attempt: 2,
+      });
+    };
+    attempt2("in_progress", null);
+    for (let i = 0; i < 6; i++) {
+      t += MIN;
+      await w.tick();
+    }
+    [...open.values()].forEach((release) => release());
+    await first;
+    attempt2("completed", "success");
+    for (let i = 0; i < 5; i++) {
+      t += MIN;
+      await w.tick();
+      const again = w.deliver();
+      await flush();
+      [...open.values()].forEach((release) => release());
+      await again;
+    }
+    expect(finished).toHaveLength(2);
+    expect(finished.map((d) => d.id)).toEqual([
+      expect.stringMatching(/github-watch-gw-[0-9a-f]+$/),
+      expect.stringMatching(/-a2$/),
+    ]);
   });
 });

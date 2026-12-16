@@ -34,6 +34,7 @@ export async function sendFinish(
     text: w.text,
     at: w.doneAt ?? now,
   });
+  const attempt = w.attempt;
   let ok = w.taken === true;
   let why = "not_accepted";
   let told = false;
@@ -43,6 +44,7 @@ export async function sendFinish(
     } catch (e) {
       why = `send_failed: ${String((e as Error)?.message ?? e).slice(0, 80)}`;
     }
+    if (w.attempt !== attempt || w.phase !== "done") return false;
     if (ok) {
       w.taken = true;
       told = true;
