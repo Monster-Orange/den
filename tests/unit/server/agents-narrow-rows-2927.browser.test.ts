@@ -112,7 +112,13 @@ describe.each(LANGS.flatMap((l) => SCHEMES.map((c) => [l, c] as const)))(
         const row = tag?.closest("[data-id]");
         const t = tag?.getBoundingClientRect();
         const r = row?.getBoundingClientRect();
-        return t && r ? { tagRight: t.right, rowRight: r.right } : null;
+        return t && r && tag
+          ? {
+              tagRight: t.right,
+              rowRight: r.right,
+              textFits: tag.scrollWidth <= tag.clientWidth + 1,
+            }
+          : null;
       });
       const shots = process.env.DEN_2927_SHOTS;
       if (shots)
@@ -121,6 +127,7 @@ describe.each(LANGS.flatMap((l) => SCHEMES.map((c) => [l, c] as const)))(
         });
       expect(box).not.toBeNull();
       expect(box!.tagRight).toBeLessThanOrEqual(box!.rowRight + 0.5);
+      expect(box!.textFits).toBe(true);
       await p.context().close();
     }, 60_000);
 
