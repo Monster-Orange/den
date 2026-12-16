@@ -143,7 +143,7 @@ const messageBook = (opts: OutboxOptions, now: () => number) => {
     try {
       opts.onFailed?.(agent, msg);
     } catch {
-      /* the notice must never stop the queue */
+      return;
     }
   };
   const send = (agent: string, text: string, sender: Sender): string => {
