@@ -285,6 +285,7 @@ export const es = {
   "kit.dn.discardYes": "Descartar",
   "kit.dn.discardNo": "Seguir editando",
   "kit.dn.notSaved": "Sin guardar",
+  "kit.dn.willRemove": "Sin guardar, se quitará",
   "kit.dn.changeOne": "1 cambio",
   "kit.dn.changeMany": "{n} cambios",
   "kit.dn.savedNow": "Guardado.",

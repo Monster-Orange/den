@@ -872,7 +872,7 @@ function wireShell(o) {
   const formsChanged = () => [...(dlgEl()?.querySelectorAll(".dn-pane [data-dn-row] form") ?? [])].filter((f) => !f.matches(".dk-x-f") && changedFieldIn(f));
   let committing = false;
   const labelOf = (row) => {
-    const l = row.querySelector(".dn-k-l, .den-switch-l, label");
+    const l = row.querySelector(".dn-k-l, .den-switch-l, .den-lrow-t, label");
     if (!l) return (row.getAttribute("aria-label") ?? row.dataset.entry ?? "").trim();
     const c = l.cloneNode(true);
     c.querySelector("[data-dn-tag]")?.remove();
@@ -904,9 +904,9 @@ function wireShell(o) {
     for (const r of rows) {
       if (!r.hasAttribute("data-dn-changed")) r.setAttribute("data-dn-changed", "");
       if (!r.querySelector("[data-dn-tag]")) {
-        const l = r.querySelector(".dn-k-l, .den-switch-l, label");
-        const tag = `<span class="dn-k-tag" data-dn-tag>${esc(kitT(pageLang(), "kit.dn.notSaved"))}</span>`;
-        if (l) l.insertAdjacentHTML(l.matches(".dn-k-l, .den-switch-l") ? "beforeend" : "afterend", tag);
+        const l = r.querySelector(".dn-k-l, .den-switch-l, .den-lrow-t, label");
+        const tag = `<span class="dn-k-tag" data-dn-tag>${esc(kitT(pageLang(), r.hasAttribute("data-dn-removing") ? "kit.dn.willRemove" : "kit.dn.notSaved"))}</span>`;
+        if (l) l.insertAdjacentHTML(l.matches(".dn-k-l, .den-switch-l, .den-lrow-t") || !l.querySelector(FIELDS) ? "beforeend" : "afterend", tag);
         else r.insertAdjacentHTML("afterbegin", tag);
       }
     }
@@ -978,6 +978,21 @@ function wireShell(o) {
     syncFooter();
     return Promise.resolve();
   };
+  const queueAct = (t) => {
+    const row = t.closest(".den-lrow") ?? t.closest("[data-dn-row]");
+    const key = `act|${t.dataset.dnAction}`;
+    if (pending.has(key)) {
+      pending.delete(key);
+      row.removeAttribute("data-dn-removing");
+      t.setAttribute("aria-pressed", "false");
+    } else {
+      pending.set(key, { row, id: t.dataset.dnAction, value: null, el: t, act: true });
+      row.setAttribute("data-dn-removing", "");
+      t.setAttribute("aria-pressed", "true");
+    }
+    said = "";
+    syncFooter();
+  };
   let lastKey = "";
   const backToWork = (d) => {
     const at = document.activeElement;
@@ -1014,6 +1029,7 @@ function wireShell(o) {
     }
     if (ok) {
       const edited = editedSince(d, sent);
+      window.dispatchEvent(new CustomEvent("den:settings-committed"));
       settleFields(d, true);
       await redrawPane();
       restoreEdits(dlgEl(), edited);
@@ -1029,10 +1045,13 @@ function wireShell(o) {
     syncFooter();
     return ok;
   }
-  function discard() {
+  async function discard() {
+    const queued = [...pending.values()].some((c) => c.act);
     pending.clear();
+    window.dispatchEvent(new CustomEvent("den:settings-discarded"));
     const d = dlgEl();
     if (d) settleFields(d, false);
+    if (queued || d?.querySelector("[data-dn-apply]")) await redrawPane();
     syncFooter();
   }
   const onFootClick = (e) => {
@@ -1480,6 +1499,10 @@ function wireShell(o) {
     let t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);
     if (!t || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (t.matches("[data-den-copy]")) return void copyText(t);
+    if (footerMode && t.matches("[data-dn-queue]")) {
+      e.preventDefault();
+      return void queueAct(t);
+    }
     if (t.matches('[data-dn-row="order"] [data-dn-action^="move-"]')) return void orderMove(t);
     if (t.dataset.dnConfirm) {
       e.preventDefault();
