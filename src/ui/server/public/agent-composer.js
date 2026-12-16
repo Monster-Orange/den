@@ -46,7 +46,6 @@ export function makeComposer({ t, name, send, onClose, holds = false }) {
   const ta = document.createElement("textarea");
   ta.className = "agc-in";
   ta.rows = 3;
-  ta.dataset.agc = "in";
   ta.setAttribute("aria-label", label);
   ta.placeholder = label;
   const hint = document.createElement("p");

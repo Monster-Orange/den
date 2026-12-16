@@ -1,6 +1,6 @@
 import { esc, rowOf, st, t } from "/agents-core.js";
 import { TERM_KEYS, termKeySeq } from "/term-input.js";
-import { twoScreens } from "/phone-screen.js";
+import { TWO_SCREENS, twoScreens, watchKeyboard } from "/phone-screen.js";
 import { refit } from "/agents-term.js";
 
 export const phoneHooks = { composer: null };
@@ -36,11 +36,26 @@ export function phoneBack(id) {
     ?.focus({ preventScroll: true });
 }
 
-export function phoneTermInput(p) {
-  const ta = p.term?.textarea;
-  if (!ta) return;
+export function phoneTermInput(term) {
+  const ta = term.textarea;
+  if (!ta) return term;
   if (twoScreens()) ta.setAttribute("inputmode", "none");
   else ta.removeAttribute("inputmode");
+  return term;
+}
+
+export function wirePhone(composer) {
+  phoneHooks.composer = composer;
+  window.matchMedia?.(TWO_SCREENS).addEventListener?.("change", () => {
+    for (const p of st.panes.values()) phoneTermInput(p.term ?? {});
+    paintPhoneScreen();
+  });
+  st.root.addEventListener("click", (e) => {
+    const b = e.target.closest?.('button[data-act="back"]');
+    if (b) phoneBack(b.closest(".pane")?.dataset.id);
+  });
+  watchKeyboard();
+  paintPhoneScreen();
 }
 
 export function toggleTermKeys(p) {

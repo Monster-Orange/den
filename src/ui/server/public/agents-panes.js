@@ -82,8 +82,7 @@ async function openPane(id, { front = true } = {}) {
   );
   el.querySelector(".term").addEventListener("click", takePendingWeb, true);
   term.open(el.querySelector(".term .tbox"));
-  p.term = term;
-  phoneTermInput(p);
+  p.term = phoneTermInput(term);
   p.fit = fit;
   const enc = new TextEncoder();
   const typeIn = (d) => {

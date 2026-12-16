@@ -72,8 +72,8 @@ export {
 import { MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
-import { paintPhoneScreen, phoneBack, phoneHooks, rememberList, toggleTermKeys } from "/agents-phone.js";
-import { TWO_SCREENS, twoScreens, watchKeyboard } from "/phone-screen.js";
+import { rememberList, toggleTermKeys, wirePhone } from "/agents-phone.js";
+import { twoScreens } from "/phone-screen.js";
 import { VIEWS_KEY, claimSize, connect, keepInTab, refit, remeasure } from "/agents-term.js";
 import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal } from "/agents-panes.js";
 export { deepLinkOf, layoutFromUrl, openFromUrl };
@@ -2320,8 +2320,9 @@ function openSkillPackMenu(anchor, r, own) {
   });
 }
 
-function phoneMenuItems(r, p, b) {
-  if (isStopped(r) || p.lost || p.exited) return [];
+function phoneMenuItems(r, b) {
+  const p = st.panes.get(r.id);
+  if (!twoScreens() || !p || isStopped(r) || p.lost || p.exited) return [];
   return [
     {
       key: "stop",
@@ -2356,6 +2357,7 @@ function phoneMenuItems(r, p, b) {
 
 function runningMenuItems(r, b) {
   return [
+    ...phoneMenuItems(r, b),
     ...pinItems(r),
     { label: t("ag.rn.item"), onSelect: () => openRename(r, b) },
     ...modeItems(r, b),
@@ -2869,7 +2871,6 @@ export async function mountAgentsPage(root) {
       return;
     }
     if (b.dataset.act === "close") closePane(id);
-    else if (b.dataset.act === "back") phoneBack(id);
     else if (b.dataset.act === "relaunch" || b.dataset.act.startsWith("rot-")) {
       const r = rowOf(id);
       if (!r) return;
@@ -2915,7 +2916,6 @@ export async function mountAgentsPage(root) {
       window.denShell?.openMenu?.(b, {
         label: t("ag.more", { id: r.agent }),
         items: [
-          ...(twoScreens() ? phoneMenuItems(r, p, b) : []),
           ...(isStopped(r) ? stoppedMenuItems(r, b) : runningMenuItems(r, b)),
           {
             label: t("ag.rc.menu"),
@@ -2991,10 +2991,7 @@ export async function mountAgentsPage(root) {
     paintLayout();
     paintList();
   });
-  window.matchMedia?.(TWO_SCREENS).addEventListener?.("change", paintPhoneScreen);
-  phoneHooks.composer = (r) => void ensureComposer(r);
-  watchKeyboard();
-  paintPhoneScreen();
+  wirePhone((r) => void ensureComposer(r));
 
   const looking = () => {
     if (document.visibilityState !== "visible" || !document.hasFocus()) return;

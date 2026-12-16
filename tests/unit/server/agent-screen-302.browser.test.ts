@@ -90,7 +90,7 @@ async function openList(engine: Engine, width: number, touch = true) {
   await seeWhatsNew(ctx, s.base);
   const p = await ctx.newPage();
   await p.goto(`${s.base}/agents`);
-  await p.locator("#agl .agr[data-kind='agent']").first().waitFor();
+  await p.locator(`#agl [data-id="${sid}"]`).waitFor();
   await p.evaluate(() =>
     (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
   );
@@ -98,7 +98,7 @@ async function openList(engine: Engine, width: number, touch = true) {
 }
 
 const openAgent = async (p: Page, touch = true) => {
-  const row = p.locator("#agl .agr[data-kind='agent']").first();
+  const row = p.locator(`#agl [data-id="${sid}"]`);
   if (touch) await row.tap();
   else await row.click();
   await p.locator(`[data-id="${sid}"] [data-pane-bar]`).waitFor();
@@ -120,7 +120,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       if (!browsers.size) return;
       expect(await phoneScreen(p)).toBe(false);
       await openAgent(p);
-      await p.locator(`[data-id="${sid}"] [data-agc="in"]`).waitFor();
+      await p.locator(`[data-id="${sid}"] form textarea`).waitFor();
       expect(await phoneScreen(p)).toBe(true);
       for (const sel of [
         "#agl",
@@ -140,7 +140,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         );
       expect(buttons).toEqual(["back", "more"]);
       const term = await rect(p, `[data-id="${sid}"] [data-term]`);
-      const box = await rect(p, `[data-id="${sid}"] [data-agc="in"]`);
+      const box = await rect(p, `[data-id="${sid}"] form textarea`);
       expect(term!.shown).toBe(true);
       expect(box!.bottom).toBeLessThanOrEqual(HEIGHT);
       expect(box!.top).toBeGreaterThan(term!.top);
@@ -205,13 +205,13 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         Object.defineProperty(vv, "height", { get: () => h });
         vv.dispatchEvent(new Event("resize"));
       }, up);
-      await p.locator(`[data-id="${sid}"] [data-agc="in"]`).focus();
+      await p.locator(`[data-id="${sid}"] form textarea`).focus();
       await p.waitForFunction(() =>
         document.documentElement.hasAttribute("data-kbd-up"),
       );
       const bar = await rect(p, `[data-id="${sid}"] [data-pane-bar]`);
       expect(bar?.shown ?? false).toBe(false);
-      const box = await rect(p, `[data-id="${sid}"] [data-agc="in"]`);
+      const box = await rect(p, `[data-id="${sid}"] form textarea`);
       expect(box!.bottom).toBeLessThanOrEqual(up);
       const term = await rect(p, `[data-id="${sid}"] [data-term]`);
       expect(term!.bottom).toBeLessThanOrEqual(box!.top + 1);

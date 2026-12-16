@@ -35,6 +35,11 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agent-screen-302.browser.test.ts": [
+      "src/ui/server/public/agents-phone.js",
+      "src/ui/server/public/phone-screen.js",
+      "src/ui/server/public/agents-page.js"
+    ],
     "tests/unit/server/agents-order-error-width.browser.test.ts": [
       "src/ui/server/public/agents.html",
       "src/ui/server/public/agents-page.js",
@@ -4936,6 +4941,15 @@
         "src/sign-in/request-guard.ts"
       ],
       "run": ["tests/unit/server/agent-scope-server.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-phone.js",
+        "src/ui/server/public/phone-screen.js"
+      ],
+      "run": ["tests/unit/server/agent-screen-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
