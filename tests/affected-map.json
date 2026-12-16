@@ -4408,6 +4408,7 @@
         "tests/unit/gates/gate-750-activate-2798.test.ts",
         "tests/unit/gates/gate-750-click-record-2798.test.ts",
         "tests/unit/gates/gate-750-hub-leg.test.ts",
+        "tests/unit/gates/gate-750-journal-2953.test.ts",
         "tests/unit/gates/gate-750-real-read.test.ts",
         "tests/unit/gates/gate-750-setup-timing.test.ts",
         "tests/unit/gates/gate-750-view-switch.test.ts"
