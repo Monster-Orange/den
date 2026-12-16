@@ -76,6 +76,7 @@ export type OutboxOptions = {
   unconfirmedBrokenMs?: number;
   watchCopiesMs?: number;
   heldGraceMs?: number;
+  onFailed?: (agent: string, msg: OutboxMsg) => void;
   incarnation?: (agent: string) => string | undefined;
 };
 
@@ -131,12 +132,20 @@ const messageBook = (opts: OutboxOptions, now: () => number) => {
     if (settled(msg)) msg.settledAt ??= now();
     opts.store.save(state);
   };
-  const fail = (agent: string, id: string, reason: string, detail?: string): void =>
+  const fail = (agent: string, id: string, reason: string, detail?: string): void => {
     patch(agent, id, (m) => {
       m.state = "failed";
       m.reason = reason;
       if (detail) m.detail = detail;
     });
+    const msg = read(agent, id);
+    if (!msg) return;
+    try {
+      opts.onFailed?.(agent, msg);
+    } catch {
+      /* the notice must never stop the queue */
+    }
+  };
   const send = (agent: string, text: string, sender: Sender): string => {
     const state = opts.store.load();
     const id = newId();

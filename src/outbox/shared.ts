@@ -1,7 +1,7 @@
 import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentsResolved } from "../agents/deps-cli.js";
-import { agentInputState } from "../agents/input-cli.js";
+import { agentInputState, typeIntoAgent as typeRaw } from "../agents/input-cli.js";
 import { transcriptFile } from "../shared/agents/den-claude.js";
 import { readRecord } from "../shared/agents/records.js";
 import { readUserConfig } from "../shared/den-config.js";
@@ -12,6 +12,7 @@ import { outboxRoutes } from "./routes.js";
 import { locateSessionById } from "./session-files.js";
 import { readSwitch } from "./socket-switch.js";
 import { typingRoute } from "./typing-route.js";
+import { noticeSender } from "./notice.js";
 import { typingDeps } from "./typing-deps.js";
 
 export const outboxFiles = (stateDir: string): { messages: string; ledger: string } => ({
@@ -42,6 +43,7 @@ const build = (d: AgentsResolved, home: string) => {
   const outbox = createOutbox({
     store,
     ledger: fileLedger(files.ledger),
+    onFailed: noticeSender((agent, text) => typeRaw(d, agent, text, { onDraft: "refuse" })),
     incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
     routes: outboxRoutes({
       socketOn: () => readSwitch(readUserConfig),
