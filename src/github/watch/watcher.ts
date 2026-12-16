@@ -119,6 +119,8 @@ export interface Watch {
   allQueued?: boolean;
   attempt?: number;
   conclusion?: string;
+  title?: string;
+  branch?: string;
 }
 
 interface Call {
@@ -761,6 +763,8 @@ export class GithubWatcher {
     }
     w.attempt = attempt;
     w.conclusion = asStr(body.conclusion) || undefined;
+    w.title = asStr(body.display_title) || undefined;
+    w.branch = asStr(body.head_branch) || undefined;
     w.phase = st === "completed" ? "ready" : "running";
     w.allQueued = QUEUED.has(st);
     w.note = `The run is ${st || "known"}${attempt > 1 ? ` (attempt ${attempt})` : ""}.`;
@@ -796,9 +800,10 @@ export class GithubWatcher {
       return changed;
     }
     const { sum, lists } = summary(counts, failed, cancelled);
+    const how = this.runOutcome(w);
     this.finish(w, now, {
-      note: `Finished${at}: ${sum}.`,
-      text: `Den: GitHub watch ${w.id} finished: ${this.what(w)} (head ${w.head!.slice(0, 7)}${at}): ${sum}.${lists}`,
+      note: `Finished${at}${how}: ${sum}.`,
+      text: `Den: GitHub watch ${w.id} finished: ${this.whereAt(w, at)}${how}: ${sum}.${how ? lists.replace(" All passed.", "") : lists}`,
     });
     return true;
   }
@@ -1115,6 +1120,19 @@ export class GithubWatcher {
 
   paused(now = this.now()): { until: number; why: PauseWhy } | null {
     return this.pause && this.pause.until > now ? this.pause : null;
+  }
+
+  private runOutcome(w: Watch): string {
+    return w.kind === "run" && w.conclusion && w.conclusion !== "success"
+      ? ` with conclusion ${w.conclusion}`
+      : "";
+  }
+
+  private whereAt(w: Watch, at: string): string {
+    const sha = w.head!.slice(0, 7);
+    return w.title && w.branch
+      ? `${this.what(w)} "${w.title}" on ${w.branch} at ${sha}${at}`
+      : `${this.what(w)} (head ${sha}${at})`;
   }
 
   private what(w: Watch): string {
