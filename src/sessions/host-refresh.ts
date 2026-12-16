@@ -126,6 +126,7 @@ export interface RefreshDeps {
   onWait?(w: { why: string; waitMs: number }): void;
   pollMs?: number;
   resume(id: string, note: string | null): Promise<void>;
+  reregister?: () => Promise<void>;
   cutNote?: string | null;
   log(line: string): void;
   idleOnly?: boolean;
@@ -235,6 +236,10 @@ export async function refreshSessionHost(
     stopped = await stopHost(now, d.socket);
     if (d.agentsOf)
       add(await d.agentsOf(stopped.live).catch(() => [] as string[]));
+    if (d.reregister)
+      await d.reregister().catch((e) => {
+        d.log(`terminal host: login item not re-registered: ${(e as Error).message}`);
+      });
     const back = await d.connect();
     to = back.hostPid;
     const after = hostStale(hostRuns(back), d.installed());
