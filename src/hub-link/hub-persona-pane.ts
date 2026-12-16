@@ -79,7 +79,7 @@ async function linkedHub(): Promise<{ url: string; token: string } | null> {
 }
 
 async function onLinkedHub(
-  sync: typeof syncHubPersonas | typeof syncHubSkills,
+  sync: (stateDir: string, hub: LinkedHub | null) => Promise<unknown>,
 ): Promise<void> {
   const at = await linkedHub();
   if (!at && readHubConfig()) return;
