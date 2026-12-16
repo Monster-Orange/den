@@ -15,7 +15,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- On a phone (a touch screen 480 px wide or less), tapping an agent opens it on its own full screen (issue 302): a bar with Back, the name and a ⋯ menu, the terminal, and an always-present message box. Back returns to the list where it was. The ⋯ menu has Stop (it asks first), Terminal keys (Esc, Tab, Ctrl-C and the four arrows, each at least 44 px) and Attach. With the on-screen keyboard up the bar and keys step aside and the last lines stay in view. Desktop is unchanged.
+- On a phone (a touch screen 480 px wide or less), tapping an agent opens it on its own full screen (issue 302): a bar with Back, the name and a ⋯ menu, the terminal, and an always-present message box. Back returns to the list where it was. The ⋯ menu has Stop (it asks first), Terminal keys (Esc, Ctrl-C, Tab, Enter and the four arrows, each at least 44 px) and Attach. With the on-screen keyboard up the bar and keys step aside and the last lines stay in view. Desktop is unchanged.
 - The top bar shows company and project names in full (issue 2749). The search box is narrower and gives way to them, the small-caps labels go before any name is cut, and on a phone the names have their own line. The default project is marked "(default)". Crumbs no longer draw over each other on a narrow window (issue 1080). Nothing in the bar is cut: status chips with no room fold into one button with a count, a version that does not fit moves to the side menu, and a squeezed search shows its icon alone.
 
 ### Fixed
