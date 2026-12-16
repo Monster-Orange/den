@@ -18,15 +18,6 @@ const tail = (file: string): string | null => {
   }
 };
 
-const inOwnQueue = (line: string): boolean => {
-  if (!line.startsWith("{")) return false;
-  try {
-    return (JSON.parse(line) as { type?: unknown }).type === "queue-operation";
-  } catch {
-    return false;
-  }
-};
-
 const marker = (id: string): RegExp =>
   new RegExp(`\\[den:${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\] ]`, "g");
 
