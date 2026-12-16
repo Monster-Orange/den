@@ -25,7 +25,7 @@ export async function sendFinish(
   log?: (line: string) => void,
   landed?: (id: string) => boolean,
 ): Promise<boolean> {
-  if (!needsTelling(w)) return false;
+  if (!needsTelling(w) || !w.text) return false;
   const dv = embedDelivery({
     id: `github-watch-${w.id}${(w.attempt ?? 1) > 1 ? `-a${w.attempt}` : ""}`,
     agent: w.agent,
