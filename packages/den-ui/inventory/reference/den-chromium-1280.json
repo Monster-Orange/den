@@ -79,7 +79,6 @@
     "opacity": "1",
     "box-shadow": "none"
    },
-   "fit": "quiet",
    "menu": true,
    "rail": true
   },
@@ -1705,7 +1704,7 @@
    "box": {
     "x": 721.48,
     "y": 10.08,
-    "w": 313.52,
+    "w": 226.52,
     "h": 26.84
    },
    "style": {
@@ -1748,63 +1747,6 @@
    }
   },
   {
-   "key": "#den-new-agent",
-   "parent": "header.den-top > div.den-chips > div.den-end",
-   "slot": "top",
-   "role": "link",
-   "tag": "a",
-   "name": "New agent",
-   "classes": [
-    "den-btn",
-    "primary",
-    "sm"
-   ],
-   "box": {
-    "x": 754,
-    "y": 11.44,
-    "w": 84,
-    "h": 24.13
-   },
-   "style": {
-    "display": "flex",
-    "visibility": "visible",
-    "height": "24.125px",
-    "border-top-left-radius": "6px",
-    "border-top-right-radius": "6px",
-    "border-bottom-right-radius": "6px",
-    "border-bottom-left-radius": "6px",
-    "background-color": "rgb(74, 107, 35)",
-    "border-top-width": "1px",
-    "border-top-style": "solid",
-    "border-top-color": "rgb(74, 107, 35)",
-    "border-right-width": "1px",
-    "border-right-style": "solid",
-    "border-right-color": "rgb(74, 107, 35)",
-    "border-bottom-width": "1px",
-    "border-bottom-style": "solid",
-    "border-bottom-color": "rgb(74, 107, 35)",
-    "border-left-width": "1px",
-    "border-left-style": "solid",
-    "border-left-color": "rgb(74, 107, 35)",
-    "font-size": "12.5px",
-    "font-weight": "500",
-    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
-    "font-style": "normal",
-    "line-height": "18.125px",
-    "letter-spacing": "normal",
-    "text-transform": "none",
-    "padding-top": "2px",
-    "padding-right": "9px",
-    "padding-bottom": "2px",
-    "padding-left": "9px",
-    "row-gap": "6px",
-    "column-gap": "6px",
-    "color": "rgb(255, 255, 255)",
-    "opacity": "1",
-    "box-shadow": "none"
-   }
-  },
-  {
    "key": "#den-status",
    "parent": "header.den-top > div.den-chips > div.den-end",
    "slot": "top",
@@ -1815,7 +1757,7 @@
     "den-chip"
    ],
    "box": {
-    "x": 842,
+    "x": 755,
     "y": 10.08,
     "w": 121,
     "h": 26.84
@@ -1871,7 +1813,7 @@
     "off"
    ],
    "box": {
-    "x": 853,
+    "x": 766,
     "y": 19.5,
     "w": 8,
     "h": 8
@@ -1926,7 +1868,7 @@
     "den-n"
    ],
    "box": {
-    "x": 867,
+    "x": 780,
     "y": 14.08,
     "w": 85,
     "h": 18.84
@@ -1981,7 +1923,7 @@
     "den-chip"
    ],
    "box": {
-    "x": 967,
+    "x": 880,
     "y": 10.08,
     "w": 68,
     "h": 26.84
@@ -2037,7 +1979,7 @@
     "off"
    ],
    "box": {
-    "x": 978,
+    "x": 891,
     "y": 19.5,
     "w": 8,
     "h": 8
@@ -2093,7 +2035,7 @@
     "den-lbl-l"
    ],
    "box": {
-    "x": 992,
+    "x": 905,
     "y": 14.08,
     "w": 32,
     "h": 18.84
@@ -2149,9 +2091,9 @@
     "den-rb-top"
    ],
    "box": {
-    "x": 1039,
+    "x": 952,
     "y": 7.5,
-    "w": 38,
+    "w": 125,
     "h": 32
    },
    "style": {
@@ -2202,7 +2144,7 @@
    "name": "",
    "classes": [],
    "box": {
-    "x": 1050,
+    "x": 963,
     "y": 15.5,
     "w": 16,
     "h": 16
@@ -2255,15 +2197,15 @@
    "name": "Report",
    "classes": [],
    "box": {
-    "x": 1050,
-    "y": 23,
-    "w": 1,
-    "h": 1
+    "x": 985,
+    "y": 14.8,
+    "w": 39,
+    "h": 17.39
    },
    "style": {
     "display": "block",
     "visibility": "visible",
-    "height": "1px",
+    "height": "17.3906px",
     "border-top-left-radius": "0px",
     "border-top-right-radius": "0px",
     "border-bottom-right-radius": "0px",
@@ -2295,6 +2237,59 @@
     "row-gap": "normal",
     "column-gap": "normal",
     "color": "rgb(36, 30, 24)",
+    "opacity": "1",
+    "box-shadow": "none"
+   }
+  },
+  {
+   "key": "header.den-top > div.den-chips > button.den-rb > kbd",
+   "parent": "header.den-top > div.den-chips > button.den-rb",
+   "slot": "top",
+   "role": "kbd",
+   "tag": "kbd",
+   "name": "⌘⇧F",
+   "classes": [],
+   "box": {
+    "x": 1030,
+    "y": 14,
+    "w": 36,
+    "h": 19
+   },
+   "style": {
+    "display": "block",
+    "visibility": "visible",
+    "height": "19px",
+    "border-top-left-radius": "4px",
+    "border-top-right-radius": "4px",
+    "border-bottom-right-radius": "4px",
+    "border-bottom-left-radius": "4px",
+    "background-color": "rgb(251, 249, 246)",
+    "border-top-width": "1px",
+    "border-top-style": "solid",
+    "border-top-color": "rgb(220, 211, 199)",
+    "border-right-width": "1px",
+    "border-right-style": "solid",
+    "border-right-color": "rgb(220, 211, 199)",
+    "border-bottom-width": "2px",
+    "border-bottom-style": "solid",
+    "border-bottom-color": "rgb(220, 211, 199)",
+    "border-left-width": "1px",
+    "border-left-style": "solid",
+    "border-left-color": "rgb(220, 211, 199)",
+    "font-size": "11px",
+    "font-weight": "400",
+    "font-family": "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace",
+    "font-style": "normal",
+    "line-height": "normal",
+    "letter-spacing": "normal",
+    "text-transform": "none",
+    "padding-top": "0px",
+    "padding-right": "5px",
+    "padding-bottom": "0px",
+    "padding-left": "5px",
+    "row-gap": "normal",
+    "column-gap": "normal",
+    "color": "rgb(92, 82, 71)",
     "opacity": "1",
     "box-shadow": "none"
    }
@@ -5414,19 +5409,8 @@
   "rgb(251, 249, 246)": [
    "--surface"
   ],
-  "rgb(255, 255, 255)": [
-   "--danger-text",
-   "--on-accent",
-   "--primary-text",
-   "--raised"
-  ],
   "rgb(36, 30, 24)": [
    "--text"
-  ],
-  "rgb(74, 107, 35)": [
-   "--accent-fill",
-   "--primary-bg",
-   "--primary-border"
   ],
   "rgb(92, 82, 71)": [
    "--muted"

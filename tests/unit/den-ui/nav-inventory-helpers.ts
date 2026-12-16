@@ -13,7 +13,6 @@ export const DEN_HOST_SLOTS = [
   "#den-status",
   "#den-runs",
   "#den-lock",
-  "#den-new-agent",
   ".den-bell-n",
 ];
 
