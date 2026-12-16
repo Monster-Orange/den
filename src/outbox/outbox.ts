@@ -1,0 +1,256 @@
+export type Sender =
+  | { kind: "person" }
+  | { kind: "agent"; name: string }
+  | { kind: "hub" }
+  | { kind: "den" };
+
+export type MsgState = "waiting" | "handed" | "delivered" | "sent-not-confirmed" | "failed";
+
+export type OutboxMsg = {
+  id: string;
+  text: string;
+  sender: Sender;
+  state: MsgState;
+  reason?: string;
+  detail?: string;
+  route?: string;
+  incarnation?: string;
+  handovers: number;
+  createdAt: number;
+  handedAt?: number;
+};
+
+export type OutboxState = Record<string, OutboxMsg[]>;
+
+export type OutboxStore = {
+  load(): OutboxState;
+  save(state: OutboxState): void;
+};
+
+export type HandOver = { ok: true } | { ok: false; reason: string; later?: true };
+
+export type Route = {
+  id: string;
+  canConfirm: boolean;
+  ready(agent: string): Promise<boolean>;
+  handOver(agent: string, id: string, text: string, incarnation?: string): Promise<HandOver>;
+  seen(agent: string, id: string): Promise<boolean>;
+};
+
+export type OutboxOptions = {
+  store: OutboxStore;
+  routes: Route[];
+  now?: () => number;
+  newId?: () => string;
+  confirmMs?: number;
+  brokenMs?: number;
+  incarnation?: (agent: string) => string | undefined;
+};
+
+const MAX_HANDOVERS = 2;
+const DEFAULT_CONFIRM_MS = 120_000;
+const DEFAULT_BROKEN_MS = 60_000;
+
+const settled = (m: OutboxMsg): boolean =>
+  m.state === "delivered" || m.state === "sent-not-confirmed" || m.state === "failed";
+
+export const wrapWithId = (id: string, text: string): string => `[den:${id}] ${text}`;
+
+type Broken = {
+  for(agent: string): Map<string, { reason: string; at: number }>;
+  mark(agent: string, route: string, reason: string): void;
+};
+
+const brokenTracker = (now: () => number, brokenMs: number): Broken => {
+  const broken = new Map<string, Map<string, { reason: string; at: number }>>();
+  const forAgent = (agent: string) => {
+    let m = broken.get(agent);
+    if (!m) broken.set(agent, (m = new Map()));
+    for (const [route, b] of m) if (now() - b.at >= brokenMs) m.delete(route);
+    return m;
+  };
+  return {
+    for: forAgent,
+    mark: (agent, route, reason) => void forAgent(agent).set(route, { reason, at: now() }),
+  };
+};
+
+const messageBook = (opts: OutboxOptions, now: () => number) => {
+  const newId = opts.newId ?? (() => crypto.randomUUID());
+  const status = (agent: string): OutboxMsg[] => opts.store.load()[agent] ?? [];
+  const read = (agent: string, id: string): OutboxMsg | undefined =>
+    status(agent).find((m) => m.id === id);
+  const patch = (agent: string, id: string, change: (m: OutboxMsg) => void): void => {
+    const state = opts.store.load();
+    const msg = state[agent]?.find((m) => m.id === id);
+    if (!msg) return;
+    change(msg);
+    opts.store.save(state);
+  };
+  const fail = (agent: string, id: string, reason: string, detail?: string): void =>
+    patch(agent, id, (m) => {
+      m.state = "failed";
+      m.reason = reason;
+      if (detail) m.detail = detail;
+    });
+  const send = (agent: string, text: string, sender: Sender): string => {
+    const state = opts.store.load();
+    const id = newId();
+    const incarnation = opts.incarnation?.(agent);
+    (state[agent] ??= []).push({
+      id,
+      text,
+      sender,
+      state: "waiting",
+      handovers: 0,
+      createdAt: now(),
+      ...(incarnation === undefined ? {} : { incarnation }),
+    });
+    opts.store.save(state);
+    return id;
+  };
+  return { status, read, patch, fail, send };
+};
+
+type Ctx = {
+  routes: Route[];
+  now: () => number;
+  confirmMs: number;
+  broken: Broken;
+  book: ReturnType<typeof messageBook>;
+};
+
+const attempt = async (
+  route: Route,
+  agent: string,
+  msg: OutboxMsg,
+): Promise<HandOver | "unknown"> => {
+  try {
+    return await route.handOver(agent, msg.id, wrapWithId(msg.id, msg.text), msg.incarnation);
+  } catch {
+    return "unknown";
+  }
+};
+
+const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> => {
+  const { book, broken } = c;
+  let lastReason: string | undefined;
+  for (const route of c.routes) {
+    if (broken.for(agent).has(route.id)) continue;
+    if (!(await route.ready(agent))) return;
+    const msg = book.read(agent, id);
+    if (!msg || msg.state !== "waiting") return;
+    book.patch(agent, id, (m) => {
+      m.route = route.id;
+      m.handovers = 1;
+      m.handedAt = c.now();
+      m.state = "handed";
+    });
+    const res = await attempt(route, agent, msg);
+    if (res === "unknown") return;
+    if (res.ok) {
+      book.patch(agent, id, (m) => {
+        m.handedAt = c.now();
+        m.state = route.canConfirm ? "handed" : "sent-not-confirmed";
+      });
+      return;
+    }
+    book.patch(agent, id, (m) => {
+      m.state = "waiting";
+      m.handovers = 0;
+      delete m.route;
+      delete m.handedAt;
+    });
+    if (res.later) return;
+    broken.mark(agent, route.id, res.reason);
+    lastReason = res.reason;
+  }
+  book.fail(agent, id, "no-route", lastReason ?? [...broken.for(agent).values()].at(-1)?.reason);
+};
+
+const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): Promise<void> => {
+  if (!(await route.ready(agent))) return;
+  const { handedAt } = msg;
+  c.book.patch(agent, msg.id, (m) => {
+    m.handovers += 1;
+    m.handedAt = c.now();
+  });
+  const res = await attempt(route, agent, msg);
+  if (res === "unknown") return;
+  if (res.ok) {
+    c.book.patch(agent, msg.id, (m) => void (m.handedAt = c.now()));
+    return;
+  }
+  if (res.later) {
+    c.book.patch(agent, msg.id, (m) => {
+      m.handovers -= 1;
+      m.handedAt = handedAt;
+    });
+    return;
+  }
+  c.broken.mark(agent, route.id, res.reason);
+  c.book.fail(agent, msg.id, "could-not-confirm");
+};
+
+const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => {
+  const msg = c.book.read(agent, id);
+  if (!msg) return;
+  const route = c.routes.find((r) => r.id === msg.route);
+  if (route && (await route.seen(agent, id))) {
+    c.book.patch(agent, id, (m) => void (m.state = "delivered"));
+    return;
+  }
+  if (route && !route.canConfirm) {
+    c.book.patch(agent, id, (m) => void (m.state = "sent-not-confirmed"));
+    return;
+  }
+  if (c.now() - (msg.handedAt ?? 0) < c.confirmMs) return;
+  if (!route || msg.handovers >= MAX_HANDOVERS) {
+    c.book.fail(agent, id, "could-not-confirm");
+    return;
+  }
+  await sendAgain(c, agent, msg, route);
+};
+
+export const createOutbox = (opts: OutboxOptions) => {
+  const now = opts.now ?? Date.now;
+  const broken = brokenTracker(now, opts.brokenMs ?? DEFAULT_BROKEN_MS);
+  const book = messageBook(opts, now);
+  const c: Ctx = {
+    routes: opts.routes,
+    now,
+    confirmMs: opts.confirmMs ?? DEFAULT_CONFIRM_MS,
+    broken,
+    book,
+  };
+  const running = new Map<string, Promise<void>>();
+
+  const run = async (agent: string): Promise<void> => {
+    for (;;) {
+      const head = book.status(agent).find((m) => !settled(m));
+      if (!head) return;
+      const current = opts.incarnation?.(agent);
+      if (head.incarnation !== undefined && current !== undefined && current !== head.incarnation) {
+        book.fail(agent, head.id, "agent-replaced");
+        continue;
+      }
+      if (head.state === "handed") await checkHanded(c, agent, head.id);
+      else await placeWaiting(c, agent, head.id);
+      const after = book.read(agent, head.id);
+      if (!after || !settled(after)) return;
+    }
+  };
+
+  const tick = (agent: string): Promise<void> => {
+    const going = running.get(agent);
+    if (going) return going;
+    const p = run(agent).finally(() => void running.delete(agent));
+    running.set(agent, p);
+    return p;
+  };
+
+  const brokenRoutes = (agent: string): { route: string; reason: string }[] =>
+    [...broken.for(agent)].map(([route, b]) => ({ route, reason: b.reason }));
+
+  return { send: book.send, tick, status: book.status, brokenRoutes };
+};
