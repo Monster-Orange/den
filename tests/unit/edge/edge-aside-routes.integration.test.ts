@@ -11,7 +11,11 @@ import { beginWatch, settleWatches } from "../../../src/edge/provider-check.js";
 import { setAsideRejectedRoutes } from "../../../src/edge/rejected-routes.js";
 import { edgeCommand, renderEdgeDynamic } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  publishedPort,
+} from "./helpers/docker-edge.js";
 
 const NAME = `den-test-edge-aside-${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
 
@@ -56,7 +60,7 @@ describe("an edge started with one bad route file present (issue 2408)", () => {
     if (!dockerOk()) return;
     await new Promise<void>((r) => upstream.listen(0, "0.0.0.0", r));
     const up = (upstream.address() as AddressInfo).port;
-    const edgePort = await freePort();
+    let edgePort = 0;
     dir = dockerShareTmp("edge-aside-");
     const cfg: EdgeConfig = {
       org: "empty",
@@ -114,7 +118,7 @@ describe("an edge started with one bad route file present (issue 2408)", () => {
         "--name",
         NAME,
         "-p",
-        `127.0.0.1:${edgePort}:80`,
+        `127.0.0.1::80`,
         "--add-host",
         "host.docker.internal:host-gateway",
         "-v",
@@ -126,6 +130,7 @@ describe("an edge started with one bad route file present (issue 2408)", () => {
       ],
       { stdio: "ignore", timeout: 180_000 },
     );
+    edgePort = publishedPort(NAME, 80);
     expect(safeSyncRoutes(NAME, dir)).toBe("synced");
     const until = Date.now() + 60_000;
     let got = await status(edgePort);
