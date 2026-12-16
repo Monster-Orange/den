@@ -94,6 +94,7 @@ import {
 } from "./agent-config-routes.js";
 import {
   PERSONA_KEYS,
+  skillsOffOf,
   conversations,
   forgetWait,
   guard,
@@ -913,6 +914,7 @@ export async function handleAgentRoutes(
       const persona = str("persona");
       if (!persona)
         throw new AgentError("persona is required", { usage: true });
+      const skillsOff = skillsOffOf(body.skillsOff);
       const when = str("when");
       if (when !== undefined && when !== "now" && when !== "after-turn")
         throw new AgentError("when must be now or after-turn", {
@@ -933,6 +935,7 @@ export async function handleAgentRoutes(
               ? { version: str("version") }
               : {}),
             ...(when ? { when: when as "now" | "after-turn" } : {}),
+            ...(skillsOff ? { skillsOff } : {}),
             by,
           },
           deps.personaWait ?? {},
