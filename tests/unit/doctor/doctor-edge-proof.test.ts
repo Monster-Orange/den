@@ -61,7 +61,10 @@ describe("doctor: the edge's proof", () => {
         "edge:\n  server: on\n",
       );
       process.env.DEN_ROOT = home;
-      expect(() => edgeProofLines("Acme", "acme", () => null)).not.toThrow();
+      expect(edgeProofLines("Acme", "acme", () => null).check).toMatchObject({
+        id: "edge_server_setting",
+        status: "warn",
+      });
     } finally {
       if (prev === undefined) delete process.env.DEN_ROOT;
       else process.env.DEN_ROOT = prev;
