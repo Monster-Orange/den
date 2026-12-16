@@ -19,6 +19,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A file watch no longer ends with the same "file watch ended" line many times (issue 2944). Asking again for a file you already watch now keeps the one open watch, instead of starting a new watch for each ask, and each of those ended on its own. A finished GitHub watch is also covered by a test that it is sent once.
 - In the Agents list, My order, the count keeps a clear gap from "Mark all seen" on a phone (issue 2905). Before, the two touched on a narrow screen.
 - The Coach page draws the list of improved findings again when an improved finding is no longer in the findings list (issue 2907). It had drawn nothing since a private helper was left out of the page's imports.
 - A GitHub watch no longer tells an agent 19 to 27 minutes late (issue 2918). Den looked at GitHub and told agents in one chain, so one agent that was slow to take its notice held up every other watch and notice behind it. Looking and telling now run apart: a slow agent delays only its own notices, notices to one agent still go one at a time and in order, and one watch is never told twice.
