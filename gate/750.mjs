@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { addTester } from "./lib/test-persona.mjs";
 import {
   ACTIVATE_LIMIT_MS,
@@ -170,6 +171,15 @@ function timedActivate(d2) {
     ...seen,
     ...judgeActivate({ code, ms, controls: seen.controls }),
   };
+}
+
+export function keepJournal(ctx, d2) {
+  try {
+    const text = d2.readBed("state:hub/deliveries.jsonl");
+    if (text) fs.writeFileSync(ctx.evidence("750-den2-deliveries.jsonl"), text);
+  } catch {
+    return;
+  }
 }
 
 export async function hubLeg(ctx) {
@@ -350,6 +360,7 @@ export async function hubLeg(ctx) {
           2000,
         ),
       );
+      keepJournal(ctx, d2);
       const m = (marks ?? []).find((x) => x.address === `${SLUG}/held`) ?? null;
       out.held = { state: m?.state ?? null, reason: m?.reason ?? null };
     }
