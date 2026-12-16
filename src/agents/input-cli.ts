@@ -12,6 +12,7 @@ import {
   onlyOurs,
   ownTextShown,
   recallTyped,
+  takePressedThrough,
   settleOwnText,
   takeBackTyped,
   UNSENT_MS,
@@ -147,6 +148,7 @@ export async function sendFirstInstruction(
     c = await d.connectExisting();
     if (!c) return false;
     const rt = getRuntime(runtime);
+    if (takePressedThrough(sessionId, text)) return true;
     const dir = d.stateDir();
     const forget = () => keepTyped(dir, sessionId, undefined);
     let left = recallTyped(dir, sessionId);

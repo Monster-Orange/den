@@ -216,6 +216,22 @@ function mayStillBeThere(
 
 export const unsent = new Map<string, Unsent>();
 
+const pressedThrough = new Map<string, Map<string, number>>();
+
+function notePressedThrough(sessionId: string, text: string): void {
+  const of = pressedThrough.get(sessionId) ?? new Map<string, number>();
+  of.set(text, Date.now());
+  pressedThrough.set(sessionId, of);
+}
+
+export function takePressedThrough(sessionId: string, text: string): boolean {
+  const of = pressedThrough.get(sessionId);
+  const at = of?.get(text);
+  if (at === undefined) return false;
+  of!.delete(text);
+  return Date.now() - at < UNSENT_MS;
+}
+
 const typedFile = (stateDir: string): string =>
   path.join(stateDir, "typed-unsent.json");
 
@@ -303,6 +319,7 @@ export async function settleOwnText(
   const aged = Date.now() - left.at >= UNSENT_MS;
   if (aged && o.mayRetype && !(await o.mayRetype()))
     return { ...found, check: "not_at_prompt" };
+  if (left.pressed !== undefined) notePressedThrough(sessionId, left.text);
   o.forget();
   return aged ? { ...found, retyped: (left.retyped ?? 0) + 1 } : found;
 }
