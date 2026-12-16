@@ -32,9 +32,21 @@ async function open(p: Page): Promise<void> {
   await signInPage(p, s!.stateDir, s!.base, "/?settings=agents");
   await p
     .locator(`dialog[open] ${ROW} input`)
-    .first()
     .waitFor({ timeout: 30_000 });
 }
+
+const PROMPT = 'dialog[data-dk-kind="confirm"][open]';
+const PANE = "dialog[open][data-dn-footer]";
+const asked = (p: Page) => p.locator(PROMPT).waitFor({ state: "visible", timeout: 15_000 });
+const unasked = (p: Page) => p.locator(PROMPT).waitFor({ state: "detached", timeout: 15_000 });
+const paneGone = (p: Page) => p.locator(PANE).waitFor({ state: "detached", timeout: 15_000 });
+const savedEvent = (p: Page) =>
+  p.evaluate(
+    () =>
+      new Promise<void>((res) =>
+        window.addEventListener("den:setting-saved", () => res(), { once: true }),
+      ),
+  );
 
 describe("issue 2946: one Save for the pane (mock v3)", () => {
   const withPage = async (run: (p: Page) => Promise<void>) => {
@@ -51,10 +63,10 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       await ctx.close();
     }
   };
-  const input = (p: Page) => p.locator(`dialog[open] ${ROW} input`).first();
+  const input = (p: Page) => p.locator(`dialog[open] ${ROW} input`);
   const saveBtn = (p: Page) => p.locator('dialog[open] [data-dn-foot="save"]');
   const status = (p: Page) =>
-    p.locator("dialog[open] [data-dn-savestatus]").first();
+    p.locator("dialog[open] [data-dn-savestatus]");
   const change = async (p: Page, by: number) => {
     const next = String(Number(await input(p).inputValue()) + by);
     await input(p).fill(next);
@@ -62,8 +74,7 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
     return next;
   };
   const close = async (p: Page) => {
-    await p.locator('dialog[open] [data-dk="close"]').first().click();
-    await p.waitForTimeout(600);
+    await p.locator('dialog[open] [data-dk="close"]').click();
   };
   const settled = (p: Page, next: string) =>
     p.waitForFunction(
@@ -76,7 +87,7 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
   const keys = async (p: Page) =>
     (
       await p
-        .locator(".dk-confirm [data-dk]")
+        .locator(`${PROMPT} [data-dk]`)
         .evaluateAll((els) => els.map((e) => e.getAttribute("data-dk")))
     ).filter((k) => k !== "report");
 
@@ -87,9 +98,8 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       expect(await status(p).textContent()).toBe("");
       expect(await p.locator("dialog[open] [data-dn-changed]").count()).toBe(0);
       await p.locator('dialog[open] [data-dn-foot="cancel"]').click();
-      await p.waitForTimeout(600);
-      expect(await p.locator(".dk-confirm").count()).toBe(0);
-      expect(await p.locator("dialog[open] [data-dn]").count()).toBe(0);
+      await paneGone(p);
+      expect(await p.locator(PROMPT).count()).toBe(0);
     });
   });
 
@@ -127,7 +137,8 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       expect(await saveBtn(p).isDisabled()).toBe(true);
       expect(await p.locator("dialog[open] [data-dn-changed]").count()).toBe(0);
       await close(p);
-      expect(await p.locator(".dk-confirm").count()).toBe(0);
+      await paneGone(p);
+      expect(await p.locator(PROMPT).count()).toBe(0);
       await p.reload();
       await input(p).waitFor({ timeout: 30_000 });
       expect(await input(p).inputValue()).toBe(next);
@@ -139,17 +150,25 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       const was = await input(p).inputValue();
       const next = await change(p, 5);
       await close(p);
-      expect(await p.locator(".dk-confirm").count()).toBe(1);
+      await asked(p);
+      expect(await p.locator(PROMPT).count()).toBe(1);
       expect(await keys(p)).toEqual(["discard", "cancel", "ok"]);
-      await p.waitForTimeout(600);
+      await p.evaluate(
+        () =>
+          new Promise<void>((r) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => requestAnimationFrame(() => r())),
+            ),
+          ),
+      );
       expect(
         await p
           .locator(
-            ".dk-confirm [data-dk-report-open], .dk-confirm [data-den-report]",
+            `${PROMPT} [data-dk-report-open], ${PROMPT} [data-den-report]`,
           )
           .count(),
       ).toBe(0);
-      expect(await p.locator(".dk-confirm .dk-text").textContent()).toBe(
+      expect(await p.locator(`${PROMPT} p`).textContent()).toBe(
         `You changed 1 setting: Agents at once, from ${was} to ${next}.`,
       );
     });
@@ -160,9 +179,8 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       const was = await input(p).inputValue();
       await change(p, 5);
       await close(p);
-      await p.locator('.dk-confirm [data-dk="discard"]').click();
-      await p.waitForTimeout(600);
-      expect(await p.locator("dialog[open] [data-dn]").count()).toBe(0);
+      await p.locator(`${PROMPT} [data-dk="discard"]`).click();
+      await paneGone(p);
       await p.reload();
       await input(p).waitFor({ timeout: 30_000 });
       expect(await input(p).inputValue()).toBe(was);
@@ -173,14 +191,15 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
     await withPage(async (p) => {
       const next = await change(p, 7);
       await close(p);
-      await p.locator('.dk-confirm [data-dk="cancel"]').click();
-      await p.waitForTimeout(400);
+      await p.locator(`${PROMPT} [data-dk="cancel"]`).click();
+      await unasked(p);
       expect(await input(p).inputValue()).toBe(next);
       expect(await saveBtn(p).isDisabled()).toBe(false);
       await close(p);
+      await asked(p);
       await p.keyboard.press("Escape");
-      await p.waitForTimeout(400);
-      expect(await p.locator(".dk-confirm").count()).toBe(0);
+      await unasked(p);
+      expect(await p.locator(PROMPT).count()).toBe(0);
       expect(await input(p).inputValue()).toBe(next);
     });
   });
@@ -189,8 +208,10 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
     await withPage(async (p) => {
       const next = await change(p, 9);
       await close(p);
-      await p.locator('.dk-confirm [data-dk="ok"]').click();
-      await p.waitForTimeout(1500);
+      const saved = savedEvent(p);
+      await p.locator(`${PROMPT} [data-dk="ok"]`).click();
+      await saved;
+      await paneGone(p);
       await p.reload();
       await input(p).waitFor({ timeout: 30_000 });
       expect(await input(p).inputValue()).toBe(next);
@@ -201,16 +222,12 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
     await withPage(async (p) => {
       await change(p, 3);
       await p.locator('dialog[open] [data-dn-foot="cancel"]').click();
-      await p.waitForTimeout(500);
-      expect(await p.locator(".dk-confirm").count()).toBe(1);
-      await p.locator('.dk-confirm [data-dk="cancel"]').click();
-      await p.waitForTimeout(300);
-      await p
-        .locator('dialog[open] a.dn-row:not([aria-current])')
-        .first()
-        .click();
-      await p.waitForTimeout(500);
-      expect(await p.locator(".dk-confirm").count()).toBe(1);
+      await asked(p);
+      await p.locator(`${PROMPT} [data-dk="cancel"]`).click();
+      await unasked(p);
+      await p.locator('dialog[open] a[data-pane="server"]').click();
+      await asked(p);
+      expect(await p.locator(PROMPT).count()).toBe(1);
     });
   });
 
@@ -220,10 +237,10 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       await input(p).fill("0");
       await input(p).blur();
       await saveBtn(p).click();
-      await p.waitForTimeout(500);
       const row = p.locator(`dialog[open] ${ROW}`);
+      await row.and(p.locator('[data-dn-changed="error"]')).waitFor();
       expect(await row.getAttribute("data-dn-changed")).toBe("error");
-      expect(await row.locator(".dn-k-err").textContent()).toBe(
+      expect(await row.locator("[data-dn-refused]").textContent()).toBe(
         "Type a number from 1 to 1000.",
       );
       expect(await status(p).textContent()).toBe(

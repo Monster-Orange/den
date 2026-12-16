@@ -145,8 +145,7 @@ const KINDS: {
     change: async (p) => {
       await p
         .locator('[data-entry="k.sw"] input[type=radio]:not(:checked)')
-        .first()
-        .evaluate((e: HTMLInputElement) => e.click());
+        .evaluateAll((els) => (els[0] as HTMLInputElement).click());
     },
   },
   {
@@ -159,6 +158,8 @@ const KINDS: {
   },
 ];
 
+const PROMPT = 'dialog[data-dk-kind="confirm"][open]';
+
 describe("issue 2946: one Save for every kind of field", () => {
   for (const k of KINDS) {
     it(`${k.name}: nothing is saved until Save; after Save the pane is clean and closing does not ask`, async () => {
@@ -167,7 +168,7 @@ describe("issue 2946: one Save for every kind of field", () => {
       const save = p.locator('[data-dn-foot="save"]');
       expect(await save.isDisabled()).toBe(true);
       await k.change(p);
-      await p.waitForTimeout(300);
+      await p.locator('[data-dn-foot="save"]:not([disabled])').waitFor();
       expect(await log(p, "saved")).toEqual([]);
       expect(await log(p, "submitted")).toEqual([]);
       expect(await save.isDisabled()).toBe(false);
@@ -188,9 +189,9 @@ describe("issue 2946: one Save for every kind of field", () => {
         { timeout: 5_000 },
       );
       expect((await log(p, k.via)).length).toBe(1);
-      await p.locator('dialog[open] [data-dk="close"]').first().click();
-      await p.waitForTimeout(500);
-      expect(await p.locator(".dk-confirm").count()).toBe(0);
+      await p.locator('dialog[open] [data-dk="close"]').click();
+      await p.locator("dialog[open][data-dn-footer]").waitFor({ state: "detached" });
+      expect(await p.locator(PROMPT).count()).toBe(0);
       await p.context().close();
     });
 
@@ -198,13 +199,13 @@ describe("issue 2946: one Save for every kind of field", () => {
       if (!browser) return;
       const p = await openPage(browser);
       await k.change(p);
-      await p.waitForTimeout(300);
-      await p.locator('dialog[open] [data-dk="close"]').first().click();
-      await p.waitForTimeout(500);
-      const q = p.locator(".dk-confirm");
+      await p.locator('[data-dn-foot="save"]:not([disabled])').waitFor();
+      await p.locator('dialog[open] [data-dk="close"]').click();
+      const q = p.locator(PROMPT);
+      await q.waitFor({ state: "visible" });
       expect(await q.count()).toBe(1);
       await q.getByRole("button", { name: "Discard" }).click();
-      await p.waitForTimeout(500);
+      await p.locator("dialog[open][data-dn-footer]").waitFor({ state: "detached" });
       expect(await log(p, "saved")).toEqual([]);
       expect(await log(p, "submitted")).toEqual([]);
       await p.context().close();
