@@ -575,6 +575,8 @@ export function heldActions(d: HeldActionDeps): HeldActions {
   );
   const hubConnect = op(d.hubAddress, "this Den can't set Hub's address here");
   const hubCreate = op(d.hubCreate, "this Den can't ask Hub for projects here");
+  const hubAllow = op(d.hubPersonaAllow, "this Den can't allow this here");
+  const copyAll = op(d.personaCopyAll, "this Den can't copy personas here");
   const hubLink: HeldAction = {
     check: (a, who) =>
       d.hubLink
@@ -1076,13 +1078,8 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     hub_link: hubBound(hubLink),
     agent_folder: agentFolder,
     agent_mode: agentMode,
-    persona_hub_allow: op(
-      d.hubPersonaAllow,
-      "this Den can't allow a Hub persona's settings here",
-    ),
-    persona_copy_all: hubBound(
-      op(d.personaCopyAll, "this Den can't copy personas to Hub here"),
-    ),
+    persona_hub_allow: hubAllow,
+    persona_copy_all: hubBound(copyAll),
     agent_sandbox_set: agentSandbox,
     setting_change: settingChange,
     verify_run: verifyRun,
