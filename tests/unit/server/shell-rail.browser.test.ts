@@ -298,10 +298,14 @@ describe("the rail", () => {
   it("Coach's count is the findings worth doing that this browser has not seen; opening clears it", async () => {
     if (!browser) return;
     const { p } = await mount("logs", undefined, { worth: ["a", "b", "c"] });
-    await p.waitForSelector('[data-nav="coach"] .den-bdg');
-    const count = () =>
-      p.$eval('[data-nav="coach"] .den-bdg', (e) => e.textContent);
-    expect(await count()).toBe("3");
+    const label = () => p.getAttribute('[data-nav="coach"]', "aria-label");
+    await p.waitForFunction(() =>
+      /3/.test(
+        document
+          .querySelector('[data-nav="coach"]')
+          ?.getAttribute("aria-label") ?? "",
+      ),
+    );
     expect(await p.getAttribute('[data-nav="server-agent"]', "href")).toBe(
       "/server-agent",
     );
@@ -313,9 +317,15 @@ describe("the rail", () => {
         window as unknown as { denShell: { markCoachSeen(i: string[]): void } }
       ).denShell.markCoachSeen(["a", "b", "c"]),
     );
-    await p.waitForSelector('[data-nav="coach"] .den-bdg', {
-      state: "detached",
-    });
+    await p.waitForFunction(
+      () =>
+        !/\d/.test(
+          document
+            .querySelector('[data-nav="coach"]')
+            ?.getAttribute("aria-label") ?? "x",
+        ),
+    );
+    expect(await label()).not.toMatch(/\d/);
     await p.context().close();
   });
 
