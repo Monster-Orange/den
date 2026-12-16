@@ -253,4 +253,61 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       expect(await input(p).inputValue()).toBe(was);
     });
   });
+
+  it("a Save the server refuses: the footer does not say Saved, the row stays changed, nothing settles, closing still asks", async () => {
+    await withPage(async (p) => {
+      const was = await input(p).inputValue();
+      const next = await change(p, 4);
+      await p.route("**/api/**", (r) =>
+        r.request().method() === "GET"
+          ? r.continue()
+          : r.fulfill({ status: 422, contentType: "application/json", body: '{"error":"refused"}' }),
+      );
+      await saveBtn(p).click();
+      const card = p.locator('[data-bz-card][data-state="failure"]');
+      await card.waitFor({ timeout: 15_000 });
+      expect(await status(p).textContent()).not.toBe(kitT("en", "kit.dn.savedNow"));
+      await card.locator('[data-bz="close"]').click();
+      await p
+        .locator(`dialog[open] ${ROW}[data-dn-changed="error"]`)
+        .waitFor({ timeout: 15_000 });
+      expect(await status(p).textContent()).not.toBe(kitT("en", "kit.dn.savedNow"));
+      expect(await status(p).textContent()).toBe(kitT("en", "kit.dn.refusedOne"));
+      expect(await saveBtn(p).isDisabled()).toBe(false);
+      expect(await input(p).inputValue()).toBe(next);
+      expect(
+        await input(p).evaluate((e: HTMLInputElement) => e.defaultValue),
+      ).toBe(was);
+      await close(p);
+      await asked(p);
+      await p.unroute("**/api/**");
+    });
+  });
+
+  it("after a Save the row's own state line stays empty; only the footer speaks", async () => {
+    await withPage(async (p) => {
+      const next = await change(p, 2);
+      const saved = savedEvent(p);
+      await saveBtn(p).click();
+      await saved;
+      await settled(p, next);
+      const row = await p.locator(`dialog[open] ${ROW}`).textContent();
+      expect(row).not.toContain(kitT("en", "kit.savestate.saved"));
+      expect(row).not.toContain(kitT("en", "kit.savestate.saving"));
+    });
+  });
+
+  it("Discard puts the old value back in the field at once, before any reload", async () => {
+    await withPage(async (p) => {
+      const was = await input(p).inputValue();
+      const field = await input(p).elementHandle();
+      await change(p, 6);
+      await p.locator('dialog[open] [data-dn-foot="cancel"]').click();
+      await asked(p);
+      await p.locator(`${PROMPT} [data-dk="discard"]`).click();
+      await paneGone(p);
+      expect(await field!.evaluate((e: HTMLInputElement) => e.value)).toBe(was);
+    });
+  });
+
 });
