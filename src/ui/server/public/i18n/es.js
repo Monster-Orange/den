@@ -756,14 +756,38 @@
     "dlg.delRest":
       "A continuación, elige qué pasa con su carpeta, repositorios y agentes.",
     "dlg.cliNext": "Nuevo proyecto predeterminado",
+    "dlg.wHead": "Trabajo que solo existe en este ordenador",
+    "dlg.wCommits": "{n} commits sin subir",
+    "dlg.wCommits.one": "{n} commit sin subir",
+    "dlg.wFiles": "{n} archivos sin confirmar",
+    "dlg.wFiles.one": "{n} archivo sin confirmar",
+    "dlg.wStashes": "{n} stashes",
+    "dlg.wStashes.one": "{n} stash",
+    "dlg.wUnreadable":
+      "Den no pudo comprobarlo, así que puede tener trabajo sin subir",
+    "dlg.wNever": "la rama {branch} nunca se subió ({n} commits)",
+    "dlg.wNever.one": "la rama {branch} nunca se subió ({n} commit)",
+    "dlg.wTick": "Borrar también este trabajo, en: {names}",
+    "dlg.wLoose": "archivos fuera de todo repo: {names}",
+    "dlg.wNeedTick":
+      "Marca la casilla para eliminar este trabajo, o pulsa Conservar.",
+    "dlg.wCleanDir":
+      "Comprobado ahora: todo el trabajo de esta carpeta estaba subido cuando este ordenador hizo el último fetch, {age}.",
+    "dlg.wCleanRepos":
+      "Comprobado ahora: todo el trabajo de estos repos estaba subido cuando este ordenador hizo el último fetch, {age}.",
+    "dlg.wNoRepos": "Comprobado ahora: esta carpeta no contiene repos de git.",
+    "dlg.wIgnored": "archivos que git ignora: {names}",
+    "dlg.wMore": "y {n} más",
+    "dlg.wTrees": "{n} worktrees enlazados con trabajo sin guardar",
+    "dlg.wTrees.one": "{n} worktree enlazado con trabajo sin guardar",
     "dlg.dirT": "¿Eliminar también su carpeta?",
     "dlg.dir":
-      "¿Eliminar también el directorio del proyecto de este ordenador?\n\n{dir}\n\nSe borran todos los archivos del directorio. Los commits sin enviar se perderán.",
+      "¿Eliminar también el directorio del proyecto de este ordenador?\n\n{dir}\n\nSe borran todos los archivos del directorio.",
     "dlg.reposT": "¿Eliminar también sus repositorios?",
     "dlg.devRepos.one":
-      "¿Eliminar también {n} repositorio gestionado en desarrollo de este ordenador?\n\n{list}\n\nLos commits sin enviar se perderán.",
+      "¿Eliminar también {n} repositorio gestionado en desarrollo de este ordenador?\n\n{list}",
     "dlg.devRepos":
-      "¿Eliminar también {n} repositorios gestionados en desarrollo de este ordenador?\n\n{list}\n\nLos commits sin enviar se perderán.",
+      "¿Eliminar también {n} repositorios gestionados en desarrollo de este ordenador?\n\n{list}",
     "dlg.denRepos.one":
       "¿Eliminar también {n} repositorio gestionado que solo usa este proyecto?\n\n{list}\n\nNingún otro proyecto usa estos clones.",
     "dlg.denRepos":
