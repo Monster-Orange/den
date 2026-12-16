@@ -323,7 +323,7 @@ function capOrThrow(
   d: AgentsResolved,
   e: unknown,
   project?: { key: string },
-  subject?: string,
+  rec?: { displayName?: string | null; persona: string },
 ): never {
   const mine =
     e instanceof HostError && /\(agents\.max_per_project\)$/.test(e.message);
@@ -335,7 +335,7 @@ function capOrThrow(
       {
         status: 429,
         code: "cap",
-        ...(subject ? { subject } : {}),
+        ...(rec ? { subject: rec.displayName ?? rec.persona } : {}),
         hints: [
           mine && project
             ? `Stop one of its agents first (\`${d.cli} agents stop <id>\`), or raise ${project.key}.`
@@ -465,14 +465,7 @@ export async function startSession(
           projectLimit: projectCap.limit,
         },
       )
-      .catch((e: unknown) =>
-        capOrThrow(
-          d,
-          e,
-          projectCap,
-          launch.rec.displayName ?? launch.rec.persona,
-        ),
-      );
+      .catch((e: unknown) => capOrThrow(d, e, projectCap, launch.rec));
   } catch (e) {
     revokeActorToken(d.stateDir(), minted.key);
     removeActorTokenFile(d.stateDir(), id);

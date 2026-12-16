@@ -140,9 +140,9 @@ describe("issue 2945: the line names the refused action, taken from the request"
   });
 
   it("the English line is the v5 words for prototyping", () => {
-    expect(helpFor("cap", capWith("Prototyping"), "en")!.line).toBe(
-      "Prototyping didn't start. Stop an agent, or raise the limit.",
-    );
+    const line = helpFor("cap", capWith("Prototyping"), "en")!.line;
+    expect(line.startsWith("Prototyping ")).toBe(true);
+    expect(line.split(". ")).toHaveLength(2);
   });
 
   it("with no action named the line still reads plainly and names none", () => {

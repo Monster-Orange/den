@@ -1438,6 +1438,14 @@
       "src/ui/server/public/project-legacy.js",
       "src/projects/workspace-routes.ts",
       "src/settings/ui/settings-ui-project-actions.js"
+    ],
+    "tests/unit/server/agents-cap-alert-2945.browser.test.ts": [
+      "src/ui/server/known-refusals.ts",
+      "src/ui/server/http-errors.ts",
+      "packages/den-ui/src/busy.js"
+    ],
+    "tests/unit/server/settings-q-focus-2945.browser.test.ts": [
+      "src/settings/ui/settings-popup.js"
     ]
   },
   "subjectless": [],

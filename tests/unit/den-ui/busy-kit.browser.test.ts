@@ -830,14 +830,17 @@ describe("UK-2 kit: the working card", () => {
     await p.context().close();
   });
 
+  const TITLE = "T-15 running";
+  const LINE = "L-prototyping";
+  const PRIMARY = "A-change-limit";
   const HELP = (kind: string, extra: Record<string, unknown> = {}) => ({
     kind,
-    title: "15 agents are running, the most allowed",
-    line: "Prototyping didn't start. Stop an agent, or raise the limit.",
+    title: TITLE,
+    line: LINE,
     actions: [
-      { label: "See running agents", href: "/agents?state=running" },
+      { label: "A-see-running", href: "/agents?state=running" },
       {
-        label: "Change the agent limit",
+        label: PRIMARY,
         href: "/settings?q=agents.max_concurrent",
         primary: true,
       },
@@ -863,12 +866,8 @@ describe("UK-2 kit: the working card", () => {
     const c = known(p);
     expect(await c.getAttribute("role")).toBe("alert");
     expect(await c.getAttribute("data-kind")).toBe("limit");
-    expect(await c.locator("h2").textContent()).toBe(
-      "15 agents are running, the most allowed",
-    );
-    expect(await c.locator("[data-bz-line]").textContent()).toBe(
-      "Prototyping didn't start. Stop an agent, or raise the limit.",
-    );
+    expect(await c.locator("h2").textContent()).toBe(TITLE);
+    expect(await c.locator("[data-bz-line]").textContent()).toBe(LINE);
     expect(await c.locator("[data-bz-said], [data-bz-why], pre").count()).toBe(
       0,
     );
@@ -876,12 +875,14 @@ describe("UK-2 kit: the working card", () => {
       await c.locator('[data-bz="report"], [data-bz="details"]').count(),
     ).toBe(0);
     expect(await c.locator('[data-bz="retry"]').count()).toBe(0);
-    const links = await c.locator("[data-bz-ft] a.bz-btn").evaluateAll((as) =>
-      as.map((a) => ({
-        href: a.getAttribute("href"),
-        primary: a.classList.contains("primary"),
-      })),
-    );
+    const links = await c
+      .locator('[data-bz-ft] a[data-bz="action"]')
+      .evaluateAll((as) =>
+        as.map((a) => ({
+          href: a.getAttribute("href"),
+          primary: a.hasAttribute("data-bz-primary"),
+        })),
+      );
     expect(links).toEqual([
       { href: "/agents?state=running", primary: false },
       { href: "/settings?q=agents.max_concurrent", primary: true },
@@ -959,8 +960,8 @@ describe("UK-2 kit: the working card", () => {
       '{ next: { label: "Open Settings", href: "/settings" } }',
     );
     await known(p).waitFor();
-    expect(await known(p).locator("a.bz-primary").textContent()).toBe(
-      "Change the agent limit",
+    expect(await known(p).locator("a[data-bz-primary]").textContent()).toBe(
+      PRIMARY,
     );
     await p.context().close();
   });

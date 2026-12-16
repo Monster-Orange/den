@@ -395,7 +395,8 @@ export function busyAction(name, run, opts = {}) {
     c.setAttribute("aria-labelledby", `bz-h-${n}`);
     c.setAttribute("aria-busy", String(state === "working"));
     const h = /<h2 [^>]*>[\s\S]*?<\/h2>/.exec(html)?.[0] ?? "";
-    const ft = /<div class="bz-ft" data-bz-ft>[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
+    const ft =
+      /<div class="bz-ft" data-bz-ft>[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
     const body = html.replace(h, "").replace(ft, "");
     const x = word("close");
     c.innerHTML =
@@ -488,10 +489,9 @@ export function busyAction(name, run, opts = {}) {
       li.textContent = String(text);
       ol.append(li);
     } else {
-      card.querySelector(".bz-live")?.insertAdjacentHTML(
-        "afterend",
-        progressHtml(),
-      );
+      card
+        .querySelector(".bz-live")
+        ?.insertAdjacentHTML("afterend", progressHtml());
     }
   }
 
@@ -552,7 +552,7 @@ export function busyAction(name, run, opts = {}) {
       ? help.issue
       : "";
     const link = (x) =>
-      `<a class="den-btn bz-btn${x.primary ? " primary bz-primary" : ""}" href="${esc(x.href)}">${esc(x.label)}</a>`;
+      `<a class="den-btn bz-btn${x.primary ? " primary bz-primary" : ""}" data-bz="action"${x.primary ? " data-bz-primary" : ""} href="${esc(x.href)}">${esc(x.label)}</a>`;
     const own = help.kind === "known_issue";
     paint(
       title(KIND_ICON[help.kind], help.title) +
@@ -592,8 +592,12 @@ export function busyAction(name, run, opts = {}) {
     paint(
       title("bad", actionWord(a, "failure", vars)) +
         `<p data-bz-why>${esc(why)}</p>` +
-        (said && said !== why ? `<p class="bz-said" data-bz-said>${esc(said)}</p>` : "") +
-        (next ? `<p class="bz-next" data-bz-next>${esc(word("next"))}</p>` : "") +
+        (said && said !== why
+          ? `<p class="bz-said" data-bz-said>${esc(said)}</p>`
+          : "") +
+        (next
+          ? `<p class="bz-next" data-bz-next>${esc(word("next"))}</p>`
+          : "") +
         (next && !next.href
           ? `<p class="bz-step" data-bz-step>${esc(next.label)}</p>`
           : "") +
@@ -655,7 +659,9 @@ export function busyAction(name, run, opts = {}) {
     forget();
     clearInterval(ticker);
     const back =
-      focusIn() || !document.activeElement || document.activeElement === document.body;
+      focusIn() ||
+      !document.activeElement ||
+      document.activeElement === document.body;
     el?.remove();
     hold(false);
     if (back) button?.focus?.();

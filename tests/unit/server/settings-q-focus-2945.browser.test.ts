@@ -66,7 +66,12 @@ describe("issue 2945: /settings?q=<a setting's key> lands on that row with its f
     const p = await ctx.newPage();
     await p.goto(`${s.base}/settings?q=agents`);
     await p.waitForSelector("dialog[open]", { timeout: 20_000 });
-    await p.waitForTimeout(1500);
+    await p.waitForSelector(
+      "dialog[open] [data-setting], dialog[open] [data-entry]",
+      {
+        timeout: 20_000,
+      },
+    );
     expect(
       await p.evaluate(
         () => !!document.activeElement?.closest("[data-setting], [data-entry]"),
