@@ -151,7 +151,7 @@ describe("the Start an agent pop-up's text boxes (issue 2827)", () => {
         );
         expect(lefts).toEqual(["0px", "0px", "0px", "0px"]);
         if (SHOTS) {
-          await p.locator(".pmode").scrollIntoViewIfNeeded();
+          await p.locator('[data-pm="auto"]').scrollIntoViewIfNeeded();
           await p.screenshot({
             path: path.join(SHOTS, `start-permission-${label}-${mode}.png`),
           });
