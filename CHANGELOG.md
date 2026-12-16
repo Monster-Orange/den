@@ -28,6 +28,7 @@ config and manifest changes a distribution must make to move to it under
 - Agents stopped on an account switch warning are now named in the bell, each with a link to its own page (issue 2909). Before, one entry said how many agents were held and linked only to the Agents list.
 - Den's own commits (the pin commit after an update, and managed files pull requests) now keep git's own name and email, signed with the agents' key, and use the placeholder only where git has none (issue 2856). They show as Verified on GitHub.
 - After an update, the Agents page answers "Restart all at their next idle": it says when Den already has the agents queued or is waiting for the computer to be less busy, names them in the audit log, and a queued agent no longer offers Restart (issue 2878).
+- The Coach no longer keeps every prompt text in memory while a run lasts (issue 2928). It keeps the newest 1000 per agent. Counts are unchanged: five large agents peaked at about 2.2 GB before and about 1.2 GB after.
 
 ## [0.4.115] - 2026-12-15
 
