@@ -76,11 +76,38 @@ const esc = (s) =>
 const ICONS = {
   clock:
     '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  info: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5M12 7.5v.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  flag: '<path d="M6 21V4M6 5h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   ok: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.5l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
   bad: '<path d="M12 4l9 16H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.5v.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };
 const icon = (k) =>
   `<svg class="bz-ico bz-${k}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+
+const KINDS = ["limit", "wait", "setup", "permission", "known_issue"];
+const KIND_ICON = {
+  limit: "info",
+  wait: "clock",
+  setup: "plug",
+  permission: "lock",
+  known_issue: "flag",
+};
+const okHref = (h) =>
+  typeof h === "string" && (/^\/(?!\/)/.test(h) || /^https:\/\//.test(h));
+export function knownHelp(err) {
+  const h = err?.body?.help;
+  if (!h || typeof h !== "object" || !KINDS.includes(h.kind)) return null;
+  const text = (v) => typeof v === "string" && v.trim() !== "";
+  if (!text(h.title) || !text(h.line)) return null;
+  const a = h.actions;
+  if (!Array.isArray(a) || a.length < 1 || a.length > 2) return null;
+  for (const x of a) if (!x || !text(x.label) || !okHref(x.href)) return null;
+  if (a.filter((x) => x.primary).length !== 1 || !a[a.length - 1].primary)
+    return null;
+  return h;
+}
 
 const KIT_SHEET =
   /(^|\/)(tokens|base|fonts|button|dialog|shell|update-pill)\.css$/;
@@ -362,7 +389,9 @@ export function busyAction(name, run, opts = {}) {
     const c = ensureCard();
     const failed = state === "failure" || state === "noanswer";
     c.dataset.state = state;
-    c.setAttribute("role", failed ? "alert" : "status");
+    c.setAttribute("role", failed || state === "known" ? "alert" : "status");
+    if (state === "known") c.dataset.kind = known.kind;
+    else delete c.dataset.kind;
     c.setAttribute("aria-labelledby", `bz-h-${n}`);
     c.setAttribute("aria-busy", String(state === "working"));
     const h = /<h2 [^>]*>[\s\S]*?<\/h2>/.exec(html)?.[0] ?? "";
@@ -490,7 +519,9 @@ export function busyAction(name, run, opts = {}) {
     on("details", (e) => {
       expanded = !expanded;
       e.currentTarget.setAttribute("aria-expanded", String(expanded));
-      card.querySelector(".bz-b").hidden = !expanded;
+      const extra = card.querySelector("[data-bz-extra]");
+      if (extra) extra.hidden = !expanded;
+      else card.querySelector(".bz-b").hidden = !expanded;
     });
     on("retry", () => attempt());
     on("undo", () => {
@@ -509,7 +540,44 @@ export function busyAction(name, run, opts = {}) {
     );
   }
 
+  let known = null;
+
+  function paintKnown(err, help) {
+    state = "known";
+    known = help;
+    lastErr = err;
+    lastAt = new Date();
+    opts.onFail?.(err);
+    const issue = /^[\w.-]+\/[\w.-]+#\d+$/.test(help.issue ?? "")
+      ? help.issue
+      : "";
+    const link = (x) =>
+      `<a class="den-btn bz-btn${x.primary ? " primary bz-primary" : ""}" href="${esc(x.href)}">${esc(x.label)}</a>`;
+    const own = help.kind === "known_issue";
+    paint(
+      title(KIND_ICON[help.kind], help.title) +
+        `<p data-bz-line>${esc(help.line)}` +
+        (issue
+          ? ` <a data-bz-issue href="https://github.com/${esc(issue.replace("#", "/issues/"))}" target="_blank" rel="noopener noreferrer">${esc(word("issue"))}</a>`
+          : "") +
+        `</p>` +
+        (own
+          ? `<div data-bz-extra hidden><pre>${esc(detailsText(err, id, lastAt))}</pre>${more(false)}</div>`
+          : "") +
+        `<div class="bz-ft" data-bz-ft>` +
+        (own
+          ? `<button type="button" class="den-btn bz-btn" data-bz="details" aria-expanded="false">${esc(word("details"))}</button>`
+          : "") +
+        help.actions.map(link).join("") +
+        `</div>`,
+    );
+    wire();
+    card.querySelector("a.bz-primary")?.focus?.();
+  }
+
   function paintFailure(err) {
+    const help = knownHelp(err);
+    if (help) return paintKnown(err, help);
     state = "failure";
     lastErr = err;
     lastAt = new Date();
