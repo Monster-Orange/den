@@ -588,7 +588,7 @@ describe("Den as a thin client of the edge server (#2744)", () => {
         { action: "up", port: port + 10 },
         {
           ...deps,
-          recorded: () => ({ port, pid: process.pid, root }),
+          recorded: () => ({ port, pid: process.pid, root: getDistRoot() }),
         },
       );
       expect(s.calls).toEqual([port]);
