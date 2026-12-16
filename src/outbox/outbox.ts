@@ -17,6 +17,7 @@ export type OutboxMsg = {
   incarnation?: string;
   handovers: number;
   copies?: number;
+  heldAt?: number;
   createdAt: number;
   handedAt?: number;
   settledAt?: number;
@@ -57,6 +58,8 @@ export type Route = {
   seen(agent: string, id: string): Promise<boolean>;
   copies?(agent: string, id: string): Promise<number>;
   queued?(agent: string, id: string): Promise<boolean>;
+  held?(agent: string, id: string): Promise<boolean>;
+  takenBack?(agent: string, id: string): Promise<boolean>;
 };
 
 export type OutboxOptions = {
@@ -72,6 +75,8 @@ export type OutboxOptions = {
   brokenMs?: number;
   unconfirmedBrokenMs?: number;
   watchCopiesMs?: number;
+  heldGraceMs?: number;
+  onFailed?: (agent: string, msg: OutboxMsg) => void;
   incarnation?: (agent: string) => string | undefined;
 };
 
@@ -79,6 +84,7 @@ const MAX_HANDOVERS = 2;
 const DEFAULT_CONFIRM_MS = 120_000;
 const DEFAULT_BROKEN_MS = 60_000;
 const DEFAULT_UNCONFIRMED_BROKEN_MS = 600_000;
+const DEFAULT_HELD_GRACE_MS = 5000;
 const DEFAULT_WATCH_COPIES_MS = 600_000;
 const DEFAULT_KEEP_SETTLED_MS = 7 * 86_400_000;
 const DEFAULT_MAX_SETTLED = 200;
@@ -126,12 +132,20 @@ const messageBook = (opts: OutboxOptions, now: () => number) => {
     if (settled(msg)) msg.settledAt ??= now();
     opts.store.save(state);
   };
-  const fail = (agent: string, id: string, reason: string, detail?: string): void =>
+  const fail = (agent: string, id: string, reason: string, detail?: string): void => {
     patch(agent, id, (m) => {
       m.state = "failed";
       m.reason = reason;
       if (detail) m.detail = detail;
     });
+    const msg = read(agent, id);
+    if (!msg) return;
+    try {
+      opts.onFailed?.(agent, msg);
+    } catch {
+      return;
+    }
+  };
   const send = (agent: string, text: string, sender: Sender): string => {
     const state = opts.store.load();
     const id = newId();
@@ -157,6 +171,7 @@ type Ctx = {
   confirmMs: number;
   broken: Broken;
   unconfirmedBrokenMs: number;
+  heldGraceMs: number;
   book: ReturnType<typeof messageBook>;
 };
 
@@ -276,6 +291,25 @@ const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, first: Route): P
   c.book.fail(agent, msg.id, "could-not-confirm");
 };
 
+const boxOnScreen = async (c: Ctx, agent: string): Promise<boolean> => {
+  for (const r of c.routes) if (r.blocked && (await r.blocked(agent)) !== undefined) return true;
+  return false;
+};
+
+const checkDeclined = async (c: Ctx, agent: string, id: string): Promise<void> => {
+  const msg = c.book.read(agent, id);
+  if (!msg) return;
+  if (await boxOnScreen(c, agent)) {
+    if (msg.heldAt !== undefined) c.book.patch(agent, id, (m) => void delete m.heldAt);
+    return;
+  }
+  if (msg.heldAt === undefined) {
+    c.book.patch(agent, id, (m) => void (m.heldAt = c.now()));
+    return;
+  }
+  if (c.now() - msg.heldAt >= c.heldGraceMs) c.book.fail(agent, id, "declined");
+};
+
 const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => {
   const msg = c.book.read(agent, id);
   if (!msg) return;
@@ -288,7 +322,12 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
     return;
   }
   if (route?.canConfirm) await noteBlockedBy(c, agent, id);
+  if (route?.takenBack && (await route.takenBack(agent, id))) {
+    c.book.fail(agent, id, "taken-back");
+    return;
+  }
   if (route?.queued && (await route.queued(agent, id))) return;
+  if (route?.held && (await route.held(agent, id))) return checkDeclined(c, agent, id);
   if (route && !route.canConfirm) {
     c.book.patch(agent, id, (m) => void (m.state = "sent-not-confirmed"));
     return;
@@ -429,6 +468,7 @@ export const createOutbox = (opts: OutboxOptions) => {
     confirmMs: opts.confirmMs ?? DEFAULT_CONFIRM_MS,
     broken,
     unconfirmedBrokenMs: opts.unconfirmedBrokenMs ?? DEFAULT_UNCONFIRMED_BROKEN_MS,
+    heldGraceMs: opts.heldGraceMs ?? DEFAULT_HELD_GRACE_MS,
     book,
   };
   const running = new Map<string, Promise<void>>();

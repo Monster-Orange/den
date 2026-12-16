@@ -18,17 +18,35 @@ const tail = (file: string): string | null => {
   }
 };
 
-const inOwnQueue = (line: string): boolean => {
-  if (!line.startsWith("{")) return false;
-  try {
-    return (JSON.parse(line) as { type?: unknown }).type === "queue-operation";
-  } catch {
-    return false;
-  }
-};
-
 const marker = (id: string): RegExp =>
   new RegExp(`\\[den:${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\] ]`, "g");
+
+const inboundText = (line: string): string | null => {
+  if (!line.startsWith("{")) return line;
+  try {
+    const o = JSON.parse(line) as {
+      type?: unknown;
+      message?: { content?: unknown };
+      attachment?: { type?: unknown; prompt?: unknown; content?: unknown };
+    };
+    if (o.type === "user") {
+      const c = o.message?.content;
+      if (typeof c === "string") return c;
+      if (!Array.isArray(c)) return null;
+      return c
+        .filter((b: { type?: unknown }) => b.type === "text")
+        .map((b: { text?: unknown }) => String(b.text ?? ""))
+        .join("\n");
+    }
+    if (o.type === "attachment" && o.attachment?.type === "queued_command") {
+      const a = o.attachment;
+      return typeof a.prompt === "string" ? a.prompt : typeof a.content === "string" ? a.content : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
 
 export const recordCountId = (file: string, id: string): number => {
   if (!id) return 0;
@@ -37,8 +55,9 @@ export const recordCountId = (file: string, id: string): number => {
   const re = marker(id);
   let n = 0;
   for (const line of text.split("\n")) {
-    if (!line.includes("[den:") || inOwnQueue(line)) continue;
-    n += (line.match(re) ?? []).length;
+    if (!line.includes("[den:")) continue;
+    const said = inboundText(line);
+    if (said !== null) n += (said.match(re) ?? []).length;
   }
   return n;
 };
@@ -54,10 +73,10 @@ const queueOperation = (line: string): string | null => {
   }
 };
 
-export const recordQueuedId = (file: string, id: string): boolean => {
-  if (!id) return false;
+const lastQueueOp = (file: string, id: string): string | null => {
+  if (!id) return null;
   const text = tail(file);
-  if (text === null) return false;
+  if (text === null) return null;
   const re = marker(id);
   let last: string | null = null;
   for (const line of text.split("\n")) {
@@ -67,5 +86,25 @@ export const recordQueuedId = (file: string, id: string): boolean => {
     const op = queueOperation(line);
     if (op !== null) last = op;
   }
-  return last === "enqueue";
+  return last;
+};
+
+export const recordQueuedId = (file: string, id: string): boolean => lastQueueOp(file, id) === "enqueue";
+
+export const recordTakenBackId = (file: string, id: string): boolean => lastQueueOp(file, id) === "popAll";
+
+export const recordHeldId = (file: string, id: string): boolean => {
+  if (!id) return false;
+  const text = tail(file);
+  if (text === null) return false;
+  const re = new RegExp(`«den:${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s»]`);
+  return text.split("\n").some((line) => {
+    if (!line.startsWith("{") || !line.includes("«den:")) return false;
+    try {
+      const o = JSON.parse(line) as { type?: unknown; subtype?: unknown; content?: unknown };
+      return o.type === "system" && o.subtype === "informational" && typeof o.content === "string" && re.test(o.content);
+    } catch {
+      return false;
+    }
+  });
 };

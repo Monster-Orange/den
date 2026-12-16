@@ -63,7 +63,7 @@ describe("the socket route writes an authenticated user line", () => {
 describe("reading the agent's own record for an id", () => {
   const file = (text: string) => { const f = path.join(tmp(), "t.jsonl"); fs.writeFileSync(f, text); return f; };
   it("finds the plain and the briefed header forms, and only the exact id", () => {
-    const f = file('{"a":"[den:m1] one"}\n{"b":"[den:m10 from:Ward code:1] ten"}\n');
+    const f = file(`${JSON.stringify({ type: "user", message: { content: "[den:m1] one" } })}\n${JSON.stringify({ type: "user", message: { content: "[den:m10 from:Ward code:1] ten" } })}\n`);
     expect(recordHasId(f, "m1")).toBe(true);
     expect(recordHasId(f, "m10")).toBe(true);
     expect(recordHasId(f, "m2")).toBe(false);
@@ -192,5 +192,26 @@ describe("is an id in the agent's own queue (issue 2886, trial busy)", () => {
     expect(recordQueuedId(f([op("enqueue"), op("remove")]), "m1")).toBe(false);
     expect(recordQueuedId(f([op("enqueue"), op("dequeue")]), "m1")).toBe(false);
     expect(recordQueuedId(f([op("enqueue"), op("remove"), op("enqueue")]), "m1")).toBe(true);
+  });
+});
+
+describe("only what reached the agent counts, not what it said or ran (issue 2886, late-copy count)", () => {
+  const rec = (lines: object[]) => {
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "inbound-")), "r.jsonl");
+    fs.writeFileSync(f, lines.map((l) => JSON.stringify(l)).join("\n"));
+    return f;
+  };
+  const user = { type: "user", message: { role: "user", content: "[den:m1] hi" } };
+  const userBlocks = { type: "user", message: { role: "user", content: [{ type: "text", text: "[den:m1 again] hi" }] } };
+  const queued = { type: "attachment", attachment: { type: "queued_command", prompt: "[den:m1] hi" } };
+  it("counts user text and queued commands", () => {
+    expect(recordCountId(rec([user, userBlocks, queued]), "m1")).toBe(3);
+  });
+  it("does not count the agent's own reply, a tool call, or a tool result that names the id", () => {
+    const reply = { type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "acked [den:m1] done" }] } };
+    const call = { type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", name: "Bash", input: { command: "echo [den:m1]" } }] } };
+    const result = { type: "user", message: { role: "user", content: [{ type: "tool_result", content: "[den:m1] hi" }] } };
+    expect(recordCountId(rec([user, reply, call, result]), "m1")).toBe(1);
+    expect(recordHasId(rec([reply, call, result]), "m1")).toBe(false);
   });
 });
