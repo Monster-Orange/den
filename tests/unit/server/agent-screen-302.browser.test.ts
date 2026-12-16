@@ -187,12 +187,18 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       for (const k of await keys.all())
         expect((await k.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const from = pty.writes.length;
-      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
-      await p.locator(`[data-id="${sid}"] [data-key="up"]`).tap();
       const written = () =>
         Buffer.concat(pty.writes.slice(from)).toString("utf8");
-      for (let i = 0; i < 50 && written().length < 4; i++)
-        await new Promise((r) => setTimeout(r, 100));
+      const arrived = new Promise<void>((done) => {
+        const write = pty.write.bind(pty);
+        pty.write = (d: Buffer) => {
+          write(d);
+          if (written().length >= 4) done();
+        };
+      });
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
+      await p.locator(`[data-id="${sid}"] [data-key="up"]`).tap();
+      await arrived;
       expect(written()).toBe("\x1b\x1b[A");
     });
 
@@ -221,7 +227,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         .locator(`[data-id="${sid}"] [data-term]`)
         .getByText("last-line-marker");
       await marker.waitFor({ state: "visible" });
-      const at = await marker.first().evaluate((el) => {
+      const at = await marker.evaluate((el) => {
         const r = el.getBoundingClientRect();
         return { y: r.top, height: r.height };
       });
