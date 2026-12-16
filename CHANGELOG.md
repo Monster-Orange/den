@@ -15,6 +15,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- Settings › This Den › Agents now has one way to save (issue 2946). A footer holds Save and Cancel; Save sends every changed setting at once, and changed settings are marked "Not saved" until then. Closing with changes asks "Save changes?" with Discard, Keep editing and Save. A value that is out of range is refused under its field and nothing is saved. den-ui adds `askChoice` to the dialog kit, and `mountSettingsShell` puts a footer Save on any pane that passes `onChange` (pass `footer: false` to keep saving each field on its own).
 - The top bar shows company and project names in full (issue 2749). The search box is narrower and gives way to them, the small-caps labels go before any name is cut, and on a phone the names have their own line. The default project is marked "(default)". Crumbs no longer draw over each other on a narrow window (issue 1080). Nothing in the bar is cut: status chips with no room fold into one button with a count, a version that does not fit moves to the side menu, and a squeezed search shows its icon alone.
 
 ### Fixed
