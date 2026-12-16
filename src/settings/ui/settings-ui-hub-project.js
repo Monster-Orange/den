@@ -2366,14 +2366,16 @@ async function rotPut(ctx, body, pressed) {
 
 let rotFor = null;
 let rotUsed = false;
-window.addEventListener("den:settings-discarded", () => {
-  rotFor = null;
-  rotUsed = false;
-});
-window.addEventListener("den:settings-committed", () => {
-  if (rotUsed) rotFor = null;
-  rotUsed = false;
-});
+if (typeof window !== "undefined") {
+  window.addEventListener("den:settings-discarded", () => {
+    rotFor = null;
+    rotUsed = false;
+  });
+  window.addEventListener("den:settings-committed", () => {
+    if (rotUsed) rotFor = null;
+    rotUsed = false;
+  });
+}
 
 const ROT_KEY_EN = Object.fromEntries(ROT_KEYS);
 const ROT_OPTS = {
