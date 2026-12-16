@@ -210,3 +210,16 @@ describe("issue 1407: the bell says what the page says, and clears with it", () 
     }
   });
 });
+
+describe("issue 2878: which agents Den holds for its own restart", () => {
+  it("waitingKeys lists agents queued or restarting, not the ones that need the person", () => {
+    const live = new RestartLive();
+    live.begin([
+      { id: "ana", workspace: "w", state: "turn" },
+      { id: "bo", workspace: "w", state: "now" },
+      { id: "cy", workspace: "w", state: "job" },
+      { id: "di", workspace: "w", state: "unknown" },
+    ] as never);
+    expect(live.waitingKeys().sort()).toEqual(["w/ana", "w/bo"]);
+  });
+});

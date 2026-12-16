@@ -40,6 +40,22 @@
       "src/ui/server/public/phone-screen.js",
       "src/ui/server/public/agents-page.js"
     ],
+    "tests/unit/server/restart-all-queued-2878.browser.test.ts": [
+      "src/ui/server/public/agents-bar.js",
+      "src/ui/server/public/agents-page.js",
+      "src/updates/ui/restart-result.js",
+      "src/agents/restart-stale-support.ts"
+    ],
+    "tests/unit/server/restart-all-real-2878.browser.test.ts": [
+      "src/ui/server/public/agents-rows.js",
+      "src/updates/ui/restart-result.js",
+      "src/agents/restart-many.ts"
+    ],
+    "tests/unit/server/outbox-start-2886.test.ts": [
+      "src/outbox/shared.ts",
+      "src/outbox/outbox.ts",
+      "src/ui/server/heal-at-start.ts"
+    ],
     "tests/unit/server/agents-order-error-width.browser.test.ts": [
       "src/ui/server/public/agents.html",
       "src/ui/server/public/agents-page.js",
@@ -1532,6 +1548,8 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/restart-all-queued-2878.browser.test.ts",
+        "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
@@ -2152,6 +2170,8 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/restart-all-queued-2878.browser.test.ts",
+        "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
@@ -2350,6 +2370,8 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/restart-all-queued-2878.browser.test.ts",
+        "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runtime-link-focus.browser.test.ts",
@@ -2636,6 +2658,8 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/restart-all-queued-2878.browser.test.ts",
+        "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
@@ -2955,6 +2979,8 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/restart-all-queued-2878.browser.test.ts",
+        "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
@@ -3506,6 +3532,8 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/restart-all-queued-2878.browser.test.ts",
+        "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
@@ -5837,6 +5865,15 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/outbox/outbox.ts",
+        "src/outbox/shared.ts",
+        "src/ui/server/heal-at-start.ts"
+      ],
+      "run": ["tests/unit/server/outbox-start-2886.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/page-height-283.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -6033,6 +6070,25 @@
         "src/sign-in/request-guard.ts"
       ],
       "run": ["tests/unit/server/request-path-sync.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/restart-stale-support.ts",
+        "src/ui/server/public/agents-bar.js",
+        "src/ui/server/public/agents-page.js",
+        "src/updates/ui/restart-result.js"
+      ],
+      "run": ["tests/unit/server/restart-all-queued-2878.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/restart-many.ts",
+        "src/ui/server/public/agents-rows.js",
+        "src/updates/ui/restart-result.js"
+      ],
+      "run": ["tests/unit/server/restart-all-real-2878.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

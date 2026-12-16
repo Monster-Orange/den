@@ -4,6 +4,7 @@ import {
   type RestartPlan,
 } from "./restart-many.js";
 import { staleAgents } from "./rows-cli.js";
+export { skippedAudit } from "./restart-stale-support.js";
 import type { AgentsResolved } from "./agent-ops.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import { engineVersion } from "../shared/paths.js";

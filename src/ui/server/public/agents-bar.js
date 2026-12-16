@@ -5,7 +5,7 @@ import { compactingHtml, compactingTag, cwdText, hubBoundTag, instructionsTag, i
 import { fullButtonHtml } from "/agents-full-window.js";
 import { reconnectHtml } from "/agents-term.js";
 import { shownLayout } from "/agents-url.js";
-import { restartAllHtml } from "/updates/ui/restart-result.js";
+import { barText, jobCount, restartAllHtml } from "/updates/ui/restart-result.js";
 import { projectColour } from "/workspace-picker.js";
 
 function apiOnlyTag(r) {
@@ -20,17 +20,23 @@ function apiOnlyTag(r) {
 function toolsBarHtml(rows) {
   const stale = rows.filter((r) => {
     const why = toolsStale(r);
-    return why && why !== "restarting";
+    return why && why !== "restarting" && why !== "queued";
   });
-  if (stale.length < 2) return "";
   const run = st.restartRun;
+  const wait = st.restartWait?.why === "load" ? st.restartWait : null;
+  if (wait)
+    return `<div class="agnote" data-note="tools-stale" data-restart-wait="load" data-restart-left="${esc(String(wait.n))}" role="status">${esc(t("rs.load", { n: wait.n }))}</div>`;
+  if (stale.length < 2)
+    return run
+      ? `<div class="agnote" data-note="tools-stale" data-restart-run role="status">${esc(barText(run, jobCount(st.restarts.values()), t))}</div>`
+      : "";
   const asked = stale
     .map((r) => st.restarts.get(restartKey(r.workspace, r.agent)))
     .filter(Boolean);
   return (
-    `<div class="agnote" data-note="tools-stale" role="status">${esc(t("rs.bar", { n: stale.length }))} ` +
+    `<div class="agnote" data-note="tools-stale"${run ? " data-restart-run" : ""} role="status">${esc(t("rs.bar", { n: stale.length }))} ` +
     (run
-      ? `<button type="button" class="den-btn sm" data-act="tools-restart-all" disabled aria-busy="true">${esc(t("rs.barBusy", { done: run.done, total: run.total }))}</button>`
+      ? `<button type="button" class="den-btn sm" data-act="tools-restart-all" disabled aria-busy="true">${esc(barText(run, jobCount(st.restarts.values()), t))}</button>`
       : `<button type="button" class="den-btn sm" data-act="tools-restart-all">${esc(t("rs.barBtn", { n: stale.length }))}</button>`) +
     restartAllHtml(asked, t) +
     `</div>`

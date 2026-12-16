@@ -50,7 +50,7 @@ export function improveDialogBody(f) {
   );
 }
 
-function improvedLine(i) {
+export function improvedLine(i) {
   if (!i) return "";
   const vars = { when: when(i.at), was: i.was, now: i.now };
   return `<p class="co-apl" data-improved="${esc(i.moved ?? "pending")}">${esc(t(`co.im.done.${i.moved ?? "pending"}`, vars))}</p>`;

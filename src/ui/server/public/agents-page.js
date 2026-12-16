@@ -1,4 +1,4 @@
-import { followRestarts, restartNow, waitsOnPerson } from "/updates/ui/restart-result.js";
+import { followRestarts, restartAllAnswer, restartAllText, restartNow, syncRestarts, waitsOnPerson } from "/updates/ui/restart-result.js";
 import {
   quarantinedHtml,
   quarantineNext,
@@ -452,30 +452,26 @@ async function restartForTools(r, button) {
 let restartFollow = null;
 
 function followAgentRestarts() {
-  if (restartFollow || (!st.restarts.size && !st.restartRun)) return;
+  if (restartFollow || (!st.restarts.size && !st.restartRun && !st.restartWait))
+    return;
   restartFollow = followRestarts({
     api,
-    onRows: (rows, run) => {
-      const before = JSON.stringify(st.restartRun);
+    onRows: (rows, run, wait) => {
+      const before = JSON.stringify([st.restartRun, st.restartWait]);
       st.restartRun = run ?? null;
-      if (JSON.stringify(st.restartRun) !== before) void refresh();
-      if (!st.root?.isConnected || (!st.restarts.size && !st.restartRun)) {
+      st.restartWait = wait ?? null;
+      if (JSON.stringify([st.restartRun, st.restartWait]) !== before)
+        void refresh();
+      if (
+        !st.root?.isConnected ||
+        (!st.restarts.size && !st.restartRun && !st.restartWait)
+      ) {
         restartFollow?.stop();
         restartFollow = null;
         return;
       }
-      let changed = false;
-      for (const [k, a] of [...st.restarts]) {
-        const live = rows.find((b) => restartKey(b.workspace, b.id) === k);
-        if (!live) {
-          st.restarts.delete(k);
-          changed = true;
-        } else if (live.state !== a.state) {
-          st.restarts.set(k, live);
-          changed = true;
-        }
-      }
-      if (!st.restarts.size && !st.restartRun) {
+      const changed = syncRestarts(st.restarts, rows, restartKey);
+      if (!st.restarts.size && !st.restartRun && !st.restartWait) {
         restartFollow?.stop();
         restartFollow = null;
       }
@@ -491,23 +487,37 @@ async function restartAllForTools(button) {
   const out = await window.denShell.busyAction(
     "restart-agent",
     (headers) => api("POST", "/api/agents/restart-stale", {}, { headers }),
-    { button, vars: { name: t("rs.allName") } },
+    {
+      button,
+      vars: { name: t("rs.allName") },
+      success: (o) => restartAllText(o, t),
+      skipDone: (o) => restartAllAnswer(o, t).key !== "rs.none",
+    },
   );
-  for (const a of Array.isArray(out?.agents) ? out.agents : [])
+  for (const a of restartAllAnswer(out, t).rows)
     st.restarts.set(restartKey(a.workspace, a.id), a);
   st.restartRun = out?.run ?? null;
+  st.restartWait = out?.wait ?? null;
   await refresh();
   followAgentRestarts();
 }
+
+st.afterList = () => {
+  if (restartFollow || st.restartRun || st.restartWait) return;
+  if (st.data?.sessions?.some((s) => s.restartQueued || s.toolsRestarting))
+    void resumeRestartRun();
+};
 
 async function resumeRestartRun() {
   try {
     const r = await api("GET", "/api/agents/restart-status");
     st.restartRun = r?.run ?? null;
+    st.restartWait = r?.wait ?? null;
   } catch {
     st.restartRun = null;
+    st.restartWait = null;
   }
-  if (st.restartRun) followAgentRestarts();
+  if (st.restartRun || st.restartWait) followAgentRestarts();
 }
 
 async function restartNowFor(buttons) {
