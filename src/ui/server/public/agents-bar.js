@@ -1,7 +1,7 @@
 import { toolsStale } from "/agent-groups.js";
 import { helperBarButtonHtml } from "/agent-helpers.js";
 import { SERVER_WS, esc, restartKey, rowOf, st, t } from "/agents-core.js";
-import { compactingHtml, compactingTag, cwdText, hubBoundTag, instructionsTag, isStopped, linkTag, mcpStaleTag, modeTagHtml, paneName, projName, reasonCode, rotActionsHtml, rotMessage, rotationOf, rotationWhy, sessionExtra, signInTag, stateTone, stopReason, stoppedTip, subagentTag, tileHtml, whereTag, wsLinkHtml } from "/agents-rows.js";
+import { compactingHtml, compactingTag, cwdText, hubBoundTag, instructionsTag, isStopped, linkTag, mcpStaleTag, modeTagHtml, paneName, projName, reasonCode, rotActionsHtml, rotMessage, rotationOf, rotationWhy, sessionExtra, signInTag, stateText, stateTone, stopReason, stoppedTip, subagentTag, tileHtml, whereTag, wsLinkHtml } from "/agents-rows.js";
 import { fullButtonHtml } from "/agents-full-window.js";
 import { reconnectHtml } from "/agents-term.js";
 import { shownLayout } from "/agents-url.js";
@@ -77,7 +77,9 @@ function paintBar(p) {
     : "";
   const where =
     (ws ? `<span class="wsn">${wsLinkHtml(ws)}</span>` : "") +
-    (rest ? `<span class="rt">${ws ? " · " : ""}${esc(rest)}</span>` : "");
+    (rest
+      ? `<span class="rt">${ws ? " · " : ""}${esc(rest)}<span class="phst"> · ${esc(stateText(r.state))}</span></span>`
+      : "");
   const tone = r ? stateTone(r) : p.exited ? "off" : "pending";
   const stop =
     r?.kind === "agent" && (r.state === "running" || r.state === "stopping")

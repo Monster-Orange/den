@@ -124,13 +124,31 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         "#agl",
         "#den-content > .ph",
         "#aglc",
+        "#den-shell header",
         "#agr > .agtabs",
         "#den-dock",
       ])
         expect((await rect(p, sel))?.shown ?? false).toBe(false);
       const bar = await rect(p, `[data-id="${sid}"] [data-pane-bar]`);
       expect(bar?.shown).toBe(true);
-      expect(bar!.top).toBeLessThan(110);
+      expect(bar!.top).toBeLessThan(20);
+      const name = await rect(p, `[data-id="${sid}"] [data-pane-bar] > b`);
+      const line = await rect(p, `[data-id="${sid}"] [data-pane-bar] .where`);
+      expect(line?.shown).toBe(true);
+      expect(line!.top).toBeGreaterThanOrEqual(name!.bottom - 1);
+      expect(
+        await p
+          .locator(`[data-id="${sid}"] [data-pane-bar] .where .phst`)
+          .evaluate((e) => (e as HTMLElement).offsetParent !== null),
+      ).toBe(true);
+      const said = await p
+        .locator(`[data-id="${sid}"] [data-pane-bar] > b`)
+        .innerText();
+      expect(
+        await p
+          .locator(`[data-id="${sid}"] form textarea`)
+          .getAttribute("placeholder"),
+      ).toContain(said);
       const buttons = await p
         .locator(`[data-id="${sid}"] [data-pane-bar] button[data-act]`)
         .evaluateAll((els) =>
@@ -151,15 +169,54 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       ).toBe(true);
     });
 
-    it("Back returns to the list where it was", async () => {
+    it("Back returns to the list where it was, scrolled where it was", async () => {
       if (!browsers.size) return;
-      if (!(await phoneScreen(p))) await openAgent(p);
+      if (await phoneScreen(p))
+        await p
+          .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="back"]`)
+          .tap();
+      await p.evaluate(() => {
+        const l = document.querySelector<HTMLElement>("#agl")!;
+        l.style.maxHeight = "120px";
+        l.style.overflow = "auto";
+        const pad = document.createElement("div");
+        pad.style.height = "1500px";
+        l.append(pad);
+        l.scrollTop = 25;
+      });
+      const before = await p.evaluate(
+        () => document.querySelector<HTMLElement>("#agl")!.scrollTop,
+      );
+      expect(before).toBeGreaterThan(0);
+      await openAgent(p);
+      expect(await phoneScreen(p)).toBe(true);
+      await p.evaluate(() => {
+        const l = document.querySelector<HTMLElement>("#agl")!;
+        const d = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")!;
+        Object.defineProperty(l, "scrollTop", {
+          configurable: true,
+          get: () => d.get!.call(l),
+          set: (v: number) => {
+            (window as unknown as { __put: number }).__put = v;
+            d.set!.call(l, v);
+          },
+        });
+      });
       await p
         .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="back"]`)
         .tap();
       expect(await phoneScreen(p)).toBe(false);
       expect((await rect(p, "#agl"))?.shown).toBe(true);
       expect(await p.evaluate(() => location.search)).toContain("open=");
+      const back = await p.evaluate(
+        () => document.querySelector<HTMLElement>("#agl")!.scrollTop,
+      );
+      expect(back).toBeGreaterThan(before - 6);
+      expect(back).toBeLessThan(before + 6);
+      const put = await p.evaluate(
+        () => (window as unknown as { __put?: number }).__put,
+      );
+      expect(put).toBeGreaterThan(before - 6);
       await openAgent(p);
       expect(await phoneScreen(p)).toBe(true);
     });
@@ -189,6 +246,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       for (const k of await keys.all())
         expect((await k.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const from = pty.writes.length;
+      await p.locator(`[data-id="${sid}"] form textarea`).focus();
       const written = () =>
         Buffer.concat(pty.writes.slice(from)).toString("utf8");
       const arrived = new Promise<void>((done) => {
@@ -201,7 +259,34 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
       await p.locator(`[data-id="${sid}"] [data-key="up"]`).tap();
       await arrived;
+      expect(
+        await p.evaluate(
+          () => document.activeElement?.matches("form textarea") ?? false,
+        ),
+      ).toBe(true);
+      expect(
+        await p
+          .locator(`[data-id="${sid}"] [data-term] textarea`)
+          .getAttribute("inputmode"),
+      ).toBe("none");
       expect(written()).toBe("\x1b\x1b[A");
+    });
+
+    it("Send stays beside the box when a line shows under it", async () => {
+      if (!browsers.size) return;
+      if (!(await phoneScreen(p))) await openAgent(p);
+      await p.evaluate((id) => {
+        const m = document.querySelector<HTMLElement>(
+          `[data-id="${id}"] .agc-msg`,
+        )!;
+        m.textContent = "x";
+      }, sid);
+      const box = await rect(p, `[data-id="${sid}"] form textarea`);
+      const send = await rect(p, `[data-id="${sid}"] .agc-send`);
+      const msg = await rect(p, `[data-id="${sid}"] .agc-msg`);
+      expect(send!.top).toBeGreaterThanOrEqual(box!.top - 1);
+      expect(send!.bottom).toBeLessThanOrEqual(box!.bottom + 1);
+      expect(msg!.top).toBeGreaterThanOrEqual(box!.bottom - 1);
     });
 
     it("with the keyboard up, the box and the last lines stay in view", async () => {
@@ -256,6 +341,11 @@ describe("nothing changes on a desktop", () => {
         .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="back"]`)
         .evaluate((e) => (e as HTMLElement).offsetParent === null),
     ).toBe(true);
+    expect(
+      await p
+        .locator(`[data-id="${sid}"] [data-term] textarea`)
+        .getAttribute("inputmode"),
+    ).toBeNull();
     await p.context().close();
   });
 });

@@ -3122,7 +3122,7 @@ function ensureComposer(r) {
   const p = st.panes.get(r.id);
   if (!p) return null;
   if (!p.composer) {
-    const name = displayName(r);
+    const name = paneName(r);
     const c = makeComposer({
       t,
       name,

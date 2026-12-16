@@ -1,5 +1,5 @@
 export const TWO_SCREENS = "(pointer: coarse) and (max-width: 480px)";
-const KEYBOARD_MIN = 150;
+const KEYBOARD_MIN = 120;
 
 export const twoScreens = () => !!window.matchMedia?.(TWO_SCREENS).matches;
 

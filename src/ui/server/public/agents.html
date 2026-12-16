@@ -1617,15 +1617,20 @@
         column-gap: 8px;
         padding: 8px 16px max(12px, env(safe-area-inset-bottom));
       }
-      .pane .agc.agc-phone > .agc-chips,
+      .pane .agc.agc-phone > .agc-chips {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
       .pane .agc.agc-phone > .agc-msg {
         grid-column: 1 / -1;
+        grid-row: 3;
       }
       .pane .agc.agc-phone > .agc-hint {
         display: none;
       }
       .pane .agc.agc-phone > .agc-in {
         grid-column: 1;
+        grid-row: 2;
         font-size: 16px;
         line-height: 22px;
         padding: 11px 14px;
@@ -1636,6 +1641,7 @@
       }
       .pane .agc.agc-phone > .agc-acts {
         grid-column: 2;
+        grid-row: 2;
         flex-wrap: nowrap;
       }
       :is(#agr, body) .pane .agc.agc-phone .agc-send {
@@ -1650,7 +1656,20 @@
           font-size: 16px !important;
         }
       }
+      .pane .bar2 .phst {
+        display: none;
+      }
       @media (pointer: coarse) and (max-width: 480px) {
+        html body.den-has-shell[data-phone-agent] {
+          --den-top-h: 0px;
+          --den-rail-w: 0px;
+          --den-rail-cw: 0px;
+          padding-left: 0;
+          padding-top: 0;
+        }
+        body[data-phone-agent] :is(#den-shell header, #den-shell nav) {
+          display: none;
+        }
         body[data-phone-agent] #den-dock,
         body[data-phone-agent] #den-content > .ph,
         body[data-phone-agent] #agl,
@@ -1673,10 +1692,16 @@
           border-radius: 0;
         }
         body[data-phone-agent] .pane .bar2 {
-          min-height: 52px;
+          min-height: 56px;
           padding-inline: 12px;
           column-gap: 6px;
-          flex-wrap: nowrap;
+          display: grid;
+          grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+          grid-template-rows: auto auto;
+          align-items: center;
+        }
+        body[data-phone-agent] .pane .bar2 .phst {
+          display: inline;
         }
         body[data-phone-agent] #agr .pane .bar2 .agback {
           display: inline-grid;
@@ -1698,15 +1723,38 @@
         body[data-phone-agent] .pane .bar2 .agrot,
         body[data-phone-agent] .pane .bar2 .agctx,
         body[data-phone-agent] .pane .bar2 .sep,
-        body[data-phone-agent] .pane .bar2 .where {
+        body[data-phone-agent] .pane .bar2 .why {
           display: none;
         }
         body[data-phone-agent] .pane .bar2 > b {
-          flex: 1 1 0;
+          grid-column: 4;
+          grid-row: 1;
+          max-width: none;
+          font-size: 15px;
+          align-self: end;
+        }
+        body[data-phone-agent] .pane .bar2 .where {
+          grid-column: 4;
+          grid-row: 2;
+          align-self: start;
           min-width: 0;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
+          font-size: 13px;
+        }
+        body[data-phone-agent] .pane .bar2 > :is(.agback, .den-dot, .agtile, .x) {
+          grid-row: 1 / 3;
+          align-self: center;
+        }
+        body[data-phone-agent] .pane .bar2 > .agback {
+          grid-column: 1;
+        }
+        body[data-phone-agent] .pane .bar2 > .den-dot {
+          grid-column: 2;
+        }
+        body[data-phone-agent] .pane .bar2 > .agtile {
+          grid-column: 3;
+        }
+        body[data-phone-agent] .pane .bar2 > .x {
+          grid-column: 5;
         }
         body[data-phone-agent] .pane > .agto {
           display: none;
