@@ -138,7 +138,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(line!.top).toBeGreaterThanOrEqual(name!.bottom - 1);
       expect(
         await p
-          .locator(`[data-id="${sid}"] [data-pane-bar] .where .phst`)
+          .locator(`[data-id="${sid}"] [data-pane-bar] [data-state-line]`)
           .evaluate((e) => (e as HTMLElement).offsetParent !== null),
       ).toBe(true);
       const said = await p
