@@ -90,6 +90,9 @@
     "tests/unit/server/empty-project-2888.browser.test.ts": [
       "src/ui/server/public/agents-list.js"
     ],
+    "tests/unit/server/agents-sub-stopped-2847.browser.test.ts": [
+      "src/ui/server/public/agents-list.js"
+    ],
     "tests/unit/server/mark-seen-gap-2905.browser.test.ts": [
       "src/ui/server/public/agents.html"
     ],
@@ -1502,6 +1505,7 @@
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
+        "tests/unit/server/agents-sub-stopped-2847.browser.test.ts",
         "tests/unit/server/agents-subagents.browser.test.ts",
         "tests/unit/server/agents-tab-strip.browser.test.ts",
         "tests/unit/server/agents-tab.browser.test.ts",
@@ -2124,6 +2128,7 @@
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
+        "tests/unit/server/agents-sub-stopped-2847.browser.test.ts",
         "tests/unit/server/agents-subagents.browser.test.ts",
         "tests/unit/server/agents-tab-strip.browser.test.ts",
         "tests/unit/server/agents-tab.browser.test.ts",
@@ -2297,6 +2302,7 @@
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
+        "tests/unit/server/agents-sub-stopped-2847.browser.test.ts",
         "tests/unit/server/agents-subagents.browser.test.ts",
         "tests/unit/server/agents-tab-strip.browser.test.ts",
         "tests/unit/server/agents-tab.browser.test.ts",
@@ -2573,6 +2579,7 @@
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
+        "tests/unit/server/agents-sub-stopped-2847.browser.test.ts",
         "tests/unit/server/agents-subagents.browser.test.ts",
         "tests/unit/server/agents-tab-strip.browser.test.ts",
         "tests/unit/server/agents-tab.browser.test.ts",
@@ -2892,6 +2899,7 @@
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
+        "tests/unit/server/agents-sub-stopped-2847.browser.test.ts",
         "tests/unit/server/agents-subagents.browser.test.ts",
         "tests/unit/server/agents-tab-strip.browser.test.ts",
         "tests/unit/server/agents-tab.browser.test.ts",
@@ -3445,6 +3453,7 @@
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
+        "tests/unit/server/agents-sub-stopped-2847.browser.test.ts",
         "tests/unit/server/agents-subagents.browser.test.ts",
         "tests/unit/server/agents-tab-strip.browser.test.ts",
         "tests/unit/server/agents-tab.browser.test.ts",
@@ -5226,6 +5235,11 @@
         "src/ui/server/agent-state.ts"
       ],
       "run": ["tests/unit/server/agents-states-773.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/agents-list.js"],
+      "run": ["tests/unit/server/agents-sub-stopped-2847.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
