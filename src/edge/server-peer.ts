@@ -5,12 +5,30 @@ import type { EdgeSeen } from "./edge-peer-cache.js";
 import { edgeContainer, namedContainer } from "./exposure.js";
 import { edgeNames } from "./render.js";
 import { leaseDir, serverLease } from "./server-lease.js";
+import { edgeServerMode } from "./server-mode.js";
 
 export function edgeProofDir(
   own: () => string | null,
   root: string = getDistRoot(),
 ): string | null {
   return serverLease(root) ? leaseDir() : own();
+}
+
+export function edgeModeProblem(root?: string): string | null {
+  try {
+    edgeServerMode(root ?? getDistRoot());
+    return null;
+  } catch (e) {
+    return (e as Error).message;
+  }
+}
+
+export function leasedProofDir(root: string = getDistRoot()): string | null {
+  try {
+    return serverLease(root) ? leaseDir() : null;
+  } catch {
+    return null;
+  }
 }
 
 export function ownEdgeNote(root: string = getDistRoot()): string | null {

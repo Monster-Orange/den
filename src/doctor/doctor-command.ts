@@ -54,7 +54,7 @@ import {
 } from "../shared/agents/git-signing.js";
 import { approvalsState } from "../mcp/tools.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
-import { leaseDir, serverLease } from "../edge/server-lease.js";
+import { edgeModeProblem, leasedProofDir } from "../edge/server-peer.js";
 import {
   ownStateDirProblem,
   stateDirShared,
@@ -1869,9 +1869,20 @@ export function edgeProofLines(
       return null;
     }
   },
-  leased: () => string | null = () =>
-    serverLease(getDistRoot()) ? leaseDir() : null,
+  leased: () => string | null = leasedProofDir,
+  badMode: () => string | null = edgeModeProblem,
 ): { lines: string[]; check?: OnboardCheck } {
+  const wrong = badMode();
+  if (wrong)
+    return {
+      lines: [
+        "",
+        `${title} doctor: Edge proof`,
+        "",
+        `  edge setting  ⚠  ${wrong}. Set it in the config file, then run \`${cli} web restart\``,
+      ],
+      check: { id: "edge_server_setting", status: "warn", detail: wrong },
+    };
   const leasedDir = leased();
   if (leasedDir) {
     const ok = !!readEdgeProof(leasedDir) && proofIsCurrent(leasedDir);
