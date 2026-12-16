@@ -4,6 +4,18 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.117] - unreleased
+
+### Added
+
+- Agents can read Den's Hub delivery journal for their own deliveries (issue 2956): the new read tool `delivery_journal` returns each event's time and outcome (received, held, typed, repeat, done and so on), newest first, 50 to a page with a `next` cursor, and counts over every matching event. Give a `delivery_id` to see only that delivery, so an agent can tell whether Den typed it once. Ids, times and kinds only: no message text, links or thread ids, and never another agent's events.
+
+### Fixed
+
+- The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
+- A gate slot that names a test box now counts on this machine too (issue 2948): its command runs here and only the browser is on the box, so the memory and swap holds and the cpu slots count it, and the line it prints says so. A box that is no longer set when the slot is granted ends the run with a plain reason and never starts it here.
+- A notice is no longer typed into an agent's box on top of its own earlier text (issues 2784 and 2645). Den now looks several times, a fraction of a second apart, and waits for a fully drawn screen before it counts a message as sent or forgets text it saw in the box, so a half-drawn screen no longer makes it paste the same notice again or lose it unsent.
+
 ## [0.4.116] - unreleased
 
 
@@ -19,6 +31,9 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Den now logs one line when it tells Hub a delivery is held, with the delivery id, the agent and the reason code, and check 750 keeps the second Den's delivery journal in its evidence (issue 2953), so a failed held-ack row can be answered from what the run kept.
+- The line under the Agents title no longer reads "0 agents" above a list of stopped agents (issue 2847). It now adds the stopped count, as the list's own Stopped band shows it, such as "0 agents · Stopped (2) · All projects". With no stopped agents the line is unchanged.
+- In the Agents list, My order, the count keeps a clear gap from "Mark all seen" on a phone (issue 2905). Before, the two touched on a narrow screen.
 - The Coach page draws the list of improved findings again when an improved finding is no longer in the findings list (issue 2907). It had drawn nothing since a private helper was left out of the page's imports.
 - A GitHub watch no longer tells an agent 19 to 27 minutes late (issue 2918). Den looked at GitHub and told agents in one chain, so one agent that was slow to take its notice held up every other watch and notice behind it. Looking and telling now run apart: a slow agent delays only its own notices, notices to one agent still go one at a time and in order, and one watch is never told twice.
 - An agent could start with another persona's instructions when Hub later served a different persona under the same short name and version (issue 2834). Den kept the old text. It now keeps each persona's text by its Hub id, checks that a fetched text is the listed persona's (same id and version), and moves an agent to a newer version only when it is the same persona. An agent that started before this change moves only if its saved text is the one Hub offers now; otherwise it keeps its own text until it is started fresh. One that has no text under the new name yet is held with a note that Den can't reach Hub, and starts once Hub answers.
@@ -28,7 +43,7 @@ config and manifest changes a distribution must make to move to it under
 - Agents stopped on an account switch warning are now named in the bell, each with a link to its own page (issue 2909). Before, one entry said how many agents were held and linked only to the Agents list.
 - Den's own commits (the pin commit after an update, and managed files pull requests) now keep git's own name and email, signed with the agents' key, and use the placeholder only where git has none (issue 2856). They show as Verified on GitHub.
 - After an update, the Agents page answers "Restart all at their next idle": it says when Den already has the agents queued or is waiting for the computer to be less busy, names them in the audit log, and a queued agent no longer offers Restart (issue 2878).
-- A notice is no longer typed into an agent's box on top of its own earlier text (issues 2784 and 2645). Den now looks several times, a fraction of a second apart, and waits for a fully drawn screen before it counts a message as sent or forgets text it saw in the box, so a half-drawn screen no longer makes it paste the same notice again or lose it unsent.
+- The Settings test "release priority 0 saves at once, and Undo puts the number back" no longer fails now and then (issue 2521). It read the field the moment the undo's save was answered, before the page had put the number back, so a slow machine saw 0. It now waits for the number to read 1, and it is out of quarantine. This was a stale read in the test, not a bug in Undo.
 
 ## [0.4.115] - 2026-12-15
 
