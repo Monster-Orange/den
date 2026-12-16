@@ -1,4 +1,4 @@
-import type { AgentsResolved } from "./deps-cli.js";
+import type { HostClient } from "../sessions/client.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import { inputLineEmpty } from "../shared/agents/trust-prompt.js";
 import {
@@ -12,7 +12,7 @@ const DRAFT_LOOK_MS = 500;
 const DRAFT_LOOK_SLOW_MS = 2000;
 
 export async function draftCleared(
-  d: AgentsResolved,
+  d: { connectExisting(): Promise<HostClient | null> },
   rec: AgentRecord,
 ): Promise<boolean> {
   const sid = rec.session.id;
