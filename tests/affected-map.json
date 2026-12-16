@@ -3223,7 +3223,6 @@
         "tests/unit/server/report-popups-static.test.ts",
         "tests/unit/server/sec1a-request-checks.integration.test.ts",
         "tests/unit/server/shell.test.ts",
-        "tests/unit/server/slash-belongs-to-agent-2973.test.ts",
         "tests/unit/server/times-chosen-zone-668.test.ts",
         "tests/unit/server/topbar.test.ts",
         "tests/unit/server/ui-color-tokens.test.ts",
