@@ -172,6 +172,14 @@ describe("issue 2946: one Save for every kind of field", () => {
       expect(await log(p, "saved")).toEqual([]);
       expect(await log(p, "submitted")).toEqual([]);
       expect(await save.isDisabled()).toBe(false);
+      await p.evaluate(() => {
+        const w = window as unknown as { rowSaid: string[] };
+        w.rowSaid = [];
+        new MutationObserver(() => {
+          for (const e of document.querySelectorAll('[data-dn-row] [role="status"]'))
+            if (e.textContent) w.rowSaid.push(e.textContent);
+        }).observe(document.body, { subtree: true, childList: true, characterData: true });
+      });
       await save.click();
       await p.waitForFunction(
         ([key]) => (window as unknown as Win)[key as "saved"].length > 0,
@@ -189,6 +197,7 @@ describe("issue 2946: one Save for every kind of field", () => {
         { timeout: 5_000 },
       );
       expect((await log(p, k.via)).length).toBe(1);
+      expect(await p.evaluate(() => (window as unknown as { rowSaid: string[] }).rowSaid)).toEqual([]);
       await p.locator('dialog[open] [data-dk="close"]').click();
       await p.locator("dialog[open][data-dn-footer]").waitFor({ state: "detached" });
       expect(await p.locator(PROMPT).count()).toBe(0);
@@ -200,6 +209,7 @@ describe("issue 2946: one Save for every kind of field", () => {
       const p = await openPage(browser);
       await k.change(p);
       await p.locator('[data-dn-foot="save"]:not([disabled])').waitFor();
+      const row = await p.locator(`[data-entry="${k.entry}"]`).elementHandle();
       await p.locator('dialog[open] [data-dk="close"]').click();
       const q = p.locator(PROMPT);
       await q.waitFor({ state: "visible" });
@@ -208,6 +218,17 @@ describe("issue 2946: one Save for every kind of field", () => {
       await p.locator("dialog[open][data-dn-footer]").waitFor({ state: "detached" });
       expect(await log(p, "saved")).toEqual([]);
       expect(await log(p, "submitted")).toEqual([]);
+      expect(
+        await row!.evaluate((r) =>
+          [...r.querySelectorAll("input, select, textarea")].filter((c) =>
+            c instanceof HTMLSelectElement
+              ? [...c.options].some((o) => o.selected !== o.defaultSelected)
+              : c instanceof HTMLInputElement && (c.type === "checkbox" || c.type === "radio")
+                ? c.checked !== c.defaultChecked
+                : (c as HTMLInputElement).value !== (c as HTMLInputElement).defaultValue,
+          ).length,
+        ),
+      ).toBe(0);
       await p.context().close();
     });
   }

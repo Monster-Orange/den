@@ -985,7 +985,7 @@ function wireShell(o) {
       said = "saved";
       setStatus(kitT(pageLang(), "kit.dn.savedNow"));
     } else {
-      const left = [...pending.values()].map((c) => c.row);
+      const left = rowsChanged();
       if (left.length) refuse(left);
     }
     syncFooter();
