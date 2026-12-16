@@ -1,5 +1,5 @@
 import { esc, fmtDate, sh, t, when } from "./coach-base.js";
-import { applyParts, improveActions } from "./coach-improve.js";
+import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 
 export { improveDialogBody, previewAdd } from "./coach-improve.js";
 export { when };
