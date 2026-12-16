@@ -104,6 +104,9 @@
     "tests/unit/server/empty-project-2888.browser.test.ts": [
       "src/ui/server/public/agents-list.js"
     ],
+    "tests/unit/server/mark-seen-gap-2905.browser.test.ts": [
+      "src/ui/server/public/agents.html"
+    ],
     "tests/unit/server/start-skills-modes-2763.browser.test.ts": [
       "src/ui/server/public/agents-skills.js",
       "src/ui/server/public/agents-page.js"
@@ -1537,6 +1540,7 @@
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
+        "tests/unit/server/mark-seen-gap-2905.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
         "tests/unit/server/no-standing-view-2435.browser.test.ts",
@@ -2166,6 +2170,7 @@
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
+        "tests/unit/server/mark-seen-gap-2905.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
         "tests/unit/server/no-standing-view-2435.browser.test.ts",
@@ -2362,6 +2367,7 @@
         "tests/unit/server/lk0-sudo.browser.test.ts",
         "tests/unit/server/local-dev-output-panel.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
+        "tests/unit/server/mark-seen-gap-2905.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
@@ -2648,6 +2654,7 @@
         "tests/unit/server/lk0-sudo.browser.test.ts",
         "tests/unit/server/local-dev-output-panel.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
+        "tests/unit/server/mark-seen-gap-2905.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
@@ -2970,6 +2977,7 @@
         "tests/unit/server/lk0-sudo.browser.test.ts",
         "tests/unit/server/local-dev-output-panel.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
+        "tests/unit/server/mark-seen-gap-2905.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
@@ -3524,6 +3532,7 @@
         "tests/unit/server/lk0-sudo.browser.test.ts",
         "tests/unit/server/local-dev-output-panel.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
+        "tests/unit/server/mark-seen-gap-2905.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
@@ -5826,6 +5835,11 @@
     {
       "when": ["src/logs-audit/log-history.ts"],
       "run": ["tests/unit/server/log-history-nonblocking.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/agents.html"],
+      "run": ["tests/unit/server/mark-seen-gap-2905.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
