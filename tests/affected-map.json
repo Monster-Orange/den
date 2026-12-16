@@ -35,11 +35,14 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
-    "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
-      "packages/den-ui/src/settings-shell.js",
-      "packages/den-ui/src/dialog-nav.js",
-      "packages/den-ui/src/dialog.js",
-      "src/reports/ui/report-inject.js"
+    "tests/unit/cli/up-guard-armed-2777.test.ts": [
+      "src/startup/cli/services-cli.ts",
+      "src/startup/cli/up-exit-guard.ts"
+    ],
+    "tests/unit/cli/up-after-setup-2777.integration.test.ts": [
+      "src/startup/cli/managed-setup-mark.ts",
+      "src/startup/cli/up-exit-guard.ts",
+      "src/startup/cli/services-cli.ts"
     ],
     "tests/unit/server/restart-all-queued-2878.browser.test.ts": [
       "src/ui/server/public/agents-bar.js",
@@ -4627,6 +4630,15 @@
     },
     {
       "when": [
+        "src/startup/cli/managed-setup-mark.ts",
+        "src/startup/cli/services-cli.ts",
+        "src/startup/cli/up-exit-guard.ts"
+      ],
+      "run": ["tests/unit/cli/up-after-setup-2777.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/projects/environment-manager/dag.ts",
         "src/projects/environment-manager/up-plan.ts",
         "src/projects/environment-manager/up-targets.ts"
@@ -4695,16 +4707,6 @@
         "src/ui/server/theme-runtime.ts"
       ],
       "run": ["tests/unit/den-ui/nav-inventory.browser.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "packages/den-ui/src/dialog-nav.js",
-        "packages/den-ui/src/dialog.js",
-        "packages/den-ui/src/settings-shell.js",
-        "src/reports/ui/report-inject.js"
-      ],
-      "run": ["tests/unit/den-ui/settings-save-2946.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -6934,6 +6936,14 @@
       "when": ["src/test-installs/test-resolve.ts"],
       "run": ["tests/unit/test-installs/test-resolve.integration.test.ts"],
       "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/startup/cli/services-cli.ts",
+        "src/startup/cli/up-exit-guard.ts"
+      ],
+      "run": ["tests/unit/cli/up-guard-armed-2777.test.ts"],
+      "why": "runs Den as a process (declared): its subject"
     },
     {
       "when": ["src/doctor/doctor-command.ts"],
