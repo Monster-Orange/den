@@ -69,3 +69,19 @@ export const recordQueuedId = (file: string, id: string): boolean => {
   }
   return last === "enqueue";
 };
+
+export const recordHeldId = (file: string, id: string): boolean => {
+  if (!id) return false;
+  const text = tail(file);
+  if (text === null) return false;
+  const re = new RegExp(`«den:${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s»]`);
+  return text.split("\n").some((line) => {
+    if (!line.startsWith("{") || !line.includes("«den:")) return false;
+    try {
+      const o = JSON.parse(line) as { type?: unknown; subtype?: unknown; content?: unknown };
+      return o.type === "system" && o.subtype === "informational" && typeof o.content === "string" && re.test(o.content);
+    } catch {
+      return false;
+    }
+  });
+};
