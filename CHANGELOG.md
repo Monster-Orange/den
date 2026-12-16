@@ -4,6 +4,16 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.117] - unreleased
+
+### Changed
+
+- Settings › This Den › Agents now has one way to save (issue 2946). A footer holds Save and Cancel; Save sends every changed setting at once, and changed settings are marked "Not saved" until then. Closing with changes asks "Save changes?" with Discard, Keep editing and Save. A value that is out of range is refused under its field and nothing is saved. den-ui adds `askChoice` to the dialog kit, and `mountSettingsShell` puts a footer Save on any pane that passes `onChange` (pass `footer: false` to keep saving each field on its own). den-ui 0.37.0 carries the footer: `mountSettingsShell` gives a dialog a Save and Cancel footer when it has `onChange` (`footer: false` keeps the old save-on-change), and the kit's strings are split into `strings-en.js`, `strings-es.js` and `strings-ja.js`.
+
+### Fixed
+
+- The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
+
 ## [0.4.116] - unreleased
 
 
@@ -17,11 +27,13 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- Settings › This Den › Agents now has one way to save (issue 2946). A footer holds Save and Cancel; Save sends every changed setting at once, and changed settings are marked "Not saved" until then. Closing with changes asks "Save changes?" with Discard, Keep editing and Save. A value that is out of range is refused under its field and nothing is saved. den-ui adds `askChoice` to the dialog kit, and `mountSettingsShell` puts a footer Save on any pane that passes `onChange` (pass `footer: false` to keep saving each field on its own).
 - The top bar shows company and project names in full (issue 2749). The search box is narrower and gives way to them, the small-caps labels go before any name is cut, and on a phone the names have their own line. The default project is marked "(default)". Crumbs no longer draw over each other on a narrow window (issue 1080). Nothing in the bar is cut: status chips with no room fold into one button with a count, a version that does not fit moves to the side menu, and a squeezed search shows its icon alone.
 
 ### Fixed
 
+- Den now logs one line when it tells Hub a delivery is held, with the delivery id, the agent and the reason code, and check 750 keeps the second Den's delivery journal in its evidence (issue 2953), so a failed held-ack row can be answered from what the run kept.
+- The line under the Agents title no longer reads "0 agents" above a list of stopped agents (issue 2847). It now adds the stopped count, as the list's own Stopped band shows it, such as "0 agents · Stopped (2) · All projects". With no stopped agents the line is unchanged.
+- In the Agents list, My order, the count keeps a clear gap from "Mark all seen" on a phone (issue 2905). Before, the two touched on a narrow screen.
 - The Coach page draws the list of improved findings again when an improved finding is no longer in the findings list (issue 2907). It had drawn nothing since a private helper was left out of the page's imports.
 - A GitHub watch no longer tells an agent 19 to 27 minutes late (issue 2918). Den looked at GitHub and told agents in one chain, so one agent that was slow to take its notice held up every other watch and notice behind it. Looking and telling now run apart: a slow agent delays only its own notices, notices to one agent still go one at a time and in order, and one watch is never told twice.
 - An agent could start with another persona's instructions when Hub later served a different persona under the same short name and version (issue 2834). Den kept the old text. It now keeps each persona's text by its Hub id, checks that a fetched text is the listed persona's (same id and version), and moves an agent to a newer version only when it is the same persona. An agent that started before this change moves only if its saved text is the one Hub offers now; otherwise it keeps its own text until it is started fresh. One that has no text under the new name yet is held with a note that Den can't reach Hub, and starts once Hub answers.

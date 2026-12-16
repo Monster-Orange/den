@@ -62,8 +62,8 @@ export async function pressFooterSave(p: Page): Promise<void> {
 
 export async function footerSaved(p: Page, saved: string): Promise<void> {
   await p.waitForFunction(
-    (want) => document.querySelector("dialog[open] [data-dn-savestatus]")?.textContent === want,
-    saved,
+    `document.querySelector("dialog[open] [data-dn-savestatus]")?.textContent === ${JSON.stringify(saved)}`,
+    undefined,
     { timeout: 15_000 },
   );
 }

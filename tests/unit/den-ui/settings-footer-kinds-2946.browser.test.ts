@@ -48,7 +48,7 @@ const spec = {
 };
 window.shell = mountSettingsShell({
   kind: "settings",
-  src: async () => spec,
+  src: async () => window.dropPlain ? { ...spec, panes: [{ ...spec.panes[0], rows: spec.panes[0].rows.filter((r) => r.id !== "k.plain") }] } : spec,
   onChange: async (id, value) => { window.saved.push([id, value]); return {}; },
   onSubmit: async (id, form) => { if (window.refuse) throw new Error("refused"); window.submitted.push([id, new FormData(form).get(Object.keys(Object.fromEntries(new FormData(form)))[0])]); return {}; },
 });
@@ -76,7 +76,7 @@ async function openPage(b: Browser): Promise<Page> {
   return p;
 }
 
-type Win = { saved: unknown[][]; submitted: unknown[][] };
+type Win = { saved: unknown[][]; submitted: unknown[][]; dropPlain?: boolean };
 const log = (p: Page, k: "saved" | "submitted") =>
   p.evaluate((key) => (window as unknown as Win)[key as "saved"], k);
 
@@ -146,7 +146,9 @@ const KINDS: {
     change: async (p) => {
       await p
         .locator('[data-entry="k.sw"] input[type=radio]:not(:checked)')
-        .evaluateAll((els) => els.slice(0, 1).forEach((e) => (e as HTMLInputElement).click()));
+        .evaluateAll((els) =>
+          els.slice(0, 1).forEach((e) => (e as HTMLInputElement).click()),
+        );
     },
   },
   {
@@ -177,9 +179,15 @@ describe("issue 2946: one Save for every kind of field", () => {
         const w = window as unknown as { rowSaid: string[] };
         w.rowSaid = [];
         new MutationObserver(() => {
-          for (const e of document.querySelectorAll('[data-dn-row] [role="status"]'))
+          for (const e of document.querySelectorAll(
+            '[data-dn-row] [role="status"]',
+          ))
             if (e.textContent) w.rowSaid.push(e.textContent);
-        }).observe(document.body, { subtree: true, childList: true, characterData: true });
+        }).observe(document.body, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+        });
       });
       await save.click();
       await p.waitForFunction(
@@ -198,9 +206,15 @@ describe("issue 2946: one Save for every kind of field", () => {
         { timeout: 5_000 },
       );
       expect((await log(p, k.via)).length).toBe(1);
-      expect(await p.evaluate(() => (window as unknown as { rowSaid: string[] }).rowSaid)).toEqual([]);
+      expect(
+        await p.evaluate(
+          () => (window as unknown as { rowSaid: string[] }).rowSaid,
+        ),
+      ).toEqual([]);
       await p.locator('dialog[open] [data-dk="close"]').click();
-      await p.locator("dialog[open][data-dn-footer]").waitFor({ state: "detached" });
+      await p
+        .locator("dialog[open][data-dn-footer]")
+        .waitFor({ state: "detached" });
       expect(await p.locator(PROMPT).count()).toBe(0);
       await p.context().close();
     });
@@ -216,18 +230,23 @@ describe("issue 2946: one Save for every kind of field", () => {
       await q.waitFor({ state: "visible" });
       expect(await q.count()).toBe(1);
       await q.getByRole("button", { name: "Discard" }).click();
-      await p.locator("dialog[open][data-dn-footer]").waitFor({ state: "detached" });
+      await p
+        .locator("dialog[open][data-dn-footer]")
+        .waitFor({ state: "detached" });
       expect(await log(p, "saved")).toEqual([]);
       expect(await log(p, "submitted")).toEqual([]);
       expect(
-        await row!.evaluate((r) =>
-          [...r.querySelectorAll("input, select, textarea")].filter((c) =>
-            c instanceof HTMLSelectElement
-              ? [...c.options].some((o) => o.selected !== o.defaultSelected)
-              : c instanceof HTMLInputElement && (c.type === "checkbox" || c.type === "radio")
-                ? c.checked !== c.defaultChecked
-                : (c as HTMLInputElement).value !== (c as HTMLInputElement).defaultValue,
-          ).length,
+        await row!.evaluate(
+          (r) =>
+            [...r.querySelectorAll("input, select, textarea")].filter((c) =>
+              c instanceof HTMLSelectElement
+                ? [...c.options].some((o) => o.selected !== o.defaultSelected)
+                : c instanceof HTMLInputElement &&
+                    (c.type === "checkbox" || c.type === "radio")
+                  ? c.checked !== c.defaultChecked
+                  : (c as HTMLInputElement).value !==
+                    (c as HTMLInputElement).defaultValue,
+            ).length,
         ),
       ).toBe(0);
       await p.context().close();
@@ -238,16 +257,71 @@ describe("issue 2946: a form-sent field the server refuses", () => {
   it("the row is marked error, the footer shows the refusal, nothing is submitted, Save stays on", async () => {
     if (!browser) return;
     const p = await openPage(browser);
-    await p.evaluate(() => ((window as unknown as { refuse: boolean }).refuse = true));
+    await p.evaluate(
+      () => ((window as unknown as { refuse: boolean }).refuse = true),
+    );
     await p.locator('[data-entry="k.form"] input').fill("y");
     const save = p.locator('[data-dn-foot="save"]');
     await save.and(p.locator(":not([disabled])")).waitFor();
     await save.click();
-    await p.locator('[data-entry="k.form"][data-dn-changed="error"]').waitFor({ timeout: 10_000 });
-    expect(await p.locator("[data-dn-savestatus]").textContent()).toBe(kitT("en", "kit.dn.refusedOne"));
+    await p
+      .locator('[data-entry="k.form"][data-dn-changed="error"]')
+      .waitFor({ timeout: 10_000 });
+    expect(await p.locator("[data-dn-savestatus]").textContent()).toBe(
+      kitT("en", "kit.dn.refusedOne"),
+    );
     expect(await log(p, "submitted")).toEqual([]);
     expect(await save.isDisabled()).toBe(false);
     await p.context().close();
   });
-});
 
+  describe("where focus goes after a good Save", () => {
+    const focus = (p: Page) =>
+      p.evaluate(() => {
+        const a = document.activeElement;
+        return a
+          ? `${a.closest("[data-entry]")?.getAttribute("data-entry") ?? ""}|${a.getAttribute("data-dn-foot") ?? ""}`
+          : "";
+      });
+    const saveAndSettle = async (p: Page) => {
+      const done = p.evaluate(
+        () =>
+          new Promise<void>((r) =>
+            addEventListener("den:setting-saved", () => r(), { once: true }),
+          ),
+      );
+      await p.locator('[data-dn-foot="save"]').click();
+      await done;
+      await p.evaluate(
+        () =>
+          new Promise<void>((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => r())),
+          ),
+      );
+    };
+
+    it("back on the last control the person changed", async () => {
+      if (!browser) return;
+      const p = await openPage(browser);
+      await p.locator('[data-entry="k.plain"] input').fill("b");
+      await p.locator('[data-entry="k.num"] input').fill("5");
+      await p.locator('[data-entry="k.num"] input').blur();
+      await saveAndSettle(p);
+      expect(await focus(p)).toBe("k.num|");
+      await p.context().close();
+    });
+
+    it("on the footer Cancel when that control is gone", async () => {
+      if (!browser) return;
+      const p = await openPage(browser);
+      await p.evaluate(() => {
+        (window as unknown as { dropPlain: boolean }).dropPlain = true;
+      });
+      await p.locator('[data-entry="k.plain"] input').fill("b");
+      await saveAndSettle(p);
+      expect(await p.locator('[data-entry="k.plain"]').count()).toBe(0);
+      expect(await focus(p)).toBe("|cancel");
+      await p.context().close();
+    });
+  });
+});
