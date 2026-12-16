@@ -335,6 +335,10 @@ export async function run(ctx, s) {
     }, 20000);
     r.asks = feed.asks.slice(asked);
     r.afterGap = await feedOf(ctx, r.ws);
+    r.connectedAgainMs = await ctx.until(
+      async () => (await feedOf(ctx, r.ws))?.state === "connected",
+      20000,
+    );
 
     const pg = ctx.page;
     await ctx.goto(pg, `/settings?project=${encodeURIComponent(r.ws)}&q=feed`);

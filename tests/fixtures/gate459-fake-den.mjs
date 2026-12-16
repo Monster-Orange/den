@@ -150,7 +150,11 @@ export function fakeBed({ den = "good", bed = "file" } = {}) {
       const headers = { accept: "text/event-stream" };
       if (f.cursor && den !== "noLastId") headers["last-event-id"] = f.cursor;
       f.req = http.get(cfg.url, { agent: false, headers }, (res) => {
-        f.state = res.statusCode === 200 ? "connected" : "retrying";
+        const up = () => {
+          f.state = res.statusCode === 200 ? "connected" : "retrying";
+        };
+        if (den === "slowReconnect" && f.cursor) setTimeout(up, 800);
+        else up();
         let buf = "";
         res.setEncoding("utf8");
         res.on("data", (c) => {
