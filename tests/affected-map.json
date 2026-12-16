@@ -35,6 +35,11 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/restart-all-real-2878.browser.test.ts": [
+      "src/ui/server/public/agents-rows.js",
+      "src/updates/ui/restart-result.js",
+      "src/agents/restart-many.ts"
+    ],
     "tests/unit/server/restart-all-queued-2878.browser.test.ts": [
       "src/ui/server/public/agents-bar.js",
       "src/ui/server/public/agents-page.js",
@@ -6039,6 +6044,15 @@
         "src/updates/ui/restart-result.js"
       ],
       "run": ["tests/unit/server/restart-all-queued-2878.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/restart-many.ts",
+        "src/ui/server/public/agents-rows.js",
+        "src/updates/ui/restart-result.js"
+      ],
+      "run": ["tests/unit/server/restart-all-real-2878.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
