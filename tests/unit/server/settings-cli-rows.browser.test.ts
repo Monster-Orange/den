@@ -189,6 +189,7 @@ describe("MODE-5: Settings rows that were the command line's", () => {
       await pressFooterSave(p);
       await sent(2);
       await redraw();
+      expect(await ctl(p, "cli.log_window_lines").inputValue()).toBe("40000");
       release();
       await savedMark(p, "cli.log_window_lines");
     } finally {

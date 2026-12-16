@@ -794,6 +794,24 @@ const selectMoved = (c) => {
 const fieldMoved = (c) =>
   c.matches("input[type=checkbox], input[type=radio]") ? c.checked !== c.defaultChecked : c.matches("select") ? selectMoved(c) : c.value !== c.defaultValue;
 
+const fieldKey = (c) => `${c.closest("[data-dn-row]")?.dataset.entry ?? ""}|${c.name || c.id}|${c.matches("input[type=checkbox], input[type=radio]") ? c.value : ""}`;
+const fieldNow = (c) => (c.matches("input[type=checkbox], input[type=radio]") ? c.checked : c.value);
+
+const fieldSnapshot = (root) => new Map([...root.querySelectorAll(FIELDS)].map((c) => [fieldKey(c), fieldNow(c)]));
+
+const editedSince = (root, was) => [...root.querySelectorAll(FIELDS)].filter((c) => was.has(fieldKey(c)) && was.get(fieldKey(c)) !== fieldNow(c)).map((c) => [fieldKey(c), fieldNow(c)]);
+
+const restoreEdits = (root, edited) => {
+  if (!root || !edited.length) return;
+  const want = new Map(edited);
+  for (const c of root.querySelectorAll(FIELDS)) {
+    const k = fieldKey(c);
+    if (!want.has(k)) continue;
+    if (c.matches("input[type=checkbox], input[type=radio]")) c.checked = want.get(k);
+    else c.value = want.get(k);
+  }
+};
+
 export function changedField(root) {
   for (const c of root.querySelectorAll(FIELDS)) if (fieldMoved(c)) return c;
   return null;
@@ -965,6 +983,7 @@ function wireShell(o) {
       return false;
     }
     committing = true;
+    const sent = fieldSnapshot(d);
     syncFooter();
     let ok = true;
     try {
@@ -979,8 +998,10 @@ function wireShell(o) {
       committing = false;
     }
     if (ok) {
+      const edited = editedSince(d, sent);
       settleFields(d, true);
       await redrawPane();
+      restoreEdits(dlgEl(), edited);
       window.dispatchEvent(new CustomEvent("den:setting-saved"));
       said = "saved";
       setStatus(kitT(pageLang(), "kit.dn.savedNow"));

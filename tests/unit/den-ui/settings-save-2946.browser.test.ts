@@ -310,4 +310,36 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
     });
   });
 
+
+  it("a field edited while a Save is out keeps its new value and stays marked changed after the Save lands", async () => {
+    await withPage(async (p) => {
+      let release = () => {};
+      const hold = new Promise<void>((r) => (release = r));
+      let posts = 0;
+      await p.route("**/api/settings", async (route) => {
+        if (route.request().method() !== "POST") return route.continue();
+        posts++;
+        await hold;
+        await route.continue();
+      });
+      const other = p.locator('dialog[open] [data-entry="agents.max_subagents"] input');
+      const otherWas = await other.inputValue();
+      const next = await change(p, 3);
+      await saveBtn(p).click();
+      const typed = String(Number(otherWas) + 7);
+      await other.fill(typed);
+      await other.blur();
+      const saved = savedEvent(p);
+      release();
+      await saved;
+      expect(posts).toBe(1);
+      expect(await other.inputValue()).toBe(typed);
+      expect(
+        await p.locator('dialog[open] [data-entry="agents.max_subagents"]').getAttribute("data-dn-changed"),
+      ).toBe("");
+      expect(await saveBtn(p).isDisabled()).toBe(false);
+      expect(await input(p).evaluate((e: HTMLInputElement) => e.defaultValue)).toBe(next);
+      await p.unroute("**/api/settings");
+    });
+  });
 });
