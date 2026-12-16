@@ -46,6 +46,7 @@ export function touchScroll(term) {
   const root = term.element;
   if (!root) return;
   root.style.touchAction = "pinch-zoom";
+  root.dataset.term = "screen";
   let gesture = null;
   let momentum = 0;
 

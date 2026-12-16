@@ -12,6 +12,7 @@ import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
 
+const ESC = String.fromCharCode(27);
 const ENGINES = ["chromium", "webkit"] as const;
 type Engine = (typeof ENGINES)[number];
 const WIDTHS = [390, 430] as const;
@@ -68,6 +69,17 @@ interface Phone {
   touch(kind: Kind, fingers: Point[]): Promise<void>;
 }
 
+const frames = (p: Page, n: number) =>
+  p.evaluate(
+    (n) =>
+      new Promise<void>((done) => {
+        const tick = (left: number) =>
+          left ? requestAnimationFrame(() => tick(left - 1)) : done();
+        tick(n);
+      }),
+    n,
+  );
+
 const frame = (p: Page) =>
   p.evaluate(
     () =>
@@ -96,7 +108,7 @@ function scriptTouch(p: Page): Phone["touch"] {
     await p.evaluate(
       ([kind, fingers]) => {
         const w = window as unknown as { touched?: Element };
-        const at = (fingers as Point[])[0];
+        const [at] = fingers as Point[];
         if (kind === "touchstart")
           w.touched = document.elementFromPoint(at!.x, at!.y)!;
         const list = (fingers as Point[]).map((f, identifier) => ({
@@ -143,7 +155,7 @@ async function openPhone(engine: Engine, width: number): Promise<Phone> {
     );
   });
   await p.goto(`${s.base}/agents?open=${sid}&layout=tabs`);
-  await p.locator(`.pane[data-id="${sid}"] .xterm`).waitFor();
+  await p.locator(`[data-term="screen"]`).waitFor();
   await p.locator(`.pane[data-id="${sid}"][data-pty-cols]`).waitFor();
   await p.evaluate(() =>
     (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
@@ -157,18 +169,18 @@ async function openPhone(engine: Engine, width: number): Promise<Phone> {
 
 const firstLine = (p: Page) =>
   p.evaluate(() => {
-    const rows = [...document.querySelectorAll(".pane .xterm-rows > div")];
-    for (const r of rows) {
-      const m = /L(\d{5})/.exec(r.textContent ?? "");
-      if (m) return Number(m[1]);
-    }
-    return -1;
+    const m = /L(\d{5})/.exec(
+      document.querySelector<HTMLElement>('[data-term="screen"]')!.innerText,
+    );
+    return m ? Number(m[1]) : -1;
   });
 
 const shows = (p: Page, mark: string) =>
   p.waitForFunction(
     (m) =>
-      document.querySelector(".pane .xterm-rows")?.textContent?.includes(m),
+      document
+        .querySelector<HTMLElement>('[data-term="screen"]')
+        ?.innerText.includes(m),
     mark,
   );
 
@@ -185,7 +197,7 @@ async function screen(phone: Phone, text: string) {
 }
 
 async function box(p: Page) {
-  const el = p.locator(`.pane[data-id="${sid}"] .xterm-screen`);
+  const el = p.locator(`[data-term="screen"]`);
   await el.scrollIntoViewIfNeeded();
   return (await el.boundingBox())!;
 }
@@ -211,7 +223,7 @@ async function drag(
     at = { x: start.x + (dx * i) / steps, y: start.y + (dy * i) / steps };
     await phone.touch("touchmove", [at]);
   }
-  await phone.p.waitForTimeout(hold);
+  await frames(phone.p, Math.round(hold / 16));
   await phone.touch("touchend", [at]);
   await frame(phone.p);
 }
@@ -220,7 +232,7 @@ const pageAt = (p: Page) =>
   p.evaluate(() =>
     JSON.stringify(
       [document.scrollingElement!, ...document.querySelectorAll("*")]
-        .filter((e) => !e.closest(".xterm"))
+        .filter((e) => !e.closest('[data-term="screen"]'))
         .map((e) => e.scrollTop),
     ),
   );
@@ -266,14 +278,14 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await screen(phone, lines(1, 2000));
       await drag(phone, 200, { steps: 4, hold: 0 });
       const lifted = await firstLine(phone.p);
-      await phone.p.waitForTimeout(300);
+      await frames(phone.p, 19);
       expect(await firstLine(phone.p)).toBeLessThan(lifted);
       const b = await box(phone.p);
       const mid = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
       await phone.touch("touchstart", [mid]);
       await frame(phone.p);
       const stopped = await firstLine(phone.p);
-      await phone.p.waitForTimeout(200);
+      await frames(phone.p, 12);
       expect(await firstLine(phone.p)).toBe(stopped);
       await phone.touch("touchend", [mid]);
     });
@@ -284,18 +296,18 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await drag(phone, 150);
       const place = await firstLine(phone.p);
       pty.emit(lines(5501, 5700));
-      await phone.p.waitForTimeout(400);
+      await frames(phone.p, 25);
       expect(await firstLine(phone.p)).toBe(place);
       const atBottom = () =>
         phone.p.evaluate(() =>
           document
-            .querySelector(".pane .xterm-rows")!
-            .textContent!.includes("L05700"),
+            .querySelector<HTMLElement>('[data-term="screen"]')!
+            .innerText.includes("L05700"),
         );
       for (let i = 0; i < 60 && !(await atBottom()); i++)
         await drag(phone, -250, { steps: 4, hold: 0 });
       expect(await atBottom()).toBe(true);
-      await phone.p.waitForTimeout(600);
+      await frames(phone.p, 38);
       pty.emit(`${lines(5701, 5750)}NEWEST`);
       await shows(phone.p, "NEWEST");
     });
@@ -306,12 +318,13 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       pty.emit("\x1b[?1000h\x1b[?1006h");
       await frame(phone.p);
       const r = await phone.p
-        .locator(".pane .xterm-rows > div", { hasText: "example.com" })
+        .locator('[data-term="screen"]')
+        .getByText("example.com")
         .boundingBox();
       await box(phone.p);
       const from = pty.writes.length;
       await phone.p.touchscreen.tap(r!.x + 40, r!.y + r!.height / 2);
-      await phone.p.waitForTimeout(400);
+      await frames(phone.p, 25);
       expect(sentSince(from)).toBe("");
     });
 
@@ -341,7 +354,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const off = pty.writes.length;
       await phone.touch("touchmove", [{ x: at.x, y: at.y + 160 }]);
       await phone.touch("touchend", [{ x: at.x, y: at.y + 160 }]);
-      await phone.p.waitForTimeout(200);
+      await frames(phone.p, 12);
       expect(sentSince(off)).toBe("");
     });
 
@@ -351,13 +364,15 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const from = pty.writes.length;
       await drag(phone, 160);
       await sentSomething(from);
-      await phone.p.waitForTimeout(300);
+      await frames(phone.p, 19);
       const up = sentSince(from);
-      expect(up).toMatch(/^(\x1b\[<64;\d+;\d+M)+$/);
+      expect(up).toMatch(new RegExp(`^(${ESC}\\[<64;\\d+;\\d+M)+$`));
       const next = pty.writes.length;
       await drag(phone, -160);
       await sentSomething(next);
-      expect(sentSince(next)).toMatch(/^(\x1b\[<65;\d+;\d+M)+$/);
+      expect(sentSince(next)).toMatch(
+        new RegExp(`^(${ESC}\\[<65;\\d+;\\d+M)+$`),
+      );
     });
 
     it.each([
@@ -372,7 +387,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         const from = pty.writes.length;
         await drag(phone, 160);
         await drag(phone, -160, { steps: 4, hold: 0 });
-        await phone.p.waitForTimeout(200);
+        await frames(phone.p, 12);
         expect(sentSince(from)).toBe("");
       },
     );
@@ -412,7 +427,8 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await box(phone.p);
       const at = async () => {
         const r = await phone.p
-          .locator(".pane .xterm-rows > div", { hasText: "example.com" })
+          .locator('[data-term="screen"]')
+          .getByText("example.com")
           .boundingBox();
         return { x: r!.x + 60, y: r!.y + r!.height / 2 };
       };
@@ -434,11 +450,11 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       );
       expect(await opened()).toBe(1);
       await phone.p.mouse.click(link.x, link.y);
-      await phone.p.waitForTimeout(500);
+      await frames(phone.p, 31);
       expect(await opened()).toBe(1);
       expect(
         await phone.p.evaluate(
-          () => !!document.activeElement?.closest(".pane .xterm"),
+          () => !!document.activeElement?.closest('[data-term="screen"]'),
         ),
       ).toBe(true);
     });
