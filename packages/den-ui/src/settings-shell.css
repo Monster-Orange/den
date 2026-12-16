@@ -301,7 +301,7 @@ dialog[data-dn-footer] .dk-ft [data-dn-foot] {
   inset-block: 0;
   inset-inline-start: calc(-1 * var(--space-4));
   width: 3px;
-  background: var(--accent);
+  background: var(--warn);
 }
 
 [data-dn-changed="error"]::before {
@@ -312,12 +312,12 @@ dialog[data-dn-footer] .dk-ft [data-dn-foot] {
   display: inline-block;
   margin-inline-start: var(--space-2);
   padding: 0 var(--space-2);
-  border: 1px solid var(--accent);
+  border: 1px solid var(--warn);
   border-radius: 999px;
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.5;
-  color: var(--accent);
+  color: var(--warn);
 }
 
 [data-dn-changed="error"] .dn-k-tag {

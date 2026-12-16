@@ -453,4 +453,39 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       });
     }
   });
+
+  it("a changed row's bar and Not saved tag use the warning colour, the error colour when refused", async () => {
+    await withPage(async (p) => {
+      await change(p, 2);
+      const paint = () =>
+        p.locator(`dialog[open] ${ROW}[data-dn-changed]`).evaluate((r) => {
+          const tag = r.querySelector("[data-dn-tag]");
+          const bar = getComputedStyle(r, "::before").backgroundColor;
+          const probe = (v: string) => {
+            const e = document.createElement("i");
+            e.style.color = `var(${v})`;
+            document.body.append(e);
+            const c = getComputedStyle(e).color;
+            e.remove();
+            return c;
+          };
+          return {
+            bar,
+            tag: tag ? getComputedStyle(tag).color : "",
+            warn: probe("--warn"),
+            bad: probe("--bad"),
+          };
+        });
+      const edited = await paint();
+      expect(edited.bar).toBe(edited.warn);
+      expect(edited.tag).toBe(edited.warn);
+      await input(p).fill("0");
+      await input(p).blur();
+      await saveBtn(p).click();
+      await p.locator(`dialog[open] ${ROW}[data-dn-changed="error"]`).waitFor();
+      const refused = await paint();
+      expect(refused.bar).toBe(refused.bad);
+      expect(refused.tag).toBe(refused.bad);
+    });
+  });
 });
