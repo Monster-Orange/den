@@ -1165,8 +1165,7 @@
     "set.server.update_check.d":
       "「新しいバージョン」の設定の出どころと、__DEN_TITLE__ が最後に新しいバージョンを確認した時刻と次の確認の時刻。",
     "set.ui.suFrom.user": "あなたの設定",
-    "set.ui.suFrom.dist":
-      "共有の設定から。次の起動で反映されます",
+    "set.ui.suFrom.dist": "共有の設定から。次の起動で反映されます",
     "set.ui.suFrom.default": "既定値: 確認",
     "set.ui.ucOff": "確認はオフです",
     "set.ui.ucNone": "まだ確認していません",
@@ -3676,13 +3675,13 @@
       "__DEN_TITLE__ を {v} に更新できず、元に戻す処理も失敗しました: __DEN_TITLE__ {from} は起動しない可能性があります。{root} でバージョンを {from} に戻し、そこで npm install を実行してください。理由: {why}",
     "bell.m.noMaintainer":
       "この __DEN_TITLE__ のバージョンを管理する人がいないため、新しいリリースには追従しません",
-    "bell.m.teamMoved": "{who} がこの __DEN_TITLE__ を {v} に移しました",
+    "bell.m.teamMoved": "この __DEN_TITLE__ のバージョンが {v} になりました",
     "bell.m.teamMovedAsk":
-      "{who} がこの __DEN_TITLE__ を {v} に移しました。都合のよいときに更新を許可してください",
+      "この __DEN_TITLE__ のバージョンが {v} になりました。都合のよいときに更新を許可してください",
     "bell.m.settingsChanged":
-      "{who} がこの __DEN_TITLE__ の設定を変更しました。__DEN_TITLE__ の再起動が必要です",
+      "この __DEN_TITLE__ の設定が変更されました。__DEN_TITLE__ の再起動が必要です",
     "bell.m.settingsBlocked":
-      "{who} がこの __DEN_TITLE__ の設定を変更しましたが、__DEN_TITLE__ は取り込めませんでした: {why}",
+      "この __DEN_TITLE__ の設定が変更されました: {why}",
     "bell.m.updateFailed": "__DEN_TITLE__ を {v} に更新できませんでした: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__ の {v} への更新は待機中です: __DEN_TITLE__ エージェントがあなたの許可を待っています",
@@ -4049,13 +4048,13 @@
     "co.im.editLabel": "追加する文章",
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
     "co.ap.undo": "元に戻す",
-    "co.ap.undoFail": "元に戻せませんでした。ペルソナが変更された可能性があります。",
+    "co.ap.undoFail":
+      "元に戻せませんでした。ペルソナが変更された可能性があります。",
     "co.unap.w": "元に戻しています",
     "co.unap.done": "元に戻しました",
     "co.im.copy":
       "このペルソナのあなた用コピーを保存します。Den の更新でコピーは変わりません。",
-    "co.im.next":
-      "{agent} は次の起動からこれに従います。",
+    "co.im.next": "{agent} は次の起動からこれに従います。",
     "co.im.done.pending":
       "{when} に改善しました。数値が動いたかは次の実行でわかります。",
     "co.im.done.down":
@@ -5043,8 +5042,7 @@
     "setc.secrets.d":
       "Den がシークレットの解決に使う認証情報を、このマシンがどこから取得するかです。マシンごとの設定 (config/local/user.yml) で、表示されるのは取得元だけで、シークレットは表示されません。",
     "setc.server": "サーバー", // words-ok: the en string's own word, translated
-    "setc.server.d":
-      "このコンピューターの Den アプリ。",
+    "setc.server.d": "このコンピューターの Den アプリ。",
     "set.server.restart.d":
       "同じポートで Web サーバーを再起動します。エージェント、サービス、デプロイは動き続け、このページはその場で再接続します。__DEN_CLI__ web restart と同じです。", // words-ok: the en string's own word, translated
     "set.appearance.mode.d":

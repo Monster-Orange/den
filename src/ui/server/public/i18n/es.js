@@ -2533,8 +2533,7 @@
     "pair.fromNamed":
       "Desde {client} (se hace llamar {name}), pide {host}, a las {time}.",
     "pair.fromUnseen": "Pide {host}, a las {time}.",
-    "pair.fromUnseenNamed":
-      "Dice llamarse {name}; pide {host}, a las {time}.",
+    "pair.fromUnseenNamed": "Dice llamarse {name}; pide {host}, a las {time}.",
     "pair.unexpected":
       "Si no acabas de intentar iniciar sesión en otro ordenador, deniégalo.",
     "pair.codeLabel": "Escribe el código que muestra ese ordenador",
@@ -3804,13 +3803,13 @@
       "__DEN_TITLE__ no pudo actualizarse a {v}, y la reversión también falló: puede que __DEN_TITLE__ {from} no arranque. Vuelve a fijar la versión {from} en {root} y ejecuta npm install allí. Motivo: {why}",
     "bell.m.noMaintainer":
       "Nadie mantiene la versión de este __DEN_TITLE__, así que ya no sigue las nuevas versiones",
-    "bell.m.teamMoved": "{who} movió este __DEN_TITLE__ a {v}",
+    "bell.m.teamMoved": "La versión de este __DEN_TITLE__ pasó a {v}",
     "bell.m.teamMovedAsk":
-      "{who} movió este __DEN_TITLE__ a {v}. Permite la actualización cuando te venga bien",
+      "La versión de este __DEN_TITLE__ pasó a {v}. Permite la actualización cuando te venga bien",
     "bell.m.settingsChanged":
-      "{who} cambió los ajustes de este __DEN_TITLE__; __DEN_TITLE__ necesita reiniciarse",
+      "Los ajustes de este __DEN_TITLE__ cambiaron; __DEN_TITLE__ necesita reiniciarse",
     "bell.m.settingsBlocked":
-      "{who} cambió los ajustes de este __DEN_TITLE__, pero __DEN_TITLE__ no pudo aplicarlos: {why}",
+      "Los ajustes de este __DEN_TITLE__ cambiaron: {why}",
     "bell.m.updateFailed": "__DEN_TITLE__ no pudo actualizarse a {v}: {why}",
     "bell.m.updateWaits":
       "La actualización de __DEN_TITLE__ a {v} espera: el agente de __DEN_TITLE__ espera tu permiso",
@@ -4196,13 +4195,13 @@
     "co.im.editLabel": "El texto que se añade",
     "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
     "co.ap.undo": "Deshacer",
-    "co.ap.undoFail": "No se pudo deshacer. Puede que la persona haya cambiado.",
+    "co.ap.undoFail":
+      "No se pudo deshacer. Puede que la persona haya cambiado.",
     "co.unap.w": "Deshaciendo",
     "co.unap.done": "Deshecho",
     "co.im.copy":
       "Guarda tu propia copia de esta persona. Las actualizaciones de Den no cambiarán la copia.",
-    "co.im.next":
-      "{agent} lo sigue desde su próximo arranque.",
+    "co.im.next": "{agent} lo sigue desde su próximo arranque.",
     "co.im.done.pending":
       "Mejorado {when}. El próximo análisis dirá si la cifra cambió.",
     "co.im.done.down": "Mejorado {when}. La cifra pasó de {was} a {now}.",
@@ -5195,8 +5194,7 @@
     "setc.secrets.d":
       "De dónde obtiene esta máquina las credenciales con las que Den resuelve los secretos. Por máquina (config/local/user.yml); solo se muestra el origen, nunca un secreto.",
     "setc.server": "Servidor", // words-ok: the en string's own word, translated
-    "setc.server.d":
-      "La aplicación Den en este equipo.", // words-ok: Spanish for this computer, not a team
+    "setc.server.d": "La aplicación Den en este equipo.", // words-ok: Spanish for this computer, not a team
     "set.server.restart.d":
       "Reinicia el servidor web en el mismo puerto. Los agentes, servicios y despliegues siguen en marcha; esta página se reconecta sin moverse. Equivale a __DEN_CLI__ web restart.", // words-ok: the en string's own word, translated
     "set.appearance.mode.d":

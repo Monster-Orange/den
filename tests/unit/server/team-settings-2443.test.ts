@@ -67,7 +67,7 @@ describe("a config-only change to the distribution (issue 2443, item 4)", () => 
     const read = () => settingsChange(t.mine, NAME, "acme.yml", runCommand);
     expect(await read()).toBeNull();
     t.change();
-    expect(await read()).toMatchObject({ by: "@octocat", ref: "origin/main" });
+    expect(await read()).toMatchObject({ ref: "origin/main" });
     expect(await pullSettings(t.mine, NAME, runCommand)).toBeNull();
     expect(await read()).toBeNull();
   });
@@ -90,7 +90,7 @@ describe("a config-only change to the distribution (issue 2443, item 4)", () => 
     const d = {
       teamMode: () => mode,
       idle: async () => idle,
-      settingsChange: async () => ({ id: "abc", by: "@octocat" }),
+      settingsChange: async () => ({ id: "abc" }),
       askRestart: async () => card && Boolean(said.push("ask")),
       takeSettings: async () => {
         said.push("take");
@@ -164,7 +164,7 @@ describe("a config-only change to the distribution (issue 2443, item 4)", () => 
       expect(notices).toEqual([
         {
           key: "bell.m.settingsBlocked",
-          vars: { who: expect.any(String), why: "blocked-why" },
+          vars: { why: "blocked-why" },
         },
       ]);
     },
@@ -174,5 +174,36 @@ describe("a config-only change to the distribution (issue 2443, item 4)", () => 
     const t = pass("auto", false);
     await settingsPass(t.d);
     expect(t.said).toEqual([]);
+  });
+});
+
+describe("2856: team notices name no author, also one saved before the update", () => {
+  const keys = [
+    "teamMoved",
+    "teamMovedAsk",
+    "settingsChanged",
+    "settingsBlocked",
+  ];
+  it.each(["en", "es", "ja"])("%s", (lang) => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), `src/ui/server/public/i18n/${lang}.js`),
+      "utf-8",
+    );
+    const saved: Record<string, string> = {
+      v: "1.2.7",
+      why: "blocked-why",
+      who: "@octocat",
+    };
+    for (const key of keys) {
+      const text = new RegExp(`"bell\\.m\\.${key}":\\s*"([^"]*)"`).exec(
+        src,
+      )![1];
+      const shown = text.replace(/\{(\w+)\}/g, (m, n) => saved[n] ?? m);
+      expect([key, text.includes("{who}"), /\{\w+\}/.test(shown)]).toEqual([
+        key,
+        false,
+        false,
+      ]);
+    }
   });
 });
