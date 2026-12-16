@@ -9,6 +9,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
+- The release auto-promote job now counts a `release/bed` verdict or a required item's status only when a listed tester set it (issue 2722), reading the list from `RELEASE_BED_CREATORS` in its own environment; before, a status from any account made it build, sign and push a version commit before the release run refused it. `docs/releasing.md` now says what the job does with a PASS that has items that failed to run, and what the Den server alerts on (issue 2723).
 
 ## [0.4.116] - unreleased
 
