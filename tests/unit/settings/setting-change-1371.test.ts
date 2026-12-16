@@ -295,6 +295,18 @@ describe("setting_change: a key that widens what agents can do (issue 1371)", ()
     expect(policyFor("setting_change", { widens: true }).kind).toBe("ask");
   });
 
+  it("an agent asking to turn the socket route on waits for the person (issue 2886)", () => {
+    expect(settingKind("outbox.socket_route").widens).toBe(true);
+    const c = checkSettingChange(deps(), {
+      key: "outbox.socket_route",
+      value: true,
+      reason: "try the socket route",
+    });
+    if (!c.ok) throw new Error(c.error);
+    expect(c.personOnly).toBe(true);
+    expect(policyFor("setting_change", { widens: true }).kind).toBe("ask");
+  });
+
   it("a routine key still asks: setting_change's own kind is ask", () => {
     expect(policyFor("setting_change", { widens: false }).kind).toBe("ask");
     expect(
