@@ -358,14 +358,23 @@ describe("the status chip (R6)", () => {
     await p.context().close();
   }, 30_000);
 
-  it("below 860px the chip labels hide and the dots stay", async () => {
+  it("a chip with no room is listed whole behind the counted button", async () => {
     if (!browser) return;
-    const { p } = await mount({ width: 820 });
-    await p.waitForSelector("#den-status.bad");
+    const { p } = await mount({ width: 420 });
+    await p.waitForFunction(() =>
+      document.getElementById("den-status")!.textContent!.includes("1 down"),
+    );
+    await p.click("#den-chip-fold");
     expect(await text(p, "#den-status")).toBe("1 down");
-    expect(await text(p, "#den-runs")).toBe("");
+    expect(await p.isVisible("#den-runs")).toBe(true);
     expect(await p.isHidden("#den-lock")).toBe(true);
-    expect(await p.isVisible("#den-runs .den-dot")).toBe(true);
+    await p.click("#den-status");
+    await p.waitForSelector("#den-status-drawer");
+    await p.keyboard.press("Escape");
+    await p.waitForSelector("#den-status-drawer", { state: "hidden" });
+    expect(await p.evaluate(() => document.activeElement?.id)).toBe(
+      "den-status",
+    );
     await p.context().close();
   }, 30_000);
 });
