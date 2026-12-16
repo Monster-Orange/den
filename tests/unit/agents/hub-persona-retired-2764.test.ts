@@ -6,6 +6,7 @@ import {
   restartAgent,
   resumeAgent,
 } from "../../../src/agents/lifecycle-cli.js";
+import { changePersona } from "../../../src/agents/lifecycle-cli.js";
 import { relaunchAgent } from "../../../src/agents/relaunch-cli.js";
 import {
   agentFilesDir,
@@ -116,6 +117,18 @@ describe("2764: a retired Hub persona", () => {
       }),
     ).rejects.toMatchObject(RETIRED);
     expect(killed).not.toHaveBeenCalled();
+  });
+
+  it("starts a held agent again once it is switched to another persona", async () => {
+    const r = await started();
+    expect(await stop(r)).toBe(0);
+    await sync(r, { personas: [], retired: [GONE] });
+    const d = resolveAgentsDeps(r.deps);
+    await changePersona(d, "hub.scribe", "north", { persona: "reviewer" });
+    const rec = readRecord(r.stateDir, "hub.scribe")!;
+    expect(rec.persona).toBe("reviewer");
+    expect(rec.personaHubTag).toBeUndefined();
+    expect(r.made.length).toBe(2);
   });
 
   it("restarts with the text it has when no version is approved, not retired", async () => {

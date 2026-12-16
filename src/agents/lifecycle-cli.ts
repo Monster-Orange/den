@@ -1178,6 +1178,7 @@ async function switchPersona(
     pendingPersona: _pp,
     personaHash: _ph,
     personaPin: _pin,
+    personaHubTag: _tag,
     ...base
   } = stopped.rec;
   const to = personas(d, agentsConfig(d), rec.workspace).get(req.persona);
