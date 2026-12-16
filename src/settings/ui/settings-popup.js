@@ -642,6 +642,7 @@ async function mountReactPane(pane, body) {
     body,
     mountOverlay(body, {
       pane,
+      lang: shell()?.lang?.() || document.documentElement.lang || "en",
       key: ["settings"],
       load: fresh,
       rowsOf: (d) => d.rows,

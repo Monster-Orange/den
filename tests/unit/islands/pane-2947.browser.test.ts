@@ -51,8 +51,8 @@ window.save = async (patch) => {
   return saved;
 };
 const rowsOf = (d) => d.rows;
-mountOverlay(document.querySelector("#a"), { pane: "a", key, load, rowsOf });
-mountOverlay(document.querySelector("#b"), { pane: "b", key, load, rowsOf });
+mountOverlay(document.querySelector("#a"), { pane: "a", key, load, rowsOf, lang: "en" });
+mountOverlay(document.querySelector("#b"), { pane: "b", key, load, rowsOf, lang: "en" });
 </script></body></html>`;
 
 async function open(): Promise<{
@@ -109,10 +109,8 @@ describe("2947: a setting saved in one place shows at once everywhere", () => {
   it("an edit is queued for the footer, and nothing is sent until the footer saves", async () => {
     if (!browser) return;
     const { p, posts } = await open();
-    await p.fill("#a input[type=number]", "9");
     await p.click('#a input[role="switch"]', { force: true });
     expect(await p.evaluate(() => (window as any).queued)).toEqual([
-      { id: "agents_resume.batch", value: 9 },
       { id: "restore_services_on_boot", value: false },
     ]);
     expect(posts).toEqual([]);

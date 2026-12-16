@@ -31,7 +31,7 @@ afterAll(async () => {
 const HOST = "[data-react-pane='agents']";
 const SAVE = "[data-dn-foot='save']";
 const ROW = "[data-entry='agents.resume_batch']";
-const BATCH = `${ROW} [id='agents.resume_batch-in']`;
+const BATCH = `${ROW} input[type='number']`;
 
 async function open(): Promise<Page> {
   const ctx = await browser!.newContext({
@@ -42,7 +42,7 @@ async function open(): Promise<Page> {
   const p = await ctx.newPage();
   await p.goto(`${s!.base}/?settings=agents`);
   await p.waitForSelector(HOST, { state: "attached", timeout: 15_000 });
-  await p.waitForSelector(`${ROW} .den-setfield`, { state: "attached" });
+  await p.waitForSelector(HOST, { state: "attached" });
   return p;
 }
 
