@@ -1,13 +1,32 @@
 import type { AgentsResolved } from "./deps-cli.js";
 import { sessionOf } from "./start-cli.js";
 import type { HostClient } from "../sessions/client.js";
-import { listRecords, writeRecord } from "../shared/agents/records.js";
+import {
+  listRecords,
+  writeRecord,
+  type AgentRecord,
+} from "../shared/agents/records.js";
+import { agentPagePath } from "../shared/agent-links.js";
 import { accountDialogOnScreen } from "../shared/agents/account-dialog.js";
 import { NotificationStore } from "../notifications/notifications.js";
 
 export const ACCOUNT_SUBJECT = "record:agents-account-dialog";
 
-function note(store: NotificationStore, n: number, joined: boolean): void {
+function linksOf(held: readonly AgentRecord[]) {
+  return [...held]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((r) => ({
+      href: agentPagePath(r.workspace, r.id),
+      label: r.displayName || r.persona || r.id,
+    }));
+}
+
+function note(
+  store: NotificationStore,
+  held: readonly AgentRecord[],
+  joined: boolean,
+): void {
+  const n = held.length;
   const mine = (x: { subject: string; read?: unknown }) =>
     x.subject === ACCOUNT_SUBJECT;
   if (n === 0) {
@@ -16,13 +35,15 @@ function note(store: NotificationStore, n: number, joined: boolean): void {
   }
   if (!joined && !store.remove((x) => mine(x) && !x.read)) return;
   if (joined) store.remove(mine);
+  const links = linksOf(held);
   store.add({
     kind: "waiting",
     subject: ACCOUNT_SUBJECT,
     scope: "workspace/den-server",
     text: `${n} agent${n === 1 ? "" : "s"} stopped: the conversation belongs to another login. Answer in each agent.`,
     msg: { key: "bell.m.accountWaiting", vars: { n } },
-    link: "/agents",
+    link: links[0].href,
+    links,
   });
 }
 
@@ -32,7 +53,7 @@ export async function accountTick(d: AgentsResolved): Promise<string[]> {
     c = await d.connectExisting();
     if (!c) return [];
     const sessions = await c.list();
-    const held: string[] = [];
+    const held: AgentRecord[] = [];
     let joined = false;
     let changed = false;
     for (const rec of listRecords(d.stateDir())) {
@@ -46,7 +67,7 @@ export async function accountTick(d: AgentsResolved): Promise<string[]> {
         } catch {
           on = Boolean(rec.accountHeld);
         }
-      if (on) held.push(rec.id);
+      if (on) held.push(rec);
       if (on === Boolean(rec.accountHeld)) continue;
       const { accountHeld: _was, ...rest } = rec;
       writeRecord(
@@ -56,8 +77,8 @@ export async function accountTick(d: AgentsResolved): Promise<string[]> {
       changed = true;
       joined ||= on;
     }
-    if (changed) note(new NotificationStore(d.stateDir()), held.length, joined);
-    return held.sort();
+    if (changed) note(new NotificationStore(d.stateDir()), held, joined);
+    return held.map((r) => r.id).sort();
   } finally {
     c?.close();
   }
