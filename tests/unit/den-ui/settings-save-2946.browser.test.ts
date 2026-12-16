@@ -1,0 +1,238 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import type { Browser, Page } from "playwright";
+import { signInPage } from "../server/helpers/signed-in.js";
+import {
+  startAgentsPageServer,
+  type AgentsPageServer,
+} from "../server/helpers/agents-page-server.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { launchBrowser } from "../helpers/browser.js";
+
+let s: AgentsPageServer | null = null;
+let browser: Browser | null = null;
+
+beforeAll(async () => {
+  try {
+    const pw = await import("playwright");
+    browser = await launchBrowser(pw.chromium);
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+  s = await startAgentsPageServer();
+}, 120_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({ browsers: [browser], servers: [s] });
+}, 90_000);
+
+const ROW = '[data-entry="agents.max_concurrent"]';
+
+async function open(p: Page): Promise<void> {
+  await signInPage(p, s!.stateDir, s!.base, "/?settings=agents");
+  await p
+    .locator(`dialog[open] ${ROW} input`)
+    .first()
+    .waitFor({ timeout: 30_000 });
+}
+
+describe("issue 2946: one Save for the pane (mock v3)", () => {
+  const withPage = async (run: (p: Page) => Promise<void>) => {
+    if (!browser || !s) return;
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: "reduce",
+    });
+    try {
+      const p = await ctx.newPage();
+      await open(p);
+      await run(p);
+    } finally {
+      await ctx.close();
+    }
+  };
+  const input = (p: Page) => p.locator(`dialog[open] ${ROW} input`).first();
+  const saveBtn = (p: Page) => p.locator('dialog[open] [data-dn-foot="save"]');
+  const status = (p: Page) =>
+    p.locator("dialog[open] [data-dn-savestatus]").first();
+  const change = async (p: Page, by: number) => {
+    const next = String(Number(await input(p).inputValue()) + by);
+    await input(p).fill(next);
+    await input(p).blur();
+    return next;
+  };
+  const close = async (p: Page) => {
+    await p.locator('dialog[open] [data-dk="close"]').first().click();
+    await p.waitForTimeout(600);
+  };
+  const settled = (p: Page, next: string) =>
+    p.waitForFunction(
+      ([sel, want]) =>
+        (document.querySelector(sel) as HTMLInputElement | null)
+          ?.defaultValue === want,
+      [`dialog[open] ${ROW} input`, next],
+      { timeout: 15_000 },
+    );
+  const keys = async (p: Page) =>
+    (
+      await p
+        .locator(".dk-confirm [data-dk]")
+        .evaluateAll((els) => els.map((e) => e.getAttribute("data-dk")))
+    ).filter((k) => k !== "report");
+
+  it("nothing changed: Save is off, no count, no tag; Cancel closes", async () => {
+    await withPage(async (p) => {
+      expect(await saveBtn(p).count()).toBe(1);
+      expect(await saveBtn(p).isDisabled()).toBe(true);
+      expect(await status(p).textContent()).toBe("");
+      expect(await p.locator("dialog[open] [data-dn-changed]").count()).toBe(0);
+      await p.locator('dialog[open] [data-dn-foot="cancel"]').click();
+      await p.waitForTimeout(600);
+      expect(await p.locator(".dk-confirm").count()).toBe(0);
+      expect(await p.locator("dialog[open] [data-dn]").count()).toBe(0);
+    });
+  });
+
+  it("one change: the row has the changed mark and a Not saved tag, the footer says 1 change, Save is on", async () => {
+    await withPage(async (p) => {
+      await change(p, 1);
+      const row = p.locator(`dialog[open] ${ROW}`);
+      expect(await row.getAttribute("data-dn-changed")).toBe("");
+      expect(await row.locator("[data-dn-tag]").count()).toBe(1);
+      const at = await row.evaluate((r) => {
+        const t = r.querySelector("[data-dn-tag]")!.getBoundingClientRect();
+        const l = r.querySelector(".dn-k-l, .den-switch-l, label")!.getBoundingClientRect();
+        return { tagTop: t.top, labelTop: l.top, labelBottom: l.bottom, tagW: t.width, rowW: r.getBoundingClientRect().width };
+      });
+      expect(at.tagTop).toBeLessThan(at.labelBottom);
+      expect(at.tagW).toBeLessThan(at.rowW / 2);
+      expect(await status(p).textContent()).toBe("1 change");
+      expect(await saveBtn(p).isDisabled()).toBe(false);
+    });
+  });
+
+  it("change, Save: saved once, the footer says Saved., the mark is gone; closing does not ask; a reload shows the value", async () => {
+    await withPage(async (p) => {
+      const next = await change(p, 1);
+      await saveBtn(p).click();
+      await settled(p, next);
+      await p.waitForFunction(
+        () =>
+          document.querySelector("dialog[open] [data-dn-savestatus]")
+            ?.textContent === "Saved.",
+        undefined,
+        { timeout: 15_000 },
+      );
+      expect(await status(p).textContent()).toBe("Saved.");
+      expect(await saveBtn(p).isDisabled()).toBe(true);
+      expect(await p.locator("dialog[open] [data-dn-changed]").count()).toBe(0);
+      await close(p);
+      expect(await p.locator(".dk-confirm").count()).toBe(0);
+      await p.reload();
+      await input(p).waitFor({ timeout: 30_000 });
+      expect(await input(p).inputValue()).toBe(next);
+    });
+  });
+
+  it("closing with a change asks Save changes? naming the change, with Discard, Keep editing, Save, and no Report", async () => {
+    await withPage(async (p) => {
+      const was = await input(p).inputValue();
+      const next = await change(p, 5);
+      await close(p);
+      expect(await p.locator(".dk-confirm").count()).toBe(1);
+      expect(await keys(p)).toEqual(["discard", "cancel", "ok"]);
+      await p.waitForTimeout(600);
+      expect(
+        await p
+          .locator(
+            ".dk-confirm [data-dk-report-open], .dk-confirm [data-den-report]",
+          )
+          .count(),
+      ).toBe(0);
+      expect(await p.locator(".dk-confirm .dk-text").textContent()).toBe(
+        `You changed 1 setting: Agents at once, from ${was} to ${next}.`,
+      );
+    });
+  });
+
+  it("Discard closes and keeps the old value", async () => {
+    await withPage(async (p) => {
+      const was = await input(p).inputValue();
+      await change(p, 5);
+      await close(p);
+      await p.locator('.dk-confirm [data-dk="discard"]').click();
+      await p.waitForTimeout(600);
+      expect(await p.locator("dialog[open] [data-dn]").count()).toBe(0);
+      await p.reload();
+      await input(p).waitFor({ timeout: 30_000 });
+      expect(await input(p).inputValue()).toBe(was);
+    });
+  });
+
+  it("Keep editing and Escape leave the pane open with the change still there", async () => {
+    await withPage(async (p) => {
+      const next = await change(p, 7);
+      await close(p);
+      await p.locator('.dk-confirm [data-dk="cancel"]').click();
+      await p.waitForTimeout(400);
+      expect(await input(p).inputValue()).toBe(next);
+      expect(await saveBtn(p).isDisabled()).toBe(false);
+      await close(p);
+      await p.keyboard.press("Escape");
+      await p.waitForTimeout(400);
+      expect(await p.locator(".dk-confirm").count()).toBe(0);
+      expect(await input(p).inputValue()).toBe(next);
+    });
+  });
+
+  it("Save in the question saves and closes", async () => {
+    await withPage(async (p) => {
+      const next = await change(p, 9);
+      await close(p);
+      await p.locator('.dk-confirm [data-dk="ok"]').click();
+      await p.waitForTimeout(1500);
+      await p.reload();
+      await input(p).waitFor({ timeout: 30_000 });
+      expect(await input(p).inputValue()).toBe(next);
+    });
+  });
+
+  it("Cancel and another Settings page ask the same question", async () => {
+    await withPage(async (p) => {
+      await change(p, 3);
+      await p.locator('dialog[open] [data-dn-foot="cancel"]').click();
+      await p.waitForTimeout(500);
+      expect(await p.locator(".dk-confirm").count()).toBe(1);
+      await p.locator('.dk-confirm [data-dk="cancel"]').click();
+      await p.waitForTimeout(300);
+      await p
+        .locator('dialog[open] a.dn-row:not([aria-current])')
+        .first()
+        .click();
+      await p.waitForTimeout(500);
+      expect(await p.locator(".dk-confirm").count()).toBe(1);
+    });
+  });
+
+  it("a refused value: nothing is saved, the reason is under the field, the footer says so, Save stays on", async () => {
+    await withPage(async (p) => {
+      const was = await input(p).inputValue();
+      await input(p).fill("0");
+      await input(p).blur();
+      await saveBtn(p).click();
+      await p.waitForTimeout(500);
+      const row = p.locator(`dialog[open] ${ROW}`);
+      expect(await row.getAttribute("data-dn-changed")).toBe("error");
+      expect(await row.locator(".dn-k-err").textContent()).toBe(
+        "Type a number from 1 to 1000.",
+      );
+      expect(await status(p).textContent()).toBe(
+        "Nothing was saved. 1 setting needs a fix.",
+      );
+      expect(await saveBtn(p).isDisabled()).toBe(false);
+      await p.reload();
+      await input(p).waitFor({ timeout: 30_000 });
+      expect(await input(p).inputValue()).toBe(was);
+    });
+  });
+});

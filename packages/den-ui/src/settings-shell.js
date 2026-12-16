@@ -317,7 +317,7 @@ function rowHtml(r, lang) {
     case "text":
       if (!r.form && r.type !== "number") return wrap(settingFieldHtml({ ...r, lang: r.lang ?? lang }));
       const meta = lineHtml(r, lang);
-      const save = r.form && !r.readOnly ? btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary", size: "md" }) : "";
+      const save = r.form && !r.readOnly ? btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary", size: "md", attrs: " data-dn-rowsave" }) : "";
       const bar = save || meta ? `<div class="dn-k-act">${meta}${save}</div>` : "";
       return wrap(
         (r.form ? formOpen(r.form) : "") +
@@ -779,6 +779,43 @@ export function saveErrorHtml(lang, text) {
   return `<p class="dn-k-err dn-k-err-save" role="alert" data-dn-save><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5v4M8 11.2v.1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg><span>${esc(text)}</span>${btn(kitT(lang, "kit.verb.tryAgain"), { type: "button", cls: "dn-k-retry" })}</p>`;
 }
 
+export function footerHtml(lang) {
+  return `<span class="dn-k-savestatus" role="status" aria-live="polite" data-dn-savestatus></span>${btn(kitT(lang, "kit.verb.cancel"), { type: "button", size: "md", attrs: ' data-dn-foot="cancel"' })}${btn(kitT(lang, "kit.verb.save"), { type: "button", variant: "primary", size: "md", attrs: ' data-dn-foot="save" disabled' })}`;
+}
+
+const FIELDS = ".dn-pane input:not([type=search]):not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]), .dn-pane textarea, .dn-pane select";
+
+const selectMoved = (c) => {
+  const ops = [...c.options];
+  const was = ops.some((op) => op.defaultSelected) ? ops.map((op) => op.defaultSelected) : ops.map((_, i) => !c.multiple && i === 0);
+  return ops.some((op, i) => op.selected !== was[i]);
+};
+
+const fieldMoved = (c) =>
+  c.matches("input[type=checkbox], input[type=radio]") ? c.checked !== c.defaultChecked : c.matches("select") ? selectMoved(c) : c.value !== c.defaultValue;
+
+export function changedField(root) {
+  for (const c of root.querySelectorAll(FIELDS)) if (fieldMoved(c)) return c;
+  return null;
+}
+
+export function settleFields(root, keep) {
+  for (const c of root.querySelectorAll(FIELDS)) {
+    if (c.matches("input[type=checkbox], input[type=radio]")) {
+      if (keep) c.defaultChecked = c.checked;
+      else c.checked = c.defaultChecked;
+    } else if (c.matches("select")) {
+      const ops = [...c.options];
+      if (keep) for (const op of ops) op.defaultSelected = op.selected;
+      else {
+        const any = ops.some((op) => op.defaultSelected);
+        ops.forEach((op, i) => (op.selected = any ? op.defaultSelected : !c.multiple && i === 0));
+      }
+    } else if (keep) c.defaultValue = c.value;
+    else c.value = c.defaultValue;
+  }
+}
+
 export function mountSettingsShell(o) {
   return wireShell(o);
 }
@@ -789,6 +826,7 @@ function wireShell(o) {
   const headers = { accept: "text/html", "x-dn-pane": "1" };
   const nav = o.noNav ? { destroy() {} } : mountDialogNav({
     param: kind,
+    onMount: (d) => mountFooter(d),
     words: o.words,
     keys: o.keys ?? ["project"],
     openers: o.openers,
@@ -801,15 +839,194 @@ function wireShell(o) {
   });
   const currentBody = () => document.querySelector(`${sel} .dn-pane:not([hidden]) .dn-pane-body`);
   const currentPane = () => document.querySelector(`${sel} .dn-pane:not([hidden])`)?.dataset.pane ?? "";
-  const save = (row, id, value, el, retry) =>
-    o.onChange
-      ? saveWith(row, () => o.onChange(id, value, el), retry ?? (() => {
-          if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) {
-            el.checked = !el.checked;
-            el.dispatchEvent(new Event("change", { bubbles: true }));
-          } else void save(row, id, value, el).catch(() => {});
-        }), el)
-      : undefined;
+  const footerMode = Boolean(o.onChange) && o.footer !== false;
+  const pending = new Map();
+  const dlgEl = () => document.querySelector(sel);
+  const pageLang = () => document.documentElement.lang || "en";
+  const footBtn = (k) => dlgEl()?.querySelector(`[data-dn-foot="${k}"]`);
+  const changedFieldIn = (f) => [...f.querySelectorAll("input:not([type=hidden]):not([type=submit]):not([type=button]), textarea, select")].some(fieldMoved);
+  const formsChanged = () => [...(dlgEl()?.querySelectorAll(".dn-pane [data-dn-row] form") ?? [])].filter((f) => !f.matches(".dk-x-f") && changedFieldIn(f));
+  let committing = false;
+  const labelOf = (row) => {
+    const l = row.querySelector(".dn-k-l, .den-switch-l, label");
+    if (!l) return (row.getAttribute("aria-label") ?? row.dataset.entry ?? "").trim();
+    const c = l.cloneNode(true);
+    c.querySelector("[data-dn-tag]")?.remove();
+    return c.textContent.trim();
+  };
+  const rowsChanged = () => {
+    const d = dlgEl();
+    if (!d) return [];
+    const set = new Set();
+    for (const c of pending.values()) if (c.row.isConnected) set.add(c.row);
+    for (const c of d.querySelectorAll(FIELDS)) {
+      const r = c.closest("[data-dn-row]");
+      if (r && fieldMoved(c)) set.add(r);
+    }
+    return [...set];
+  };
+  const setStatus = (text) => {
+    const el = dlgEl()?.querySelector("[data-dn-savestatus]");
+    if (el) el.textContent = text;
+  };
+  const markRows = (rows) => {
+    const d = dlgEl();
+    if (!d) return;
+    for (const r of d.querySelectorAll("[data-dn-changed]")) {
+      if (rows.includes(r)) continue;
+      r.removeAttribute("data-dn-changed");
+      r.querySelector(":scope [data-dn-tag]")?.remove();
+    }
+    for (const r of rows) {
+      if (!r.hasAttribute("data-dn-changed")) r.setAttribute("data-dn-changed", "");
+      if (!r.querySelector("[data-dn-tag]")) {
+        const l = r.querySelector(".dn-k-l, .den-switch-l, label");
+        const tag = `<span class="dn-k-tag" data-dn-tag>${esc(kitT(pageLang(), "kit.dn.notSaved"))}</span>`;
+        if (l) l.insertAdjacentHTML(l.matches(".dn-k-l, .den-switch-l") ? "beforeend" : "afterend", tag);
+        else r.insertAdjacentHTML("afterbegin", tag);
+      }
+    }
+  };
+  let said = "";
+  const syncFooter = () => {
+    const rows = rowsChanged();
+    markRows(rows);
+    const b = footBtn("save");
+    if (b) b.disabled = committing || !rows.length;
+    if (!committing && !said) setStatus(rows.length ? (rows.length === 1 ? kitT(pageLang(), "kit.dn.changeOne") : kitT(pageLang(), "kit.dn.changeMany", { n: rows.length })) : "");
+  };
+  const valueText = (row, now) => {
+    const c = row.querySelector(FIELDS);
+    if (!c || c.matches("input[type=checkbox], input[type=radio]")) return "";
+    if (c.matches("select")) return (now ? c.selectedOptions[0] : [...c.options].find((op) => op.defaultSelected) ?? c.options[0])?.textContent.trim() ?? "";
+    return now ? c.value : c.defaultValue;
+  };
+  const summary = () => {
+    const rows = rowsChanged();
+    const lang = pageLang();
+    if (rows.length === 1) {
+      const row = rows[0];
+      const was = valueText(row, false);
+      const now = valueText(row, true);
+      if (was !== "" || now !== "") return kitT(lang, "kit.dn.askFromTo", { what: labelOf(row), from: was, to: now });
+      return kitT(lang, "kit.dn.askOne", { what: labelOf(row) });
+    }
+    return kitT(lang, "kit.dn.askMany", { n: rows.length, what: rows.map(labelOf).join(", ") });
+  };
+  const refuse = (rows) => {
+    said = "x";
+    for (const r of rows) r.setAttribute("data-dn-changed", "error");
+    setStatus(rows.length === 1 ? kitT(pageLang(), "kit.dn.refusedOne") : kitT(pageLang(), "kit.dn.refusedMany", { n: rows.length }));
+    rows[0].querySelector("input, textarea, select")?.focus();
+  };
+  const invalid = () => {
+    const out = [];
+    for (const row of rowsChanged()) {
+      const c = row.querySelector("input[type=number]");
+      if (!c || c.checkValidity()) continue;
+      let err = row.querySelector(":scope .dn-k-err[data-dn-refused]");
+      if (!err) {
+        err = document.createElement("p");
+        err.className = "dn-k-err";
+        err.setAttribute("data-dn-refused", "");
+        err.setAttribute("role", "alert");
+        c.closest(".dn-k-f")?.append(err);
+      }
+      err.textContent = kitT(pageLang(), "kit.dn.numberRange", { min: c.min, max: c.max });
+      c.setAttribute("aria-invalid", "true");
+      out.push(row);
+    }
+    return out;
+  };
+  const saveNow = (row, id, value, el, retry) =>
+    saveWith(row, () => o.onChange(id, value, el), retry ?? (() => {
+      if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) {
+        el.checked = !el.checked;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      } else void saveNow(row, id, value, el).catch(() => {});
+    }), el);
+  const save = (row, id, value, el, retry) => {
+    if (!o.onChange) return undefined;
+    if (!footerMode) return saveNow(row, id, value, el, retry);
+    pending.set(`${row.dataset.entry ?? ""}|${id}`, { row, id, value, el });
+    syncFooter();
+    return Promise.resolve();
+  };
+  async function commit() {
+    if (committing) return false;
+    const d = dlgEl();
+    if (!d) return false;
+    for (const e of d.querySelectorAll("[data-dn-refused]")) e.remove();
+    for (const c of d.querySelectorAll('[aria-invalid="true"]')) c.removeAttribute("aria-invalid");
+    said = "";
+    const bad = invalid();
+    if (bad.length) {
+      refuse(bad);
+      return false;
+    }
+    committing = true;
+    syncFooter();
+    let ok = true;
+    try {
+      for (const [k, c] of [...pending]) {
+        await saveNow(c.row, c.id, c.value, c.el, () => void commit());
+        pending.delete(k);
+      }
+      for (const f of formsChanged()) await submitForm(f, null, f.closest(".dn-pane-body"));
+    } catch {
+      ok = false;
+    } finally {
+      committing = false;
+    }
+    if (ok) {
+      settleFields(d, true);
+      await redrawPane();
+      window.dispatchEvent(new CustomEvent("den:setting-saved"));
+      said = "saved";
+      setStatus(kitT(pageLang(), "kit.dn.savedNow"));
+    } else {
+      const left = [...pending.values()].map((c) => c.row);
+      if (left.length) refuse(left);
+    }
+    syncFooter();
+    return ok;
+  }
+  function discard() {
+    pending.clear();
+    const d = dlgEl();
+    if (d) settleFields(d, false);
+    syncFooter();
+  }
+  const onFootClick = (e) => {
+    const b = e.target.closest?.("[data-dn-foot]");
+    if (!b || !b.closest(sel)) return;
+    e.preventDefault();
+    if (b.dataset.dnFoot === "save") void commit();
+    else dlgEl()?.querySelector('[data-dk="close"]')?.click();
+  };
+  const onFootInput = (e) => {
+    const t = e.target;
+    if (!footerMode || !t.closest?.(sel)) return;
+    const f = t.closest(".den-setfield");
+    const row = f?.closest("[data-dn-row]");
+    if (row && f.dataset.dnHydrated && t.matches("input, textarea")) save(row, row.dataset.entry, t.value, f);
+    said = "";
+    syncFooter();
+  };
+  const mountFooter = (d) => {
+    if (!footerMode || !d?.matches?.(sel)) return;
+    d.setAttribute("data-dn-footer", "");
+    if (!d.querySelector("[data-dn-foot]")) {
+      const foot = [...d.querySelectorAll(":scope > .dk-ft, :scope .dk-ft")].pop();
+      if (foot) foot.insertAdjacentHTML("beforeend", footerHtml(d.getAttribute("lang") || pageLang()));
+      else d.insertAdjacentHTML("beforeend", `<div class="dk-ft">${footerHtml(d.getAttribute("lang") || pageLang())}</div>`);
+    }
+    d._dnSummary = summary;
+    d._dnChanged = () => (pending.size || changedField(d) ? footBtn("save") ?? d : null);
+    d._dnSave = commit;
+    d._dnDiscard = discard;
+    syncFooter();
+  };
   const lineOf = (row) => row.querySelector(":scope > .dn-k-state") ?? row.querySelector(":scope.den-setrow .den-setrow-state");
   const live = (row) => row.isConnected && row.closest("dialog")?.open !== false;
   const backOnline = (ms) =>
@@ -828,7 +1045,7 @@ function wireShell(o) {
     turns.set(row, turn);
     const st = lineOf(row);
     const say = (k) => {
-      if (st) st.textContent = settingStateText(k, st.dataset.lang || "en");
+      if (st && !footerMode) st.textContent = settingStateText(k, st.dataset.lang || "en");
     };
     say("saving");
     row.setAttribute("aria-busy", "true");
@@ -1105,6 +1322,10 @@ function wireShell(o) {
     const body = f.closest(".dn-pane-body");
     if (!body || (o.onForm && o.onForm(f) === false)) return;
     e.preventDefault();
+    if (footerMode && f.closest('[data-dn-row="text"]')) {
+      void commit();
+      return;
+    }
     if (f.getAttribute("aria-busy") === "true") return;
     await submitForm(f, e.submitter ?? null, body).catch(() => {});
   };
@@ -1525,6 +1746,8 @@ function wireShell(o) {
   document.addEventListener("dn:pane", onPaneShown);
   document.addEventListener("dn:open", onPaneShown);
   document.addEventListener("change", onChangeEv);
+  document.addEventListener("click", onFootClick);
+  document.addEventListener("input", onFootInput);
   return {
     ...nav,
     load,
@@ -1543,6 +1766,8 @@ function wireShell(o) {
       document.removeEventListener("dn:pane", onPaneShown);
       document.removeEventListener("dn:open", onPaneShown);
       document.removeEventListener("change", onChangeEv);
+      document.removeEventListener("click", onFootClick);
+      document.removeEventListener("input", onFootInput);
       document.removeEventListener("focusin", onCodeFocus);
       for (const id of [...lives.keys()]) stopLive(id);
       nav.destroy();

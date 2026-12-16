@@ -1,0 +1,213 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import * as fs from "fs";
+import * as path from "path";
+import type { Browser, Page, Route } from "playwright";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { launchBrowser } from "../helpers/browser.js";
+
+const SRC = path.join(__dirname, "../../../packages/den-ui/src");
+const ORIGIN = "http://kit.test";
+let browser: Browser | null = null;
+
+beforeAll(async () => {
+  try {
+    const pw = await import("playwright");
+    browser = await launchBrowser(pw.chromium);
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+}, 90_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({ browsers: [browser] });
+}, 60_000);
+
+const PAGE = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+${["tokens", "base", "dialog", "button", "dialog-nav", "settings-shell", "switch", "setting-row"].map((c) => `<link rel="stylesheet" href="/${c}.css">`).join("")}
+</head><body>
+<script type="module">
+import { mountSettingsShell } from "/settings-shell.js";
+window.saved = [];
+window.submitted = [];
+const spec = {
+  kind: "settings", title: "Settings", base: "/", closeHref: "/", current: "p",
+  panes: [{ id: "p", title: "Pane", rows: [
+    { kind: "text", id: "k.plain", label: "Plain", value: "a" },
+    { kind: "text", id: "k.num", label: "Number", type: "number", value: 4 },
+    { kind: "toggle", id: "k.tog", label: "Toggle", instant: true, checked: false },
+    { kind: "picker", id: "k.pick", label: "Picker", value: "a", options: [{ value: "a", label: "A" }, { value: "b", label: "B" }] },
+    { kind: "text", id: "k.area", label: "Area", multiline: true, value: "a" },
+    { kind: "toggles", id: "k.tgs", label: "Toggles", value: [], groups: [{ items: [{ value: "x", label: "X" }, { value: "y", label: "Y" }] }] },
+    { kind: "swatch", id: "k.sw", label: "Colour", value: "rose", auto: { label: "Automatic (Teal)", value: "teal" } },
+    { kind: "text", id: "k.form", label: "Form text", value: "x", form: { action: "/f" } },
+  ] }],
+};
+window.shell = mountSettingsShell({
+  kind: "settings",
+  src: async () => spec,
+  onChange: async (id, value) => { window.saved.push([id, value]); return {}; },
+  onSubmit: async (id, form) => { window.submitted.push([id, new FormData(form).get(Object.keys(Object.fromEntries(new FormData(form)))[0])]); return {}; },
+});
+window.shell.open("p");
+window.ready = true;
+</script></body></html>`;
+
+async function openPage(b: Browser): Promise<Page> {
+  const ctx = await b.newContext({
+    viewport: { width: 1280, height: 860 },
+    reducedMotion: "reduce",
+  });
+  const p = await ctx.newPage();
+  await p.route(`${ORIGIN}/**`, async (r: Route) => {
+    const f = new URL(r.request().url()).pathname.slice(1);
+    if (/^[a-z-]+\.(js|css)$/.test(f) && fs.existsSync(path.join(SRC, f)))
+      return r.fulfill({
+        contentType: f.endsWith(".css") ? "text/css" : "text/javascript",
+        body: fs.readFileSync(path.join(SRC, f), "utf-8"),
+      });
+    return r.fulfill({ contentType: "text/html", body: PAGE });
+  });
+  await p.goto(`${ORIGIN}/home`);
+  await p.locator('[data-entry="k.plain"] input').waitFor({ timeout: 10_000 });
+  return p;
+}
+
+type Win = { saved: unknown[][]; submitted: unknown[][] };
+const log = (p: Page, k: "saved" | "submitted") =>
+  p.evaluate((key) => (window as unknown as Win)[key as "saved"], k);
+
+const KINDS: {
+  name: string;
+  change: (p: Page) => Promise<void>;
+  entry: string;
+  via: "saved" | "submitted";
+}[] = [
+  {
+    name: "a plain text field",
+    entry: "k.plain",
+    via: "saved",
+    change: async (p) => {
+      await p.locator('[data-entry="k.plain"] input').fill("b");
+    },
+  },
+  {
+    name: "a number field",
+    entry: "k.num",
+    via: "saved",
+    change: async (p) => {
+      await p.locator('[data-entry="k.num"] input').fill("5");
+      await p.locator('[data-entry="k.num"] input').blur();
+    },
+  },
+  {
+    name: "an instant toggle",
+    entry: "k.tog",
+    via: "saved",
+    change: async (p) => {
+      await p
+        .locator('[data-entry="k.tog"] input[type=checkbox]')
+        .evaluate((e: HTMLInputElement) => e.click());
+    },
+  },
+  {
+    name: "a picker (radios)",
+    entry: "k.pick",
+    via: "saved",
+    change: async (p) => {
+      await p.locator('[data-entry="k.pick"] input[value="b"]').check();
+    },
+  },
+  {
+    name: "a text area",
+    entry: "k.area",
+    via: "saved",
+    change: async (p) => {
+      await p.locator('[data-entry="k.area"] textarea').fill("b");
+    },
+  },
+  {
+    name: "a group of switches",
+    entry: "k.tgs",
+    via: "saved",
+    change: async (p) => {
+      await p
+        .locator('[data-entry="k.tgs"] input[value="x"]')
+        .evaluate((e: HTMLInputElement) => e.click());
+    },
+  },
+  {
+    name: "a colour swatch",
+    entry: "k.sw",
+    via: "saved",
+    change: async (p) => {
+      await p
+        .locator('[data-entry="k.sw"] input[type=radio]:not(:checked)')
+        .first()
+        .evaluate((e: HTMLInputElement) => e.click());
+    },
+  },
+  {
+    name: "a text field in a form",
+    entry: "k.form",
+    via: "submitted",
+    change: async (p) => {
+      await p.locator('[data-entry="k.form"] input').fill("y");
+    },
+  },
+];
+
+describe("issue 2946: one Save for every kind of field", () => {
+  for (const k of KINDS) {
+    it(`${k.name}: nothing is saved until Save; after Save the pane is clean and closing does not ask`, async () => {
+      if (!browser) return;
+      const p = await openPage(browser);
+      const save = p.locator('[data-dn-foot="save"]');
+      expect(await save.isDisabled()).toBe(true);
+      await k.change(p);
+      await p.waitForTimeout(300);
+      expect(await log(p, "saved")).toEqual([]);
+      expect(await log(p, "submitted")).toEqual([]);
+      expect(await save.isDisabled()).toBe(false);
+      await save.click();
+      await p.waitForFunction(
+        ([key]) => (window as unknown as Win)[key as "saved"].length > 0,
+        [k.via],
+        { timeout: 5_000 },
+      );
+      await p.waitForFunction(
+        () =>
+          (
+            document.querySelector(
+              '[data-dn-foot="save"]',
+            ) as HTMLButtonElement | null
+          )?.disabled === true,
+        undefined,
+        { timeout: 5_000 },
+      );
+      expect((await log(p, k.via)).length).toBe(1);
+      await p.locator('dialog[open] [data-dk="close"]').first().click();
+      await p.waitForTimeout(500);
+      expect(await p.locator(".dk-confirm").count()).toBe(0);
+      await p.context().close();
+    });
+
+    it(`${k.name}: change then close asks Save changes?; Discard saves nothing`, async () => {
+      if (!browser) return;
+      const p = await openPage(browser);
+      await k.change(p);
+      await p.waitForTimeout(300);
+      await p.locator('dialog[open] [data-dk="close"]').first().click();
+      await p.waitForTimeout(500);
+      const q = p.locator(".dk-confirm");
+      expect(await q.count()).toBe(1);
+      await q.getByRole("button", { name: "Discard" }).click();
+      await p.waitForTimeout(500);
+      expect(await log(p, "saved")).toEqual([]);
+      expect(await log(p, "submitted")).toEqual([]);
+      await p.context().close();
+    });
+  }
+});
