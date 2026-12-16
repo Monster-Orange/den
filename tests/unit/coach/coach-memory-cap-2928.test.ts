@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import { mineAsks, type AskStats } from "../../../src/coach/asks.js";
 import { coachBreakdown } from "../../../src/coach/breakdown.js";
 import type { AgentRecord } from "../../../src/shared/agents/records.js";
+import { mineTranscript } from "../../../src/shared/usage/transcript.js";
 import type { UsageSource } from "../../../src/shared/usage/sources.js";
 import type { TranscriptStats } from "../../../src/shared/usage/transcript.js";
 
@@ -39,6 +40,86 @@ describe("issue 2928: the Coach keeps a bounded number of prompts per agent", ()
       true,
     );
     expect(s.prompts!.some((p) => p.text.endsWith("number 0"))).toBe(false);
+  });
+
+  it("the counts still see every message: 3500 prompts count as 3500", async () => {
+    const f = path.join(dir(), "s1.jsonl");
+    const lines: string[] = [];
+    for (let i = 0; i < 3500; i++)
+      lines.push(
+        `{"type":"user","timestamp":"${iso(NOW - (3500 - i) * 1000)}","message":{"role":"user","content":"message number ${i}"}}`,
+      );
+    fs.writeFileSync(f, lines.join("\n") + "\n");
+    const stats = await mineTranscript(f, {});
+    expect(stats.prompts).toBe(3500);
+    const asks = await mineAsks(f, {});
+    expect(asks.prompts!.length).toBeLessThanOrEqual(CAP);
+    expect(asks.asks).toEqual([]);
+  });
+
+  it("the report's prompt total is the real total, whatever the list keeps", async () => {
+    const f = "t9-a";
+    const src: UsageSource = {
+      id: "fake",
+      runtimes: ["den-claude"],
+      root: () => "/fake",
+      agentFiles: () => [f],
+      files: () => [f],
+      mine: async () =>
+        ({
+          file: f,
+          subagent: false,
+          calls: 1,
+          tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 },
+          models: {},
+          tools: {},
+          toolErrors: {},
+          denials: 0,
+          polls: 0,
+          sleepSeconds: 0,
+          compactions: 0,
+          prompts: 3500,
+          corrections: 0,
+          interrupts: 0,
+          agentSpawns: 0,
+          activeSeconds: 1,
+          prMerges: [],
+          first: NOW - DAY,
+          last: NOW - DAY + 1000,
+        }) as TranscriptStats,
+      asks: async (): Promise<AskStats> => ({
+        asks: [],
+        sends: [],
+        received: [],
+        prompts: Array.from({ length: 3500 }, (_, i) => ({
+          at: NOW - DAY + i,
+          text: `p${i}`,
+        })),
+      }),
+    };
+    const rec = {
+      id: "bo",
+      workspace: "shop",
+      persona: "builder",
+      runtime: "den-claude",
+      session: { host: "local", id: "s-bo" },
+      sessionName: "shop-bo",
+      startedAt: iso(NOW - 30 * DAY),
+      resumeToken: "t9",
+    } as unknown as AgentRecord;
+    const report = await coachBreakdown([rec], {
+      stateDir: dir(),
+      now: NOW,
+      days: 7,
+      source: () => src,
+      after: 3,
+      sentenceWords: 8,
+    });
+    expect(report.agents[0].asks!.stats!.prompts!.length).toBeLessThanOrEqual(
+      CAP,
+    );
+    expect(report.agents[0].metrics?.prompts).toBe(3500);
+    expect(report.totals.prompts).toBe(3500);
   });
 
   it("one agent's prompts across many transcripts are merged to at most the cap", async () => {
