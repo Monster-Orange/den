@@ -737,8 +737,8 @@ const helperKey = (r) => `${r.workspace}\0${r.agent}`;
 
 function mcpStaleTag(r, withButton) {
   const state = toolsStale(r);
-  if (!state) return "";
   const why = state === "queued" ? staleKind(r) : state;
+  if (!why) return "";
   if (why === "restarting")
     return `<span class="tagx warn" data-tools-restarting="1" title="${esc(t("ag.mcp.reloadingTip"))}">${esc(t("ag.mcp.reloading"))}</span>`;
   let tag;
@@ -795,11 +795,10 @@ function restartAnswerHtml(r) {
     st.restarts.delete(k);
     return toolsRestartHtml(r, t);
   }
-  const line =
-    a ?? (why === "queued" ? { id: r.agent, workspace: r.workspace, state: "turn" } : null);
+  const line = a ?? (why === "queued" && { id: r.agent, workspace: r.workspace, state: "turn" });
   if (!line) return toolsRestartHtml(r, t);
-  const state = r.restartQueued && line.state === "now" ? "turn" : line.state;
-  return restartRowHtml({ ...line, state, idle: r.activity === "idle" }, t);
+  const wait = r.restartQueued && line.state === "now" ? "turn" : line.state;
+  return restartRowHtml({ ...line, state: wait, idle: r.activity === "idle" }, t);
 }
 
 const groupOf = (r) =>
