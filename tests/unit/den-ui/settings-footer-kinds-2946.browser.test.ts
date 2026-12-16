@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page, Route } from "playwright";
+import { kitT } from "../../../packages/den-ui/src/strings.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -49,7 +50,7 @@ window.shell = mountSettingsShell({
   kind: "settings",
   src: async () => spec,
   onChange: async (id, value) => { window.saved.push([id, value]); return {}; },
-  onSubmit: async (id, form) => { window.submitted.push([id, new FormData(form).get(Object.keys(Object.fromEntries(new FormData(form)))[0])]); return {}; },
+  onSubmit: async (id, form) => { if (window.refuse) throw new Error("refused"); window.submitted.push([id, new FormData(form).get(Object.keys(Object.fromEntries(new FormData(form)))[0])]); return {}; },
 });
 window.shell.open("p");
 window.ready = true;
@@ -233,3 +234,20 @@ describe("issue 2946: one Save for every kind of field", () => {
     });
   }
 });
+describe("issue 2946: a form-sent field the server refuses", () => {
+  it("the row is marked error, the footer shows the refusal, nothing is submitted, Save stays on", async () => {
+    if (!browser) return;
+    const p = await openPage(browser);
+    await p.evaluate(() => ((window as unknown as { refuse: boolean }).refuse = true));
+    await p.locator('[data-entry="k.form"] input').fill("y");
+    const save = p.locator('[data-dn-foot="save"]');
+    await save.and(p.locator(":not([disabled])")).waitFor();
+    await save.click();
+    await p.locator('[data-entry="k.form"][data-dn-changed="error"]').waitFor({ timeout: 10_000 });
+    expect(await p.locator("[data-dn-savestatus]").textContent()).toBe(kitT("en", "kit.dn.refusedOne"));
+    expect(await log(p, "submitted")).toEqual([]);
+    expect(await save.isDisabled()).toBe(false);
+    await p.context().close();
+  });
+});
+
