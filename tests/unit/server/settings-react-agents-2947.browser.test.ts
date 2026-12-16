@@ -94,4 +94,64 @@ describe("2947: the agents settings pane is the React pane", () => {
     expect((await stored(p)).agents_resume?.batch).toBe(7);
     await p.context().close();
   });
+  it("Save goes through window.denQuery: one mutation runs and the settings data in the shared cache is replaced", async () => {
+    if (!browser) return;
+    const p = await open();
+    await reveal(p);
+    await p.fill(BATCH, "6");
+    await p.waitForSelector(`${ROW}[data-dn-changed]`);
+    const probe = () =>
+      p.evaluate(() => {
+        const q = (
+          window as unknown as {
+            denQuery: {
+              client: {
+                getMutationCache(): { getAll(): unknown[] };
+                getQueryState(k: unknown[]): { dataUpdatedAt: number };
+              };
+            };
+          }
+        ).denQuery.client;
+        return {
+          mutations: q.getMutationCache().getAll().length,
+          updatedAt: q.getQueryState(["settings"]).dataUpdatedAt,
+        };
+      });
+    const before = await probe();
+    await p.click(SAVE);
+    await p.waitForFunction(
+      async () =>
+        (
+          (await (await fetch("/api/settings")).json()) as {
+            agents_resume?: { batch?: number };
+          }
+        ).agents_resume?.batch === 6,
+      null,
+      { timeout: 15_000 },
+    );
+    await p.waitForFunction(
+      (n) => {
+        const all = (
+          window as unknown as {
+            denQuery: {
+              client: {
+                getMutationCache(): {
+                  getAll(): { state: { status: string } }[];
+                };
+              };
+            };
+          }
+        ).denQuery.client
+          .getMutationCache()
+          .getAll();
+        return all.length > n && all[all.length - 1].state.status === "success";
+      },
+      before.mutations,
+      { timeout: 15_000 },
+    );
+    const after = await probe();
+    expect(after.mutations).toBe(before.mutations + 1);
+    expect(after.updatedAt).toBeGreaterThan(before.updatedAt);
+    await p.context().close();
+  });
 });
