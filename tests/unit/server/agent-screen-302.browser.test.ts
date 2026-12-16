@@ -112,9 +112,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       if (!browsers.size) return;
       p = await openList(engine, width);
     }, 90_000);
-    afterAll(async () => {
-      await p?.context().close();
-    });
+    afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
 
     it("tapping an agent takes the whole screen: one bar, the agent, the message box", async () => {
       if (!browsers.size) return;
@@ -191,8 +189,11 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const from = pty.writes.length;
       await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
       await p.locator(`[data-id="${sid}"] [data-key="up"]`).tap();
-      const sent = Buffer.concat(pty.writes.slice(from)).toString("utf8");
-      expect(sent).toBe("\x1b\x1b[A");
+      const written = () =>
+        Buffer.concat(pty.writes.slice(from)).toString("utf8");
+      for (let i = 0; i < 50 && written().length < 4; i++)
+        await new Promise((r) => setTimeout(r, 100));
+      expect(written()).toBe("\x1b\x1b[A");
     });
 
     it("with the keyboard up, the box and the last lines stay in view", async () => {
@@ -219,8 +220,11 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const marker = p
         .locator(`[data-id="${sid}"] [data-term]`)
         .getByText("last-line-marker");
-      await marker.waitFor();
-      const at = (await marker.boundingBox())!;
+      await marker.waitFor({ state: "visible" });
+      const at = await marker.first().evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { y: r.top, height: r.height };
+      });
       expect(at.y + at.height).toBeLessThanOrEqual(term!.bottom + 1);
       expect(at.y).toBeGreaterThanOrEqual(term!.top);
     });
