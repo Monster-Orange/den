@@ -49,6 +49,7 @@
   "scripts": {
     "cli": "tsx src/ui/cli/index.ts menu",
     "build": "tsc -p tsconfig.build.json && node scripts/build-islands.mjs && node scripts/check-islands-size.mjs && node scripts/copy-web-assets.mjs",
+    "check:no-raw-fetch": "node scripts/check-no-raw-fetch.mjs src/ui/islands packages/den-ui/src/react",
     "build:islands": "node scripts/build-islands.mjs && node scripts/check-islands-size.mjs",
     "build:pw-guard": "node scripts/build-pw-guard.mjs",
     "test:unit": "jest --coverage --forceExit",
