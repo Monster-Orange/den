@@ -1,0 +1,52 @@
+import * as net from "node:net";
+import type { HandOver, Route } from "./outbox.js";
+import type { SessionSocket } from "./session-files.js";
+
+export type SocketDeps = {
+  locate(agent: string): SessionSocket | null;
+  hasId(agent: string, id: string): Promise<boolean>;
+  running(agent: string): Promise<boolean>;
+  settleMs?: number;
+  timeoutMs?: number;
+};
+
+const writeLines = (sock: string, lines: string[], settleMs: number, timeoutMs: number): Promise<boolean> =>
+  new Promise((resolve) => {
+    const c = net.createConnection(sock);
+    const done = (ok: boolean): void => {
+      c.destroy();
+      resolve(ok);
+    };
+    c.setTimeout(timeoutMs, () => done(false));
+    c.on("error", () => done(false));
+    c.on("connect", () => {
+      c.write(`${lines.join("\n")}\n`, (err) => {
+        if (err) return done(false);
+        setTimeout(() => done(true), settleMs);
+      });
+    });
+  });
+
+export const socketRoute = (deps: SocketDeps): Route => ({
+  id: "socket",
+  canConfirm: true,
+  async available(agent: string): Promise<boolean> {
+    return deps.locate(agent) !== null && (await deps.running(agent));
+  },
+  async ready(): Promise<boolean> {
+    return true;
+  },
+  async handOver(agent: string, _id: string, text: string): Promise<HandOver> {
+    const session = deps.locate(agent);
+    if (!session) return { ok: false, reason: "socket-unreachable" };
+    const lines = [
+      JSON.stringify({ type: "auth", key: session.key }),
+      JSON.stringify({ type: "user", message: { role: "user", content: text } }),
+    ];
+    const ok = await writeLines(session.path, lines, deps.settleMs ?? 300, deps.timeoutMs ?? 3000);
+    return ok ? { ok: true } : { ok: false, reason: "socket-unreachable" };
+  },
+  async seen(agent: string, id: string): Promise<boolean> {
+    return deps.hasId(agent, id);
+  },
+});
