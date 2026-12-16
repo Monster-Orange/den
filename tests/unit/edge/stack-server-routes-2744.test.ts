@@ -3,7 +3,10 @@ import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
-import { stackServer } from "../../../src/edge/server-routes.js";
+import {
+  sharedEdgeSilent,
+  stackServer,
+} from "../../../src/edge/server-routes.js";
 import { saveLease, saveToken } from "../../../src/edge/server-lease.js";
 import { writeStackRoutes } from "../../../src/projects/stacks/route-write.js";
 import { thisDen } from "../../../src/projects/stacks/claims.js";
@@ -153,6 +156,21 @@ describe("stacks through the edge server (#2744)", () => {
       "DELETE",
     ]);
     expect(via.pending.size).toBe(0);
+  });
+
+  it("a refused removal comes back as a problem and does not throw, so the stack can still be stopped", async () => {
+    const via = (await stackServer())!;
+    answer = { status: 409, body: { error: { code: "token_mismatch" } } };
+    expect(await via.remove("webapp-main")).toEqual(["token_mismatch"]);
+  });
+
+  it("knows a lease is held while the shared edge does not answer", async () => {
+    expect(await stackServer()).not.toBeNull();
+    await new Promise((done) => server.close(done));
+    expect(await stackServer()).toBeNull();
+    expect(sharedEdgeSilent()).toBe(true);
+    fs.rmSync(path.join(dir, "home"), { recursive: true, force: true });
+    expect(sharedEdgeSilent()).toBe(false);
   });
 
   it("reports docker_down as a problem and throws any other refusal", async () => {
