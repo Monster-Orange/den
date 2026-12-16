@@ -96,6 +96,13 @@ describe("gate/459.mjs as the bed runs it", () => {
     putBack(r);
   });
 
+  it("slowReconnect: the Settings row is read once the feed is connected again, not while it retries", () => {
+    const r = runGate("slowReconnect");
+    expect(r.error).toBeUndefined();
+    expectOks(r, [true, true, true, true, true]);
+    putBack(r);
+  });
+
   it("a held item left for its agent is captured, and Den's held file is never edited", () => {
     const r = runGate("heldLeft");
     expect(r.error).toBeUndefined();
