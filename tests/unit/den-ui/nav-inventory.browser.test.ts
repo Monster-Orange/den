@@ -148,7 +148,8 @@ async function ready(
     await route.fulfill({ response: res, json: j });
   });
   await ctx.route("**/api/sessions/helpers*", async (route) => {
-    const res = await route.fetch();
+    const res = await route.fetch().catch(() => null);
+    if (!res) return;
     const j = (await res.json()) as Record<string, unknown>;
     await route.fulfill({ response: res, json: { ...j, agents: 1 } });
   });

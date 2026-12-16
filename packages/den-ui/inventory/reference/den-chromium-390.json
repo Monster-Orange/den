@@ -79,7 +79,6 @@
     "opacity": "1",
     "box-shadow": "none"
    },
-   "fit": "fold",
    "menu": true,
    "rail": true
   },
