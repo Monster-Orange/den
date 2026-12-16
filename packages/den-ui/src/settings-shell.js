@@ -1067,6 +1067,10 @@ function wireShell(o) {
     const f = t.closest(".den-setfield");
     const row = f?.closest("[data-dn-row]");
     if (row && f.dataset.dnHydrated && t.matches("input, textarea")) save(row, row.dataset.entry, t.value, f);
+    const mine = t.closest("[data-dn-row]");
+    mine?.querySelector("[data-dn-refused]")?.remove();
+    t.removeAttribute?.("aria-invalid");
+    if (mine?.getAttribute("data-dn-changed") === "error") mine.setAttribute("data-dn-changed", "");
     said = "";
     syncFooter();
   };

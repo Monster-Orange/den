@@ -264,6 +264,24 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
     });
   });
 
+  it("fixing a refused value clears the refusal: no reason under the field, no error bar, the footer counts the change", async () => {
+    await withPage(async (p) => {
+      await input(p).fill("0");
+      await input(p).blur();
+      await saveBtn(p).click();
+      const row = p.locator(`dialog[open] ${ROW}`);
+      await row.and(p.locator('[data-dn-changed="error"]')).waitFor();
+      await input(p).fill("7");
+      await input(p).blur();
+      await row.and(p.locator('[data-dn-changed=""]')).waitFor();
+      expect(await row.locator("[data-dn-refused]").count()).toBe(0);
+      expect(await input(p).getAttribute("aria-invalid")).toBeNull();
+      expect(await status(p).textContent()).toBe(
+        kitT("en", "kit.dn.changeOne"),
+      );
+    });
+  });
+
   it("a Save the server refuses: the footer does not say Saved, the row stays changed, nothing settles, closing still asks", async () => {
     await withPage(async (p) => {
       const was = await input(p).inputValue();
