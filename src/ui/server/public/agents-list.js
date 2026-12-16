@@ -553,6 +553,7 @@ function paintSub() {
             rows.filter((r) => !inStopped(r)),
             st.scopeLabel,
             seenMap(),
+            viewSplit(rows).unpinned.filter(inStopped).length,
           );
   const url = st.root.querySelector("#ag-url");
   if (url) url.textContent = location.pathname + location.search;
