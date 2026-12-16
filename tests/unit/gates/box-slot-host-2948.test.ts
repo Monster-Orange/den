@@ -4,7 +4,11 @@ import * as os from "os";
 import * as path from "path";
 import { type BoxProbe } from "../../../src/gate/boxes.js";
 import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
-import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
+import {
+  boxCommandHere,
+  cmdGate,
+  type GateDeps,
+} from "../../../src/gate/cli/gate-command.js";
 import { memoryHold, swapHold } from "../../../src/gate/rules.js";
 
 const tmps: string[] = [];
@@ -158,7 +162,7 @@ describe("a box slot's command runs on the gate host, so the host's accounting c
     );
     expect(code).toBe(0);
     expect(t.ran[0]!.env?.DEN_GATE_BOX).toBe("b1");
-    expect(t.err.some((l) => l.includes("b1"))).toBe(true);
+    expect(t.err.some((l) => l.includes(boxCommandHere("b1")))).toBe(true);
   });
 });
 

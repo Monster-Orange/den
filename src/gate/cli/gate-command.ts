@@ -294,10 +294,11 @@ function grantedBox(s: GateStore, e: GateEntry): GateBox | undefined {
   return box;
 }
 
+export const boxCommandHere = (box: string) =>
+  ` (only the browser is on box ${box}; the command runs on this machine)`;
+
 function grantLine(id: string, kind: string, e: GateEntry, label: string) {
-  const words = e.box
-    ? ` (only the browser is on box ${e.box}; the command runs on this machine)`
-    : "";
+  const words = e.box ? boxCommandHere(e.box) : "";
   return `gate: ${id} holds ${kind}${machineWords(e)}; running ${label}${words}`;
 }
 
