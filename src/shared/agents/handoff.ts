@@ -10,6 +10,7 @@ export const HANDOFF_PARTS = [
 export type HandoffPart = (typeof HANDOFF_PARTS)[number];
 
 export const HANDOFF_MAX_CHARS = 20_000;
+export const HANDOFF_HARD_MAX_CHARS = 5 * HANDOFF_MAX_CHARS;
 
 export interface HandoffResult {
   ok: boolean;
@@ -71,7 +72,11 @@ export function checkHandoff(text: string): HandoffResult {
     else if (!body.join(" ").trim())
       problems.push(`"## ${part}" is empty. Fill it in.`);
   }
-  if (s.length > HANDOFF_MAX_CHARS)
+  if (s.length > HANDOFF_HARD_MAX_CHARS)
+    problems.push(
+      `The handoff is ${s.length} characters long, past the ${HANDOFF_HARD_MAX_CHARS} Den accepts. Cut it down: it is the next session's first prompt.`,
+    );
+  else if (s.length > HANDOFF_MAX_CHARS)
     warnings.push(
       `The handoff is ${s.length} characters long. Keep it under ${HANDOFF_MAX_CHARS}: it is the next session's first prompt.`,
     );

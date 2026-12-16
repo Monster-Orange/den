@@ -50,6 +50,13 @@ describe("issue 2929: the handoff check warns on wording and blocks on structure
     expect(r.warnings).toHaveLength(1);
   });
 
+  it("sends back a handoff far past any sensible length", () => {
+    const r = checkHandoff(`${GOOD_HANDOFF}\n${"word ".repeat(25_000)}`);
+    expect(r.ok).toBe(false);
+    expect(r.problems).toHaveLength(1);
+    expect(r.warnings).toEqual([]);
+  });
+
   it("sends back a handoff with a missing section", () => {
     const r = checkHandoff(NO_STATE);
     expect(r.ok).toBe(false);
