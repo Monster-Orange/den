@@ -1,4 +1,10 @@
 import { addTester } from "./lib/test-persona.mjs";
+import {
+  ACTIVATE_LIMIT_MS,
+  activateLine,
+  judgeActivate,
+  startWatch,
+} from "./lib/activate-watch.mjs";
 
 export const issue = 750;
 export const clauses = [
@@ -22,6 +28,7 @@ export const WAIT_MS = {
   agentsRunning: 30000,
   hubIdentity: 20000,
   groupsRead: 20000,
+  activate: ACTIVATE_LIMIT_MS,
   heldRestart: 30000,
   mcpFailedPoll: 20000,
   heldMarkPoll: 60000,
@@ -144,6 +151,27 @@ async function poll(ctx, f, ms, every = 1000) {
   }
 }
 
+function timedActivate(d2) {
+  const watch = d2.o?.bed ? startWatch(d2.o) : null;
+  const t0 = Date.now();
+  let code = null;
+  let seen = { controls: [], health: [], load: [] };
+  try {
+    code = d2.cli(["workspace", "activate", WS], {
+      timeout: WAIT_MS.activate,
+    }).code;
+  } finally {
+    if (watch) seen = watch.stop(t0);
+  }
+  const ms = Date.now() - t0;
+  return {
+    code,
+    ms,
+    ...seen,
+    ...judgeActivate({ code, ms, controls: seen.controls }),
+  };
+}
+
 export async function hubLeg(ctx) {
   if (!ctx.den2) return skip("needs-den2", "the bed gives no ctx.den2");
   const step = stepper(ctx, "hub leg");
@@ -195,13 +223,11 @@ export async function hubLeg(ctx) {
           `workspace create ${WS}: ${mk.code} ${mkSaid.trim().slice(0, 160)}`,
         ),
       };
-    const act = await step("workspace activate", () =>
-      d2.cli(["workspace", "activate", WS]),
-    );
-    if (act.code !== 0)
+    out.activate = await step("workspace activate", () => timedActivate(d2));
+    if (!out.activate.pass)
       return {
         ...out,
-        ...fail("project", `workspace activate ${WS}: ${act.code}`),
+        ...fail("project", `workspace activate ${WS}: ${out.activate.why}`),
       };
     addTester(d2);
     const lead = d2.agent(LEAD, { workspace: WS });
@@ -494,12 +520,15 @@ export async function run(ctx, s) {
       }, GROUP_UI);
       await ctx.shotOf(p, `line-${k}-${tag}`);
       if (k === "none" && lines[k].link) {
+        const t0 = Date.now();
         await p.locator("[data-note='groups-hub'] a[href]").click();
-        await p
+        const urlOk = await p
           .waitForURL((u) => u.searchParams.has("settings"), {
             timeout: 15000,
           })
-          .catch(() => {});
+          .then(() => true)
+          .catch(() => false);
+        const t1 = Date.now();
         lines[k].lands = await p
           .waitForFunction(
             (s) => !!document.querySelector(s),
@@ -508,6 +537,26 @@ export async function run(ctx, s) {
           )
           .then(() => true)
           .catch(() => false);
+        const t2 = Date.now();
+        lines[k].click = {
+          urlOk,
+          urlMs: t1 - t0,
+          rowOk: lines[k].lands,
+          rowMs: t2 - t1,
+          ...(await p
+            .evaluate(() => ({
+              url: location.href,
+              open: !!document.querySelector("dialog#dn-settings[open]"),
+              pane:
+                document
+                  .querySelector(
+                    "dialog#dn-settings section[data-pane]:not([hidden])",
+                  )
+                  ?.getAttribute("data-pane") ?? null,
+            }))
+            .catch(() => ({ url: null, open: false, pane: null }))),
+        };
+        await ctx.shotOf(p, `line-none-click-${tag}`);
       }
     }
     out.lines = lines;
@@ -515,6 +564,11 @@ export async function run(ctx, s) {
     await p.close().catch(() => {});
   }
   return out;
+}
+
+function clickText(c) {
+  if (!c) return "";
+  return `; click: urlOk=${c.urlOk} urlMs=${c.urlMs} rowOk=${c.rowOk} rowMs=${c.rowMs} open=${c.open} pane=${c.pane ?? "none"} url=${c.url}`;
 }
 
 export function expect(cells) {
@@ -584,9 +638,9 @@ export function expect(cells) {
       ),
       detail: say(
         (r) =>
-          `"${L(r, "none").text}" → ${L(r, "none").link} (${L(r, "none").lands ? "Settings at the Hub row" : "no Hub row in the Settings pop-up"}); group UI ${L(r, "none").groupUi}; by project ${L(r, "none").byProject}`,
+          `"${L(r, "none").text}" → ${L(r, "none").link} (${L(r, "none").lands ? "Settings at the Hub row" : "no Hub row in the Settings pop-up"}); group UI ${L(r, "none").groupUi}; by project ${L(r, "none").byProject}${clickText(L(r, "none").click)}`,
       ),
-      evidence: shots("line-none"),
+      evidence: [...shots("line-none"), ...shots("line-none-click")],
     },
     {
       clause: clauses[5],
@@ -672,6 +726,13 @@ export function bedRows(b) {
 }
 
 export function hubRows(h) {
+  const rows = hubClauseRows(h);
+  if (h?.activate)
+    for (const x of rows) x.detail += `; ${activateLine(h.activate)}`;
+  return rows;
+}
+
+function hubClauseRows(h) {
   const at = (i) => clauses[8 + i];
   const ALL = [0, 1, 2, 3, 4];
   const skipped = (why, detail) =>

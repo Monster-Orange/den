@@ -18,7 +18,7 @@ export const GATE_LOCK_ROWS = [
     category: "server",
     label: "Wait for the test queue's lock (seconds)",
     description:
-      "How long one try waits for another run to let go of the gate's lock. A queued run keeps its place and tries again; any other caller gets the code gate_lock_busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
+      "How long one try waits for another run to let go of the gate's lock. A queued run keeps its place and tries again; anything else is told the lock is busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
     keywords: ["gate", "slot", "tests", "queue", "lock"],
     scope: "user",
     keys: ["gate_slots.lock_wait_seconds"],

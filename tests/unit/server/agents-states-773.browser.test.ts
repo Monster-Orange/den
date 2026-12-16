@@ -244,7 +244,7 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     });
     expect(css).toBe("9px 12px 9px 10px / 2px / 10px / 1px");
     const w = await p
-      .locator("#agl")
+      .locator("#aglc")
       .evaluate((el) => el.getBoundingClientRect().width);
     expect(Math.abs(w - 380)).toBeLessThanOrEqual(1);
     const sub = (await p.textContent("#ag-count")) ?? "";

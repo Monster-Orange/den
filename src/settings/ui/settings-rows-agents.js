@@ -280,14 +280,14 @@ export const AGENT_ROWS = [
       key: "name",
       label: "Agents' commit name",
       description:
-        "The name on commits Den makes for the agents, such as the managed files pull requests. Empty: Den's own.",
+        "The name on commits Den makes itself and on agents' commits. Empty: they keep the git name of the repo or the person.",
       keywords: ["agents", "git", "commit", "author", "name", "identity"],
     },
     {
       key: "email",
       label: "Agents' commit email",
       description:
-        "The no-reply email on commits Den makes for the agents. Never a person's own address. Empty: Den's own.",
+        "The email on commits Den makes itself and on agents' commits. Empty: they keep the git email of the repo or the person, and the agents' key still signs them.",
       keywords: ["agents", "git", "commit", "author", "email", "identity"],
     },
   ].map((r) => ({
@@ -396,7 +396,7 @@ export const AGENT_ROWS = [
     category: "agents",
     label: "Shell PATH wait",
     description:
-      "How long __DEN_TITLE__ waits for your shell to say its PATH when it looks for agent CLIs: the PATH a new shell gets, startup files and all. After this, it looks in the usual places instead. __DEN_CLI__ config agents.shell_path_timeout_seconds=10",
+      "How long __DEN_TITLE__ waits for your shell to say where programs are installed, when it looks for agent tools: what a new shell gets, startup files and all. After this, it looks in the usual places instead. __DEN_CLI__ config agents.shell_path_timeout_seconds=10",
     keywords: ["timeout", "shell", "path", "zshrc", "cli", "runtime", "wait"],
     scope: "user",
     keys: ["agents_shell.path_timeout_seconds"],
@@ -524,7 +524,7 @@ export const AGENT_ROWS = [
     category: "agents",
     label: "Instruction files: warn above",
     description:
-      "When the instruction files an agent loads at start (CLAUDE.md, AGENTS.md and the like, up its folders) are more than this share of its model's context, its row and doctor warn, naming the largest. Sizes are estimated as bytes / 4 tokens. __DEN_CLI__ config agent_context.instruction_share_percent=15",
+      "When the written instructions an agent loads at start (those in its folder and the folders above) are more than this share of its model's context, its row and Den's health check warn, naming the largest. Sizes are estimated as bytes / 4 tokens. __DEN_CLI__ config agent_context.instruction_share_percent=15",
     keywords: ["instructions", "CLAUDE.md", "AGENTS.md", "context", "size"],
     scope: "user",
     keys: ["agent_context.instruction_share_percent"],
@@ -616,8 +616,8 @@ export const AGENT_ROWS = [
     category: "agents",
     label: "Coach",
     description:
-      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off. A step on the release path (a merge, a dev tag, a bed verdict, a promote, an agent waiting on you) that hasn't moved for coach.stuck_minutes (30 by default) sends one bell alert with the line to paste, a backup owner and a yes/no question.",
-    keywords: ["coach", "tokens", "usage", "report", "on", "off"],
+      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off. A step on the release path (a merge, a dev tag, a bed verdict, a promote, an agent waiting on you) that hasn't moved for a while (30 minutes unless changed) sends one bell alert with the line to paste, a backup owner and a yes/no question.",
+    keywords: ["coach", "tokens", "usage", "report", "coach.stuck_minutes"],
     scope: "user",
     keys: ["coach.enabled"],
     control: { type: "toggle" },
@@ -747,6 +747,19 @@ export const AGENT_ROWS = [
     read: (ctx) => ctx.data.hub_delivery_loop !== false,
     write: (v, ctx) =>
       ctx.post({ hub_delivery_loop: v === true ? null : false }),
+  },
+  {
+    id: "agents.hub_skills",
+    category: "hub",
+    label: "Skills from Hub",
+    description:
+      "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
+    keywords: ["hub", "skills", "company", "agents"],
+    scope: "user",
+    keys: ["hub_skills"],
+    control: { type: "toggle" },
+    read: (ctx) => ctx.data.hub_skills === true,
+    write: (v, ctx) => ctx.post({ hub_skills: v === true }),
   },
   {
     id: "agents.hub_delivery_max_queue_days",
@@ -929,7 +942,7 @@ export const AGENT_ROWS = [
     category: "secrets",
     label: "GitHub token for agents",
     description:
-      "A GitHub token that agents get when they start, so gh and git work as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
+      "A GitHub token that agents get when they start, so their GitHub commands run as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
     keywords: ["secrets", "github", "gh", "git", "token", "machine login"],
     scope: "user",
     control: { type: "custom", render: drawGithubToken },

@@ -76,7 +76,7 @@ beforeAll(async () => {
   );
   fs.writeFileSync(
     wsFile(),
-    "active: [default]\nfocus: default\nworkspaces:\n  default:\n    services: {}\n",
+    "active: [default, work]\nfocus: default\nworkspaces:\n  default:\n    services: {}\n  work:\n    services: {}\n  side:\n    services: {}\nlegacy_default: answered\n",
   );
   await boot();
 }, 90_000);
@@ -87,25 +87,6 @@ afterAll(async () => {
 });
 
 describe("2729: deleting default through the API", () => {
-  it("creating the first other project turns the empty default off", async () => {
-    const r = await api("POST", "/api/workspaces/create", { name: "work" });
-    expect(r.status).toBe(200);
-    expect(r.json.deactivated).toBe("default");
-    expect(await projects()).toMatchObject({ active: ["work"], focus: "work" });
-  }, 60_000);
-
-  it("Undo turns default back on; a later create leaves it", async () => {
-    const undo = await api("POST", "/api/workspaces", {
-      name: "default",
-      action: "use",
-    });
-    expect(undo.status).toBe(200);
-    expect(undo.json.deactivated).toBeUndefined();
-    const r = await api("POST", "/api/workspaces/create", { name: "side" });
-    expect(r.json.deactivated).toBeUndefined();
-    expect((await projects()).focus).toBe("default");
-  }, 60_000);
-
   it("refuses a CLI default that is not another project, deleting nothing", async () => {
     for (const cliDefault of ["default", "nowhere"]) {
       const r = await api("DELETE", "/api/workspaces", {

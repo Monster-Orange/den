@@ -117,7 +117,13 @@ const acts = (p: Page, id: string) =>
     .locator(".agacts [data-act], .agcallout [data-act]")
     .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.act));
 const text = async (p: Page, id: string, sel: string) =>
-  (await row(p, id).locator(sel).textContent())?.replace(/\s+/g, " ").trim();
+  (
+    await row(p, id)
+      .locator(sel.replace(".agr .stchip", "[data-chip]"))
+      .textContent()
+  )
+    ?.replace(/\s+/g, " ")
+    .trim();
 
 describe("rotated agents on the Agents page (den#4)", () => {
   it("at 1280 a Ready to relaunch row keeps its name readable and its chip inside the row (D37)", async () => {
@@ -126,9 +132,9 @@ describe("rotated agents on the Agents page (den#4)", () => {
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.waitForTimeout(100);
     const m = await row(p, "relay").evaluate((r) => {
-      const b = r.querySelector(".agr")!.getBoundingClientRect();
+      const b = r.getBoundingClientRect();
       const nm = r.querySelector(".agr .nm") as HTMLElement;
-      const chip = r.querySelector(".agr .stchip") as HTMLElement;
+      const chip = r.querySelector("[data-chip]") as HTMLElement;
       const c = chip.getBoundingClientRect();
       return {
         name: nm.getBoundingClientRect().width,
@@ -146,7 +152,7 @@ describe("rotated agents on the Agents page (den#4)", () => {
     await p.context().close();
   }, 60_000);
 
-  it("read Ready to relaunch, with Relaunch from handoff as the primary button and no Resume", async () => {
+  it("read Ready to relaunch, with Resume as the primary button and Start fresh from handoff beside it", async () => {
     if (skip()) return;
     const p = await open("north");
     expect(await row(p, "relay").getAttribute("data-rotation")).toBe("ready");
@@ -154,23 +160,23 @@ describe("rotated agents on the Agents page (den#4)", () => {
       "Ready to relaunch (3 compactions)",
     );
     expect(await acts(p, "relay")).toEqual([
-      "fresh",
-      "row-more",
+      "resume",
       "relaunch",
+      "row-more",
       "rot-keep",
     ]);
     expect(await text(p, "merger", ".agr .stchip")).toBe(
       "Ready to relaunch (PR merged)",
     );
     expect(await acts(p, "merger")).toEqual([
-      "fresh",
-      "row-more",
+      "resume",
       "relaunch",
+      "row-more",
       "rot-keep",
     ]);
     const btn = row(p, "relay").locator('[data-act="relaunch"]');
-    expect(await btn.getAttribute("class")).toBe("den-btn sm primary");
-    expect((await btn.textContent())?.trim()).toBe(enText("ag.relaunch"));
+    expect(await btn.getAttribute("class")).toBe("den-btn sm");
+    expect((await btn.textContent())?.trim()).toBe(enText("ag.freshHandoff"));
     expect(
       await btn.evaluate((b) => {
         const c = getComputedStyle(b);
@@ -180,9 +186,16 @@ describe("rotated agents on the Agents page (den#4)", () => {
     const [relaunchBg, freshBg] = await Promise.all([
       btn.evaluate((b) => getComputedStyle(b).backgroundColor),
       row(p, "relay")
-        .locator('[data-act="fresh"]')
+        .locator('[data-act="resume"]')
         .evaluate((b) => getComputedStyle(b).backgroundColor),
     ]);
+    expect(
+      (
+        (await row(p, "relay")
+          .locator('[data-act="resume"]')
+          .getAttribute("class")) ?? ""
+      ).split(" "),
+    ).toContain("primary");
     expect(relaunchBg).not.toBe(freshBg);
     await p.context().close();
   }, 60_000);
@@ -191,12 +204,7 @@ describe("rotated agents on the Agents page (den#4)", () => {
     if (skip()) return;
     const p = await open("north");
     expect(await row(p, "drift").getAttribute("data-rotation")).toBe("due");
-    expect(await acts(p, "drift")).toEqual([
-      "resume",
-      "row-more",
-      "relaunch",
-      "rot-keep",
-    ]);
+    expect(await acts(p, "drift")).toEqual(["resume", "row-more", "rot-keep"]);
     expect(await text(p, "drift", '[data-handoff="missing"]')).toBe(
       "Due (3 compactions). It has no handoff yet.",
     );

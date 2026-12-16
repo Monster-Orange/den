@@ -11,6 +11,7 @@ import {
 import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openMore } from "./helpers/settings-popup.js";
 
 const SHOTS = process.env.DEN_AGENTS_SHOTS;
 const PW = "open-sesame-test";
@@ -200,9 +201,7 @@ describe("LK-0: the admin password is asked for only when sudo needs it", () => 
     await p.fill("#den-lock-pw", "not-it");
     await p.click("#den-lock-go");
     await p.waitForSelector("#den-lock-err:not([hidden])");
-    expect(await text(p, "#den-lock-err")).toBe(
-      enText("lock.wrong"),
-    );
+    expect(await text(p, "#den-lock-err")).toBe(enText("lock.wrong"));
     await p.fill("#den-lock-pw", PW);
     await p.press("#den-lock-pw", "Enter");
     await waitFor(() => fs.existsSync(s!.elevated));
@@ -234,6 +233,7 @@ describe("LK-0: the admin password is asked for only when sudo needs it", () => 
     expect(await p.$(FORGET)).toBeNull();
     expect(await api("POST", "/api/sudo-password", { password: PW })).toBe(200);
     await p.reload();
+    await openMore(p);
     await p.waitForSelector(FORGET);
     expect(await text(p, SAID)).toBe(await t("set.ui.savedMemory"));
     if (SHOTS)

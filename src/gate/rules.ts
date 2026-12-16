@@ -41,11 +41,15 @@ export interface GateEntry {
   padded?: boolean;
   agent?: boolean;
   actor?: string;
+  install?: string;
   priority?: { for: "release"; reason: string; at?: string };
   mcp?: {
     install: string;
     claimBy?: string;
     renewedAt?: string;
+    awayAt?: string;
+    passes?: number;
+    firstAskedAt?: string;
   };
   where?: string;
   pwVersion?: string;
@@ -96,6 +100,7 @@ export interface GateSettings {
   mcpLapseMinutes: number;
   mcpGraceMinutes: number;
   waiterReturnMinutes: number;
+  holderSilentMinutes: number;
   classes?: GateClasses;
   classOrder?: string;
   classMap?: string;
@@ -152,6 +157,7 @@ export const GATE_DEFAULTS: GateSettings = {
   mcpLapseMinutes: 15,
   mcpGraceMinutes: 15,
   waiterReturnMinutes: 10,
+  holderSilentMinutes: 10,
   browserRequiresContainer: process.platform === "darwin",
   browserContainerStrict: false,
   browserBoxDefault: "any",
@@ -723,3 +729,8 @@ export function onOff(x: unknown): boolean | null {
   const t = x.trim().toLowerCase();
   return ON_WORDS.has(t) ? true : OFF_WORDS.has(t) ? false : null;
 }
+
+export const installOf = (e: {
+  install?: string;
+  mcp?: { install: string };
+}): string | undefined => e.mcp?.install ?? e.install;

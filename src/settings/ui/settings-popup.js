@@ -7,6 +7,7 @@ import {
 import { useDenDialog } from "/page-kit/ui/dialog-den.js";
 import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
+import { layoutRows, sectionOf } from "./settings-layout.js";
 import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 import { escHtml as esc, submitRow } from "./settings-common.js";
 import { hookOf } from "./shell-rows.js";
@@ -43,7 +44,12 @@ const ready = once(async () => {
   return made;
 });
 
-const wsName = (slug) => (wsPayload ? projectLabel(wsPayload, slug) : slug);
+const wsName = (slug) => {
+  const name = wsPayload ? projectLabel(wsPayload, slug) : slug;
+  return wsPayload?.focus === slug
+    ? `${name} ${shell().tr("ws.defaultTag", "(default)")}`
+    : name;
+};
 
 function here() {
   const q = new URLSearchParams(location.search);
@@ -353,7 +359,7 @@ function foundBy(r) {
 }
 
 function searched(r, made) {
-  const terms = foundBy(r);
+  const terms = [foundBy(r), ...(r.keywords ?? [])].filter(Boolean).join(" ");
   const first = [made].flat()[0];
   if (terms && first) first.terms = terms;
   return made;
@@ -361,6 +367,7 @@ function searched(r, made) {
 
 const termsOf = (c) =>
   rowsOf(c.id)
+    .filter((r) => sectionOf(r) !== null)
     .flatMap((r) => [r.label, ...(r.keywords ?? []), foundBy(r)])
     .join(" ");
 
@@ -399,7 +406,7 @@ async function paneOf(c, level, ctx, counts, conv) {
       ...base,
       rows: [
         ...(c.id === "projects" ? [projectListRow(ctx)] : []),
-        ...kit.flat(),
+        ...layoutRows(c.id, kit.flat(), t),
       ],
     };
   }

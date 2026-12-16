@@ -225,6 +225,8 @@ export async function coachBreakdown(
         sends: asks.flatMap((a) => a.sends),
         received: asks.flatMap((a) => a.received),
         prompts: asks.flatMap((a) => a.prompts ?? []),
+        refused: asks.flatMap((a) => a.refused ?? []),
+        polls: asks.flatMap((a) => a.polls ?? []),
       };
       row.asks = { metrics: askMetrics(asks, o.days), stats: merged };
     }

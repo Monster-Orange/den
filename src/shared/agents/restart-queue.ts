@@ -51,6 +51,7 @@ export class RestartQueue {
     { e: Entry; why: string; at: number }
   >();
   private retrying = false;
+  private loadPaused = false;
 
   constructor(private readonly d: RestartQueueDeps) {}
 
@@ -101,6 +102,10 @@ export class RestartQueue {
 
   waiting(): { id: string; why: RestartWhy }[] {
     return this.ordered().map((e) => ({ id: e.id, why: e.why }));
+  }
+
+  pausedFor(): "load" | null {
+    return this.loadPaused && this.pending.length ? "load" : null;
   }
 
   held(): { id: string; why: string }[] {
@@ -215,16 +220,21 @@ export class RestartQueue {
         if (cfg.loadCeiling > 0 && load > cfg.loadCeiling) {
           if (maxWait > 0 && waited >= maxWait) {
             this.inWindow = 0;
+            this.loadPaused = false;
             this.d.log?.(
               `Agent restarts go although load ${load.toFixed(1)} is over ${cfg.loadCeiling}: the oldest waited ${Math.round(waited / 1000)} s, the most wait (agents.resume.max_wait_seconds) is ${Math.round(maxWait / 1000)} s`,
             );
           } else {
+            this.loadPaused = true;
             this.inWindow = cfg.batch;
             this.d.log?.(
               `Agent restarts wait: load ${load.toFixed(1)} is over ${cfg.loadCeiling} (${this.pending.length} waiting)`,
             );
           }
-        } else this.inWindow = 0;
+        } else {
+          this.inWindow = 0;
+          this.loadPaused = false;
+        }
       }
       if (this.inWindow < cfg.batch) {
         for (const e of this.ordered().slice(0, cfg.batch - this.inWindow)) {

@@ -1,8 +1,18 @@
-import type { Writable } from "stream";
-import { spawn } from "child_process";
+import { realExec, signalCode, type GateRun } from "./gate-exec.js";
+export {
+  GATE_HOLD_NEVER_STARTED,
+  GATE_HOLD_SHIM,
+  coreDumping,
+  type GateRun,
+} from "./gate-exec.js";
+import { outputWatch } from "../slot-output.js";
+import { askUnlessOverrun } from "../own-overrun.js";
 import * as os from "os";
 import * as path from "path";
-import { isAgentTokenEnv } from "../../sign-in/actor-token.js";
+import {
+  installOfAgentEnv,
+  isAgentTokenEnv,
+} from "../../sign-in/actor-token.js";
 import {
   personServerFor,
   throughServer,
@@ -158,6 +168,7 @@ export const GATE_HELP = {
     "    [--priority-max N] [--priority-pass-limit-minutes N] [--priority-agents 0|1]",
     "    [--release-pass-other-kind-minutes N]",
     "    [--priority-runners 0|1]   (--priority-max 0 needs --yes: it turns release priority off)",
+    "    [--holder-silent-minutes N]   a stopped holder's overrun slot is given back",
     "    [--claim-minutes N] [--mcp-renew-minutes N] [--mcp-lapse-minutes N] [--mcp-grace-minutes N]",
     "    [--box-check-timeout-seconds N] [--box-recheck-seconds N]",
     '    [--class-order "release, lane, other"] [--class-map "<project>=<class>, label:<pattern>=<class>, *=<class>"]',
@@ -173,15 +184,6 @@ export const GATE_HELP = {
   ],
 };
 
-export interface GateRun {
-  pid: number | undefined;
-  kill: (s: NodeJS.Signals) => void;
-  done: Promise<number>;
-  dumping?: () => boolean;
-  group?: number;
-  start?: () => void;
-}
-
 export interface GateDeps {
   store: GateStore;
   cores?: number;
@@ -194,7 +196,7 @@ export interface GateDeps {
     cmd: string,
     args: string[],
     env?: Record<string, string>,
-    opts?: { held?: boolean },
+    opts?: { held?: boolean; onOutput?: () => void },
   ) => GateRun;
   every: (ms: number, fn: () => void) => () => void;
   onSignal: (h: (signal: NodeJS.Signals) => void) => () => void;
@@ -247,16 +249,6 @@ function loopbackEndpoint(raw: string): boolean {
 
 const DUMP_LOOK_MS = 100;
 
-export function coreDumping(pid: number, read = fs.readFileSync): boolean {
-  try {
-    return /^CoreDumping:\s*1\s*$/m.test(
-      String(read(`/proc/${pid}/status`, "utf8")),
-    );
-  } catch {
-    return false;
-  }
-}
-
 export const GATE_SLOT_ENV = "DEN_GATE_SLOT";
 export const GATE_SLOT_KIND_ENV = "DEN_GATE_SLOT_KIND";
 export const GATE_SLOT_BOX_ENV = "DEN_GATE_SLOT_BOX";
@@ -291,76 +283,12 @@ function machineWords(e: GateEntry): string {
     : "";
 }
 
-const signalCode = (s: NodeJS.Signals | null) => {
-  const n = s ? os.constants.signals[s] : undefined;
-  return typeof n === "number" ? 128 + n : 143;
-};
-
 export const GATE_RUN_SIGNALS: NodeJS.Signals[] = [
   "SIGINT",
   "SIGTERM",
   "SIGHUP",
   "SIGQUIT",
 ];
-
-export const GATE_HOLD_SHIM =
-  "IFS= read -r go <&3 || exit 125; exec 3<&-; " +
-  'command -v "$1" >/dev/null 2>&1 || { echo "gate run: $1: not found" >&2; exit 127; }; ' +
-  'exec "$@"';
-export const GATE_HOLD_NEVER_STARTED = 125;
-
-const realExec = (
-  cmd: string,
-  args: string[],
-  env?: Record<string, string>,
-  opts?: { held?: boolean },
-): GateRun => {
-  const held = opts?.held === true && process.platform !== "win32";
-  const how = {
-    detached: true,
-    ...(env ? { env: { ...process.env, ...env } } : {}),
-  };
-  const k = held
-    ? spawn("/bin/sh", ["-c", GATE_HOLD_SHIM, "den-gate-hold", cmd, ...args], {
-        ...how,
-        stdio: ["inherit", "inherit", "inherit", "pipe"],
-      })
-    : spawn(cmd, args, { ...how, stdio: "inherit" });
-  const go = held ? (k.stdio[3] as Writable | null) : null;
-  go?.on("error", () => {});
-  const running = () => k.exitCode === null && k.signalCode === null;
-  const group = process.platform === "win32" ? undefined : k.pid;
-  return {
-    pid: k.pid,
-    ...(group !== undefined ? { group } : {}),
-    kill: (s) => {
-      if (!running()) return;
-      if (group === undefined) return void k.kill(s);
-      try {
-        process.kill(-group, s);
-      } catch {
-        k.kill(s);
-      }
-    },
-    ...(go
-      ? {
-          start: () => {
-            if (go.writableEnded) return;
-            go.end("go\n");
-          },
-        }
-      : {}),
-    ...(process.platform === "linux"
-      ? {
-          dumping: () => running() && k.pid !== undefined && coreDumping(k.pid),
-        }
-      : {}),
-    done: new Promise<number>((resolve) => {
-      k.on("error", () => resolve(127));
-      k.on("exit", (code, signal) => resolve(code ?? signalCode(signal)));
-    }),
-  };
-};
 
 const realOnSignal = (h: (s: NodeJS.Signals) => void) => {
   for (const s of GATE_RUN_SIGNALS) process.on(s, h);
@@ -1003,7 +931,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
   const checkout = checkoutTag(checkoutOf(d.cwd));
   let e: GateEntry | null;
   try {
-    e = s.ask({
+    e = askUnlessOverrun(s, {
       kind: kind as GateKind,
       who: whoAsks(d.env, d.cwd),
       label,
@@ -1012,7 +940,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       agent: isAgentEnv(d.env),
       project: path.basename(d.cwd),
       checkout,
-      ...(actor ? { actor } : {}),
+      ...(actor ? { actor, install: installOfAgentEnv(d.env) } : {}),
       ...(priority ? { priority: { reason } } : {}),
       ...(where ? { where } : {}),
       ...(pwVersion ? { pwVersion } : {}),
@@ -1105,7 +1033,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       slotEnv[GATE_WORKERS_ENV] = String(
         gateWorkers(d.cores ?? realCores(), s.settings().cpuSlots),
       );
-    const hold = { held: true };
+    const hold = { held: true, ...outputWatch(actor, s.dir, id, d.now) };
     child = box
       ? d.exec(
           pos[0]!,
@@ -1596,6 +1524,7 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
     ["--mcp-lapse-minutes", "mcp_lapse_minutes"],
     ["--mcp-grace-minutes", "mcp_grace_minutes"],
     ["--waiter-return-minutes", "waiter_return_minutes"],
+    ["--holder-silent-minutes", "holder_silent_minutes"],
     ["--box-check-timeout-seconds", "box_check_timeout_seconds"],
     ["--box-recheck-seconds", "box_recheck_seconds"],
     ["--browser-requires-container", "browser_requires_container"],
@@ -1707,7 +1636,7 @@ function showSettings(d: GateDeps): number {
     d.out(`  ${k}: ${m} · now ${shown === "" ? "unset" : String(shown)}`);
   }
   d.out(
-    `cpu slots ${s.cpuSlots}, ${s.cpuSlotsBesideBrowser ? `${s.cpuSlotsBesideBrowser} beside a browser run` : "none beside a browser run"}, ${s.cpuSlotsBesideReleaseBrowser ? `${s.cpuSlotsBesideReleaseBrowser} beside a release one` : "none beside a release one"} · browser runs at once here ${s.localBrowserSlots} · ${s.cpuHoldLoad ? `cpu runs wait at load ${s.cpuHoldLoad} while a release browser run holds` : "no load hold (cpu_hold_load 0)"} · ${s.loadHoldPerCore ? `new cpu runs wait over a load of ${s.loadHoldPerCore} × the cores while one is going` : "no per-core load hold (load_hold_per_core 0)"} · ${s.maxStartLoad ? `no run starts at a load of ${s.maxStartLoad} or more (starts anyway after ${s.maxStartWaitMinutes ? `${s.maxStartWaitMinutes} min` : "no limit"})` : "no start ceiling (max_start_load 0)"} · leftovers killed ${s.reapGraceSeconds} s after a run ends · flagged ${s.overrunMarginMinutes} min past its estimate, in the bell past ${s.overrunBellMultiple}× it · CI runners renew every ${s.remoteRenewSeconds} s, taken back after ${s.remoteLapseSeconds} s, at most ${s.remoteMaxSlots} slots and ${s.remoteMaxAsks} asks each · ${s.priorityMax === 0 ? "release priority: off (priority_max 0)" : `release priority: ${s.priorityMax} per kind at a time, ${s.priorityPassLimitMinutes ? `never past a marked run waiting ${s.priorityPassLimitMinutes} min` : "never past another marked run"}, ${s.releasePassOtherKindMinutes ? `past the other kind's earlier runs waiting up to ${s.releasePassOtherKindMinutes} min` : "never past the other kind"}, ${s.priorityAgents ? "agents and people" : "people only"} may ask`} · test boxes checked within ${s.boxCheckTimeoutSeconds} s, a held or unreachable one checked again after ${s.boxRecheckSeconds} s · browser runs need a container: ${s.browserContainerStrict ? "yes, strict" : s.browserRequiresContainer ? "yes" : "no"} · a browser run with no --box: ${s.browserBoxDefault === "any" ? "here or a test box" : "here only"}${s.browserHostOnly ? `, kept here: ${s.browserHostOnly}` : ""}${
+    `cpu slots ${s.cpuSlots}, ${s.cpuSlotsBesideBrowser ? `${s.cpuSlotsBesideBrowser} beside a browser run` : "none beside a browser run"}, ${s.cpuSlotsBesideReleaseBrowser ? `${s.cpuSlotsBesideReleaseBrowser} beside a release one` : "none beside a release one"} · browser runs at once here ${s.localBrowserSlots} · ${s.cpuHoldLoad ? `cpu runs wait at load ${s.cpuHoldLoad} while a release browser run holds` : "no load hold (cpu_hold_load 0)"} · ${s.loadHoldPerCore ? `new cpu runs wait over a load of ${s.loadHoldPerCore} × the cores while one is going` : "no per-core load hold (load_hold_per_core 0)"} · ${s.maxStartLoad ? `no run starts at a load of ${s.maxStartLoad} or more (starts anyway after ${s.maxStartWaitMinutes ? `${s.maxStartWaitMinutes} min` : "no limit"})` : "no start ceiling (max_start_load 0)"} · leftovers killed ${s.reapGraceSeconds} s after a run ends · flagged ${s.overrunMarginMinutes} min past its estimate, in the bell past ${s.overrunBellMultiple}× it · a stopped holder's overrun slot given back after ${s.holderSilentMinutes} min of silence · CI runners renew every ${s.remoteRenewSeconds} s, taken back after ${s.remoteLapseSeconds} s, at most ${s.remoteMaxSlots} slots and ${s.remoteMaxAsks} asks each · ${s.priorityMax === 0 ? "release priority: off (priority_max 0)" : `release priority: ${s.priorityMax} per kind at a time, ${s.priorityPassLimitMinutes ? `never past a marked run waiting ${s.priorityPassLimitMinutes} min` : "never past another marked run"}, ${s.releasePassOtherKindMinutes ? `past the other kind's earlier runs waiting up to ${s.releasePassOtherKindMinutes} min` : "never past the other kind"}, ${s.priorityAgents ? "agents and people" : "people only"} may ask`} · test boxes checked within ${s.boxCheckTimeoutSeconds} s, a held or unreachable one checked again after ${s.boxRecheckSeconds} s · browser runs need a container: ${s.browserContainerStrict ? "yes, strict" : s.browserRequiresContainer ? "yes" : "no"} · a browser run with no --box: ${s.browserBoxDefault === "any" ? "here or a test box" : "here only"}${s.browserHostOnly ? `, kept here: ${s.browserHostOnly}` : ""}${
       s.classes
         ? ` · classes, highest first: ${s.classes.order.join(", ")}${s.classMap ? ` (${s.classMap})` : ""}${s.classWindows ? `, windows ${s.classWindows}` : ""}`
         : ""

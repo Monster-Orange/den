@@ -6,7 +6,6 @@ import {
   type HubProjectChoice,
   type HubProjectLink,
 } from "./hub-project-link.js";
-import { isCatchAllProject } from "../projects/catch-all-project.js";
 import { product } from "../shared/product.js";
 import {
   personServerFor,
@@ -251,7 +250,7 @@ async function suggestedAll(
   const read = deps.read ?? ((w: string) => hubProjectOf(w));
   const choicesOf = deps.choices ?? defaultChoices;
   const projects = (await (deps.projects ?? defaultProjects)()).filter(
-    (p) => !isCatchAllProject(p) && !deps.empty?.(p),
+    (p) => !deps.empty?.(p),
   );
   const rows: {
     project: string;

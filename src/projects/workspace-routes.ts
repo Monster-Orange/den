@@ -1,8 +1,16 @@
 import {
-  activateProject,
-  createProject,
-  useProject,
-} from "./project-activation.js";
+  removeChosen,
+  tickedFrom,
+  unpushedForDelete,
+  unpushedRefusal,
+} from "./workspace-delete-work.js";
+import {
+  answerLegacyDefault,
+  legacyDefaultFields,
+  migrateLegacyDefault,
+  type LegacyDefaultAnswer,
+} from "./legacy-default.js";
+import { listRecords } from "../shared/agents/records.js";
 import { projectSettingFields } from "../shared/setting-changes.js";
 import {
   removeServiceRoute,
@@ -40,7 +48,9 @@ import {
   readWorkspacesFile,
   writeWorkspacesFile,
   setActiveWorkspace,
+  activateWorkspace,
   deactivateWorkspace,
+  createWorkspace,
   setFocusedWorkspace,
   getActiveWorkspace,
   getWorkspaceByName,
@@ -73,7 +83,6 @@ import {
   ensureManagedServiceClone,
   ensureManagedServiceCloneNewBranch,
   ensureDevManagedClone,
-  deleteWorkspaceDirectory,
   checkManagedCloneBehind,
   pullManagedClone,
   runSetupHidden,
@@ -108,11 +117,12 @@ import {
 import { getReposRoot, readUserConfig } from "../shared/den-config.js";
 import { workspaceNameRefusal, workspaceSlug } from "./workspace-name.js";
 import { redactRemote } from "./environment-manager/git-remote.js";
-import { getDistRoot } from "../shared/paths.js";
+import { getDistRoot, getStateDir } from "../shared/paths.js";
 import {
   isMultiBlueprint,
   seedBlueprintWorkspaces,
   seedDefaultWorkspace,
+  blueprintKey,
 } from "./environment-manager/default-workspace.js";
 import { getSudoEnv, prewarmSudo, watchSudo } from "../secrets/sudo-store.js";
 import {
@@ -566,12 +576,25 @@ export async function handleWorkspaceRoutes(
         const body = await readBody(req);
         const parsed = JSON.parse(body) as {
           name?: string;
-          action?: "activate" | "deactivate" | "focus" | "use" | "rename";
+          action?:
+            | "activate"
+            | "deactivate"
+            | "focus"
+            | "use"
+            | "rename"
+            | "legacy-default";
           to?: string;
+          answer?: LegacyDefaultAnswer;
         };
         if (!parsed.name) return send400(res, "name required");
         const name = resolveWorkspaceInput(parsed.name);
         const act = parsed.action ?? "use";
+        if (act === "legacy-default") {
+          if (fixtureProjectRefused(req, res, { op: "rename", slug: name }))
+            return;
+          answerLegacyDefault(parsed.answer ?? "keep", parsed.to);
+          return sendJson(res, { ok: true });
+        }
         if (fixtureProjectRefused(req, res, { op: act, slug: name })) return;
         if (act === "rename") {
           if (!readWorkspacesFile().workspaces[name])
@@ -585,10 +608,9 @@ export async function handleWorkspaceRoutes(
           });
         }
         let released: Awaited<ReturnType<typeof releaseWorkspaceDaemons>> = [];
-        let deactivated: string | null = null;
         switch (act) {
           case "activate":
-            ({ deactivated } = activateProject(name));
+            activateWorkspace(name);
             break;
           case "deactivate":
             deactivateWorkspace(name);
@@ -598,7 +620,7 @@ export async function handleWorkspaceRoutes(
             setFocusedWorkspace(name);
             break;
           case "use":
-            ({ deactivated } = useProject(name));
+            setActiveWorkspace(name);
             break;
           default: {
             const _exhaustive: never = act;
@@ -613,7 +635,6 @@ export async function handleWorkspaceRoutes(
           active: file.active,
           focus: file.focus,
           released,
-          ...(deactivated ? { deactivated } : {}),
         });
       } catch (e) {
         return send400(res, `Invalid request: ${(e as Error).message}`);
@@ -627,6 +648,7 @@ export async function handleWorkspaceRoutes(
           cleanupDirectory?: boolean;
           cleanupDev?: boolean;
           cleanupDen?: boolean;
+          deleteUnpushed?: unknown;
           agents?: string;
           agentsTo?: string;
           cliDefault?: string;
@@ -665,6 +687,18 @@ export async function handleWorkspaceRoutes(
           parsed.agents !== "move"
         )
           return send400(res, "agents must be stop or move");
+        const flags = {
+          cleanupDirectory: cleanupDirectory === true,
+          cleanupDev: cleanupDev === true,
+          cleanupDen: cleanupDen === true,
+          deleteUnpushed: tickedFrom(parsed.deleteUnpushed),
+        };
+        const refused = unpushedRefusal(
+          name,
+          computeCleanupTargets(name),
+          flags,
+        );
+        if (refused) return sendJson(res, refused.body, refused.status);
         let agentsDone: Awaited<ReturnType<typeof disposeWorkspaceAgents>>;
         try {
           agentsDone = await disposeWorkspaceAgents(
@@ -691,37 +725,8 @@ export async function handleWorkspaceRoutes(
           );
         }
 
-        if (cleanupDirectory) {
-          try {
-            deleteWorkspaceDirectory(name);
-          } catch {
-            /* empty */
-          }
-        }
-
-        if (cleanupDev || cleanupDen) {
-          const { devManaged, denManaged } = computeCleanupTargets(name);
-
-          if (cleanupDev) {
-            for (const { cloneDir } of devManaged) {
-              try {
-                fs.rmSync(cloneDir, { recursive: true, force: true });
-              } catch {
-                /* empty */
-              }
-            }
-          }
-
-          if (cleanupDen) {
-            for (const { cloneDir } of denManaged) {
-              try {
-                fs.rmSync(cloneDir, { recursive: true, force: true });
-              } catch {
-                /* empty */
-              }
-            }
-          }
-        }
+        const failed = removeChosen(name, computeCleanupTargets(name), flags);
+        if (failed) return sendJson(res, failed.body, failed.status);
 
         deleteWorkspaceConfig(name);
         if (cliDefault) setActiveWorkspace(cliDefault);
@@ -731,6 +736,7 @@ export async function handleWorkspaceRoutes(
         return send400(res, `Invalid request: ${(e as Error).message}`);
       }
     }
+    migrateLegacyDefault(() => listRecords(getStateDir()));
     const wsFile = readWorkspacesFile();
     const reposRoot = getReposRoot();
     const resolvedDirs: Record<string, string> = {};
@@ -779,6 +785,7 @@ export async function handleWorkspaceRoutes(
     const projectColours = prefs.projectColours;
     const body = {
       ...wsFile,
+      ...legacyDefaultFields(),
       resolvedDirs,
       codeWorkspacePaths,
       stackNamespaces,
@@ -817,7 +824,12 @@ export async function handleWorkspaceRoutes(
     if (!wsName) return send400(res, "name required");
     const name = resolveWorkspaceInput(wsName);
     const agents = await workspaceAgents(wsAgentsDeps(), name).catch(() => []);
-    return sendJson(res, { ...computeCleanupTargets(name), agents });
+    const targets = computeCleanupTargets(name);
+    return sendJson(res, {
+      ...targets,
+      unpushed: unpushedForDelete(name, targets),
+      agents,
+    });
   }
 
   if (
@@ -826,7 +838,12 @@ export async function handleWorkspaceRoutes(
       seed: () =>
         isMultiBlueprint()
           ? seedBlueprintWorkspaces()
-          : [{ name: "default", repos: seedDefaultWorkspace() }],
+          : [
+              {
+                repos: seedDefaultWorkspace(),
+                name: blueprintKey(readWorkspacesFile()),
+              },
+            ],
       audit: (r, line, refused) =>
         recordAction(
           auditActorOf(r),
@@ -857,18 +874,13 @@ export async function handleWorkspaceRoutes(
         })
       )
         return;
-      const { slug, deactivated } = createProject(
+      const slug = createWorkspace(
         name,
         { services: {} },
         { fixtureMade: principalOf(req) === FIXTURE_PRINCIPAL },
       );
       auditProject(req, "create", slug);
-      return sendJson(res, {
-        ok: true,
-        name: name.trim(),
-        slug,
-        ...(deactivated ? { deactivated } : {}),
-      });
+      return sendJson(res, { ok: true, name: name.trim(), slug });
     } catch (e) {
       return send400(res, `Invalid request: ${(e as Error).message}`);
     }

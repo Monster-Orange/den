@@ -178,20 +178,14 @@ describe("issue 646: after Connect, nothing links before the press (the approved
     });
   });
 
-  it("issue 649: the catch-all project `default` is never a row, never counted, never linked", async () => {
+  it("issue 2729: a project keyed `default` is a row like any other", async () => {
     const f = fake({ projects: () => ["default", "north"] });
     f.suggest.default = [{ ...P.web, why: "name" }];
     expect((await reviewRows(f.d)).rows.map((r) => r.project)).toEqual([
+      "default",
       "north",
     ]);
-    expect(await reviewCount(f.d)).toEqual({ review: 1 });
-    const r = await applyReview(
-      f.d,
-      [{ project: "default", hub: P.web.id }],
-      "t",
-    );
-    expect(r.skipped.map((s) => s.code)).toEqual(["unknown"]);
-    expect(f.links.size).toBe(0);
+    expect(await reviewCount(f.d)).toEqual({ review: 2 });
   });
 
   it("issue 1334: Connect's review never offers an empty project, nor counts it", async () => {

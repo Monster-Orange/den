@@ -1,18 +1,10 @@
+import { esc, fmtDate, sh, t, when } from "./coach-base.js";
+import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 
-import { formatTime } from "/kit/time.js";
+export { improveDialogBody, previewAdd } from "./coach-improve.js";
+export { when };
 
-const sh = () => globalThis.window?.denShell;
 const doc = () => globalThis.document;
-const t = (key, vars) => sh()?.t?.(key, vars) ?? key;
-const esc = (s) =>
-  String(s ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
-
 const lang = () =>
   sh()?.lang?.() || globalThis.document?.documentElement?.lang || undefined;
 
@@ -24,9 +16,6 @@ function fmtNum(n, opts) {
   }
 }
 
-const fmtDate = (iso, style) => formatTime(iso, { style }) || "";
-
-export const when = (iso) => fmtDate(iso, "datetime");
 const day = (iso) => fmtDate(iso, "date");
 
 export const COLUMNS = [
@@ -399,83 +388,6 @@ function words(f, th) {
   return { title: t(w.title, w.vars), why: t(w.why, w.vars) };
 }
 
-function applyVars(f) {
-  return { persona: f?.apply?.args?.id ?? f?.persona ?? f?.agent ?? "" };
-}
-
-function decidedWhen(a) {
-  return a?.decidedAt ? when(a.decidedAt) : "";
-}
-
-function applyParts(f, wide) {
-  const dismiss = `<button type="button" class="den-btn ${wide ? "co-fdis-wide" : "sm co-fdis"}" data-act="coach-dismiss" data-id="${esc(f.id)}">${esc(t("co.f.dismiss"))}</button>`;
-  const apply = (label) =>
-    `<button type="button" class="den-btn primary ${wide ? "co-fdis-wide" : "sm co-fap"}" data-act="coach-apply" data-id="${esc(f.id)}">${esc(t(label))}</button>`;
-  if (!f.apply) return { line: "", none: true, chip: "", buttons: dismiss };
-  const v = applyVars(f);
-  const proposed = `<p class="co-fchg" data-note="coach-change">${esc(t("co.ap.proposed", { change: t(`co.ap.change.${f.kind}`, v) }))}</p>`;
-  const a = f.applied;
-  const chip = (cls, key) =>
-    `<span class="co-chip ${cls}" data-apply-state="${esc(a?.state ?? "")}">${esc(t(key))}</span>`;
-  const note = (text) => `<p class="co-apl">${text}</p>`;
-  const w = { by: a?.by ?? "", when: decidedWhen(a) };
-  switch (a?.state) {
-    case "waiting":
-      return {
-        line:
-          proposed +
-          note(
-            `${esc(t("co.ap.waiting.line"))} <button type="button" class="co-link" data-act="coach-bell">${esc(t("co.ap.openBell"))}</button>`,
-          ),
-        chip: chip("wait", "co.ap.waiting"),
-        buttons: "",
-      };
-    case "applied":
-      return {
-        line:
-          proposed +
-          note(
-            esc(
-              t(a.by ? "co.ap.applied.by" : "co.ap.applied.at", {
-                ...w,
-                now: t(`co.ap.now.${f.kind}`, v),
-              }),
-            ),
-          ),
-        chip: chip("ok", "co.ap.applied"),
-        buttons: "",
-      };
-    case "denied":
-      return {
-        line:
-          proposed +
-          note(esc(t(a.by ? "co.ap.denied.by" : "co.ap.denied.at", w))),
-        chip: chip("bad", "co.ap.denied"),
-        buttons: apply("co.ap.again") + dismiss,
-      };
-    case "failed":
-      return {
-        line:
-          proposed +
-          note(
-            esc(
-              a.reason
-                ? t("co.ap.failed.line", { reason: a.reason })
-                : t("co.ap.failed.none"),
-            ),
-          ),
-        chip: chip("bad", "co.ap.failed"),
-        buttons: apply("co.ap.retry") + dismiss,
-      };
-    default:
-      return {
-        line: proposed,
-        chip: "",
-        buttons: apply("co.ap.apply") + dismiss,
-      };
-  }
-}
-
 export function applyLiveText(before = [], after = [], th = {}) {
   const was = new Map(
     (before ?? []).map((f) => [f.id, f.applied?.state ?? null]),
@@ -497,11 +409,15 @@ function findingsSection(data, rows, o) {
   const order = new Map(
     sortRows(rows, DEFAULT_SORT).map((r, i) => [r.agent, i]),
   );
-  const list = [...(data.findings ?? [])].sort(
-    (a, b) =>
-      (order.get(a.agent) ?? 1e9) - (order.get(b.agent) ?? 1e9) ||
-      String(a.id).localeCompare(String(b.id)),
-  );
+  const list = (data.findings ?? [])
+    .map((f) =>
+      data.improved?.[f.id] ? { ...f, improved: data.improved[f.id] } : f,
+    )
+    .sort(
+      (a, b) =>
+        (order.get(a.agent) ?? 1e9) - (order.get(b.agent) ?? 1e9) ||
+        String(a.id).localeCompare(String(b.id)),
+    );
   const dismissed = data.dismissed ?? [];
   let html = `<section class="co-findings" aria-labelledby="co-f-h">`;
   html +=
@@ -542,6 +458,19 @@ function findingsSection(data, rows, o) {
         .join("") +
       `</div>`;
   }
+  const gone = Object.entries(data.improved ?? {}).filter(
+    ([id]) => !list.some((f) => f.id === id),
+  );
+  if (gone.length)
+    html +=
+      `<ul class="co-fdl" data-note="coach-improved">` +
+      gone
+        .map(([id, i]) => {
+          const f = { id, kind: kindOf(id), agent: agentOf(id) };
+          return `<li><b>${esc(words(f, th).title)}</b><span>${esc(f.agent)}</span>${improvedLine(i)}</li>`;
+        })
+        .join("") +
+      `</ul>`;
   if (o.applyFailed) {
     const f = list.find((x) => x.id === o.applyFailed) ?? {
       id: o.applyFailed,
@@ -608,7 +537,6 @@ export function coachTabView(data, o = {}) {
   return html;
 }
 
-
 const view = {
   applyFailed: null,
   sort: DEFAULT_SORT,
@@ -623,6 +551,16 @@ let body = null;
 let live = null;
 let again = null;
 const RECHECK_MS = 3000;
+
+const { improve, tellAgent, unapply } = improveActions({
+  write: (...args) => write(...args),
+  load: () => load(),
+  paint: (focus) => paint(focus),
+  root: () => el,
+  data: () => data,
+  failed: (id) => (view.applyFailed = id),
+  title: (f) => words(f, data?.settings?.findings ?? {}).title,
+});
 
 const anyWaiting = (d) =>
   (d?.findings ?? []).some((f) => f.applied?.state === "waiting");
@@ -710,20 +648,6 @@ async function dismiss(button) {
   paint(`[data-act="coach-dismiss"][data-id="${CSS.escape(id)}"]`);
 }
 
-async function applyFinding(button) {
-  const id = button.dataset.id;
-  if (await write("coach-apply", "/api/coach/apply", { id }, button)) {
-    view.applyFailed = null;
-    await load();
-    el.querySelector(
-      `tr[data-id="${CSS.escape(id)}"] [data-act="coach-bell"]`,
-    )?.focus();
-    return;
-  }
-  view.applyFailed = id;
-  paint(`[data-act="coach-apply"][data-id="${CSS.escape(id)}"]`);
-}
-
 async function undo(id, button) {
   if (await write("coach-undismiss", "/api/coach/undismiss", { id }, button)) {
     await load();
@@ -757,7 +681,9 @@ function onClick(e) {
   if (act === "coach-run" && !a.disabled) void runNow(a);
   else if (act === "coach-counts") void setCounts(a.dataset.v);
   else if (act === "coach-dismiss" && !a.disabled) void dismiss(a);
-  else if (act === "coach-apply" && !a.disabled) void applyFinding(a);
+  else if (act === "coach-improve" && !a.disabled) void improve(a);
+  else if (act === "coach-tell" && !a.disabled) void tellAgent(a);
+  else if (act === "coach-unapply" && !a.disabled) void unapply(a);
   else if (act === "coach-bell") doc().getElementById("den-bell")?.click();
   else if (act === "coach-undismiss" && !a.disabled) void undo(a.dataset.id, a);
   else if (act === "coach-dismissed-toggle") {

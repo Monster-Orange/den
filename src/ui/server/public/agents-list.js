@@ -1,5 +1,4 @@
 import { attnSub, bandsOf, byNeed } from "/agent-bands.js";
-import { standingOffered, standingViewHtml } from "/agent-standing.js";
 import { groupsLineHtml, groupsOffered, groupsViewHtml, viewSwitchHtml } from "/agent-groups.js";
 import { toolsBarHtml } from "/agents-bar.js";
 import { CLI, SERVER_WS, TITLE, esc, rowOf, st, t } from "/agents-core.js";
@@ -30,6 +29,8 @@ function listFocusKey(el) {
   const key = refindKey(el);
   if (key) return key;
   const q = (v) => CSS.escape(String(v ?? ""));
+  if (el.matches("[data-by-switch] button[data-by]"))
+    return `#agl [data-by-switch] button[data-by="${q(el.dataset.by)}"]`;
   if (el.matches(".agr-hpb[data-agent]"))
     return `#agl .agr-hpb[data-agent="${q(el.dataset.agent)}"][data-ws="${q(el.dataset.ws)}"]`;
   if (el.matches("button.agr[data-id]"))
@@ -55,7 +56,9 @@ function setList(el, html) {
   const key = had ? listFocusKey(had) : "";
   el.innerHTML = html;
   placeHelperToggles(el);
-  if (had) focusBack(had, key);
+  if (had?.matches("[data-by-switch] button[data-by]"))
+    el.querySelector(key)?.focus({ preventScroll: true });
+  else if (had) focusBack(had, key);
 }
 
 function paintList() {
@@ -158,13 +161,14 @@ function paintList() {
   }
   const gLine = PAGE === "terminal" ? "" : groupsLineHtml(st.groupsRead, t);
   if (gLine) notes.push(gLine);
+  if (PAGE !== "terminal")
+    notes.push(viewSwitchHtml(st.groupsRead, st.by, t));
   const running = unpinned.filter((s) => !inStopped(s));
   const need = (xs) => byNeed(xs, { seenNow: seenMap() });
   const byGroup =
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
-  const standing = PAGE !== "terminal" && standingOffered(inView);
   const none = emptyHtml();
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
@@ -176,19 +180,9 @@ function paintList() {
       order: need,
       otherOpen: otherGroupsOpen(),
     });
-  else if (standing && st.by === "standing")
-    body =
-      standingViewHtml(running, {
-        t,
-        rowHtml,
-        groups: st.groupsRead?.groups,
-        open: st.standingOpen,
-        history: st.standingHistory,
-        order: need,
-      }) + stoppedGroupHtml(stopped);
   else if (byMine) body = myOrderHtml(unpinned, none);
   else if (byProject)
-    body = projectViewHtml(shown, running, stopped, need, none);
+    body = projectViewHtml(shown, running, stopped, need, none, inView);
   else {
     const bands = bandsOf(running, { seenNow: seenMap() });
     body =
@@ -218,7 +212,6 @@ function paintList() {
   setList(
     el,
     notes.join("") +
-      viewSwitchHtml(st.groupsRead, st.by, t, standing) +
       (PAGE === "terminal" ? "" : serverGroupHtml()) +
       body +
       `<div class="aghint" id="agl-hint">${esc(t(`ag.hint.${shownLayout()}`))} ${esc(t("ag.hint.keys"))} ${esc(t("ag.hint.pin"))}</div>`,
@@ -248,9 +241,12 @@ function fitListFloor() {
     return;
   }
   const top = el.getBoundingClientRect().top - el.scrollTop;
-  const border = el.offsetHeight - el.clientHeight;
+  const card = el.parentElement;
+  const border = card.offsetHeight - card.clientHeight;
+  const above =
+    el.getBoundingClientRect().top - card.getBoundingClientRect().top;
   const upTo = (r) =>
-    Math.ceil(r.getBoundingClientRect().bottom - top + border);
+    Math.ceil(r.getBoundingClientRect().bottom - top + above + border);
   let px = upTo(rows[Math.min(LIST_FLOOR_ROWS, rows.length) - 1]);
   const right = agx.querySelector("#agr");
   const pane = right?.querySelector(".pane:not([hidden])");
@@ -290,19 +286,22 @@ function viewSplit(inView) {
   return { pinned, unpinned: inView.filter((r) => !set.has(r)) };
 }
 
-function projectViewHtml(shown, running, stopped, need, none) {
+function projectViewHtml(shown, running, stopped, need, none, inView) {
   const groups = shown
     .map((ws) => ({
       ws,
       rows: need(running.filter((s) => s.workspace === ws)),
-    }))
-    .filter((g) => g.rows.length > 0);
+    }));
   return groups.length || stopped.length
     ? groups
         .map(
           (g, i) =>
-            `<div class="wsg" data-ws="${esc(g.ws)}" data-sort-list="project:${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span>${esc(g.rows.length)}</span></div>` +
-            g.rows.map((r) => rowHtml(r)).join("") +
+            `<div class="wsg" data-ws="${esc(g.ws)}" data-sort-list="project:${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span data-count>${esc(g.rows.length)}</span></div>` +
+            (g.rows.length
+              ? g.rows.map((r) => rowHtml(r)).join("")
+              : inView.some((s) => s.workspace === g.ws)
+                ? ""
+                : `<div class="none" data-none>${esc(t("ag.none"))}</div>`) +
             `</div>`,
         )
         .join("") + stoppedGroupHtml(stopped)
@@ -427,8 +426,9 @@ function otherGroupsOpen() {
 
 function stoppedGroupHtml(rows) {
   const agents = rows.filter(isStopped);
-  st.stoppedInView = agents.filter((r) => !r.removeBlockers);
-  st.stoppedKept = agents.filter((r) => r.removeBlockers);
+  const clearable = agents.filter((r) => !r.server && r.workspace !== SERVER_WS);
+  st.stoppedInView = clearable.filter((r) => !r.removeBlockers);
+  st.stoppedKept = clearable.filter((r) => r.removeBlockers);
   if (!rows.length) return "";
   const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
   return (
@@ -483,7 +483,7 @@ function inView(s) {
   if (!s) return false;
   if (!belongsOn(PAGE, s)) return false;
   if (s.server || s.workspace === SERVER_WS)
-    return PAGE !== "terminal" || !pickedWorkspace();
+    return !pickedWorkspace() || PAGE !== "terminal";
   if (s.orphan) return true;
   return viewWorkspaces().includes(s.workspace);
 }

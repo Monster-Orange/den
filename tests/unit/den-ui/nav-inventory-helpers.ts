@@ -16,3 +16,19 @@ export const DEN_HOST_SLOTS = [
   "#den-new-agent",
   ".den-bell-n",
 ];
+
+export async function closedIfItThrows<T>(
+  ctx: {
+    unrouteAll(o?: { behavior?: "ignoreErrors" }): Promise<void>;
+    close(): Promise<void>;
+  },
+  work: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await work();
+  } catch (err) {
+    await ctx.unrouteAll({ behavior: "ignoreErrors" }).catch(() => undefined);
+    await ctx.close().catch(() => undefined);
+    throw err;
+  }
+}

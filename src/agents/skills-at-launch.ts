@@ -1,0 +1,90 @@
+import * as os from "os";
+import * as path from "path";
+import { readHubBinding } from "../hub-link/hub-bound.js";
+import {
+  personOwnPlugins,
+  SKILL_PACK_RUNTIMES,
+} from "../projects/skill-packs/launch.js";
+import { hubSkillsKey } from "../shared/agents/hub-skills-store.js";
+import type { Persona } from "../shared/agents/personas.js";
+import type { LaunchInput } from "../shared/agents/runtime.js";
+import type { ResolvedAgentsConfig } from "../shared/den-config.js";
+import { hubSkillRows, hubSkillsFor } from "./hub-skill-delivery.js";
+
+type Dirs = { stateDir: () => string; env?: NodeJS.ProcessEnv };
+
+function claudeConfigDir(d: Dirs): string {
+  const env = { ...process.env, ...d.env };
+  return (
+    env.CLAUDE_CONFIG_DIR ?? path.join(env.HOME ?? os.homedir(), ".claude")
+  );
+}
+
+function hubSwitch(cfg: ResolvedAgentsConfig): { on: boolean; url: string } {
+  const [den, user] = (cfg.skillPacks?.hub ?? []) as ({
+    url?: unknown;
+    skills?: unknown;
+  } | null)[];
+  const url = user?.url ?? den?.url;
+  return {
+    on: user?.skills === true,
+    url: typeof url === "string" ? url.trim() : "",
+  };
+}
+
+export function hubSkillsAtLaunch(
+  d: Dirs,
+  cfg: ResolvedAgentsConfig,
+  persona: Persona,
+  workspace: string,
+  runtimeId: string | undefined,
+  off?: readonly string[],
+): Pick<LaunchInput, "hubSkills"> {
+  const { on, url } = hubSwitch(cfg);
+  if (!on || !runtimeId || !SKILL_PACK_RUNTIMES.includes(runtimeId)) return {};
+  const got = hubSkillsFor({
+    stateDir: d.stateDir(),
+    on,
+    key: hubSkillsKey(url, readHubBinding(d.stateDir())?.company),
+    workspace,
+    persona,
+    ownPlugins: personOwnPlugins(claudeConfigDir(d)),
+    ...(off ? { off } : {}),
+  });
+  return got.plugins.length || got.withheld.length
+    ? { hubSkills: { plugins: got.plugins, withheld: got.withheld } }
+    : {};
+}
+
+export function offeredSkills(
+  d: Dirs,
+  cfg: ResolvedAgentsConfig,
+  persona: Persona,
+  workspace: string,
+  runtimeId: string | undefined,
+) {
+  const { on, url } = hubSwitch(cfg);
+  const runtimeGets = SKILL_PACK_RUNTIMES.includes(runtimeId ?? "");
+  const skills = hubSkillRows({
+    stateDir: d.stateDir(),
+    on,
+    key: hubSkillsKey(url, readHubBinding(d.stateDir())?.company),
+    workspace,
+    persona,
+    ownPlugins: personOwnPlugins(claudeConfigDir(d)),
+  });
+  return { on, runtimeGets, skills };
+}
+
+export function checkSkillsOff(v: unknown): string[] | undefined {
+  if (v === undefined || v === null) return undefined;
+  const ok =
+    Array.isArray(v) &&
+    v.length <= 1000 &&
+    v.every(
+      (x) =>
+        typeof x === "string" && /^[a-z0-9-]{1,64}:[a-z0-9-]{1,64}$/.test(x),
+    );
+  if (!ok) throw new Error("skillsOff must be a list of pack:name ids");
+  return [...new Set(v as string[])];
+}

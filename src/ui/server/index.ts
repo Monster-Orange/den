@@ -1,9 +1,7 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
-import {
-  activateProject,
-  createEmptyProject,
-  requireProject,
-} from "../../projects/project-activation.js";
+import { queueLine } from "../../hub-link/queued-line.js";
+import { tellHeldAsker } from "./tell-held-asker.js";
+import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
   takeTestInstallLaunchFlag,
@@ -16,35 +14,15 @@ import { createLogRing } from "../../logs-audit/log-ring.js";
 import {
   COACH_ROUTES,
   handleCoachRoute,
-  type CoachRouteDeps,
 } from "../../coach/coach-routes.js";
-import { runCoach } from "../../coach/run.js";
-import {
-  applyLinkOf,
-  applyStateOf,
-  applyViewOf,
-  type ApplyView,
-  linkApply,
-  readApplyLinks,
-  type ApplyState,
-} from "../../coach/applies.js";
 import {
   COACH_APPLY_ROUTES,
   handleCoachApplyRoute,
-  type CoachApplyDeps,
 } from "../../coach/coach-apply-routes.js";
-import { readCoachReport } from "../../coach/store.js";
-import {
-  dismissFinding,
-  undismissFinding,
-  coachApplyFor,
-  openFindings,
-  readDismissals,
-} from "../../coach/findings.js";
-import {
-  COACH_DEFAULTS,
-  type CoachSettings,
-} from "../../coach/settings.js";
+import { coachSettingsNow, createCoachWeb } from "../../coach/web.js";
+import { resolveAgentsDeps } from "../../agents/deps-cli.js";
+import { startOutbox } from "../../outbox/shared.js";
+import { healWorkspacesAtStart } from "./heal-at-start.js";
 import {
   healthCacheTtlMs,
   healthPollSeconds,
@@ -71,6 +49,7 @@ import {
   notificationDeps,
 } from "../../notifications/notification-service.js";
 import type { UpdateWait } from "../../updates/update-check.js";
+import { gateHolderDeps } from "./gate-holder.js";
 
 import {
   isUpdateAsk,
@@ -210,6 +189,8 @@ import {
 import {
   getActiveWorkspace,
   getActiveWorkspaces,
+  activateWorkspace,
+  createWorkspace,
   resolveWorkspaceInput,
   getFocusedWorkspaceName,
   getWorkspaceByName,
@@ -738,10 +719,9 @@ import { mayWriteSessions } from "../../sign-in/session-writes.js";
 import {
   cliCommand,
   cliPrefix,
-  isIpLiteral,
   machineLabel,
-  sshCommand,
-  sshLogin,
+  sshBlock,
+  sshMachineName,
   sshTarget,
   sshUser,
 } from "../../shared/cli-command.js";
@@ -2887,15 +2867,17 @@ function sendSignedOut(
   const local =
     host === `localhost:${PORT}` &&
     isLoopbackAddress(req.socket?.remoteAddress);
-  const ssh = sshTargetOf(req);
   const user = sshUserNow();
   const gh = githubSignin();
   const g = checkRequest(req, GUARD, product().cli, product().title);
+  const ssh =
+    g.via === "edge" ? sshMachineName(os.hostname()) : sshTargetOf(req);
   const remote = g.beyond ?? !isLoopbackAddress(req.socket?.remoteAddress);
   const methods = signinMethods({
     github: gh,
     signedInBrowser: personBrowserSignedIn(),
     remote,
+    foreign: "foreign" in g && g.foreign === true,
     firstRun: !FIRST_RUN.done(),
     terminal: cmd,
     restart: cliCommand(bin, "web", "restart"),
@@ -2915,12 +2897,7 @@ function sendSignedOut(
       ...adoptOffer(req),
       ...(local ? { local: true, up: cliCommand(bin, "web", "up") } : {}),
       machine: machineName(),
-      ssh: {
-        target: ssh,
-        user,
-        name: !isIpLiteral(ssh),
-        login: sshCommand(sshLogin(ssh, user), cmd),
-      },
+      ssh: sshBlock(ssh, user, cmd),
       github: {
         state: gh.state,
         owner: cliCommand(bin, "web", "owner", "link"),
@@ -3784,122 +3761,15 @@ function handleAgentViewAuth(
   res.end();
 }
 
-function coachSettingsNow(): CoachSettings {
-  try {
-    return readAgentsConfig().coach ?? { ...COACH_DEFAULTS };
-  } catch {
-    return { ...COACH_DEFAULTS };
-  }
-}
-
-function coachRouteDeps(): CoachRouteDeps {
-  return {
-    sendJson,
-    notAPerson: notAPersonOf,
-    settings: coachSettingsNow,
-    latest: () => readCoachReport(getStateDir()),
-    run: (progress) =>
-      runCoach({
-        stateDir: getStateDir(),
-        settings: coachSettingsNow(),
-        ...(progress ? { progress } : {}),
-      }),
-    audit: (req, e) =>
-      void recordAction(auditActorOf(req), e, principalOf(req)),
-    findings: (report) => ({
-      open: withApplyState(openFindings(getStateDir(), report?.findings ?? [])),
-      dismissed: readDismissals(getStateDir()),
-    }),
-    dismiss: (id, reason) =>
-      coachApplyState(id) === "waiting"
-        ? {
-            ok: false,
-            code: "apply_waiting",
-            error:
-              "This finding's change is waiting for a person's Allow: Deny it in the bell first.",
-          }
-        : dismissFinding(getStateDir(), id, reason, "person"),
-    undismiss: (id) => undismissFinding(getStateDir(), id),
-    readBody,
-  };
-}
-
-function coachProjectExists(ws: string): boolean {
-  try {
-    return Object.hasOwn(readWorkspacesFile().workspaces ?? {}, ws);
-  } catch {
-    return false;
-  }
-}
-
-function coachHeldState(approval: string): ApplyState {
-  try {
-    return applyStateOf(approvalDeps().queue.get(approval));
-  } catch {
-    return "failed";
-  }
-}
-
-function coachHeldView(approval: string): ApplyView {
-  try {
-    return applyViewOf(
-      approvalDeps().queue.get(approval),
-      ownerIdentity()?.name,
-    );
-  } catch {
-    return { state: "failed" };
-  }
-}
-
-function coachApplyState(id: string): ApplyState | null {
-  const link = applyLinkOf(getStateDir(), id);
-  return link ? coachHeldState(link.approval) : null;
-}
-
-function withApplyState<
-  T extends { id: string; kind: string; apply?: unknown },
->(open: T[]) {
-  const links = readApplyLinks(getStateDir());
-  return open.map((raw) => {
-    const { apply: _stored, ...rest } = raw;
-    const apply = coachApplyFor(raw, coachProjectExists);
-    const f = { ...rest, ...(apply ? { apply } : {}) };
-    return Object.hasOwn(links, f.id)
-      ? {
-          ...f,
-          applied: {
-            ...coachHeldView(links[f.id].approval),
-            approval: links[f.id].approval,
-            at: links[f.id].at,
-          },
-        }
-      : f;
-  });
-}
-
-function coachApplyDeps(): CoachApplyDeps {
-  return {
-    sendJson,
-    notAPerson: notAPersonOf,
-    readBody,
-    audit: (req, e) =>
-      void recordAction(auditActorOf(req), e, principalOf(req)),
-    openFindings: () =>
-      openFindings(
-        getStateDir(),
-        readCoachReport(getStateDir())?.findings ?? [],
-      ),
-    linkOf: (id) => applyLinkOf(getStateDir(), id),
-    stateOf: coachHeldState,
-    ask: (req, body, o) => askHeld(req, approvalDeps(), body, o),
-    link: (id, approval, at) => linkApply(getStateDir(), id, approval, at),
-    projectExists: coachProjectExists,
-    lineOf: (kind) =>
-      kind === "subagent_opus"
-        ? coachSettingsNow().findings.subagent_opus_pct
-        : undefined,
-  };
-}
+const coachWeb = createCoachWeb({
+  agents: () => resolveAgentsDeps(agentWebDeps()),
+  typingHeld: () => typingHeldIds(),
+  approvals: () => approvalDeps(),
+  ask: (req, body, o) => askHeld(req, approvalDeps(), body, o),
+  ownerName: () => ownerIdentity()?.name,
+  tell: (agent, text) => tellHeldAsker(agent, text, typingHeldIds),
+  log: (line) => serverLog(line, "warn"),
+});
 
 async function handleFixturePersonRoute(
   req: http.IncomingMessage,
@@ -4519,12 +4389,12 @@ function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
   const actions = heldActionsPlus(() => approvals?.queue, {
     rules: () => processPathRules(getStateDir()),
-    validate: (m) => validateManifest(m),
+    validate: validateManifest,
     workspaceCreateRefusal,
-    createWorkspace: createEmptyProject,
+    createWorkspace: (n) => createWorkspace(n, { services: {} }),
     resolveWorkspace: resolveWorkspaceInput,
-    activateWorkspace: activateProject,
-    workspaceActive: (name) => isWorkspaceActive(name),
+    activateWorkspace,
+    workspaceActive: isWorkspaceActive,
     workspaceExists: (name) =>
       Object.prototype.hasOwnProperty.call(
         readWorkspacesFile().workspaces ?? {},
@@ -4992,28 +4862,9 @@ function heldProjectOf(a: Approval): string | undefined {
       ? (readAgentRecord(getStateDir(), a.agent)?.workspace ?? undefined)
       : undefined;
 }
-async function tellHeldAsker(agent: string, text: string): Promise<string> {
-  const ops = await import("../../agents/agent-ops.js");
-  const { webDeps } = await import("../../agents/agent-routes.js");
-  const d = webDeps();
-  const server = agent === SERVER_AGENT_ID;
-  const recordId = readAgentRecord(getStateDir(), agent)?.recordId;
-  return tellBack(text, {
-    state: () =>
-      server
-        ? ops.serverAgentInputState(d)
-        : ops.agentInputState(d, agent, typingHeldIds()),
-    type: (t) => ops.typeIntoAgent(d, agent, t, { recordId }),
-    dialog: () =>
-      server
-        ? ops.serverAgentDialogOpen(d)
-        : ops.agentDialogKind(d, agent).then((k) => k !== null),
-    waitMs: restartWaitSeconds() * 1000,
-  });
-}
 const HELD_WRITES_FILE = "held-writes.json";
 const heldEnds = serverHeldEnds({
-  fallback: tellHeldAsker,
+  fallback: (a, t) => tellHeldAsker(a, t, typingHeldIds),
   projectOf: heldProjectOf,
   store: () => notificationDeps().store,
 });
@@ -5415,7 +5266,7 @@ async function pinBellNotice(
   try {
     const { pinBellMessage, pinAgentLine } = await import("../../updates/pin-commit.js");
     const line = pinAgentLine(step, product().title);
-    if (line) void tellHeldAsker(SERVER_AGENT_ID, line).catch(() => undefined);
+    if (line) void tellHeldAsker(SERVER_AGENT_ID, line, typingHeldIds).catch(() => undefined);
     const m = pinBellMessage(step, product().title);
     if (!m) return;
     const store = notificationDeps().store;
@@ -5501,11 +5352,7 @@ function typingHeldIds(): Set<string> {
 }
 
 function deliveryHeldIds(): Set<string> {
-  return deliveryHeld(
-    attentionWaiting(),
-    heldEnds.holding(approvals?.queue.waitingActors() ?? []),
-    pausedAgents(),
-  );
+  return deliveryHeld(attentionWaiting(), pausedAgents());
 }
 
 function waitingReasons(): Map<string, string> {
@@ -8995,12 +8842,13 @@ async function handleRequest(
 
   if (
     (COACH_ROUTES as readonly string[]).includes(pathname) &&
-    (await handleCoachRoute(req, res, pathname, coachRouteDeps()))
+    (await handleCoachRoute(req, res, pathname, coachWeb.routeDeps()))
   )
     return;
   if (
     (COACH_APPLY_ROUTES as readonly string[]).includes(pathname) &&
-    (await handleCoachApplyRoute(req, res, pathname, coachApplyDeps()))
+    guard.ok &&
+    (await handleCoachApplyRoute(req, res, pathname, coachWeb.applyDeps(guard)))
   )
     return;
 
@@ -9290,12 +9138,7 @@ async function handleRequest(
             cache_seconds: typeof c === "number" ? c : 30,
           };
         })(),
-        hub_delivery_loop:
-          (
-            (user as Record<string, unknown>).hub as
-              | { delivery_loop?: unknown }
-              | undefined
-          )?.delivery_loop !== false,
+        ...hubDeliveryData(user),
         agents_mode_overrides: workspacesOverridingAgentMode(),
         ...serverAgentSettings(),
         ...approvalsSettings(user.approvals, installModeOf(user)),
@@ -9360,6 +9203,7 @@ async function handleRequest(
           hub_allow_tools?: unknown;
           hub_delivery_loop?: unknown;
           hub_delivery_max_queue_days?: unknown;
+          hub_skills?: unknown;
           hub_groups?: unknown;
           hub_url?: unknown;
           agents_default_mode?: unknown;
@@ -9551,6 +9395,7 @@ async function handleRequest(
         const hl = patchHubDeliveryPrefs(user, {
           hub_delivery_loop: body.hub_delivery_loop,
           hub_delivery_max_queue_days: body.hub_delivery_max_queue_days,
+          hub_skills: body.hub_skills,
         });
         if (!hl.ok) return send400(res, hl.error);
         let hubSaved: { before: HubConfig | null; url: string | null } | null =
@@ -10741,21 +10586,12 @@ void CRASH_GATE.then(() => {
     } catch {
       /* empty */
     }
-    void import("../../shared/agents/heal-workspace.js").then(async (m) => {
-      const { isServerScope } =
-        await import("../../shared/agents/server-agent.js");
-      try {
-        const n = m.healRecordWorkspaces(
-          getStateDir(),
-          readWorkspacesFile().workspaces,
-          isServerScope,
-        );
-        if (n.length)
-          serverLog(`  Moved ${n.length} agent(s) to their project's new key`);
-      } catch {
-        /* empty */
-      }
-    });
+    void healWorkspacesAtStart(
+      getStateDir(),
+      () => readWorkspacesFile().workspaces,
+      serverLog,
+    );
+    startOutbox(() => resolveAgentsDeps(agentWebDeps()));
     const hubChecked = import("../../hub-link/hub-change.js")
       .then(async (m) => m.hubChangeAtStart(await m.defaultHubChangeDeps()))
       .then((r) => {
@@ -10813,7 +10649,7 @@ void CRASH_GATE.then(() => {
           waitingWhy: (agent) =>
             pausedAgents().has(agent)
               ? "paused"
-              : (waitingReasons().get(agent) ?? null),
+              : (attentionWaiting().get(agent) ?? null),
           log: (l) => serverLog(`  ${l}`, "warn"),
         });
       });
@@ -10834,14 +10670,8 @@ void CRASH_GATE.then(() => {
         m.startGateNotices({
           store: gates,
           docker: realDocker(),
-          install: path.resolve(getStateDir()),
-          projectOf: (agent) =>
-            readAgentRecord(getStateDir(), agent)?.workspace ?? null,
-          relay: async (dv) =>
-            (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
-          bell: (n) => {
-            notificationDeps().store.add(n);
-          },
+          bell: (n) => void notificationDeps().store.add(n),
+          ...gateHolderDeps(deliveryHeldIds),
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       );
@@ -10958,6 +10788,7 @@ async function serverBack(): Promise<void> {
       told = await tellBack(text, {
         state: () => ops.serverAgentInputState(d),
         type: (t) => ops.typeIntoAgent(d, SERVER_AGENT_ID, t),
+        queue: (t) => queueLine(getStateDir(), SERVER_AGENT_ID, t),
         dialog: () => ops.serverAgentDialogOpen(d),
         held: () => {
           serverLog(

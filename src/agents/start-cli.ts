@@ -33,7 +33,10 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
-import { pinnedPersona, recordedPersonaFields } from "./persona-pin.js";
+import type { Perms } from "./launch-perms.js";
+import { hubSkillsAtLaunch } from "./skills-at-launch.js";
+import { noPersonaMessage } from "./persona-missing.js";
+import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentRecord,
@@ -585,7 +588,7 @@ export function launchInput(
   model: string | undefined,
   bin?: string,
   only?: readonly string[],
-  perms: { permission?: PermissionIntent; allow?: string[] } = {},
+  perms: Perms = {},
   runtimeId?: string,
 ): LaunchInput {
   const grants = only ? [...only] : (cfg.agents[id]?.grants ?? []);
@@ -689,6 +692,7 @@ export function launchInput(
     })(),
     rotateAfter: after,
     ...skillPacksFor(d, cfg, persona, id, runtimeId),
+    ...hubSkillsAtLaunch(d, cfg, persona, ws, runtimeId, perms.skillsOff),
     ...(perms.permission ? { permission: perms.permission } : {}),
     ...(perms.allow?.length ? { allow: [...perms.allow] } : {}),
     ...(isServerScope(ws) ? { denToolsAllowed: true } : {}),
@@ -892,6 +896,7 @@ export interface StartRequest {
   folder?: string;
   strict?: boolean;
   repo?: string | null;
+  skillsOff?: string[];
 }
 
 export function workspacePermissionOf(
@@ -1072,12 +1077,8 @@ export async function startAgent(
   const cfg = agentsConfig(d);
   const all = personas(d, cfg, ws);
   const relaunched = more.rotations && readRecord(d.stateDir(), req.id!);
-  const persona =
-    pinnedPersona(d.stateDir(), relaunched) ?? all.get(req.persona);
-  if (!persona)
-    throw usage(
-      `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,
-    );
+  const persona = personaFor(d, relaunched || null, all, req.persona);
+  if (!persona) throw noPersonaMessage(d.stateDir(), req.persona, where, all);
   let given: string | null = null;
   if (req.name !== undefined)
     try {
@@ -1128,6 +1129,7 @@ export async function startAgent(
       {
         ...(ch.permission ? { permission: ch.permission } : {}),
         ...(rt.permissions ? { allow } : {}),
+        ...(req.skillsOff ? { skillsOff: req.skillsOff } : {}),
       },
       rt.id,
     );
@@ -1193,6 +1195,7 @@ export async function startAgent(
               ...(ch.overrides.length ? { overrides: ch.overrides } : {}),
               ...subagentsField(rt, persona, cfg),
               skillPackDirs: (input.skillPacks ?? []).map((x) => x.dir),
+              ...(req.skillsOff?.length ? { skillsOff: req.skillsOff } : {}),
               workspace: ws,
               cwd: input.worktree,
               ...linkFields(d, ws, input.worktree, req.repo, prev),
