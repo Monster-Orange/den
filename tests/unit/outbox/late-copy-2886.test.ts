@@ -146,6 +146,16 @@ describe("an id the agent took into its own queue is not a failure of the route 
     expect(sent).toHaveLength(2);
     expect(typed).toEqual([]);
   });
+  it("an id Claude Code removed from its queue is not taken: after the confirm time the second copy goes", async () => {
+    const { o, t, typed, taken } = busy();
+    o.send(A, "one", FROM); await o.tick(A);
+    t.t += CONFIRM * 5; await o.tick(A);
+    expect(typed).toEqual([]);
+    taken.v = false;
+    t.t += CONFIRM * 5; await o.tick(A);
+    expect(typed).toHaveLength(1);
+    expect(o.status(A)[0]).toMatchObject({ handovers: 2 });
+  });
   it("an id that is not even in the agent's queue after the confirm time still goes by the next route", async () => {
     const { o, t, typed, taken } = busy();
     taken.v = false;

@@ -2,7 +2,7 @@ import type { AgentsResolved } from "../agents/deps-cli.js";
 import { typeIntoAgent as rawTypeIntoAgent } from "../agents/input-cli.js";
 import { readUserConfig } from "../shared/den-config.js";
 import type { Sender } from "./outbox.js";
-import { socketRouteOn } from "./socket-switch.js";
+import { readSwitch } from "./socket-switch.js";
 
 type Opts = {
   ready?: () => Promise<boolean>;
@@ -19,7 +19,13 @@ type Queue = {
 export const throughOutbox =
   (raw: Typing, on: () => boolean, outbox: (d: AgentsResolved) => Promise<Queue>): Typing =>
   async (d, id, text, opts) => {
-    if (!on()) return raw(d, id, text, opts);
+    let enabled = false;
+    try {
+      enabled = on();
+    } catch {
+      enabled = false;
+    }
+    if (!enabled) return raw(d, id, text, opts);
     if (opts?.ready && !(await opts.ready())) return "not-ready";
     const queue = await outbox(d);
     const msg = queue.send(id, text, { kind: "den" });
@@ -29,7 +35,7 @@ export const throughOutbox =
 
 const through = throughOutbox(
   rawTypeIntoAgent as Typing,
-  () => socketRouteOn(readUserConfig()),
+  () => readSwitch(readUserConfig),
   async (d) => (await import("./shared.js")).sharedOutbox(d),
 );
 

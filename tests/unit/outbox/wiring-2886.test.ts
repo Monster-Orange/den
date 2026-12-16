@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "node:fs";
+import { parse as parseYaml } from "yaml";
 import * as os from "node:os";
 import * as path from "node:path";
 import { createOutbox, type OutboxState, type Route } from "../../../src/outbox/outbox.js";
 import { outboxRoutes } from "../../../src/outbox/routes.js";
 import { throughOutbox } from "../../../src/outbox/send.js";
+import { readSwitch } from "../../../src/outbox/socket-switch.js";
 import { sharedOutbox, startOutbox } from "../../../src/outbox/shared.js";
 import type { AgentsResolved } from "../../../src/agents/deps-cli.js";
 
@@ -30,6 +32,23 @@ describe("a send takes today's path while the switch is off (issue 2886)", () =>
       const send = throughOutbox((async () => answer) as never, () => false, (async () => { throw new Error("x"); }) as never);
       expect(await send(D, "a", "t")).toBe(answer);
     }
+  });
+});
+
+describe("a config that cannot be read counts as switch off (issue 2886)", () => {
+  it("the message is typed through raw and the call answers as raw does", async () => {
+    const raw = jest.fn(async () => true as boolean | "not-ready");
+    const outbox = jest.fn(async () => { throw new Error("outbox must not be touched"); });
+    const send = throughOutbox(raw as never, () => { throw new Error("bad yaml"); }, outbox as never);
+    expect(await send(D, "agent-1", "hello")).toBe(true);
+    expect(raw).toHaveBeenCalledWith(D, "agent-1", "hello", undefined);
+    expect(outbox).not.toHaveBeenCalled();
+  });
+  it("readSwitch is false when the read throws, and follows the key when it does not", () => {
+    expect(readSwitch(() => { throw new Error("bad yaml"); })).toBe(false);
+    expect(readSwitch(() => ({ outbox: { socket_route: true } }))).toBe(true);
+    expect(readSwitch(() => ({}))).toBe(false);
+    expect(readSwitch(() => parseYaml("outbox: [unclosed"))).toBe(false);
   });
 });
 

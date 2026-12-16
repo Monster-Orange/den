@@ -10,7 +10,7 @@ import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
 import { recordCountId, recordHasId, recordQueuedId } from "./record-reader.js";
 import { outboxRoutes } from "./routes.js";
 import { locateSessionById } from "./session-files.js";
-import { socketRouteOn } from "./socket-switch.js";
+import { readSwitch } from "./socket-switch.js";
 import { typingRoute } from "./typing-route.js";
 import { typingDeps } from "./typing-deps.js";
 
@@ -44,7 +44,7 @@ const build = (d: AgentsResolved, home: string) => {
     ledger: fileLedger(files.ledger),
     incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
     routes: outboxRoutes({
-      socketOn: () => socketRouteOn(readUserConfig()),
+      socketOn: () => readSwitch(readUserConfig),
       typing: typingRoute(typingDeps(d)),
       socket: {
         locate: (agent) => locateSessionById(home, token(agent)),

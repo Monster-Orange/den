@@ -4,6 +4,14 @@ export const socketRouteOn = (user: unknown): boolean =>
   (user as { outbox?: { socket_route?: unknown } } | null)?.outbox
     ?.socket_route === true;
 
+export const readSwitch = (read: () => unknown): boolean => {
+  try {
+    return socketRouteOn(read());
+  } catch {
+    return false;
+  }
+};
+
 export function patchSocketRoute(
   user: Record<string, unknown>,
   v: unknown,

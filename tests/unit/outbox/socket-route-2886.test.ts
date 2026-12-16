@@ -188,5 +188,9 @@ describe("is an id in the agent's own queue (issue 2886, trial busy)", () => {
     expect(recordQueuedId(f([enq]), "m10")).toBe(false);
     expect(recordQueuedId(f([{ type: "user", message: { content: "[den:m1] hi" } }]), "m1")).toBe(false);
     expect(recordQueuedId(path.join(os.tmpdir(), "none-xyz"), "m1")).toBe(false);
+    const op = (operation: string) => ({ type: "queue-operation", operation, content: "[den:m1] hi" });
+    expect(recordQueuedId(f([op("enqueue"), op("remove")]), "m1")).toBe(false);
+    expect(recordQueuedId(f([op("enqueue"), op("dequeue")]), "m1")).toBe(false);
+    expect(recordQueuedId(f([op("enqueue"), op("remove"), op("enqueue")]), "m1")).toBe(true);
   });
 });

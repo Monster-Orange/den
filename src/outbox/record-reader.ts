@@ -45,14 +45,27 @@ export const recordCountId = (file: string, id: string): number => {
 
 export const recordHasId = (file: string, id: string): boolean => recordCountId(file, id) > 0;
 
+const queueOperation = (line: string): string | null => {
+  try {
+    const o = JSON.parse(line) as { type?: unknown; operation?: unknown };
+    return o.type === "queue-operation" && typeof o.operation === "string" ? o.operation : null;
+  } catch {
+    return null;
+  }
+};
+
 export const recordQueuedId = (file: string, id: string): boolean => {
   if (!id) return false;
   const text = tail(file);
   if (text === null) return false;
   const re = marker(id);
-  return text.split("\n").some((line) => {
-    if (!line.includes("[den:") || !inOwnQueue(line)) return false;
+  let last: string | null = null;
+  for (const line of text.split("\n")) {
+    if (!line.includes("[den:") || !line.startsWith("{")) continue;
     re.lastIndex = 0;
-    return re.test(line);
-  });
+    if (!re.test(line)) continue;
+    const op = queueOperation(line);
+    if (op !== null) last = op;
+  }
+  return last === "enqueue";
 };
