@@ -578,22 +578,6 @@ export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
   return out;
 }
 
-export async function serverAgentScreen(
-  d: AgentsResolved,
-): Promise<string | null> {
-  const rec = readRecord(d.stateDir(), SERVER_AGENT_ID);
-  if (!rec || !isServerScope(rec.workspace)) return null;
-  const c = await d.connectExisting();
-  if (!c) return null;
-  try {
-    const s = sessionOf(await c.list(), rec);
-    if (!s) return null;
-    return (await c.scrollback(s.ref.id, 16 * 1024)).toString("utf-8");
-  } finally {
-    c.close();
-  }
-}
-
 export async function serverAgentTrustPrompt(
   d: AgentsResolved,
 ): Promise<{ folder: string; sessionId: string; accept: string } | null> {

@@ -272,10 +272,10 @@ export {
   TRUST_DECLINED,
   trustTick,
   serverAgentTrustPrompt,
-  serverAgentScreen,
   answerServerAgentTrust,
   startPlainSession,
 } from "./input-cli.js";
+export { serverAgentScreen } from "./server-agent-screen.js";
 export { typeIntoAgent } from "../outbox/send.js";
 export { accountTick } from "./account-held.js";
 export type { TrustEvent, PlainStarted } from "./input-cli.js";
