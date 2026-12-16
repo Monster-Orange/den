@@ -2156,7 +2156,7 @@ async function handbackCheck(
   const what = kind === "handoff" ? "handoff" : "hand-back";
   if (p.flags["--json"]) d.out(JSON.stringify(r, null, 2));
   else if (r.ok) {
-    const w = "warnings" in r ? r.warnings : [];
+    const w: string[] = "warnings" in r ? (r.warnings as string[]) : [];
     d.out(
       w.length
         ? `✓ the ${what} is accepted, with warnings:`
