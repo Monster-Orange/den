@@ -18,6 +18,10 @@ const SHELL = fs.readFileSync(
   ),
   "utf-8",
 );
+const COACH_COUNT = fs.readFileSync(
+  path.join(process.cwd(), "src", "coach", "ui", "coach-count.js"),
+  "utf-8",
+);
 const EN_CATALOG = `window.denMessages={en:${JSON.stringify(enCatalog())}};`;
 let browser: Browser | null = null;
 
@@ -63,6 +67,11 @@ async function mount(
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
         body: EN_CATALOG,
+      });
+    if (url.pathname === "/coach/ui/coach-count.js")
+      return r.fulfill({
+        contentType: "text/javascript; charset=utf-8",
+        body: COACH_COUNT,
       });
     if (url.pathname === "/api/coach/worth")
       return r.fulfill({
@@ -312,11 +321,10 @@ describe("the rail", () => {
     expect(await p.getAttribute('[data-nav="coach"]', "href")).toBe(
       "/server-agent?tab=coach",
     );
-    await p.evaluate(() =>
-      (
-        window as unknown as { denShell: { markCoachSeen(i: string[]): void } }
-      ).denShell.markCoachSeen(["a", "b", "c"]),
-    );
+    await p.evaluate(async () => {
+      const m = await import("/coach/ui/coach-count.js");
+      m.markCoachSeen(["a", "b", "c"]);
+    });
     await p.waitForFunction(
       () =>
         !/\d/.test(

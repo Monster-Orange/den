@@ -1,4 +1,5 @@
 import { esc, fmtDate, sh, t, when } from "./coach-base.js";
+import { markCoachSeen } from "./coach-count.js";
 import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 
 export { improveDialogBody, previewAdd } from "./coach-improve.js";
@@ -574,9 +575,7 @@ async function load() {
     return;
   }
   paint();
-  sh()?.markCoachSeen?.(
-    (data?.findings ?? []).filter((f) => f.apply).map((f) => f.id),
-  );
+  markCoachSeen((data?.findings ?? []).filter((f) => f.apply).map((f) => f.id));
   const said = applyLiveText(
     before,
     data?.findings ?? [],

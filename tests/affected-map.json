@@ -2011,6 +2011,7 @@
     {
       "when": [
         "src/coach/ui/coach-base.js",
+        "src/coach/ui/coach-count.js",
         "src/coach/ui/coach-improve.js",
         "src/coach/ui/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
