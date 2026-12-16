@@ -15,7 +15,7 @@ import { listRecords } from "../../../src/shared/agents/records.js";
 import { sendFinish } from "../../../src/github/watch/send-finish.js";
 import { SeenDeliveries } from "../../../src/hub-link/hub-delivery.js";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
-import "../../../src/shared/agents/runtimes.js";
+import { getRuntime } from "../../../src/shared/agents/runtimes.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
@@ -100,6 +100,7 @@ async function busyClaude() {
     told,
     submitted,
     redraw: draw,
+    runtime: () => getRuntime(listRecords(d.stateDir())[0].runtime)!,
     box: () => box,
     age: () => {
       const sid = listRecords(d.stateDir())[0].session.id;
@@ -165,14 +166,19 @@ describe("issue 2645: a finished watch's notice arrives once", () => {
   it("issue 2645: text left unsent in the box for longer than the wait is not typed over again", async () => {
     const t = await busyClaude();
     const w = t.finished("gw-2645");
+    const rt = t.runtime();
+    const was = rt.turnBusy;
     await passes(t, [w]);
+    rt.turnBusy = () => true;
     for (let i = 0; i < 3; i++) {
       expect(t.age()).toBe(true);
       await passes(t, [w]);
     }
+    rt.turnBusy = () => false;
     t.catchUp();
     await settle();
     await passes(t, [w]);
+    rt.turnBusy = was;
     expect(t.submitted.map((x) => copiesIn(x, "gw-2645"))).toEqual([1]);
   }, 180_000);
 });
