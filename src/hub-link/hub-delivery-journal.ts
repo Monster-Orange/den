@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import * as readline from "readline";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 
 export type JournalOutcome =
@@ -91,4 +92,80 @@ export function journalSummary(
     counts[e.outcome] = (counts[e.outcome] ?? 0) + 1;
   }
   return { counts, lastTypedAt, file };
+}
+
+export interface JournalEvent {
+  at: string;
+  outcome: JournalOutcome;
+  kind?: string;
+  version?: number;
+  why?: string;
+}
+
+const WHY_CODE = /^[a-z0-9_]{1,40}$/;
+export const JOURNAL_PAGE_DEFAULT = 50;
+export const JOURNAL_PAGE_MAX = 200;
+
+export interface JournalPage {
+  events: JournalEvent[];
+  counts: Partial<Record<JournalOutcome, number>>;
+  next?: string;
+}
+
+export async function journalPage(
+  file: string,
+  q: { agent: string; id?: string; limit?: number; before?: number },
+): Promise<JournalPage> {
+  const limit = Math.min(
+    JOURNAL_PAGE_MAX,
+    Math.max(1, Math.floor(q.limit ?? JOURNAL_PAGE_DEFAULT)),
+  );
+  const counts: JournalPage["counts"] = {};
+  const window: { n: number; e: JournalEvent }[] = [];
+  let more = false;
+  let n = 0;
+  const lines = readline.createInterface({
+    input: fs.createReadStream(file, { encoding: "utf8" }),
+    crlfDelay: Infinity,
+  });
+  try {
+    for await (const l of lines) {
+      n += 1;
+      let e: Partial<JournalEntry>;
+      try {
+        e = JSON.parse(l) as Partial<JournalEntry>;
+      } catch {
+        continue;
+      }
+      if (e.agent !== q.agent || (q.id !== undefined && e.id !== q.id))
+        continue;
+      if (typeof e.at !== "string" || typeof e.outcome !== "string") continue;
+      counts[e.outcome] = (counts[e.outcome] ?? 0) + 1;
+      if (q.before !== undefined && n >= q.before) continue;
+      window.push({
+        n,
+        e: {
+          at: e.at,
+          outcome: e.outcome,
+          ...(typeof e.kind === "string" ? { kind: e.kind } : {}),
+          ...(typeof e.version === "number" ? { version: e.version } : {}),
+          ...(typeof e.why === "string" && WHY_CODE.test(e.why)
+            ? { why: e.why }
+            : {}),
+        },
+      });
+      if (window.length > limit) {
+        window.shift();
+        more = true;
+      }
+    }
+  } catch {
+    return { events: [], counts: {} };
+  }
+  const page = window.reverse();
+  return {
+    events: page.map((w) => w.e),
+    counts,
+    ...(more ? { next: String(page[page.length - 1]!.n) } : {}),
+  };
 }
