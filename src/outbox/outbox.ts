@@ -27,6 +27,8 @@ export type LedgerLine = {
   state: MsgState;
   reason?: string;
   createdAt: number;
+  handovers?: number;
+  route?: string;
 };
 
 export type LedgerStore = {
@@ -79,7 +81,8 @@ const DEFAULT_MAX_LEDGER = 10_000;
 const settled = (m: OutboxMsg): boolean =>
   m.state === "delivered" || m.state === "sent-not-confirmed" || m.state === "failed";
 
-export const wrapWithId = (id: string, text: string): string => `[den:${id}] ${text}`;
+export const wrapWithId = (id: string, text: string, again = false): string =>
+  `[den:${id}${again ? " again" : ""}] ${text}`;
 
 type Broken = {
   for(agent: string): Map<string, { reason: string; at: number; ms?: number }>;
@@ -152,9 +155,10 @@ const attempt = async (
   route: Route,
   agent: string,
   msg: OutboxMsg,
+  again = false,
 ): Promise<HandOver | "unknown"> => {
   try {
-    return await route.handOver(agent, msg.id, wrapWithId(msg.id, msg.text), msg.incarnation);
+    return await route.handOver(agent, msg.id, wrapWithId(msg.id, msg.text, again), msg.incarnation);
   } catch {
     return "unknown";
   }
@@ -234,7 +238,7 @@ const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, first: Route): P
     m.handedAt = c.now();
     m.route = route.id;
   });
-  const res = await attempt(route, agent, msg);
+  const res = await attempt(route, agent, msg, true);
   if (res === "unknown") return;
   if (res.ok) {
     c.book.patch(agent, msg.id, (m) => {
@@ -285,7 +289,31 @@ const ledgerLine = (m: OutboxMsg): LedgerLine => ({
   state: m.state,
   ...(m.reason === undefined ? {} : { reason: m.reason }),
   createdAt: m.createdAt,
+  handovers: m.handovers,
+  ...(m.route === undefined ? {} : { route: m.route }),
 });
+
+export type Counts = {
+  sent: number;
+  delivered: number;
+  secondCopies: number;
+  fellBackToTyping: number;
+  failed: number;
+};
+
+const countLines = (lines: (OutboxMsg | LedgerLine)[]): Counts => {
+  const out: Counts = { sent: 0, delivered: 0, secondCopies: 0, fellBackToTyping: 0, failed: 0 };
+  for (const l of lines) {
+    out.sent += 1;
+    if (l.state === "delivered") out.delivered += 1;
+    if (l.state === "failed") out.failed += 1;
+    if ((l.handovers ?? 0) >= 2) {
+      out.secondCopies += 1;
+      if (l.route === "typing") out.fellBackToTyping += 1;
+    }
+  }
+  return out;
+};
 
 const archive = (opts: OutboxOptions, now: () => number) => {
   const ledger = opts.ledger ?? memoryLedger();
@@ -311,6 +339,12 @@ const archive = (opts: OutboxOptions, now: () => number) => {
     state[agent] = queue.filter((m) => !gone.has(m.id));
     opts.store.save(state);
   };
+  const counts = (since: number): Counts => {
+    const live = Object.values(opts.store.load()).flat();
+    const known = new Set(live.map((m) => m.id));
+    const old = Object.values(ledger.load()).flat().filter((l) => !known.has(l.id));
+    return countLines([...live, ...old].filter((m) => m.createdAt >= since));
+  };
   const lookup = (agent: string, id: string): LedgerLine | undefined => {
     const msg = (opts.store.load()[agent] ?? []).find((m) => m.id === id);
     return msg ? ledgerLine(msg) : ledger.load()[agent]?.find((l) => l.id === id);
@@ -323,7 +357,7 @@ const archive = (opts: OutboxOptions, now: () => number) => {
     delete book[agent];
     ledger.save(book);
   };
-  return { prune, lookup, forget };
+  return { prune, lookup, forget, counts };
 };
 
 export const createOutbox = (opts: OutboxOptions) => {
@@ -376,6 +410,7 @@ export const createOutbox = (opts: OutboxOptions) => {
     status: book.status,
     lookup: keep.lookup,
     forget: keep.forget,
+    counts: keep.counts,
     brokenRoutes,
   };
 };
