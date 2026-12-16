@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
-import type { Browser, Page, Route } from "playwright";
+import type { Browser, BrowserContext, Page, Route } from "playwright";
 import { signInPage } from "../server/helpers/signed-in.js";
 import { openSettingRow } from "../server/helpers/settings-popup.js";
 import {
@@ -181,10 +181,64 @@ const bellKeys = (): string[] => {
 };
 const switchFile = () => path.join(s!.stateDir, "hub", "switch.json");
 
+function hubTrace(ctx: BrowserContext): {
+  lines: string[];
+  note: (what: string) => void;
+} {
+  const t0 = Date.now();
+  const lines: string[] = [];
+  const watch = (page: Page, name: string) => {
+    page.on("response", (r) => {
+      const u = new URL(r.url());
+      if (u.pathname.startsWith("/api/hub"))
+        lines.push(
+          `${Date.now() - t0} ms ${name} ${r.request().method()} ${u.pathname}${u.search} ${r.status()}`,
+        );
+    });
+    page.on("close", () => lines.push(`${Date.now() - t0} ms ${name} closed`));
+  };
+  const seen = new Set<Page>();
+  const add = (page: Page) => {
+    if (seen.has(page)) return;
+    seen.add(page);
+    watch(page, `page${seen.size}`);
+  };
+  ctx.pages().forEach(add);
+  ctx.on("page", (page) => {
+    lines.push(`${Date.now() - t0} ms new page`);
+    add(page);
+  });
+  return { lines, note: (what) => lines.push(`${Date.now() - t0} ms ${what}`) };
+}
+
+async function hubDump(
+  p: Page,
+  trace: string[],
+  newHubUp: boolean,
+): Promise<string> {
+  const row = await p
+    .locator(HUB_ROW)
+    .textContent()
+    .catch(() => null);
+  return [
+    `row: ${row}`,
+    `pages: ${p
+      .context()
+      .pages()
+      .map((x) => x.url())
+      .join(" | ")}`,
+    `user.yml has the new Hub: ${userYml().includes(newHub.url)}`,
+    `switch.json exists: ${fs.existsSync(switchFile())}`,
+    `old Hub revoked: ${oldHub.revoked}; new Hub down: ${!newHubUp}`,
+    ...trace,
+  ].join("\n");
+}
+
 describe("issue 1632: switching Hubs in the browser", () => {
   it("connected to one Hub, a pending switch shows; a failed sign-in keeps the old Hub and says why; a good one switches", async () => {
     if (!browser) return;
     const p = await settings();
+    const trace = hubTrace(p.context());
     await p.fill(
       'dialog[open] [data-entry="agents.hub|connect"] input[name="url"]',
       oldHub.url,
@@ -238,11 +292,17 @@ describe("issue 1632: switching Hubs in the browser", () => {
     await p.waitForSelector(SWITCHING);
 
     newHub.down = false;
+    trace.note("second sign-in clicked");
     await p.click(SWITCHING);
     await p
       .locator(HUB_ROW)
       .filter({ hasText: "new-co" })
-      .waitFor({ timeout: 20_000 });
+      .waitFor({ timeout: 20_000 })
+      .catch(async (e: Error) => {
+        throw new Error(
+          `${e.message}\n${await hubDump(p, trace.lines, !newHub.down)}`,
+        );
+      });
     await p.waitForSelector(CONNECTED);
     expect(await p.$(SWITCHING)).toBeNull();
     expect(userYml()).toContain(newHub.url);
