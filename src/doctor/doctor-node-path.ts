@@ -28,8 +28,8 @@ export function nodePathRow(
   exists: (p: string) => boolean = fs.existsSync,
 ): WhereRow | null {
   const seen: { who: string; node: string }[] = [
-    ...(np.server ? [{ who: "the server", node: np.server }] : []),
-    ...(np.host ? [{ who: "the session host", node: np.host }] : []),
+    ...(np.server ? [{ who: "the web service", node: np.server }] : []),
+    ...(np.host ? [{ who: "the terminal host", node: np.host }] : []),
     ...np.jobs.flatMap((j) =>
       j.node ? [{ who: `the ${j.name}`, node: j.node }] : [],
     ),
@@ -44,7 +44,7 @@ export function nodePathRow(
       code: "node_path_gone",
       detail:
         gone.map((s) => `${s.who} runs ${s.node}, which is gone`).join("; ") +
-        `. Fix: ${cli} service install rewrites the login items to Homebrew's opt/node path; the session host restarts onto it when no agent is mid-turn.`,
+        `. Fix: ${cli} service install rewrites the login items to Homebrew's opt/node path; the terminal host restarts onto it when no agent is mid-turn.`,
     };
   if (versioned.length)
     return {
