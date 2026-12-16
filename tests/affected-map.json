@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-narrow-rows-2927.browser.test.ts": [
+      "src/ui/server/public/agents.html",
+      "src/ui/server/public/agents-rows.js"
+    ],
     "tests/unit/server/restart-all-queued-2878.browser.test.ts": [
       "src/ui/server/public/agents-bar.js",
       "src/ui/server/public/agents-page.js",
@@ -1488,6 +1492,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -2109,6 +2114,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -2281,6 +2287,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -2556,6 +2563,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -2874,6 +2882,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -3079,6 +3088,7 @@
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
@@ -3426,6 +3436,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -5117,6 +5128,14 @@
     {
       "when": ["src/shared/den-config.ts", "src/shared/settings-cli-rows.ts"],
       "run": ["tests/unit/server/agents-max-1373.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-rows.js",
+        "src/ui/server/public/agents.html"
+      ],
+      "run": ["tests/unit/server/agents-narrow-rows-2927.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
