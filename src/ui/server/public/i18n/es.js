@@ -3523,6 +3523,8 @@
     "ag.list.failed": "No se pudo cargar la lista.",
     "ag.list.retry": "Reintentar",
     "ag.list.keepRunning": "Tus agentes siguen en marcha.",
+    "ag.runningOnly": "Solo se muestran los agentes en marcha.",
+    "ag.runningAll": "Mostrar todos",
     "ag.list.loading": "Cargando los agentes",
     "bell.doneRow": "{name} terminó",
     "bell.seenSub": "{where} · visto",

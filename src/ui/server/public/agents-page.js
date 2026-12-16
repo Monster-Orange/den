@@ -2633,6 +2633,7 @@ export async function mountAgentsPage(root) {
   }
   st.open = [];
   const q0 = new URLSearchParams(location.search);
+  st.runningOnly = q0.get("state") === "running";
   const termWs =
     q0.get("terminal") === "1" ? q0.get("project") || q0.get("ws") || "" : null;
   const freshAsked = q0.get("fresh") === "1";
@@ -2711,6 +2712,13 @@ export async function mountAgentsPage(root) {
       if (which === "show-all") return void showAllActive();
       if (which === "switch-back") return void switchBack();
       if (which === "retry-list") return void refresh();
+      if (which === "running-all") {
+        st.runningOnly = false;
+        const u = new URL(location.href);
+        u.searchParams.delete("state");
+        history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+        return void paintList();
+      }
       if (which === "helpers-toggle") return void toggleHelpers(act);
       if (which === "mark-seen") return void markAllSeen();
       if (which === "reorder") {

@@ -3427,6 +3427,8 @@
     "ag.list.failed": "一覧を読み込めませんでした。",
     "ag.list.retry": "再試行",
     "ag.list.keepRunning": "エージェントは動き続けています。",
+    "ag.runningOnly": "実行中のエージェントだけを表示しています。",
+    "ag.runningAll": "すべて表示",
     "ag.list.loading": "エージェントを読み込み中",
     "bell.doneRow": "{name} が完了",
     "bell.seenSub": "{where} · 確認済み",
