@@ -145,7 +145,7 @@ const KINDS: {
     change: async (p) => {
       await p
         .locator('[data-entry="k.sw"] input[type=radio]:not(:checked)')
-        .evaluateAll((els) => (els[0] as HTMLInputElement).click());
+        .evaluateAll((els) => els.slice(0, 1).forEach((e) => (e as HTMLInputElement).click()));
     },
   },
   {

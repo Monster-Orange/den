@@ -5,6 +5,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "../server/helpers/agents-page-server.js";
+import { kitT } from "../../../packages/den-ui/src/strings.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -111,7 +112,7 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       expect(await row.locator("[data-dn-tag]").count()).toBe(1);
       const at = await row.evaluate((r) => {
         const t = r.querySelector("[data-dn-tag]")!.getBoundingClientRect();
-        const l = r.querySelector(".dn-k-l, .den-switch-l, label")!.getBoundingClientRect();
+        const l = r.querySelector("[data-dn-tag]")!.parentElement!.getBoundingClientRect();
         return { tagTop: t.top, labelTop: l.top, labelBottom: l.bottom, tagW: t.width, rowW: r.getBoundingClientRect().width };
       });
       expect(at.tagTop).toBeLessThan(at.labelBottom);
@@ -241,10 +242,10 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       await row.and(p.locator('[data-dn-changed="error"]')).waitFor();
       expect(await row.getAttribute("data-dn-changed")).toBe("error");
       expect(await row.locator("[data-dn-refused]").textContent()).toBe(
-        "Type a number from 1 to 1000.",
+        kitT("en", "kit.dn.numberRange", { min: "1", max: "1000" }),
       );
       expect(await status(p).textContent()).toBe(
-        "Nothing was saved. 1 setting needs a fix.",
+        kitT("en", "kit.dn.refusedOne"),
       );
       expect(await saveBtn(p).isDisabled()).toBe(false);
       await p.reload();
