@@ -19,6 +19,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- In the Agents list, My order, the count keeps a clear gap from "Mark all seen" on a phone (issue 2905). Before, the two touched on a narrow screen.
 - The Coach page draws the list of improved findings again when an improved finding is no longer in the findings list (issue 2907). It had drawn nothing since a private helper was left out of the page's imports.
 - A GitHub watch no longer tells an agent 19 to 27 minutes late (issue 2918). Den looked at GitHub and told agents in one chain, so one agent that was slow to take its notice held up every other watch and notice behind it. Looking and telling now run apart: a slow agent delays only its own notices, notices to one agent still go one at a time and in order, and one watch is never told twice.
 - An agent could start with another persona's instructions when Hub later served a different persona under the same short name and version (issue 2834). Den kept the old text. It now keeps each persona's text by its Hub id, checks that a fetched text is the listed persona's (same id and version), and moves an agent to a newer version only when it is the same persona. An agent that started before this change moves only if its saved text is the one Hub offers now; otherwise it keeps its own text until it is started fresh. One that has no text under the new name yet is held with a note that Den can't reach Hub, and starts once Hub answers.
@@ -28,6 +29,7 @@ config and manifest changes a distribution must make to move to it under
 - Agents stopped on an account switch warning are now named in the bell, each with a link to its own page (issue 2909). Before, one entry said how many agents were held and linked only to the Agents list.
 - Den's own commits (the pin commit after an update, and managed files pull requests) now keep git's own name and email, signed with the agents' key, and use the placeholder only where git has none (issue 2856). They show as Verified on GitHub.
 - After an update, the Agents page answers "Restart all at their next idle": it says when Den already has the agents queued or is waiting for the computer to be less busy, names them in the audit log, and a queued agent no longer offers Restart (issue 2878).
+- The Settings test "release priority 0 saves at once, and Undo puts the number back" no longer fails now and then (issue 2521). It read the field the moment the undo's save was answered, before the page had put the number back, so a slow machine saw 0. It now waits for the number to read 1, and it is out of quarantine. This was a stale read in the test, not a bug in Undo.
 
 ## [0.4.115] - 2026-12-15
 
