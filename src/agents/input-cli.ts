@@ -27,6 +27,7 @@ import {
   typedCheck,
   footerLength,
   inputLineEmpty,
+  inputLineWords,
   trustPromptIn,
   plainTerminalText,
   trustAnswerKey,
@@ -195,6 +196,10 @@ export async function sendFirstInstruction(
     }
     if (under !== undefined && underAsPressed(said) !== left!.pressedUnder)
       return false;
+    if (!resume && inputLineWords(said, rt, true)) {
+      o.onNotAtPrompt?.();
+      return false;
+    }
     const soft = softNewlineSeq(rt?.catalog);
     const b = instructionBytes(text, said, soft);
     const footer = resume ? left!.footer : footerLength(said);
@@ -415,6 +420,14 @@ export async function inputState(
       (holdsOurs(out, left) ||
         ownTextShown(left, out, getRuntime(rec.runtime)));
     if (screen !== "ok" && o.promptCheck !== false && !ours) {
+      notAtPrompt.add(id);
+      return "busy";
+    }
+    if (
+      o.promptCheck !== false &&
+      !ours &&
+      inputLineWords(out, getRuntime(rec.runtime), true)
+    ) {
       notAtPrompt.add(id);
       return "busy";
     }
