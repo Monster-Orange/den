@@ -2872,9 +2872,15 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     : 0;
 }
 
+export const AGENT_ROW_SOURCES = [routeAgentsRows, serverAgentRows];
+
 async function agentRowChecks(): Promise<OnboardCheck[]> {
-  const rows = [await routeAgentsRows(), await serverAgentRows()];
-  return rows.flatMap((x) => (x.check ? [x.check] : []));
+  const checks: OnboardCheck[] = [];
+  for (const row of AGENT_ROW_SOURCES) {
+    const found = (await row()).check;
+    if (found) checks.push(found);
+  }
+  return checks;
 }
 
 async function watchAndAgentLines(): Promise<string[]> {
