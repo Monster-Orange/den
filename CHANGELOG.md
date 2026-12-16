@@ -11,6 +11,10 @@ config and manifest changes a distribution must make to move to it under
 
 - den-ui 0.36.0 adds a suggestions menu (`suggestions-menu.js` and `.css`, issue 2763): a person types "/" as the first character of a text box and picks from a short list without leaving the box. The host gives it the rows, the text to put in and its own words; the kit narrows the rows as the person types, handles the arrow, Enter, Esc and Tab keys, keeps the focus in the box, opens above or below it and works on a phone and with a screen reader. Nothing in Den uses it yet.
 
+### Changed
+
+- The top bar shows company and project names in full (issue 2749). The search box is narrower and gives way to them, the small-caps labels go before any name is cut, and on a phone the names have their own line. The default project is marked "(default)". Crumbs no longer draw over each other on a narrow window (issue 1080). Nothing in the bar is cut: status chips with no room fold into one button with a count, a version that does not fit moves to the side menu, and a squeezed search shows its icon alone.
+
 ### Fixed
 
 - An agent could start with another persona's instructions when Hub later served a different persona under the same short name and version (issue 2834). Den kept the old text. It now keeps each persona's text by its Hub id, checks that a fetched text is the listed persona's (same id and version), and moves an agent to a newer version only when it is the same persona. An agent that started before this change moves only if its saved text is the one Hub offers now; otherwise it keeps its own text until it is started fresh. One that has no text under the new name yet is held with a note that Den can't reach Hub, and starts once Hub answers.

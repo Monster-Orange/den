@@ -284,7 +284,9 @@ describe("Workspace ▾ (R4)", () => {
       focus: "ws-b",
     });
     await p.waitForSelector("#ws-pill:not([hidden])");
-    expect(await p.textContent("#ws-pill")).toBe("Project ws-b ▾");
+    const pill = p.locator("#ws-pill");
+    expect(await pill.getByText("ws-b", { exact: true }).count()).toBe(1);
+    expect(await pill.locator("[data-crumb-tag]").count()).toBe(1);
     await p.waitForSelector('[data-pin-toggle="billing"]');
     expect(await p.$$('[data-pin-toggle="search"]')).toHaveLength(0);
 
