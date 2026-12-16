@@ -35,6 +35,12 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
+      "packages/den-ui/src/settings-shell.js",
+      "packages/den-ui/src/dialog-nav.js",
+      "packages/den-ui/src/dialog.js",
+      "src/reports/ui/report-inject.js"
+    ],
     "tests/unit/cli/up-guard-armed-2777.test.ts": [
       "src/startup/cli/services-cli.ts",
       "src/startup/cli/up-exit-guard.ts"
@@ -4707,6 +4713,16 @@
         "src/ui/server/theme-runtime.ts"
       ],
       "run": ["tests/unit/den-ui/nav-inventory.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/dialog-nav.js",
+        "packages/den-ui/src/dialog.js",
+        "packages/den-ui/src/settings-shell.js",
+        "src/reports/ui/report-inject.js"
+      ],
+      "run": ["tests/unit/den-ui/settings-save-2946.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
