@@ -345,11 +345,6 @@ async function open(
     const j = (await res.json()) as Record<string, unknown>;
     await route.fulfill({ response: res, json: { ...j, agents: 1 } });
   });
-  await ctx.addInitScript(() => {
-    new MutationObserver(() =>
-      document.querySelector('#den-rail [data-nav="server-agent"]')?.remove(),
-    ).observe(document, { childList: true, subtree: true });
-  });
   await ctx.route("**/api/server-info", async (route) => {
     const res = await route.fetch();
     const j = (await res.json()) as Record<string, unknown>;

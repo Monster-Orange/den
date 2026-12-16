@@ -47,17 +47,6 @@ async function open(s: AgentsPageServer, at: string): Promise<Page> {
   return p;
 }
 
-const pick = (p: Page, scope: string) =>
-  p.evaluate(
-    (sc) =>
-      (
-        window as unknown as {
-          denShell?: { api?: (m: string, u: string, b: unknown) => unknown };
-        }
-      ).denShell?.api?.("POST", "/api/scope", { scope: sc }),
-    scope,
-  );
-
 const shellPage = (p: Page) =>
   p.locator("#den-shell").getAttribute("data-page");
 
@@ -85,54 +74,6 @@ describe("a Den that has projects and has never started its own agent", () => {
     expect(den.s().made).toHaveLength(1);
     await p.goto(`${den.s().base}/`);
     expect(await shellPage(p)).not.toBe("server-agent");
-    expect(den.s().made).toHaveLength(1);
-    expect(errors).toEqual([]);
-    await p.context().close();
-  }, 90_000);
-});
-
-describe("the sidebar and Agents before the agent has ever started", () => {
-  const den = withServer({ serverAgent: "never" });
-
-  it("the sidebar has the agent's page first, above Projects", async () => {
-    if (!browser) return;
-    const p = await open(den.s(), "/agents");
-    await p.waitForSelector('#den-shell a[data-nav="server-agent"]', {
-      state: "attached",
-      timeout: 20_000,
-    });
-    const order = await p.$$eval("#den-shell a[data-nav]", (xs) =>
-      xs.map((x) => (x as HTMLElement).dataset.nav),
-    );
-    expect(order.slice(0, 2)).toEqual(["server-agent", "local-dev"]);
-    await p.context().close();
-  }, 60_000);
-
-  it("lists it first with Start, in all projects and in one", async () => {
-    if (!browser) return;
-    const p = await open(den.s(), "/agents");
-    const serverIsFirst = () =>
-      p.evaluate(
-        () =>
-          document
-            .querySelector("#agl [data-server], #agl [data-band]")
-            ?.hasAttribute("data-server") ?? false,
-      );
-    await p
-      .locator('#agl [data-act="start-server"]')
-      .waitFor({ timeout: 20_000 });
-    expect(await serverIsFirst()).toBe(true);
-    await pick(p, "north");
-    await p.goto(`${den.s().base}/agents?project=north`);
-    await p
-      .locator('#agl [data-act="start-server"]')
-      .waitFor({ timeout: 20_000 });
-    expect(await serverIsFirst()).toBe(true);
-    expect(den.s().made).toHaveLength(0);
-    await p.click('#agl [data-act="start-server"]');
-    await p.locator("#agl [data-server] [data-id]").waitFor({
-      timeout: 20_000,
-    });
     expect(den.s().made).toHaveLength(1);
     expect(errors).toEqual([]);
     await p.context().close();

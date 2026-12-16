@@ -150,7 +150,6 @@ describe("the shell's source", () => {
         "/local-dev",
         "/logs",
         "/release",
-        "/server-agent",
         "/services",
         "/test-runs",
         "/verify",

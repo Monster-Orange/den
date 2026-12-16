@@ -10,7 +10,6 @@ import { drawRestart } from "./settings-ui-access.js";
 import { GITHUB_WATCH_ROWS } from "./settings-rows-github.js";
 import { GATE_HOLD_ROWS } from "./settings-rows-gate-hold.js";
 import { GATE_LOCK_ROWS } from "./settings-rows-gate.js";
-import { drawServerAgent } from "./settings-ui-server-agent.js";
 
 export const SERVER_ROWS = [
   {
@@ -1125,17 +1124,6 @@ export const SERVER_ROWS = [
     keywords: ["gate", "slot", "agent", "outside", "load", "count"],
     scope: "user",
     control: { type: "custom", render: drawGateOutside },
-    read: () => null,
-  },
-  {
-    id: "server.server_agent",
-    category: "updates",
-    label: "__DEN_TITLE__ agent",
-    description:
-      "__DEN_TITLE__'s own agent. It handles new versions and helps set __DEN_TITLE__ up. Only a person can start it.",
-    keywords: ["agent", "update", "start", "onboarding"],
-    scope: "user",
-    control: { type: "custom", render: drawServerAgent },
     read: () => null,
   },
   {

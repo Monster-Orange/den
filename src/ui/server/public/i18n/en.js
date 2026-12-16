@@ -5752,16 +5752,7 @@
     "pj.poc.reach":
       "Messages sent to this name reach whichever conversation is running.",
     "pj.poc.send": "Send",
-    "set.server.server_agent": "__DEN_TITLE__ agent",
-    "set.server.server_agent.d":
-      "__DEN_TITLE__'s own agent. It handles new versions and helps set __DEN_TITLE__ up. Only a person can start it.",
-    "set.ui.saNone": "Not started. Nothing handles new versions until it runs.",
-    "set.ui.saRunning": "Running.",
-    "set.ui.saStopped": "Stopped.",
-    "set.ui.saStart": "Start",
-    "set.ui.saOpen": "Open",
     "ag.new": "New agent",
-    "ag.server.start": "Start",
     "ag.none.yet": "No agents yet",
     "ag.none.den":
       "This __DEN_TITLE__ has no agents yet. Start one to ask it to set up {ws}.",

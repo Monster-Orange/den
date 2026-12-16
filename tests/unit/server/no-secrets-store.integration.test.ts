@@ -63,13 +63,6 @@ function withoutMacNoServiceRow(doctorOut: string): string {
   return doctorOut.replace(MAC_NO_SERVICE_ROW, "");
 }
 
-const NEVER_STARTED_ROW = /^ *⚠ +[^\n]*\/server-agent[^\n]*\n/m;
-
-function withoutNeverStartedAgentRow(doctorOut: string): string {
-  expect(doctorOut).toMatch(NEVER_STARTED_ROW);
-  return doctorOut.replace(NEVER_STARTED_ROW, "");
-}
-
 function fixture(
   label: string,
   secretsBlock: "none" | "absent",
@@ -279,9 +272,7 @@ describe.each([
         : /secrets +doppler \(implicit\) +✓ available/,
     );
     expect(d.out).toMatch(/tls +none +✓ available: http only/);
-    expect(
-      withoutNeverStartedAgentRow(withoutMacNoServiceRow(d.out)),
-    ).not.toMatch(/⚠|deprecated/);
+    expect(withoutMacNoServiceRow(d.out)).not.toMatch(/⚠|deprecated/);
     expect(d.code).toBe(0);
   }, 120_000);
 

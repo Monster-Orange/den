@@ -1567,7 +1567,6 @@
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -1844,7 +1843,6 @@
         "tests/unit/server/sec2a-identity.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
@@ -1964,7 +1962,6 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
@@ -2015,7 +2012,6 @@
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/scope-retry-1051.browser.test.ts",
         "tests/unit/server/sec1b-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
@@ -2198,7 +2194,6 @@
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2408,7 +2403,6 @@
         "tests/unit/server/sec2a-identity.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
@@ -2702,7 +2696,6 @@
         "tests/unit/server/sec2a-identity.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
@@ -2803,7 +2796,6 @@
         "src/settings/ui/settings-ui-project-actions.js",
         "src/settings/ui/settings-ui-projects.js",
         "src/settings/ui/settings-ui-runtimes.js",
-        "src/settings/ui/settings-ui-server-agent.js",
         "src/settings/ui/settings-ui-web-view.js",
         "src/settings/ui/sign-out-confirm.js",
         "src/settings/ui/watch-picks.js",
@@ -3027,7 +3019,6 @@
         "tests/unit/server/sec2a-identity.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
@@ -3583,7 +3574,6 @@
         "tests/unit/server/sec2a-identity.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
@@ -6301,14 +6291,6 @@
     },
     {
       "when": [
-        "src/ui/server/public/agents-list.js",
-        "src/ui/server/public/agents-page.js"
-      ],
-      "run": ["tests/unit/server/server-agent-agents-2257.browser.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
         "src/shared/agent-links.ts",
         "src/ui/server/public/server-agent-page.js"
       ],
@@ -6964,6 +6946,14 @@
       "when": ["src/test-installs/test-resolve.ts"],
       "run": ["tests/unit/test-installs/test-resolve.integration.test.ts"],
       "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-list.js",
+        "src/ui/server/public/agents-page.js"
+      ],
+      "run": ["tests/unit/server/server-agent-agents-2257.browser.test.ts"],
+      "why": "runs Den as a process (declared): its subject"
     },
     {
       "when": ["src/doctor/doctor-command.ts"],

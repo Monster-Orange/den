@@ -87,7 +87,6 @@
     ["server.gate_route_commands", "tests"],
     ["server.gate_throwaway_sweep", "tests"],
     ["server.gate_outside", "tests"],
-    ["server.server_agent", "updates"],
     ["server.self_update", "updates"],
     ["server.update_check", "updates"],
     ["server.pin_commit", "updates"],

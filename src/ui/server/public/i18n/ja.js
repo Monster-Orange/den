@@ -1168,9 +1168,6 @@
     "set.time_zone": "タイムゾーン",
     "set.appearance.org-theme": "組織の既定テーマ",
     "set.editor": "既定の IDE",
-    "set.server.server_agent": "__DEN_TITLE__ エージェント",
-    "set.server.server_agent.d":
-      "__DEN_TITLE__ 自身のエージェントです。新しいバージョンを扱い、__DEN_TITLE__ の設定を手伝います。起動できるのは人だけです。",
     "set.server.self_update": "新しいバージョン",
     "set.server.self_update.d":
       "新しい __DEN_TITLE__ が出たとき。確認: 更新はベルで許可を待ちます。自動: __DEN_TITLE__ は落ち着いたときに更新し、新しいバージョンが起動しなければ自分で元に戻します。",
@@ -1453,11 +1450,6 @@
     "set.server.gate_outside": "今日、順番待ちの外で実行されたもの",
     "set.server.gate_outside.d":
       "今日、順番待ちの枠を使わなかったエージェントのテスト、型チェック、ブラウザテスト。複数の部分からなるコマンドか、順番待ちに通す設定がオフの場合です。記録するのはプログラムとエージェントだけで、引数は記録しません。",
-    "set.ui.saNone": "未起動です。動くまで新しいバージョンを扱うものはありません。",
-    "set.ui.saRunning": "動いています。",
-    "set.ui.saStopped": "停止しています。",
-    "set.ui.saStart": "起動",
-    "set.ui.saOpen": "開く",
     "set.ui.outsideNone": "今日はありません。",
     "set.ui.outsideRuns": "{n} 回",
     "set.ui.outsideFailed": "順番待ちの記録を読めませんでした。",
@@ -2110,15 +2102,6 @@
       "このプロジェクトのエージェントを一覧できませんでした: {err}",
     "ag.loading": "エージェントを読み込み中…",
     "ag.none": "このプロジェクトにはまだエージェントがありません",
-    "ag.new": "新しいエージェント",
-    "ag.server.start": "開始",
-    "ag.none.yet": "エージェントはまだありません",
-    "ag.none.den": "この __DEN_TITLE__ にはエージェントがまだありません。1つ開始して、{ws} のセットアップを頼んでください。",
-    "sa.why.login": "Claude へのログインが必要です。",
-    "sa.why.stopped": "停止しました: {why}",
-    "sa.why.silent": "理由を表示せずに停止しました。",
-    "sa.signIn": "ログイン",
-    "sa.retry": "再試行",
     "ag.personaOf": "ペルソナ {persona}",
     "ag.state.running": "実行中",
     "ag.state.stopping": "停止中…",
@@ -5920,6 +5903,14 @@
     "ag.fullExit": "全画面を終了",
     "ag.fullExitTip": "全画面を終了 (Esc)",
     "ag.startMore": "エージェントを開始するその他の方法",
+    "ag.new": "新しいエージェント",
+    "ag.none.yet": "エージェントはまだありません",
+    "ag.none.den": "この __DEN_TITLE__ にはエージェントがまだありません。1つ開始して、{ws} のセットアップを頼んでください。",
+    "sa.why.login": "Claude へのログインが必要です。",
+    "sa.why.stopped": "停止しました: {why}",
+    "sa.why.silent": "理由を表示せずに停止しました。",
+    "sa.signIn": "ログイン",
+    "sa.retry": "再試行",
   };
 })((window.denMessages = window.denMessages || {}));
 

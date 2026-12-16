@@ -208,12 +208,12 @@ describe("after setup", () => {
     });
   });
 
-  it("is on the rail; once it has been started, its page never starts it by itself; Start runs it", async () => {
+  it("is off the rail (0.4.45); its page never starts it by itself; Start runs it", async () => {
     if (!browser) return;
     const p = await open(s!, "/local-dev");
     await p.locator('.den-rail [data-nav="agents"]').waitFor();
     expect(await p.locator('.den-rail [data-nav="server-agent"]').count()).toBe(
-      1,
+      0,
     );
     await p.goto(`${s!.base}/server-agent`);
     await p.waitForSelector('[data-note="idle"]', { timeout: 20_000 });
@@ -259,21 +259,26 @@ describe("after setup", () => {
     await p.context().close();
   }, 60_000);
 
-  it("Agents lists it in its own group, first, tagged Server (issues 773, 2753)", async () => {
+  it("Agents ranks it by its state like any agent, tagged Server (issue 773)", async () => {
     if (!browser) return;
     const p = await open(s!, "/agents");
-    const row = p.locator("#agl [data-server] button[data-kind]", {
+    const row = p.locator("#agl div[data-band] button[data-kind]", {
       hasText: "Acme agent",
     });
     await row.waitFor({ timeout: 20_000 });
     expect(await row.locator('[data-ptag="server"]').count()).toBe(1);
     expect(
-      await p.evaluate(() =>
-        document
-          .querySelector("#agl [data-server], #agl [data-band]")
-          ?.hasAttribute("data-server"),
+      await p.evaluate(
+        () =>
+          [...document.querySelectorAll('#agl [data-ws="den-server"]')].filter(
+            (e) => !e.closest("[data-band]"),
+          ).length,
       ),
-    ).toBe(true);
+    ).toBe(0);
+    const band = await row.evaluate((e) =>
+      e.closest("[data-band]")?.getAttribute("data-band"),
+    );
+    expect(["needs", "done", "working", "idle"]).toContain(band);
     await p.context().close();
   }, 60_000);
 

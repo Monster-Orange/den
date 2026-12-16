@@ -151,9 +151,7 @@ function paintList() {
   const inView = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
   );
-  const { pinned, unpinned } = viewSplit(
-    inView.filter((r) => !r.server || r.pinned),
-  );
+  const { pinned, unpinned } = viewSplit(inView);
   const stopped = unpinned.filter(inStopped);
   if (PAGE !== "terminal") {
     const bar = toolsBarHtml(inView);
@@ -212,7 +210,6 @@ function paintList() {
   setList(
     el,
     notes.join("") +
-      (PAGE === "terminal" ? "" : serverGroupHtml()) +
       body +
       `<div class="aghint" id="agl-hint">${esc(t(`ag.hint.${shownLayout()}`))} ${esc(t("ag.hint.keys"))} ${esc(t("ag.hint.pin"))}</div>`,
   );
@@ -450,18 +447,6 @@ function stoppedGroupHtml(rows) {
       )
       .join("") +
     `</details></div>`
-  );
-}
-
-function serverGroupHtml() {
-  const row = st.data.sessions.find((s) => s.server);
-  if (row?.pinned) return "";
-  return (
-    `<div class="wsg agserver" data-server=""><div class="wsh"><span>${esc(t("n.serverAgent"))}</span></div>` +
-    (row
-      ? rowHtml(row)
-      : `<div class="none"><button type="button" class="den-btn primary sm" data-act="start-server">${esc(t("ag.server.start"))}</button></div>`) +
-    `</div>`
   );
 }
 

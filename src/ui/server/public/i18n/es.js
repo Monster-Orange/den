@@ -1196,9 +1196,6 @@
     "set.time_zone": "Zona horaria",
     "set.appearance.org-theme": "Tema predeterminado de la org",
     "set.editor": "IDE predeterminado",
-    "set.server.server_agent": "Agente de __DEN_TITLE__",
-    "set.server.server_agent.d":
-      "El agente propio de __DEN_TITLE__. Se ocupa de las versiones nuevas y ayuda a configurar __DEN_TITLE__. Solo una persona puede iniciarlo.",
     "set.server.self_update": "Versiones nuevas",
     "set.server.self_update.d":
       "Cuando sale un __DEN_TITLE__ nuevo. Preguntar: la actualización espera tu permiso en la campana. Automático: __DEN_TITLE__ se actualiza en un momento tranquilo y vuelve atrás por sí mismo si la versión nueva no arranca.",
@@ -1510,11 +1507,6 @@
     "set.server.gate_outside": "Ejecuciones fuera de la cola hoy",
     "set.server.gate_outside.d":
       "Pruebas, comprobaciones de tipos y pruebas de navegador de los agentes que hoy no tomaron un turno: un comando de varias partes, o el envío a la cola desactivado. Se guardan el programa y el agente, nunca los argumentos.",
-    "set.ui.saNone": "Sin iniciar. Nada se ocupa de las versiones nuevas hasta que funcione.",
-    "set.ui.saRunning": "En marcha.",
-    "set.ui.saStopped": "Detenido.",
-    "set.ui.saStart": "Iniciar",
-    "set.ui.saOpen": "Abrir",
     "set.ui.outsideNone": "Ninguna hoy.",
     "set.ui.outsideRuns": "{n} ejecuciones",
     "set.ui.outsideRuns.one": "{n} ejecución",
@@ -2188,15 +2180,6 @@
       "No se pudieron listar los agentes de este proyecto: {err}",
     "ag.loading": "Cargando agentes…",
     "ag.none": "Aún no hay agentes en este proyecto",
-    "ag.new": "Nuevo agente",
-    "ag.server.start": "Iniciar",
-    "ag.none.yet": "Aún no hay agentes",
-    "ag.none.den": "Este __DEN_TITLE__ aún no tiene agentes. Inicia uno y pídele que configure {ws}.",
-    "sa.why.login": "Claude necesita que inicies sesión.",
-    "sa.why.stopped": "Se detuvo: {why}",
-    "sa.why.silent": "Se detuvo sin decir por qué.",
-    "sa.signIn": "Iniciar sesión",
-    "sa.retry": "Reintentar",
     "ag.personaOf": "persona {persona}",
     "ag.state.running": "en marcha",
     "ag.state.stopping": "deteniéndose…",
@@ -6102,6 +6085,14 @@
     "ag.fullExit": "Salir de ventana completa",
     "ag.fullExitTip": "Salir de ventana completa (Esc)",
     "ag.startMore": "Más formas de iniciar un agente",
+    "ag.new": "Nuevo agente",
+    "ag.none.yet": "Aún no hay agentes",
+    "ag.none.den": "Este __DEN_TITLE__ aún no tiene agentes. Inicia uno y pídele que configure {ws}.",
+    "sa.why.login": "Claude necesita que inicies sesión.",
+    "sa.why.stopped": "Se detuvo: {why}",
+    "sa.why.silent": "Se detuvo sin decir por qué.",
+    "sa.signIn": "Iniciar sesión",
+    "sa.retry": "Reintentar",
   };
 })((window.denMessages = window.denMessages || {}));
 

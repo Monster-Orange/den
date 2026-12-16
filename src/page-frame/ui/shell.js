@@ -1066,15 +1066,6 @@
   });
   [
     {
-      id: "server-agent",
-      label: "n.serverAgent",
-      icon: "assistant",
-      group: "develop",
-      order: 5,
-      href: "/server-agent",
-      keywords: ["agent", "coach", "update", "onboarding"],
-    },
-    {
       id: "local-dev",
       label: "n.workspaces",
       icon: "overview",

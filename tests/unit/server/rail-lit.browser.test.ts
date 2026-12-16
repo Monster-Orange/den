@@ -87,7 +87,7 @@ describe("the rail follows the pane in front", () => {
     await p.context().close();
   }, 60_000);
 
-  it("Agents, then Terminal, then Services; the server agent first", async () => {
+  it("0.4.45: Agents, then Terminal, then Services; the server agent is off the rail", async () => {
     if (!browser) return;
     const p = await open("/agents?ws=south");
     await p.waitForSelector('.den-ni[data-nav="terminal"]');
@@ -95,7 +95,7 @@ describe("the rail follows the pane in front", () => {
       xs.map((x) => (x as HTMLElement).dataset.nav),
     );
     const at = (id: string) => order.indexOf(id);
-    expect(at("server-agent")).toBe(at("local-dev") - 1);
+    expect(at("server-agent")).toBe(-1);
     expect(at("terminal")).toBe(at("agents") + 1);
     expect(at("services")).toBe(at("terminal") + 1);
     await p.context().close();

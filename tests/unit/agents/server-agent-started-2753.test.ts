@@ -14,7 +14,6 @@ import {
   SERVER_SCOPE,
 } from "../../../src/shared/agents/server-agent.js";
 import { serverAgentNeverStarted } from "../../../src/shared/agents/server-agent-started.js";
-import { serverAgentRow } from "../../../src/doctor/doctor-server-agent.js";
 
 let dir = "";
 
@@ -82,10 +81,5 @@ describe("issue 2753: when may Den start its own agent by itself", () => {
     was();
     expect(serverAgentNeverStarted(dir)).toBe(false);
     expect(marker()).toBe(true);
-  });
-
-  it("Doctor agrees: nothing to say once it was started and removed", () => {
-    mark();
-    expect(serverAgentRow(dir, false, "Acme").check).toBeNull();
   });
 });
