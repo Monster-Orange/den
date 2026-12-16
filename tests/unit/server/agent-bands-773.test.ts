@@ -198,6 +198,22 @@ describe("issue 773 Counts: the sub-line and the rail", () => {
     );
   });
 
+  it("issue 2847: stopped agents are counted in the line, by the list's own key", async () => {
+    const { attnSub } = await mod();
+    expect(attnSub([], "All projects", undefined, 2)).toBe(
+      "[ag.sub.agents:0] · [ag.stoppedGroup:2] · All projects",
+    );
+    expect(attnSub([ag("s", "idle")], "acme", undefined, 2)).toBe(
+      "[ag.sub.agent:1] · [ag.sub.idleOne:1] · [ag.stoppedGroup:2] · acme",
+    );
+    expect(attnSub([], "All projects", undefined, 0)).toBe(
+      "[ag.sub.agents:0] · All projects",
+    );
+    expect(attnSub([], "All projects")).toBe(
+      "[ag.sub.agents:0] · All projects",
+    );
+  });
+
   it("the rail counts Needs you only", async () => {
     const { railNeeds } = await mod();
     expect(
