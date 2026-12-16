@@ -123,12 +123,14 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       for (const sel of [
         "#agl",
         "#den-content > .ph",
+        "#aglc",
         "#agr > .agtabs",
         "#den-dock",
       ])
         expect((await rect(p, sel))?.shown ?? false).toBe(false);
       const bar = await rect(p, `[data-id="${sid}"] [data-pane-bar]`);
       expect(bar?.shown).toBe(true);
+      expect(bar!.top).toBeLessThan(110);
       const buttons = await p
         .locator(`[data-id="${sid}"] [data-pane-bar] button[data-act]`)
         .evaluateAll((els) =>
