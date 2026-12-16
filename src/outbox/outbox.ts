@@ -46,7 +46,9 @@ export type HandOver = { ok: true } | { ok: false; reason: string; later?: true 
 export type Route = {
   id: string;
   canConfirm: boolean;
+  available?(agent: string): Promise<boolean>;
   ready(agent: string): Promise<boolean>;
+  blocked?(agent: string): Promise<string | undefined>;
   handOver(agent: string, id: string, text: string, incarnation?: string): Promise<HandOver>;
   seen(agent: string, id: string): Promise<boolean>;
 };
@@ -62,12 +64,14 @@ export type OutboxOptions = {
   newId?: () => string;
   confirmMs?: number;
   brokenMs?: number;
+  unconfirmedBrokenMs?: number;
   incarnation?: (agent: string) => string | undefined;
 };
 
 const MAX_HANDOVERS = 2;
 const DEFAULT_CONFIRM_MS = 120_000;
 const DEFAULT_BROKEN_MS = 60_000;
+const DEFAULT_UNCONFIRMED_BROKEN_MS = 600_000;
 const DEFAULT_KEEP_SETTLED_MS = 7 * 86_400_000;
 const DEFAULT_MAX_SETTLED = 200;
 const DEFAULT_MAX_LEDGER = 10_000;
@@ -78,21 +82,22 @@ const settled = (m: OutboxMsg): boolean =>
 export const wrapWithId = (id: string, text: string): string => `[den:${id}] ${text}`;
 
 type Broken = {
-  for(agent: string): Map<string, { reason: string; at: number }>;
-  mark(agent: string, route: string, reason: string): void;
+  for(agent: string): Map<string, { reason: string; at: number; ms?: number }>;
+  mark(agent: string, route: string, reason: string, ms?: number): void;
 };
 
 const brokenTracker = (now: () => number, brokenMs: number): Broken => {
-  const broken = new Map<string, Map<string, { reason: string; at: number }>>();
+  const broken = new Map<string, Map<string, { reason: string; at: number; ms?: number }>>();
   const forAgent = (agent: string) => {
     let m = broken.get(agent);
     if (!m) broken.set(agent, (m = new Map()));
-    for (const [route, b] of m) if (now() - b.at >= brokenMs) m.delete(route);
+    for (const [route, b] of m) if (now() - b.at >= (b.ms ?? brokenMs)) m.delete(route);
     return m;
   };
   return {
     for: forAgent,
-    mark: (agent, route, reason) => void forAgent(agent).set(route, { reason, at: now() }),
+    mark: (agent, route, reason, ms) =>
+      void forAgent(agent).set(route, { reason, at: now(), ...(ms === undefined ? {} : { ms }) }),
   };
 };
 
@@ -139,6 +144,7 @@ type Ctx = {
   now: () => number;
   confirmMs: number;
   broken: Broken;
+  unconfirmedBrokenMs: number;
   book: ReturnType<typeof messageBook>;
 };
 
@@ -154,12 +160,26 @@ const attempt = async (
   }
 };
 
+const noteBlocked = async (c: Ctx, agent: string, id: string, route: Route): Promise<void> => {
+  const why = (await route.blocked?.(agent)) ?? undefined;
+  const msg = c.book.read(agent, id);
+  if (!msg || msg.detail === why) return;
+  c.book.patch(agent, id, (m) => {
+    if (why === undefined) delete m.detail;
+    else m.detail = why;
+  });
+};
+
 const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> => {
   const { book, broken } = c;
   let lastReason: string | undefined;
   for (const route of c.routes) {
     if (broken.for(agent).has(route.id)) continue;
-    if (!(await route.ready(agent))) return;
+    if (route.available && !(await route.available(agent))) continue;
+    if (!(await route.ready(agent))) {
+      await noteBlocked(c, agent, id, route);
+      return;
+    }
     const msg = book.read(agent, id);
     if (!msg || msg.state !== "waiting") return;
     book.patch(agent, id, (m) => {
@@ -190,17 +210,36 @@ const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> =>
   book.fail(agent, id, "no-route", lastReason ?? [...broken.for(agent).values()].at(-1)?.reason);
 };
 
-const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): Promise<void> => {
-  if (!(await route.ready(agent))) return;
+const nextRoute = async (c: Ctx, agent: string, current: Route): Promise<Route | undefined> => {
+  for (const r of c.routes) {
+    if (r.id === current.id || c.broken.for(agent).has(r.id)) continue;
+    if (r.available && !(await r.available(agent))) continue;
+    return r;
+  }
+  return undefined;
+};
+
+const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, first: Route): Promise<void> => {
+  const other = await nextRoute(c, agent, first);
+  if (other) c.broken.mark(agent, first.id, "not-confirmed", c.unconfirmedBrokenMs);
+  const route = other ?? first;
+  if (!(await route.ready(agent))) {
+    await noteBlocked(c, agent, msg.id, route);
+    return;
+  }
   const { handedAt } = msg;
   c.book.patch(agent, msg.id, (m) => {
     m.handovers += 1;
     m.handedAt = c.now();
+    m.route = route.id;
   });
   const res = await attempt(route, agent, msg);
   if (res === "unknown") return;
   if (res.ok) {
-    c.book.patch(agent, msg.id, (m) => void (m.handedAt = c.now()));
+    c.book.patch(agent, msg.id, (m) => {
+      m.handedAt = c.now();
+      if (!route.canConfirm) m.state = "sent-not-confirmed";
+    });
     return;
   }
   if (res.later) {
@@ -295,6 +334,7 @@ export const createOutbox = (opts: OutboxOptions) => {
     now,
     confirmMs: opts.confirmMs ?? DEFAULT_CONFIRM_MS,
     broken,
+    unconfirmedBrokenMs: opts.unconfirmedBrokenMs ?? DEFAULT_UNCONFIRMED_BROKEN_MS,
     book,
   };
   const running = new Map<string, Promise<void>>();
