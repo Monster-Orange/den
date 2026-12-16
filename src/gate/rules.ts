@@ -249,7 +249,9 @@ export function localRoom(
 ) {
   const holders = entries.filter((e) => e.grantedAt);
   let browser = holders.filter((e) => e.kind === "browser" && !e.box).length;
-  let cpu = holders.filter((e) => e.kind === "cpu").length;
+  let cpu = holders.filter(
+    (e) => e.kind === "cpu" || (e.kind === "browser" && !!e.box),
+  ).length;
   const local = holders.filter((e) => e.kind === "browser" && !e.box);
   let release = local.some((e) => !!e.priority);
   let draining: number | undefined;
@@ -495,7 +497,7 @@ export function memoryHold(
   if (free === undefined || free === null) return undefined;
   const limit = s.memoryFreeMinPercent ?? GATE_DEFAULTS.memoryFreeMinPercent;
   if (!(limit > 0)) return undefined;
-  const localGoing = entries.some((e) => e.grantedAt && !e.box && !e.remote);
+  const localGoing = entries.some((e) => e.grantedAt && !e.remote);
   if (!Number.isFinite(free))
     return localGoing
       ? { why: "memory", free: NaN, limit, unavailable: true }
@@ -536,8 +538,7 @@ export function swapHold(
   if (usedGb === undefined || usedGb === null) return undefined;
   const limitGb = s.swapHoldGb ?? GATE_DEFAULTS.swapHoldGb;
   if (!(limitGb > 0)) return undefined;
-  if (!entries.some((e) => e.grantedAt && !e.box && !e.remote))
-    return undefined;
+  if (!entries.some((e) => e.grantedAt && !e.remote)) return undefined;
   if (!Number.isFinite(usedGb))
     return { why: "swap", usedGb: NaN, limitGb, unavailable: true };
   if (usedGb <= limitGb) return undefined;
