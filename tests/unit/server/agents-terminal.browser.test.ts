@@ -339,6 +339,32 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     60_000,
   );
 
+  it.each([
+    ["planner", "Claude Code"],
+    ["coder", "Codex"],
+    ["shell", "a plain session"],
+  ])(
+    'issue 2973: "/" and "/help" + Enter typed in %s\'s pane (%s) reach it unchanged',
+    async (id) => {
+      if (skip()) return;
+      const p = await page(`/agents?open=${sid[id]}&layout=tabs`);
+      await termUp(p, id);
+      await p
+        .locator(`[data-id="${sid[id]}"]`)
+        .getByRole("textbox", { name: "Terminal input" })
+        .focus();
+      const from = pty(id).writes.length;
+      await p.keyboard.type("/");
+      await eventually(() => typed(id, from).length >= 1);
+      expect(JSON.stringify(typed(id, from))).toBe(JSON.stringify("/"));
+      await p.keyboard.type("help");
+      await p.keyboard.press("Enter");
+      await eventually(() => typed(id, from) === "/help\r");
+      await p.context().close();
+    },
+    60_000,
+  );
+
   it("D66: Shift+Enter in Claude Code's pane stays ESC CR, in one write, when the list no longer has its row (another workspace in scope)", async () => {
     if (skip()) return;
     const p = await page(`/agents?open=${sid.planner}&layout=tabs`);
@@ -1412,7 +1438,9 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         .count(),
     ).toBe(1);
     expect(await p.getAttribute(row("coder"), "data-tip-mode")).toBe("edits");
-    expect(await p.getAttribute(row("coder"), "data-tip-source")).toBe("persona");
+    expect(await p.getAttribute(row("coder"), "data-tip-source")).toBe(
+      "persona",
+    );
     expect(
       await p
         .locator(`#agl [data-agent="coder"] [data-act="mode-apply"]`)

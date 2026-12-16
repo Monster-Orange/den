@@ -144,6 +144,14 @@ const allClosed = (p: Page) =>
     ).every((x) => x.readyState >= 2),
   );
 
+async function closedOrExplain(p: Page): Promise<void> {
+  await eventually(() => allClosed(p)).catch(async (e: Error) => {
+    throw new Error(
+      `${e.message}: a socket was still open after the peek closed\n${await peekState(p).catch(() => "?")}`,
+    );
+  });
+}
+
 const peekState = (p: Page) =>
   p.evaluate(() => {
     const dlg = document.querySelector("dialog#den-peek");
@@ -174,7 +182,7 @@ async function eventually(
 }
 
 describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
-  it.skip("a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays", async () => {
+  it("a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays", async () => {
     if (skip()) return;
     const p = await open(width);
     let read: unknown = null;
@@ -247,7 +255,7 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
     );
     await p.keyboard.press("Escape");
     await d.waitFor({ state: "detached" });
-    await eventually(() => allClosed(p));
+    await closedOrExplain(p);
     await eventually(() =>
       p.evaluate(
         () => document.activeElement?.getAttribute("data-peek") === "planner",
@@ -265,7 +273,7 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
     await peek(p);
     await p.locator('#den-peek [data-dk="close"]').click();
     await p.locator("dialog#den-peek").waitFor({ state: "detached" });
-    await eventually(() => allClosed(p));
+    await closedOrExplain(p);
     await peek(p);
     if (width > 640) {
       await p.mouse.click(5, 855);
@@ -273,7 +281,7 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
       await p.locator('#den-peek [data-peek="back"]').click();
     }
     await p.locator("dialog#den-peek").waitFor({ state: "detached" });
-    await eventually(() => allClosed(p));
+    await closedOrExplain(p);
     await p.context().close();
   }, 90_000);
 
