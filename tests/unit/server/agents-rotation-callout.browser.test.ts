@@ -37,6 +37,31 @@ function due(): void {
   });
 }
 
+function seedScout(persona: string, session: string) {
+  s!.seed({
+    id: "scout",
+    persona,
+    runtime: "den-claude",
+    workspace: "north",
+    resumeToken: TOKEN,
+    session: { backend: "den-pty", id: session },
+    sessionName: "acme-north:scout",
+  });
+  midTurn();
+}
+
+function midTurn(): void {
+  const dir = path.join(s!.tmp, "home", ".claude", "projects", "-seeded");
+  const line = {
+    type: "assistant",
+    message: { stop_reason: "tool_use", content: [] },
+  };
+  fs.writeFileSync(
+    path.join(dir, `${TOKEN}.jsonl`),
+    `${JSON.stringify(line)}\n`,
+  );
+}
+
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
@@ -57,15 +82,7 @@ beforeAll(async () => {
   });
   host.close();
   sessionId = info.ref.id;
-  s.seed({
-    id: "scout",
-    persona: "builder",
-    runtime: "den-claude",
-    workspace: "north",
-    resumeToken: TOKEN,
-    session: { backend: "den-pty", id: info.ref.id },
-    sessionName: "acme-north:scout",
-  });
+  seedScout("builder", info.ref.id);
   fs.mkdirSync(files(), { recursive: true });
   due();
 }, 60_000);
@@ -313,6 +330,138 @@ describe("a due agent's callout (D28)", () => {
     await p.context().close();
     setRotateValue(s!.stateDir, "agent", "scout", "on_due", undefined);
   }, 60_000);
+
+  it("never plus context over the limit: the reason is context_size, with compaction off and the limit stated (issue 2488)", async () => {
+    if (!browser) return;
+    seedScout("planner", sessionId);
+    setRotateValue(s!.stateDir, "agent", "scout", "after_compactions", "never");
+    writeRotation(files(), {
+      conversation: TOKEN,
+      compactions: 13,
+      after: 0,
+      due: "context",
+    });
+    const { p, errors } = await open(1280);
+    await row(p).waitFor({ timeout: 20_000 });
+    expect(
+      await row(p).locator("[data-rot-reason]").getAttribute("data-rot-reason"),
+    ).toBe("context_size");
+    expect(
+      await row(p).locator("[data-rot-from]").getAttribute("data-compaction"),
+    ).toBe("off");
+    expect(
+      await row(p)
+        .locator("[data-rot-context]")
+        .getAttribute("data-rot-context"),
+    ).toBe("150000");
+    expect(await row(p).locator("[data-rot-msg]").textContent()).not.toContain(
+      "13",
+    );
+    expect(errors).toEqual([]);
+    await p.context().close();
+    setRotateValue(
+      s!.stateDir,
+      "agent",
+      "scout",
+      "after_compactions",
+      undefined,
+    );
+    seedScout("builder", sessionId);
+    due();
+  }, 60_000);
+
+  it("a queued handoff is one state: steps by id, no primary button, no Write or Keep (issue 2488)", async () => {
+    if (!browser) return;
+    due();
+    const queued = path.join(files(), HANDOFF_QUEUED_FILE);
+    fs.writeFileSync(
+      queued,
+      JSON.stringify({
+        relaunch: true,
+        at: new Date().toISOString(),
+        session: sessionId,
+      }),
+    );
+    const { p, errors } = await open(1280);
+    await row(p).waitFor({ timeout: 20_000 });
+    const state = row(p).locator("[data-hq-step]");
+    expect(await state.getAttribute("data-hq-step")).toBe("waiting");
+    expect(
+      await row(p)
+        .locator("[data-step]")
+        .evaluateAll((ls) => ls.map((l) => (l as HTMLElement).dataset.step)),
+    ).toEqual(["waiting", "writing", "relaunching", "back"]);
+    expect(await acts(p)).toEqual(["relaunch", "hq-cancel"]);
+    expect(
+      await row(p)
+        .locator("button")
+        .evaluateAll((bs) => bs.filter((b) => b.classList.contains("primary"))),
+    ).toEqual([]);
+    expect(
+      await row(p)
+        .locator('[data-act="rot-write"], [data-act="rot-keep"]')
+        .count(),
+    ).toBe(0);
+    expect(await row(p).locator("[data-rot-msg]").count()).toBe(0);
+    expect(errors).toEqual([]);
+    await p.context().close();
+    fs.rmSync(queued, { force: true });
+  }, 60_000);
+
+  it.each([1280, 390])(
+    "a queued handoff's steps stand apart, the current one marked (%i px)",
+    async (width) => {
+      if (!browser) return;
+      due();
+      const queued = path.join(files(), HANDOFF_QUEUED_FILE);
+      fs.writeFileSync(
+        queued,
+        JSON.stringify({
+          relaunch: true,
+          at: new Date().toISOString(),
+          session: sessionId,
+        }),
+      );
+      const { p } = await open(width);
+      await row(p).waitFor({ timeout: 20_000 });
+      const steps = await row(p)
+        .locator("[data-step]")
+        .evaluateAll((ls) =>
+          ls.map((l) => {
+            const r = l.getBoundingClientRect();
+            const look = getComputedStyle(l);
+            return {
+              left: r.left,
+              right: r.right,
+              top: r.top,
+              bottom: r.bottom,
+              current: l.getAttribute("aria-current") === "step",
+              weight: look.fontWeight,
+              numberInside:
+                look.listStylePosition === "inside" ||
+                look.listStyleType === "none",
+            };
+          }),
+        );
+      expect(steps).toHaveLength(4);
+      expect(steps.every((x) => x.numberInside)).toBe(true);
+      for (const [i, b] of steps.entries()) {
+        const a = steps[i - 1];
+        if (!a) continue;
+        const sameLine = b.top < a.bottom && a.top < b.bottom;
+        if (sameLine) expect(b.left - a.right).toBeGreaterThanOrEqual(8);
+        else expect(b.top).toBeGreaterThanOrEqual(a.bottom);
+      }
+      const now = steps.filter((x) => x.current);
+      expect(now).toHaveLength(1);
+      const other = steps.find((x) => !x.current)!;
+      expect(now[0].weight).not.toBe(other.weight);
+      expect(await hScroll(p)).toBe(false);
+      await p.context().close();
+      fs.rmSync(queued, { force: true });
+    },
+    60_000,
+  );
 
   it("a handoff queued mid-turn: the card says so, and Cancel clears it (issue 2133)", async () => {
     if (!browser) return;

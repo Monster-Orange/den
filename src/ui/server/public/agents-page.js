@@ -1,4 +1,4 @@
-import { followRestarts, restartNow, waitsOnPerson } from "/updates/ui/restart-result.js";
+import { followRestarts, restartAllAnswer, restartAllText, restartNow, syncRestarts, waitsOnPerson } from "/updates/ui/restart-result.js";
 import {
   quarantinedHtml,
   quarantineNext,
@@ -7,6 +7,7 @@ import {
   runtimeOptions,
   wireQuarantine,
 } from "/agent-start.js";
+import { refreshSkills, resetSkills, skillsOff } from "/agents-skills.js";
 import { PROJECT_COLOURS_KEY } from "/workspace-picker.js";
 
 
@@ -23,10 +24,13 @@ import { removeAllStopped } from "/agents-remove-all.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
-import { dropTo, orderTo, orderable } from "/agent-order.js";
+import { listOrderable, pinnable } from "/agent-order.js";
+import { wireDrag } from "/agents-drag.js";
+import { moveDir, moveOrder, orderItems, pinItems, pinRow } from "/agents-order-actions.js";
 
 import { attachFiles, guardPageDrops, pickFiles } from "/term-drop.js";
 import { openHelpers, wireHelperRows } from "/agent-helpers.js";
+import { keepButtonHtml, keepItems, restartResumeItem, mayLose, toggleKeep } from "/agents-keep.js";
 import {
   commandProblem,
   filterBarHtml,
@@ -65,7 +69,7 @@ export {
   modeTagHtml,
   stopReason,
 } from "/agents-rows.js";
-import { MOVED_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
+import { MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
 import { VIEWS_KEY, claimSize, connect, keepInTab, refit, remeasure } from "/agents-term.js";
@@ -109,15 +113,84 @@ function setBy(by) {
   } catch {
     /* empty */
   }
+  if (st.by !== "group")
+    void window.denShell.busyAction(
+      "save",
+      (headers) =>
+        api("POST", "/api/settings", { agents_list_view: st.by }, { headers }),
+      { button: st.root?.querySelector(`#agl [data-by-switch] [data-by="${st.by}"]`) },
+    );
   paintList();
 }
 
-function saveStoppedOpen(open) {
+function saveDetailsOpen(details, open) {
+  const key = details.hasAttribute("data-stopped")
+    ? STOPPED_OPEN_KEY
+    : OTHER_GROUPS_OPEN_KEY;
   try {
-    localStorage.setItem(STOPPED_OPEN_KEY, open ? "1" : "0");
+    localStorage.setItem(key, open ? "1" : "0");
   } catch {
     /* empty */
   }
+}
+
+let commitSeen = () => {};
+
+function markAllSeen() {
+  commitSeen();
+  const rows = visibleRows().filter(
+    (r) =>
+      r.kind === "agent" &&
+      r.attn === "done" &&
+      st.seenNow.get(r.id) !== r.attnSince,
+  );
+  if (!rows.length) return;
+  const before = new Map(st.seenNow);
+  for (const r of rows) st.seenNow.set(r.id, r.attnSince);
+  paintList();
+  let settled = false;
+  const settle = () => {
+    if (settled) return false;
+    settled = true;
+    gone.disconnect();
+    window.removeEventListener("pagehide", commit);
+    return true;
+  };
+  const commit = () => {
+    if (!settle()) return;
+    const still = rows.filter((r) => {
+      const now = rowOf(r.id);
+      return !now || now.attnSince === r.attnSince;
+    });
+    sayLooking(
+      still.map((r) => r.agent),
+      { keepalive: true },
+    );
+  };
+  const toast = showToast({
+    id: "agents:seen",
+    ms: UNDO_MS,
+    text: t(rows.length === 1 ? "ag.markedSeen.one" : "ag.markedSeen", {
+      n: rows.length,
+    }),
+    actions: [
+      {
+        key: "undo",
+        label: t("ag.undo"),
+        run: () => {
+          if (!settle()) return;
+          st.seenNow = before;
+          paintList();
+        },
+      },
+    ],
+  });
+  const gone = new MutationObserver(() => {
+    if (!toast.el.isConnected) commit();
+  });
+  gone.observe(toast.el.parentNode, { childList: true });
+  window.addEventListener("pagehide", commit);
+  commitSeen = commit;
 }
 
 async function showAllActive() {
@@ -180,6 +253,11 @@ async function savedLayout() {
     st.reconnect = reconnectOptions(b?.panes_reconnect);
     if (Number.isInteger(b?.agents_helpers_shown) && b.agents_helpers_shown > 0)
       st.helpersShown = b.agents_helpers_shown;
+    if (
+      ["need", "project", "mine"].includes(b?.agents_list_view) &&
+      st.by !== "group"
+    )
+      st.by = b.agents_list_view;
     return LAYOUTS.includes(b?.agents_layout) ? b.agents_layout : "focus";
   } catch {
     return "focus";
@@ -370,30 +448,26 @@ async function restartForTools(r, button) {
 let restartFollow = null;
 
 function followAgentRestarts() {
-  if (restartFollow || (!st.restarts.size && !st.restartRun)) return;
+  if (restartFollow || (!st.restarts.size && !st.restartRun && !st.restartWait))
+    return;
   restartFollow = followRestarts({
     api,
-    onRows: (rows, run) => {
-      const before = JSON.stringify(st.restartRun);
+    onRows: (rows, run, wait) => {
+      const before = JSON.stringify([st.restartRun, st.restartWait]);
       st.restartRun = run ?? null;
-      if (JSON.stringify(st.restartRun) !== before) void refresh();
-      if (!st.root?.isConnected || (!st.restarts.size && !st.restartRun)) {
+      st.restartWait = wait ?? null;
+      if (JSON.stringify([st.restartRun, st.restartWait]) !== before)
+        void refresh();
+      if (
+        !st.root?.isConnected ||
+        (!st.restarts.size && !st.restartRun && !st.restartWait)
+      ) {
         restartFollow?.stop();
         restartFollow = null;
         return;
       }
-      let changed = false;
-      for (const [k, a] of [...st.restarts]) {
-        const live = rows.find((b) => restartKey(b.workspace, b.id) === k);
-        if (!live) {
-          st.restarts.delete(k);
-          changed = true;
-        } else if (live.state !== a.state) {
-          st.restarts.set(k, live);
-          changed = true;
-        }
-      }
-      if (!st.restarts.size && !st.restartRun) {
+      const changed = syncRestarts(st.restarts, rows, restartKey);
+      if (!st.restarts.size && !st.restartRun && !st.restartWait) {
         restartFollow?.stop();
         restartFollow = null;
       }
@@ -409,23 +483,37 @@ async function restartAllForTools(button) {
   const out = await window.denShell.busyAction(
     "restart-agent",
     (headers) => api("POST", "/api/agents/restart-stale", {}, { headers }),
-    { button, vars: { name: t("rs.allName") } },
+    {
+      button,
+      vars: { name: t("rs.allName") },
+      success: (o) => restartAllText(o, t),
+      skipDone: (o) => restartAllAnswer(o, t).key !== "rs.none",
+    },
   );
-  for (const a of Array.isArray(out?.agents) ? out.agents : [])
+  for (const a of restartAllAnswer(out, t).rows)
     st.restarts.set(restartKey(a.workspace, a.id), a);
   st.restartRun = out?.run ?? null;
+  st.restartWait = out?.wait ?? null;
   await refresh();
   followAgentRestarts();
 }
+
+st.afterList = () => {
+  if (restartFollow || st.restartRun || st.restartWait) return;
+  if (st.data?.sessions?.some((s) => s.restartQueued || s.toolsRestarting))
+    void resumeRestartRun();
+};
 
 async function resumeRestartRun() {
   try {
     const r = await api("GET", "/api/agents/restart-status");
     st.restartRun = r?.run ?? null;
+    st.restartWait = r?.wait ?? null;
   } catch {
     st.restartRun = null;
+    st.restartWait = null;
   }
-  if (st.restartRun) followAgentRestarts();
+  if (st.restartRun || st.restartWait) followAgentRestarts();
 }
 
 async function restartNowFor(buttons) {
@@ -522,203 +610,31 @@ async function stopAgentNow(r, button) {
 
 
 
-function orderItems(r, focusRow) {
-  if (!orderable(r, SERVER_WS)) return [];
-  const ids = groupOf(r);
-  return [
-    ["up", "ag.ord.up"],
-    ["down", "ag.ord.down"],
-    ["top", "ag.ord.top"],
-  ]
-    .filter(([dir]) => orderTo(ids, r.agent, dir))
-    .map(([dir, key]) => ({
-      label: t(key),
-      onSelect: () => void moveDir(r, dir, focusRow),
-    }));
-}
 
-const moveDir = (r, dir, focusRow) =>
-  moveOrder(r, orderTo(groupOf(r), r.agent, dir), focusRow);
 
-async function moveOrder(r, to, focusRow) {
-  if (!to) return;
-  showMoved(r, to);
-  const row = st.root?.querySelector(
-    `#agl button.agr[data-id="${CSS.escape(r.id)}"]`,
-  );
-  const release = window.denShell.holdRow?.(row) ?? (async () => {});
-  const errEl = st.root?.querySelector("#ag-order-err");
-  let out = false;
-  try {
-    await api("POST", agentPath(r, "order"), { to });
-    out = true;
-    if (errEl) errEl.hidden = true;
-  } catch (e) {
-    if (errEl) {
-      errEl.textContent =
-        `${t("busy.ordF", { id: displayName(r) })} ${e?.message || ""}`.trim();
-      errEl.hidden = false;
-    }
-  } finally {
-    await release();
-  }
-  await refresh();
-  if (!out) return;
-  const now =
-    (st.data?.sessions ?? []).find(
-      (s) =>
-        s.kind === "agent" &&
-        s.agent === r.agent &&
-        s.workspace === r.workspace,
-    ) ?? r;
-  const ids = groupOf(now);
-  announceOrder(
-    t("ag.ord.moved", {
-      name: displayName(now),
-      n: ids.indexOf(r.agent) + 1,
-      of: ids.length,
-    }),
-  );
-  if (focusRow)
-    st.root
-      ?.querySelector(`#agl button.agr[data-id="${CSS.escape(now.id)}"]`)
-      ?.focus();
-}
 
-function showMoved(r, to) {
-  const all = st.data?.sessions;
-  if (!all) return;
-  const from = all.indexOf(r);
-  const other = all.find(
-    (s) =>
-      s.kind === "agent" &&
-      s.workspace === r.workspace &&
-      s.agent === (to.before ?? to.after),
-  );
-  if (from < 0 || !other) return;
-  const rest = all.filter((s) => s !== r);
-  const at = rest.indexOf(other) + (to.after ? 1 : 0);
-  st.data.sessions = [...rest.slice(0, at), r, ...rest.slice(at)];
-  let n = 0;
-  for (const s of st.data.sessions)
-    if (s.kind === "agent" && s.agent && s.workspace === r.workspace)
-      s.place = n++;
-  paintList();
-}
 
-function announceOrder(text) {
-  const el = st.root?.querySelector("#ag-order-live");
-  if (!el) return;
-  el.textContent = "";
-  requestAnimationFrame(() => (el.textContent = text));
-}
 
-const DRAG_SLOP = 4;
+
+
+
 
 function wireOrder(agl) {
   agl.addEventListener("keydown", (e) => {
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    const pin = e.code === "KeyP";
+    if (!pin && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     const b = e.target.closest?.("button.agr[data-id]");
     const r = b ? rowOf(b.dataset.id) : null;
-    if (!orderable(r, SERVER_WS)) return;
+    const can = pin
+      ? pinnable(r)
+      : listOrderable(r, SERVER_WS, st.by === "mine");
+    if (!can) return;
     e.preventDefault();
-    void moveDir(r, e.key === "ArrowUp" ? "up" : "down", true);
+    if (pin) void pinRow(r, !r.pinned, true);
+    else void moveDir(r, e.key === "ArrowUp" ? "up" : "down", true);
   });
-  const clearDrop = () => {
-    for (const x of agl.querySelectorAll("[data-drop], .lift")) {
-      x.removeAttribute("data-drop");
-      x.classList.remove("lift");
-    }
-  };
-  const hit = (x, y) => {
-    const r = st.drag?.r;
-    const el = r ? document.elementFromPoint(x, y) : null;
-    const b = el?.closest?.("#agl button.agr[data-id]");
-    const over = b ? rowOf(b.dataset.id) : null;
-    if (
-      !over ||
-      over.kind !== "agent" ||
-      over.workspace !== r.workspace ||
-      inStopped(over) !== inStopped(r) ||
-      !groupOf(r).includes(over.agent)
-    )
-      return null;
-    const box = b.getBoundingClientRect();
-    const after = y > box.top + box.height / 2;
-    const to = dropTo(groupOf(r), r.agent, over.agent, after);
-    return to ? { b, after, to } : null;
-  };
-  const end = () => {
-    const d = st.drag;
-    if (!d) return null;
-    st.drag = null;
-    try {
-      d.grip.releasePointerCapture?.(d.id);
-    } catch {
-      /* empty */
-    }
-    clearDrop();
-    agl.classList.remove("agdragging");
-    return d;
-  };
-  agl.addEventListener("pointerdown", (e) => {
-    const grip = e.target.closest?.("[data-grip]");
-    if (!grip || st.drag || (e.pointerType === "mouse" && e.button !== 0))
-      return;
-    const b = grip.closest("button.agr[data-id]");
-    const r = b ? rowOf(b.dataset.id) : null;
-    if (!orderable(r, SERVER_WS)) return;
-    e.preventDefault();
-    st.drag = { r, b, grip, id: e.pointerId, x: e.clientX, y: e.clientY };
-    try {
-      grip.setPointerCapture?.(e.pointerId);
-    } catch {
-      /* empty */
-    }
-  });
-  agl.addEventListener("pointermove", (e) => {
-    const d = st.drag;
-    if (!d || e.pointerId !== d.id) return;
-    if (!d.moved) {
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_SLOP) return;
-      d.moved = true;
-      agl.classList.add("agdragging");
-    }
-    e.preventDefault();
-    for (const x of agl.querySelectorAll("[data-drop]"))
-      x.removeAttribute("data-drop");
-    d.b.classList.add("lift");
-    const h = hit(e.clientX, e.clientY);
-    if (h) h.b.setAttribute("data-drop", h.after ? "after" : "before");
-  });
-  agl.addEventListener("pointerup", (e) => {
-    const d = st.drag;
-    if (!d || e.pointerId !== d.id) return;
-    const h = d.moved ? hit(e.clientX, e.clientY) : null;
-    end();
-    if (!d.moved) return;
-    st.dragClick = true;
-    setTimeout(() => (st.dragClick = false), 0);
-    paintList();
-    if (h) void moveOrder(d.r, h.to, true);
-  });
-  agl.addEventListener("pointercancel", () => {
-    if (end()) paintList();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && st.drag && end()) paintList();
-  });
-  agl.addEventListener(
-    "click",
-    (e) => {
-      if (!st.dragClick) return;
-      e.preventDefault();
-      e.stopPropagation();
-      st.dragClick = false;
-    },
-    true,
-  );
+  wireDrag(agl);
 }
 
 const busyActs = new Map();
@@ -862,29 +778,6 @@ async function askHandoff(r, button, body) {
   }
 }
 
-function restartResumeItem(r) {
-  const on = !!r.resumesOnRestart;
-  return {
-    label: t("ag.rr.item"),
-    checked: on,
-    ...(r.resumeOnRestart === undefined ? { tag: t("ag.rr.default") } : {}),
-    onSelect: () => void setRestartResume(r, !on),
-  };
-}
-
-async function setRestartResume(r, on) {
-  try {
-    // busy-ok: a check in the closed menu saves on select; the toast answers
-    await api("POST", agentPath(r, "settings"), { resumeOnRestart: on });
-    window.denShell?.toast?.(
-      t(on ? "ag.rr.on" : "ag.rr.off", { id: displayName(r) }),
-    );
-  } catch (err) {
-    window.denShell?.errorToast?.(err);
-  }
-  await refresh();
-}
-
 async function keepConversation(r, button) {
   const never = !!button
     ?.closest(".agacts, .agrot")
@@ -928,6 +821,7 @@ function removedToast(msg, ids) {
 }
 
 async function removeRow(r, button) {
+  if (!(await mayLose([r]))) return;
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
@@ -1001,6 +895,7 @@ async function newTerminal(button) {
 }
 
 async function removeStoppedInView(opener) {
+  if (!(await mayLose(st.stoppedInView))) return;
   await removeAllStopped({
     rows: st.stoppedInView ?? [],
     kept: st.stoppedKept ?? [],
@@ -1426,8 +1321,8 @@ function paintAdvanced() {
       : t("ag.keep.optNone");
     body.innerHTML =
       `<p>${esc(t("ag.keep.advNote"))}</p>` +
-      `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, keep) : `<option value="">${esc(keep)}</option>`}</select></label>` +
-      `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select id="ag-ver"${models.length && sd.model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, sd.model, sd.ver, t("ag.new.verDef", { v: versionLabel("latest") }))}</select></label></div>`;
+      `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select class="dk-in" id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, keep) : `<option value="">${esc(keep)}</option>`}</select></label>` +
+      `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select class="dk-in" id="ag-ver"${models.length && sd.model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, sd.model, sd.ver, t("ag.new.verDef", { v: versionLabel("latest") }))}</select></label></div>`;
     return;
   }
   const model = sd.model || def.model;
@@ -1447,8 +1342,8 @@ function paintAdvanced() {
     (wsPm
       ? `<p class="faint" id="ag-wspm">${esc(t("pm.wsDefault", { m: t(`pm.${wsPm}`) }))}</p>`
       : "") +
-    `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, first) : `<option value="">${esc(t("pe.nsModel", { r: name }))}</option>`}</select></label>` +
-    `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select id="ag-ver"${models.length && model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, model, sd.ver, verFirst)}</select></label></div>` +
+    `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select class="dk-in" id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, first) : `<option value="">${esc(t("pe.nsModel", { r: name }))}</option>`}</select></label>` +
+    `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select class="dk-in" id="ag-ver"${models.length && model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, model, sd.ver, verFirst)}</select></label></div>` +
     permBlockHtml("ag", sd.data, {
       intent: sd.intent,
       role: p.role,
@@ -1474,6 +1369,8 @@ function pickPersona(id) {
   paintDetails();
   paintRuntime(true);
   paintAdvanced();
+  if (id === PLAIN || sd.bring || sd.change) resetSkills();
+  else void refreshSkills(sd.data?.workspace, id, chosenRuntime(), runtimeName(sd.data?.runtimes ?? [], chosenRuntime()));
   if (sd.det) void loadDetail();
 }
 
@@ -1767,6 +1664,7 @@ async function openStart(bring = false, change = null) {
   sd.f = { q: "", cat: "", src: "" };
   sd.det = false;
   sd.what = false;
+  resetSkills();
   $d("#ag-err").hidden = true;
   $d("#ag-task").value = "";
   $d("#ag-adv").open = false;
@@ -1809,6 +1707,8 @@ function startBody() {
   if (folder) body.folder = folder;
   const repo = $d("#ag-repo")?.value ?? "auto";
   if (repo !== "auto") body.repo = repo || null;
+  const off = skillsOff();
+  if (off.length) body.skillsOff = off;
   return body;
 }
 
@@ -2223,6 +2123,7 @@ function wireStartDialog(root) {
       $d("#ag-r-fb").hidden = true;
       paintRuntime(false);
       paintAdvanced();
+      if (sd.pid !== PLAIN && !sd.bring && !sd.change) void refreshSkills(sd.data?.workspace, sd.pid, chosenRuntime(), runtimeName(sd.data?.runtimes ?? [], chosenRuntime()));
     } else if (id === "ag-model") {
       sd.model = e.target.value;
       sd.ver = "";
@@ -2296,9 +2197,9 @@ function translateStatic(root) {
   const term = PAGE === "terminal";
   set("#ag-h", term ? "n.terminal" : "n.agents");
   set("#ag-start", term ? "ag.newShell" : "ag.start");
-  const bring = root.querySelector("#ag-bring");
-  if (term && bring) bring.hidden = true;
-  if (!term) set("#ag-bring", "ag.bring");
+  const more = root.querySelector("#ag-start-more");
+  if (term && more) more.hidden = true;
+  if (more) more.setAttribute("aria-label", t("ag.startMore"));
   set("#ag-conv-t", "ag.bring.conv");
   set("#ag-conv-ot", "ag.bring.outside");
   set("#ag-dlg-h", "ag.new.title");
@@ -2331,7 +2232,7 @@ function translateStatic(root) {
     });
   }
   root
-    .querySelector("[data-layouts]")
+    .querySelector("[data-layouts] .den-tabs-row")
     ?.setAttribute("aria-label", t("ag.layout"));
 }
 
@@ -2425,8 +2326,22 @@ function openSkillPackMenu(anchor, r, own) {
   });
 }
 
+function runningMenuItems(r, b) {
+  return [
+    ...pinItems(r),
+    { label: t("ag.rn.item"), onSelect: () => openRename(r, b) },
+    ...modeItems(r, b),
+    ...skillPackItems(r, b),
+    restartResumeItem(r),
+    ...keepItems(r, b),
+    { label: t("ag.mv.item"), onSelect: () => openMove(r, b) },
+    ...orderItems(r, !!b?.closest?.("#agl")),
+  ];
+}
+
 function stoppedMenuItems(r, opener) {
   return [
+    ...pinItems(r),
     ...(r.resumable
       ? [
           {
@@ -2435,16 +2350,17 @@ function stoppedMenuItems(r, opener) {
           },
         ]
       : []),
-    ...(r.handoffOnFile
+    ...(r.handoffOnFile || rotationOf(r) === "ready"
       ? [
           {
-            label: t("ag.relaunchHandoff"),
+            label: t(rotationOf(r) === "ready" ? "ag.freshHandoff" : "ag.relaunchHandoff"),
             onSelect: () =>
               void restartRow(r, "relaunch", opener, { fromHandoff: true }),
           },
         ]
       : []),
     restartResumeItem(r),
+    ...keepItems(r, opener),
     { label: t("ag.mv.item"), onSelect: () => openMove(r, opener) },
     ...orderItems(r, !!opener?.closest?.("#agl")),
     { label: t("ag.remove"), onSelect: () => void removeRow(r, opener) },
@@ -2477,7 +2393,9 @@ function detailsHtml(r, det) {
     : "";
   const first = r.resumable
     ? `<button type="button" class="den-btn sm primary" data-agd="resume">${esc(t("ag.resume"))}</button>` +
-      `<button type="button" class="den-btn sm" data-agd="fresh">${esc(t("ag.fresh"))}</button>`
+      (rot === "ready"
+        ? `<button type="button" class="den-btn sm" data-agd="relaunch">${esc(t("ag.freshHandoff"))}</button>`
+        : `<button type="button" class="den-btn sm" data-agd="fresh">${esc(t("ag.fresh"))}</button>`)
     : `<button type="button" class="den-btn sm primary" data-agd="fresh">${esc(t("ag.fresh"))}</button>`;
   return (
     `<div class="den-svp-h"><div class="den-svp-t"><span class="den-dot ${stateTone(r)} hollow" aria-hidden="true"></span>` +
@@ -2487,6 +2405,7 @@ function detailsHtml(r, det) {
     (runtime ? `<span class="den-svp-ms">${esc(runtime)}</span>` : "") +
     `</div></div>` +
     `<div class="den-svp-acts">${first}<button type="button" class="den-btn sm" data-agd="remove">${esc(t("ag.remove"))}</button>` +
+    keepButtonHtml(r, esc) +
     (r.attachable
       ? `<button type="button" class="den-btn sm" data-agd="open">${esc(t("ag.det.output"))}</button>`
       : "") +
@@ -2592,7 +2511,9 @@ function detailsAct(e) {
   if (which === "open") void pick(r.id, false);
   else if (which === "resume" || which === "fresh")
     void restartRow(r, which, opener ?? b);
+  else if (which === "relaunch") void relaunchNow(r, opener ?? b);
   else if (which === "remove") void removeRow(r, opener ?? b);
+  else if (which === "keep") void toggleKeep(r, opener ?? b);
 }
 
 async function openDetails(r, opener) {
@@ -2639,10 +2560,10 @@ async function openDetails(r, opener) {
   else reveal();
 }
 
-function openStoppedMenu(r, opener) {
+function openRowMenu(r, opener) {
   window.denShell?.openMenu?.(opener, {
     label: t("ag.more", { id: r.agent }),
-    items: stoppedMenuItems(r, opener),
+    items: isStopped(r) ? stoppedMenuItems(r, opener) : runningMenuItems(r, opener),
   });
 }
 
@@ -2763,13 +2684,15 @@ export async function mountAgentsPage(root) {
   );
   wireOrder(root.querySelector("#agl"));
   root.querySelector("#agl").addEventListener("click", (e) => {
-    const sum = e.target.closest("details[data-stopped] > summary");
-    if (sum) {
-      saveStoppedOpen(!sum.parentElement.open);
-      return;
-    }
     const by = e.target.closest("[data-by-switch] button[data-by]");
     if (by) return void setBy(by.dataset.by);
+    const sum = e.target.closest(
+      "details:is([data-stopped], [data-groups-other]) > summary",
+    );
+    if (sum) {
+      saveDetailsOpen(sum.parentElement, !sum.parentElement.open);
+      return;
+    }
     const now = e.target.closest("button[data-rs-now]");
     if (now) return void restartNowFor([now]);
     if (e.target.closest("button[data-rs-all]"))
@@ -2789,6 +2712,7 @@ export async function mountAgentsPage(root) {
       if (which === "switch-back") return void switchBack();
       if (which === "retry-list") return void refresh();
       if (which === "helpers-toggle") return void toggleHelpers(act);
+      if (which === "mark-seen") return void markAllSeen();
       if (which === "reorder") {
         if (act.hasAttribute("data-stopped"))
           st.reorderStopped = !st.reorderStopped;
@@ -2825,8 +2749,8 @@ export async function mountAgentsPage(root) {
           rowOf(act.closest(".agst")?.dataset.shell),
           act,
         );
-      const agent = act.closest(".agst")?.dataset.agent;
-      const ws = act.closest(".agst")?.dataset.ws;
+      const agent = act.closest(".agst, .agrm")?.dataset.agent;
+      const ws = act.closest(".agst, .agrm")?.dataset.ws;
       const r = visibleRows().find(
         (x) => x.agent === agent && x.workspace === ws,
       );
@@ -2844,10 +2768,15 @@ export async function mountAgentsPage(root) {
         void restartRow(r, which, act);
       else if (which === "remove") void removeRow(r, act);
       else if (which === "rename") openRename(r, act);
-      else if (which === "row-more") openStoppedMenu(r, act);
+      else if (which === "row-more") openRowMenu(r, act);
       return;
     }
-    const b = e.target.closest(".agr");
+    const b =
+      e.target.closest(".agr") ??
+      e.target
+        .closest("[data-chip]")
+        ?.closest("[data-agent]")
+        ?.querySelector(".agr");
     if (!b) return;
     if (b.hasAttribute("data-details")) {
       const r = visibleRows().find((x) => x.id === b.dataset.id);
@@ -2957,16 +2886,7 @@ export async function mountAgentsPage(root) {
       window.denShell?.openMenu?.(b, {
         label: t("ag.more", { id: r.agent }),
         items: [
-          ...(isStopped(r)
-            ? stoppedMenuItems(r, b)
-            : [
-                { label: t("ag.rn.item"), onSelect: () => openRename(r, b) },
-                ...modeItems(r, b),
-                ...skillPackItems(r, b),
-                restartResumeItem(r),
-                { label: t("ag.mv.item"), onSelect: () => openMove(r, b) },
-                ...orderItems(r, false),
-              ]),
+          ...(isStopped(r) ? stoppedMenuItems(r, b) : runningMenuItems(r, b)),
           {
             label: t("ag.rc.menu"),
             onSelect: () =>
@@ -2990,8 +2910,11 @@ export async function mountAgentsPage(root) {
     if (PAGE === "terminal") return void newTerminal(e.currentTarget);
     void openStart();
   });
-  root.querySelector("#ag-bring")?.addEventListener("click", () => {
-    void openStart(true);
+  root.querySelector("#ag-start-more")?.addEventListener("click", (e) => {
+    window.denShell.openMenu(e.currentTarget, {
+      label: t("ag.startMore"),
+      items: [{ label: t("ag.import"), onSelect: () => void openStart(true) }],
+    });
   });
   wireStartDialog(root);
   root.querySelector("#ag-cancel").addEventListener("click", () => {

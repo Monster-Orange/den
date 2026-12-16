@@ -13,10 +13,7 @@ import {
   UPLOAD_DEFAULTS,
   type UploadSettings,
 } from "../shared/agents/uploads.js";
-import {
-  SERVER_SCOPE,
-  isServerScope,
-} from "../shared/agents/server-agent.js";
+import { SERVER_SCOPE, isServerScope } from "../shared/agents/server-agent.js";
 import {
   personKey,
   withAgentStates,
@@ -46,11 +43,7 @@ import type {
   RotationInfo,
   RotationPolicy,
 } from "../shared/agents/rotation.js";
-import {
-  connectHost,
-  noHost,
-  type HostClient,
-} from "./client.js";
+import { connectHost, noHost, type HostClient } from "./client.js";
 import { parseSessionName } from "./names.js";
 import { sessionPaths } from "./paths.js";
 import { loadPty, type PtyLoad } from "./pty.js";
@@ -84,21 +77,21 @@ import {
   rowHelpers,
   type AgentRow,
 } from "../agents/agent-ops.js";
+import { standingOf } from "../agents/standing-row.js";
+import { marksOf, rowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
-import {
-  agentOrderOf,
-  inAgentOrder,
-  placeInOrder,
-} from "../shared/agents/order.js";
+import { agentOrderOf, inAgentOrder } from "../shared/agents/order.js";
+import { annotateRows } from "../shared/agents/pins.js";
 import { agentHubWork } from "../hub-link/hub-delivery-service.js";
 import {
   agentHubBound,
   usesInstallToken,
 } from "../hub-link/hub-agent-tokens.js";
 import { hubToolsRestarting } from "../hub-link/hub-tools-service.js";
+import { restartingKeys } from "../ui/server/restart-live.js";
 import { terminalReportOnly } from "./terminal-reports.js";
 import {
   clearDraft,
@@ -435,6 +428,7 @@ export interface ListedSession extends BlockedRow {
   mcpStale?: AgentRow["mcpStale"];
   mcpFailed?: AgentRow["mcpFailed"];
   toolsRestarting?: true;
+  restartQueued?: true;
   compacting?: {
     active: boolean;
     count: number;
@@ -574,6 +568,7 @@ export function listedSessions(
   const records = all.filter((r) => active.has(r.workspace));
   const revoked = revokedAgentIds(d.stateDir());
   const toolsRestarting = hubToolsRestarting();
+  const heldByDen = new Set(restartingKeys());
   const waiting = d.waitingAgents?.() ?? new Set<string>();
   const why = d.waitingWhy?.() ?? new Map<string, string>();
   const doing = d.activity?.() ?? new Map<string, "working" | "idle">();
@@ -591,12 +586,9 @@ export function listedSessions(
     return set ? !set.has(repo) : false;
   };
   const ownPacks = ownAgentsConfig();
-  for (const r of agentRows(
-    mine,
-    records,
-    d.stateDir(),
-    d.rotationPolicy?.(),
-  )) {
+  const marked = marksOf(d.stateDir());
+  const policyOf = d.rotationPolicy?.();
+  for (const r of agentRows(mine, records, d.stateDir(), policyOf)) {
     const rec = records.find((x) => x.id === r.agent)!;
     const s = r.session;
     if (s) agentSessions.add(s.ref.id);
@@ -678,19 +670,22 @@ export function listedSessions(
             ...(why.has(rec.id) ? { waitingWhy: why.get(rec.id) } : {}),
           }
         : {}),
-      ...(r.trustWait && s && !s.exited
-        ? { waiting: true, waitingWhy: "trust" }
+      ...((r.trustWait || r.accountWait) && s && !s.exited
+        ? { waiting: true, waitingWhy: r.trustWait ? "trust" : "account" }
         : {}),
       ...(doing.has(rec.id) &&
       s &&
       !s.exited &&
       !waiting.has(rec.id) &&
-      !r.trustWait
+      !r.trustWait &&
+      !r.accountWait
         ? { activity: doing.get(rec.id) }
         : {}),
       ...(r.trustDeclined ? { trustDeclined: true as const } : {}),
       ...(r.handoffOnFile ? { handoffOnFile: true as const } : {}),
       ...(r.restartFailed ? { restartFailed: { ...r.restartFailed } } : {}),
+      ...standingOf(r),
+      ...rowFacts(d.stateDir(), rec, r, marked, policyOf?.(rec)?.onPrMerged),
       ...(() => {
         const w = (d.hubWork ?? agentHubWork)(rec.id);
         return w ? { hubWork: w } : {};
@@ -719,7 +714,9 @@ export function listedSessions(
         : {}),
       ...(toolsRestarting.has(rec.id)
         ? { toolsRestarting: true as const }
-        : {}),
+        : heldByDen.has(`${rec.workspace}/${rec.id}`)
+          ? { restartQueued: true as const }
+          : {}),
       ...contextFields(d.stateDir(), rec.id, isStoppedState(r.state)),
       ...(() => {
         const live = !isStoppedState(r.state);
@@ -765,11 +762,7 @@ export function listedSessions(
     if (!saved.has(ws)) saved.set(ws, agentOrderOf(ws));
     return saved.get(ws)!;
   };
-  for (const r of out)
-    if (r.kind === "agent" && r.agent) {
-      const place = placeInOrder(orderOf, r.workspace, r.agent);
-      if (place !== undefined) r.place = place;
-    }
+  annotateRows(out, orderOf);
   return inAgentOrder(
     out.sort(
       (a, b) =>

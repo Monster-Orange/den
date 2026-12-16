@@ -43,6 +43,7 @@ export interface Persona {
   legacyVersionKey?: true;
   versionKeysDiffer?: true;
   hash?: string;
+  hubTag?: string;
   personaVersion?: string;
   allowedCommands: string[];
   origin: PersonaOrigin;

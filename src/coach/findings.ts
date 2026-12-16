@@ -37,43 +37,147 @@ export interface CoachFinding {
   samples?: FindingSample[];
   persona?: string;
   apply?: CoachApply;
+  refused?: RefusedAction[];
+}
+
+export interface RefusedAction {
+  label: string;
+  rule?: string;
+  n: number;
 }
 
 export interface CoachApply {
   action: "persona_update";
-  args: Record<string, string>;
+  args: Record<string, unknown>;
   change: string;
   reversible: string;
+  add?: string;
+  copy?: boolean;
 }
+
+export interface CoachPersona {
+  instructions: string;
+  allowedCommands: string[];
+  shipped: boolean;
+}
+
+export type PersonaOf = (id: string, ws: string) => CoachPersona | null;
 
 const APPLY_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
+const INSTRUCTIONS: Partial<Record<FindingKind, string>> = {
+  ask_r12:
+    "- When you ask your person something, use short sentences.\n- Explain every ID you name.\n- Ask each decision as a numbered yes/no question, one question per number.",
+  polling:
+    "- Don't poll with sleep or a loop. Run long jobs in the background and wait to be told they ended.",
+};
+
+interface Applicable {
+  kind: string;
+  persona?: unknown;
+  workspace?: unknown;
+  refused?: RefusedAction[];
+}
+
+function deniedChange(refused: RefusedAction[], allow: readonly string[]) {
+  const rules = refused.flatMap((r) =>
+    r.rule && allow.includes(r.rule) ? [r.rule] : [],
+  );
+  const stop = refused
+    .filter((r) => !r.rule || !rules.includes(r.rule))
+    .map((r) => `\`${r.label.replace(/`/g, "")}\``);
+  const text = stop.length
+    ? `- These are refused here, so stop asking for them: ${stop.join(", ")}. Find another way, or ask your person.`
+    : "";
+  return { rules, text };
+}
+
 export function coachApplyFor(
-  f: { kind: string; persona?: unknown; workspace?: unknown },
+  f: Applicable,
   projectExists?: (ws: string) => boolean,
+  personaOf?: PersonaOf,
+  allow: readonly string[] = [],
+  edit?: string,
 ): CoachApply | undefined {
   const { persona, workspace } = f;
+  const kind = f.kind as FindingKind;
   if (
-    f.kind !== "subagent_opus" ||
     typeof persona !== "string" ||
     typeof workspace !== "string" ||
     !APPLY_NAME_RE.test(persona) ||
     !APPLY_NAME_RE.test(workspace)
   )
     return undefined;
+  const who = {
+    id: persona,
+    ...(!projectExists || projectExists(workspace)
+      ? { project: workspace }
+      : {}),
+  };
+  const now = personaOf?.(persona, workspace);
+  const copy = now?.shipped ? { copy: true } : {};
+  const reversible = `Set it back in ${persona}'s persona.`;
+  if (kind === "subagent_opus")
+    return {
+      action: "persona_update",
+      args: { ...who, subagentModel: "sonnet", ...copy },
+      change: `Set ${persona}'s subagent model to Sonnet.`,
+      reversible,
+      ...copy,
+    };
+  if (!now) return undefined;
+  const denied =
+    kind === "denials" && f.refused?.length
+      ? deniedChange(f.refused, allow)
+      : undefined;
+  const text = denied ? denied.text : INSTRUCTIONS[kind];
+  const rules = denied?.rules ?? [];
+  const marker = `<!-- coach:${kind} -->`;
+  const fresh = text && !now.instructions.includes(marker) ? text : "";
+  const add = fresh && edit !== undefined ? edit.trim() : fresh;
+  if (!add && !rules.length) return undefined;
   return {
     action: "persona_update",
-    args:
-      !projectExists || projectExists(workspace)
-        ? { id: persona, project: workspace, subagentModel: "sonnet" }
-        : { id: persona, subagentModel: "sonnet" },
-    change: `Set ${persona}'s subagent model to Sonnet.`,
-    reversible: `Set it back in ${persona}'s persona.`,
+    args: {
+      ...who,
+      ...(add
+        ? {
+            instructions: `${now.instructions.trimEnd()}\n\n${marker}\n${add}`,
+          }
+        : {}),
+      ...(rules.length
+        ? {
+            allowedCommands: [...new Set([...now.allowedCommands, ...rules])],
+          }
+        : {}),
+      ...copy,
+    },
+    change: `Add the Coach's change to ${persona}'s persona.`,
+    reversible,
+    ...(add ? { add } : {}),
+    ...copy,
   };
 }
 
+function topRefused(a: CoachAgentRow): RefusedAction[] {
+  const by = new Map<string, RefusedAction>();
+  for (const r of a.asks?.stats?.refused ?? []) {
+    const was = by.get(r.label);
+    if (was) was.n++;
+    else
+      by.set(r.label, {
+        label: r.label,
+        ...(r.rule ? { rule: r.rule } : {}),
+        n: 1,
+      });
+  }
+  return [...by.values()].sort((x, y) => y.n - x.n).slice(0, MAX_SAMPLES);
+}
+
 function applyOf(kind: FindingKind, a: CoachAgentRow): CoachApply | undefined {
-  return coachApplyFor({ kind, persona: a.persona, workspace: a.workspace });
+  return kind === "subagent_opus"
+    ? coachApplyFor({ kind, persona: a.persona, workspace: a.workspace })
+    : undefined;
 }
 
 const MB = 1024 * 1024;
@@ -99,6 +203,7 @@ function findingsOf(
     samples?: FindingSample[],
   ) => {
     const apply = applyOf(kind, a);
+    const refused = kind === "denials" ? topRefused(a) : [];
     out.push({
       id: `${kind}:${a.agent}`,
       kind,
@@ -110,6 +215,7 @@ function findingsOf(
       window,
       ...(samples ? { samples: samples.slice(0, MAX_SAMPLES) } : {}),
       ...(a.persona ? { persona: a.persona } : {}),
+      ...(refused.length ? { refused } : {}),
       ...(apply ? { apply } : {}),
     });
   };
@@ -134,6 +240,7 @@ function findingsOf(
       `${who} polls ${polls} times a day.`,
       { polls_per_day: polls },
       "Point it to running long work in the background and waiting to be told, instead of polling.",
+      a.asks?.stats?.polls?.map((p) => sample(p.at, p.text)),
     );
   if (
     a.current &&

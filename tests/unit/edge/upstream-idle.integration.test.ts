@@ -9,7 +9,12 @@ import type { AddressInfo } from "net";
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
 import { edgeCommand, renderEdgeDynamic } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  freePort,
+  onHostFolder,
+} from "./helpers/docker-edge.js";
 
 const IDLE_CLOSE_MS = 1500;
 const NAME = `den-test-edge-idle-${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
@@ -143,7 +148,7 @@ beforeAll(async () => {
       "-v",
       `${dir}:/etc/edge/dynamic:ro`,
       DEFAULT_TRAEFIK_IMAGE,
-      ...edgeCommand(cfg),
+      ...onHostFolder(edgeCommand(cfg)),
     ],
     { stdio: "ignore", timeout: 180_000 },
   );

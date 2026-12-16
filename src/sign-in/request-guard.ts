@@ -3,7 +3,7 @@ import { readMcpConfig, type InstallMode } from "../shared/den-config.js";
 import { installModeNow } from "../gate/browser-container.js";
 import { scopeReaches, scopeWords } from "../shared/agents/scope-rule.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import { LIFECYCLE_CMDS } from "../ui/mcp/guards.js";
+import { lifecycleExecRefusal } from "../ui/mcp/guards.js";
 import {
   AGENT_IMPORT_HELD,
   agentImportRefusal,
@@ -116,6 +116,7 @@ export interface GuardContext {
   ) => { id: string; name: string } | "revoked" | null;
   session?: (req: http.IncomingMessage, via: Via) => GuardSession | null;
   loopbackSessions?: () => boolean;
+  localReadsNeedProof?: () => boolean;
   peerIsLoopback?: (req: http.IncomingMessage) => boolean;
   peerIsEdge?: (req: http.IncomingMessage) => boolean;
   localNet?: () => LocalNet;
@@ -161,6 +162,7 @@ export type GuardResult =
       scope?: SigninScope;
       via?: Via;
       beyond?: boolean;
+      foreign?: boolean;
       principal?: Principal;
     };
 
@@ -389,6 +391,8 @@ export function signinMessage(
   return `Sign in to ${what}: run \`${cli} web login\` and open the link.`;
 }
 
+const LOCAL_PROBES = ["/api/server-info"];
+
 export function checkRequest(
   req: http.IncomingMessage,
   ctx: GuardContext,
@@ -549,7 +553,9 @@ export function checkRequest(
     !session &&
     !ending &&
     !signinFree &&
-    (beyond || needsSignin)
+    (beyond ||
+      needsSignin ||
+      (!LOCAL_PROBES.includes(pathname) && !!ctx.localReadsNeedProof?.()))
   ) {
     const scope: SigninScope = "den";
     return {
@@ -560,6 +566,7 @@ export function checkRequest(
       scope,
       via,
       beyond,
+      ...(who === "foreign" ? { foreign: true } : {}),
     };
   }
   const ok = (p: Principal | null): GuardResult => ({
@@ -685,14 +692,18 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/coach/dismiss",
   "/api/coach/undismiss",
   "/api/coach/apply",
+  "/api/coach/unapply",
+  "/api/coach/tell",
   "/api/settings",
   "/api/settings/undo",
   "/api/scope",
   "/api/web-url",
   "/api/web-url/adopt",
   "/api/keep-running-after-logout",
+  "/api/login-env/read",
   "/api/agents/signin-token",
   "/api/secrets/op-token",
+  "/api/secrets/github-token",
   "/api/agents/accounts",
   "/api/agents/accounts/token",
   "/api/agents/accounts/order",
@@ -743,6 +754,7 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/notifications/clear",
   "/api/notifications/mute",
   "/api/notifications/looking",
+  "/api/notifications/post",
   "/api/alerts/subscribe",
   "/api/alerts/unsubscribe",
   "/api/alerts/test",
@@ -784,12 +796,8 @@ export function agentRefusal(
   mode: () => InstallMode = installModeNow,
 ): string | null {
   if (pathname === "/api/service/exec") {
-    const cmd = search?.get("cmd") ?? "";
-    const env = search?.get("env") ?? "local";
-    if (!(LIFECYCLE_CMDS as readonly string[]).includes(cmd))
-      return `${p.actor} can run ${LIFECYCLE_CMDS.join(", ")} only, not "${cmd}".`;
-    if (env !== "local")
-      return `${p.actor} can run a service on local only, not on ${env}.`;
+    const why = lifecycleExecRefusal(p.actor, search);
+    if (why) return why;
   }
   if (pathMatches("/api/workspaces/:ws/agents/:id/clear-helpers", pathname))
     return `${p.actor} can't use ${pathname}: clearing an agent's helpers is a person's.`;
@@ -886,6 +894,7 @@ function readsOnly(method: string, cls: RouteClass): boolean {
 
 export const STRICT_PERSON_READS: readonly string[] = [
   "/api/hub/personas",
+  "/api/hub/skills/offered",
   "/api/server-log",
   "/api/approvals",
   "/api/alerts",

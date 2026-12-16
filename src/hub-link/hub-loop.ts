@@ -1,4 +1,3 @@
-
 export const HUB_DELIVERY_LOOP =
   "The Hub delivery loop (Den's default for projects connected to Hub):" +
   " work can start anywhere (a chat, an issue, a doc), and Hub connects it." +
@@ -81,3 +80,91 @@ export function patchHubDeliveryLoop(
   else delete user.hub;
   return { ok: true };
 }
+
+export function patchHubSkills(
+  user: Record<string, unknown>,
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (v !== null && typeof v !== "boolean")
+    return { ok: false, error: "hub_skills must be true, false or null" };
+  const hub = { ...((user.hub as Record<string, unknown> | undefined) ?? {}) };
+  if (v === true) hub.skills = true;
+  else delete hub.skills;
+  if (Object.keys(hub).length) user.hub = hub;
+  else delete user.hub;
+  return { ok: true };
+}
+
+export const skillsFromHubOn = (user: unknown): boolean =>
+  (user as { hub?: { skills?: unknown } } | null)?.hub?.skills === true;
+
+export const HUB_QUEUE_DAYS = { min: 1, max: 365, def: 7 };
+
+const queueDaysOk = (v: unknown): v is number =>
+  typeof v === "number" &&
+  Number.isInteger(v) &&
+  v >= HUB_QUEUE_DAYS.min &&
+  v <= HUB_QUEUE_DAYS.max;
+
+export function deliveryMaxQueueDays(user: unknown): number {
+  const v = (user as { hub?: { delivery_max_queue_days?: unknown } } | null)
+    ?.hub?.delivery_max_queue_days;
+  return queueDaysOk(v) ? v : HUB_QUEUE_DAYS.def;
+}
+
+export function patchHubDeliveryMaxQueueDays(
+  user: Record<string, unknown>,
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (v !== null && !queueDaysOk(v))
+    return {
+      ok: false,
+      error: `hub.delivery_max_queue_days must be a whole number of days, ${HUB_QUEUE_DAYS.min} to ${HUB_QUEUE_DAYS.max}`,
+    };
+  const hub = { ...((user.hub as Record<string, unknown> | undefined) ?? {}) };
+  if (v === null) delete hub.delivery_max_queue_days;
+  else hub.delivery_max_queue_days = v;
+  if (Object.keys(hub).length) user.hub = hub;
+  else delete user.hub;
+  return { ok: true };
+}
+
+export function patchHubDeliveryPrefs(
+  user: object,
+  body: {
+    hub_delivery_loop?: unknown;
+    hub_delivery_max_queue_days?: unknown;
+    hub_skills?: unknown;
+  },
+): { ok: true } | { ok: false; error: string } {
+  const u = user as Record<string, unknown>;
+  if (body.hub_delivery_loop !== undefined) {
+    const r = patchHubDeliveryLoop(u, body.hub_delivery_loop);
+    if (!r.ok) return r;
+  }
+  if (body.hub_skills !== undefined) {
+    const r = patchHubSkills(u, body.hub_skills);
+    if (!r.ok) return r;
+  }
+  if (body.hub_delivery_max_queue_days === undefined) return { ok: true };
+  return patchHubDeliveryMaxQueueDays(u, body.hub_delivery_max_queue_days);
+}
+
+export function hubDeliveryData(user: object): {
+  hub_delivery_loop: boolean;
+  hub_delivery_max_queue_days: number;
+  hub_skills: boolean;
+} {
+  const hub = (user as { hub?: { delivery_loop?: unknown } }).hub;
+  return {
+    hub_delivery_loop: hub?.delivery_loop !== false,
+    hub_delivery_max_queue_days: deliveryMaxQueueDays(user),
+    hub_skills: skillsFromHubOn(user),
+  };
+}
+
+export const HUB_FIELD_KEYS = [
+  { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
+  { key: "hub.skills", patch: patchHubSkills },
+  { key: "hub.delivery_max_queue_days", patch: patchHubDeliveryMaxQueueDays },
+];

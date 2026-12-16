@@ -1,3 +1,8 @@
+import {
+  SOCKET_KEY,
+  patchSocketRoute,
+  socketRouteOn,
+} from "../../outbox/socket-switch.js";
 import chalk from "chalk";
 import * as yaml from "yaml";
 import {
@@ -41,6 +46,10 @@ function readDenConfigOrEmpty(): DenConfig {
   }
 }
 import { hubGroupsMode, patchHubGroups } from "../../hub-link/hub.js";
+import {
+  deliveryMaxQueueDays,
+  patchHubDeliveryMaxQueueDays,
+} from "../../hub-link/hub-loop.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { testInstallByHandRefusal } from "../../test-installs/fixture-person.js";
 
@@ -101,6 +110,7 @@ export const DOTTED: Record<string, [field: string, limit: string]> = {
   "web.approve_window_seconds": ["web_pairing", "approve_window_seconds"],
   "web.agent_view": ["web_agent_view", "on"],
   "web.agent_view_minutes": ["web_agent_view", "minutes"],
+  "web.local_reads_need_proof": ["web_local_reads", "need_proof"],
   "web.sessions_lock_wait_ms": ["web_sessions", "lock_wait_ms"],
   "agents_list.host_timeout_seconds": ["agents_list", "host_timeout_seconds"],
   "agents.shell_path_timeout_seconds": ["agents_shell", "path_timeout_seconds"],
@@ -196,7 +206,11 @@ function agentsLimitValue(name: string): unknown {
 const DOTTED_SWITCH: Record<string, string> = {
   "agents.keep_running_after_logout": "keep_running_after_logout",
   "services.restore_on_boot": "restore_services_on_boot",
+  "services.login_env": "command_login_env",
+  "services.login_env_skip": "command_login_env_skip",
 };
+
+const HUB_DAYS = "hub.delivery_max_queue_days";
 
 const HUB_GROUPS: Record<string, "mode" | "cache_seconds"> = {
   "hub.groups": "mode",
@@ -209,11 +223,15 @@ export function configKeyNames(): string[] {
     ...Object.keys(DOTTED),
     ...Object.keys(DOTTED_SWITCH),
     ...Object.keys(HUB_GROUPS),
+    HUB_DAYS,
+    SOCKET_KEY,
     ...skillPackKeyNames(),
   ];
 }
 
 function hubGroupsValue(name: string): string | undefined {
+  if (name === HUB_DAYS) return String(deliveryMaxQueueDays(readUserConfig()));
+  if (name === SOCKET_KEY) return String(socketRouteOn(readUserConfig()));
   const field = HUB_GROUPS[name];
   if (!field) return undefined;
   const hubOf = (c: unknown) =>
@@ -243,6 +261,8 @@ export function patchConfigKey(
 ): { ok: true } | { ok: false; error: string; unknown?: true } {
   if (TEST_INSTALL_KEYS.has(name))
     return { ok: false, error: testInstallByHandRefusal(product().configFile) };
+  if (name === HUB_DAYS) return patchHubDeliveryMaxQueueDays(user, value);
+  if (name === SOCKET_KEY) return patchSocketRoute(user, value);
   if (HUB_GROUPS[name])
     return patchHubGroups(user, { [HUB_GROUPS[name]]: value });
   if (isSkillPackKey(name))
@@ -395,7 +415,7 @@ export async function cmdConfig(args: string[]): Promise<void> {
       console.log(chalk.green(`  ✓ Removed ${keyArg}`));
       return;
     }
-    if (HUB_GROUPS[keyArg]) {
+    if (HUB_GROUPS[keyArg] || keyArg === HUB_DAYS) {
       setDotted(keyArg, null);
       console.log(chalk.green(`  ✓ Removed ${keyArg}`));
       return;
@@ -467,7 +487,7 @@ export async function cmdConfig(args: string[]): Promise<void> {
     console.log(chalk.green(`  ✓ Set ${name}`));
     return;
   }
-  if (HUB_GROUPS[name]) {
+  if (HUB_GROUPS[name] || name === HUB_DAYS) {
     setDotted(name, parseValue(assignment.slice(eq + 1)));
     console.log(chalk.green(`  ✓ Set ${name}`));
     return;

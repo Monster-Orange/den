@@ -149,7 +149,7 @@ describe("create --yes --json", () => {
     expect(bad.ok).toBe(false);
   });
 
-  it("issue 727: --hub <url> writes hub.url in the org config, read back as Den reads it", async () => {
+  it("issue 727: --hub <url> writes hub.default_url in the org config, read back as Den reads it", async () => {
     const a = path.join(tmp, "hub-flag");
     const r = await createResult(
       parseCreateArgs(["acme", a, "--hub", "https://hub.example.test/"], tmp),
@@ -160,8 +160,8 @@ describe("create --yes --json", () => {
     expect(r).toMatchObject({ ok: true, hub: "https://hub.example.test" });
     const cfg = parseYaml(
       fs.readFileSync(path.join(a, "config", "acme.yml"), "utf-8"),
-    ) as { hub?: { url?: string } };
-    expect(cfg.hub?.url).toBe("https://hub.example.test");
+    ) as { hub?: { default_url?: string } };
+    expect(cfg.hub?.default_url).toBe("https://hub.example.test");
     const b = path.join(tmp, "hub-none");
     const r2 = await createResult(
       parseCreateArgs(["acme", b], tmp),

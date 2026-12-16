@@ -73,3 +73,7 @@ export async function dockerRunOnFreePort(
       throw new Error(`docker run ${name} failed: ${r.stderr}`);
   }
 }
+
+export function onHostFolder(command: string[]): string[] {
+  return command.map((a) => a.replace("/etc/edge/live", "/etc/edge/dynamic"));
+}

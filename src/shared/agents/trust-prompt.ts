@@ -1,4 +1,3 @@
-
 export interface TrustPrompt {
   match: RegExp;
   accept: string;
@@ -239,6 +238,44 @@ export function typingCheck(
     : "not_at_prompt";
 }
 
+const alnum = (s: string): string => s.replace(/[^\p{L}\p{N}]/gu, "");
+
+const PROMPT_MARK = /(?:^|\n)[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])/gu;
+const FOOTER_SLACK = 80;
+
+export function footerLength(output: string): number {
+  const screen = screenText(output);
+  const last = [...screen.matchAll(PROMPT_MARK)].pop();
+  return last ? alnum(screen.slice(last.index + last[0].length)).length : 0;
+}
+
+export function typedCheck(
+  output: string,
+  rt: TypingScreen | undefined,
+  text: string,
+  footer = 0,
+): TypingCheck {
+  const plain = typingCheck(output, rt);
+  if (plain === "dialog") return "dialog";
+  const screen = screenText(output);
+  const tail = alnum(text).slice(-24);
+  if (!tail) return plain;
+  const seen = alnum(screen);
+  const at = seen.lastIndexOf(tail);
+  if (at < 0)
+    return plain === "ok" && /\[Pasted [^\]\n]*\]/.test(screen)
+      ? "ok"
+      : "not_at_prompt";
+  if (rt?.inputPrompt) {
+    const mark = [...screen.matchAll(PROMPT_MARK)][0];
+    if (!mark || alnum(screen.slice(0, mark.index)).length > at)
+      return "not_at_prompt";
+  }
+  return seen.length - at - tail.length <= footer + FOOTER_SLACK
+    ? "ok"
+    : "not_at_prompt";
+}
+
 export function inputLineEmpty(
   output: string,
   rt: TypingScreen | undefined,
@@ -255,4 +292,65 @@ export function inputLineEmpty(
   if (!m) return false;
   const text = m[0].replace(/^[\s│]*[>❯]/u, "").replace(/│\s*$/u, "");
   return text.replace(/[\s\p{Zs}]/gu, "") === "";
+}
+
+const RULE_LINE = /^[ \t]*[╭┌]?[─━═]{3}/u;
+const LINE_MAX = 120;
+
+const CHOICE = /^([ \t]*(?:[│┃|][ \t]*)?)([❯›▶►→>])([ \t]+)(?=\S)/u;
+const NUMBERED =
+  /^[ \t]*(?:[│┃|][ \t]*)?(?:[❯›▶►→>][ \t]*)?\d{1,2}[.)][ \t]+\S/u;
+const CHOICE_REACH = 6;
+const CHOICE_TAIL = 8;
+
+function lastSibling(lines: readonly string[], i: number): number {
+  const m = CHOICE.exec(lines[i]);
+  if (!m || RULE_LINE.test(lines[i - 1] ?? "")) return -1;
+  if (NUMBERED.test(lines[i])) {
+    let last = -1;
+    const from = Math.max(0, i - CHOICE_REACH);
+    for (let j = from; j <= i + CHOICE_REACH && j < lines.length; j++)
+      if (j !== i && NUMBERED.test(lines[j])) last = Math.max(i, j);
+    return last;
+  }
+  if (m[2] !== "❯" && m[2] !== "›") return -1;
+  const column = m[0].length;
+  const aligned = (line = "") =>
+    /^[ \t│┃|]*$/u.test(line.slice(0, column)) && /\S/.test(line[column] ?? "");
+  if (aligned(lines[i + 1])) return i + 1;
+  return aligned(lines[i - 1]) ? i : -1;
+}
+
+function choiceListAt(lines: readonly string[]): number {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const last = lastSibling(lines, i);
+    if (last < 0) continue;
+    const below = lines.slice(last + 1).filter((l) => l.trim()).length;
+    return below <= CHOICE_TAIL ? i : -1;
+  }
+  return -1;
+}
+
+export function dialogLine(
+  output: string,
+  rt: TypingScreen | undefined,
+): string | null {
+  const ip = rt?.inputPrompt;
+  if (!ip) return null;
+  const screen = screenText(output);
+  const lines = screen.split("\n");
+  const mark = choiceListAt(lines);
+  if (mark < 0) return null;
+  const at = lines.slice(0, mark).join("\n").length;
+  const flags = [...new Set([...ip.match.flags, "g"])].join("");
+  for (const m of screen.matchAll(new RegExp(ip.match.source, flags)))
+    if (m.index >= at) return null;
+  let from = mark - 1;
+  while (from >= 0 && mark - from <= 30 && !RULE_LINE.test(lines[from])) from--;
+  from = from >= 0 && RULE_LINE.test(lines[from]) ? from + 1 : mark - 12;
+  for (const line of lines.slice(Math.max(0, from))) {
+    const text = line.replace(/^[\s│┃|]+|[\s│┃|]+$/gu, "");
+    if (/[\p{L}\p{N}]/u.test(text)) return text.slice(0, LINE_MAX);
+  }
+  return null;
 }

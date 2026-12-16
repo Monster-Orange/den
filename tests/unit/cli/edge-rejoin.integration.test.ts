@@ -193,7 +193,7 @@ describe("edge up rejoins running stacks' networks", () => {
       "network connect shop-main_default acme-edge",
     ]);
     const calls = fs.readFileSync(log, "utf-8");
-    expect(calls).not.toContain("network connect intruder-main_default");
+    expect(connects().some((c) => c.includes("intruder-main_default"))).toBe(false);
     expect(calls).not.toContain("-p intruder-main");
     expect(calls).toContain("--alias app.intruder-main.fixture.localhost");
     expect(calls).not.toContain("-p docs-main");

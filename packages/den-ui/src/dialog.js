@@ -595,7 +595,7 @@ const shownIn = (d) =>
     (el) =>
       !el.disabled &&
       el.tabIndex >= 0 &&
-      !el.closest("[hidden]") &&
+      !el.closest("[hidden], [inert]") &&
       (el.offsetWidth || el.offsetHeight || el.getClientRects().length),
   );
 

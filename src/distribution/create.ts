@@ -15,6 +15,12 @@ import { parse as parseYaml } from "yaml";
 import { plural } from "../shared/plural.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
 import { pickFreePort } from "../edge/port-pick.js";
+import {
+  linkInstall,
+  linkInstallLine,
+  type CliLinkResult,
+  type CliLinkWhere,
+} from "./path-link.js";
 
 export interface CreateOptions {
   name: string;
@@ -191,8 +197,8 @@ export function renderDistribution(
     "",
     "# The Hub this Den connects to (Settings › Hub › Connect).",
     ...(opts.hubUrl
-      ? ["hub:", `  url: ${opts.hubUrl}`]
-      : ["# hub:", "#   url: https://hub.example.com"]),
+      ? ["hub:", `  default_url: ${opts.hubUrl}`]
+      : ["# hub:", "#   default_url: https://hub.example.com"]),
     "",
     "# Secrets backend: none (this distribution needs no secrets store), or",
     "# env (plain environment variables), doppler or 1password. A backend's",
@@ -343,6 +349,7 @@ export interface ParsedCreateArgs extends Omit<CreateOptions, "denVersion"> {
 
 export interface CreateOrgOptions {
   githubOrgOf?: (dir: string) => string | null;
+  link?: CliLinkWhere;
 }
 
 const CREATE_USAGE =
@@ -400,9 +407,17 @@ export function parseCreateArgs(argv: string[], cwd: string): ParsedCreateArgs {
   };
 }
 
+function hubFlagProblem(url: string): string | null {
+  const u = URL.canParse(url) ? new URL(url) : null;
+  if (u?.username || u?.password)
+    return "Hub's address must not carry a login or password";
+  if (u && u.protocol !== "https:") return "Hub's address must be https";
+  return hubUrlProblem(url);
+}
+
 function parseHubFlag(v: string): string {
   const url = v.trim().replace(/\/+$/, "");
-  const bad = hubUrlProblem(url);
+  const bad = hubFlagProblem(url);
   if (bad)
     throw new Error(
       `--hub: ${bad.replace("hub.url", "Hub's address")}\n${CREATE_USAGE}`,
@@ -444,7 +459,7 @@ config/environments/local.json, manifests/ and tests/pillars/.
                          open, for example https://<cli>.local.example.com.
                          Without it, at a terminal, create asks (and
                          proposes one); else set it next: <cli> web url <address>
-  --hub <url>            hub.url: the Hub this Den connects to (https), so
+  --hub <url>            hub.default_url: the Hub this Den connects to (https), so
                          Settings › Hub opens on Connect
   --test-bed             mark the install a test bed (web.test_install: true):
                          its live checks run against stub agents, and the
@@ -483,6 +498,7 @@ export interface CreateJson {
   githubOrg?: string | null;
   hub?: string;
   next?: string[];
+  command?: CliLinkResult;
   error?: string;
   fix?: string;
   ask?: string;
@@ -561,6 +577,7 @@ export async function createResult(
         existed: true,
         port: configuredWebPort(args.dir, args.name),
         next: next(args.dir),
+        ...linkInstall(portOpts.link, cli, args.dir),
       };
     if (
       fs.existsSync(args.dir) &&
@@ -621,6 +638,7 @@ export async function createResult(
       githubOrg: githubOrg ?? null,
       ...(args.hubUrl ? { hub: args.hubUrl } : {}),
       next: next(args.dir, githubOrg ?? null),
+      ...linkInstall(portOpts.link, cli, args.dir),
     };
   } catch (e) {
     const error = (e as Error).message;
@@ -731,6 +749,7 @@ export async function runCreate(
   cwd: string,
   portOpts: CreatePortOptions = { startPort: startPortFromEnv() },
   askOpts: CreateAskOptions = {},
+  link?: CliLinkWhere,
 ): Promise<number> {
   if (argv.includes("-h") || argv.includes("--help")) {
     console.log(CREATE_HELP);
@@ -781,7 +800,10 @@ export async function runCreate(
         `create: ${loop ?? ("error" in checked ? checked.error : "")} (set it later: web url)`,
       );
   }
-  const r = await createResult(args, cwd, runningDenVersion(), portOpts);
+  const r = await createResult(args, cwd, runningDenVersion(), {
+    ...portOpts,
+    link,
+  });
   if (json) {
     console.log(JSON.stringify(r));
     return r.ok ? 0 : 1;
@@ -807,6 +829,8 @@ export async function runCreate(
         ? `GitHub org: ${r.githubOrg} (web.allowed_github_org: its members connect their GitHub account to their own instance).`
         : `GitHub org: not known. Set web.allowed_github_org in config/${args.name}.yml, or pass --github-org <org>, so your team can connect GitHub from the browser.`,
     );
+  const linked = linkInstallLine(r.command, r.cli!, dir);
+  if (linked) console.log(linked);
   console.log("");
   console.log("Next:");
   console.log(`  cd ${cdPathFor(cwd, dir)}`);

@@ -113,7 +113,7 @@ const listing = (rows: unknown[]) =>
     Response.json(
       new URL(String(url)).pathname === "/api/personas"
         ? { personas: rows }
-        : { body: "SCRIBE" },
+        : { ...(rows[0] as object), body: "SCRIBE" },
     )) as unknown as typeof fetch;
 const down = (async () => {
   throw new Error("offline");

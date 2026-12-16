@@ -1,27 +1,23 @@
 import {
   assertStackFree,
+  assertStackStoppable,
   claimStack,
   releaseClaim,
   routeFiles,
-  routeHeader,
   thisDen,
 } from "./claims.js";
+import { checkBranchDatabase } from "./branch-database.js";
 import { parseEdgeAliases, routedHosts, hasHosts } from "./edge-names.js";
-import {
-  assertStackCa,
-  removeStackCertificate,
-  stackCertificate,
-} from "./stack-cert.js";
+import { assertStackCa, removeStackCertificate } from "./stack-cert.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
-import {
-  clearRejected,
-  setAsideBeforeWrite,
-} from "../../edge/rejected-routes.js";
+import { stackRoutesFile, writeStackRoutes } from "./route-write.js";
+import { syncEdgeRoutes } from "../../edge/live-sync.js";
+import { settleWatches, type RouteWatch } from "../../edge/provider-check.js";
+import { clearRejected } from "../../edge/rejected-routes.js";
 import { createHash, randomBytes } from "crypto";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import * as yaml from "yaml";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getReposRoot } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
@@ -37,8 +33,6 @@ import {
   projectName,
   providerServices,
   renderOverride,
-  renderStackRoutes,
-  assertStackRoutes,
   routedNetworks,
 } from "./render.js";
 import {
@@ -47,6 +41,7 @@ import {
   type SecretEnvResolution,
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
+import { upServiceNames } from "./targets.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
 function run(
@@ -398,40 +393,6 @@ function joinEdge(
   return joined;
 }
 
-function stackRoutesFile(edge: EdgeConfig, project: string): string {
-  return path.join(edge.stateDir, "dynamic", `stack-${project}.yml`);
-}
-
-function writeStackRoutes(
-  ctx: StackContext,
-  s: StackConfig,
-  resolved: ResolvedProject,
-): void {
-  const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
-  if (!Object.keys(s.routes).length) {
-    fs.rmSync(file, { force: true });
-    clearRejected(ctx.edge.stateDir, path.basename(file));
-    return;
-  }
-  const project = projectName(s.name, ctx.workspace);
-  setAsideBeforeWrite(ctx.edge.stateDir, s.name, path.basename(file));
-  const rendered = renderStackRoutes(ctx.edge, s, resolved);
-  assertStackRoutes(s.name, rendered, {
-    dir: path.dirname(file),
-    file: path.basename(file),
-  });
-  const cert = stackCertificate(ctx.edge, s.name, project);
-  writeFileAtomic(
-    file,
-    (ctx.edge.managed === false
-      ? routeHeader(s.name, routedNetworks(s, resolved))
-      : "") +
-      rendered +
-      (cert ? yaml.stringify({ tls: { certificates: [cert] } }) : ""),
-  );
-  clearRejected(ctx.edge.stateDir, path.basename(file));
-}
-
 function otherDensNetworks(
   edge: EdgeConfig,
 ): { project: string; nets: string[] }[] {
@@ -449,9 +410,9 @@ function otherDensNetworks(
   });
 }
 
-function takenElsewhere(ctx: StackContext, stack: string): boolean {
+function takenElsewhere(ctx: StackContext, s: StackConfig): boolean {
   try {
-    assertStackFree(ctx.edge, stack);
+    assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
     return false;
   } catch {
     return true;
@@ -459,7 +420,7 @@ function takenElsewhere(ctx: StackContext, stack: string): boolean {
 }
 
 export function assertStackStartable(ctx: StackContext, s: StackConfig): void {
-  assertStackFree(ctx.edge, s.name);
+  assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
   if (ctx.edge.managed !== false) return;
   const edge = edgeNames(ctx.edge.org).container;
   if (!running(edge))
@@ -483,6 +444,7 @@ export function rejoinEdgeNetworks(
     onLine(
       `  ${project}: not rejoined (${(err as Error).message.split("\n")[0]})`,
     );
+  const watches: RouteWatch[] = [];
   for (const ctx of contexts) {
     if (ctx.edge.stateDir !== edge.stateDir) continue;
     for (const s of Object.values(ctx.stacks)) {
@@ -497,15 +459,18 @@ export function rejoinEdgeNetworks(
           nets.push(...routedNetworks(s, resolved));
           if (
             !projectOwnership(ctx, s).foreign.length &&
-            !takenElsewhere(ctx, s.name)
+            !takenElsewhere(ctx, s)
           )
-            writeStackRoutes(ctx, s, resolved);
+            writeStackRoutes(ctx, s, resolved, watches);
         } catch (err) {
           failed(project, err);
         }
       live.push({ project, nets: [...new Set(nets)].sort() });
     }
   }
+  syncEdgeRoutes(edge);
+  for (const rejected of settleWatches(watches))
+    failed(rejected.file.replace(/^stack-|\.ya?ml$/g, ""), rejected);
   live.push(...otherDensNetworks(edge));
   if (!live.length) return [];
   const hosts = edgeHostNames(contexts);
@@ -530,6 +495,30 @@ function running(container: string): boolean {
   );
 }
 
+function composeArgs(ctx: StackContext, s: StackConfig): string[] {
+  const override = path.join(stackDir(ctx, s), "override.yml");
+  return fs.existsSync(override) ? overrideArgs(ctx, s) : baseArgs(ctx, s);
+}
+
+function checkDatabase(
+  ctx: StackContext,
+  s: StackConfig,
+  resolved: ReturnType<typeof resolve>,
+  secrets: Record<string, string>,
+  opts: { build?: boolean; onLine?: (line: string) => void },
+): void {
+  checkBranchDatabase({
+    stack: s,
+    resolved,
+    container: (svc) => containerName(projectName(s.name, ctx.workspace), svc),
+    compose: composeArgs(ctx, s),
+    cwd: repoDir(s),
+    env: { ...composeEnv(ctx, s), ...secrets },
+    build: opts.build,
+    say: opts.onLine ?? ((line) => console.log(line)),
+  });
+}
+
 export function stackUp(
   ctx: StackContext,
   s: StackConfig,
@@ -537,32 +526,46 @@ export function stackUp(
     build?: boolean;
     secretEnv?: Record<string, string>;
     service?: string;
+    onLine?: (line: string) => void;
+    checked?: boolean;
   } = {},
 ) {
   assertStackStartable(ctx, s);
-  claimStack(ctx.edge, s.name);
-  const secrets = secretComposeEnv(s, opts.secretEnv);
-  const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
-  const needs = providerServices(s);
-  for (const p of s.uses) {
-    const net = linkNetwork(s.name, p, ctx.workspace);
-    ensureNetwork(net);
-    for (const svc of needs[p] ?? []) {
-      const c = containerName(projectName(p, ctx.workspace), svc);
-      if (!running(c))
-        throw new Error(
-          `stack ${s.name} needs ${p}'s ${svc} (${c}), which is not running`,
-        );
-      connect(net, c);
-    }
-  }
   assertStackOwned(ctx, s, "up");
-  const dir = stackDir(ctx, s);
-  fs.mkdirSync(dir, { recursive: true });
-  writeFileAtomic(
-    path.join(dir, "override.yml"),
-    renderOverride(s, resolved, ctx.workspace, stackOwner(ctx, s)),
-  );
+  const claimed = claimStack(ctx.edge, s.name, Object.keys(s.routes));
+  let secrets: Record<string, string>;
+  let resolved: ReturnType<typeof resolve>;
+  try {
+    secrets = secretComposeEnv(s, opts.secretEnv);
+    resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
+    const needs = providerServices(s);
+    for (const p of s.uses) {
+      const net = linkNetwork(s.name, p, ctx.workspace);
+      ensureNetwork(net);
+      for (const svc of needs[p] ?? []) {
+        const c = containerName(projectName(p, ctx.workspace), svc);
+        if (!running(c))
+          throw new Error(
+            `stack ${s.name} needs ${p}'s ${svc} (${c}), which is not running`,
+          );
+        connect(net, c);
+      }
+    }
+    const dir = stackDir(ctx, s);
+    fs.mkdirSync(dir, { recursive: true });
+    writeFileAtomic(
+      path.join(dir, "override.yml"),
+      renderOverride(s, resolved, ctx.workspace, stackOwner(ctx, s)),
+    );
+    if (
+      !opts.checked &&
+      (!opts.service || opts.service !== s.database?.service)
+    )
+      checkDatabase(ctx, s, resolved, secrets, opts);
+  } catch (e) {
+    if (claimed) releaseClaim(ctx.edge, s.name);
+    throw e;
+  }
   must(
     "docker",
     [
@@ -630,11 +633,12 @@ function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
 }
 
 export function stackDown(ctx: StackContext, s: StackConfig): void {
-  assertStackFree(ctx.edge, s.name);
+  assertStackStoppable(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "down");
   const routes = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   fs.rmSync(routes, { force: true });
   clearRejected(ctx.edge.stateDir, path.basename(routes));
+  syncEdgeRoutes(ctx.edge);
   const edge = edgeNames(ctx.edge.org).container;
   const dir = repoDir(s);
   const override = path.join(stackDir(ctx, s), "override.yml");
@@ -671,20 +675,38 @@ export function stackDownForRestart(ctx: StackContext, s: StackConfig): void {
   stackDown(ctx, s);
 }
 
+export function stackRestart(
+  ctx: StackContext,
+  s: StackConfig,
+  how: { build?: boolean; secretEnv?: Record<string, string> },
+): void {
+  assertStackStartable(ctx, s);
+  checkStackBeforeRestart(ctx, s, how);
+  stackDownForRestart(ctx, s);
+  stackUp(ctx, s, { ...how, checked: true });
+}
+
+export function checkStackBeforeRestart(
+  ctx: StackContext,
+  s: StackConfig,
+  opts: { secretEnv?: Record<string, string>; build?: boolean } = {},
+): void {
+  const secrets = secretComposeEnv(s, opts.secretEnv);
+  const env = { ...composeEnv(ctx, s), ...secrets };
+  checkDatabase(ctx, s, resolve(ctx, s, env), secrets, opts);
+}
+
 export function stackRestartService(
   ctx: StackContext,
   s: StackConfig,
   service: string,
   opts: { secretEnv?: Record<string, string> } = {},
 ): void {
-  assertStackFree(ctx.edge, s.name);
+  assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "restart");
   const secrets = secretComposeEnv(s, opts.secretEnv);
-  const override = path.join(stackDir(ctx, s), "override.yml");
-  const args = fs.existsSync(override)
-    ? overrideArgs(ctx, s)
-    : baseArgs(ctx, s);
-  must("docker", [...args, "restart", service], {
+  if (service !== s.database?.service) checkStackBeforeRestart(ctx, s, opts);
+  must("docker", [...composeArgs(ctx, s), "restart", service], {
     cwd: repoDir(s),
     env: { ...composeEnv(ctx, s), ...secrets },
     inherit: true,
@@ -696,7 +718,7 @@ export function stackStopService(
   s: StackConfig,
   service: string,
 ): void {
-  assertStackFree(ctx.edge, s.name);
+  assertStackStoppable(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "down");
   const override = path.join(stackDir(ctx, s), "override.yml");
   const args = fs.existsSync(override)
@@ -774,7 +796,12 @@ export function stackHealth(
       const [svc = "", state = "", status = ""] = line.split("\t");
       return { project, service: svc, state, status };
     });
-  return judgeStackRows(rows, project, service);
+  return judgeStackRows(
+    rows,
+    project,
+    service,
+    service ? [] : upServiceNames(s),
+  );
 }
 
 export interface ComposeRow {
@@ -789,6 +816,7 @@ export function judgeStackRows(
   rows: ComposeRow[],
   project: string,
   service?: string,
+  expected: readonly string[] = [],
 ): { ok: boolean; detail: string } {
   const mine = rows.filter(
     (r) => r.project === project && (!service || r.service === service),
@@ -803,12 +831,12 @@ export function judgeStackRows(
       r.state !== "running" ||
       /\((unhealthy|health: starting)\)/.test(r.status),
   );
-  return bad.length
-    ? {
-        ok: false,
-        detail: bad
-          .map((r) => `${r.service}\t${r.state}\t${r.status}`)
-          .join("; "),
-      }
+  const have = new Set(mine.map((r) => r.service));
+  const wrong = [
+    ...bad.map((r) => `${r.service}\t${r.state}\t${r.status}`),
+    ...expected.filter((n) => !have.has(n)).map((n) => `${n}\tno container`),
+  ];
+  return wrong.length
+    ? { ok: false, detail: wrong.join("; ") }
     : { ok: true, detail: `${mine.length} container(s) running` };
 }

@@ -596,16 +596,70 @@ export function mountMarkdownEditor(el, options) {
   const surface = () =>
     view ? view.contentDOM : box.querySelector(".md-fallback");
   const focusSurface = () => (view ? view.focus() : surface().focus());
+  const text = () => (view ? view.state.doc.toString() : area.value);
+  const part = (tag, name, words) => {
+    const e = document.createElement(tag);
+    e.className = `md-${name}`;
+    e.setAttribute(`data-md-${name}`, "");
+    if (words !== undefined) e.textContent = words;
+    return e;
+  };
+  const paintCount = () => {
+    if (!full?.count) return;
+    const f = new Intl.NumberFormat(lang());
+    full.count.textContent = `${f.format(text().length)} / ${f.format(o.maxLength)}`;
+  };
+  function drawSlots() {
+    const more = typeof o.fullScreen === "object" ? o.fullScreen : {};
+    let title, summary;
+    if (more.title || more.summary) {
+      full.head = part("div", "full-head");
+      if (more.title) {
+        title = part("h2", "full-title", more.title);
+        title.id = `${id}-full-title`;
+        full.head.append(title);
+      }
+      if (more.summary) {
+        summary = part("p", "full-summary", more.summary);
+        summary.id = `${id}-full-summary`;
+        full.head.append(summary);
+      }
+      box.prepend(full.head);
+    }
+    if (typeof o.fullScreen === "object" && o.maxLength) {
+      full.count = part("div", "full-count");
+      box.append(full.count);
+      paintCount();
+    }
+    if (more.actions) {
+      full.actions = more.actions;
+      full.home = document.createComment("md-full-actions");
+      if (more.actions.parentNode) more.actions.before(full.home);
+      full.foot = part("div", "full-actions");
+      full.foot.append(more.actions);
+      box.append(full.foot);
+    }
+    const name = (attr, value) =>
+      value ? box.setAttribute(attr, value) : box.removeAttribute(attr);
+    name("aria-label", !title && o.label);
+    name("aria-labelledby", title ? title.id : o.labelledBy);
+    name("aria-describedby", summary?.id);
+  }
+  function dropSlots() {
+    if (full.home?.parentNode) full.home.replaceWith(full.actions);
+    else full.actions?.remove();
+    for (const e of [full.head, full.count, full.foot]) e?.remove();
+    full.head = full.count = full.foot = full.actions = full.home = null;
+  }
   function enterFull(opener) {
     if (full || o.disabled) return;
-    const release = inertAround(box);
-    full = { opener, release };
+    full = { opener };
     box.setAttribute("data-md-full", "true");
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
     box.setAttribute("tabindex", "-1");
-    if (o.label) box.setAttribute("aria-label", o.label);
-    if (o.labelledBy) box.setAttribute("aria-labelledby", o.labelledBy);
+    drawSlots();
+    full.release = inertAround(box);
     box.setAttribute("popover", "manual");
     box.showPopover();
     drawToolbar();
@@ -614,6 +668,7 @@ export function mountMarkdownEditor(el, options) {
   function exitFull(refocus = true) {
     if (!full) return;
     const { release } = full;
+    dropSlots();
     full = null;
     release();
     box.hidePopover();
@@ -628,6 +683,7 @@ export function mountMarkdownEditor(el, options) {
       "tabindex",
       "aria-label",
       "aria-labelledby",
+      "aria-describedby",
     ])
       box.removeAttribute(a);
     drawToolbar();
@@ -685,6 +741,7 @@ export function mountMarkdownEditor(el, options) {
     }
     if (o.fullScreen) bar.append(fullToggle());
     box.prepend(bar);
+    if (full?.head) box.prepend(full.head);
   };
   function fullToggle() {
     const b = document.createElement("button");
@@ -726,7 +783,10 @@ export function mountMarkdownEditor(el, options) {
     set("aria-invalid", !!o.invalid && "true");
   };
   paintArea();
-  area.addEventListener("input", () => o.onChange?.(area.value));
+  area.addEventListener("input", () => {
+    paintCount();
+    o.onChange?.(area.value);
+  });
   area.addEventListener("keydown", (e) => {
     const act = enterAction(
       {
@@ -755,6 +815,7 @@ export function mountMarkdownEditor(el, options) {
 
   const standInEdit = (edit) => {
     area.value = applyEdit(area.value, edit);
+    paintCount();
     o.onChange?.(area.value);
     requestAnimationFrame(() => {
       area.focus();
@@ -964,6 +1025,7 @@ export function mountMarkdownEditor(el, options) {
           }),
           EditorView.updateListener.of((u) => {
             if (!u.docChanged) return;
+            paintCount();
             const text = u.state.doc.toString();
             if (!u.transactions.some((tr) => tr.annotation(cm.External)))
               o.onChange?.(text);
@@ -1003,6 +1065,7 @@ export function mountMarkdownEditor(el, options) {
       const next = String(v ?? "");
       if (!view) {
         area.value = next;
+        paintCount();
         return;
       }
       const doc = view.state.doc.toString();
@@ -1034,6 +1097,7 @@ export function mountMarkdownEditor(el, options) {
       const next =
         area.value.slice(0, Math.max(0, area.value.length - count)) + text;
       area.value = next;
+      paintCount();
       o.onChange?.(next);
       requestAnimationFrame(() => {
         area.focus();
@@ -1045,6 +1109,20 @@ export function mountMarkdownEditor(el, options) {
       paint();
       paintArea();
       if (!o.fullScreen) exitFull(false);
+      if (
+        full &&
+        next &&
+        ["fullScreen", "maxLength", "uiLang", "label", "labelledBy"].some(
+          (k) => k in next,
+        )
+      ) {
+        const had = document.activeElement;
+        full.release();
+        dropSlots();
+        drawSlots();
+        full.release = inertAround(box);
+        if (box.contains(had)) had.focus();
+      }
       drawToolbar();
       view?.dispatch({ effects: dyn.reconfigure(dynamic()) });
     },

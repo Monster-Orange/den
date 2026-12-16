@@ -1,5 +1,8 @@
-
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { queueLine } from "../../hub-link/queued-line.js";
+import { tellHeldAsker } from "./tell-held-asker.js";
+import { requireProject } from "../../projects/environment-manager/require-project.js";
+import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
   takeTestInstallLaunchFlag,
   takeTestResolveLaunch,
@@ -11,35 +14,15 @@ import { createLogRing } from "../../logs-audit/log-ring.js";
 import {
   COACH_ROUTES,
   handleCoachRoute,
-  type CoachRouteDeps,
 } from "../../coach/coach-routes.js";
-import { runCoach } from "../../coach/run.js";
-import {
-  applyLinkOf,
-  applyStateOf,
-  applyViewOf,
-  type ApplyView,
-  linkApply,
-  readApplyLinks,
-  type ApplyState,
-} from "../../coach/applies.js";
 import {
   COACH_APPLY_ROUTES,
   handleCoachApplyRoute,
-  type CoachApplyDeps,
 } from "../../coach/coach-apply-routes.js";
-import { readCoachReport } from "../../coach/store.js";
-import {
-  dismissFinding,
-  undismissFinding,
-  coachApplyFor,
-  openFindings,
-  readDismissals,
-} from "../../coach/findings.js";
-import {
-  COACH_DEFAULTS,
-  type CoachSettings,
-} from "../../coach/settings.js";
+import { coachSettingsNow, createCoachWeb } from "../../coach/web.js";
+import { resolveAgentsDeps } from "../../agents/deps-cli.js";
+import { startOutbox } from "../../outbox/shared.js";
+import { healWorkspacesAtStart } from "./heal-at-start.js";
 import {
   healthCacheTtlMs,
   healthPollSeconds,
@@ -66,6 +49,7 @@ import {
   notificationDeps,
 } from "../../notifications/notification-service.js";
 import type { UpdateWait } from "../../updates/update-check.js";
+import { gateHolderDeps } from "./gate-holder.js";
 
 import {
   isUpdateAsk,
@@ -99,7 +83,6 @@ import { notCheckedReason } from "../../doctor/not-checked.js";
 import { repoHasRuntime } from "../../projects/repo-kind.js";
 import * as http from "http";
 import { EventEmitter } from "events";
-import { checkIntent } from "../../shared/agents/permissions.js";
 import * as net from "net";
 import * as fs from "fs";
 import * as os from "os";
@@ -238,7 +221,7 @@ import {
   ensureSnapshot,
   readPageBefore,
   searchSystemHistory,
-  pruneDeadSnapshots,
+  pruneDeadSnapshotsAtStart,
   isSafeServiceName,
   tailArgv,
 } from "../../logs-audit/log-history.js";
@@ -270,12 +253,8 @@ import {
 import { reapDeadDaemons } from "../../projects/daemon-reaper.js";
 import { runningDockerNamesAsync } from "../../projects/environment-manager/opctl.js";
 import { restoreNote } from "../../updates/restore-note.js";
-import {
-  localPin,
-  roleDeps,
-  remoteVersion,
-  syncPin,
-} from "../../updates/distribution-pin.js";
+import { roleDeps, syncPin } from "../../updates/distribution-pin.js";
+import { followDeps } from "../../updates/team-settings.js";
 import { servicesRestoreOnBoot } from "../../projects/environment-manager/restore-on-boot.js";
 import { queueConfig, restartQueue } from "./restart-queue-service.js";
 import {
@@ -436,6 +415,7 @@ import {
   handleOnboardRoutes,
   type OnboardRouteDeps,
 } from "../../projects/onboard-routes.js";
+import { localReadsGate } from "../../sign-in/local-reads.js";
 import {
   agentPrincipalOf,
   AGENT_VIEW_CLIENT,
@@ -615,7 +595,7 @@ import {
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
-  opTokenNow,
+  secretsNow,
   handleSignInTokenRoute,
   noteKeepRunningOffer,
 } from "./keep-running-routes.js";
@@ -739,27 +719,23 @@ import { mayWriteSessions } from "../../sign-in/session-writes.js";
 import {
   cliCommand,
   cliPrefix,
-  isIpLiteral,
   machineLabel,
-  sshCommand,
-  sshLogin,
+  sshBlock,
+  sshMachineName,
   sshTarget,
   sshUser,
 } from "../../shared/cli-command.js";
 import { graphPrefs, patchStoredGraph } from "../../projects/graph-prefs.js";
 import {
-  agentsLayout,
-  helpersShown,
-  patchAgentsLayout,
+  agentPrefs,
+  patchAgentPrefs,
   coachCounts,
   patchCoachPrefs,
-  patchHelpersShown,
+  type AgentPrefsBody,
 } from "./agents-layout-pref.js";
 import {
-  bellFoldDays,
-  bellKinds,
-  patchBellFoldDays,
-  patchBellKinds,
+  bellSettings,
+  patchBell,
 } from "../../notifications/bell-prefs.js";
 import {
   forgetHubToken,
@@ -771,9 +747,12 @@ import {
   readHubConfig,
   type HubConfig,
 } from "../../hub-link/hub.js";
-import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
 import {
-  patchPinCommit,
+  hubDeliveryData,
+  patchHubDeliveryPrefs,
+} from "../../hub-link/hub-loop.js";
+import {
+  patchUpdatePrefs,
   serverAgentSettings,
 } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
@@ -1527,8 +1506,7 @@ import { processPathRules } from "../../projects/onboard-reads.js";
 import { handleHubProxy } from "../../hub-link/hub-proxy-routes.js";
 import {
   noteHubMcpCall,
-  noteHubMcpInit,
-  noteHubMcpTools,
+  hubMcpHooks,
 } from "../../shared/agents/hub-mcp-connect.js";
 import {
   handleAgentRoutes,
@@ -1538,6 +1516,7 @@ import {
   startLogoutWatch,
   webDeps as agentWebDeps,
 } from "../../agents/agent-routes.js";
+import { handleStandingRoutes } from "../../agents/standing-routes.js";
 import { SUBAGENT_START_PATH, handleSubagentStart } from "./subagent-routes.js";
 import { SubagentGate } from "../../shared/agents/subagent-gate.js";
 import { hostRestartOp } from "../../updates/host-restart-held.js";
@@ -1644,6 +1623,10 @@ import {
 } from "../../edge/watch.js";
 import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
+import { commandEnv } from "../../shared/process/login-env.js";
+import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
+import { patchDefaultMode } from "./default-mode-setting.js";
+import { inPersonRequest, readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
 import {
@@ -2336,6 +2319,7 @@ function tokenBindingOn(): boolean {
 function agentPeerWaitMs(req: http.IncomingMessage): number | null {
   return agentPeerWait(req, readBinding());
 }
+const LOCAL_READS = localReadsGate(getDistRoot(), product().configFile);
 const GUARD: GuardContext = {
   port: PORT,
   loopbackNames: loopbackNames(),
@@ -2414,6 +2398,7 @@ const GUARD: GuardContext = {
     return s ? { ...s, secure: s.secure === true } : null;
   },
   loopbackSessions: () => !NAMED.works(),
+  localReadsNeedProof: LOCAL_READS,
   peerIsLoopback: (req) => isLoopbackAddress(req.socket?.remoteAddress),
   peerIsEdge,
   localNet: currentLocalNet,
@@ -2882,15 +2867,17 @@ function sendSignedOut(
   const local =
     host === `localhost:${PORT}` &&
     isLoopbackAddress(req.socket?.remoteAddress);
-  const ssh = sshTargetOf(req);
   const user = sshUserNow();
   const gh = githubSignin();
   const g = checkRequest(req, GUARD, product().cli, product().title);
+  const ssh =
+    g.via === "edge" ? sshMachineName(os.hostname()) : sshTargetOf(req);
   const remote = g.beyond ?? !isLoopbackAddress(req.socket?.remoteAddress);
   const methods = signinMethods({
     github: gh,
     signedInBrowser: personBrowserSignedIn(),
     remote,
+    foreign: "foreign" in g && g.foreign === true,
     firstRun: !FIRST_RUN.done(),
     terminal: cmd,
     restart: cliCommand(bin, "web", "restart"),
@@ -2910,12 +2897,7 @@ function sendSignedOut(
       ...adoptOffer(req),
       ...(local ? { local: true, up: cliCommand(bin, "web", "up") } : {}),
       machine: machineName(),
-      ssh: {
-        target: ssh,
-        user,
-        name: !isIpLiteral(ssh),
-        login: sshCommand(sshLogin(ssh, user), cmd),
-      },
+      ssh: sshBlock(ssh, user, cmd),
       github: {
         state: gh.state,
         owner: cliCommand(bin, "web", "owner", "link"),
@@ -3779,122 +3761,15 @@ function handleAgentViewAuth(
   res.end();
 }
 
-function coachSettingsNow(): CoachSettings {
-  try {
-    return readAgentsConfig().coach ?? { ...COACH_DEFAULTS };
-  } catch {
-    return { ...COACH_DEFAULTS };
-  }
-}
-
-function coachRouteDeps(): CoachRouteDeps {
-  return {
-    sendJson,
-    notAPerson: notAPersonOf,
-    settings: coachSettingsNow,
-    latest: () => readCoachReport(getStateDir()),
-    run: (progress) =>
-      runCoach({
-        stateDir: getStateDir(),
-        settings: coachSettingsNow(),
-        ...(progress ? { progress } : {}),
-      }),
-    audit: (req, e) =>
-      void recordAction(auditActorOf(req), e, principalOf(req)),
-    findings: (report) => ({
-      open: withApplyState(openFindings(getStateDir(), report?.findings ?? [])),
-      dismissed: readDismissals(getStateDir()),
-    }),
-    dismiss: (id, reason) =>
-      coachApplyState(id) === "waiting"
-        ? {
-            ok: false,
-            code: "apply_waiting",
-            error:
-              "This finding's change is waiting for a person's Allow: Deny it in the bell first.",
-          }
-        : dismissFinding(getStateDir(), id, reason, "person"),
-    undismiss: (id) => undismissFinding(getStateDir(), id),
-    readBody,
-  };
-}
-
-function coachProjectExists(ws: string): boolean {
-  try {
-    return Object.hasOwn(readWorkspacesFile().workspaces ?? {}, ws);
-  } catch {
-    return false;
-  }
-}
-
-function coachHeldState(approval: string): ApplyState {
-  try {
-    return applyStateOf(approvalDeps().queue.get(approval));
-  } catch {
-    return "failed";
-  }
-}
-
-function coachHeldView(approval: string): ApplyView {
-  try {
-    return applyViewOf(
-      approvalDeps().queue.get(approval),
-      ownerIdentity()?.name,
-    );
-  } catch {
-    return { state: "failed" };
-  }
-}
-
-function coachApplyState(id: string): ApplyState | null {
-  const link = applyLinkOf(getStateDir(), id);
-  return link ? coachHeldState(link.approval) : null;
-}
-
-function withApplyState<
-  T extends { id: string; kind: string; apply?: unknown },
->(open: T[]) {
-  const links = readApplyLinks(getStateDir());
-  return open.map((raw) => {
-    const { apply: _stored, ...rest } = raw;
-    const apply = coachApplyFor(raw, coachProjectExists);
-    const f = { ...rest, ...(apply ? { apply } : {}) };
-    return Object.hasOwn(links, f.id)
-      ? {
-          ...f,
-          applied: {
-            ...coachHeldView(links[f.id].approval),
-            approval: links[f.id].approval,
-            at: links[f.id].at,
-          },
-        }
-      : f;
-  });
-}
-
-function coachApplyDeps(): CoachApplyDeps {
-  return {
-    sendJson,
-    notAPerson: notAPersonOf,
-    readBody,
-    audit: (req, e) =>
-      void recordAction(auditActorOf(req), e, principalOf(req)),
-    openFindings: () =>
-      openFindings(
-        getStateDir(),
-        readCoachReport(getStateDir())?.findings ?? [],
-      ),
-    linkOf: (id) => applyLinkOf(getStateDir(), id),
-    stateOf: coachHeldState,
-    ask: (req, body, o) => askHeld(req, approvalDeps(), body, o),
-    link: (id, approval, at) => linkApply(getStateDir(), id, approval, at),
-    projectExists: coachProjectExists,
-    lineOf: (kind) =>
-      kind === "subagent_opus"
-        ? coachSettingsNow().findings.subagent_opus_pct
-        : undefined,
-  };
-}
+const coachWeb = createCoachWeb({
+  agents: () => resolveAgentsDeps(agentWebDeps()),
+  typingHeld: () => typingHeldIds(),
+  approvals: () => approvalDeps(),
+  ask: (req, body, o) => askHeld(req, approvalDeps(), body, o),
+  ownerName: () => ownerIdentity()?.name,
+  tell: (agent, text) => tellHeldAsker(agent, text, typingHeldIds),
+  log: (line) => serverLog(line, "warn"),
+});
 
 async function handleFixturePersonRoute(
   req: http.IncomingMessage,
@@ -4514,18 +4389,18 @@ function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
   const actions = heldActionsPlus(() => approvals?.queue, {
     rules: () => processPathRules(getStateDir()),
-    validate: (m) => validateManifest(m),
+    validate: validateManifest,
     workspaceCreateRefusal,
-    createWorkspace: (name) => createWorkspace(name, { services: {} }),
+    createWorkspace: (n) => createWorkspace(n, { services: {} }),
     resolveWorkspace: resolveWorkspaceInput,
-    activateWorkspace: (name) => activateWorkspace(name),
-    workspaceActive: (name) => isWorkspaceActive(name),
+    activateWorkspace,
+    workspaceActive: isWorkspaceActive,
     workspaceExists: (name) =>
       Object.prototype.hasOwnProperty.call(
         readWorkspacesFile().workspaces ?? {},
         name,
       ),
-    defaultWorkspace: () => getFocusedWorkspaceName() ?? "default",
+    defaultWorkspace: requireProject,
     serviceTarget: (service, ws) => {
       const resolved = resolveService(service, ws);
       if (!resolved)
@@ -4987,27 +4862,9 @@ function heldProjectOf(a: Approval): string | undefined {
       ? (readAgentRecord(getStateDir(), a.agent)?.workspace ?? undefined)
       : undefined;
 }
-async function tellHeldAsker(agent: string, text: string): Promise<string> {
-  const ops = await import("../../agents/agent-ops.js");
-  const { webDeps } = await import("../../agents/agent-routes.js");
-  const d = webDeps();
-  const server = agent === SERVER_AGENT_ID;
-  return tellBack(text, {
-    state: () =>
-      server
-        ? ops.serverAgentInputState(d)
-        : ops.agentInputState(d, agent, typingHeldIds()),
-    type: (t) => ops.typeIntoAgent(d, agent, t),
-    dialog: () =>
-      server
-        ? ops.serverAgentDialogOpen(d)
-        : ops.agentDialogKind(d, agent).then((k) => k !== null),
-    waitMs: restartWaitSeconds() * 1000,
-  });
-}
 const HELD_WRITES_FILE = "held-writes.json";
 const heldEnds = serverHeldEnds({
-  fallback: tellHeldAsker,
+  fallback: (a, t) => tellHeldAsker(a, t, typingHeldIds),
   projectOf: heldProjectOf,
   store: () => notificationDeps().store,
 });
@@ -5409,7 +5266,7 @@ async function pinBellNotice(
   try {
     const { pinBellMessage, pinAgentLine } = await import("../../updates/pin-commit.js");
     const line = pinAgentLine(step, product().title);
-    if (line) void tellHeldAsker(SERVER_AGENT_ID, line).catch(() => undefined);
+    if (line) void tellHeldAsker(SERVER_AGENT_ID, line, typingHeldIds).catch(() => undefined);
     const m = pinBellMessage(step, product().title);
     if (!m) return;
     const store = notificationDeps().store;
@@ -5495,11 +5352,7 @@ function typingHeldIds(): Set<string> {
 }
 
 function deliveryHeldIds(): Set<string> {
-  return deliveryHeld(
-    attentionWaiting(),
-    heldEnds.holding(approvals?.queue.waitingActors() ?? []),
-    pausedAgents(),
-  );
+  return deliveryHeld(attentionWaiting(), pausedAgents());
 }
 
 function waitingReasons(): Map<string, string> {
@@ -5646,22 +5499,10 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
     local_dev: user.local_dev !== false,
     cli_tabs: user.cli_tabs === true,
     crash_loop: crashLoopSettings(user.web),
-    ...webRowsAndChanges(user),
-    web_agent_view: (() => {
-      const c = webAuthNow();
-      return { on: c.agentView, minutes: c.agentViewMinutes };
-    })(),
+    ...webRowsAndChanges(user, webAuthNow(), LOCAL_READS()),
     web_sessions: (() => {
       const c = webAuthNow();
       return { lockWaitMs: c.sessionsLockWaitMs };
-    })(),
-    web_pairing: (() => {
-      const c = webAuthNow();
-      return {
-        requestsPerMinute: c.pairRequestsPerMinute,
-        approveAttempts: c.approveAttempts,
-        approveWindowSeconds: c.approveWindowSeconds,
-      };
     })(),
     web_ready: (() => {
       try {
@@ -5778,6 +5619,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
+    ...loginEnvRowValues(user),
     agents_resume: (() => {
       try {
         const r = agentsResume(() => user);
@@ -5934,7 +5776,7 @@ async function handleRequest(
   ) {
     const why = fixtureScopeRefusal(
       req.method ?? "GET",
-      pathname,
+      url,
       routeClass(req.method ?? "GET", pathname),
     );
     if (why) {
@@ -6659,12 +6501,6 @@ async function handleRequest(
 
   if (serveUiAsset(res, pathname, PUBLIC_DIR)) return;
 
-  if (pathname === "/workspace-picker.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "workspace-picker.js"));
-  }
-  if (pathname === "/project-colour-picker.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "project-colour-picker.js"));
-  }
 
   if (
     pathname === "/favicon.ico" ||
@@ -7563,7 +7399,7 @@ async function handleRequest(
     const svcProc = spawnStreaming(
       cmdString,
       [],
-      { ...process.env, E2E_ENVIRONMENT: env, ...getSudoEnv() },
+      { ...commandEnv(), E2E_ENVIRONMENT: env, ...getSudoEnv() },
       (line) => {
         mirrorLine(execId, line);
         emit({ type: "line", text: line });
@@ -7701,7 +7537,7 @@ async function handleRequest(
       const proc = testRunner.spawnStreaming(
         logSource.cmd,
         [],
-        { ...process.env },
+        commandEnv(),
         (line) => {
           if (confirmed) {
             emit({ type: "line", text: line });
@@ -8082,7 +7918,7 @@ async function handleRequest(
       currentProc = spawnStreaming(
         manifestCmd!,
         [],
-        { ...process.env },
+        commandEnv(),
         (line) => {
           if (confirmed) {
             emit({ type: "line", text: line });
@@ -8933,9 +8769,7 @@ async function handleRequest(
           }),
           who,
         ),
-      onMcpInit: (agentId, o) => noteHubMcpInit(getStateDir(), agentId, o),
-      onMcpToolsList: (agentId, o) =>
-        noteHubMcpTools(getStateDir(), agentId, o),
+      ...hubMcpHooks(getStateDir()),
       onHubAnswer: (agentId, o) => {
         if (o.status === 401) {
           forgetHubToken();
@@ -8959,6 +8793,7 @@ async function handleRequest(
     return;
   if (await handleServerAgentRoutes(req, res, pathname)) return;
   if (await hubPersonaRoute(req, res, pathname, agentWebDeps)) return;
+  if (await handleStandingRoutes(req, res, pathname)) return;
   if (await handleAgentRoutes(req, res, pathname)) return;
   if (
     await handleSessionList(
@@ -9008,12 +8843,13 @@ async function handleRequest(
 
   if (
     (COACH_ROUTES as readonly string[]).includes(pathname) &&
-    (await handleCoachRoute(req, res, pathname, coachRouteDeps()))
+    (await handleCoachRoute(req, res, pathname, coachWeb.routeDeps()))
   )
     return;
   if (
     (COACH_APPLY_ROUTES as readonly string[]).includes(pathname) &&
-    (await handleCoachApplyRoute(req, res, pathname, coachApplyDeps()))
+    guard.ok &&
+    (await handleCoachApplyRoute(req, res, pathname, coachWeb.applyDeps(guard)))
   )
     return;
 
@@ -9280,11 +9116,9 @@ async function handleRequest(
         graph: graphPrefs(user.graph),
         appearance: appearancePrefs(user.appearance),
         shell: shellPrefs(user.shell, pinProjects()),
-        agents_layout: agentsLayout(user),
+        ...agentPrefs(user),
         coach_counts: coachCounts(user),
-        agents_helpers_shown: helpersShown(user),
-        bell_kinds: bellKinds(user),
-        bell_fold_days: bellFoldDays(user),
+        ...bellSettings(user),
         alerts: alertSettings(user),
         editor_open: editorOpen(user),
         distribution: distributionSettings(getDistRoot()),
@@ -9305,12 +9139,7 @@ async function handleRequest(
             cache_seconds: typeof c === "number" ? c : 30,
           };
         })(),
-        hub_delivery_loop:
-          (
-            (user as Record<string, unknown>).hub as
-              | { delivery_loop?: unknown }
-              | undefined
-          )?.delivery_loop !== false,
+        ...hubDeliveryData(user),
         agents_mode_overrides: workspacesOverridingAgentMode(),
         ...serverAgentSettings(),
         ...approvalsSettings(user.approvals, installModeOf(user)),
@@ -9349,7 +9178,7 @@ async function handleRequest(
         ...netData(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
-        op_token: opTokenNow(),
+        ...secretsNow(),
       });
     }
     if (req.method === "POST") {
@@ -9367,20 +9196,21 @@ async function handleRequest(
           edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
-          agents_layout?: unknown;
-          coach_counts?: unknown;
-          agents_helpers_shown?: unknown;
           bell_kinds?: unknown;
           bell_fold_days?: unknown;
+          bell_dialog_minutes?: unknown;
           alerts?: unknown;
           editor_open?: unknown;
           hub_allow_tools?: unknown;
           hub_delivery_loop?: unknown;
+          hub_delivery_max_queue_days?: unknown;
+          hub_skills?: unknown;
           hub_groups?: unknown;
           hub_url?: unknown;
           agents_default_mode?: unknown;
           server_agent_self_update?: unknown;
           server_agent_pin_commit?: unknown;
+          server_agent_team_version?: unknown;
           local_dev?: unknown;
           cli_tabs?: unknown;
           log_window_lines?: unknown;
@@ -9391,12 +9221,15 @@ async function handleRequest(
           web_ready?: unknown;
           web_pairing?: unknown;
           web_agent_view?: unknown;
+          web_local_reads?: unknown;
           web_sessions?: unknown;
           gate_slots?: unknown;
           agents_list?: unknown;
           agents_shell?: unknown;
           agents_draft?: unknown;
           agents_resume?: unknown;
+          command_login_env?: unknown;
+          command_login_env_skip?: unknown;
           restore_services_on_boot?: unknown;
           agent_issue_writes?: unknown;
           coach?: unknown;
@@ -9421,7 +9254,7 @@ async function handleRequest(
           approvals_critical?: unknown;
           approvals_settings?: unknown;
           install_mode?: unknown;
-        };
+        } & AgentPrefsBody;
         if (
           Object.prototype.hasOwnProperty.call(body, "test_install") ||
           Object.prototype.hasOwnProperty.call(body, "web_test_install")
@@ -9450,6 +9283,8 @@ async function handleRequest(
         {
           const c = patchCliRows(user as Record<string, unknown>, {
             local_dev: body.local_dev,
+            command_login_env: body.command_login_env,
+            command_login_env_skip: body.command_login_env_skip,
             cli_tabs: body.cli_tabs,
             log_window_lines: body.log_window_lines,
             panes_reconnect: body.panes_reconnect,
@@ -9459,6 +9294,7 @@ async function handleRequest(
             web_ready: body.web_ready,
             web_pairing: body.web_pairing,
             web_agent_view: body.web_agent_view,
+            web_local_reads: body.web_local_reads,
             web_sessions: body.web_sessions,
             agents_list: body.agents_list,
             agents_shell: body.agents_shell,
@@ -9497,35 +9333,16 @@ async function handleRequest(
           if (!g.ok) return send400(res, g.error);
           gatePatch = g.patch;
         }
-        let modesChanged = false;
-        if (body.agents_default_mode !== undefined) {
-          const v = body.agents_default_mode;
-          const agents = { ...(user.agents ?? {}) };
-          if (v === null || v === "") delete agents.default_mode;
-          else
-            try {
-              agents.default_mode = checkIntent(v, "agents_default_mode");
-            } catch (e) {
-              return send400(res, (e as Error).message);
-            }
-          if (Object.keys(agents).length) user.agents = agents;
-          else delete user.agents;
-          modesChanged = true;
-        }
-        if (body.server_agent_self_update !== undefined) {
-          const v = body.server_agent_self_update ?? "ask";
-          if (v !== "ask" && v !== "auto")
-            return send400(
-              res,
-              "server_agent_self_update is ask, auto or null",
-            );
-          const sa = { ...(user.server_agent ?? {}) };
-          delete sa.self_update_from;
-          sa.self_update = v;
-          user.server_agent = sa;
-        }
-        const pin = patchPinCommit(user, body.server_agent_pin_commit);
-        if (!pin.ok) return send400(res, pin.error);
+        const mode = patchDefaultMode(user, body.agents_default_mode);
+        if (!mode.ok) return send400(res, mode.error);
+        const modesChanged = mode.changed;
+        const own = patchUpdatePrefs(
+          user,
+          body.server_agent_self_update,
+          body.server_agent_pin_commit,
+          body.server_agent_team_version,
+        );
+        if (!own.ok) return send400(res, own.error);
         if (
           body.approvals_policy !== undefined ||
           body.approvals_watch !== undefined ||
@@ -9576,13 +9393,12 @@ async function handleRequest(
           );
           if (!h.ok) return send400(res, h.error);
         }
-        if (body.hub_delivery_loop !== undefined) {
-          const h = patchHubDeliveryLoop(
-            user as Record<string, unknown>,
-            body.hub_delivery_loop,
-          );
-          if (!h.ok) return send400(res, h.error);
-        }
+        const hl = patchHubDeliveryPrefs(user, {
+          hub_delivery_loop: body.hub_delivery_loop,
+          hub_delivery_max_queue_days: body.hub_delivery_max_queue_days,
+          hub_skills: body.hub_skills,
+        });
+        if (!hl.ok) return send400(res, hl.error);
         let hubSaved: { before: HubConfig | null; url: string | null } | null =
           null;
         if (body.hub_url !== undefined) {
@@ -9596,24 +9412,23 @@ async function handleRequest(
           if (!h.ok) return send400(res, h.error);
           hubSaved = { before, url: h.url };
         }
-        if (body.agents_layout !== undefined) {
-          const l = patchAgentsLayout(user, body.agents_layout);
-          if (!l.ok) return send400(res, l.error);
-        }
+        const ap = patchAgentPrefs(user, {
+          agents_layout: body.agents_layout,
+          agents_list_view: body.agents_list_view,
+          agents_helpers_shown: body.agents_helpers_shown,
+          agents_pins: body.agents_pins,
+          agents_mine: body.agents_mine,
+        });
+        if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
         if (!co.ok) return send400(res, co.error);
-        if (body.agents_helpers_shown !== undefined) {
-          const h = patchHelpersShown(user, body.agents_helpers_shown);
-          if (!h.ok) return send400(res, h.error);
-        }
-        if (body.bell_kinds !== undefined) {
-          const k = patchBellKinds(user, body.bell_kinds);
-          if (!k.ok) return send400(res, k.error);
-        }
-        if (body.bell_fold_days !== undefined) {
-          const f = patchBellFoldDays(user, body.bell_fold_days);
-          if (!f.ok) return send400(res, f.error);
-        }
+        const bell = patchBell(
+          user,
+          body.bell_kinds,
+          body.bell_fold_days,
+          body.bell_dialog_minutes,
+        );
+        if (!bell.ok) return send400(res, bell.error);
         if (body.alerts !== undefined) {
           const a = patchAlerts(user, body.alerts);
           if (!a.ok) return send400(res, a.error);
@@ -9784,12 +9599,7 @@ async function handleRequest(
           })(),
           gate_slots: gates().settings(),
           agents_default_mode: user.agents?.default_mode ?? null,
-          hub_delivery_loop:
-            (
-              (user as Record<string, unknown>).hub as
-                | { delivery_loop?: unknown }
-                | undefined
-            )?.delivery_loop !== false,
+          ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
           install_mode: installModeOf(user),
@@ -9804,11 +9614,9 @@ async function handleRequest(
           time_zone: timeZonePref(user.time_zone),
           ...netData(user),
           ...agentGitSettingsData(user),
-          agents_layout: agentsLayout(user),
+          ...agentPrefs(user),
           coach_counts: coachCounts(user),
-          agents_helpers_shown: helpersShown(user),
-          bell_kinds: bellKinds(user),
-          bell_fold_days: bellFoldDays(user),
+          ...bellSettings(user),
           alerts: alertSettings(user),
           editor_open: editorOpen(user),
           embed: embedSettings(user),
@@ -10046,10 +9854,12 @@ const server = http.createServer((req, res) => {
   EDGE_PROVED(req);
   const wait = agentPeerWaitMs(req);
   const handle = () =>
-    inRequestLockScope(() =>
-      wait === null
-        ? handleRequest(req, res)
-        : peerSettled(req, wait).then(() => handleRequest(req, res)),
+    inPersonRequest(req, res, () =>
+      inRequestLockScope(() =>
+        wait === null
+          ? handleRequest(req, res)
+          : peerSettled(req, wait).then(() => handleRequest(req, res)),
+      ),
     );
   (req.headers[TEST_PERSON_HEADER] !== undefined
     ? inTestPersonScope(handle)
@@ -10336,6 +10146,7 @@ startupPrune = pruneDeadDaemonsAsync((a, why) => prunedAtStart.set(a, why))
 void (async () => {
   await startupPrune;
   const m = await import("../../projects/environment-manager/restore-on-boot.js");
+  const c = await import("../../projects/environment-manager/restore-checks.js");
   let wait: number;
   try {
     if (!m.servicesRestoreOnBoot() || daemonsAtStart.length === 0) return;
@@ -10367,12 +10178,13 @@ void (async () => {
     enabled: true,
     isActive: (ws) => isWorkspaceActive(ws),
     forget: unregisterDaemon,
+    ...c.restoreChecks(daemonsAtStart, { pruned: prunedAtStart, running }),
     exec: m.throughQueue(
       restartQueue({
         log: (line) => serverLog(line, "lifecycle"),
         store: () => notificationDeps().store,
       }),
-      upInProcess,
+      m.byStarter(daemonsAtStart, upInProcess),
     ),
     settleMs: queueConfig().gapMs,
     stillDown: async (_ws, addrs) =>
@@ -10380,12 +10192,6 @@ void (async () => {
         records: listDaemons(),
         running: await listing().catch(() => null),
       }),
-    health: async (ws, addr) => {
-      const resolved = resolveService(addr, ws);
-      if (!resolved) return null;
-      const h = (await checkServiceHealth(resolved, "local")).health;
-      return h === "ok" || h === "error" ? h : null;
-    },
     log: (line, level) => serverLog(line, level ?? "lifecycle"),
   });
   restoreNote(notificationDeps().store, result);
@@ -10581,6 +10387,7 @@ try {
   FIXTURE_SETUP_SECRET.drop();
 }
 void initLoginPath({ timeoutMs: shellPathTimeoutMs() });
+void readLoginEnvNow();
 const ADDRESS_BEFORE = readWebUrl();
 const ADDRESS = migrateWebUrl(() => {
   try {
@@ -10749,13 +10556,7 @@ void CRASH_GATE.then(() => {
     startUpdateCheck();
     startHeldWritesBell();
     startEnvHoldAsk();
-    void pruneDeadSnapshots()
-      .then((n) => {
-        if (n > 0) serverLog(`Pruned ${n} orphaned log-history snapshot(s)`);
-      })
-      .catch((e: unknown) =>
-        serverLog(`Log-history snapshot prune failed: ${String(e)}`),
-      );
+    pruneDeadSnapshotsAtStart(serverLog);
     startSandboxOnAsk();
     void ownerNameFromGithub({
       api: GITHUB.api,
@@ -10777,6 +10578,7 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.held = (e as Error).message;
     });
     startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
+    startCopyRetry(readEdgeConfig);
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
         installed: installedServiceMode,
@@ -10785,21 +10587,12 @@ void CRASH_GATE.then(() => {
     } catch {
       /* empty */
     }
-    void import("../../shared/agents/heal-workspace.js").then(async (m) => {
-      const { isServerScope } =
-        await import("../../shared/agents/server-agent.js");
-      try {
-        const n = m.healRecordWorkspaces(
-          getStateDir(),
-          readWorkspacesFile().workspaces,
-          isServerScope,
-        );
-        if (n.length)
-          serverLog(`  Moved ${n.length} agent(s) to their project's new key`);
-      } catch {
-        /* empty */
-      }
-    });
+    void healWorkspacesAtStart(
+      getStateDir(),
+      () => readWorkspacesFile().workspaces,
+      serverLog,
+    );
+    startOutbox(() => resolveAgentsDeps(agentWebDeps()));
     const hubChecked = import("../../hub-link/hub-change.js")
       .then(async (m) => m.hubChangeAtStart(await m.defaultHubChangeDeps()))
       .then((r) => {
@@ -10857,7 +10650,7 @@ void CRASH_GATE.then(() => {
           waitingWhy: (agent) =>
             pausedAgents().has(agent)
               ? "paused"
-              : (waitingReasons().get(agent) ?? null),
+              : (attentionWaiting().get(agent) ?? null),
           log: (l) => serverLog(`  ${l}`, "warn"),
         });
       });
@@ -10878,14 +10671,8 @@ void CRASH_GATE.then(() => {
         m.startGateNotices({
           store: gates,
           docker: realDocker(),
-          install: path.resolve(getStateDir()),
-          projectOf: (agent) =>
-            readAgentRecord(getStateDir(), agent)?.workspace ?? null,
-          relay: async (dv) =>
-            (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
-          bell: (n) => {
-            notificationDeps().store.add(n);
-          },
+          bell: (n) => void notificationDeps().store.add(n),
+          ...gateHolderDeps(deliveryHeldIds),
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       );
@@ -10951,7 +10738,7 @@ void CRASH_GATE.then(() => {
         const watch = await import("../../github/github-watch-service.js");
         const { ghGraphql } = await import("../../github/watch/gh-http.js");
         const { runGh } = await import("../../reports/report-routes.js");
-        (await import("../../coach/stuck-watch.js")).startStuckWatch({
+        (await import("./stuck-start.js")).startStuckWatch({
           stateDir: getStateDir(),
           settings: coachSettingsNow,
           repos: () =>
@@ -11002,6 +10789,7 @@ async function serverBack(): Promise<void> {
       told = await tellBack(text, {
         state: () => ops.serverAgentInputState(d),
         type: (t) => ops.typeIntoAgent(d, SERVER_AGENT_ID, t),
+        queue: (t) => queueLine(getStateDir(), SERVER_AGENT_ID, t),
         dialog: () => ops.serverAgentDialogOpen(d),
         held: () => {
           serverLog(
@@ -11166,10 +10954,8 @@ function startUpdateCheck(): void {
             `${ENGINE_PACKAGE}@latest`,
             getDistRoot(),
           ),
-        pinned: () => localPin(getDistRoot(), ENGINE_PACKAGE),
-        remotePin: () =>
-          remoteVersion(getDistRoot(), ENGINE_PACKAGE, u.runCommand),
         ...roleDeps(readServerAgentConfig, notificationDeps),
+        ...followDeps(getDistRoot, u.runCommand, approvalDeps, updateAskTtlMs),
         mode: () => (selfUpdateAuto() ? "auto" : "ask"),
         cantUpdate: () =>
           u.updateProblem(getDistRoot(), getEngineRoot(), ENGINE_PACKAGE),
@@ -11383,7 +11169,7 @@ function startUpdateCheck(): void {
         notice: (version, text, msg) => {
           try {
             const store = notificationDeps().store;
-            const ask = msg.key === "bell.m.updateOut";
+            const ask = /updateOut|teamMovedAsk/.test(msg.key);
             if (ask) store.remove(isUpdateAsk);
             store.add({
               kind: ask ? "decision" : "service",

@@ -2,9 +2,23 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { type Delivery } from "../../hub-link/hub-delivery.js";
-import { sendFinish } from "./send-finish.js";
+import { needsTelling, sendFinish } from "./send-finish.js";
 import { GITHUB_WATCH_LIMITS, type GithubWatchSettings } from "./settings.js";
 import type { GhGet, GhResponse } from "./gh-http.js";
+import {
+  asNum,
+  asStr,
+  isObj,
+  latest,
+  ownNewest,
+  QUEUED,
+  suiteOf,
+  summary,
+  tally,
+  unplaced,
+  type CheckCounts,
+} from "./check-tally.js";
+export type { CheckCounts } from "./check-tally.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { isRepoName } from "../../projects/repo-name.js";
 
@@ -26,14 +40,6 @@ export interface WatchAsk {
   pr?: number;
   run?: number;
   allowedRepos: readonly string[];
-}
-
-export interface CheckCounts {
-  pass: number;
-  fail: number;
-  skip: number;
-  pending: number;
-  cancel?: number;
 }
 
 export interface WatchView {
@@ -117,7 +123,7 @@ export interface Watch {
 
 interface Call {
   path: string;
-  kind: "resolve" | "list" | "checks" | "jobs" | "headRuns";
+  kind: "resolve" | "list" | "checks" | "jobs" | "headRuns" | "runList";
   watch?: Watch;
   head?: string;
 }
@@ -131,40 +137,10 @@ const QUEUE_MAX = CAP_CEILING;
 const MAX_PAGES = 10;
 const RUNS_LOOKBACK_MS = 24 * 3600_000;
 const RUNS_PAGE = 100;
-
-const PASS = new Set(["success"]);
-const PR_EVENTS = new Set([
-  "pull_request",
-  "pull_request_target",
-  "merge_group",
-]);
-
-function forAnotherPr(r: Record<string, unknown>, pr: number): boolean {
-  const prs = Array.isArray(r.pull_requests) ? r.pull_requests : [];
-  return prs.length > 0 && !prs.some((p) => isObj(p) && asNum(p.number) === pr);
-}
-
-function runNewer(
-  a: Record<string, unknown>,
-  b: Record<string, unknown>,
-): boolean {
-  const ta = Date.parse(asStr(a.created_at));
-  const tb = Date.parse(asStr(b.created_at));
-  if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta > tb;
-  return (asNum(a.id) ?? 0) > (asNum(b.id) ?? 0);
-}
-const QUEUED = new Set(["queued", "waiting", "pending", "requested"]);
-const SKIP = new Set(["skipped", "neutral"]);
-const CANCEL = new Set(["cancelled"]);
+const RUN_LOOKS_MAX = 4;
+const RUN_JOBS_MAX = 8;
 
 const iso = (ms: number) => new Date(ms).toISOString();
-const isObj = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === "object" && !Array.isArray(v);
-const asNum = (v: unknown): number | undefined =>
-  typeof v === "number" && Number.isFinite(v) ? v : undefined;
-const asStr = (v: unknown): string =>
-  typeof v === "string" ? v : v === null || v === undefined ? "" : String(v);
-
 export class GithubWatcher {
   watches: Watch[] = [];
   private interval: number;
@@ -176,6 +152,8 @@ export class GithubWatcher {
   private lastChecks = new Set<string>();
   private lastResolve = new Set<string>();
   private lastRun = new Set<string>();
+  private readonly telling = new Set<string>();
+  private readonly tails = new Map<string, Promise<void>>();
   private readonly now: () => number;
 
   constructor(private readonly d: GithubWatchDeps) {
@@ -428,27 +406,26 @@ export class GithubWatcher {
       if (!groups.has(k)) groups.set(k, [w]);
     }
     for (const [key, ws] of groups) {
-      const call = this.plan(key, ws, now);
-      let r = await this.ask(call.path);
-      if (r.status === 200 && (call.kind === "checks" || call.kind === "jobs"))
-        r = await this.rest(call, r, now);
-      if (this.noteRate(r, now)) {
-        limited = true;
-        break;
+      this.roundJobs = new Set();
+      this.roundListed = false;
+      this.roundResolves = 0;
+      let call: Call | null = this.plan(key, ws, now);
+      let stop = false;
+      while (call) {
+        const r = await this.look(call, ws, now);
+        if (r.changed) changed = true;
+        if (r.limited) {
+          limited = true;
+          stop = true;
+          break;
+        }
+        if (this.paused(now)) {
+          stop = true;
+          break;
+        }
+        call = r.answered ? this.moreRunLook(ws, now) : null;
       }
-      if (r.status !== 200 && !(call.kind === "resolve" && r.status === 404)) {
-        for (const w of ws)
-          w.note = `GitHub didn't answer (${this.why(r)}); Den tries again on its next round.`;
-        continue;
-      }
-      const before = new Map(ws.map((w) => [w, mark(w)]));
-      if (this.apply(call, ws, r, now)) changed = true;
-      for (const w of ws) {
-        if (mark(w) !== before.get(w) || w.allQueued)
-          w.progressAt = w.changedAt = now;
-        else if (w.underway) w.progressAt = now;
-      }
-      if (this.paused(now)) break;
+      if (stop) break;
     }
     if (this.promote(now)) changed = true;
     const lo = s.intervalSeconds;
@@ -465,13 +442,35 @@ export class GithubWatcher {
   }
 
   async deliver(): Promise<void> {
-    let told = false;
-    for (const w of this.watches)
-      if (
-        await sendFinish(w, this.d.relay, this.now(), this.d.log, this.d.landed)
-      )
-        told = true;
-    if (told) this.save();
+    const jobs: Promise<void>[] = [];
+    for (const w of this.watches) {
+      if (this.telling.has(w.id) || !needsTelling(w)) continue;
+      this.telling.add(w.id);
+      const after = this.tails.get(w.agent) ?? Promise.resolve();
+      const job = after.then(async () => {
+        try {
+          if (
+            await sendFinish(
+              w,
+              this.d.relay,
+              this.now(),
+              this.d.log,
+              this.d.landed,
+            )
+          )
+            this.save();
+        } finally {
+          this.telling.delete(w.id);
+        }
+      });
+      const tail = job.catch(() => undefined);
+      this.tails.set(w.agent, tail);
+      void tail.then(() => {
+        if (this.tails.get(w.agent) === tail) this.tails.delete(w.agent);
+      });
+      jobs.push(job);
+    }
+    await Promise.allSettled(jobs);
   }
 
   private resolvePath(w: Watch): string {
@@ -528,6 +527,68 @@ export class GithubWatcher {
     return [...by.values()];
   }
 
+  private async look(
+    call: Call,
+    ws: Watch[],
+    now: number,
+  ): Promise<{ changed: boolean; limited: boolean; answered: boolean }> {
+    let r = await this.ask(call.path);
+    if (r.status === 200 && (call.kind === "checks" || call.kind === "jobs"))
+      r = await this.rest(call, r, now);
+    if (this.noteRate(r, now))
+      return { changed: false, limited: true, answered: false };
+    if (r.status !== 200 && !(call.kind === "resolve" && r.status === 404)) {
+      for (const w of ws)
+        w.note = `GitHub didn't answer (${this.why(r)}); Den tries again on its next round.`;
+      return { changed: false, limited: false, answered: false };
+    }
+    const before = new Map(ws.map((w) => [w, mark(w)]));
+    const changed = this.apply(call, ws, r, now);
+    for (const w of ws) {
+      if (mark(w) !== before.get(w) || w.allQueued)
+        w.progressAt = w.changedAt = now;
+      else if (w.underway) w.progressAt = now;
+    }
+    return { changed, limited: false, answered: true };
+  }
+
+  private moreRunLook(ws: Watch[], now: number): Call | null {
+    const runs = ws.filter((w) => w.kind === "run" && w.phase !== "done");
+    const ready =
+      this.roundJobs.size < RUN_JOBS_MAX &&
+      runs.find((w) => w.head && w.phase === "ready" && !this.roundJobs.has(w));
+    if (ready) {
+      this.roundJobs.add(ready);
+      ready.checkedAt = now;
+      return { path: this.jobsPath(ready), kind: "jobs", watch: ready };
+    }
+    const unseen = runs.filter((w) => w.checkedAt !== now);
+    const known = unseen.filter((w) => w.head);
+    if (!this.roundListed && known.length >= 2) {
+      this.roundListed = true;
+      const since =
+        Math.min(...known.map((w) => w.createdAt)) - RUNS_LOOKBACK_MS;
+      return {
+        path: `repos/${unseen[0].repo}/actions/runs?per_page=${RUNS_PAGE}&created=${encodeURIComponent(`>=${iso(since).slice(0, 19)}Z`)}`,
+        kind: "runList",
+      };
+    }
+    if (this.roundResolves >= RUN_LOOKS_MAX) return null;
+    const next = unseen.sort(
+      (x, y) =>
+        Number(!!x.head) - Number(!!y.head) ||
+        (x.checkedAt ?? 0) - (y.checkedAt ?? 0),
+    )[0];
+    if (!next) return null;
+    this.roundResolves++;
+    next.checkedAt = now;
+    return { path: this.resolvePath(next), kind: "resolve", watch: next };
+  }
+
+  private roundJobs = new Set<Watch>();
+  private roundListed = false;
+  private roundResolves = 0;
+
   private plan(key: string, all: Watch[], now: number): Call {
     if (all.every((w) => w.phase === "done")) {
       all[0].checkedAt = now;
@@ -544,7 +605,11 @@ export class GithubWatcher {
     const ws = all.filter((w) => w.kind === "pr");
     if (runs.length && (!ws.length || !this.lastRun.has(key))) {
       this.lastRun.add(key);
-      const w = runs.sort((a, b) => (a.checkedAt ?? 0) - (b.checkedAt ?? 0))[0];
+      const w = runs.sort(
+        (a, b) =>
+          Number(b.phase === "ready") - Number(a.phase === "ready") ||
+          (a.checkedAt ?? 0) - (b.checkedAt ?? 0),
+      )[0];
       w.checkedAt = now;
       return w.phase === "ready"
         ? { path: this.jobsPath(w), kind: "jobs", watch: w }
@@ -630,6 +695,25 @@ export class GithubWatcher {
       return w.head !== before || w.phase !== phase;
     }
     if (call.kind === "jobs") return this.applyJobs(call.watch!, r.body, now);
+    if (call.kind === "runList") {
+      const runs = ws.filter((w) => w.kind === "run" && w.phase !== "done");
+      const body = isObj(r.body) ? r.body : {};
+      const seen = new Map<number, Record<string, unknown>>();
+      for (const x of Array.isArray(body.workflow_runs)
+        ? body.workflow_runs
+        : [])
+        if (isObj(x) && typeof x.id === "number") seen.set(x.id, x);
+      for (const w of runs) {
+        const x = seen.get(w.number);
+        if (!x) continue;
+        w.checkedAt = now;
+        w.conclusion = asStr(x.conclusion) || undefined;
+      }
+      return this.applyRuns(
+        runs.filter((w) => seen.has(w.number)),
+        r.body,
+      );
+    }
     if (call.kind === "list") return this.applyRuns(ws, r.body);
     if (call.kind === "headRuns")
       return this.applyRuns(
@@ -638,7 +722,7 @@ export class GithubWatcher {
         true,
       );
     return this.applyChecks(
-      ws.filter((w) => w.head === call.head),
+      ws.filter((w) => w.kind === "pr" && w.head === call.head),
       r.body,
       now,
     );
@@ -763,7 +847,7 @@ export class GithubWatcher {
       const mine =
         w.kind === "run"
           ? runs.filter((r) => r.id === w.number)
-          : this.ownNewest(
+          : ownNewest(
               w,
               runs.filter((r) => r.head_sha === w.head),
             );
@@ -814,34 +898,6 @@ export class GithubWatcher {
         : "Its workflow runs finished; Den reads the checks next.";
     }
     return changed;
-  }
-
-  private ownNewest(
-    w: Watch,
-    onHead: Record<string, unknown>[],
-  ): Record<string, unknown>[] {
-    const newest = new Map<string, Record<string, unknown>>();
-    const drop = new Set(w.dropSuites ?? []);
-    for (const r of onHead) {
-      const ev = asStr(r.event);
-      if ((ev && !PR_EVENTS.has(ev)) || forAnotherPr(r, w.number)) {
-        const sid = asNum(r.check_suite_id);
-        if (sid !== undefined) drop.add(sid);
-        continue;
-      }
-      const key = String(asNum(r.workflow_id) ?? `run:${asNum(r.id)}`);
-      const had = newest.get(key);
-      if (!had || runNewer(r, had)) newest.set(key, r);
-    }
-    const kept = [...newest.values()];
-    const keptSuites = new Set(kept.map((r) => asNum(r.check_suite_id)));
-    for (const r of onHead) {
-      const sid = asNum(r.check_suite_id);
-      if (sid !== undefined && !keptSuites.has(sid)) drop.add(sid);
-    }
-    for (const sid of keptSuites) if (sid !== undefined) drop.delete(sid);
-    w.dropSuites = drop.size ? [...drop].sort((a, b) => a - b) : undefined;
-    return kept;
   }
 
   private applyChecks(ws: Watch[], body: unknown, now: number): boolean {
@@ -1154,107 +1210,6 @@ export class GithubWatcher {
     void now;
     writeJson(this.d.statusFile, this.status());
   }
-}
-
-function tally(cs: Record<string, unknown>[]): {
-  counts: CheckCounts;
-  failed: { name: string; url: string }[];
-  cancelled: { name: string; url: string }[];
-} {
-  const counts: CheckCounts = { pass: 0, fail: 0, skip: 0, pending: 0 };
-  const failed: { name: string; url: string }[] = [];
-  const cancelled: { name: string; url: string }[] = [];
-  const named = (c: Record<string, unknown>) => ({
-    name: asStr(c.name) || `check ${asNum(c.id) ?? "?"}`,
-    url: asStr(c.html_url) || asStr(c.details_url),
-  });
-  for (const c of cs) {
-    const concl = asStr(c.conclusion);
-    if (c.status !== "completed") counts.pending++;
-    else if (PASS.has(concl)) counts.pass++;
-    else if (SKIP.has(concl) || !concl) counts.skip++;
-    else if (CANCEL.has(concl)) {
-      counts.cancel = (counts.cancel ?? 0) + 1;
-      cancelled.push(named(c));
-    } else {
-      counts.fail++;
-      failed.push(named(c));
-    }
-  }
-  return { counts, failed, cancelled };
-}
-
-function latest(
-  cs: Record<string, unknown>[],
-  suites: Record<string, number>,
-): Record<string, unknown>[] {
-  const at = (c: Record<string, unknown>) => Date.parse(asStr(c.started_at));
-  const newer = (a: Record<string, unknown>, b: Record<string, unknown>) => {
-    const ta = at(a);
-    const tb = at(b);
-    if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta > tb;
-    return (asNum(a.id) ?? 0) > (asNum(b.id) ?? 0);
-  };
-  const by = new Map<string, Record<string, unknown>>();
-  for (const c of cs) {
-    const key = checkKey(c, suites);
-    const had = by.get(key);
-    if (!had || newer(c, had)) by.set(key, c);
-  }
-  return [...by.values()];
-}
-
-const suiteOf = (c: Record<string, unknown>) =>
-  isObj(c.check_suite) ? asNum(c.check_suite.id) : undefined;
-
-function checkKey(
-  c: Record<string, unknown>,
-  suites: Record<string, number>,
-): string {
-  const sid = suiteOf(c);
-  const wf = sid === undefined ? undefined : suites[String(sid)];
-  if (wf !== undefined) return `wf:${wf}|${asStr(c.name)}`;
-  const app = isObj(c.app) ? (asNum(c.app.id) ?? asStr(c.app.slug)) : "";
-  return `app:${app}|${sid ?? `id:${asNum(c.id)}`}|${asStr(c.name)}`;
-}
-
-function unplaced(
-  cs: Record<string, unknown>[],
-  suites: Record<string, number>,
-): number[] {
-  const by = new Map<string, Set<number>>();
-  const out = new Set<number>();
-  for (const c of cs) {
-    const sid = suiteOf(c);
-    if (sid === undefined) continue;
-    const n = asStr(c.name);
-    by.set(n, (by.get(n) ?? new Set()).add(sid));
-    const done = asStr(c.status) === "completed";
-    const bad =
-      done && !PASS.has(asStr(c.conclusion)) && !SKIP.has(asStr(c.conclusion));
-    if (bad && suites[String(sid)] === undefined) out.add(sid);
-  }
-  for (const ids of by.values())
-    if (ids.size > 1)
-      for (const id of ids) if (suites[String(id)] === undefined) out.add(id);
-  return [...out].sort((a, b) => a - b);
-}
-
-function summary(
-  counts: CheckCounts,
-  failed: { name: string; url: string }[],
-  cancelled: { name: string; url: string }[],
-): { sum: string; lists: string } {
-  const sum =
-    `${counts.pass} passed, ${counts.fail} failed, ${counts.skip} skipped` +
-    (counts.cancel ? `, ${counts.cancel} cancelled` : "");
-  const list = (l: { name: string; url: string }[]) =>
-    l.map((f) => `${f.name} (${f.url})`).join("; ");
-  const lists =
-    (failed.length ? ` Failed: ${list(failed)}.` : "") +
-      (cancelled.length ? ` Cancelled, not passed: ${list(cancelled)}.` : "") ||
-    " All passed.";
-  return { sum, lists };
 }
 
 const mark = (w: Watch) => `${w.phase}|${w.head ?? ""}|${w.print}`;

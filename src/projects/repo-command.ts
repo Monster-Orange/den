@@ -1,6 +1,7 @@
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
+import { suggestedProjectName } from "./legacy-default.js";
 import { product } from "../shared/product.js";
 import { getDistRoot, getInvokeCwd } from "../shared/paths.js";
 import {
@@ -33,7 +34,10 @@ import {
   redactRemote,
 } from "./environment-manager/git-remote.js";
 import { ensureManagedServiceClone } from "./environment-manager/workspace-manager.js";
-import { getGitHubCoords } from "../gate/smoke/git-remote.js";
+import {
+  getGitHubCoords,
+  parseGitHubOwnerRepo,
+} from "../gate/smoke/git-remote.js";
 import {
   detectRunCommands,
   detectTestCommand,
@@ -62,6 +66,7 @@ export interface RepoAddArgs {
 
 export interface RepoAddResult {
   ok: boolean;
+  code?: string;
   existed?: boolean;
   repo?: string;
   workspace?: string;
@@ -190,9 +195,15 @@ function defaultBranchOf(url: string): string {
 
 function workspaceTarget(
   named: string | undefined,
-): { key: string; typed: string; exists: boolean } | { error: string } {
+):
+  | { key: string; typed: string; exists: boolean }
+  | { error: string; code?: string } {
   const file = readWorkspacesFile();
-  const typed = (named ?? getFocusedWorkspaceName() ?? "default").trim();
+  const first = Object.keys(file.workspaces).length
+    ? ""
+    : suggestedProjectName();
+  const typed = (named ?? getFocusedWorkspaceName() ?? first).trim();
+  if (!typed) return { error: "name a project", code: "project_required" };
   const key = resolveWorkspaceKey(typed, file.workspaces);
   if (key) return { key, typed, exists: true };
   const refusal = workspaceNameRefusal(typed, file.workspaces);
@@ -265,8 +276,7 @@ export function repoAdd(
   const wsTarget = workspaceTarget(a.workspace);
   if ("error" in wsTarget)
     return {
-      ok: false,
-      error: wsTarget.error,
+      ok: false, ...wsTarget,
       fix: `${bin} workspace list`,
     };
 
@@ -511,14 +521,18 @@ export function repoAdd(
       : { mode, path: repoPath };
   writeWorkspacesFile(file);
   if (mode === "managed") {
-    upsertCatalogEntry(name, { gh: "", remote: a.spec });
-  } else if (!readCatalog()[name]) {
-    const coords = getGitHubCoords(repoPath);
     upsertCatalogEntry(name, {
-      gh: coords ? `${coords.owner}/${coords.repo}` : "",
+      gh: ghName(parseGitHubOwnerRepo(a.spec)),
+      remote: a.spec,
     });
+  } else if (!readCatalog()[name]) {
+    upsertCatalogEntry(name, { gh: ghName(getGitHubCoords(repoPath)) });
   }
   return { ok: true, existed: false, ...base };
+}
+
+function ghName(c: { owner: string; repo: string } | null): string {
+  return c ? `${c.owner}/${c.repo}` : "";
 }
 
 function printHuman(r: RepoAddResult): void {

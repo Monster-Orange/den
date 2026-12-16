@@ -27,7 +27,6 @@ export {
   rowState,
   isStoppedState,
   resumeRefusal,
-  rotatedRefusal,
   agentRows,
   newerOf,
   noteEnded,
@@ -64,7 +63,6 @@ export {
   rotationOf,
   effectiveRotation,
   listPersonas,
-  subagentsReport,
   personaDetail,
   registries,
   createPersona,
@@ -82,11 +80,11 @@ export {
 } from "./personas-cli.js";
 export type {
   ListedPersona,
-  SubagentsReport,
   PersonaHeldCheck,
   PersonaAsker,
   RuntimeChoice,
 } from "./personas-cli.js";
+export { subagentsReport, type SubagentsReport } from "./personas-subagents.js";
 export {
   launchedFromHandoff,
   defaultId,
@@ -197,8 +195,6 @@ export {
   changePersona,
   restartAgent,
   moveAgent,
-  workspaceAgents,
-  disposeWorkspaceAgents,
   cancelStalePersonaChanges,
   startFresh,
 } from "./lifecycle-cli.js";
@@ -208,8 +204,6 @@ export type {
   PersonaRequest,
   PersonaChanged,
   Moved,
-  WorkspaceAgent,
-  WorkspaceAgentsDone,
 } from "./lifecycle-cli.js";
 export {
   restartStateOf,
@@ -242,7 +236,6 @@ export {
   runningAgentIds,
   agentsOfSessions,
   endedAfterHostRestart,
-  noteNotBackAfterHostRestart,
   busyAgentIds,
   busyAgentHolds,
   resumeAfterHostRestart,
@@ -280,9 +273,10 @@ export {
   trustTick,
   serverAgentTrustPrompt,
   answerServerAgentTrust,
-  typeIntoAgent,
   startPlainSession,
 } from "./input-cli.js";
+export { typeIntoAgent } from "../outbox/send.js";
+export { accountTick } from "./account-held.js";
 export type { TrustEvent, PlainStarted } from "./input-cli.js";
 export {
   ROTATION_TICK_MS,
@@ -310,3 +304,9 @@ export type {
 export type { DetailKey };
 export { sameMcpUrl } from "./mcp-url.js";
 export { personaHashOf } from "./persona-pin.js";
+export { workspaceAgents, disposeWorkspaceAgents } from "./workspace-agents.js";
+export type {
+  WorkspaceAgent,
+  WorkspaceAgentsDone,
+} from "./workspace-agents.js";
+export { noteNotBackAfterHostRestart } from "./not-back-cli.js";

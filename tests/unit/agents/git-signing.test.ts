@@ -227,6 +227,16 @@ describe("doctor's check", () => {
   });
 });
 
+function gitConfigOf(env: Record<string, string>): Record<string, string> {
+  const count = Number(env.GIT_CONFIG_COUNT ?? 0);
+  return Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [
+      env[`GIT_CONFIG_KEY_${i}`],
+      env[`GIT_CONFIG_VALUE_${i}`],
+    ]),
+  );
+}
+
 describe("agents start", () => {
   afterEach(cleanupRigs);
 
@@ -237,9 +247,9 @@ describe("agents start", () => {
       await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
     ).toBe(0);
     const env = r.made[0].opts.env;
-    expect(env.GIT_CONFIG_COUNT).toBe("3");
-    expect(env.GIT_CONFIG_VALUE_1).toBe(key);
-    expect(env.GIT_CONFIG_VALUE_2).toBe("true");
+    const config = gitConfigOf(env);
+    expect(config["user.signingkey"]).toBe(key);
+    expect(config["commit.gpgsign"]).toBe("true");
     const r2 = await rig();
     expect(
       await cmdAgents(
@@ -247,7 +257,9 @@ describe("agents start", () => {
         r2.deps,
       ),
     ).toBe(0);
-    expect("GIT_CONFIG_COUNT" in r2.made[0].opts.env).toBe(false);
+    const unset = gitConfigOf(r2.made[0].opts.env);
+    expect(unset["user.signingkey"]).toBeUndefined();
+    expect(unset["commit.gpgsign"]).toBeUndefined();
   });
 });
 

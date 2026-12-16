@@ -1,3 +1,4 @@
+import { patchLocalReads, setWebKey } from "./settings-cli-web.js";
 import { CONTEXT_WATCH_KEYS } from "./agents/context-watch.js";
 import {
   SHOT_KEEP_DAYS_MAX,
@@ -21,6 +22,7 @@ import {
   AGENTS_SETTINGS_KEYS,
   agentsLimitValueError,
 } from "./den-config.js";
+import { patchServiceRows } from "./settings-services-rows.js";
 import { HEALTH_POLL } from "../projects/health-poll.js";
 import { MENU_LOAD } from "./menu-load.js";
 import { GIT_READS } from "./git-reads.js";
@@ -47,6 +49,7 @@ export const PERSON_ONLY_SETTINGS = [
   "web_ready",
   "web_pairing",
   "web_agent_view",
+  "web_local_reads",
   "web_sessions",
   "gate_slots",
   "agents_list",
@@ -60,6 +63,8 @@ export const PERSON_ONLY_SETTINGS = [
   "agent_context",
   "hub_allow_tools",
   "hub_delivery_loop",
+  "hub_skills",
+  "hub_delivery_max_queue_days",
   "hub_groups",
   "hub_url",
   "editor",
@@ -73,8 +78,11 @@ export const PERSON_ONLY_SETTINGS = [
   "agents_git_email",
   "server_agent_self_update",
   "server_agent_pin_commit",
+  "server_agent_team_version",
   "keep_running_after_logout",
   "restore_services_on_boot",
+  "command_login_env",
+  "command_login_env_skip",
   "embed",
   "alerts",
   "feedback",
@@ -519,6 +527,8 @@ export function patchCliRows(
       else user[k] = v;
     });
   }
+  const bad = patchLocalReads(user, body.web_local_reads, apply);
+  if (bad) return { ok: false, error: bad };
   const keep = body.keep_running_after_logout;
   if (keep !== undefined) {
     if (keep !== null && typeof keep !== "boolean")
@@ -534,21 +544,9 @@ export function patchCliRows(
       else delete user.agents;
     });
   }
-  const restore = body.restore_services_on_boot;
-  if (restore !== undefined) {
-    if (restore !== null && typeof restore !== "boolean")
-      return {
-        ok: false,
-        error: "restore_services_on_boot is true, false or null",
-      };
-    apply.push(() => {
-      const sv = isObj(user.services) ? { ...user.services } : {};
-      if (restore === null) delete sv.restore_on_boot;
-      else sv.restore_on_boot = restore;
-      if (Object.keys(sv).length) user.services = sv;
-      else delete user.services;
-    });
-  }
+  const services = patchServiceRows(user, body);
+  if (!services.ok) return services;
+  apply.push(...services.apply);
   const lines = body.log_window_lines;
   if (lines !== undefined) {
     if (
@@ -603,14 +601,7 @@ export function patchCliRows(
     const { on, ...rest } = av;
     if (on !== undefined && on !== null && typeof on !== "boolean")
       return { ok: false, error: "web_agent_view.on is true, false or null" };
-    if (on !== undefined)
-      apply.push(() => {
-        const w = isObj(user.web) ? { ...user.web } : {};
-        if (on === null) delete w.agent_view;
-        else w.agent_view = on;
-        if (Object.keys(w).length) user.web = w;
-        else delete user.web;
-      });
+    if (on !== undefined) apply.push(() => setWebKey(user, "agent_view", on));
     if (Object.keys(rest).length) viewRest = rest;
   }
   const ac = body.agent_context;

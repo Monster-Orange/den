@@ -88,6 +88,36 @@ branch, then start the release from `main` with that commit:
 gh workflow run release.yml -f promote=<the version commit's sha>
 ```
 
+### By itself, after a PASS
+
+`scripts/train-promote.mjs` does the two steps above on the release owner's
+machine, every five minutes. When the newest dev tag has a `release/bed`
+success that names that tag, every required item is proven (below) and
+`v<version>` isn't tagged, it makes the version commit, signs it with the
+agents' key, pushes it to `rel/<version>-dev.N` (one branch per candidate)
+and starts `release.yml` with it. It never forces a branch. The status's state
+decides: a success with items that failed to run promotes, and their count is
+kept in `release/promote`. While an older candidate's promote is pending, it
+follows that run before it starts another.
+Install it from a clean checkout of `main`:
+
+```sh
+node scripts/train-promote.mjs install <the checkout>
+```
+
+It records where it got to as the `release/promote` commit status on the dev
+tag's commit; `pending` holds the dispatched commit. A refused step is `failure`, with `step=<id> code=<code>` and a
+link, and it isn't retried by itself: fix the cause, then run
+`node scripts/train-promote.mjs --retry`.
+
+A refused step also runs `DEN_TRAIN_ALERT_CMD`, the train's alert command,
+once per failure, with `TRAIN_STEP`, `TRAIN_CODE` and `TRAIN_LINK`. Set it when you install the
+job, and it is written into the job.
+
+Den's Coach reads that status. A refusal, or a PASS with no promote started
+after 15 minutes, puts one alert in the bell and tells the project's lead
+agent.
+
 `scripts/release-promote.sh` refuses it unless:
 
 - the run is on `main` (a run on any other branch stops at once);
@@ -96,8 +126,21 @@ gh workflow run release.yml -f promote=<the version commit's sha>
   key;
 - that commit's newest `release/bed` status is `success`, set by a listed
   tester;
+- every issue in `.github/release-required-items` is proven (below);
 - it changes nothing but the version, as above;
 - `v<version>` tags no other commit.
+
+#### Required items
+
+`.github/release-required-items` lists issue numbers, one a line, read from
+`main`. For each, the dev tag's commit needs a commit status
+`release/bed-item/<number>` whose newest state is `success`, set by a listed
+tester, with the dev tag's name in its description. The bed sets `success`
+only when every clause of that item's live check passed in that run, and sets
+these statuses before `release/bed`. An item with no live check gets no
+status, so a required item must have one. A refusal names the code:
+`bed-item-missing`, `bed-item-not-passed`, `bed-item-wrong-creator` or
+`bed-item-other-tag`. An empty list requires nothing.
 
 The jobs that publish (Den, and the UI kit) run in the `release`
 environment. That environment allows only `main`; required reviewers
@@ -111,6 +154,15 @@ the tag `v<version>`, `npm publish`, and a GitHub release. The tarball
 carries `release.json` (the version, the dev tag, its commit and the
 release commit), and SHA256SUMS ends with a line naming the dev tag and
 its commit.
+
+It promotes only a clean PASS: a `release/bed` success whose description
+starts `bed PASS for <that dev tag>` and names no `FAIL_TO_RUN` or waiver.
+Any other success is left for a person, and the 15-minute alert fires.
+
+The Den server raises those alerts, whether or not the Release page is on.
+Name the repository, and the agent to tell, in settings:
+`agents.coach.release_repos` (a list of `owner/repo`) and
+`agents.coach.release_lead` (an agent id; unset, the project's lead).
 
 ## 4. Merge it into main
 

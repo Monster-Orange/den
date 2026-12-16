@@ -81,6 +81,7 @@ async function refreshOnce() {
       st.signedOut = true;
     } else if (r.ok) {
       st.data = await r.json();
+      st.afterList?.();
       st.signedOut = false;
       st.hostDown = !!st.data?.hostError;
       if (typeof st.data?.refreshTimeoutSeconds === "number")

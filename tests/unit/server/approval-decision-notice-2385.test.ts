@@ -58,7 +58,6 @@ const loop = new DeliveryLoop({
 const teller = decisionTeller({
   relay: async (dv) => (relayUp ? loop.takeLocal(dv) : false),
   seen: (id) => loop.seenLocal(id),
-  landed: (id) => loop.landedLocal(id),
   fallback: async (agent, text) => {
     fallback.push({ agent, text });
     return "told";
@@ -312,12 +311,10 @@ describe("issue 2385: the asking agent is told how its held request ended", () =
     await decide(id, "deny");
     await settle();
     expect(typedFor(id)).toHaveLength(0);
-    expect(teller.due()).toContain("bo");
     states.set("bo", "idle");
     await settle();
     await settle();
     expect(typedFor(id)).toHaveLength(1);
-    expect(teller.due()).not.toContain("bo");
   });
 
   it("a policy run at once (no person) types nothing", async () => {

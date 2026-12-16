@@ -23,7 +23,7 @@ const PHONE = "(max-width: 720px)";
 const MAX_NAME = 40;
 const REFRESH_MS = 5_000;
 
-const BY = ["need", "project", "group"];
+const BY = ["need", "project", "mine", "group"];
 
 const st = {
   root: null,
@@ -31,8 +31,8 @@ const st = {
   loadFailed: false,
   restarts: new Map(),
   restartRun: null,
+  restartWait: null,
   drag: null,
-  dragClick: false,
   reorderStopped: false,
   reorderBand: null,
   reconnect: reconnectOptions(undefined),

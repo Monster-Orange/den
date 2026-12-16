@@ -41,11 +41,15 @@ export interface GateEntry {
   padded?: boolean;
   agent?: boolean;
   actor?: string;
+  install?: string;
   priority?: { for: "release"; reason: string; at?: string };
   mcp?: {
     install: string;
     claimBy?: string;
     renewedAt?: string;
+    awayAt?: string;
+    passes?: number;
+    firstAskedAt?: string;
   };
   where?: string;
   pwVersion?: string;
@@ -75,7 +79,10 @@ export interface GateSettings {
   reapGraceSeconds: number;
   memoryFreeMinPercent: number;
   swapHoldGb: number;
+  swapGrowGb: number;
+  swapGrowWindowSeconds: number;
   memoryReadingKeepSeconds: number;
+  lockWaitSeconds: number;
   vmMemoryShare: number;
   overrunMarginMinutes: number;
   overrunBellMultiple: number;
@@ -93,6 +100,7 @@ export interface GateSettings {
   mcpLapseMinutes: number;
   mcpGraceMinutes: number;
   waiterReturnMinutes: number;
+  holderSilentMinutes: number;
   classes?: GateClasses;
   classOrder?: string;
   classMap?: string;
@@ -128,7 +136,10 @@ export const GATE_DEFAULTS: GateSettings = {
   reapGraceSeconds: 10,
   memoryFreeMinPercent: 10,
   swapHoldGb: 8,
+  swapGrowGb: 2,
+  swapGrowWindowSeconds: 300,
   memoryReadingKeepSeconds: 30,
+  lockWaitSeconds: 10,
   vmMemoryShare: 1,
   overrunMarginMinutes: 15,
   overrunBellMultiple: 2,
@@ -146,6 +157,7 @@ export const GATE_DEFAULTS: GateSettings = {
   mcpLapseMinutes: 15,
   mcpGraceMinutes: 15,
   waiterReturnMinutes: 10,
+  holderSilentMinutes: 10,
   browserRequiresContainer: process.platform === "darwin",
   browserContainerStrict: false,
   browserBoxDefault: "any",
@@ -196,16 +208,44 @@ function besideReleaseOf(s: Partial<QueueSettings>): number {
   return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 }
 
-type RoomRun = Pick<GateEntry, "kind" | "priority">;
+type RoomRun = Pick<GateEntry, "kind" | "priority"> &
+  Partial<Pick<GateEntry, "estimateMin" | "boxTimeScale">>;
 
 function localBrowserOf(s: Partial<QueueSettings>): number {
   const n = s.localBrowserSlots ?? GATE_DEFAULTS.localBrowserSlots;
   return Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1;
 }
 
+function mayRunHere(e: GateEntry): boolean {
+  const w = e.where ?? "local";
+  return w === "local" || (w === "any" && !e.boxesOnly);
+}
+
+export function releaseStarved(
+  entries: GateEntry[],
+  s: Partial<PrioritySettings>,
+  now: number,
+): boolean {
+  const ms =
+    (s.releasePassOtherKindMinutes ??
+      GATE_DEFAULTS.releasePassOtherKindMinutes) * 60_000;
+  return (
+    ms > 0 &&
+    entries.some(
+      (e) =>
+        !e.grantedAt &&
+        e.kind === "browser" &&
+        !!e.priority &&
+        mayRunHere(e) &&
+        now - t(e.askedAt) >= ms,
+    )
+  );
+}
+
 export function localRoom(
   entries: GateEntry[],
   s: Pick<GateSettings, "cpuSlots"> & Partial<QueueSettings>,
+  now: number = Date.now(),
 ) {
   const holders = entries.filter((e) => e.grantedAt);
   let browser = holders.filter((e) => e.kind === "browser" && !e.box).length;
@@ -218,26 +258,37 @@ export function localRoom(
   const browserSlots = localBrowserOf(s);
   const slots = Math.max(1, Math.floor(s.cpuSlots));
   const besideFor = (r: RoomRun) => (r.priority ? besideRelease : beside);
-  const cap = (): number => {
+  const starved = releaseStarved(entries, s, now);
+  const browserEnds = local.map(expectedEnd);
+  const runEnd = (r: RoomRun) =>
+    now + (r.estimateMin ?? 0) * (r.boxTimeScale ?? 1) * 60_000;
+  const browserFreeAt = (): number =>
+    browser < browserSlots ? now : Math.min(...browserEnds);
+  const overlapsFree = (r: RoomRun) => runEnd(r) >= browserFreeAt();
+  const cap = (r: RoomRun): number => {
     let n = slots;
     if (browser > 0) n = Math.min(n, release ? besideRelease : beside);
-    if (draining !== undefined) n = Math.min(n, draining);
+    if (overlapsFree(r)) {
+      if (starved) n = Math.min(n, besideRelease);
+      if (draining !== undefined) n = Math.min(n, draining);
+    }
     return n;
   };
   return {
     fits(r: RoomRun): boolean {
       if (r.kind === "browser")
         return browser < browserSlots && cpu <= besideFor(r);
-      return cpu < cap();
+      return cpu < cap(r);
     },
     take(r: RoomRun): void {
       if (r.kind === "browser") {
         browser++;
+        browserEnds.push(runEnd(r));
         if (r.priority) release = true;
       } else cpu++;
     },
     wait(r: RoomRun): void {
-      if (r.kind === "browser" && browser < browserSlots)
+      if (r.kind === "browser" && (browser < browserSlots || r.priority))
         draining = Math.min(draining ?? Infinity, besideFor(r));
     },
   };
@@ -457,24 +508,70 @@ export interface SwapHold {
   why: "swap";
   usedGb: number;
   limitGb: number;
+  cause?: "memory-low" | "growing";
+  grewGb?: number;
+  windowSeconds?: number;
   unavailable?: true;
+}
+
+export interface SwapPressure {
+  free?: MachineReading;
+  grewGb?: number;
 }
 
 export function swapHold(
   entries: GateEntry[],
-  s: Partial<Pick<GateSettings, "swapHoldGb">>,
+  s: Partial<
+    Pick<
+      GateSettings,
+      | "swapHoldGb"
+      | "swapGrowGb"
+      | "swapGrowWindowSeconds"
+      | "memoryFreeMinPercent"
+    >
+  >,
   usedGb: MachineReading | undefined,
+  pressure: SwapPressure = {},
 ): SwapHold | undefined {
   if (usedGb === undefined || usedGb === null) return undefined;
   const limitGb = s.swapHoldGb ?? GATE_DEFAULTS.swapHoldGb;
   if (!(limitGb > 0)) return undefined;
-  const localGoing = entries.some((e) => e.grantedAt && !e.box && !e.remote);
+  if (!entries.some((e) => e.grantedAt && !e.box && !e.remote))
+    return undefined;
   if (!Number.isFinite(usedGb))
-    return localGoing
-      ? { why: "swap", usedGb: NaN, limitGb, unavailable: true }
-      : undefined;
+    return { why: "swap", usedGb: NaN, limitGb, unavailable: true };
   if (usedGb <= limitGb) return undefined;
-  return localGoing ? { why: "swap", usedGb, limitGb } : undefined;
+  const hold = { why: "swap" as const, usedGb, limitGb };
+  if (memoryHold(entries, s, pressure.free))
+    return { ...hold, cause: "memory-low" };
+  const growGb = s.swapGrowGb ?? GATE_DEFAULTS.swapGrowGb;
+  const { grewGb } = pressure;
+  if (!(growGb > 0) || grewGb === undefined || grewGb <= growGb)
+    return undefined;
+  const windowSeconds =
+    s.swapGrowWindowSeconds ?? GATE_DEFAULTS.swapGrowWindowSeconds;
+  return { ...hold, cause: "growing", grewGb, windowSeconds };
+}
+
+export function passesSwapHold(
+  e: Pick<GateEntry, "priority">,
+  h: SwapHold,
+): boolean {
+  return !!e.priority && !h.unavailable;
+}
+
+export type SwapRead = number | null | { usedGb: number | null; grewGb?: number };
+
+export function swapHoldFor(
+  entries: GateEntry[],
+  s: Parameters<typeof swapHold>[1],
+  read: SwapRead | undefined,
+  free: number | null | undefined,
+): (e: GateEntry) => SwapHold | undefined {
+  const r = typeof read === "object" && read ? read : { usedGb: read };
+  const grewGb = "grewGb" in r ? r.grewGb : undefined;
+  const h = swapHold(entries, s, r.usedGb, { free, grewGb });
+  return (e) => (h && !passesSwapHold(e, h) ? h : undefined);
 }
 
 export function gateWorkers(cores: number, cpuSlots: number): number {
@@ -491,7 +588,7 @@ export function grants(
   load?: number,
   cores?: number,
 ): string[] {
-  const room = localRoom(entries, s);
+  const room = localRoom(entries, s, now);
   const held = windowHeld(entries, s.classes, now);
   const cpuHeld = !!loadHold(entries, s, load, cores);
   const out: string[] = [];
@@ -632,3 +729,8 @@ export function onOff(x: unknown): boolean | null {
   const t = x.trim().toLowerCase();
   return ON_WORDS.has(t) ? true : OFF_WORDS.has(t) ? false : null;
 }
+
+export const installOf = (e: {
+  install?: string;
+  mcp?: { install: string };
+}): string | undefined => e.mcp?.install ?? e.install;

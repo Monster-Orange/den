@@ -1,6 +1,9 @@
 import { execFile, spawn } from "child_process";
 import { promisify } from "util";
+import * as path from "path";
 import { flatKeyFor } from "./keys.js";
+import { parseOpTokenSource, readOpToken } from "./op-token.js";
+import { getStateDir } from "../../shared/paths.js";
 import type { PreflightResult, SecretRef, SecretsProvider } from "./types.js";
 
 import { product } from "../../shared/product.js";
@@ -12,6 +15,8 @@ export interface DopplerOptions {
   keys?: Record<string, string>;
   timeoutMs?: number;
   bin?: string;
+  token?: string;
+  configDir?: string;
 }
 
 export class DopplerProvider implements SecretsProvider {
@@ -33,15 +38,37 @@ export class DopplerProvider implements SecretsProvider {
     return a;
   }
 
+  private async access(): Promise<{
+    env: NodeJS.ProcessEnv;
+    args: string[];
+  }> {
+    if (!this.opts.token) return { env: process.env, args: [] };
+    const where = "secrets.doppler.token";
+    const r = await readOpToken(parseOpTokenSource(this.opts.token, where));
+    if (!r.ok) throw new Error(`${where}: ${r.reason}`);
+    const dir = this.opts.configDir ?? path.join(getStateDir(), "doppler-cli");
+    return {
+      env: { ...process.env, DOPPLER_TOKEN: r.token },
+      args: ["--config-dir", dir],
+    };
+  }
+
+  private async cli(args: string[]): Promise<string> {
+    const a = await this.access();
+    const { stdout } = await execFileAsync(this.bin, [...args, ...a.args], {
+      timeout: this.timeout,
+      env: a.env,
+    });
+    return String(stdout);
+  }
+
   keyFor(ref: SecretRef): string {
     return flatKeyFor(ref, this.opts.keys);
   }
 
   async isReady(): Promise<boolean> {
     try {
-      await execFileAsync(this.bin, ["me", "--json"], {
-        timeout: this.timeout,
-      });
+      await this.cli(["me", "--json"]);
       return true;
     } catch {
       return false;
@@ -50,12 +77,14 @@ export class DopplerProvider implements SecretsProvider {
 
   async get(ref: SecretRef): Promise<string> {
     const key = this.keyFor(ref);
-    const { stdout } = await execFileAsync(
-      this.bin,
-      ["secrets", "get", key, "--plain", ...this.scopeArgs(ref)],
-      { timeout: this.timeout },
-    );
-    return String(stdout).trim();
+    const out = await this.cli([
+      "secrets",
+      "get",
+      key,
+      "--plain",
+      ...this.scopeArgs(ref),
+    ]);
+    return out.trim();
   }
 
   async tryGet(ref: SecretRef): Promise<string | null> {
@@ -69,11 +98,12 @@ export class DopplerProvider implements SecretsProvider {
 
   async set(ref: SecretRef, value: string): Promise<void> {
     const key = this.keyFor(ref);
+    const a = await this.access();
     await new Promise<void>((resolve, reject) => {
       const child = spawn(
         this.bin,
-        ["secrets", "set", key, "--silent", ...this.scopeArgs(ref)],
-        { stdio: ["pipe", "ignore", "pipe"] },
+        ["secrets", "set", key, "--silent", ...this.scopeArgs(ref), ...a.args],
+        { stdio: ["pipe", "ignore", "pipe"], env: a.env },
       );
       let stderr = "";
       child.stderr?.on("data", (d) => (stderr += String(d)));
@@ -92,11 +122,14 @@ export class DopplerProvider implements SecretsProvider {
   async delete(ref: SecretRef): Promise<void> {
     const key = this.keyFor(ref);
     try {
-      await execFileAsync(
-        this.bin,
-        ["secrets", "delete", key, "--yes", "--silent", ...this.scopeArgs(ref)],
-        { timeout: this.timeout },
-      );
+      await this.cli([
+        "secrets",
+        "delete",
+        key,
+        "--yes",
+        "--silent",
+        ...this.scopeArgs(ref),
+      ]);
     } catch (err) {
       const e = err as { stderr?: unknown };
       throw new Error(
@@ -115,11 +148,12 @@ export class DopplerProvider implements SecretsProvider {
       };
     }
     try {
-      await execFileAsync(
-        this.bin,
-        ["secrets", "--only-names", "--json", ...this.scopeArgs()],
-        { timeout: this.timeout },
-      );
+      await this.cli([
+        "secrets",
+        "--only-names",
+        "--json",
+        ...this.scopeArgs(),
+      ]);
       return { ok: true };
     } catch {
       return {

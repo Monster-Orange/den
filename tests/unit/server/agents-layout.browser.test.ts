@@ -2,6 +2,7 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
@@ -95,10 +96,32 @@ afterEach(async () => {
   for (const c of contexts.splice(0)) await c.close().catch(() => {});
 });
 
+let settled = false;
+beforeEach(() => {
+  settled = false;
+});
+
+const NO_VIEWERS_MS = 30_000;
+async function noViewersLeft(): Promise<void> {
+  const attached = () =>
+    AGENTS.map(([id]) => id).filter((id) => s!.attached(sid[id]) > 0);
+  try {
+    await eventually(() => attached().length === 0, NO_VIEWERS_MS);
+  } catch {
+    throw new Error(
+      `an earlier page is still attached to ${attached().join(", ")} after ${NO_VIEWERS_MS} ms: not a fit failure`,
+    );
+  }
+}
+
 async function page(
   url: string,
   opts: { width?: number; height?: number; waiting?: string } = {},
 ): Promise<Page> {
+  if (!settled) {
+    await noViewersLeft();
+    settled = true;
+  }
   const ctx = await browser!.newContext({
     viewport: { width: opts.width ?? 1440, height: opts.height ?? 900 },
     reducedMotion: "reduce",
@@ -297,7 +320,7 @@ describe("the Agents tab's layouts (AG-4b)", () => {
           await eventually(async () => {
             const [d, l, r] = await Promise.all([
               rect(p, "#den-dock"),
-              rect(p, "#agl"),
+              rect(p, "#aglc"),
               rect(p, "#agr"),
             ]);
             return (
@@ -306,7 +329,7 @@ describe("the Agents tab's layouts (AG-4b)", () => {
           });
           const [d, l, r] = await Promise.all([
             rect(p, "#den-dock"),
-            rect(p, "#agl"),
+            rect(p, "#aglc"),
             rect(p, "#agr"),
           ]);
           process.stdout.write(
@@ -381,7 +404,7 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     await s!.settings({ agents_layout: null });
     const p = await page(`/agents?open=${all()}`);
     expect(await layoutOf(p)).toBe("focus");
-    const seg = p.locator('.ph [role="group"][data-layouts]');
+    const seg = p.getByRole("group", { name: "Layout" });
     expect(await seg.locator("button").allTextContents()).toEqual([
       "Focus",
       "Tabs",

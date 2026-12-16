@@ -121,7 +121,7 @@ describe("issue 801: a person turns the Coach on or off in Settings", () => {
 
   it("its words are in English, Spanish and Japanese", () => {
     for (const f of [
-      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js",
       "src/ui/server/public/i18n/es.js",
       "src/ui/server/public/i18n/ja.js",
     ]) {
@@ -141,7 +141,7 @@ describe("issue 801: a person turns the Coach on or off in Settings", () => {
     for (const f of ["src/coach/coach-routes.ts", "src/coach/coach-command.ts"])
       expect([f, read(f).includes("agents.coach.enabled")]).toEqual([f, false]);
     for (const f of [
-      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js",
       "src/ui/server/public/i18n/es.js",
       "src/ui/server/public/i18n/ja.js",
     ]) {

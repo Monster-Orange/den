@@ -379,6 +379,33 @@ const bold = (text, q) => {
     ? esc(text)
     : `${esc(text.slice(0, i))}<b>${esc(text.slice(i, i + q.length))}</b>${esc(text.slice(i + q.length))}`;
 };
+const UNSPACED = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+const atWord = (text, q) => {
+  const t = lower(text);
+  for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + 1))
+    if (!i || UNSPACED.test(q[0]) || !/[\p{L}\p{N}]/u.test(t[i - 1])) return true;
+  return false;
+};
+const lead = (q, name, rest) => (!q ? 0 : atWord(name, q) ? 2 : atWord(rest, q) ? 1 : 0);
+function byLead(list) {
+  const rows = [...list.querySelectorAll(".dn-row")];
+  rows.forEach((r, i) => (r._dnAt ??= i));
+  const runs = [];
+  for (const r of rows) {
+    const run = runs.at(-1);
+    let next = run?.at(-1).nextElementSibling;
+    while (next?.matches(".dn-hit")) next = next.nextElementSibling;
+    if (next === r) run.push(r);
+    else runs.push([r]);
+  }
+  for (const run of runs) {
+    const mark = document.createComment("");
+    run[0].before(mark);
+    const sorted = [...run].sort((a, b) => b._dnLead - a._dnLead || a._dnAt - b._dnAt);
+    const groups = sorted.map((r) => [r, ...(r._dnHits ?? [])]);
+    mark.replaceWith(...groups.flat());
+  }
+}
 const phone = () => window.matchMedia("(max-width: 600px)").matches;
 const fire = (root, name, detail) =>
   root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
@@ -392,6 +419,8 @@ function search(root, raw) {
   const list = root.querySelector(".dn-list, .dn-tree");
   const none = root.querySelector("[data-dn-none]");
   if (!list) return;
+  root.classList.toggle("dn-q-on", Boolean(q));
+  root.classList.remove("dn-picked");
   for (const h of list.querySelectorAll(".dn-hit, .dn-empty")) h.remove();
   let any = false;
   const inTree = list.matches(".dn-tree");
@@ -399,6 +428,8 @@ function search(root, raw) {
     const pane = paneEl(root, r.dataset.pane);
     const label = r.querySelector(".dn-row-t") ?? r;
     const title = r.dataset.title ?? (r.dataset.title = label.textContent);
+    r._dnLead = 0;
+    r._dnHits = [];
     if (!q) {
       r.hidden = false;
       label.textContent = title;
@@ -412,9 +443,12 @@ function search(root, raw) {
         .filter((e) => !seen.has(e.dataset.entry))
         .map((e) => ({ e, id: e.dataset.entry, label: entryLabel(e) }))
         .filter(({ e, label }) => label && lower(`${label} ${entryHelp(e)}`).includes(q))
-        .map(({ id, label }) => ({ id, label })),
-    ].slice(0, 6);
-    const self = lower(title).includes(q) || lower(pane?.dataset.terms).includes(q);
+        .map(({ e, id, label }) => ({ id, label, terms: entryHelp(e), more: Boolean(e.closest(".dn-k-morebox")) })),
+    ];
+    for (const e of hits) e.lead = lead(q, e.label, e.terms);
+    hits.sort((a, b) => b.lead - a.lead);
+    r._dnLead = Math.max(lead(q, title, pane?.dataset.terms), ...hits.map((e) => e.lead));
+    const self = lower(title).includes(q) || atWord(pane?.dataset.terms, q);
     r.hidden = !self && !hits.length;
     label.innerHTML = bold(title, q);
     any ||= !r.hidden;
@@ -432,10 +466,19 @@ function search(root, raw) {
         c.textContent = kitT(document.documentElement.lang || "en", "kit.dn.hitIn", { section: title });
         a.append(c);
       }
+      if (e.more) {
+        const m = document.createElement("span");
+        m.className = "dn-hit-more";
+        m.dataset.dnUnder = "";
+        m.textContent = kitT(document.documentElement.lang || "en", "kit.dn.underMore");
+        a.append(m);
+      }
       after.after(a);
       after = a;
+      r._dnHits.push(a);
     }
   }
+  byLead(list);
   for (const c of list.querySelectorAll(".dn-cap")) c.hidden = Boolean(q);
   if (list.matches(".dn-tree")) any = treeFilter(list, q) || any;
   if (none) {
@@ -634,7 +677,7 @@ function wireTree(root, tree, h) {
 function entriesOf(pane) {
   try {
     const v = JSON.parse(pane?.dataset.dnEntries || "[]");
-    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label), terms: String(e.terms ?? "") })) : [];
+    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label), terms: String(e.terms ?? ""), more: e.more === true })) : [];
   } catch {
     return [];
   }
@@ -655,6 +698,8 @@ function flash(root, pane, entry, tries = 0) {
   if (!at && tries < 40) return void setTimeout(() => flash(root, pane, entry, tries + 1), 50);
   const el = at;
   if (!el) return;
+  const box = el.closest(".dn-k-morebox[hidden]");
+  if (box) openMore(box, true);
   inPane(el);
   el.classList.remove("dn-flash");
   void el.offsetWidth;
@@ -664,6 +709,11 @@ function flash(root, pane, entry, tries = 0) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) el._dnFlash = setTimeout(done, 1800);
   else el.addEventListener("animationend", done, { once: true });
   el.querySelector("input, select, textarea, button")?.focus({ preventScroll: true });
+}
+
+function openMore(box, open) {
+  box.hidden = !open;
+  box.previousElementSibling?.setAttribute("aria-expanded", String(open));
 }
 
 function toList(root) {
@@ -719,11 +769,14 @@ function wireCommon(root, h) {
     q.focus();
   });
   root.addEventListener("click", (e) => {
+    const more = e.target.closest?.(".dn-k-morebtn");
+    if (more) return openMore(more.nextElementSibling, more.nextElementSibling.hidden);
     const a = e.target.closest?.("a");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (a.matches(".dn-ctx-row")) return;
     if (a.matches(".dn-row, .dn-hit")) {
       e.preventDefault();
+      root.classList.add("dn-picked");
       h.pick(a.dataset.pane, a.dataset.entry);
     } else if (a.hasAttribute("data-dn-back")) {
       e.preventDefault();
@@ -752,6 +805,7 @@ function showPane(root, pane, named) {
     else r.removeAttribute("aria-current");
   }
   const was = root.dataset.dnCurrent;
+  if (pane !== was) root.removeAttribute("data-dn-still");
   root.dataset.dnCurrent = pane ?? "";
   root.classList.toggle("dn-at-pane", Boolean(named));
   if (pane && pane !== was) fire(root, "dn:pane", { pane });
@@ -774,6 +828,34 @@ export function hydrateDialogNav(root, o = {}) {
   if (at) void fillPane(root, at, o);
 }
 
+const SCROLLERS = [":scope", ":scope > .dk-body", ".dn-grid", ".dn-side", ".dn-panes", ".dn-pane:not([hidden])"];
+const boxOf = (dlg, sel) => (sel === ":scope" ? dlg : dlg.querySelector(sel));
+function placeOf(dlg) {
+  const el = document.activeElement;
+  const tops = SCROLLERS.map((sel) => [sel, boxOf(dlg, sel)?.scrollTop ?? 0]);
+  const open = [...dlg.querySelectorAll(".dn-k-morebox:not([hidden])")].map((b) => b.id);
+  if (!el || el === dlg || !dlg.contains(el)) return { tops, open };
+  const own = ["data-dn-action", "data-dn-item", "name", "value", "data-pane", "data-entry", "href"]
+    .filter((a) => el.hasAttribute(a))
+    .map((a) => `[${a}="${CSS.escape(el.getAttribute(a))}"]`)
+    .join("");
+  return { tops, open, focus: el.id ? `#${CSS.escape(el.id)}` : el.tagName.toLowerCase() + own, row: el.closest("[data-entry]")?.dataset.entry };
+}
+function goBack(dlg, place) {
+  for (const id of place.open ?? []) {
+    const box = dlg.querySelector(`#${CSS.escape(id)}`);
+    if (box) openMore(box, true);
+  }
+  if (place.focus) {
+    const row = place.row && dlg.querySelector(`.dn-pane:not([hidden]) [data-entry="${CSS.escape(place.row)}"]`);
+    const to = row?.querySelector(place.focus) ?? dlg.querySelector(place.focus) ?? row?.querySelector("button, a[href], input, select, textarea");
+    to?.focus({ preventScroll: true });
+  }
+  for (const [sel, top] of place.tops) {
+    const box = boxOf(dlg, sel);
+    if (box) box.scrollTop = top;
+  }
+}
 async function fillPane(root, pane, o, again = false) {
   const sec = paneEl(root, pane);
   if (!sec) return;
@@ -992,12 +1074,7 @@ export function mountDialogNav(o) {
         if (pane == null && p) pane = p;
       } else ctxParams = keys.filter((k) => oo.ctx[k] != null && oo.ctx[k] !== "").map((k) => [k, String(oo.ctx[k])]);
     }
-    if (state) {
-      const was = state;
-      close({ quiet: true });
-      depth0 = { pushed: was.pushed, depth: was.depth + (push ? 1 : 0), opener: was.opener };
-      opener ??= was.opener;
-    }
+    if (state) return openInPlace(pane, oo);
     for (const x of live) {
       if (x === me || !x.isOpen()) continue;
       const h = x.handOver();
@@ -1058,6 +1135,21 @@ export function mountDialogNav(o) {
     else if (oo.entry && at) requestAnimationFrame(() => flash(dlg, at, oo.entry));
   }
 
+  async function openInPlace(pane, oo) {
+    const { dlg } = state;
+    const kept = cached === dlg && cachedKey === ctxKey();
+    const want = pane || dlg.dataset.dnCurrent;
+    const at = kept ? showPane(dlg, want, Boolean(pane)) : want;
+    const url = urlWith(phone() && !pane ? "" : at);
+    if (oo.push ?? true) {
+      history.pushState({ dn: param, ctx: ctxKey() }, "", url);
+      state.depth++;
+    } else history.replaceState(history.state, "", url);
+    if (!kept) return refreshContext(want, oo.entry, true);
+    if (at) void fillPane(dlg, at, o);
+    if (oo.entry && at) requestAnimationFrame(() => flash(dlg, at, oo.entry));
+  }
+
   async function switchContext(href) {
     if (!state) return;
     const el = unsaved(state.dlg);
@@ -1066,16 +1158,16 @@ export function mountDialogNav(o) {
   }
 
   let asked = 0;
-  const hold = (dlg, on) => {
+  const hold = (dlg, on, inert = on) => {
     if (on) dlg.setAttribute("aria-busy", "true");
     else dlg.removeAttribute("aria-busy");
-    dlg.querySelector(".dn-panes")?.toggleAttribute("inert", on);
+    dlg.querySelector(".dn-panes")?.toggleAttribute("inert", inert);
   };
 
-  async function refreshContext(pane, entry) {
+  async function refreshContext(pane, entry, redraw = false) {
     const { dlg } = state;
     const mine = ++asked;
-    hold(dlg, true);
+    hold(dlg, true, !redraw);
     const key = ctxKey();
     const was = dlg.dataset.dnCurrent;
     const next = await build(pane || null).catch((err) => {
@@ -1094,11 +1186,14 @@ export function mountDialogNav(o) {
     }
     cached = dlg;
     cachedKey = key;
+    const place = redraw ? placeOf(dlg) : null;
     const keep = new Set(["open", "data-dn-wired", "style"]);
     for (const a of [...dlg.attributes]) if (!keep.has(a.name) && !next.hasAttribute(a.name)) dlg.removeAttribute(a.name);
     for (const a of [...next.attributes]) if (!keep.has(a.name)) dlg.setAttribute(a.name, a.value);
     dlg.classList.add("dn-js");
     const query = typed(dlg);
+    if (redraw) dlg.setAttribute("data-dn-still", "");
+    else dlg.removeAttribute("data-dn-still");
     dlg.replaceChildren(...next.childNodes);
     wireInner(dlg, dlg._dnWire);
     dlg._dnMounted?.show(state.opener);
@@ -1106,9 +1201,15 @@ export function mountDialogNav(o) {
     const at = showPane(dlg, pane || dlg.dataset.dnCurrent, Boolean(pane));
     keepSearch(dlg, query);
     history.replaceState(history.state, "", urlWith(phone() && !pane ? "" : at));
-    if (at) void fillPane(dlg, at, o);
+    const filled = at ? fillPane(dlg, at, o) : null;
     fire(dlg, "dn:open", { pane: at });
     if (entry && at) requestAnimationFrame(() => flash(dlg, at, entry));
+    if (place) {
+      goBack(dlg, place);
+      await filled;
+      if (mine === asked && state?.dlg === dlg) goBack(dlg, document.activeElement && dlg.contains(document.activeElement) ? { tops: place.tops, open: place.open } : place);
+      return;
+    }
     (dlg.querySelector('.dn-pj-h[aria-current], .dn-pj.dn-open > .dn-pj-h, .dn-ctx-row[aria-current], select[data-context-pick]') ?? dlg.querySelector(".dn-q"))?.focus?.();
   }
 

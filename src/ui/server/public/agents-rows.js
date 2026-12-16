@@ -1,3 +1,4 @@
+import { endedChip } from "/agent-loss.js";
 import {
   bandGroup,
   chipHtml,
@@ -11,6 +12,7 @@ import {
 import {
   toolsRestartButton,
   toolsRestartHtml,
+  staleKind,
   toolsStale,
 } from "/agent-groups.js";
 import {
@@ -19,7 +21,7 @@ import {
   helperRowsHtml,
   helperToggleHtml,
 } from "/agent-helpers.js";
-import { orderGroup, orderable } from "/agent-order.js";
+import { listOrderable, orderGroup } from "/agent-order.js";
 import {
   CLI,
   SERVER_WS,
@@ -35,8 +37,8 @@ import {
 } from "/agents-core.js";
 import { viewWorkspaces, visibleIds } from "/agents-url.js";
 import { formatTime, timeHtml } from "/kit/time.js";
-import { modeLabel, overrideTagsHtml, ownModeLabel } from "/persona-ui.js";
-import { restartRowHtml } from "/updates/ui/restart-result.js";
+import { modeLabel, overrideTips, ownModeLabel } from "/persona-ui.js";
+import { heldLine, restartRowHtml } from "/updates/ui/restart-result.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 
 function stateTone(r) {
@@ -108,6 +110,10 @@ export function stopReason(r) {
     return t("ag.why.restartFailed", { why: r.restartFailed.why });
   if (r.state === "interrupted")
     return t("ag.why.interrupted", { name: TITLE });
+  if (r.state === "stopped" && r.ended?.why === "pr_done")
+    return t("ag.why.prDone", {
+      prs: r.ended.prs.map((u) => `#${u.split("/").pop()}`).join(", "),
+    });
   if (r.state === "stopped")
     return t("ag.why.stopped", { time: when(r.stoppedAt ?? "") }).trim();
   const m = /^exited(?: \((-?\d+)\))?$/.exec(r.state);
@@ -118,8 +124,21 @@ export function stopReason(r) {
   return stateText(r.state);
 }
 
+const REASON_CODE = {
+  compactions: "compactions",
+  context: "context_size",
+  daily: "daily_hour",
+  "pr-merged": "pr_merged",
+};
+
+function reasonCode(rot) {
+  return REASON_CODE[rot?.due] ?? "";
+}
+
 function rotationWhy(rot) {
   if (rot.due === "pr-merged") return t("ag.rot.merged");
+  if (rot.due === "context") return t("ag.rot.context");
+  if (rot.due === "daily") return t("ag.rot.daily");
   return t(
     rot.compactions === 1 ? "ag.rot.compactions.one" : "ag.rot.compactions",
     {
@@ -245,11 +264,58 @@ function rotMessage(r) {
   );
 }
 
+function queuedStep(r) {
+  const rot = r.rotation;
+  if (r.handoffQueued) return "waiting";
+  if (!rot?.relaunchWanted || rot.onDue === "off") return "";
+  return rot.ready ? "relaunching" : "writing";
+}
+
+function queuedActionsHtml(r) {
+  const id = r.agent;
+  const relaunches = r.handoffQueued?.relaunch ?? true;
+  const now = relaunches
+    ? `<button type="button" class="lnk" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id }))}">${esc(t("ag.hq.now"))}</button>`
+    : "";
+  const cancel = r.handoffQueued
+    ? `<button type="button" class="lnk" data-act="hq-cancel" aria-label="${esc(t("ag.hq.cancelName", { id }))}">${esc(t("ag.hq.cancel"))}</button>`
+    : "";
+  return now + cancel;
+}
+
+function queuedHandoffHtml(r) {
+  const step = queuedStep(r);
+  if (!step) return "";
+  const relaunches = r.handoffQueued?.relaunch ?? true;
+  const steps = relaunches
+    ? ["waiting", "writing", "relaunching", "back"]
+    : ["waiting", "writing"];
+  const list = steps
+    .map(
+      (s) =>
+        `<li data-step="${s}"${s === step ? ' aria-current="step"' : ""}>${esc(t(`ag.hq.step.${s}`))}</li>`,
+    )
+    .join("");
+  return (
+    `<span class="agcant" data-handoff-queued data-hq-step="${step}">${esc(
+      t(relaunches ? "ag.hq.line" : "ag.hq.lineWrite", {
+        name: displayName(r),
+      }),
+    )}</span>` +
+    `<ol class="aghq">${list}</ol>` +
+    queuedActionsHtml(r)
+  );
+}
+
 function rotActionsHtml(r) {
   const rot = r.rotation;
+  if (queuedStep(r)) return queuedActionsHtml(r);
   if (!rot?.due || rot.onDue === "off") return "";
   const id = r.agent;
-  const now = `<button type="button" class="den-btn sm primary" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id }))}">${esc(t("ag.relaunch"))}</button>`;
+  const now =
+    isStopped(r) && r.resumable
+      ? ""
+      : `<button type="button" class="den-btn sm primary" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id }))}">${esc(t("ag.relaunch"))}</button>`;
   const write =
     !isStopped(r) && !rot.ready && !rot.relaunchWanted
       ? `<button type="button" class="den-btn sm" data-act="rot-write" aria-label="${esc(t("ag.rc.writeName", { id }))}">${esc(t("ag.rc.write"))}</button>`
@@ -258,6 +324,17 @@ function rotActionsHtml(r) {
   const never = `<label class="agnever"><input type="checkbox" data-rot-never> ${esc(t("ag.rc.never"))}</label>`;
   const settings = `<a class="lnk" data-rot-settings href="${esc(settingsHref())}">${esc(t("ag.rc.settings"))}</a>`;
   return now + write + keep + never + settings;
+}
+
+function rotLimitsHtml(rot) {
+  const context = rot.afterContextTokens
+    ? `<span class="agcant agfrom" data-rot-context="${rot.afterContextTokens}">${esc(t("ag.rc.atContext", { n: rot.afterContextTokens }))}</span>`
+    : "";
+  const daily =
+    rot.dailyHour === undefined
+      ? ""
+      : `<span class="agcant agfrom" data-rot-daily="${rot.dailyHour}">${esc(t("ag.rc.atHour", { h: rot.dailyHour }))}</span>`;
+  return context + daily;
 }
 
 function rotFromText(rot) {
@@ -277,15 +354,6 @@ function rotFromText(rot) {
   );
 }
 
-function queuedHandoffHtml(r) {
-  if (!r.handoffQueued) return "";
-  const id = r.agent;
-  return (
-    `<span class="agcant" data-handoff-queued>${esc(t("ag.hq.pill"))}</span>` +
-    `<button type="button" class="den-btn sm" data-act="hq-cancel" aria-label="${esc(t("ag.hq.cancelName", { id }))}">${esc(t("ag.hq.cancel"))}</button>`
-  );
-}
-
 export async function cancelQueued(r, button, refresh) {
   await window.denShell.busyAction(
     "cancel-handoff",
@@ -297,14 +365,16 @@ export async function cancelQueued(r, button, refresh) {
 }
 
 function rotCalloutHtml(r) {
+  if (queuedStep(r)) return "";
   const acts = rotActionsHtml(r);
   if (!acts) return "";
   const from = rotFromText(r.rotation);
   return (
     `<span class="agcant" data-rot-msg data-handoff="${esc(r.rotation.handoff)}">${esc(rotMessage(r))}</span>` +
     (from
-      ? `<span class="agcant agfrom" data-rot-from>${esc(from)}</span>`
+      ? `<span class="agcant agfrom" data-rot-from data-compaction="${r.rotation.after === 0 ? "off" : "on"}">${esc(from)}</span>`
       : "") +
+    rotLimitsHtml(r.rotation) +
     acts
   );
 }
@@ -314,6 +384,8 @@ function whenShort(iso) {
 }
 
 function stoppedChip(r) {
+  const ended = endedChip(r);
+  if (ended) return t(ended);
   if (r.state === "interrupted") return t("ag.chip.interrupted");
   if (/^exited\b/.test(r.state)) return t("ag.chip.exited");
   return t("ag.chip.stopped");
@@ -331,7 +403,7 @@ function stoppedTip(r) {
   return [who, meta, stopReason(r), cant].filter(Boolean).join("\n");
 }
 
-function stoppedHtml(r, wsTag = false) {
+function stoppedBodyHtml(r, wsTag) {
   const open = st.open.includes(r.id);
   const name = displayName(r);
   const label = r.displayName || r.agent || name;
@@ -344,22 +416,23 @@ function stoppedHtml(r, wsTag = false) {
       ? t("ag.rot.ready", { why: rotationWhy(r.rotation) })
       : stoppedChip(r);
   const first = r.resumable
-    ? `<button type="button" class="den-btn sm primary" data-act="resume" aria-label="${esc(t("ag.resumeName", { id: r.agent }))}">${esc(t("ag.resume"))}</button>`
+    ? `<button type="button" class="den-btn sm primary" data-act="resume" aria-label="${esc(t("ag.resumeName", { id: r.agent }))}">${esc(t("ag.resume"))}</button>` +
+      (rotationOf(r) === "ready"
+        ? `<button type="button" class="den-btn sm" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id: r.agent }))}">${esc(t("ag.freshHandoff"))}</button>`
+        : "")
     : `<button type="button" class="den-btn sm" data-act="fresh" aria-label="${esc(t("ag.freshName", { id: r.agent }))}">${esc(t("ag.fresh"))}</button>`;
   const more = `<button type="button" class="den-btn sm" data-act="row-more" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("ag.more", { id: r.agent }))}" title="${esc(t("ag.more", { id: r.agent }))}">⋯</button>`;
   return (
-    `<div class="agst agst1" data-agent="${who}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${rot ? ` data-rotation="${rot}"` : ""}>` +
+    `<div class="agst agst1" data-agent="${who}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${rot ? ` data-rotation="${rot}"` : ""}${pcAttr(r.workspace)}>` +
     `<button type="button" class="agr" data-id="${esc(r.id)}" data-kind="agent" data-state="${esc(r.state)}"${pcAttr(r.workspace)} data-details=""` +
     ` aria-haspopup="dialog" aria-expanded="${agd.r?.id === r.id}"` +
     ` title="${esc(stoppedTip(r))}"` +
     ` aria-label="${esc(t("ag.det.label", { id: `${r.workspace} / ${name}` }))}">` +
     gripHtml(r) +
     `<span class="den-dot ${stateTone(r)} hollow" aria-hidden="true"></span>` +
-    `<span class="nm">${tileHtml(label)}${esc(label)}${wsTag ? ` <span class="id">${esc(r.workspace)}</span>` : ""}</span>` +
-    `<span class="stchip" title="${esc(chip)}">${esc(chip)}</span>` +
-    (at ? `<span class="when">${at}</span>` : "") +
+    `<span class="nm" data-name>${tileHtml(label)}${esc(label)}${wsTag ? ` <span class="id">${esc(r.workspace)}</span>` : ""}</span>` +
     `</button>` +
-    `<span class="agacts">${first}${more}</span>` +
+    `<span class="agacts"><span class="stchip" data-chip title="${esc(chip)}">${esc(chip)}</span>${at ? `<span class="when" data-when>${at}</span>` : ""}${first}${more}</span>` +
     (callout ? `<div class="agcallout">${callout}</div>` : "") +
     (compactingHtml(r)
       ? `<div class="agcallout">${compactingHtml(r)}</div>`
@@ -483,10 +556,17 @@ function markOpened(id) {
   sayLooking([r.agent]);
 }
 
-function sayLooking(agents) {
+const LOOKING_MAX = 16;
+
+function sayLooking(agents, opts) {
   // busy-ok: a background ping while the tab is looked at; no button
-  if (agents.length)
-    void api("POST", "/api/notifications/looking", { agents }).catch(() => {});
+  for (let i = 0; i < agents.length; i += LOOKING_MAX)
+    void api(
+      "POST",
+      "/api/notifications/looking",
+      { agents: agents.slice(i, i + LOOKING_MAX) },
+      opts,
+    ).catch(() => {});
 }
 
 function allProjects() {
@@ -518,8 +598,23 @@ function attnParts(r, attn) {
   return { detail: r.attnSince ? ago(r.attnSince) : cwdText(r) };
 }
 
-function rowHtml(r) {
-  if (isStopped(r)) return stoppedHtml(r);
+function keepsTag(r) {
+  if (!r.keeps?.length) return "";
+  const why = r.keeps.map((k) => t(`ag.keep.why.${k}`)).join(", ");
+  return `<span class="tagx" data-keeps="${esc(r.keeps.join(" "))}">${esc(t("ag.keep.tag", { why }))}</span>`;
+}
+
+const sortRow = (r, html) =>
+  listOrderable(r, SERVER_WS, st.by === "mine")
+    ? `<div data-sort-row="${esc(r.agent)}" data-sort-ws="${esc(r.workspace)}">${html}</div>`
+    : html;
+
+const rowHtml = (r) =>
+  isStopped(r) ? stoppedHtml(r) : sortRow(r, runningHtml(r));
+
+const stoppedHtml = (r, wsTag = false) => sortRow(r, stoppedBodyHtml(r, wsTag));
+
+function runningHtml(r) {
   const open = st.open.includes(r.id);
   const nm =
     r.kind === "agent"
@@ -528,10 +623,7 @@ function rowHtml(r) {
   const seen = seenMap();
   const attn = rowState(r, seen);
   const right = chipHtml(r, seen);
-  const meta = metaHtml({
-    runtime: r.runtimeLabel || r.runtime,
-    ...attnParts(r, attn),
-  });
+  const meta = metaHtml(attnParts(r, attn));
   const ptag = tagHtml(r, {
     all: allProjects(),
     name: projName,
@@ -541,7 +633,7 @@ function rowHtml(r) {
   const said = r.kind === "agent" ? helperCountSaid(r) : "";
   const rot = rotationOf(r);
   const rotTag = rot
-    ? `<span class="tagx warn" data-rotation="${rot}">${esc(
+    ? `<span class="tagx warn" data-rotation="${rot}" data-rot-reason="${reasonCode(r.rotation)}">${esc(
         t(rot === "ready" ? "ag.rot.ready" : "ag.rot.due", {
           why: rotationWhy(r.rotation),
         }),
@@ -550,35 +642,26 @@ function rowHtml(r) {
   const revokedTag = r.tokenRevoked
     ? `<span class="tagx warn" title="${esc(t("ag.revokedTip"))}">${esc(t("ag.revoked"))}</span>`
     : "";
-  const ovTags = r.kind === "agent" ? overrideTagsHtml(r) : "";
-  const wTag = whereTag(r);
   const mTag = mcpStaleTag(r, false);
-  const modeTag = modeTagHtml(r, false);
   const gateText =
     r.kind === "agent" ? (st.gate?.tagFor(`agent:${r.agent}`) ?? "") : "";
   const gateTag = gateText
     ? `<span class="tagx" data-gate-tag>${esc(gateText)}</span>`
     : "";
-  const ctxTags = compactingTag(r) + instructionsTag(r);
+  const ctxTags = compactingTag(r) + instructionsTag(r) + keepsTag(r);
   const tags =
-    rotTag ||
-    revokedTag ||
-    ovTags ||
-    wTag ||
-    mTag ||
-    modeTag ||
-    gateTag ||
-    ctxTags
-      ? `<span class="agtags">${ctxTags}${revokedTag}${mTag}${modeTag}${gateTag}${rotTag}${wTag}${ovTags}</span>`
+    rotTag || revokedTag || mTag || gateTag || ctxTags
+      ? `<span class="agtags">${ctxTags}${revokedTag}${mTag}${gateTag}${rotTag}</span>`
       : "";
+  const tip = cardTip(r);
   const button =
     `<button type="button" class="agr" data-id="${esc(r.id)}" data-kind="${esc(r.kind)}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${pcAttr(r.workspace)}` +
     ` aria-pressed="${open}"${open && r.id === st.cur ? ' aria-current="true"' : ""}${r.attachable ? "" : ' aria-disabled="true"'}` +
-    ` data-attn="${attn}"` +
+    ` data-attn="${attn}"${tip.attrs}${tip.title ? ` title="${esc(tip.title)}"` : ""}` +
     ` aria-label="${esc(t("ag.openName", { id: `${r.workspace} / ${displayName(r)}` }) + ` · ${t(`ag.chip.${attn}`)}` + (said ? ` · ${said}` : ""))}">` +
     gripHtml(r) +
     markHtml(attn) +
-    `<span class="nm">${tileHtml(r.kind === "agent" ? displayName(r) : r.label)}${nm}</span>${right}` +
+    `<span class="nm" data-name>${tileHtml(r.kind === "agent" ? displayName(r) : r.label)}${nm}</span>${right}` +
     (chip
       ? `<span class="agl2">${chip}${meta || ptag ? `<span class="meta" data-meta>${ptag}${meta}</span>` : ""}</span>`
       : meta || ptag
@@ -599,7 +682,11 @@ function rowHtml(r) {
   const helpers =
     r.kind === "agent" ? helperRowsHtml(r, hOpen, st.helpersShown) : "";
   const toggle = r.kind === "agent" ? helperToggleHtml(r, hOpen) : "";
-  const row = toggle ? `<div class="agrw">${button}${toggle}</div>` : button;
+  const inner = toggle ? `<div class="agrw">${button}${toggle}</div>` : button;
+  const row =
+    r.kind === "agent"
+      ? `<div class="agrm" data-agent="${esc(r.agent)}" data-ws="${esc(r.workspace)}">${inner}${rowMoreHtml(r)}</div>`
+      : inner;
   const hub = hubWorkHtml(r);
   if (!callout) return row + hub + helpers;
   return (
@@ -612,10 +699,45 @@ function rowHtml(r) {
   );
 }
 
+function cardTip(r) {
+  if (r.kind !== "agent") return { attrs: "", title: "" };
+  const runtime = r.runtimeLabel || r.runtime || "";
+  const lines = [];
+  let attrs = "";
+  if (runtime) {
+    lines.push(runtime);
+    attrs += ` data-tip-runtime="${esc(r.runtime || runtime)}"`;
+  }
+  if (r.mode) {
+    lines.push(modeLabel(r));
+    attrs += ` data-tip-mode="${esc(r.mode)}" data-tip-source="${esc(r.modeOwn ? "own" : (r.modeSource ?? ""))}"`;
+    if (r.modeOwn && r.modeFollowed)
+      attrs += ` data-tip-followed="${esc(r.modeFollowed)}"`;
+  }
+  const s = r.launchd;
+  const logout = s === "Aqua" || s === "LoginWindow";
+  if (logout || s === "Background" || s === "System") {
+    lines.push(
+      `${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`,
+    );
+    attrs += ` data-tip-where="${logout ? "logout" : "bg"}"`;
+  }
+  const tips = overrideTips(r);
+  if (tips.length) {
+    lines.push(...tips.map(([, label]) => label));
+    attrs += ` data-tip-ov="${tips.map(([k]) => k).join(" ")}"`;
+  }
+  return { attrs, title: lines.join("\n") };
+}
+
+const rowMoreHtml = (r) =>
+  `<button type="button" class="den-btn sm agmore" data-act="row-more" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("ag.more", { id: r.agent }))}" title="${esc(t("ag.more", { id: r.agent }))}">⋯</button>`;
+
 const helperKey = (r) => `${r.workspace}\0${r.agent}`;
 
 function mcpStaleTag(r, withButton) {
-  const why = toolsStale(r);
+  const state = toolsStale(r);
+  const why = state === "queued" ? staleKind(r) : state;
   if (!why) return "";
   if (why === "restarting")
     return `<span class="tagx warn" data-tools-restarting="1" title="${esc(t("ag.mcp.reloadingTip"))}">${esc(t("ag.mcp.reloading"))}</span>`;
@@ -633,7 +755,7 @@ function mcpStaleTag(r, withButton) {
   } else {
     tag = `<span class="tagx warn" data-mcp-stale="${why}" title="${esc(t(`ag.mcp.${why}Tip`))}">${esc(t(`ag.mcp.${why}`))}</span>`;
   }
-  if (!withButton) return tag;
+  if (!withButton || state === "queued") return tag;
   return `<span class="agstale">${tag}${toolsRestartButton(r, t)}</span>`;
 }
 
@@ -669,11 +791,11 @@ function restartAnswerHtml(r) {
   const k = restartKey(r.workspace, r.agent);
   const a = st.restarts.get(k);
   const why = toolsStale(r);
-  if (a && (!why || why === "restarting") && a.state !== "failed") {
-    st.restarts.delete(k);
-    return toolsRestartHtml(r, t);
-  }
-  return a ? restartRowHtml(a, t) : toolsRestartHtml(r, t);
+  if (a && !r.restartQueued && (!why || why === "restarting") && a.state !== "failed")
+    return st.restarts.delete(k) && toolsRestartHtml(r, t);
+  const idle = rowState(r, seenMap()) === "idle" && r.activity !== "working";
+  const line = heldLine(r, a, idle);
+  return line ? restartRowHtml(line, t) : toolsRestartHtml(r, t);
 }
 
 const groupOf = (r) =>
@@ -686,7 +808,9 @@ const groupOf = (r) =>
       );
 
 const gripHtml = (r) =>
-  orderable(r, SERVER_WS) && (inStopped(r) || groupOf(r).length > 0)
+  st.by !== "group" &&
+  listOrderable(r, SERVER_WS, st.by === "mine") &&
+  (r.pinned || st.by === "mine" || inStopped(r) || groupOf(r).length > 0)
     ? `<span class="agrip" data-grip="" role="img" aria-label="${esc(t("ag.ord.gripOne", { id: displayName(r) }))}" title="${esc(t("ag.ord.grip"))}">⠿</span>`
     : "";
 
@@ -719,6 +843,7 @@ export {
   rotCalloutHtml,
   rotFromText,
   rotMessage,
+  reasonCode,
   rotationOf,
   rotationWhy,
   rowHtml,

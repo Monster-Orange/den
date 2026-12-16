@@ -719,3 +719,294 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
     60_000,
   );
 });
+
+const HEAD = "#host [data-md-full-head]";
+const TITLE = "#host [data-md-full-title]";
+const SUMMARY = "#host [data-md-full-summary]";
+const COUNT = "#host [data-md-full-count]";
+const ACTIONS = "#host [data-md-full-actions]";
+
+const hostForm = (p: Page) =>
+  p.evaluate(() => {
+    const host = document.getElementById("host")!;
+    const form = document.createElement("form");
+    form.id = "frm";
+    host.before(form);
+    form.append(host);
+    const row = document.createElement("div");
+    row.id = "row";
+    row.innerHTML =
+      '<button type="button" id="cancel">c</button><button id="save">s</button>';
+    const after = document.createElement("span");
+    after.id = "after";
+    form.append(row, after);
+    const w = window as unknown as { sent: number; cancels: number };
+    w.sent = 0;
+    w.cancels = 0;
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      w.sent++;
+    });
+    row.querySelector("#cancel")!.addEventListener("click", () => w.cancels++);
+  });
+const mountSlots = (p: Page, more: Record<string, unknown> = {}) =>
+  p.evaluate((extra) => {
+    const w = window as unknown as { mount: (o: object) => void };
+    w.mount({
+      label: "Notes",
+      maxLength: 20000,
+      fullScreen: {
+        title: "Edit <b>one</b>",
+        summary: "A · B",
+        actions: document.getElementById("row"),
+      },
+      ...extra,
+    });
+  }, more);
+const counted = (p: Page, lang: string, n: number) =>
+  p.evaluate(
+    ([l, v]) => {
+      const f = new Intl.NumberFormat(l as string);
+      return `${f.format(v as number)} / ${f.format(20000)}`;
+    },
+    [lang, n] as const,
+  );
+const rowHome = (p: Page) =>
+  p.evaluate(() => {
+    const row = document.getElementById("row")!;
+    return [row.parentElement!.id, row.nextElementSibling?.id, row.inert];
+  });
+
+describe("den-ui Markdown editor full screen title, count and actions (#2586)", () => {
+  it("shows them only in full screen; the title names the dialog; the count follows the text", async () => {
+    if (skip()) return;
+    const { p, bad } = await open({ csp: true });
+    await hostForm(p);
+    await mountSlots(p, { nonce: NONCE, value: "abc" });
+    await ready(p);
+    expect(await p.locator(`${HEAD}, ${COUNT}, ${ACTIONS}`).count()).toBe(0);
+    await p.locator(TOGGLE).click();
+    expect(await p.locator(TITLE).textContent()).toBe("Edit <b>one</b>");
+    expect(await p.locator(SUMMARY).textContent()).toBe("A · B");
+    const titleId = await p.locator(TITLE).getAttribute("id");
+    expect(await box(p).getAttribute("aria-labelledby")).toBe(titleId);
+    expect(await box(p).getAttribute("aria-label")).toBe(null);
+    expect(await box(p).getAttribute("aria-describedby")).toBe(
+      await p.locator(SUMMARY).getAttribute("id"),
+    );
+    expect(await p.locator(COUNT).textContent()).toBe(
+      await counted(p, "en", 3),
+    );
+    await p.keyboard.press("End");
+    await p.keyboard.type("d");
+    expect(await p.locator(COUNT).textContent()).toBe(
+      await counted(p, "en", 4),
+    );
+    await p.evaluate(() =>
+      (window as unknown as { ed: { setValue(v: string): void } }).ed.setValue(
+        "x".repeat(1234),
+      ),
+    );
+    expect(await p.locator(COUNT).textContent()).toBe(
+      await counted(p, "en", 1234),
+    );
+    await p.keyboard.press("Escape");
+    expect(await p.locator(`${HEAD}, ${COUNT}, ${ACTIONS}`).count()).toBe(0);
+    expect(await focused(p, TOGGLE)).toBe(true);
+    expect(await box(p).getAttribute("aria-describedby")).toBe(null);
+    expect(bad).toEqual([]);
+    await p.context().close();
+  }, 60_000);
+
+  it("the host's buttons come along: usable in full screen, submit the form, and go back where they were", async () => {
+    if (skip()) return;
+    const { p } = await open();
+    await hostForm(p);
+    await mountSlots(p);
+    await ready(p);
+    const home = await rowHome(p);
+    expect(home).toEqual(["frm", "after", false]);
+    await p.locator(TOGGLE).click();
+    expect(await p.locator(`${ACTIONS} > #row`).count()).toBe(1);
+    await content(p).press("Tab");
+    expect(await focused(p, "#cancel")).toBe(true);
+    await p.keyboard.press("Tab");
+    expect(await focused(p, "#save")).toBe(true);
+    await p.locator("#cancel").click();
+    await p.locator("#save").click();
+    await content(p).press("ControlOrMeta+Enter");
+    expect(
+      await p.evaluate(() => {
+        const w = window as unknown as { sent: number; cancels: number };
+        return [w.sent, w.cancels];
+      }),
+    ).toEqual([1, 1]);
+    expect((await seen(p)).submits).toBe(1);
+    await p.locator(TOGGLE).click();
+    expect(await rowHome(p)).toEqual(home);
+    for (const end of ["readOnly", "destroy"]) {
+      if (end === "destroy")
+        await p.evaluate(() =>
+          (window as unknown as { ed: { update(o: object): void } }).ed.update({
+            readOnly: false,
+          }),
+        );
+      await p.locator(TOGGLE).click();
+      await p.evaluate((how) => {
+        const { ed } = window as unknown as {
+          ed: { update(o: object): void; destroy(): void };
+        };
+        if (how === "destroy") ed.destroy();
+        else ed.update({ readOnly: true });
+      }, end);
+      expect(await rowHome(p)).toEqual(home);
+    }
+    await p.context().close();
+  }, 60_000);
+
+  it("update while full screen redraws the title and keeps the buttons working", async () => {
+    if (skip()) return;
+    const { p } = await open();
+    await hostForm(p);
+    await mountSlots(p);
+    await ready(p);
+    await p.locator(TOGGLE).click();
+    await p.evaluate(() => {
+      const { ed } = window as unknown as { ed: { update(o: object): void } };
+      ed.update({
+        fullScreen: {
+          title: "two",
+          actions: document.getElementById("row"),
+        },
+      });
+    });
+    expect(await p.locator(TITLE).textContent()).toBe("two");
+    expect(await p.locator(SUMMARY).count()).toBe(0);
+    expect(await p.locator(HEAD).count()).toBe(1);
+    expect(
+      await p.evaluate(
+        () =>
+          document.querySelector("[data-markdown-field]")!.firstElementChild!
+            .className,
+      ),
+    ).toBe("md-full-head");
+    await p.locator("#cancel").click();
+    await p.locator(TOGGLE).click();
+    expect(await rowHome(p)).toEqual(["frm", "after", false]);
+    await p.context().close();
+  }, 60_000);
+
+  it("fullScreen: true draws none of them", async () => {
+    if (skip()) return;
+    const { p } = await open();
+    await mount(p, { fullScreen: true, maxLength: 20000 });
+    await ready(p);
+    await p.locator(TOGGLE).click();
+    expect(await p.locator(`${HEAD}, ${COUNT}, ${ACTIONS}`).count()).toBe(0);
+    await p.context().close();
+  }, 60_000);
+
+  it.each([
+    [390, "light"],
+    [390, "dark"],
+    [1280, "light"],
+    [1280, "dark"],
+  ] as Array<[number, "light" | "dark"]>)(
+    "at %ipx in %s only the text scrolls, and the added text meets AA",
+    async (width, theme) => {
+      if (skip()) return;
+      const { p } = await open({ width, lang: "ja" });
+      await p.emulateMedia({ colorScheme: theme });
+      await p.evaluate(
+        (t) => document.documentElement.setAttribute("data-theme", t),
+        theme,
+      );
+      await hostForm(p);
+      await mountSlots(p, { value: "line\n".repeat(200) });
+      await ready(p);
+      await p.locator(TOGGLE).click();
+      await fills(p);
+      expect(await p.locator(COUNT).textContent()).toBe(
+        await counted(p, "ja", 1000),
+      );
+      for (const part of [TITLE, SUMMARY, COUNT, "#save", TOGGLE]) {
+        const r = (await p.locator(part).boundingBox())!;
+        expect(r.y).toBeGreaterThanOrEqual(0);
+        expect(r.y + r.height).toBeLessThanOrEqual(700);
+        expect(r.x + r.width).toBeLessThanOrEqual(width);
+      }
+      expect(
+        await p
+          .locator("#host [data-md-editor]")
+          .evaluate(
+            (e) =>
+              e.parentElement!.scrollHeight > e.parentElement!.clientHeight,
+          ),
+      ).toBe(true);
+      for (const part of [TITLE, SUMMARY, COUNT]) {
+        const ratio = await p.locator(part).evaluate((e) => {
+          const lum = (css: string) => {
+            const c = document.createElement("canvas").getContext("2d")!;
+            c.fillStyle = css;
+            c.fillRect(0, 0, 1, 1);
+            const [r, g, bl] = [...c.getImageData(0, 0, 1, 1).data].map((v) => {
+              const s = v / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+          };
+          const [hi, lo] = [
+            lum(getComputedStyle(e).color),
+            lum(
+              getComputedStyle(e.closest("[data-markdown-field]")!)
+                .backgroundColor,
+            ),
+          ].sort((x, y) => y - x);
+          return (hi! + 0.05) / (lo! + 0.05);
+        });
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
+      }
+      await p.context().close();
+    },
+    60_000,
+  );
+});
+
+describe("den-ui Markdown editor full screen inside a kit dialog (#2586)", () => {
+  it("Tab goes round the full screen's own controls, never stuck on the last button", async () => {
+    if (skip()) return;
+    const { p } = await open({ width: 1280 });
+    await p.evaluate(() => {
+      const d = document.createElement("dialog");
+      d.id = "dlg";
+      d.innerHTML =
+        '<form method="dialog"><input id="name"><div id="slot"></div><div id="row"><button type="button" id="save">s</button></div></form>';
+      document.body.append(d);
+      d.querySelector("#slot")!.append(document.getElementById("host")!);
+    });
+    await p.evaluate(
+      'import("/dialog.js").then((k) => k.mountDialog(document.getElementById("dlg")).show())',
+    );
+    await mount(p, {
+      fullScreen: { title: "t", actions: null },
+    });
+    await ready(p);
+    await p.evaluate(() =>
+      (window as unknown as { ed: { update(o: object): void } }).ed.update({
+        fullScreen: { actions: document.getElementById("row") },
+      }),
+    );
+    await p.locator(TOGGLE).click();
+    await p.locator("#save").focus();
+    await p.keyboard.press("Tab");
+    const inBox = () =>
+      p.evaluate(() => {
+        const a = document.activeElement!;
+        return [!!a.closest("[data-md-full]"), a.id === "save"];
+      });
+    expect(await inBox()).toEqual([true, false]);
+    await p.keyboard.press("Shift+Tab");
+    expect(await focused(p, "#save")).toBe(true);
+    await p.context().close();
+  }, 60_000);
+});

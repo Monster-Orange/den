@@ -21,6 +21,7 @@ import {
   signinRequestCounts,
 } from "../../../src/sign-in/signin-request-log.js";
 import { wirePair } from "../../../src/page-kit/ui/error-page.js";
+import { codeHtml } from "../../../src/page-frame/ui/pair-parts.js";
 import { signinRequestLines } from "../../../src/doctor/doctor-command.js";
 import * as os from "os";
 
@@ -39,6 +40,7 @@ function catalogs(): Record<string, Table> {
   };
   const ctx = vm.createContext({ window, document, Intl });
   for (const f of [
+    "i18n/en.js",
     "i18n/es.js",
     "i18n/ja.js",
     "../../../page-frame/ui/shell.js",
@@ -60,7 +62,7 @@ describe("issue 1333 (1, 4): the dialog's markup", () => {
   );
 
   it("the code box has no example code (no placeholder) and a label for it", () => {
-    const input = /<input id="den-pair-code-in"[^>]*>/.exec(markup)?.[0] ?? "";
+    const input = /<input[^>]*id="den-pair-code-in"[^>]*>/.exec(codeHtml())?.[0] ?? "";
     expect(input).not.toBe("");
     expect(input).not.toMatch(/placeholder=/);
     expect(input).not.toMatch(/autofocus/);
@@ -395,7 +397,8 @@ describe("issue 1333: every new word in en, es and ja", () => {
   const keys = [
     "pair.from",
     "pair.fromNamed",
-    "pair.unknownAddr",
+    "pair.fromUnseen",
+    "pair.fromUnseenNamed",
     "pair.unexpected",
     "pair.codeLabel",
     "err.signin.pairStart",

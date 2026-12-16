@@ -19,7 +19,7 @@ declare const document: {
 };
 declare function getComputedStyle(element: unknown): { paddingRight: string };
 
-const spec = (status: number) =>
+const spec = (status: number, extra: unknown[] = []) =>
   ({
     kind: "settings",
     title: "Settings",
@@ -54,6 +54,7 @@ const spec = (status: number) =>
           { kind: "form", id: "mdl", label: "Model", action: `/post/${status}/mdl`, submit: "Save", rows: [{ kind: "picker", style: "select", id: "model", label: "Model", value: "a", options: [{ value: "a", label: "Small" }, { value: "b", label: "Large" }] }] },
           { kind: "form", id: "two", label: "Both", action: `/post/${status}/two`, submit: "Save both", rows: [{ kind: "text", id: "fa", label: "First", value: "" }, { kind: "text", id: "fb", label: "Second", value: "" }] },
           { kind: "multipicker", id: "who", label: "Who may approve", value: [], groups: [{ label: "Agents", items: [{ value: "a", label: "App Kit" }] }] },
+          ...(extra as never[]),
         ],
       },
       { id: "about", title: "About", rows: [{ kind: "note", id: "ver", html: "<p>Version 1</p>" }] },
@@ -77,7 +78,7 @@ if (sq === "noreport") new MutationObserver(() => document.querySelectorAll("[da
 window.shell.open("prefs");
 </script></body></html>`;
 
-async function openPage(browser: Browser, status: number, width = 1280): Promise<{ p: Page; posts: string[] }> {
+async function openPage(browser: Browser, status: number, width = 1280, extra: unknown[] = []): Promise<{ p: Page; posts: string[] }> {
   const ctx = await browser.newContext({ viewport: { width, height: 860 }, reducedMotion: "reduce" });
   const p = await ctx.newPage();
   await p.addInitScript(() => {
@@ -88,7 +89,7 @@ async function openPage(browser: Browser, status: number, width = 1280): Promise
   const posts: string[] = [];
   await p.route(`${ORIGIN}/**`, async (r: Route) => {
     const u = new URL(r.request().url());
-    if (u.pathname.startsWith("/spec/")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(spec(Number(u.pathname.slice(6)))) });
+    if (u.pathname.startsWith("/spec/")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(spec(Number(u.pathname.slice(6)), extra)) });
     if (u.pathname.startsWith("/post/")) {
       posts.push(`${u.pathname} ${r.request().postData() ?? ""}`);
       const code = Number(/^\/post\/(\d+)\//.exec(u.pathname)?.[1]);
@@ -172,6 +173,29 @@ for (const engine of engines)
       await err.getByRole("button", { name: "Try again" }).click();
       await again;
       expect(posts).toHaveLength(2);
+      await p.context().close();
+    });
+
+    it("a failed save beside its own Save button offers no second button (issue 2568)", async () => {
+      if (skip()) return;
+      const { p, posts } = await openPage(browsers[engine]!, 500);
+      await p.getByRole("button", { name: "Save name" }).click();
+      const err = p.locator('[data-entry="nm"] [role="alert"]');
+      await err.waitFor({ timeout: 5_000 });
+      expect(await err.getByRole("button").count()).toBe(0);
+      expect(posts).toHaveLength(1);
+      await p.context().close();
+    });
+
+    it("a failed switch in a list row keeps Try again beside another form's button (issue 2568)", async () => {
+      if (skip()) return;
+      const list = { kind: "list", id: "mem", label: "Members", rows: [{ id: "a", title: "App Kit", actions: [{ switch: true, action: "can", label: "May approve", checked: false }, { label: "Remove", form: { action: "/post/500/rm" } }] }] };
+      const { p } = await openPage(browsers[engine]!, 200, 1280, [list]);
+      const row = p.locator('[data-entry="mem"] .den-lrow');
+      await row.getByRole("switch").click();
+      const err = row.getByRole("alert");
+      await err.waitFor({ timeout: 5_000 });
+      expect(await err.getByRole("button").count()).toBe(1);
       await p.context().close();
     });
 

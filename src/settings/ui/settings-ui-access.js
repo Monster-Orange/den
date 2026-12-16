@@ -8,7 +8,9 @@ import {
   drawWaiting,
 } from "./settings-ui-devices.js";
 import { L, escHtml } from "./settings-common.js";
+import { WEB_VIEW_ROWS } from "./settings-ui-web-view.js";
 import { escR } from "./settings-ui-runtimes.js";
+import { keyringNote } from "./keyring-note.js";
 
 export const EMBED_ROWS = [
   {
@@ -131,7 +133,7 @@ export const EMBED_ROWS = [
     category: "embed",
     label: "Most app feed data in one read",
     description:
-      "The most event data one app_feed_read call gives an agent. It reads the rest with another call.",
+      "The most event data an agent gets in one read. It reads the rest with another read.",
     keywords: ["feed", "read", "size", "limit"],
     scope: "user",
     keys: ["embed.feed_read_max_kb"],
@@ -279,32 +281,7 @@ export const ACCESS_ROWS = [
     read: (ctx) => ctx.data.web_pairing?.approveWindowSeconds ?? 30,
     write: (v, ctx) => ctx.post({ web_pairing: { approve_window_seconds: v } }),
   },
-  {
-    id: "access.agent_view",
-    category: "access",
-    label: "Agents may view pages, read-only",
-    description:
-      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot. It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off.",
-    keywords: ["agent", "view", "read-only", "page_view", "web.agent_view"],
-    scope: "user",
-    keys: ["web_agent_view.on"],
-    control: { type: "toggle" },
-    read: (ctx) => ctx.data.web_agent_view?.on !== false,
-    write: (v, ctx) => ctx.post({ web_agent_view: { on: !!v } }),
-  },
-  {
-    id: "access.agent_view_minutes",
-    category: "access",
-    label: "An agent's view lasts, in minutes",
-    description:
-      "How long an agent's read-only view of these pages lasts, then it ends. __DEN_CLI__ config web.agent_view_minutes=10",
-    keywords: ["agent", "view", "read-only", "minutes", "web.agent_view"],
-    scope: "user",
-    keys: ["web_agent_view.minutes"],
-    control: { type: "number", min: 1, max: 60, step: 1, unit: "min" },
-    read: (ctx) => ctx.data.web_agent_view?.minutes ?? 10,
-    write: (v, ctx) => ctx.post({ web_agent_view: { minutes: v } }),
-  },
+  ...WEB_VIEW_ROWS,
   {
     id: "access.sessions_lock_wait",
     category: "access",
@@ -348,7 +325,7 @@ export const ACCESS_ROWS = [
     category: "access",
     label: "Test install",
     description:
-      "Whether this install is marked a test install: web.test_install in the distribution config, set by hand. Only then can live checks sign in, as a test person (never you, never an agent). Set up test person makes it once, here in your browser.",
+      "Whether this install is marked a test install, set by hand by whoever set it up. Only then can live checks sign in, as a test person (never you, never an agent). Set up test person makes it once, here in your browser.",
     keywords: ["test", "test install", "live checks", "fixture", "gate"],
     scope: "user",
     control: { type: "custom", render: drawTestInstall },
@@ -597,9 +574,9 @@ export async function applyKeepRunning(on, { post, askSudo, waitBack }) {
     r = await post({ on });
   }
   if (!r?.ok) return { state: "failed" };
-  if (!r.applied) return { state: "saved", mode: r.mode };
+  if (!r.applied) return { state: "saved", mode: r.mode, gaps: r.gaps };
   await waitBack();
-  return { state: "applied", mode: r.mode };
+  return { state: "applied", mode: r.mode, gaps: r.gaps };
 }
 
 export function keepTokenLine(s, t) {
@@ -748,11 +725,13 @@ function wireAccounts(host, ctx, t) {
     try {
       const r = await post(url, body, btn);
       if (r?.ok) return draw(r.accounts);
-      note.textContent = t("acct.failed", { error: r?.error || "" });
+      note.textContent = t("acct.failed", {
+        error: keyringNote(r, t) || r?.error || "",
+      });
       note.hidden = false;
     } catch (e) {
       note.textContent = t("acct.failed", {
-        error: String(e?.message || ""),
+        error: keyringNote(e, t) || String(e?.message || ""),
       });
       note.hidden = false;
     }
@@ -867,7 +846,7 @@ function wireTokenField(host, ctx, line, t) {
         return;
       } else {
         note.textContent = t("keep.tokenFailed", {
-          error: r?.error || "",
+          error: keyringNote(r, t) || r?.error || "",
         });
         note.hidden = false;
       }
@@ -877,7 +856,7 @@ function wireTokenField(host, ctx, line, t) {
         return;
       }
       note.textContent = t("keep.tokenFailed", {
-        error: String(e?.message || ""),
+        error: keyringNote(e, t) || String(e?.message || ""),
       });
       note.hidden = false;
     }

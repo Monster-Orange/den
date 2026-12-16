@@ -13,7 +13,7 @@ import {
 } from "../../../src/sign-in/den-identity.js";
 import { proxyRoute, type ProxyKind } from "../../../src/edge/proxy-route.js";
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import { dockerOk, dockerShareTmp } from "./helpers/docker-edge.js";
 
 const IMAGES: Record<ProxyKind, string> = {
   nginx: "nginx:1.27.5-alpine",
@@ -122,7 +122,6 @@ describe.each(Object.keys(IMAGES) as ProxyKind[])(
       const dir = path.join(tmp, kind);
       fs.mkdirSync(dir, { recursive: true });
       const s = setup(kind, dir, snippet);
-      const hostPort = await freePort();
       const name = `den455-${kind}-${tag}`;
       containers.push(name);
       docker([
@@ -133,11 +132,18 @@ describe.each(Object.keys(IMAGES) as ProxyKind[])(
         "--add-host",
         "host.docker.internal:host-gateway",
         "-p",
-        `127.0.0.1:${hostPort}:${listen}`,
+        `127.0.0.1::${listen}`,
         ...s.mount.flatMap((m) => ["-v", m]),
         IMAGES[kind],
         ...s.cmd,
       ]);
+      const hostPort = Number(
+        docker(["port", name, `${listen}/tcp`])
+          .trim()
+          .split("\n")[0]!
+          .split(":")
+          .pop(),
+      );
       const opts = { key: KEY, timeoutMs: 3000, retries: 0 };
       const through = await until(
         () => probeIdentity(`http://${HOST}:${hostPort}`, opts),

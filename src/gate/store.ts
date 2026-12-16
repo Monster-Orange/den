@@ -1,3 +1,11 @@
+import type { GateEvent, GateEventRow } from "./event-row.js";
+import {
+  grantedMcp,
+  markedAway,
+  passOn,
+  waitsForPrompt,
+} from "./mcp-wait.js";
+import { GATE_LIMITS, goneHolderSettings } from "./gate-limits.js";
 import { execFile, execFileSync } from "child_process";
 import { saveGateSettings } from "../shared/setting-changes.js";
 import { randomBytes } from "crypto";
@@ -75,7 +83,8 @@ import {
   priorityIds,
   queueOrder,
   queuePlace,
-  swapHold,
+  swapHoldFor,
+  type SwapRead,
   unclaimed,
   type GateEntry,
   type GateKind,
@@ -83,6 +92,14 @@ import {
   type MachineReading,
   onOff,
 } from "./rules.js";
+import {
+  swapGbFromMeminfo,
+  swapGbFromSysctl,
+  swapGrewGb,
+  swapSettings,
+} from "./swap-pressure.js";
+export { swapGbFromMeminfo, swapGbFromSysctl };
+import { noteLockGiveUp, takeLock } from "./lock-wait.js";
 
 export function gateDir(env: NodeJS.ProcessEnv = process.env): string {
   const set = env.DEN_GATE_DIR?.trim();
@@ -116,7 +133,10 @@ export type GateSettingsPatch = {
   reap_grace_seconds?: number | null;
   memory_free_min_percent?: number | null;
   swap_hold_gb?: number | null;
+  swap_grow_gb?: number | null;
+  swap_grow_window_seconds?: number | null;
   memory_reading_keep_seconds?: number | null;
+  lock_wait_seconds?: number | null;
   vm_memory_share?: number | null;
   overrun_margin_minutes?: number | null;
   overrun_bell_multiple?: number | null;
@@ -134,6 +154,7 @@ export type GateSettingsPatch = {
   mcp_lapse_minutes?: number | null;
   mcp_grace_minutes?: number | null;
   waiter_return_minutes?: number | null;
+  holder_silent_minutes?: number | null;
   box_check_timeout_seconds?: number | null;
   box_recheck_seconds?: number | null;
   browser_requires_container?: number | null;
@@ -184,45 +205,7 @@ export const GATE_TEXT: Record<
 };
 type GateNumberKey = Exclude<keyof GateSettingsPatch, keyof typeof GATE_TEXT>;
 
-export const GATE_LIMITS: Record<
-  GateNumberKey,
-  { min: number; max: number; int: boolean }
-> = {
-  cpu_slots: { min: 1, max: 64, int: true },
-  cpu_slots_beside_browser: { min: 0, max: 64, int: true },
-  cpu_slots_beside_release_browser: { min: 0, max: 64, int: true },
-  local_browser_slots: { min: 1, max: 64, int: true },
-  cpu_hold_load: { min: 0, max: 1024, int: false },
-  load_hold_per_core: { min: 0, max: 64, int: false },
-  max_start_load: { min: 0, max: 1024, int: false },
-  max_start_wait_minutes: { min: 0, max: 24 * 60, int: true },
-  reap_grace_seconds: { min: 0, max: 600, int: true },
-  memory_free_min_percent: { min: 0, max: 90, int: false },
-  swap_hold_gb: { min: 0, max: 1024, int: false },
-  memory_reading_keep_seconds: { min: 0, max: 3600, int: true },
-  vm_memory_share: { min: 0.1, max: 4, int: false },
-  overrun_margin_minutes: { min: 0, max: 24 * 60, int: false },
-  overrun_bell_multiple: { min: 1, max: 100, int: false },
-  remote_renew_seconds: { min: 5, max: 3600, int: true },
-  remote_lapse_seconds: { min: 10, max: 24 * 3600, int: true },
-  remote_max_slots: { min: 1, max: 256, int: true },
-  remote_max_asks: { min: 1, max: 256, int: true },
-  priority_max: { min: 0, max: 16, int: true },
-  priority_pass_limit_minutes: { min: 0, max: 24 * 60, int: false },
-  release_pass_other_kind_minutes: { min: 0, max: 24 * 60, int: false },
-  priority_agents: { min: 0, max: 1, int: true },
-  priority_runners: { min: 0, max: 1, int: true },
-  claim_minutes: { min: 1, max: 24 * 60, int: false },
-  mcp_renew_minutes: { min: 1, max: 24 * 60, int: false },
-  mcp_lapse_minutes: { min: 1, max: 7 * 24 * 60, int: false },
-  mcp_grace_minutes: { min: 0, max: 7 * 24 * 60, int: false },
-  waiter_return_minutes: { min: 0, max: 24 * 60, int: false },
-  box_check_timeout_seconds: { min: 1, max: 25, int: true },
-  box_recheck_seconds: { min: 1, max: 24 * 3600, int: true },
-  browser_requires_container: { min: 0, max: 2, int: true },
-  route_agents: { min: 0, max: 1, int: true },
-  throwaway_sweep: { min: 0, max: 1, int: true },
-};
+export { GATE_LIMITS };
 
 export function checkGatePatch(
   v: unknown,
@@ -276,27 +259,6 @@ export function checkGatePatch(
   return { ok: true, patch };
 }
 
-export type GateEvent =
-  | "asked"
-  | "waits"
-  | "granted"
-  | "released"
-  | "taken-back-gone"
-  | "taken-back-lapsed"
-  | "taken-back-revoked"
-  | "overdue"
-  | "ended-early"
-  | "priority"
-  | "priority-waits"
-  | "passed-unclaimed"
-  | "yielded"
-  | "waiter-gone"
-  | "reattached"
-  | "stopped-leftovers"
-  | "start-held"
-  | "started-busy"
-  | "outside"
-  | "containers-removed";
 
 export interface GateSettingChange {
   from: number | string | null;
@@ -346,40 +308,7 @@ function median(xs: number[]): number {
   return Math.max(1, Math.round(m));
 }
 
-export interface GateEventRow {
-  at: string;
-  event: GateEvent;
-  id: string;
-  kind: GateKind;
-  who: string;
-  label: string;
-  minutes?: number;
-  behind?: string[];
-  reason?: string;
-  passed?: string[];
-  expectedStart?: string;
-  held?: {
-    memory?: { free: number | null; limit: number; unavailable?: true };
-    swap?: { usedGb: number | null; limitGb: number; unavailable?: true };
-  };
-  by?: string;
-  runner?: string;
-  actor?: string;
-  install?: string;
-  claimBy?: string;
-  box?: string;
-  to?: string;
-  class?: string;
-  machine?: string;
-  hostWhy?: string;
-  count?: number;
-  images?: string[];
-  checkout?: string;
-  cmd?: string;
-  signal?: "TERM" | "KILL";
-  load?: number;
-  limit?: number;
-}
+export type { GateEvent, GateEventRow };
 
 export const SLOT_ENDS: ReadonlySet<GateEvent> = new Set<GateEvent>([
   "released",
@@ -498,27 +427,6 @@ export function realFreeMemory(
 }
 
 let freeCache: { at: number; value: number } | undefined;
-
-const gb1 = (bytes: number) => Math.round((bytes / 1024 ** 3) * 10) / 10;
-
-export function swapGbFromSysctl(text: string): number {
-  const m = /used\s*=\s*([\d.]+)([KMG])/.exec(text);
-  if (!m) return NaN;
-  const mult = { K: 1024, M: 1024 ** 2, G: 1024 ** 3 }[m[2] as "K" | "M" | "G"];
-  return gb1(Number(m[1]) * mult);
-}
-
-export function swapGbFromMeminfo(text: string): number {
-  const kb = (k: string) => {
-    const m = new RegExp(`^${k}:\\s+(\\d+)\\s*kB`, "m").exec(text);
-    return m ? Number(m[1]) : NaN;
-  };
-  const total = kb("SwapTotal");
-  const free = kb("SwapFree");
-  return Number.isFinite(total) && Number.isFinite(free)
-    ? gb1((total - free) * 1024)
-    : NaN;
-}
 
 let swapCache: { at: number; value: number } | undefined;
 
@@ -756,7 +664,8 @@ export class GateStore {
   readonly dir: string;
   private readonly now: () => number;
   private readonly alive: (pid: number) => boolean;
-  private readonly lockWaitMs: number;
+  private readonly lockWaitMs: number | undefined;
+  patient = false;
   lastAskReattached = false;
   private readonly probe: BoxProbe;
   private readonly readLoad: () => number;
@@ -784,7 +693,7 @@ export class GateStore {
     this.dir = o.dir ?? gateDir();
     this.now = o.now ?? Date.now;
     this.alive = o.alive ?? isAlive;
-    this.lockWaitMs = o.lockWaitMs ?? 10_000;
+    this.lockWaitMs = o.lockWaitMs;
     this.probe = o.probe ?? realBoxProbe;
     this.readLoad = o.load ?? (() => realLoad());
     this.readCores = o.cores ?? realCores;
@@ -803,6 +712,13 @@ export class GateStore {
     } catch {
       return NaN;
     }
+  }
+
+  swapRead(): SwapRead {
+    const usedGb = this.swapUsedGb();
+    const seconds = this.settings().swapGrowWindowSeconds;
+    const grewGb = swapGrewGb(this.dir, this.now(), seconds, usedGb);
+    return { usedGb, grewGb };
   }
 
   vms(): VmReading | null {
@@ -861,9 +777,7 @@ export class GateStore {
     return this.now();
   }
 
-  settings(
-    patch?: GateSettingsPatch,
-  ): GateSettings & BoxSettings {
+  settings(patch?: GateSettingsPatch): GateSettings & BoxSettings {
     try {
       let v: Record<string, unknown>;
       try {
@@ -926,11 +840,11 @@ export class GateStore {
           GATE_DEFAULTS.memoryFreeMinPercent,
         ),
         vmMemoryShare: num("vm_memory_share", GATE_DEFAULTS.vmMemoryShare),
-        swapHoldGb: num("swap_hold_gb", GATE_DEFAULTS.swapHoldGb),
-        memoryReadingKeepSeconds: num(
-          "memory_reading_keep_seconds",
-          GATE_DEFAULTS.memoryReadingKeepSeconds,
+        lockWaitSeconds: num(
+          "lock_wait_seconds",
+          GATE_DEFAULTS.lockWaitSeconds,
         ),
+        ...swapSettings(num),
         overrunMarginMinutes: num(
           "overrun_margin_minutes",
           GATE_DEFAULTS.overrunMarginMinutes,
@@ -975,10 +889,7 @@ export class GateStore {
           "mcp_grace_minutes",
           GATE_DEFAULTS.mcpGraceMinutes,
         ),
-        waiterReturnMinutes: num(
-          "waiter_return_minutes",
-          GATE_DEFAULTS.waiterReturnMinutes,
-        ),
+        ...goneHolderSettings(num),
         boxCheckTimeoutSeconds: num(
           "box_check_timeout_seconds",
           BOX_DEFAULTS.boxCheckTimeoutSeconds,
@@ -1251,34 +1162,10 @@ export class GateStore {
   private locked<T>(fn: () => T): T {
     const lock = path.join(this.dir, "lock");
     fs.mkdirSync(this.dir, { recursive: true });
-    const until = Date.now() + this.lockWaitMs;
-    for (;;) {
-      try {
-        fs.mkdirSync(lock);
-        try {
-          fs.writeFileSync(path.join(lock, "pid"), String(process.pid));
-        } catch {
-          /* empty */
-        }
-        break;
-      } catch (e) {
-        if ((e as { code?: string }).code !== "EEXIST") throw e;
-        let tookBack = false;
-        try {
-          if (
-            Date.now() - fs.statSync(lock).mtimeMs > 30_000 ||
-            this.holderGone(lock)
-          ) {
-            fs.rmSync(lock, { recursive: true, force: true });
-            tookBack = true;
-          }
-        } catch {
-          /* empty */
-        }
-        if (tookBack) continue;
-        if (Date.now() >= until) throw new GateLockBusy(lock);
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
-      }
+    const wait = this.lockWaitMs ?? this.settings().lockWaitSeconds * 1000;
+    while (!takeLock(lock, wait, (l) => this.holderGone(l))) {
+      if (wait > 0) noteLockGiveUp(this.dir, this.now());
+      if (!this.patient) throw new GateLockBusy(lock);
     }
     try {
       return fn();
@@ -1414,13 +1301,13 @@ export class GateStore {
       });
       if (why) this.noteDropped(e, at);
     }
-    if (entries.some((x) => !x.grantedAt))
+    if (entries.some((x) => !x.grantedAt && !waitsForPrompt(x, now)))
       for (const e of entries) {
         if (!unclaimed(e, now)) continue;
-        this.record(e, { event: "passed-unclaimed", ...this.heldFor(e, now) });
+        const passed = { ...this.heldFor(e, now), ...passOn(e) };
+        this.record(e, { event: "passed-unclaimed", ...passed });
         delete e.grantedAt;
         delete e.flaggedAt;
-        delete e.mcp!.claimBy;
         delete e.box;
         delete e.boxTimeScale;
         e.askedAt = at;
@@ -1439,7 +1326,7 @@ export class GateStore {
       });
     }
     const caps = this.boxCaps(now);
-    const live = entries.filter((x) => !x.orphanedAt);
+    const live = entries.filter((x) => !x.orphanedAt && !waitsForPrompt(x, now));
     for (const g of assign(
       live,
       s,
@@ -1448,18 +1335,16 @@ export class GateStore {
       this.load(),
       this.cores(),
       this.freeMemory(),
-      this.swapUsedGb(),
+      this.swapRead(),
     )) {
       const e = entries.find((x) => x.id === g.id)!;
       e.grantedAt = at;
       if (e.mcp)
-        e.mcp =
-          e.id === claimNow
-            ? { install: e.mcp.install, renewedAt: at }
-            : {
-                install: e.mcp.install,
-                claimBy: new Date(now + s.claimMinutes * 60_000).toISOString(),
-              };
+        e.mcp = grantedMcp(e.mcp, {
+          claimed: e.id === claimNow,
+          at,
+          claimBy: new Date(now + s.claimMinutes * 60_000).toISOString(),
+        });
       if (g.box) this.onBox(e, g.box, caps);
       this.write(e);
       this.record(e, {
@@ -1604,6 +1489,7 @@ export class GateStore {
     estimateMin?: number;
     agent?: boolean;
     actor?: string;
+    install?: string;
     priority?: { reason: string };
     mcp?: { install: string };
     where?: string;
@@ -1642,6 +1528,7 @@ export class GateStore {
         ...(o.actor && /^agent:[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(o.actor)
           ? { actor: o.actor }
           : {}),
+        ...(o.install ? { install: o.install.slice(0, 512) } : {}),
         ...(reason ? { priority: { for: "release" as const, reason } } : {}),
         ...(o.mcp ? { mcp: { install: o.mcp.install.slice(0, 512) } } : {}),
         ...whereOf(o.kind, o.where),
@@ -1684,7 +1571,7 @@ export class GateStore {
     if (!now.grantedAt) {
       const set = this.settings();
       const mem = memoryHold(all, set, this.freeMemory());
-      const sw = swapHold(all, set, this.swapUsedGb());
+      const sw = swapHoldFor(all, set, this.swapRead(), this.freeMemory())(now);
       const here = !now.where || now.where === "local" || now.where === "any";
       const held =
         here && (mem || sw)
@@ -1845,7 +1732,15 @@ export class GateStore {
     });
   }
 
+  markAway(id: string, away: boolean): void {
+    this.locked(() => {
+      const e = this.readAll().find((x) => x.id === id);
+      if (e && markedAway(e, away, this.now())) this.write(e);
+    });
+  }
+
   renewMcp(id: string): GateEntry | null {
+    this.markAway(id, false);
     return this.locked(() => {
       const e = this.settle().find((x) => x.id === id);
       if (!e?.mcp) return null;
@@ -2158,7 +2053,6 @@ export class GateStore {
     });
   }
 
-
   private settingsFile(): Record<string, unknown> {
     try {
       const v = JSON.parse(
@@ -2237,7 +2131,6 @@ export class GateStore {
     }
     return out;
   }
-
 
   runnerEntries(): RunnerEntry[] {
     return runnerEntriesOf(this.settingsFile().runner_entries);
@@ -2353,8 +2246,7 @@ export class GateStore {
         this.locked(() => {
           const st = readBoxStates(this.dir);
           const at = new Date(this.now()).toISOString();
-          for (const { n, r } of found)
-            st[n] = boxStateOf(r, at);
+          for (const { n, r } of found) st[n] = boxStateOf(r, at);
           writeBoxStates(this.dir, st);
           this.settle();
           return found.some((f) => f.r.state !== "open");

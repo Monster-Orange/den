@@ -7,7 +7,7 @@ import { getDistRoot, getStateDir } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
 import { edgeDomains, routeHost } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
-import { hostsIn } from "./edge-names.js";
+import { hostsIn, routerHosts } from "./edge-names.js";
 
 export interface ClaimOwner {
   id: string;
@@ -102,34 +102,78 @@ function readClaim(stateDir: string, stack: string): ClaimOwner | null {
   }
 }
 
-export function assertStackFree(edge: EdgeConfig, stack: string): void {
+export function stackHosts(
+  edge: EdgeConfig,
+  stack: string,
+  routes: readonly string[],
+): string[] {
+  return edgeDomains(edge).flatMap((d) =>
+    routes.map((r) => routeHost(`${r}.${stack}`, d).toLowerCase()),
+  );
+}
+
+function hostOfStackRouter(stack: string, text: string): string | undefined {
+  const prefix = `stack-${stack}-`;
+  for (const { name, hosts } of routerHosts(text)) {
+    if (!name.startsWith(prefix)) continue;
+    const own = `${name.slice(prefix.length)}.${stack}.`.toLowerCase();
+    const host = hosts.find((h) => h.startsWith(own));
+    if (host) return host;
+  }
+  return undefined;
+}
+
+export function assertStackFree(
+  edge: EdgeConfig,
+  stack: string,
+  routes: readonly string[],
+): void {
   const me = thisDen().id;
   const claim = readClaim(edge.stateDir, stack);
   if (claim && claim.id !== me)
     throw new StackClaimError("stack_claim.stack_taken", stack, claim);
-  const zones = edgeDomains(edge).map((d) => routeHost(stack, d).toLowerCase());
+  const mine = new Set(stackHosts(edge, stack, routes));
   for (const { text, header } of routeFiles(edge.stateDir)) {
     if (header ? header.id === me : edge.managed !== false) continue;
-    const host = hostsIn(text).find((h) =>
-      zones.some((z) => h === z || h.endsWith(`.${z}`)),
-    );
+    const routed = hostsIn(text).find((h) => mine.has(h));
+    const named = header
+      ? header.stack === stack
+        ? hostsIn(text)[0]
+        : undefined
+      : hostOfStackRouter(stack, text);
+    const host = routed ?? named;
     if (host)
       throw new StackClaimError("stack_claim.host_taken", stack, header, host);
   }
 }
 
-export function claimStack(edge: EdgeConfig, stack: string): void {
-  assertStackFree(edge, stack);
-  if (readClaim(edge.stateDir, stack)) return;
+export function assertStackStoppable(
+  edge: EdgeConfig,
+  stack: string,
+  routes: readonly string[],
+): void {
+  if (readClaim(edge.stateDir, stack)?.id !== thisDen().id)
+    assertStackFree(edge, stack, routes);
+}
+
+export function claimStack(
+  edge: EdgeConfig,
+  stack: string,
+  routes: readonly string[],
+): boolean {
+  assertStackFree(edge, stack, routes);
+  if (readClaim(edge.stateDir, stack)) return false;
   try {
     writeFileAtomic(
       claimFile(edge.stateDir, stack),
       JSON.stringify(thisDen()),
       { exclusive: true },
     );
+    return true;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-    assertStackFree(edge, stack);
+    assertStackFree(edge, stack, routes);
+    return false;
   }
 }
 

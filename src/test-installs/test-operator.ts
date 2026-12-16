@@ -86,7 +86,7 @@ function folderOf(p: string, names: readonly string[]): boolean {
   return have.length === names.length && have.every((n, i) => n === names[i]);
 }
 
-const WEB_UP_STATE_FILE = "web.json";
+const WEB_UP_FILES = ["web.json", "setting-changes.json"];
 
 function onlyLauncherFiles(stateDir: string, cli: string | undefined): boolean {
   let top: string[];
@@ -97,7 +97,7 @@ function onlyLauncherFiles(stateDir: string, cli: string | undefined): boolean {
   }
   for (const n of top) {
     if (n === CREATION_RECORD_FILE) continue;
-    if (n === WEB_UP_STATE_FILE) {
+    if (WEB_UP_FILES.includes(n)) {
       if (!fs.lstatSync(path.join(stateDir, n)).isFile()) return false;
       continue;
     }

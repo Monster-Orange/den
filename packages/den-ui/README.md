@@ -618,6 +618,12 @@ never converted to HTML and back).
   works inside a `<dialog>`), the rest of the page is inert and doesn't
   scroll, and the button or Escape goes back with the focus on the
   button, the text and the caret kept.
+  An object in place of `true` adds, in full screen only:
+  `{ title, summary, actions }`. The title (it names the dialog) and the
+  summary sit above the toolbar. A character count shows under the text
+  when `maxLength` is set. `actions` is the host's own element (its Cancel
+  and Save): it moves in under the count and goes back where it was on
+  leaving, so inside a `<form>` its submit button still submits.
 - **Lazy.** The module imports no CodeMirror. On mount it loads
   `@codemirror/state`, `view`, `commands` and `@lezer/markdown` with
   `import()`, so a bundler puts them in a chunk of their own, and a plain
@@ -690,6 +696,24 @@ never converted to HTML and back).
   links it from `opts.css`, else from beside another kit stylesheet on the
   page.
 
+## Full window
+
+`fullWindow({ attr, store, available, onShow })` from `full-window.js`: F
+enters, Esc, F or Back leaves, the address carries `?focus=1` and the choice
+is remembered. Keys are left to text fields, menus and open dialogs. It sets
+`attr` on the root; the host hides its own parts with CSS and draws its own
+button.
+
+## Sortable (issue 2546)
+
+`sortable(root, { item, handle, list, allow, onStart, onEnd, onDrop })`
+from `sortable.js`, styled by `sortable.css`. A mouse drags from the handle;
+touch drags from the handle or by a long press. A ghost follows the pointer,
+the row moves live to open the gap, the list scrolls near its edges and Esc
+puts the row back. `onDrop` gets the row, its list, the list it came from and
+its new neighbours. Hold your repaints between `onStart` and `onEnd`. It has
+no keyboard of its own: give each row Move up and Move down.
+
 ## The popover
 
 - `src/popover.js`, `src/popover.css` (exports `./popover`,
@@ -724,6 +748,57 @@ never converted to HTML and back).
   menus' (`.den-pop`): `--raised`, `--border-strong`, `--shadow`, 10px
   corners, in every theme. For a phone-width sheet, use the dialog
   instead.
+
+## The suggestions menu
+
+- `src/suggestions-menu.js`, `src/suggestions-menu.css` (exports
+  `./suggestions-menu`, `./suggestions-menu.css`): a menu that opens when a
+  person types "/" as the first character of a text box, so they pick from a
+  short list without leaving the box. The host owns the box, the rows and the
+  words; the kit owns the keys, the focus and the place.
+
+      import { wireSuggestions } from "@monster-orange/den-ui/suggestions-menu";
+      // link suggestions-menu.css after tokens.css
+      const menu = wireSuggestions(textarea, {
+        label: "Skills",                       // names the listbox
+        load: async () => rows,                // [{ id, label, sub?, end? }]
+        insert: (item) => `/${item.label} `,   // the text that goes in
+        words: { loading, none, empty, error, more,
+                 count: (n) => `${n} found`, added: (name) => `${name} added` },
+        onPick: (item) => {},
+      });
+      menu.refresh();   // the rows changed: ask `load` again
+      menu.destroy();   // take it off the box
+
+- The box keeps the focus and stays a text box (`aria-autocomplete="list"`,
+  `aria-haspopup="listbox"`, and `aria-controls` and `aria-activedescendant`
+  while it is open). It opens only for a "/" (or the full-width "／") that is
+  the first character, never in a disabled or read-only box or while an
+  input method is composing, and closes at a space, a second "/", when the
+  caret leaves the word or when the box loses focus.
+- `load` is asked once per "/", and again after an error. A late answer to an
+  earlier ask is ignored. Nothing shows for 0.3 seconds, then the loading
+  line. A failed load never says nothing matches.
+- Keys: ↓ ↑ move the highlight (round at the ends), Enter chooses the
+  highlighted row and otherwise does what it always does in the box, Esc
+  closes only the menu and keeps it closed for that "/", Alt+↓ opens it
+  again, Tab closes it without choosing, and Ctrl or Cmd + Enter closes it
+  and leaves the sending to the host. Keys pressed while composing are left
+  alone.
+- Choosing puts `insert(item)` in place of the "/" and what follows it up to
+  the caret, keeps the text after the caret, and goes through the box's
+  editing so Undo works and the host gets its `input` event. If the host
+  clears the box in script, with no `input` event, the next "/" opens it
+  again.
+- Names and descriptions are drawn as text, never HTML. At most 50 rows are
+  drawn, then `words.more`. The panel opens above the box (below, when
+  there is more room there), picks its side once, stays 8px inside the
+  viewport, closes when the box scrolls out of view and is a manual popover,
+  appended to the open dialog when the box is in one. At 600px or less, or
+  with touch, rows are at least 44px and the description sits under the
+  name. It does not use `openPopover`, which would take the focus. The box
+  must already be in the page, and in its dialog, when `wireSuggestions` is
+  called: the panel's parent is chosen then.
 
 ## The panel fold toggle, its edge strip and the switch
 
@@ -1139,26 +1214,36 @@ The top bar's search sits in the same place in every product (issue 303).
   (and the menu's `{ name, detail }`) still work for this release, drawn
   as given, and the nav inventory fails a host that uses them
   (`legacy`). `accountWho(a)` gives the lines and the shape.
-- **The search never moves.** Its x is a function of the viewport only:
-  `searchSlot(width)` gives `{ x, w }` (464 / 304 at 1280, 396 at 1100,
-  256 at 960, 82 / 54 on a phone), the same in any host. The left part is
-  the smaller of `--den-top-left` (444px) and what the search and the
-  right group's reserve (`--den-top-right`, 380px) leave.
-  Under 944px the search gives way first (issue 981): the left part keeps
-  `--den-top-left-min` (220px), so the project picker is never under the
-  search, and the search narrows down to its icon
-  (`--den-top-search-min`, 56px; 240 / 128 at 768).
+- **The search keeps its place.** While the names fit the left column, its
+  x is a function of the viewport only: `searchSlot(width)` gives
+  `{ x, w }` (464 / 240 at 1280, 396 at 1100, 256 at 960, 82 / 54 on a
+  phone). The column is the smaller of `--den-top-left` (444px) and what the
+  search and the right group's reserve (`--den-top-right`, 380px) leave.
+- **Names show in full (issue 2749).** Names wider than the column push the
+  search to the right of them, and the search narrows down to its icon and
+  ⌘K; when the words no longer fit it is the drawn search icon alone, the size of the bell's, with ⌘K in
+  its tooltip (`--den-top-search-min`, 44px).
 - **The right group is anchored from the right edge.** ◐ at the bar's
   padding, then the version in a fixed slot (`--den-top-version` 96px;
   `--den-top-version-md` 64px up to 1100px; its text ends in "…", the
   whole version in its title), the bell and Report, 4px apart: the same
   x in any host. Report, the bell and ◐ never shrink; the kit sets their
   font and box. The host's chips (`div.den-end`, always drawn, empty
-  without chips) take the room left: a chip gives way down to its dot
-  and "…", and the kit puts its whole words in its title and name (a
-  name or title the host set itself is kept).
-- **Crumbs.** A crumb's label gives way first, then its value ends in
-  "…"; before the last crumb a value keeps about 4ch and its ▾.
+  without chips) take the room left. A chip is never cut: when one no
+  longer fits, the kit folds them all into one button with a count
+  (`#den-chip-fold`) that lists them in full.
+- **The version is whole or moved.** Its slot grows to fit its words. When
+  the bar has no room, it leaves the bar and the rail's foot (the drawer on
+  a phone) holds it.
+- **Crumbs.** `hydrateShell` watches the bar and, only while a name would
+  be cut, sets `data-fit` on the header, one step at a time: Report keeps its
+  icon; then the brand's word goes and the chips fold; then the version;
+  then the small-caps labels. On a phone the names take their own line, and
+  two lines when one is too narrow. A name still cut shows in full in its
+  title and its menu.
+- **The default tag.** `setCrumbTag(button, text)` draws a short tag after
+  a crumb's name (`.den-vtag`), such as Den's "(default)", and takes it
+  away when the text is empty.
 - **Checks.** `topSlotDiffs(snap)` checks the search's slot and the
   right group's places at any width (no reference needed); `compareNav`
   runs it too, and fails a crumb whose label shows while its value is
@@ -1175,51 +1260,18 @@ The top bar's search sits in the same place in every product (issue 303).
   by `compareNav`, fails a top bar shape the kit doesn't draw, and a
   no-rail page that holds ☰ or a rail, drawn or hidden.
 
-- **Three parts.** The bar is a grid: the left part (`div.den-left`: ☰,
+- **Three parts.** The bar is a row: the left part (`div.den-left`: ☰,
   the brand, and what `start` holds before the search, the crumbs), the
   search, then the chips (the host's `end` in `div.den-end`, then Report,
   the bell, the version and ◐ ▾, pinned to the right edge). The kit finds
   its search in `start` and puts it in its slot; a host's markup is
   unchanged.
 - **Settings** (custom properties on `.den-top`, with their defaults):
-  `--den-top-left` (444px), `--den-top-search` (304px),
-  `--den-top-left-min` (220px), `--den-top-search-min` (56px), and under 720px
-  `--den-top-left-md`
+  `--den-top-left` (444px), `--den-top-right` (380px),
+  `--den-top-search` (240px), `--den-top-left-min` (220px),
+  `--den-top-search-min` (44px), and under 720px `--den-top-left-md`
   (200px) and, under 480px, `--den-top-left-sm` (62px: ☰ and the mark).
-  At 1280px the search is at x 464, 304 wide; on a phone at x 82.
-- **Giving way.** Long words never move the search. The crumbs give way
-  first: each crumb gets an equal share until it is whole, so a short one
-  keeps its words and a long one ends in "…"; the last crumb is kept
-  whole. Then the install name ends in "…". Under about 1100px the
-  host's chips give way (their words end in "…"; the kit's buttons keep
-  their size). The chips' column is never narrower than the kit's own
-  buttons, so the chips never run under the search: when the bar is too
-  narrow for all three parts, the left part gives way and the search
-  moves left. A host chip is width 0 growing to its own width
-  (`max-width: max-content`): put its words in its last child, a span,
-  which ends in "…".
-- **A gap after ⌕**: 8px between the search and the chips, and 8px more
-  before the first chip.
-- **The search's words** are the kit's by default ("Search…", named
-  "Search"; es, ja). A host may set the placeholder with
-  `searchHtml({ placeholder })`: one word in the page's language, or words
-  per locale (`{ en, es, ja }`). The name (its aria-label) follows what it
-  shows (label in name): the kit's "Search", or the host's placeholder
-  without a trailing "…" ("Find work…" is named "Find work"). It takes no
-  label.
-- **Touch** (`pointer: coarse`): every control in the bar takes a 44×44px
-  tap (an `::after` hit area, centred; the look is the same), and the
-  key hints (⌘K, ⌘⇧F, any `.den-kbd`) hide.
-- **`.den-hit`**: the same 44×44px tap for a host's own buttons and tabs.
-  On a touch screen it is `position: relative` plus a transparent,
-  centred `::after` at least 44×44px; without touch it does nothing. Its
-  look and layout never change. It sits beside `.den-kbd`, the one
-  key-cap rule, which hides on a touch screen wherever it is (a palette,
-  a button). `den-ui-parity` knows both: a host keeps no copy.
-- **Nav inventory**: the search, Report, the bell, the version chip and ◐
-  ▾ (`PINNED_CLASSES`) are compared at the reference's x and width: no
-  host-content shift excuses moving them. Den's references, and the
-  parity fixture and PNGs, were re-taken for this layout.
+  At 1280px the search is at x 464, 240 wide; on a phone at x 82.
 
 ## 0.7.0
 
@@ -1501,6 +1553,27 @@ shows the no-screenshot words, as before.
 A report can go before the shot is there. It then goes without one, and
 Review says so (`kit.report.shotLate`). A shot only goes once the person has
 seen it on the first step, where they black out anything private.
+
+## One-time code input (DS component 15)
+
+`codeInputHtml({ id, name, label, help, length, groups, alphabet })` draws a
+code as boxes in groups with a dash between them (`[A][B][C][D] – [E][F][G][H]`).
+Underneath is one real field with `autocomplete="one-time-code"`, so autofill
+from a message, a password manager and a screen reader all see one field. It
+posts the joined code under `name`. The default alphabet is Crockford base32,
+read as the server does: any case, spaces and dashes dropped, O as 0, I and L
+as 1.
+
+`wireCodeInput(el, { onComplete, words })` does the typing: each character
+fills a box and moves on, Backspace clears, the arrows, Home and End move, and
+a paste fills from the first box. When the last character lands it calls
+`onComplete(code)` once. It gives back `{ value, focus, clear, setError,
+setBusy, disable, destroy }`. `setError(message)` clears the boxes and puts the
+keyboard back on the first; the message stays until the person types. In a
+settings dialog, a text row with `code: [3, 3]` is drawn as this input. The kit
+has no words of its own: `words.progress` ("{n} of {total} typed") and
+`words.checking` are the host's. The look is `code-input.css`; when the page
+hasn't linked it, `wireCodeInput` links it beside `tokens.css`.
 
 ## Licence
 

@@ -39,18 +39,19 @@ describe("search", () => {
       "graph",
       "access",
       "server",
+      "updates",
+      "tests",
+      "github",
       "hub",
       "agents",
       "notifications",
       "alerts-server",
       "secrets",
       "embed",
-      "cli",
       "projects",
       "defaults",
       "workspace",
       "project-agents",
-      "distribution",
     ]);
     expect(all.reduce((n, s) => n + s.rows.length, 0)).toBe(
       DEN_SETTINGS.length,
@@ -71,6 +72,7 @@ describe("search", () => {
           "server.sessions_pty_close",
           "server.sessions_pty_warn",
           "server.sessions_pty_machine",
+          "cli.cli_tabs",
         ],
       ],
       [
@@ -85,7 +87,6 @@ describe("search", () => {
           "agents.draft_hold_max",
         ],
       ],
-      ["cli", ["cli.cli_tabs"]],
     ]);
     expect(ids("stack.yml")).toEqual([["editor", ["editor_overrides"]]]);
     expect(ids("dark")).toEqual([["appearance", ["appearance.mode"]]]);

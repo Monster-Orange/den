@@ -37,14 +37,15 @@ afterAll(async () => {
 
 const WORDS = {
   es: {
-    title: "¿Eliminar el proyecto?",
-    message: "¿Eliminar el proyecto “north”?",
+    title: "¿Eliminar “north”?",
+    message:
+      "A continuación, elige qué pasa con su carpeta, repositorios y agentes.",
     ok: "Eliminar",
     cancel: "Cancelar",
   },
   ja: {
-    title: "プロジェクトを削除しますか?",
-    message: "プロジェクト「north」を削除しますか?",
+    title: "「north」を削除しますか?",
+    message: "次に、フォルダー、リポジトリ、エージェントの扱いを選びます。",
     ok: "削除",
     cancel: "キャンセル",
   },

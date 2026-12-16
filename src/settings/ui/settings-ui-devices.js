@@ -1,8 +1,9 @@
 import { playAlertSound } from "/alert-sounds.js";
 import { pushOff, pushOn, pushSubscription, pushSupported } from "/alerts.js";
 import { formatTime, formatTitle } from "/kit/time.js";
+import { codeInputHtml, wireCodeInput } from "/kit/code-input.js";
 import { qrSvg } from "/page-kit/ui/qr.js";
-import { L, escHtml, seg, shortTime } from "./settings-common.js";
+import { L, bellAgeRows, escHtml, seg, shortTime } from "./settings-common.js";
 
 export function bellRows() {
   const BELL_ROWS = [
@@ -61,21 +62,7 @@ export function bellRows() {
       write: (v, ctx) => ctx.post({ bell_kinds: { [k]: v === true } }),
     })),
     ...alertRows(),
-    {
-      id: "notifications.fold_days",
-      category: "notifications",
-      label: "Fold items older than",
-      description:
-        "Older items move under \u201cOlder than N days\u201d. Nothing is deleted.",
-      keywords: ["notifications", "bell", "fold", "older", "days"],
-      scope: "user",
-      control: seg(
-        [3, 7, 14, 30].map((n) => ({ value: String(n), label: `${n} days` })),
-      ),
-      keys: ["bell_fold_days"],
-      read: (ctx) => String(ctx.data.bell_fold_days ?? 7),
-      write: (v, ctx) => ctx.post({ bell_fold_days: Number(v) }),
-    },
+    ...bellAgeRows(),
   ];
 }
 
@@ -1255,6 +1242,27 @@ export function approveRefusal(e) {
   return String((e && e.message) || e);
 }
 
+function wireCodeRow(input, go, kept) {
+  const sync = () => {
+    go.disabled = !pairCodeReady(input.value);
+  };
+  if (kept !== undefined) input.value = kept;
+  input.addEventListener("input", sync);
+  wireCodeInput(input.closest("[data-den-code]"), {
+    onComplete: () => {
+      if (!go.disabled) go.focus();
+    },
+    words: { progress: L("err.signin.codeProgress", "{n} of {total} typed") },
+  });
+  sync();
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !go.disabled) {
+      e.preventDefault();
+      go.click();
+    }
+  });
+}
+
 export function drawWaiting(host, ctx) {
   let timer = null;
   let shown = "";
@@ -1306,7 +1314,12 @@ export function drawWaiting(host, ctx) {
                   `<div style="flex:1 1 220px;min-width:0"><div>${escHtml(l.title)}</div>` +
                   `<div class="set-note" style="overflow-wrap:anywhere"${l.tip ? ` title="${escHtml(l.tip)}"` : ""}>${escHtml(l.detail)}</div></div>` +
                   `<label for="${id}" class="set-note">${escHtml(L("set.ui.codeLabel", "Code on its screen"))}</label>` +
-                  `<input id="${id}" class="mono" data-code-for="${ref}" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12" placeholder="K7Q-42M" style="width:10ch">` +
+                  codeInputHtml({
+                    id,
+                    length: 6,
+                    groups: [3, 3],
+                    data: { "code-for": w.ref },
+                  }) +
                   `<button type="button" class="den-btn primary" data-approve="${ref}" disabled>${escHtml(L("set.ui.approve", "Approve"))}</button>` +
                   `<button type="button" class="den-btn" data-deny="${ref}">${escHtml(L("set.ui.deny", "Deny"))}</button></div>`
                 );
@@ -1339,18 +1352,7 @@ export function drawWaiting(host, ctx) {
         host.querySelectorAll("input[data-code-for]").forEach((input) => {
           const ref = input.dataset.codeFor;
           const go = host.querySelector(`[data-approve="${CSS.escape(ref)}"]`);
-          const sync = () => {
-            go.disabled = !pairCodeReady(input.value);
-          };
-          if (typed[ref] !== undefined) input.value = typed[ref];
-          sync();
-          input.addEventListener("input", sync);
-          input.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" && !go.disabled) {
-              e.preventDefault();
-              go.click();
-            }
-          });
+          wireCodeRow(input, go, typed[ref]);
           go.addEventListener("click", () =>
             act(go, "/api/web/approve", {
               ref,
@@ -1397,47 +1399,40 @@ drawWaiting.shell = async (ctx, row) => {
         "No computers are waiting. A signed-out page on another computer shows a code; it appears here to approve.",
       ),
     );
-  const lines = list.map((w) => [w, waitingLine(w, now)]);
   return [
     {
-      kind: "list",
+      kind: "note",
       id: row.id,
-      label: row.label,
-      help: row.description,
-      rows: lines.map(([w, l]) => ({
-        title: l.title,
-        reason: escHtml(l.detail),
-        attrs: { "data-ref": w.ref },
-        actions: [
+      html: `<div class="dn-k-txt"><span class="dn-k-l">${escHtml(row.label)}</span><span class="dn-k-h">${escHtml(row.description)}</span></div>`,
+    },
+    ...list.map((w, i) => {
+      const l = waitingLine(w, now);
+      return {
+        kind: "form",
+        id: `${row.id}|approve|${i}`,
+        action: "",
+        attrs: { "data-den-act": row.id, "data-ref": w.ref, "data-inline": "" },
+        hidden: { ref: w.ref },
+        label: l.title,
+        help: l.detail,
+        rows: [
           {
-            label: L("set.ui.deny", "Deny"),
-            action: `${row.id}|deny|${w.ref}`,
+            kind: "text",
+            id: `${row.id}|code|${i}`,
+            name: "code",
+            label: L("set.ui.codeLabel", "Code on its screen"),
+            code: [3, 3],
+            required: true,
+            autofocus: i === 0,
           },
         ],
-      })),
-    },
-    ...lines.map(([w, l], i) => ({
-      kind: "form",
-      id: `${row.id}|approve|${i}`,
-      action: "",
-      attrs: { "data-den-act": row.id },
-      hidden: { ref: w.ref },
-      label: l.title,
-      rows: [
-        {
-          kind: "text",
-          id: `${row.id}|code|${i}`,
-          name: "code",
-          label: L("set.ui.codeLabel", "Code on its screen"),
-          placeholder: "K7Q-42M",
-          maxLength: 12,
-          mono: true,
-          required: true,
-          autofocus: i === 0,
+        submit: L("set.ui.approve", "Approve"),
+        cancel: {
+          label: L("set.ui.deny", "Deny"),
+          action: `${row.id}|deny|${w.ref}`,
         },
-      ],
-      submit: L("set.ui.approve", "Approve"),
-    })),
+      };
+    }),
   ];
 };
 

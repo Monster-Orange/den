@@ -4,6 +4,7 @@ import { toolsBarHtml } from "/agents-bar.js";
 import { CLI, SERVER_WS, TITLE, esc, rowOf, st, t } from "/agents-core.js";
 import { FOLLOW_FOR_MS, refresh } from "/agents-data.js";
 import { closePane } from "/agents-panes.js";
+import { inMyOrder, splitPinned } from "/agents-pins.js";
 import { removeAllButtonHtml } from "/agents-remove-all.js";
 import { orderRowHtml, reorderBandHtml, reorderStoppedHtml, runningMovable, stoppedMovable } from "/agents-reorder.js";
 import { exitedShell, exitedShellHtml, inStopped, isStopped, pcAttr, projName, rowHtml, seenMap, stoppedHtml, wsLinkHtml } from "/agents-rows.js";
@@ -28,13 +29,15 @@ function listFocusKey(el) {
   const key = refindKey(el);
   if (key) return key;
   const q = (v) => CSS.escape(String(v ?? ""));
+  if (el.matches("[data-by-switch] button[data-by]"))
+    return `#agl [data-by-switch] button[data-by="${q(el.dataset.by)}"]`;
   if (el.matches(".agr-hpb[data-agent]"))
     return `#agl .agr-hpb[data-agent="${q(el.dataset.agent)}"][data-ws="${q(el.dataset.ws)}"]`;
   if (el.matches("button.agr[data-id]"))
     return `#agl button.agr[data-id="${q(el.dataset.id)}"]`;
   if (el.matches("[data-act]")) {
-    const row = el.closest(".agst[data-agent], .agord[data-agent]");
-    const cls = row?.classList.contains("agord") ? "agord" : "agst";
+    const row = el.closest(".agst[data-agent], .agord[data-agent], .agrm[data-agent]");
+    const cls = row?.classList.contains("agord") ? "agord" : row?.classList.contains("agrm") ? "agrm" : "agst";
     const act = `[data-act="${q(el.dataset.act)}"]`;
     return row
       ? `#agl .${cls}[data-agent="${q(row.dataset.agent)}"][data-ws="${q(row.dataset.ws)}"] ${act}`
@@ -53,7 +56,9 @@ function setList(el, html) {
   const key = had ? listFocusKey(had) : "";
   el.innerHTML = html;
   placeHelperToggles(el);
-  if (had) focusBack(had, key);
+  if (had?.matches("[data-by-switch] button[data-by]"))
+    el.querySelector(key)?.focus({ preventScroll: true });
+  else if (had) focusBack(had, key);
 }
 
 function paintList() {
@@ -87,7 +92,7 @@ function paintList() {
   );
   const shown = [
     ...new Set([
-      ...(!pickedWorkspace() && st.data.sessions.some((s) => s.server)
+      ...(visibleRows().some((r) => r.server)
         ? [SERVER_WS]
         : []),
       ...viewWorkspaces(),
@@ -146,17 +151,21 @@ function paintList() {
   const inView = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
   );
-  const stopped = inView.filter(inStopped);
+  const { pinned, unpinned } = viewSplit(inView);
+  const stopped = unpinned.filter(inStopped);
   if (PAGE !== "terminal") {
     const bar = toolsBarHtml(inView);
     if (bar) notes.push(bar);
   }
   const gLine = PAGE === "terminal" ? "" : groupsLineHtml(st.groupsRead, t);
   if (gLine) notes.push(gLine);
-  const running = inView.filter((s) => !inStopped(s));
+  if (PAGE !== "terminal")
+    notes.push(viewSwitchHtml(st.groupsRead, st.by, t));
+  const running = unpinned.filter((s) => !inStopped(s));
   const need = (xs) => byNeed(xs, { seenNow: seenMap() });
   const byGroup =
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
+  const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
   const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
   let body;
@@ -167,33 +176,19 @@ function paintList() {
       rowHtml,
       groupsUrl: st.groupsRead.groupsUrl,
       order: need,
+      otherOpen: otherGroupsOpen(),
     });
-  else if (byProject) {
-    const groups = shown
-      .map((ws) => ({
-        ws,
-        rows: need(running.filter((s) => s.workspace === ws)),
-      }))
-      .filter((g) => g.rows.length > 0);
-    body =
-      groups.length || stopped.length
-        ? groups
-            .map(
-              (g, i) =>
-                `<div class="wsg" data-ws="${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span>${esc(g.rows.length)}</span></div>` +
-                g.rows.map((r) => rowHtml(r)).join("") +
-                `</div>`,
-            )
-            .join("") + stoppedGroupHtml(stopped)
-        : none;
-  } else {
+  else if (byMine) body = myOrderHtml(unpinned, none);
+  else if (byProject)
+    body = projectViewHtml(shown, running, stopped, need, none, inView);
+  else {
     const bands = bandsOf(running, { seenNow: seenMap() });
     body =
       bands.length || stopped.length
         ? bands
             .map(
               (b) =>
-                `<div class="wsg agband" data-band="${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span></div>` +
+                `<div class="wsg agband" data-band="${b.state}" data-sort-list="band:${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span>${markSeenHtml(b.state)}</div>` +
                 reorderBandHtml(b) +
                 b.rows
                   .map((r) =>
@@ -211,12 +206,12 @@ function paintList() {
             .join("") + stoppedGroupHtml(stopped)
         : none;
   }
+  if (pinned.length) body = pinnedBandHtml(pinned) + (body === none ? "" : body);
   setList(
     el,
     notes.join("") +
-      viewSwitchHtml(st.groupsRead, st.by, t) +
       body +
-      `<div class="aghint" id="agl-hint">${esc(t(`ag.hint.${shownLayout()}`))} ${esc(t("ag.hint.keys"))}</div>`,
+      `<div class="aghint" id="agl-hint">${esc(t(`ag.hint.${shownLayout()}`))} ${esc(t("ag.hint.keys"))} ${esc(t("ag.hint.pin"))}</div>`,
   );
   const start = st.root.querySelector("#ag-start");
   if (start) start.hidden = st.data.requested?.known === false;
@@ -243,9 +238,12 @@ function fitListFloor() {
     return;
   }
   const top = el.getBoundingClientRect().top - el.scrollTop;
-  const border = el.offsetHeight - el.clientHeight;
+  const card = el.parentElement;
+  const border = card.offsetHeight - card.clientHeight;
+  const above =
+    el.getBoundingClientRect().top - card.getBoundingClientRect().top;
   const upTo = (r) =>
-    Math.ceil(r.getBoundingClientRect().bottom - top + border);
+    Math.ceil(r.getBoundingClientRect().bottom - top + above + border);
   let px = upTo(rows[Math.min(LIST_FLOOR_ROWS, rows.length) - 1]);
   const right = agx.querySelector("#agr");
   const pane = right?.querySelector(".pane:not([hidden])");
@@ -266,6 +264,75 @@ function fitListFloor() {
   agx.style.setProperty(
     "--agl-floor",
     `${Math.max(LIST_FLOOR_MIN_PX, Math.ceil(px))}px`,
+  );
+}
+
+const markSeenHtml = (state) =>
+  state === "done"
+    ? `<button type="button" class="den-btn sm" data-act="mark-seen">${esc(t("ag.markSeen"))}</button>`
+    : "";
+
+function viewSplit(inView) {
+  const grouped =
+    PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
+  const { pinned } =
+    PAGE === "terminal" || grouped
+      ? { pinned: [] }
+      : splitPinned(inView.filter((r) => r.kind === "agent"));
+  const set = new Set(pinned);
+  return { pinned, unpinned: inView.filter((r) => !set.has(r)) };
+}
+
+function projectViewHtml(shown, running, stopped, need, none, inView) {
+  const groups = shown
+    .map((ws) => ({
+      ws,
+      rows: need(running.filter((s) => s.workspace === ws)),
+    }));
+  return groups.length || stopped.length
+    ? groups
+        .map(
+          (g, i) =>
+            `<div class="wsg" data-ws="${esc(g.ws)}" data-sort-list="project:${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span data-count>${esc(g.rows.length)}</span></div>` +
+            (g.rows.length
+              ? g.rows.map((r) => rowHtml(r)).join("")
+              : inView.some((s) => s.workspace === g.ws)
+                ? ""
+                : `<div class="none" data-none>${esc(t("ag.none"))}</div>`) +
+            `</div>`,
+        )
+        .join("") + stoppedGroupHtml(stopped)
+    : none;
+}
+
+function myOrderHtml(unpinned, none) {
+  const rows = inMyOrder(unpinned);
+  if (!rows.length) return none;
+  const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
+  return (
+    `<div class="wsg agband" data-band="mine" data-sort-list="mine" role="group" aria-labelledby="agb-mine"><div class="wsh"><span id="agb-mine">${esc(t("ag.band.mine"))}</span><span class="n" data-count>${esc(rows.length)}</span>${markSeenHtml(rows.some((r) => r.attn === "done") ? "done" : "")}</div>` +
+    rows
+      .map((r) =>
+        exitedShell(r)
+          ? exitedShellHtml(r, wsTag)
+          : inStopped(r)
+            ? stoppedHtml(r, wsTag)
+            : rowHtml(r),
+      )
+      .join("") +
+    `</div>`
+  );
+}
+
+function pinnedBandHtml(rows) {
+  if (!rows.length) return "";
+  const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
+  return (
+    `<div class="wsg agband agpinned" data-band="pinned" data-sort-list="pinned" role="group" aria-labelledby="agb-pinned"><div class="wsh"><span id="agb-pinned">${esc(t("ag.band.pinned"))}</span><span class="n" data-count>${esc(rows.length)}</span></div>` +
+    rows
+      .map((r) => (inStopped(r) ? stoppedHtml(r, wsTag) : rowHtml(r)))
+      .join("") +
+    `</div>`
   );
 }
 
@@ -344,16 +411,27 @@ function stoppedOpen(n) {
   return n <= 3;
 }
 
+const OTHER_GROUPS_OPEN_KEY = "den-agents-other-groups-open";
+
+function otherGroupsOpen() {
+  try {
+    return localStorage.getItem(OTHER_GROUPS_OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 function stoppedGroupHtml(rows) {
   const agents = rows.filter(isStopped);
-  st.stoppedInView = agents.filter((r) => !r.removeBlockers);
-  st.stoppedKept = agents.filter((r) => r.removeBlockers);
+  const clearable = agents.filter((r) => !r.server && r.workspace !== SERVER_WS);
+  st.stoppedInView = clearable.filter((r) => !r.removeBlockers);
+  st.stoppedKept = clearable.filter((r) => r.removeBlockers);
   if (!rows.length) return "";
   const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
   return (
     `<div class="agstw">` +
     removeAllButtonHtml(st.stoppedInView.length, t) +
-    `<details class="wsg agstg" data-stopped${stoppedOpen(rows.length) ? " open" : ""}>` +
+    `<details class="wsg agstg" data-stopped data-sort-list="stopped"${stoppedOpen(rows.length) ? " open" : ""}>` +
     `<summary class="wsh" title="${esc(t("ag.stoppedGroupTip"))}"><span>${esc(t("ag.stoppedGroup", { n: rows.length }))}</span></summary>` +
     reorderStoppedHtml(rows) +
     rows
@@ -375,7 +453,8 @@ function stoppedGroupHtml(rows) {
 function inView(s) {
   if (!s) return false;
   if (!belongsOn(PAGE, s)) return false;
-  if (s.server || s.workspace === SERVER_WS) return !pickedWorkspace();
+  if (s.server || s.workspace === SERVER_WS)
+    return !pickedWorkspace() || PAGE !== "terminal";
   if (s.orphan) return true;
   return viewWorkspaces().includes(s.workspace);
 }
@@ -445,6 +524,7 @@ function paintSub() {
             rows.filter((r) => !inStopped(r)),
             st.scopeLabel,
             seenMap(),
+            viewSplit(rows).unpinned.filter(inStopped).length,
           );
   const url = st.root.querySelector("#ag-url");
   if (url) url.textContent = location.pathname + location.search;
@@ -456,4 +536,4 @@ function scopeLabelFor(shown) {
   return st.scope === "all" ? t("ag.all") : projName(st.scope);
 }
 
-export { GROUPS_EVERY_MS, LIST_FLOOR_MIN_PX, LIST_FLOOR_ROWS, MOVED_KEY, STOPPED_OPEN_KEY, fitListFloor, hideOtherProjects, inView, listFocusKey, loadGroups, movedNote, movedSeen, paintList, paintSub, placeHelperToggles, scopeLabelFor, setList, showProject, stoppedGroupHtml, stoppedOpen, switchToProjectOf, terminalsBodyHtml, visibleRows };
+export { GROUPS_EVERY_MS, LIST_FLOOR_MIN_PX, LIST_FLOOR_ROWS, MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, hideOtherProjects, inView, listFocusKey, loadGroups, movedNote, movedSeen, paintList, paintSub, placeHelperToggles, scopeLabelFor, setList, showProject, stoppedGroupHtml, stoppedOpen, switchToProjectOf, terminalsBodyHtml, visibleRows };

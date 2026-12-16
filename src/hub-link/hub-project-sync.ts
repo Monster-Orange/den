@@ -1,6 +1,5 @@
 import { SERVER_SCOPE } from "../shared/agents/server-agent.js";
 import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
-import { isCatchAllProject } from "../projects/catch-all-project.js";
 import { hubProjectOf } from "./hub-project-link.js";
 import type { WorkspacesFile } from "../shared/types/index.js";
 import { workspaceDisplayName } from "../projects/workspace-name.js";
@@ -40,7 +39,7 @@ export interface SyncProject {
   repos: string[];
   hub_project: string | null;
   agents: SyncAgent[];
-  catch_all?: true;
+  poc?: string | null;
 }
 
 export function syncAgents(
@@ -72,6 +71,7 @@ export function projectList(
   file: WorkspacesFile,
   reposOf: (ws: string) => string[],
   agentsOf: (ws: string) => SyncAgent[] = () => [],
+  pocOf?: (ws: string) => string | undefined,
 ): SyncProject[] {
   return Object.keys(file.workspaces ?? {})
     .filter((ws) => ws !== SERVER_SCOPE)
@@ -86,13 +86,17 @@ export function projectList(
             .filter((r) => isRepoName(r)),
         ),
       ].slice(0, SYNC_MAX_REPOS);
+      const agents = agentsOf(ws);
+      const poc = pocOf?.(ws);
       return {
         workspace: ws,
         name: workspaceDisplayName(ws, cfg).slice(0, 200),
         repos,
         hub_project: hubProjectOf(ws, () => file)?.id ?? null,
-        agents: agentsOf(ws),
-        ...(isCatchAllProject(ws) ? { catch_all: true as const } : {}),
+        agents,
+        ...(pocOf
+          ? { poc: agents.some((a) => a.agent === poc) ? poc! : null }
+          : {}),
       };
     });
 }

@@ -110,6 +110,39 @@
 .md-field[data-md-full] .md-fallback {
   resize: none;
 }
+.md-full-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px var(--edge-style, solid) var(--border);
+  overflow-wrap: anywhere;
+}
+.md-full-title,
+.md-full-summary {
+  margin: 0;
+  font-family: var(--sans);
+}
+.md-full-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.md-full-summary,
+.md-full-count {
+  color: var(--muted);
+  font-size: 13px;
+}
+.md-full-count {
+  align-self: flex-end;
+  padding: 4px 16px;
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.md-full-actions {
+  padding: 12px 16px;
+  border-top: 1px var(--edge-style, solid) var(--border);
+}
 :root:has(.md-field[data-md-full]) {
   overflow: hidden;
 }

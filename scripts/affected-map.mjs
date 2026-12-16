@@ -321,6 +321,7 @@ export function buildRules(map = readMap()) {
         "tests/unit/server/i18n-shell.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
+        ...others.filter((t) => /i18n\/(?:en|es|ja|\$\{)/.test(read(t))),
       ],
       importers: ["tests/unit/server/helpers/en-catalog.ts"],
       mentions: true,

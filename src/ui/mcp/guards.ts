@@ -25,6 +25,19 @@ export function assertLifecycleCmd(cmd: string): asserts cmd is LifecycleCmd {
     );
 }
 
+export function lifecycleExecRefusal(
+  who: string,
+  search?: URLSearchParams,
+): string | null {
+  const cmd = search?.get("cmd") ?? "";
+  const env = search?.get("env") ?? "local";
+  if (!(LIFECYCLE_CMDS as readonly string[]).includes(cmd))
+    return `${who} can run ${LIFECYCLE_CMDS.join(", ")} only, not "${cmd}".`;
+  if (env !== "local")
+    return `${who} can run a service on local only, not on ${env}.`;
+  return null;
+}
+
 export function assertLocalEnv(env: string): void {
   if (env !== "local")
     throw new Refusal(

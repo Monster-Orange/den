@@ -40,6 +40,7 @@ import {
   railFoldStore,
   setWaiting,
   syncPinToggles,
+  setCrumbTag,
 } from "./shell-client.js";
 import { setUnread, setVersion, versionLabel } from "./version.js";
 import {
@@ -64,6 +65,8 @@ import { mountFilterBar } from "./filter-bar.js";
 import { mountBulkBar } from "./bulk-bar.js";
 import { buttonHtml } from "./button.js";
 import { groupHeaderHtml } from "./group-header.js";
+import { sortable } from "./sortable.js";
+import { fullWindow } from "./full-window.js";
 import {
   hydrateSettingRow,
   mountSettingRow,
@@ -288,6 +291,7 @@ const DenUI = {
   hydrateAccount,
   attachMenuFilter,
   syncPinToggles,
+  setCrumbTag,
   hydrateRailFolds,
   railFoldStore,
   icon,
@@ -304,6 +308,8 @@ const DenUI = {
   bulkBar,
   buttonHtml,
   groupHeaderHtml,
+  sortable,
+  fullWindow,
   menuRowHtml,
   pageMenuButtonHtml,
   pageMenuHtml,

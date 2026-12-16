@@ -265,3 +265,18 @@ describe("issue 1129: agents.resume in user.yml", () => {
     expect(() => agentsResume(cfg({ resume }), 8)).toThrow(re);
   });
 });
+
+describe("issue 2878: the queue says why it waits", () => {
+  it("pausedFor is load while the load is over the ceiling, and null once it drops", async () => {
+    const w = world({ batch: 2, ceiling: 8 });
+    ids(4).forEach((id) => w.job(id));
+    await w.flush();
+    expect(w.q.pausedFor()).toBeNull();
+    w.setLoad(12);
+    await w.pass();
+    expect(w.q.pausedFor()).toBe("load");
+    w.setLoad(3);
+    await w.pass();
+    expect(w.q.pausedFor()).toBeNull();
+  });
+});

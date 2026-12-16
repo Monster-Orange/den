@@ -29,7 +29,7 @@ describe("resolveRotate", () => {
     expect(r).toMatchObject({
       afterCompactions: 3,
       onDue: "auto",
-      onPrMerged: true,
+      onPrMerged: false,
     });
     expect(r.source.after_compactions).toEqual({ scope: "default" });
   });

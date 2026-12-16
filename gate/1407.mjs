@@ -1,6 +1,7 @@
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
+import { addTester } from "./lib/test-persona.mjs";
 
 export const issue = 1407;
 export const items = [1407];
@@ -123,6 +124,7 @@ export async function setup(ctx) {
     const act = d2.cli(["workspace", "activate", WS]);
     if (act.code !== 0)
       return { fail: `workspace activate ${WS}: ${act.code}` };
+    addTester(d2);
     const idle = d2.agent(IDLE, { workspace: WS });
     const job = d2.agent(JOB, { workspace: WS });
     idle.start("tester");
@@ -224,6 +226,26 @@ function makeOldOnBed(ctx, id) {
   }
 }
 
+export async function rowEvidence(ctx, p) {
+  const seen = await p
+    .$$eval("#agl [data-state][data-ws]", (els) =>
+      els.map((e) => ({
+        id: e.getAttribute("data-agent"),
+        state: e.getAttribute("data-state"),
+        stale:
+          e.querySelector("[data-mcp-stale]")?.getAttribute("data-mcp-stale") ??
+          null,
+        restarting: !!e.querySelector("[data-tools-restarting]"),
+        button: !!e.querySelector('[data-act="tools-restart"]'),
+      })),
+    )
+    .catch(() => null);
+  await Promise.resolve()
+    .then(() => ctx.shotOf?.(p, "1407-row-missing"))
+    .catch(() => {});
+  return seen;
+}
+
 async function pageRow(ctx) {
   const r = {};
   const a = ctx.agent(PAGE_AGENT, { workspace: BED_WS });
@@ -253,7 +275,10 @@ async function pageRow(ctx) {
       .waitFor({ timeout: 20000 })
       .then(() => true)
       .catch(() => false);
-    if (!r.rowSeen) return r;
+    if (!r.rowSeen) {
+      r.rows = await rowEvidence(ctx, p);
+      return r;
+    }
     await p.click(btn);
     const ans = `${row} [data-rs-agent="${PAGE_AGENT}"]`;
     await p
@@ -413,7 +438,7 @@ export function expect(cells) {
             /sleep 270/.test(String(pg.line)) &&
             pg.now === 1 &&
             pg.nowMs != null,
-          detail: `on the bed's own Den: row seen ${pg.rowSeen}; state ${pg.state}; line ${JSON.stringify(pg.line ?? "")}; Restart now ${pg.now}, then restarted with the job gone in ${pg.nowMs} ms${pg.fail ? `; ${pg.fail}` : ""}${pg.error ? `; ${clean(pg.error)}` : ""}`,
+          detail: `on the bed's own Den: row seen ${pg.rowSeen}${pg.rowSeen === false ? `; rows on the page ${clean(JSON.stringify(pg.rows ?? null))}` : ""}; state ${pg.state}; line ${JSON.stringify(pg.line ?? "")}; Restart now ${pg.now}, then restarted with the job gone in ${pg.nowMs} ms${pg.fail ? `; ${pg.fail}` : ""}${pg.error ? `; ${clean(pg.error)}` : ""}`,
         };
   const row4 = {
     clause: clauses[3],

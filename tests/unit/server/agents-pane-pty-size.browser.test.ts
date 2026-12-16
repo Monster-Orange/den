@@ -55,6 +55,39 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
 });
 
+const seen: string[] = [];
+const note = (what: string) => seen.push(`${Date.now()} ${what}`);
+const sessionOf = (url: string) =>
+  new URL(url).pathname.replace(/^\/api\/sessions\//, "");
+const typeOf = (m: string) => {
+  try {
+    return String((JSON.parse(m) as { type?: unknown }).type);
+  } catch {
+    return "";
+  }
+};
+const tap = (way: string, url: string, m: string | Buffer) => {
+  if (typeof m === "string" && ["size", "resize"].includes(typeOf(m)))
+    note(`${way} ${sessionOf(url)} ${m}`);
+};
+
+async function diagnose(p: Page, old: string, next: string) {
+  const panes = await p.$$eval("#agr [data-id]", (els) =>
+    els.map((e) => ({
+      ...(e as HTMLElement).dataset,
+      visible: (e as HTMLElement).offsetParent !== null,
+    })),
+  );
+  const ptys = s.made.map((m) => ({
+    cols: m.opts.cols,
+    rows: m.opts.rows,
+    resizes: m.resizes,
+  }));
+  console.warn(
+    `issue 1641 restart check failed\n${JSON.stringify({ old, next, url: p.url(), panes, ptys }, null, 1)}\n${seen.join("\n")}`,
+  );
+}
+
 const ptyCols = (p: Page, id: string) =>
   p.locator(`[data-id="${id}"][data-cols]`).getAttribute("data-pty-cols");
 
@@ -81,28 +114,46 @@ describe("issue 1641: a pane says its PTY's size only for the session it is on",
       /\/api\/sessions\/[^/?]+\/io(?:\?|$)/,
       async (ws) => {
         routed.push(ws.url());
+        note(`route ${sessionOf(ws.url())}`);
         if (!ws.url().includes(encodeURIComponent(old))) await held;
-        ws.connectToServer();
+        const server = ws.connectToServer();
+        ws.onMessage((m) => {
+          tap("page>", ws.url(), m);
+          server.send(m);
+        });
+        server.onMessage((m) => {
+          tap("<server", ws.url(), m);
+          ws.send(m);
+        });
       },
     );
     await p.goto(`${s.base}/agents?open=${old}&layout=tabs`);
     await p.locator(`[data-id="${old}"][data-pty-cols]`).waitFor({
       timeout: 20_000,
     });
+    note("exit old");
     s.made.at(-1)!.exit(0);
     await p
       .locator(`[data-id="${old}"][data-cols] [data-act="attach"]`)
       .waitFor({ state: "detached", timeout: 15_000 });
     const next = await startScout();
-    await p
-      .locator(`[data-id="${next}"][data-cols]`)
-      .waitFor({ timeout: 20_000 });
-    expect(routed.some((u) => u.includes(encodeURIComponent(next)))).toBe(true);
-    expect(await ptyCols(p, next)).toBeNull();
-    release();
-    await p
-      .locator(`[data-id="${next}"][data-pty-cols]`)
-      .waitFor({ timeout: 20_000 });
+    note(`seeded next ${next}`);
+    try {
+      await p
+        .locator(`[data-id="${next}"][data-cols]`)
+        .waitFor({ timeout: 20_000 });
+      expect(routed.some((u) => u.includes(encodeURIComponent(next)))).toBe(
+        true,
+      );
+      expect(await ptyCols(p, next)).toBeNull();
+      release();
+      await p
+        .locator(`[data-id="${next}"][data-pty-cols]`)
+        .waitFor({ timeout: 20_000 });
+    } catch (e) {
+      await diagnose(p, old, next);
+      throw e;
+    }
     expect(errors).toEqual([]);
     await ctx.close();
   }, 120_000);

@@ -25,12 +25,14 @@ function pseudo(): Record<string, string> {
     document: { getElementById: () => null, documentElement: { lang: "en" } },
     Intl,
   });
+  window.denMessages = {};
+  vm.runInContext(
+    fs.readFileSync(path.join(PUBLIC, "i18n/en.js"), "utf-8"),
+    ctx,
+  );
   try {
     vm.runInContext(
-      fs.readFileSync(
-        path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
-        "utf-8",
-      ),
+      fs.readFileSync(path.join(PUBLIC, "i18n/en.js"), "utf-8"),
       ctx,
     );
   } catch {

@@ -22,6 +22,7 @@ import {
   skillPackCheck,
   skillPackRestartDetail,
   trustTick,
+  accountTick,
   undoUnbegunRelaunches,
 } from "./agent-ops.js";
 import type {
@@ -669,6 +670,7 @@ export function startAgentUpkeep(
     if (trusting || hostRefreshing) return;
     trusting = true;
     try {
+      await accountTick(d);
       for (const e of await trustTick(d))
         if (e.kind === "waiting")
           log(`Agent ${e.agent} in ${e.workspace}: ${TRUST_WAITING}`);
@@ -737,13 +739,14 @@ async function startUpdateRefresh(
   log: (line: string) => void,
 ): Promise<void> {
   try {
-    const { refreshAfterUpdate } = await import("./update-refresh.js");
+    const { refreshAfterUpdate, skippedAudit } =
+      await import("./update-refresh.js");
     const { restartLive } = await import("./agent-config-routes.js");
     const { restartQueue } =
       await import("../ui/server/restart-queue-service.js");
     const { notificationDeps } =
       await import("../notifications/notification-service.js");
-    await refreshAfterUpdate(d, {
+    const done = await refreshAfterUpdate(d, {
       live: await restartLive(),
       store: notificationDeps().store,
       slot: async (id) => {
@@ -762,6 +765,15 @@ async function startUpdateRefresh(
         log(`${what}: ${o.outcome}`);
       },
     });
+    for (const k of skippedAudit(done.plan)) {
+      recordAction(null, {
+        verb: "agents",
+        detail: k.detail,
+        outcome: "refused" as const,
+        reason: k.reason,
+      });
+      log(`${k.detail}: ${k.reason}`);
+    }
   } catch (e) {
     log(`  ⚠ agents.restart_after_update: ${(e as Error).message}`);
   }

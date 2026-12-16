@@ -2,7 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
 import { signInPage } from "./helpers/signed-in.js";
-import { openPaneOf, openSettingRow } from "./helpers/settings-popup.js";
+import {
+  openMore,
+  openPaneOf,
+  openSettingRow,
+} from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -473,7 +477,16 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       ["POST", { gate_slots: { priority_max: 0 } }],
       ["POST", { gate_slots: { priority_max: 1 } }],
     ]);
-    expect(await field.inputValue()).toBe("1");
+    await p.waitForFunction(
+      () =>
+        (
+          document.querySelector(
+            '[data-entry="server.gate_priority_max"] input',
+          ) as HTMLInputElement | null
+        )?.value === "1",
+      null,
+      { timeout: 20_000 },
+    );
     expect(await others(p)).toEqual([]);
     await p.context().close();
   }, 90_000);
@@ -586,6 +599,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     );
     await failFirst(p, "/api/agents/accounts/order", { ok: true, accounts });
     await openSettingRow(p, s!.base, "agents.keep_running");
+    await openMore(p);
     const move = (v: string) =>
       p.locator(`#dn-settings [data-dn-action="agents.keep_running|${v}"]`);
     await move("up|den-codex|b").click();
@@ -648,6 +662,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       await r.fulfill({ json: { ok: true, accounts: list(order) } });
     });
     await openSettingRow(p, s!.base, "agents.keep_running");
+    await openMore(p);
     for (const verb of ["add|den-codex", "up|den-codex|b"]) {
       const sel = `#dn-settings [data-dn-action="agents.keep_running|${verb}"]`;
       wait = new Promise<void>((r) => (go = r));

@@ -56,7 +56,6 @@ const NON_EN = UI_LANGUAGES.filter((l) => l !== "en");
 const { messages, languages } = catalogs(
   ...NON_EN.map((l) => `i18n/${l}.js`),
   "i18n/en.js",
-  "../../../page-frame/ui/shell.js",
 );
 const EN = messages.en;
 const vars = (s: string) =>
@@ -78,7 +77,7 @@ describe("the admin-password prompt (LK-0)", () => {
   );
 });
 describe("the catalogs", () => {
-  it("en is shell.js's, and has the shell's words", () => {
+  it("en is i18n/en.js's, and has the shell's words", () => {
     expect(Object.keys(EN).length).toBeGreaterThan(200);
     expect(EN["n.workspaces"]).toBe("Projects");
   });
@@ -134,46 +133,19 @@ describe("the catalogs", () => {
     expect(off).toEqual([]);
   });
 
-  const keysOf = (file: string, start: RegExp) => {
-    const lines = read(file).split("\n");
-    const from = lines.findIndex((l) => start.test(l));
-    const to = lines.findIndex((l, i) => i > from && /^ {2}\}\)?;/.test(l));
-    return lines
-      .slice(from + 1, to)
-      .map((l) => /^ {4}"([^"]+)":/.exec(l)?.[1])
-      .filter((k): k is string => !!k);
-  };
+  const keysOf = (file: string) =>
+    [...read(file).matchAll(/^ {4}"([^"]+)":/gm)].map((m) => m[1]);
 
   it("no catalog has a key twice (a later one silently wins, 0.4.45)", () => {
     const twice: Record<string, string[]> = {};
-    for (const [file, start] of [
-      [
-        "../../../page-frame/ui/shell.js",
-        /^ {2}MESSAGES\.en = Object\.assign\(MESSAGES\.en \|\| \{\}, \{/,
-      ],
-      ["i18n/es.js", /^ {2}m\.es = \{/],
-      ["i18n/ja.js", /^ {2}m\.ja = \{/],
-    ] as const) {
-      const keys = keysOf(file, start);
+    for (const file of ["i18n/en.js", "i18n/es.js", "i18n/ja.js"]) {
+      const keys = keysOf(file);
       expect(keys.length).toBeGreaterThan(1000);
       const seen = new Set<string>();
       const dup = keys.filter((k) => seen.has(k) || !seen.add(k));
       if (dup.length) twice[file] = dup;
     }
     expect(twice).toEqual({});
-  });
-
-  it("English split across shell.js and i18n/en.js holds each key once", () => {
-    const shell = new Set(
-      keysOf(
-        "../../../page-frame/ui/shell.js",
-        /^ {2}MESSAGES\.en = Object\.assign\(MESSAGES\.en \|\| \{\}, \{/,
-      ),
-    );
-    const en = keysOf("i18n/en.js", /^ {2}m\.en = \{/);
-    expect(en.length).toBeGreaterThan(0);
-    expect(en.filter((k) => shell.has(k))).toEqual([]);
-    for (const k of en) expect(EN[k]).toBeDefined();
   });
 
   it("every key the UI looks up by name is in en", () => {
@@ -425,12 +397,19 @@ describe("Sign in with GitHub's words (SEC-2a-UX)", () => {
     expect(en["err.signin.ghStep2"]).toBe(
       "It shows a code. Enter it at github.com/login/device and approve.",
     );
-    expect(en["err.signin.ghStep3"]).toBe(
-      enText("err.signin.ghStep3"),
-    );
+    expect(en["err.signin.ghStep3"]).toBe(enText("err.signin.ghStep3"));
     expect(en["err.signin.ghOwner"]).toBe("Owner: @{login}");
-    expect(en["err.signin.ghOnly"]).toBe(
-      enText("err.signin.ghOnly"),
-    );
+    expect(en["err.signin.ghOnly"]).toBe(enText("err.signin.ghOnly"));
   });
+});
+
+describe("the keyring note (issue 2571)", () => {
+  it.each(["en", "es", "ja"])(
+    "%s does not repeat the lead the page already puts on a failed save",
+    (lang) => {
+      const lead = messages[lang]["keep.tokenFailed"].split("{")[0].trim();
+      expect(lead.length).toBeGreaterThan(1);
+      expect(messages[lang]["keep.keyring"].startsWith(lead)).toBe(false);
+    },
+  );
 });

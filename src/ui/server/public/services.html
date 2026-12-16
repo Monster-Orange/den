@@ -495,15 +495,9 @@
           const data = await fetch("/api/workspaces")
             .then((r) => r.json())
             .catch(() => ({}));
-          const name = data.focus ?? data.active?.[0] ?? "default";
+          const name = data.focus ?? data.active?.[0];
           const msg = document.getElementById("ws-delete-msg");
-          if (name === "default") {
-            if (msg) {
-              msg.textContent = t("svc.ws.keepDefault");
-              msg.className = "ws-msg err";
-            }
-            return;
-          }
+          if (!name) return;
           // D71: its agents: stop them or move them, never left behind.
           const preview = await fetch(
             `/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`,
@@ -514,21 +508,29 @@
           // holds the kit's dots until the answer; the dialog then closes.
           // A refusal is said in that dialog. No Working pop-up.
           let deleted = false;
+          let cliChoice = {};
           const send = (agentsChoice) =>
             // busy-ok: sent from the last dialog's button, which the kit dialog holds
             window.denShell
-              .api("DELETE", "/api/workspaces", { name, ...agentsChoice })
+              .api("DELETE", "/api/workspaces", {
+                name,
+                ...agentsChoice,
+                ...cliChoice,
+              })
               .then(() => (deleted = true));
           const hasAgents = !!preview.agents?.length;
-          const sure = await askConfirm({
-            title: t("dlg.delProjT"),
-            message: t("dlg.delProj", { ws: name }),
-            okLabel: t("dlg.delete"),
-            danger: true,
+          const { askDelete } = await import("/project-delete.js");
+          const { sure, choice } = await askDelete(name, {
+            others: Object.keys(data.workspaces ?? {}),
+            agents: hasAgents,
             onAnswer: hasAgents
               ? undefined
-              : (yes) => (yes ? send({}) : undefined),
+              : (yes, picked) => {
+                  cliChoice = picked;
+                  return yes ? send({}) : undefined;
+                },
           });
+          cliChoice = choice;
           if (!sure) return;
           if (hasAgents) {
             const { askWorkspaceAgents } = await import("/ws-delete-agents.js");

@@ -5,7 +5,7 @@ import type { Browser, Page } from "playwright";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { enText } from "./helpers/en-catalog.js";
+import { enCatalog, enText } from "./helpers/en-catalog.js";
 
 const SHELL = fs.readFileSync(
   path.join(
@@ -18,6 +18,7 @@ const SHELL = fs.readFileSync(
   ),
   "utf-8",
 );
+const EN_CATALOG = `window.denMessages={en:${JSON.stringify(enCatalog())}};`;
 let browser: Browser | null = null;
 
 beforeAll(async () => {
@@ -58,6 +59,11 @@ async function mount(
         contentType: "text/javascript; charset=utf-8",
         body: SHELL,
       });
+    if (url.pathname === "/i18n/en.js")
+      return r.fulfill({
+        contentType: "text/javascript; charset=utf-8",
+        body: EN_CATALOG,
+      });
     if (url.pathname === "/api/settings") {
       if (r.request().method() === "POST")
         posts.push(JSON.parse(r.request().postData() ?? "null"));
@@ -71,7 +77,7 @@ async function mount(
     return r.fulfill({
       contentType: "text/html; charset=utf-8",
       body: kitPage(
-        `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>${opts.before ?? ""}<div id="den-shell" data-page="${page}"></div><script src="/page-frame/ui/shell.js"></script><main id="den-content">page${opts.after ?? ""}</main></body></html>`,
+        `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>${opts.before ?? ""}<div id="den-shell" data-page="${page}"></div><script src="/i18n/en.js"></script><script src="/page-frame/ui/shell.js"></script><main id="den-content">page${opts.after ?? ""}</main></body></html>`,
       ),
     });
   });
@@ -653,19 +659,28 @@ describe("the scope breadcrumb (R4)", () => {
     await p.context().close();
   });
 
-  it("narrow: ≤860px hides keys, separators and the org; ≤720px hides the scope", async () => {
+  it("narrow: the names stay; ≤720px gives them their own line, without the env", async () => {
     if (!browser) return;
     const { p } = await mount("services");
     await shell(p, "setOrg", { id: "acme", title: "Acme" });
     await stubWorkspaces(p, [], { label: "none" });
     await p.setViewportSize({ width: 800, height: 700 });
     expect(await visibleScope(p)).toEqual([
+      "/",
+      "label:Company Acme",
+      "/",
       "button:Project none ▾",
+      "/",
       "button:Env local ▾",
     ]);
-    expect(await p.isVisible("#ws-pill .den-k")).toBe(false);
     await p.setViewportSize({ width: 700, height: 700 });
-    expect(await p.isVisible(".den-scope")).toBe(false);
+    expect(await p.isVisible("#ws-pill")).toBe(true);
+    expect((await p.innerText("#org-crumb")).trim()).toBe("Acme");
+    const bottom = (sel: string) =>
+      p.$eval(sel, (e) => e.getBoundingClientRect().bottom);
+    expect(await bottom("#ws-pill")).toBeGreaterThan(
+      await bottom("#den-menu-btn + a"),
+    );
     await p.context().close();
   });
 });
