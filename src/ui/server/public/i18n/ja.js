@@ -3384,6 +3384,8 @@
     "set.agents.rotation": "交代",
     "set.agents.hub": "Hub",
     "n.agents": "エージェント",
+    "n.denAgent": "__DEN_TITLE__ エージェント",
+    "n.coach": "Coach",
     "n.terminal": "ターミナル",
     "n.terminalTip":
       "ターミナルの一覧。それぞれプロジェクトのフォルダーで開きます",

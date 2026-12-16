@@ -4070,6 +4070,8 @@
     "set.agents.rotation": "Rotation",
     "set.agents.hub": "Hub",
     "n.agents": "Agents",
+    "n.denAgent": "__DEN_TITLE__ agent",
+    "n.coach": "Coach",
     "n.terminal": "Terminals",
     "n.terminalTip": "Your terminals in one list, each in a project's folder",
     "ag.term.started": "Terminal opened in {w}",

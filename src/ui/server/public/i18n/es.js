@@ -3482,6 +3482,8 @@
     "set.agents.rotation": "Rotación",
     "set.agents.hub": "Hub",
     "n.agents": "Agentes",
+    "n.denAgent": "Agente de __DEN_TITLE__",
+    "n.coach": "Coach",
     "n.terminal": "Terminales",
     "n.terminalTip":
       "Tus terminales en una lista, cada una en la carpeta de un proyecto",

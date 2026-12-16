@@ -574,6 +574,9 @@ async function load() {
     return;
   }
   paint();
+  sh()?.markCoachSeen?.(
+    (data?.findings ?? []).filter((f) => f.apply).map((f) => f.id),
+  );
   const said = applyLiveText(
     before,
     data?.findings ?? [],
@@ -756,6 +759,7 @@ export function mountTabs(doc = document) {
       else u.searchParams.delete("tab");
       history.replaceState(null, "", u);
     }
+    sh()?.setRailLit?.(isCoach ? "coach" : "server-agent");
     if (isCoach) void mountCoachTab(coach);
   };
   bar.addEventListener("click", (e) => {

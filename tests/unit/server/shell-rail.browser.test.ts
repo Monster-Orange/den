@@ -39,7 +39,7 @@ afterAll(async () => {
 async function mount(
   page: string,
   settings: unknown = { shell: { pins: [], collapsed: false } },
-  opts: { before?: string; after?: string } = {},
+  opts: { before?: string; after?: string; worth?: string[] } = {},
 ): Promise<{ p: Page; posts: unknown[]; warnings: string[] }> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 800 },
@@ -63,6 +63,10 @@ async function mount(
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
         body: EN_CATALOG,
+      });
+    if (url.pathname === "/api/coach/worth")
+      return r.fulfill({
+        json: { ok: true, on: true, ranAt: "x", worth: opts.worth ?? [] },
       });
     if (url.pathname === "/api/settings") {
       if (r.request().method() === "POST")
@@ -125,7 +129,16 @@ describe("the rail", () => {
       {
         heading: "Develop",
         tag: null,
-        items: ["local-dev", "graph", "agents", "terminal", "services", "logs"],
+        items: [
+          "local-dev",
+          "graph",
+          "agents",
+          "server-agent",
+          "coach",
+          "terminal",
+          "services",
+          "logs",
+        ],
       },
       { heading: "Verify", tag: null, items: ["verify", "tests"] },
       { heading: "Ship", tag: null, items: ["environments", "release"] },
@@ -231,7 +244,16 @@ describe("the rail", () => {
       [
         "Develop",
         null,
-        ["local-dev", "graph", "agents", "terminal", "services", "logs"],
+        [
+          "local-dev",
+          "graph",
+          "agents",
+          "server-agent",
+          "coach",
+          "terminal",
+          "services",
+          "logs",
+        ],
       ],
       ["Verify", null, ["verify", "tests"]],
       ["Ship", null, ["environments", "release"]],
@@ -270,6 +292,30 @@ describe("the rail", () => {
     expect(await p.getAttribute('[data-nav="logs"]', "aria-label")).toBe(
       "Logs, 3 open",
     );
+    await p.context().close();
+  });
+
+  it("Coach's count is the findings worth doing that this browser has not seen; opening clears it", async () => {
+    if (!browser) return;
+    const { p } = await mount("logs", undefined, { worth: ["a", "b", "c"] });
+    await p.waitForSelector('[data-nav="coach"] .den-bdg');
+    const count = () =>
+      p.$eval('[data-nav="coach"] .den-bdg', (e) => e.textContent);
+    expect(await count()).toBe("3");
+    expect(await p.getAttribute('[data-nav="server-agent"]', "href")).toBe(
+      "/server-agent",
+    );
+    expect(await p.getAttribute('[data-nav="coach"]', "href")).toBe(
+      "/server-agent?tab=coach",
+    );
+    await p.evaluate(() =>
+      (
+        window as unknown as { denShell: { markCoachSeen(i: string[]): void } }
+      ).denShell.markCoachSeen(["a", "b", "c"]),
+    );
+    await p.waitForSelector('[data-nav="coach"] .den-bdg', {
+      state: "detached",
+    });
     await p.context().close();
   });
 
@@ -1043,7 +1089,16 @@ describe("Navigation prefs (R21)", () => {
       {
         heading: "Develop",
         tag: null,
-        items: ["logs", "local-dev", "graph", "agents", "terminal", "services"],
+        items: [
+          "logs",
+          "local-dev",
+          "graph",
+          "agents",
+          "server-agent",
+          "coach",
+          "terminal",
+          "services",
+        ],
       },
       { heading: "Ship", tag: null, items: ["environments", "release"] },
       "den-rail-grow",

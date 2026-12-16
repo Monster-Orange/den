@@ -360,6 +360,7 @@
     openLogs: 0,
     helpersRunning: 0,
     agentsNeedYou: 0,
+    coachNew: 0,
     hub: null,
     pins: [],
     collapsed: false,
@@ -1097,6 +1098,27 @@
         return s.helpersRunning > 0
           ? { n: s.helpersRunning, what: "running" }
           : null;
+      },
+    },
+    {
+      id: "server-agent",
+      label: "n.denAgent",
+      icon: "assistant",
+      group: "develop",
+      order: 17.1,
+      href: "/server-agent",
+      keywords: ["agent", "update", "onboarding"],
+    },
+    {
+      id: "coach",
+      label: "n.coach",
+      icon: "coach",
+      group: "develop",
+      order: 17.2,
+      href: "/server-agent?tab=coach",
+      keywords: ["coach", "improve", "findings"],
+      badge: function (s) {
+        return s.coachNew > 0 ? { n: s.coachNew } : null;
       },
     },
     {
@@ -4430,6 +4452,48 @@
     setTimeout(poll, 1500);
   })();
 
+  var COACH_SEEN = LS + ".coachSeen";
+  function coachSeen() {
+    try {
+      var v = JSON.parse(localStorage.getItem(COACH_SEEN) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  var coachWorth = [];
+  function coachCount() {
+    var seen = coachSeen();
+    var n = coachWorth.filter(function (id) {
+      return seen.indexOf(id) < 0;
+    }).length;
+    if (n !== state.coachNew) setState({ coachNew: n });
+  }
+  (function pollCoach() {
+    function poll() {
+      if (configInvalid()) return;
+      if (document.hidden) return void setTimeout(poll, 60000);
+      rawFetch("/api/coach/worth", {
+        cache: "no-store",
+        credentials: "same-origin",
+      })
+        .then(function (r) {
+          return r.ok ? r.json() : null;
+        })
+        .then(
+          function (b) {
+            coachWorth = b && Array.isArray(b.worth) ? b.worth : [];
+            coachCount();
+          },
+          function () {},
+        )
+        .then(function () {
+          setTimeout(poll, 60000);
+        });
+    }
+    setTimeout(poll, 2500);
+  })();
+
   (function () {
     if (typeof rawFetch !== "function") return;
     var last = "";
@@ -4645,6 +4709,16 @@
           else row.removeAttribute("aria-busy");
         });
       };
+    },
+    markCoachSeen: function (ids) {
+      try {
+        var seen = coachSeen();
+        (ids || []).forEach(function (id) {
+          if (seen.indexOf(id) < 0) seen.push(id);
+        });
+        localStorage.setItem(COACH_SEEN, JSON.stringify(seen.slice(-500)));
+      } catch (e) {}
+      coachCount();
     },
     setRailLit: function (id) {
       var next = id || page;

@@ -12,6 +12,7 @@ import { redactSecrets } from "../secrets/redact.js";
 export const COACH_ROUTES = [
   "/api/coach",
   "/api/coach/run",
+  "/api/coach/worth",
   "/api/coach/dismiss",
   "/api/coach/undismiss",
 ] as const;
@@ -72,6 +73,28 @@ export async function handleCoachRoute(
       findings: f.open,
       dismissed: f.dismissed,
       improved: f.improved ?? {},
+    });
+    return true;
+  }
+  if (pathname === "/api/coach/worth") {
+    if (method !== "GET" && method !== "HEAD") {
+      res.setHeader?.("Allow", "GET, HEAD");
+      d.sendJson(res, { ok: false, error: "use GET" }, 405);
+      return true;
+    }
+    const on = d.settings().enabled;
+    const report = d.latest();
+    d.sendJson(res, {
+      ok: true,
+      on,
+      ranAt: report?.ranAt ?? null,
+      worth:
+        on && report
+          ? d
+              .findings(report)
+              .open.filter((f) => f.apply)
+              .map((f) => f.id)
+          : [],
     });
     return true;
   }
