@@ -403,45 +403,50 @@ export class HubToolsWatch {
       }
       if (this.running.has(a.id) || this.d.missing?.(a.id)) continue;
       if (s.hash === live.hash && loaded) continue;
-      const restartOn = this.d.restartOn?.(a.id) ?? true;
-      const retry = this.retries[a.id];
-      const retryDue =
-        !!retry &&
-        retry.hash === live.hash &&
-        retry.n < RESTART_MAX_TRIES &&
-        (this.d.nowMs?.() ?? Date.now()) - retry.at >= RESTART_RETRY_MS;
-      if (
-        !loaded &&
-        restartOn &&
-        (this.tried[a.id] !== live.hash || retryDue)
-      ) {
-        if ((await this.d.state(a.id).catch(() => "busy")) !== "idle") continue;
-        this.restartFor(a, live.hash);
-        continue;
-      }
-      if (!loaded) {
-        if (s.hash !== live.hash) {
-          this.seen[a.id] = { conv: a.conv!, ...live, at: now() };
-          dirty = true;
-        }
-        continue;
-      }
-      const note =
-        toolsChangeNote(s.tools, live.tools) ??
-        (s.hash === UNKNOWN
-          ? `Hub's tools changed since this conversation started. ${NOTE_END.loaded}`
-          : null);
-      if (note && this.told[a.id] !== live.hash) {
-        if ((await this.d.state(a.id).catch(() => "busy")) !== "idle") continue;
-        this.told[a.id] = live.hash;
-        this.persist();
-        await this.d.type(a.id, note).catch(() => false);
-        this.d.log?.(`agent ${a.id}: told Hub's tools changed`);
-      }
-      this.seen[a.id] = { conv: a.conv!, ...live, at: now() };
-      dirty = true;
+      if (await this.settle(a, s, live, loaded)) dirty = true;
     }
     if (dirty) this.persist();
+  }
+
+  private async settle(
+    a: { id: string; conv: string | null; launchedAt: string },
+    s: Seen,
+    live: { hash: string; tools: ToolShape },
+    loaded: boolean,
+  ): Promise<boolean> {
+    const restartOn = this.d.restartOn?.(a.id) ?? true;
+    const retry = this.retries[a.id];
+    const retryDue =
+      !!retry &&
+      retry.hash === live.hash &&
+      retry.n < RESTART_MAX_TRIES &&
+      (this.d.nowMs?.() ?? Date.now()) - retry.at >= RESTART_RETRY_MS;
+    if (!loaded && restartOn && (this.tried[a.id] !== live.hash || retryDue)) {
+      if ((await this.d.state(a.id).catch(() => "busy")) !== "idle")
+        return false;
+      this.restartFor(a, live.hash);
+      return false;
+    }
+    if (!loaded) {
+      if (s.hash === live.hash) return false;
+      this.seen[a.id] = { conv: a.conv!, ...live, at: now() };
+      return true;
+    }
+    const note =
+      toolsChangeNote(s.tools, live.tools) ??
+      (s.hash === UNKNOWN
+        ? `Hub's tools changed since this conversation started. ${NOTE_END.loaded}`
+        : null);
+    if (note && this.told[a.id] !== live.hash) {
+      if ((await this.d.state(a.id).catch(() => "busy")) !== "idle")
+        return false;
+      this.told[a.id] = live.hash;
+      this.persist();
+      await this.d.type(a.id, note).catch(() => false);
+      this.d.log?.(`agent ${a.id}: told Hub's tools changed`);
+    }
+    this.seen[a.id] = { conv: a.conv!, ...live, at: now() };
+    return true;
   }
 
   private restartFor(
