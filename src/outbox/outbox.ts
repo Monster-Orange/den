@@ -182,6 +182,15 @@ const noteBlocked = async (c: Ctx, agent: string, id: string, route: Route): Pro
   });
 };
 
+const noteBlockedBy = async (c: Ctx, agent: string, id: string): Promise<void> => {
+  for (const r of c.routes) {
+    if (!r.blocked) continue;
+    if ((await r.blocked(agent)) !== undefined) return noteBlocked(c, agent, id, r);
+  }
+  const msg = c.book.read(agent, id);
+  if (msg?.detail !== undefined) c.book.patch(agent, id, (m) => void delete m.detail);
+};
+
 const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> => {
   const { book, broken } = c;
   let lastReason: string | undefined;
@@ -271,9 +280,13 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
   if (!msg) return;
   const route = c.routes.find((r) => r.id === msg.route);
   if (route && (await route.seen(agent, id))) {
-    c.book.patch(agent, id, (m) => void (m.state = "delivered"));
+    c.book.patch(agent, id, (m) => {
+      m.state = "delivered";
+      delete m.detail;
+    });
     return;
   }
+  if (route?.canConfirm) await noteBlockedBy(c, agent, id);
   if (route && !route.canConfirm) {
     c.book.patch(agent, id, (m) => void (m.state = "sent-not-confirmed"));
     return;

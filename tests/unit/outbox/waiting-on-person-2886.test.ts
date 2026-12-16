@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { createOutbox, type OutboxState, type Sender } from "../../../src/outbox/outbox.js";
+import { createOutbox, type OutboxState, type Route, type Sender } from "../../../src/outbox/outbox.js";
 import { typingRoute, type TypingDeps } from "../../../src/outbox/typing-route.js";
 import { waitingOnPersonKind } from "../../../src/outbox/waiting-on-person.js";
 
@@ -73,5 +73,20 @@ describe("typing never types while a box waits on a person, and the sender can s
     o.send(A, "hello", FROM); await o.tick(A);
     expect(typed).toEqual([]);
     expect(o.status(A)[0].state).toBe("waiting");
+  });
+});
+
+describe("handed but not read: the sender sees why (issue 2886, trial dialog-stuck)", () => {
+  it("while the agent waits on a person, a handed message says so, then clears when it is read", async () => {
+    let read = false; let waiting: string | undefined = "agent-waiting-on-person";
+    const socket: Route = { id: "socket", canConfirm: true, ready: async () => true, handOver: async () => ({ ok: true }), seen: async () => read };
+    const typing: Route = { id: "typing", canConfirm: false, ready: async () => !waiting, blocked: async () => waiting, handOver: async () => ({ ok: true }), seen: async () => false };
+    const t = { t: 1_000_000 }; let n = 0; let d: OutboxState = {};
+    const o = createOutbox({ store: { load: () => structuredClone(d), save: (s) => void (d = structuredClone(s)) }, routes: [socket, typing], now: () => t.t, newId: () => `m${++n}`, confirmMs: 1000 });
+    o.send("a", "hi", { kind: "den" }); await o.tick("a"); t.t += 5; await o.tick("a");
+    expect(o.status("a")[0]).toMatchObject({ state: "handed", detail: "agent-waiting-on-person" });
+    waiting = undefined; read = true; await o.tick("a");
+    expect(o.status("a")[0].state).toBe("delivered");
+    expect(o.status("a")[0].detail).toBeUndefined();
   });
 });

@@ -18,13 +18,29 @@ const tail = (file: string): string | null => {
   }
 };
 
+const inOwnQueue = (line: string): boolean => {
+  if (!line.startsWith("{")) return false;
+  try {
+    return (JSON.parse(line) as { type?: unknown }).type === "queue-operation";
+  } catch {
+    return false;
+  }
+};
+
 const marker = (id: string): RegExp =>
   new RegExp(`\\[den:${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\] ]`, "g");
 
 export const recordCountId = (file: string, id: string): number => {
   if (!id) return 0;
   const text = tail(file);
-  return text === null ? 0 : (text.match(marker(id)) ?? []).length;
+  if (text === null) return 0;
+  const re = marker(id);
+  let n = 0;
+  for (const line of text.split("\n")) {
+    if (!line.includes("[den:") || inOwnQueue(line)) continue;
+    n += (line.match(re) ?? []).length;
+  }
+  return n;
 };
 
 export const recordHasId = (file: string, id: string): boolean => recordCountId(file, id) > 0;

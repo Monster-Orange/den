@@ -157,3 +157,21 @@ describe("counting copies of an id in the record (issue 2886)", () => {
     expect(recordCountId(path.join(path.dirname(f), "none"), "m1")).toBe(0);
   });
 });
+
+describe("a line in Claude Code's own queue is not a delivery (issue 2886, trial dialog-stuck)", () => {
+  const rec = (lines: object[]) => {
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "queue-")), "r.jsonl");
+    fs.writeFileSync(f, lines.map((l) => JSON.stringify(l)).join("\n"));
+    return f;
+  };
+  it("an enqueue entry alone does not count; a user message or a queued command does", () => {
+    const enq = { type: "queue-operation", operation: "enqueue", content: "[den:m1] hi" };
+    expect(recordHasId(rec([enq]), "m1")).toBe(false);
+    expect(recordCountId(rec([enq]), "m1")).toBe(0);
+    expect(recordHasId(rec([enq, { type: "user", message: { role: "user", content: "[den:m1] hi" } }]), "m1")).toBe(true);
+    expect(recordHasId(rec([enq, { type: "attachment", attachment: { type: "queued_command", prompt: "[den:m1] hi" } }]), "m1")).toBe(true);
+  });
+  it("a dequeue or remove entry does not count either", () => {
+    expect(recordHasId(rec([{ type: "queue-operation", operation: "dequeue", content: "[den:m1] hi" }]), "m1")).toBe(false);
+  });
+});
