@@ -1118,9 +1118,6 @@ function engineBanner(c: EngineCheck): {
     message: engineStaleMessage(c, product().cli),
   };
 }
-function escAttr(v: string): string {
-  return v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-}
 
 function sendErrorPage(
   _req: http.IncomingMessage,
@@ -1327,6 +1324,8 @@ import {
   send404,
   setHtmlFill,
   setAssetVersion,
+  escAttr,
+  shortRunId,
 } from "./http-helpers.js";
 import { orgOf, listOrgs } from "../../projects/manifest/service-links.js";
 import {
@@ -1735,9 +1734,6 @@ function formatDuration(ms: number): string {
   return `${m}m${rs}s`;
 }
 
-function shortRunId(): string {
-  return Math.random().toString(36).slice(2, 8);
-}
 
 function mirrorLine(runId: string, text: string): void {
   if (!VERBOSE) return;
