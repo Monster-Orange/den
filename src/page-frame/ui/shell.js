@@ -950,6 +950,7 @@
             : "") +
           (it.href ? ' href="' + esc(it.href) + '"' : ' type="button"') +
           (it.title ? ' title="' + esc(it.title) + '"' : "") +
+          (it.key ? ' data-menu-key="' + esc(it.key) + '"' : "") +
           (it.tag
             ? ' aria-label="' + esc(it.label + ", " + it.tag) + '"'
             : "") +

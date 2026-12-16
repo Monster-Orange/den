@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <script>
       // Mode before first paint: yours (the server fills it in below),
       // else the system's, else the theme's default, else dark.
@@ -1579,6 +1582,149 @@
         html[data-agents-full] body:has(#den-shell) .agx {
           min-height: calc(100dvh - 7rem);
         }
+      }
+      /* Issue 302: a phone (a touch screen 480px wide or less) sees two
+         screens: the list, then the agent on its own, with one bar (Back,
+         the name and state, and the more menu), the terminal and the
+         message box. A narrow desktop window keeps the list above. */
+      .pane .bar2 .agback {
+        display: none;
+      }
+      .pane .agkeys {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        padding: 8px 16px 0;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        min-width: 0;
+      }
+      #agr .pane .agkeys > button {
+        min-height: 44px;
+        min-width: 0;
+        padding-inline: 4px;
+        font: 15px var(--mono);
+      }
+      .pane .agc.agc-phone {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        column-gap: 8px;
+        padding: 8px 16px max(12px, env(safe-area-inset-bottom));
+      }
+      .pane .agc.agc-phone > .agc-chips,
+      .pane .agc.agc-phone > .agc-msg {
+        grid-column: 1 / -1;
+      }
+      .pane .agc.agc-phone > .agc-hint {
+        display: none;
+      }
+      .pane .agc.agc-phone > .agc-in {
+        grid-column: 1;
+        font-size: 16px;
+        line-height: 22px;
+        padding: 11px 14px;
+        min-height: 44px;
+        max-height: calc(var(--vv-h, 100dvh) * 0.25);
+        border-radius: 12px;
+        resize: none;
+      }
+      .pane .agc.agc-phone > .agc-acts {
+        grid-column: 2;
+        flex-wrap: nowrap;
+      }
+      :is(#agr, body) .pane .agc.agc-phone .agc-send {
+        min-height: 44px;
+        min-width: 44px;
+        padding-inline: 14px;
+        border-radius: 12px;
+        font-size: 15px;
+      }
+      @media (pointer: coarse) {
+        .pane .xterm-helper-textarea {
+          font-size: 16px !important;
+        }
+      }
+      @media (pointer: coarse) and (max-width: 480px) {
+        body[data-phone-agent] #den-dock,
+        body[data-phone-agent] #den-content > .ph,
+        body[data-phone-agent] #agl,
+        body[data-phone-agent] #agr > .agtabs {
+          display: none !important;
+        }
+        html body.den-has-shell[data-phone-agent] > #den-content {
+          padding: 0;
+          overflow: hidden;
+        }
+        body[data-phone-agent] .agx,
+        body[data-phone-agent] #agr.agp {
+          grid-template-rows: minmax(0, 1fr);
+          gap: 0;
+        }
+        body[data-phone-agent] #agr .pane {
+          min-height: 0;
+          border-width: 0;
+          border-radius: 0;
+        }
+        body[data-phone-agent] .pane .bar2 {
+          min-height: 52px;
+          padding-inline: 12px;
+          column-gap: 6px;
+          flex-wrap: nowrap;
+        }
+        body[data-phone-agent] #agr .pane .bar2 .agback {
+          display: inline-grid;
+          place-items: center;
+          min-width: 44px;
+          min-height: 44px;
+          padding: 0;
+          border-color: transparent;
+          background: none;
+          font-size: 26px;
+          line-height: 1;
+        }
+        body[data-phone-agent] #agr .pane .bar2 [data-act="more"] {
+          min-width: 44px;
+          min-height: 44px;
+        }
+        body[data-phone-agent] .pane .bar2 .x > :not([data-act="more"]),
+        body[data-phone-agent] .pane .bar2 .agtags,
+        body[data-phone-agent] .pane .bar2 .agrot,
+        body[data-phone-agent] .pane .bar2 .agctx,
+        body[data-phone-agent] .pane .bar2 .sep,
+        body[data-phone-agent] .pane .bar2 .where {
+          display: none;
+        }
+        body[data-phone-agent] .pane .bar2 > b {
+          flex: 1 1 0;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        body[data-phone-agent] .pane > .agto {
+          display: none;
+        }
+        body[data-phone-list] #agr {
+          display: none;
+        }
+        body[data-phone-list] .agl {
+          max-height: none;
+        }
+      }
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--vv-h, 100dvh);
+        min-height: 0;
+        z-index: 30;
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within > .agkeys,
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within > .bar2,
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within > .agto {
+        display: none;
       }
     </style>
   </head>

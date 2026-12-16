@@ -72,6 +72,8 @@ export {
 import { MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
+import { paintPhoneScreen, phoneBack, phoneHooks, rememberList, toggleTermKeys } from "/agents-phone.js";
+import { TWO_SCREENS, twoScreens, watchKeyboard } from "/phone-screen.js";
 import { VIEWS_KEY, claimSize, connect, keepInTab, refit, remeasure } from "/agents-term.js";
 import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal } from "/agents-panes.js";
 export { deepLinkOf, layoutFromUrl, openFromUrl };
@@ -302,6 +304,8 @@ document.addEventListener("keydown", dropStalePick, true);
 
 async function pick(id, add) {
   st.picked = true;
+  rememberList();
+  st.phoneList = false;
   const layout = shownLayout();
   if (layout === "focus" && !add) {
     st.side.clear();
@@ -2316,6 +2320,40 @@ function openSkillPackMenu(anchor, r, own) {
   });
 }
 
+function phoneMenuItems(r, p, b) {
+  if (isStopped(r) || p.lost || p.exited) return [];
+  return [
+    {
+      key: "stop",
+      label: t("ag.stopName", { id: r.agent }),
+      onSelect: async () => {
+        const ok = await askConfirm({
+          title: t("ag.stopAsk.title", { id: r.agent }),
+          message: t("ag.stopAsk.message"),
+          okLabel: t("ag.stop"),
+          danger: true,
+        });
+        if (ok) void stopAgent(p, b);
+      },
+    },
+    ...(p.term
+      ? [
+          {
+            key: "keys",
+            label: t(p.keys ? "ag.keys.hide" : "ag.keys.show"),
+            onSelect: () => toggleTermKeys(p),
+          },
+        ]
+      : []),
+    {
+      key: "attach",
+      label: t("ag.up.attachName", { id: r.agent }),
+      onSelect: () =>
+        pickFiles((files) => void attachFiles(p.el, files, dropOpts(p))),
+    },
+  ];
+}
+
 function runningMenuItems(r, b) {
   return [
     ...pinItems(r),
@@ -2831,6 +2869,7 @@ export async function mountAgentsPage(root) {
       return;
     }
     if (b.dataset.act === "close") closePane(id);
+    else if (b.dataset.act === "back") phoneBack(id);
     else if (b.dataset.act === "relaunch" || b.dataset.act.startsWith("rot-")) {
       const r = rowOf(id);
       if (!r) return;
@@ -2876,6 +2915,7 @@ export async function mountAgentsPage(root) {
       window.denShell?.openMenu?.(b, {
         label: t("ag.more", { id: r.agent }),
         items: [
+          ...(twoScreens() ? phoneMenuItems(r, p, b) : []),
           ...(isStopped(r) ? stoppedMenuItems(r, b) : runningMenuItems(r, b)),
           {
             label: t("ag.rc.menu"),
@@ -2951,6 +2991,10 @@ export async function mountAgentsPage(root) {
     paintLayout();
     paintList();
   });
+  window.matchMedia?.(TWO_SCREENS).addEventListener?.("change", paintPhoneScreen);
+  phoneHooks.composer = (r) => void ensureComposer(r);
+  watchKeyboard();
+  paintPhoneScreen();
 
   const looking = () => {
     if (document.visibilityState !== "visible" || !document.hasFocus()) return;
@@ -3066,9 +3110,9 @@ async function openLinkedAgent(agent, ws) {
   if (deep?.context) openComposer(r, deep.context);
 }
 
-function openComposer(r, text) {
+function ensureComposer(r) {
   const p = st.panes.get(r.id);
-  if (!p) return;
+  if (!p) return null;
   if (!p.composer) {
     const name = displayName(r);
     const c = makeComposer({
@@ -3095,17 +3139,28 @@ function openComposer(r, text) {
         );
         if (!out) throw new Error(t("agc.kept"));
       },
-      onClose: () => {
-        c.el.remove();
-        p.composer = null;
-        refit(p);
-        p.term?.focus();
-      },
+      ...(twoScreens()
+        ? {}
+        : {
+            onClose: () => {
+              c.el.remove();
+              p.composer = null;
+              refit(p);
+              p.term?.focus();
+            },
+          }),
     });
+    c.el.classList.toggle("agc-phone", twoScreens());
     p.composer = c;
     p.el.insertBefore(c.el, p.el.querySelector(".agto"));
     refit(p);
   }
+  return p;
+}
+
+function openComposer(r, text) {
+  const p = ensureComposer(r);
+  if (!p) return;
   p.composer.setText(text);
   if (st.focusOnOpen === r.id) st.focusOnOpen = null;
   p.composer.focus();

@@ -126,3 +126,26 @@ export function imeOnce(el, typeIn) {
     true,
   );
 }
+
+export const TERM_KEYS = [
+  "esc",
+  "ctrlc",
+  "tab",
+  "enter",
+  "left",
+  "up",
+  "down",
+  "right",
+];
+
+const ARROWS = { up: "A", down: "B", right: "C", left: "D" };
+
+export function termKeySeq(key, appCursor = false) {
+  if (key === "esc") return "\x1b";
+  if (key === "ctrlc") return "\x03";
+  if (key === "tab") return "\t";
+  if (key === "enter") return "\r";
+  const a = ARROWS[key];
+  if (!a) return "";
+  return (appCursor ? "\x1bO" : "\x1b[") + a;
+}

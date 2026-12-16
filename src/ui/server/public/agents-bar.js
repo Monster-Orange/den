@@ -116,7 +116,12 @@ function paintBar(p) {
     signInTag(r) +
     hubBoundTag(r) +
     draftWaitingTag(p);
+  const back =
+    r?.kind === "agent"
+      ? `<button type="button" class="den-btn agback" data-act="back" aria-label="${esc(t("ag.back"))}" title="${esc(t("ag.back"))}">‹</button>`
+      : "";
   const html =
+    back +
     `<span class="den-dot ${tone}" aria-hidden="true"></span>` +
     (r?.kind === "agent" ? tileHtml(name) : "") +
     `<b>${esc(name)}</b>${where ? '<span class="sep" aria-hidden="true">·</span>' : ""}<span class="where mono">${where}</span>` +
