@@ -269,6 +269,17 @@ dialog[data-dn-footer] .dk-ft {
   align-items: center;
 }
 
+dialog[data-dn-footer] .dk-ft [data-dn-foot] {
+  font-size: var(--fs-s);
+  min-height: var(--tap-min);
+}
+
+@media (max-width: 480px) {
+  dialog[data-dn-footer] .dk-ft [data-dn-foot] {
+    min-height: var(--tap);
+  }
+}
+
 .dn-k-savestatus {
   margin-inline-start: auto;
   margin-inline-end: var(--space-3);
