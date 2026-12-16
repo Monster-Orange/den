@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { createOutbox, type LedgerLine, type OutboxState, type Route, type Sender } from "../../../src/outbox/outbox.js";
+import { AGAIN_RULE, createOutbox, type LedgerLine, type OutboxState, type Route, type Sender } from "../../../src/outbox/outbox.js";
 
 const A = "agent-1";
 const FROM: Sender = { kind: "agent", name: "den-builder" };
@@ -27,6 +27,20 @@ describe("a second copy says it is a second copy (issue 2886)", () => {
     t.t += CONFIRM + 1; await o.tick(A);
     expect(socketText[0].startsWith(`[den:${id}] `)).toBe(true);
     expect(typedText[0].startsWith(`[den:${id} again] `)).toBe(true);
+  });
+  it("the second copy carries the rule for the agent: a repeat, do nothing if already done", async () => {
+    const texts: string[] = [];
+    const { o, t } = setup([sentTexts([], "socket", true, () => false), sentTexts(texts, "typing", false, () => false)]);
+    o.send(A, "do it", FROM); await o.tick(A);
+    t.t += CONFIRM + 1; await o.tick(A);
+    expect(texts[0]).toContain(AGAIN_RULE);
+    expect(texts[0].endsWith("do it")).toBe(true);
+  });
+  it("the first copy does not carry the rule", async () => {
+    const texts: string[] = [];
+    const { o } = setup([sentTexts(texts, "socket", true, () => false)]);
+    o.send(A, "do it", FROM); await o.tick(A);
+    expect(texts[0]).not.toContain(AGAIN_RULE);
   });
   it("with one route, the same route's second copy is marked again as well", async () => {
     const texts: string[] = [];
@@ -81,6 +95,18 @@ describe("a late first copy after the second was typed is noticed (issue 2886, t
     expect(o.status(A)[0]).toMatchObject({ copies: 2 });
     copies.n = 3; t.t += 11 * 60_000; await o.tick(A);
     expect(o.status(A)[0]).toMatchObject({ copies: 2 });
+  });
+  it("three late lines in a row for different ids each get their own copies=2", async () => {
+    const n: Record<string, number> = {};
+    const socket: Route = { id: "socket", canConfirm: true, ready: async () => true, handOver: async () => ({ ok: true }), seen: async () => false, copies: async (_a, id) => n[id] ?? 0 };
+    const typing: Route = { id: "typing", canConfirm: false, ready: async () => true, handOver: async () => ({ ok: true }), seen: async () => false };
+    const { o, t } = setup([socket, typing], { unconfirmedBrokenMs: 0 });
+    const ids = ["one", "two", "three"].map((x) => o.send(A, x, FROM));
+    for (let i = 0; i < 3; i++) { await o.tick(A); t.t += CONFIRM + 1; await o.tick(A); }
+    for (const id of ids) n[id] = 2;
+    t.t += 5000; await o.tick(A);
+    expect(o.status(A).map((m) => m.copies)).toEqual([2, 2, 2]);
+    expect(o.counts(0)).toMatchObject({ deliveredTwice: 3 });
   });
   it("a message sent once is not looked at again after it is delivered", async () => {
     let looks = 0;

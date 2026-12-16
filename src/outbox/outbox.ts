@@ -86,8 +86,11 @@ const DEFAULT_MAX_LEDGER = 10_000;
 const settled = (m: OutboxMsg): boolean =>
   m.state === "delivered" || m.state === "sent-not-confirmed" || m.state === "failed";
 
+export const AGAIN_RULE =
+  "This repeats an earlier message with the same id. If you already did it, say so and do nothing.";
+
 export const wrapWithId = (id: string, text: string, again = false): string =>
-  `[den:${id}${again ? " again" : ""}] ${text}`;
+  again ? `[den:${id} again] ${AGAIN_RULE}\n${text}` : `[den:${id}] ${text}`;
 
 type Broken = {
   for(agent: string): Map<string, { reason: string; at: number; ms?: number }>;
