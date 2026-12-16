@@ -1,5 +1,7 @@
-import { ChildProcess } from "child_process";
+import { ChildProcess, execFileSync } from "child_process";
+import * as fs from "fs";
 import * as net from "net";
+import * as path from "path";
 import type { Browser, BrowserContext } from "playwright";
 import { stopServer } from "./child-servers.js";
 
@@ -34,6 +36,66 @@ async function stopOne(s: NonNullable<SuiteServer>): Promise<void> {
   else if ("close" in s && typeof s.close === "function") await s.close();
 }
 
+export function describeWriters(dir: string): string {
+  let left = "not readable";
+  try {
+    left = fs.readdirSync(dir).join(", ") || "nothing";
+  } catch {
+    left = "not readable";
+  }
+  const out: string[] = [];
+  if (process.platform === "linux") {
+    for (const pid of fs.readdirSync("/proc").filter((n) => /^\d+$/.test(n))) {
+      try {
+        const env = fs.readFileSync(`/proc/${pid}/environ`, "utf-8");
+        if (!env.includes(path.dirname(dir))) continue;
+        const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, "utf-8");
+        out.push(`${pid} ${cmd.split("\0").join(" ").trim()}`);
+      } catch {
+        continue;
+      }
+    }
+  } else {
+    try {
+      const ps = execFileSync("ps", ["-axEo", "pid=,command="], {
+        encoding: "utf-8",
+        maxBuffer: 32 << 20,
+      });
+      for (const l of ps.split("\n"))
+        if (l.includes(path.dirname(dir))) {
+          const m = l.trim().match(/^(\d+)\s+(\S+(?:\s+[^=\s]+)*)/);
+          if (m) out.push(`${m[1]} ${m[2]}`);
+        }
+    } catch {
+      out.push("ps not available");
+    }
+  }
+  return `${dir} was not empty (left: ${left}; processes that name it: ${out.join("; ") || "none found"})`;
+}
+
+async function removable(fn: () => unknown, ms = 3_000): Promise<void> {
+  const deadline = Date.now() + ms;
+  let said = "";
+  for (;;) {
+    try {
+      await fn();
+      return;
+    } catch (e) {
+      const err = e as NodeJS.ErrnoException;
+      if (err.code !== "ENOTEMPTY") throw e;
+      if (!said) {
+        said = describeWriters(err.path ?? "");
+        console.warn(`closeBrowserSuite: ${said}`);
+      }
+      if (Date.now() >= deadline) {
+        err.message += `\n${said}`;
+        throw e;
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+}
+
 export async function closeBrowserSuite(
   parts: BrowserSuiteParts,
 ): Promise<void> {
@@ -57,7 +119,7 @@ export async function closeBrowserSuite(
   );
   await Promise.all(browsers.map((b) => attempt(() => b.close())));
   for (const s of parts.servers ?? []) if (s) await attempt(() => stopOne(s));
-  if (parts.after) await attempt(parts.after);
+  if (parts.after) await attempt(() => removable(parts.after!));
   if (errors.length) throw errors[0];
 }
 
