@@ -418,7 +418,60 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(sentSince(from)).toBe("");
     });
 
-    it("a tap on a link opens it, a drag from a link does not, a tap focuses the terminal", async () => {
+    describe("a screen of links, so a finger is on a link wherever the content has moved to", () => {
+      const opened = () =>
+        phone.p.evaluate(
+          () => (window as unknown as { opened: string[] }).opened.length,
+        );
+      const onLinks = async () => {
+        await screen(
+          phone,
+          Array.from({ length: 300 }, () => "https://example.com/x\r\n").join(
+            "",
+          ),
+        );
+        await phone.p.evaluate(() => {
+          (window as unknown as { opened: string[] }).opened = [];
+        });
+        const b = await box(phone.p);
+        return { x: b.x + 60, y: b.y + b.height / 2 };
+      };
+
+      it("a drag that starts on a link opens nothing", async () => {
+        if (!browsers.size) return;
+        const at = await onLinks();
+        await drag(phone, 120, { from: at, steps: 8, hold: 0 });
+        await drag(phone, -120, { from: at, steps: 8, hold: 0 });
+        await frames(phone.p, 40);
+        expect(await opened()).toBe(0);
+      });
+
+      it("a long press on a link opens nothing", async () => {
+        if (!browsers.size) return;
+        const at = await onLinks();
+        await phone.touch("touchstart", [at]);
+        await frames(phone.p, 45);
+        await phone.touch("touchend", [at]);
+        await frames(phone.p, 10);
+        expect(await opened()).toBe(0);
+      });
+
+      it("the tap that stops a flick opens nothing, the next tap does", async () => {
+        if (!browsers.size) return;
+        const at = await onLinks();
+        await drag(phone, 200, { from: at, steps: 4, hold: 0 });
+        await phone.touch("touchstart", [at]);
+        await phone.touch("touchend", [at]);
+        await frames(phone.p, 10);
+        expect(await opened()).toBe(0);
+        await phone.touch("touchstart", [at]);
+        await phone.touch("touchend", [at]);
+        await frames(phone.p, 10);
+        expect(await opened()).toBe(1);
+      });
+    });
+
+    it("a tap on a link opens it, a mouse click does not, a tap focuses the terminal", async () => {
       if (!browsers.size) return;
       await screen(
         phone,
@@ -439,8 +492,6 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await phone.p.evaluate(() => {
         (window as unknown as { opened: string[] }).opened = [];
       });
-      await drag(phone, 60, { from: await at() });
-      expect(await opened()).toBe(0);
       const link = await at();
       await phone.p.touchscreen.tap(link.x, link.y);
       await phone.p.waitForFunction(
@@ -455,6 +506,44 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(
         await phone.p.evaluate(
           () => !!document.activeElement?.closest('[data-term="screen"]'),
+        ),
+      ).toBe(true);
+    });
+
+    it("a wheel report sent for a finger does not count as the person typing", async () => {
+      if (!browsers.size) return;
+      await screen(phone, "\x1b[?1049h\x1b[?1000h\x1b[?1006h");
+      await phone.p.evaluate(
+        "import('/agents-term.js').then((m) => { window.termMod = m; })",
+      );
+      await phone.p.evaluate(() => {
+        type Mod = { personTyped(p: { inputAt: number }): boolean };
+        const w = window as unknown as { typing: boolean[]; termMod: Mod };
+        w.typing = [];
+        document
+          .querySelector('[data-term="screen"]')!
+          .addEventListener(
+            "wheel",
+            () =>
+              w.typing.push(
+                w.termMod.personTyped({ inputAt: performance.now() }),
+              ),
+            true,
+          );
+      });
+      await drag(phone, 160, { steps: 4, hold: 0 });
+      const during = await phone.p.evaluate(
+        () => (window as unknown as { typing: boolean[] }).typing,
+      );
+      expect(during.length).toBeGreaterThan(0);
+      expect(during.every((t) => t === false)).toBe(true);
+      expect(
+        await phone.p.evaluate(() =>
+          (
+            window as unknown as {
+              termMod: { personTyped(p: { inputAt: number }): boolean };
+            }
+          ).termMod.personTyped({ inputAt: performance.now() }),
         ),
       ).toBe(true);
     });
