@@ -270,6 +270,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     expect(await desk.isChecked()).toBe(false);
     await desk.click();
     await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await p.waitForFunction(
       () => (window as unknown as { __asked: number }).__asked === 1,
     );
@@ -290,6 +291,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       .locator("select")
       .selectOption("22:00");
     await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await half.waitFor();
     await entry(p, "notifications.quiet_to")
       .locator("select")
