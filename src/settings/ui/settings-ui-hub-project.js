@@ -1,5 +1,6 @@
 import { redrawSettings, undoToast } from "/page-kit/ui/action-den.js";
 import { wireCombo } from "/page-kit/ui/combobox.js";
+import { pk } from "./settings-rot-pick.js";
 import {
   ROT_KEYS,
   ROT_SCOPES,
@@ -2296,8 +2297,7 @@ export function renderRotation(host, ctx) {
       showFor();
       return;
     }
-    if (!k || e.target.tagName !== "SELECT")
-      return;
+    if (!k || e.target.tagName !== "SELECT") return;
     const v = e.target.value;
     void put({
       scope: "install",
@@ -2362,19 +2362,6 @@ async function rotPut(ctx, body, pressed) {
   } finally {
     await release();
   }
-}
-
-let rotFor = null;
-let rotUsed = false;
-if (typeof window !== "undefined") {
-  window.addEventListener("den:settings-discarded", () => {
-    rotFor = null;
-    rotUsed = false;
-  });
-  window.addEventListener("den:settings-committed", () => {
-    if (rotUsed) rotFor = null;
-    rotUsed = false;
-  });
 }
 
 const ROT_KEY_EN = Object.fromEntries(ROT_KEYS);
@@ -2524,8 +2511,8 @@ renderRotation.shell = async (ctx, row) => {
         });
       }
   const groups = rotTargets(c);
-  const chosen = groups.some((g) => g.items.some((i) => i.value === rotFor))
-    ? rotFor
+  const chosen = groups.some((g) => g.items.some((i) => i.value === pk.for))
+    ? pk.for
     : null;
   const [scope, ...rest] = String(chosen ?? "").split(":");
   const target = rest.join(":");
@@ -2564,7 +2551,7 @@ renderRotation.shell = async (ctx, row) => {
 renderRotation.act = async (action, ctx, el, value) => {
   const [, verb, ...rest] = String(action).split("|");
   if (verb === "for") {
-    rotFor = value == null || value === "" ? null : String(value);
+    pk.for = value == null || value === "" ? null : String(value);
     return true;
   }
   const val = (k) =>
@@ -2575,8 +2562,8 @@ renderRotation.act = async (action, ctx, el, value) => {
   if (verb === "clear") {
     const [scope, key, ...target] = rest;
     body = { scope, target: target.join("|"), key, value: null };
-  } else if (verb === "ov" && rotFor && ROT_KEY_EN[rest[0]]) {
-    const [scope, ...target] = rotFor.split(":");
+  } else if (verb === "ov" && pk.for && ROT_KEY_EN[rest[0]]) {
+    const [scope, ...target] = pk.for.split(":");
     body = {
       scope,
       target: target.join(":"),
@@ -2588,7 +2575,6 @@ renderRotation.act = async (action, ctx, el, value) => {
   else return false;
   try {
     await rotPut(ctx, body, el);
-    if (verb === "ov") rotUsed = true;
   } catch {
     throw new Error(L("set.ui.notSaved", "Not saved"));
   }
