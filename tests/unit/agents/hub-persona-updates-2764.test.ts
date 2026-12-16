@@ -231,7 +231,7 @@ describe("2764: the person allows a text-only version", () => {
       agents: "hub.scribe",
       on: "3",
     });
-    expect((await runHubPersonaAllow(d, c.args)).ok).toBe(true);
+    expect((await runHubPersonaAllow(d, { ...c.args })).ok).toBe(true);
     expect(pane(r).waits).toBeUndefined();
     expect(await restart(r, "hub.scribe")).toBe(0);
     expect(said(r, 1).includes(ADDED)).toBe(true);
