@@ -791,14 +791,12 @@ function restartAnswerHtml(r) {
   const k = restartKey(r.workspace, r.agent);
   const a = st.restarts.get(k);
   const why = toolsStale(r);
-  if (a && (!why || why === "restarting") && a.state !== "failed") {
-    st.restarts.delete(k);
-    return toolsRestartHtml(r, t);
-  }
+  if (a && (!why || why === "restarting") && a.state !== "failed")
+    return st.restarts.delete(k) && toolsRestartHtml(r, t);
   const line = a ?? (why === "queued" && { id: r.agent, workspace: r.workspace, state: "turn" });
   if (!line) return toolsRestartHtml(r, t);
-  const wait = r.restartQueued && line.state === "now" ? "turn" : line.state;
-  return restartRowHtml({ ...line, state: wait, idle: r.activity === "idle" }, t);
+  const state = r.restartQueued && line.state === "now" ? "turn" : line.state;
+  return restartRowHtml({ ...line, state, idle: r.activity === "idle" }, t);
 }
 
 const groupOf = (r) =>
