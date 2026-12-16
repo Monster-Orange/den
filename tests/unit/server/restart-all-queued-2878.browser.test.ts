@@ -3,6 +3,7 @@ import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
+import { enCatalog } from "./helpers/en-catalog.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -79,6 +80,8 @@ interface Stub {
   queued?: string[];
   working?: string[];
   noActivity?: string[];
+  stopping?: string[];
+  statusDelayMs?: number;
   queueOnPress?: string[];
   status?: Record<string, unknown>;
   stale?: Record<string, unknown>;
@@ -107,6 +110,7 @@ async function open(
           agent?: string;
           mcpStale?: unknown;
           restartQueued?: true;
+          state?: string;
         }[];
       };
       for (const x of body.sessions)
@@ -117,6 +121,10 @@ async function open(
             den: { from: "0.0.1-old", to: "0.0.2-new" },
           };
           if (stub.queued?.includes(x.agent)) x.restartQueued = true;
+          if (stub.stopping?.includes(x.agent)) {
+            (x as { state?: string }).state = "stopping";
+            delete x.mcpStale;
+          }
           if (!stub.noActivity?.includes(x.agent))
             (x as { activity?: string }).activity = stub.working?.includes(
               x.agent,
@@ -129,12 +137,14 @@ async function open(
       await r.abort().catch(() => undefined);
     }
   });
-  await p.route("**/api/agents/restart-status*", (r) =>
-    r.fulfill({
+  await p.route("**/api/agents/restart-status*", async (r) => {
+    if (stub.statusDelayMs)
+      await new Promise((x) => setTimeout(x, stub.statusDelayMs));
+    await r.fulfill({
       contentType: "application/json",
       json: stub.status ?? { agents: [], run: null },
-    }),
-  );
+    });
+  });
   if (stub.stale)
     await p.route("**/api/agents/restart-stale", (r) => {
       stub.queued = [...(stub.queued ?? []), ...(stub.queueOnPress ?? [])];
@@ -366,7 +376,50 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
       null,
       { timeout: 10_000 },
     );
-    expect((await toastsOf(p)).length).toBe(1);
+    const said = await toastsOf(p);
+    expect(said.length).toBe(1);
+    expect(said[0]).toBe(enCatalog()["rs.none"]);
+    await p.context().close();
+  }, 60_000);
+
+  it("an agent Den is stopping for its restart keeps its row line, with no stale tag left", async () => {
+    if (!browser) return;
+    const p = await open(width, {
+      queued: NAMES,
+      stopping: ["bo"],
+      status: { agents: rowsOf("now"), run: { total: 2, done: 0 } },
+    });
+    await p.waitForSelector(`${BAR}[data-restart-run]`, { timeout: 15_000 });
+    await p.waitForSelector('[data-rs-agent="bo"][data-rs-state="now"]', {
+      timeout: 10_000,
+    });
+    expect(
+      (await p.textContent('[data-rs-agent="bo"] [data-rs-line]')) ?? "",
+    ).toBe(enCatalog()["rs.now"]?.replace("{id}", "bo"));
+    await p.context().close();
+  }, 60_000);
+
+  it("a press while Den waits for the load shows the load notice at once, before any status poll", async () => {
+    if (!browser) return;
+    const stub: Stub = {
+      queueOnPress: NAMES,
+      stale: {
+        ok: true,
+        pending: [],
+        already: [],
+        agents: rowsOf("turn"),
+        run: { total: 2, done: 0 },
+        wait: { why: "load", n: 2 },
+      },
+    };
+    const p = await open(width, stub);
+    await p.waitForSelector(`${ALL}:not([disabled])`, { timeout: 15_000 });
+    stub.statusDelayMs = 20_000;
+    await p.click(ALL);
+    await p.waitForSelector(`${BAR}[data-restart-wait="load"]`, {
+      timeout: 5_000,
+    });
+    expect(await p.getAttribute(BAR, "data-restart-left")).toBe("2");
     await p.context().close();
   }, 60_000);
 });

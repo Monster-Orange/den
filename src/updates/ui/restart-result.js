@@ -38,6 +38,14 @@ export function restartLine(a, t) {
   }
 }
 
+export function heldLine(r, a, idle) {
+  if (!r.restartQueued) return a ? { ...a, idle } : null;
+  const base = a ?? { id: r.agent, workspace: r.workspace, state: "turn" };
+  const state =
+    r.state === "stopping" ? "now" : base.state === "now" ? "turn" : base.state;
+  return { ...base, state, idle: idle || base.state === "now" };
+}
+
 export function restartRowHtml(a, t) {
   const id = String(a?.id ?? "");
   const btn = waitsOnPerson(a)

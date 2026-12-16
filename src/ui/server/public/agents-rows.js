@@ -38,7 +38,7 @@ import {
 import { viewWorkspaces, visibleIds } from "/agents-url.js";
 import { formatTime, timeHtml } from "/kit/time.js";
 import { modeLabel, overrideTips, ownModeLabel } from "/persona-ui.js";
-import { restartRowHtml } from "/updates/ui/restart-result.js";
+import { heldLine, restartRowHtml } from "/updates/ui/restart-result.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 
 function stateTone(r) {
@@ -791,12 +791,11 @@ function restartAnswerHtml(r) {
   const k = restartKey(r.workspace, r.agent);
   const a = st.restarts.get(k);
   const why = toolsStale(r);
-  if (a && (!why || why === "restarting") && a.state !== "failed")
+  if (a && !r.restartQueued && (!why || why === "restarting") && a.state !== "failed")
     return st.restarts.delete(k) && toolsRestartHtml(r, t);
-  const line = a ?? (why === "queued" && { id: r.agent, workspace: r.workspace, state: "turn" });
-  if (!line) return toolsRestartHtml(r, t);
-  const state = r.restartQueued && line.state === "now" ? "turn" : line.state;
-  return restartRowHtml({ ...line, state, idle: r.activity === "idle" || line.state === "now" }, t);
+  const idle = rowState(r, seenMap()) === "idle" && r.activity !== "working";
+  const line = heldLine(r, a, idle);
+  return line ? restartRowHtml(line, t) : toolsRestartHtml(r, t);
 }
 
 const groupOf = (r) =>
