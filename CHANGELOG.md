@@ -10,6 +10,7 @@ config and manifest changes a distribution must make to move to it under
 
 - The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
 - Deleting a project: the check for work that exists only on this computer no longer freezes Den while it runs (issue 2908). It asks git without waiting, and the folder and the two kinds of repos are checked side by side. A fetch of one other ref, such as a pull request's head, no longer makes a repo look freshly fetched.
+- Deleting a project: the check for work that exists only on this computer now also finds a repo inside a folder git ignores and Den leaves out, such as `build/`, and counts the commits of a bare repo that has no remote (issue 2908). A bare repo that has a remote still shows as "Den couldn't check it". Submodules that are not checked out are still not shown.
 
 ## [0.4.116] - unreleased
 
