@@ -497,6 +497,7 @@ async function restartAllForTools(button) {
       button,
       vars: { name: t("rs.allName") },
       success: (o) => restartAllText(o, t),
+      skipDone: (o) => restartAllAnswer(o, t).key !== "rs.none",
     },
   );
   for (const a of restartAllAnswer(out, t).rows)

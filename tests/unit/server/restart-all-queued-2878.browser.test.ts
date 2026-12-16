@@ -57,6 +57,24 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
 });
 
+async function spyToasts(p: Page): Promise<void> {
+  await p.evaluate(() => {
+    const w = window as unknown as {
+      __toasts: string[];
+      denShell: { toast: (x: string) => void };
+    };
+    w.__toasts = [];
+    const was = w.denShell.toast.bind(w.denShell);
+    w.denShell.toast = (x: string) => {
+      w.__toasts.push(String(x));
+      was(x);
+    };
+  });
+}
+
+const toastsOf = (p: Page): Promise<string[]> =>
+  p.evaluate(() => (window as unknown as { __toasts: string[] }).__toasts);
+
 interface Stub {
   queued?: string[];
   working?: string[];
@@ -293,30 +311,10 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
         scheme,
       );
       await p.waitForSelector(`${ALL}:not([disabled])`, { timeout: 15_000 });
-      await p.evaluate(() => {
-        const w = window as unknown as {
-          __toasts: string[];
-          denShell: { toast: (x: string) => void };
-        };
-        w.__toasts = [];
-        const was = w.denShell.toast.bind(w.denShell);
-        w.denShell.toast = (x: string) => {
-          w.__toasts.push(String(x));
-          was(x);
-        };
-      });
+      await spyToasts(p);
       await p.click(ALL);
-      await p.waitForFunction(
-        () =>
-          ((window as unknown as { __toasts?: string[] }).__toasts ?? [])
-            .length > 0,
-        null,
-        { timeout: 10_000 },
-      );
-      const said = await p.evaluate(
-        () => (window as unknown as { __toasts: string[] }).__toasts,
-      );
-      expect(said.some((x) => /2/.test(x))).toBe(true);
+      await p.waitForSelector(`${BAR}[data-restart-run]`, { timeout: 10_000 });
+      expect(await toastsOf(p)).toEqual([]);
       await p.waitForSelector('[data-rs-agent="ana"][data-rs-wait="idle"]', {
         timeout: 10_000,
       });
@@ -351,4 +349,21 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
     });
     await p.context().close();
   }, 90_000);
+
+  it("when no agent needs a restart the press says so in a toast, once; when Den is restarting them the bar says it and no toast repeats it", async () => {
+    if (!browser) return;
+    const p = await open(width, {
+      stale: { ok: true, pending: [], already: [], agents: [], run: null },
+    });
+    await p.waitForSelector(`${ALL}:not([disabled])`, { timeout: 15_000 });
+    await spyToasts(p);
+    await p.click(ALL);
+    await p.waitForFunction(
+      () => (window as unknown as { __toasts: string[] }).__toasts.length > 0,
+      null,
+      { timeout: 10_000 },
+    );
+    expect((await toastsOf(p)).length).toBe(1);
+    await p.context().close();
+  }, 60_000);
 });
