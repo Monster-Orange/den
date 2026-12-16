@@ -24,9 +24,9 @@ describe("the one shared outbox: who ticks (issue 2886)", () => {
   });
   it("also ticks an agent whose second copy settled lately, to look for a late first copy", async () => {
     const ticked: string[] = [];
-    const late = { ...msg("1", "delivered"), state: "sent-not-confirmed" as const, handovers: 2, settledAt: 1000 };
+    const late = { ...msg("1", "delivered"), state: "sent-not-confirmed" as const, handovers: 2, settledAt: 999_000 };
     const old = { ...late, id: "2", settledAt: 1 };
-    await tickOwed(store({ a: [late], b: [old], c: [{ ...late, handovers: 1 }] }), async (agent) => void ticked.push(agent), () => 1000 + 60_000);
+    await tickOwed(store({ a: [late], b: [old], c: [{ ...late, handovers: 1 }] }), async (agent) => void ticked.push(agent), () => 1_000_000);
     expect(ticked).toEqual(["a"]);
   });
   it("its files live in the state folder, owner only", () => {
