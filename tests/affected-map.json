@@ -2765,6 +2765,7 @@
         "src/settings/ui/settings-kit-order.js",
         "src/settings/ui/settings-layout.js",
         "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-rot-pick.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
         "src/settings/ui/settings-rows-gate-hold.js",
