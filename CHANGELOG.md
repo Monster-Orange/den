@@ -4,6 +4,13 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.117] - unreleased
+
+### Fixed
+
+- The handoff check no longer sends a handoff back for its wording (issue 2929). An ID with no description, or a handoff that is too long, is now a warning: Den accepts the handoff, relaunches the role, and puts the warnings at the top of the new session's first prompt so it can fix the text. Only a missing or empty required part (Objective, State, Open items, How to QA, Next step), an empty or unreadable file, a handoff over 100,000 characters, or running background work the handoff leaves out still sends it back. `agents handoff-check` exits 0 and prints the warnings for a handoff with only wording problems.
+- The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
+
 ## [0.4.116] - unreleased
 
 
@@ -19,7 +26,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- The handoff check no longer sends a handoff back for its wording (issue 2929). An ID with no description, or a handoff that is too long, is now a warning: Den accepts the handoff, relaunches the role, and puts the warnings at the top of the new session's first prompt so it can fix the text. Only a missing or empty required part (Objective, State, Open items, How to QA, Next step), an empty or unreadable file, a handoff over 100,000 characters, or running background work the handoff leaves out still sends it back. `agents handoff-check` exits 0 and prints the warnings for a handoff with only wording problems.
+- Den now logs one line when it tells Hub a delivery is held, with the delivery id, the agent and the reason code, and check 750 keeps the second Den's delivery journal in its evidence (issue 2953), so a failed held-ack row can be answered from what the run kept.
 - The line under the Agents title no longer reads "0 agents" above a list of stopped agents (issue 2847). It now adds the stopped count, as the list's own Stopped band shows it, such as "0 agents · Stopped (2) · All projects". With no stopped agents the line is unchanged.
 - In the Agents list, My order, the count keeps a clear gap from "Mark all seen" on a phone (issue 2905). Before, the two touched on a narrow screen.
 - The Coach page draws the list of improved findings again when an improved finding is no longer in the findings list (issue 2907). It had drawn nothing since a private helper was left out of the page's imports.

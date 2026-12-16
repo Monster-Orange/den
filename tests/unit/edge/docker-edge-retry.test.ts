@@ -1,4 +1,11 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -17,6 +24,7 @@ case "$1" in
     if [ "$(n runs)" -le "\${FAKE_RUN_FAILS:-0}" ]; then echo "$FAKE_RUN_ERR" >&2; exit 125; fi
     echo cid; exit 0 ;;
   rm) exit 0 ;;
+  port) echo "127.0.0.1:49153"; exit 0 ;;
 esac
 exit 2
 `;
@@ -85,5 +93,23 @@ describe("issue 2225: the test edge's docker start survives a flaky runner", () 
       dockerRunOnFreePort("edge-2225", (p) => ["-p", `127.0.0.1:${p}:80`, "x"]),
     ).rejects.toThrow("E_RUN_2225");
     expect(calls().filter((c) => c[0] === "run")).toHaveLength(1);
+  });
+});
+
+describe("issue 2943: docker picks the host port and the test reads it back", () => {
+  it("asks docker which host port it bound for the container port", async () => {
+    const { publishedPort } = await import("./helpers/docker-edge.js");
+    expect(publishedPort("edge-2943", 80)).toBe(49153);
+    expect(calls().map((c) => c.join(" "))).toEqual(["port edge-2943 80/tcp"]);
+  });
+
+  it("a container that published nothing throws", async () => {
+    const { publishedPort } = await import("./helpers/docker-edge.js");
+    fs.writeFileSync(
+      path.join(dir, "docker"),
+      FAKE.replace('echo "127.0.0.1:49153"; exit 0', "exit 0"),
+      { mode: 0o755 },
+    );
+    expect(() => publishedPort("edge-2943", 80)).toThrow("edge-2943");
   });
 });

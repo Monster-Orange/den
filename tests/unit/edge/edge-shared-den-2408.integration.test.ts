@@ -15,7 +15,11 @@ import {
 } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import { stackCertificate } from "../../../src/projects/stacks/stack-cert.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  publishedPort,
+} from "./helpers/docker-edge.js";
 
 const tag = crypto.randomBytes(3).toString("hex");
 const NAME = `den-test-edge-shared-${process.pid}-${tag}`;
@@ -96,7 +100,7 @@ describe("two Dens share one edge: the second Den's new stack is served over htt
     async () => {
       await new Promise<void>((r) => upstream.listen(0, "0.0.0.0", r));
       const up = (upstream.address() as AddressInfo).port;
-      const httpsPort = await freePort();
+      let httpsPort = 0;
       dir = dockerShareTmp("edge-shared-");
       const ca = path.join(dir, "throwaway-ca");
       fs.mkdirSync(ca);
@@ -134,7 +138,7 @@ describe("two Dens share one edge: the second Den's new stack is served over htt
           "--label",
           `${EDGE_ROOT_LABEL}=${dir}`,
           "-p",
-          `127.0.0.1:${httpsPort}:443`,
+          `127.0.0.1::443`,
           "--add-host",
           "host.docker.internal:host-gateway",
           "-v",
@@ -148,6 +152,7 @@ describe("two Dens share one edge: the second Den's new stack is served over htt
         ],
         { stdio: "ignore", timeout: 180_000 },
       );
+      httpsPort = publishedPort(NAME, 443);
       expect(safeSyncRoutes(NAME, dir)).toBe("synced");
 
       const sharing = { ...base(dir, ca), managed: false } as EdgeConfig;
