@@ -112,7 +112,9 @@ That is `examples/demo/demo-api/.den.yml`; the other demo repos are in
   web server; `agents start` runs a persona (your own, a repo's or Den Hub's) in a
   project's checkout, with an MCP server pinned to that project and a
   token of its own. The web UI's Agents tab lists them and opens their
-  terminals.
+  terminals. In an agent's terminal or message input, "/" goes to the agent
+  (Claude Code's slash commands, skills and the like); Den's own commands are
+  in ⌘K.
 - **Browser sign-in, on this machine too.** On localhost (and through the
   edge when it shows the browser is on this machine) a browser that isn't
   signed in can read, but every change, agent and terminal needs a sign-in;
