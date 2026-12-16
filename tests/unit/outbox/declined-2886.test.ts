@@ -66,6 +66,16 @@ describe("a person's No is never overridden by typing (issue 2886, declined)", (
     t.t += 600_000; await o.tick(A);
     expect(typed).toEqual([]);
   });
+  it("a second look before the wait is over is not a decline either: it fails only once the wait has passed", async () => {
+    const { s, t, o, typed } = build();
+    o.send(A, "do it", FROM); await o.tick(A);
+    s.box = false; t.t += CONFIRM + 1; await o.tick(A);
+    t.t += GRACE - 1000; await o.tick(A);
+    expect(o.status(A)[0].state).toBe("handed");
+    t.t += 1000; await o.tick(A);
+    expect(o.status(A)[0]).toMatchObject({ state: "failed", reason: "declined" });
+    expect(typed).toEqual([]);
+  });
   it("a box that is still being drawn is not a decline: if it shows again at the second look the message keeps waiting", async () => {
     const { s, t, o, typed } = build();
     o.send(A, "do it", FROM); await o.tick(A);
