@@ -78,7 +78,7 @@ function paintBar(p) {
   const where =
     (ws ? `<span class="wsn">${wsLinkHtml(ws)}</span>` : "") +
     (rest
-      ? `<span class="rt">${ws ? " · " : ""}${esc(rest)}<span class="phst" data-state-line> · ${esc(stateText(r.state))}</span></span>`
+      ? `<span class="rt">${ws ? " · " : ""}<span class="rtx">${esc(rest)}</span><span class="phst" data-state-line> · ${esc(stateText(r.state))}</span></span>`
       : "");
   const tone = r ? stateTone(r) : p.exited ? "off" : "pending";
   const stop =

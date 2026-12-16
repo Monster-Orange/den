@@ -1702,6 +1702,16 @@
         }
         body[data-phone-agent] .pane .bar2 .phst {
           display: inline;
+          flex: none;
+        }
+        body[data-phone-agent] .pane .bar2 .where .rt {
+          display: flex;
+        }
+        body[data-phone-agent] .pane .bar2 .where .rtx {
+          flex: 0 1 auto;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         body[data-phone-agent] #agr .pane .bar2 .agback {
           display: inline-grid;
