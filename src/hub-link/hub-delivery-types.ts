@@ -121,6 +121,7 @@ export interface AgentHubWork {
   artifact?: string;
   url?: string;
   held?: HeldWhy;
+  link?: string;
 }
 
 export function heldKindOf(

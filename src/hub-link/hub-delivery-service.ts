@@ -187,7 +187,10 @@ async function* chunks(res: Response): AsyncIterable<string> {
 }
 
 export function agentHubWork(agent: string): AgentHubWork | null {
-  return loop?.work(agent) ?? null;
+  const w = loop?.work(agent);
+  if (!w) return null;
+  const rec = readRecord(getStateDir(), agent);
+  return { ...w, link: agentPagePath(rec?.workspace, agent) };
 }
 
 export function stopDeliveries(): void {
