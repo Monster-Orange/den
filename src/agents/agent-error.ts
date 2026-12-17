@@ -8,6 +8,7 @@ export class AgentError extends Error {
   readonly running?: { id: string; sessionId: string };
   readonly job?: { minutes: number; command?: string };
   readonly quarantined?: QuarantinedRuntime;
+  readonly subject?: string;
   constructor(
     message: string,
     o: {
@@ -18,6 +19,7 @@ export class AgentError extends Error {
       running?: { id: string; sessionId: string };
       job?: { minutes: number; command?: string };
       quarantined?: QuarantinedRuntime;
+      subject?: string;
     } = {},
   ) {
     super(message);
@@ -29,6 +31,7 @@ export class AgentError extends Error {
     if (o.running) this.running = o.running;
     if (o.job) this.job = o.job;
     if (o.quarantined) this.quarantined = o.quarantined;
+    if (o.subject) this.subject = o.subject;
   }
 }
 

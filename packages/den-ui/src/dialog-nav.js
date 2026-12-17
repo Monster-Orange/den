@@ -1,8 +1,8 @@
-import { askConfirm, dialogHtml, dialogWord, mountDialog } from "./dialog.js";
+import { askChoice, askConfirm, dialogHtml, dialogWord, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 import { buttonHtml } from "./button.js";
 
-const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo"];
+const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo", "saveAsk", "save"];
 
 function wordsOf(lang, given) {
   const w = { close: dialogWord("close", lang) };
@@ -349,6 +349,8 @@ export function dialogNavHtml(o) {
     "data-dn-discard": w.discard,
     "data-dn-yes": w.discardYes,
     "data-dn-no": w.discardNo,
+    "data-dn-save-ask": w.saveAsk,
+    "data-dn-save": w.save,
     ...Object.fromEntries(Object.entries(o.attrs ?? {}).filter(([k]) => /^data-[a-z0-9-]+$/.test(k))),
   };
   if (o.as === "dialog")
@@ -892,6 +894,9 @@ async function fillPane(root, pane, o, again = false) {
 }
 
 function unsaved(dlg) {
+  const held = dlg._dnChanged?.();
+  if (held) return held;
+  if (dlg._dnChanged) return null;
   for (const el of dlg.querySelectorAll(
     ".dn-pane input:not([type]), .dn-pane input[type=text], .dn-pane input[type=email], .dn-pane input[type=url], .dn-pane input[type=number], .dn-pane textarea",
   )) {
@@ -1037,7 +1042,11 @@ export function mountDialogNav(o) {
       void switchContext(e.detail.href);
     });
     wireCommon(dlg, {
-      pick,
+      pick: (pane, entry) => {
+        const el = state?.dlg === dlg && dlg._dnSave ? unsaved(dlg) : null;
+        if (el) return ask(dlg, el, () => pick(pane, entry));
+        return pick(pane, entry);
+      },
       back() {
         if (state?.dlg === dlg && state.paned) return history.back();
         toList(dlg);
@@ -1213,7 +1222,28 @@ export function mountDialogNav(o) {
     (dlg.querySelector('.dn-pj-h[aria-current], .dn-pj.dn-open > .dn-pj-h, .dn-ctx-row[aria-current], select[data-context-pick]') ?? dlg.querySelector(".dn-q"))?.focus?.();
   }
 
-  function ask(dlg, el) {
+  function ask(dlg, el, then) {
+    if (dlg._dnSave) {
+      void askChoice({
+        title: dlg.dataset.dnSaveAsk,
+        message: dlg._dnSummary?.() ?? "",
+        report: false,
+        saveLabel: dlg.dataset.dnSave,
+        discardLabel: dlg.dataset.dnYes,
+        keepLabel: dlg.dataset.dnNo,
+        opener: el,
+      }).then(async (c) => {
+        if (c === "discard") {
+          await dlg._dnDiscard?.();
+          if (then) then();
+          else close({ force: true });
+        } else if (c === "save" && (await dlg._dnSave())) {
+          if (then) then();
+          else close({ force: true });
+        } else el.focus();
+      });
+      return;
+    }
     const field = (el.labels?.[0]?.textContent || el.getAttribute("aria-label") || el.name || "").trim();
     void askConfirm({
       message: (dlg.dataset.dnDiscard || "").replace("{field}", field),
