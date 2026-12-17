@@ -1,11 +1,11 @@
 import type { JournalEntry } from "./hub-delivery-journal.js";
 import { HeldWaits, isQueued, waitedSeconds } from "./held-wait.js";
 import { redactSecrets } from "../secrets/redact.js";
+import { typedText } from "./typed-text.js";
 import {
   ackBody,
   deliveryRaw,
   cleanBody,
-  deliveryText,
   EMBED_PREFIX,
   FEED_PREFIX,
   heldIdsIn,
@@ -884,7 +884,7 @@ export class DeliveryLoop {
     }
     q = await this.unclaimed.claim(q);
     if (!q.length) return void this.heldCode.delete(agent);
-    const all = q.map((dv) => dv.text ?? deliveryText(dv, o!));
+    const all = q.map((dv) => typedText(dv, now, o!));
     let n = q.length;
     const cap = this.d.pasteMaxChars?.() ?? 0;
     if (cap > 0) {

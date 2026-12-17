@@ -178,6 +178,7 @@ describe("issue 750: an agent whose Hub tools failed to load", () => {
         dv("x"),
       )!,
       id: `${EMBED_PREFIX}m1`,
+      createdAt: new Date().toISOString(),
       text: "a message from a web app",
     });
     await s.loop.pump();
