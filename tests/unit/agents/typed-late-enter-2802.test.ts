@@ -5,6 +5,7 @@ import {
   typeIntoAgent,
 } from "../../../src/agents/agent-ops.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
+import { typingDeps } from "../../../src/outbox/typing-deps.js";
 import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
 import { unsent } from "../../../src/agents/typed-box-cli.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
@@ -54,6 +55,8 @@ async function lateRedrawClaude() {
   return {
     send: (text: string, deliveryId?: string) =>
       typeIntoAgent(d, "planner", text, deliveryId ? { deliveryId } : {}),
+    viaDeps: (text: string, deliveryId: string) =>
+      typingDeps(d).type("planner", text, undefined, deliveryId),
     say: async (text: string) => {
       const rec = readRecord(d.stateDir(), "planner")!;
       await sendFirstInstruction(d, rec.session.id, rec.runtime, text, {
@@ -103,5 +106,18 @@ describe("issue 2802: a notice that went in once is not typed again after anothe
     await t.say(a);
     await settle(LATE_MS + 500);
     expect(t.submitted).toEqual([a, b, a]);
+  }, 60000);
+
+  it("through typingDeps, a retry with the same delivery id is not typed again", async () => {
+    const t = await lateRedrawClaude();
+    const a = notice("gw-2802-deps-a");
+    const b = notice("gw-2802-deps-b");
+    await t.viaDeps(a, "m-a");
+    await settle(LATE_MS + 500);
+    await t.viaDeps(b, "m-b");
+    await settle(LATE_MS + 500);
+    await t.viaDeps(a, "m-a");
+    await settle(LATE_MS + 500);
+    expect(t.submitted).toEqual([a, b]);
   }, 60000);
 });
