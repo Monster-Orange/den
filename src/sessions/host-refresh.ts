@@ -176,8 +176,7 @@ export async function refreshSessionHost(
   const inst = d.installed();
   const need = hostCheck(runs, inst);
   if (!need) {
-    const from = runs.den ?? null;
-    if (!inst.den || from === inst.den) {
+    if (!inst.den || runs.den === inst.den) {
       c.close();
       return { did: "current" };
     }
@@ -190,7 +189,7 @@ export async function refreshSessionHost(
     } finally {
       c.close();
     }
-    return { did: "kept", from, to: inst.den };
+    return { did: "kept", from: runs.den ?? null, to: inst.den };
   }
   c.close();
   const why = need.why;

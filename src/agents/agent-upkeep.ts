@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import { stableNode } from "../shared/stable-node.js";
+import { reregisterLoginItems } from "./login-item-reregister.js";
 import * as path from "path";
 import {
   ROTATION_TICK_MS,
@@ -279,10 +280,7 @@ async function refreshAndReport(
     waitMs: waitS * 1000,
     cutNote: note ? HOST_RESTART_NOTE : null,
     resume: (id, n) => resumeAfterHostRestart(d, id, n),
-    reregister: async () => {
-      const m = await import("./login-item-reregister.js");
-      await m.reregisterLoginItems();
-    },
+    reregister: reregisterLoginItems,
     agentsOf: async (sessions) => agentsOfSessions(d, sessions),
     ended: (ids) => endedAfterHostRestart(d, ids),
     checkMs: checkS * 1000,
