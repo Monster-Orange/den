@@ -1798,6 +1798,7 @@
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
+        "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",

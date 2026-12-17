@@ -10,6 +10,7 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer;
@@ -251,4 +252,43 @@ describe("issue 103: a deep link to an agent", () => {
       await s.settings({ embed: { url_max_chars: null } });
     }
   }, 60_000);
+});
+
+describe('issue 2973: "/" belongs to the agent, in its message input too', () => {
+  it('"/" and "/help" typed in the composer stay in it, and Send gives them to the agent unchanged', async () => {
+    if (!browser) return;
+    const { p, errors } = await page();
+    const from = pty.writes.length;
+    const release = await hold(p, "**/api/server-info");
+    await p.goto(
+      `${s.base}/p/north/agents/scout?context=${encodeURIComponent(CONTEXT)}`,
+    );
+    const input = p.locator(`[data-id="${sid}"]`).getByRole("textbox", {
+      name: new RegExp(`^${enText("agc.label").split("{name}")[0]}`),
+    });
+    await input.waitFor({ timeout: 20_000 });
+    expect(await input.inputValue()).toBe(CONTEXT);
+    release();
+    await closeWhatsNew(p);
+    await composerFocused(p);
+    await input.fill("");
+    await input.focus();
+    await p.keyboard.type("/");
+    expect(await input.inputValue()).toBe("/");
+    await p.keyboard.type("help");
+    expect(await input.inputValue()).toBe("/help");
+    const said = p.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" &&
+        new URL(r.url()).pathname.endsWith("/say"),
+    );
+    await p
+      .locator(`[data-id="${sid}"]`)
+      .getByRole("button", { name: enText("agc.send"), exact: true })
+      .click();
+    await said;
+    expect(JSON.stringify(typed(from))).toBe(JSON.stringify("/help\r"));
+    expect(errors).toEqual([]);
+    await p.context().close();
+  }, 90_000);
 });
