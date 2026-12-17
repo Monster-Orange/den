@@ -1647,6 +1647,7 @@ import {
 import { readBrand } from "../../shared/brand.js";
 import { launchdSession } from "../../shared/launchd-session.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
+import { settingWriter } from "../../shared/setting-changes.js";
 import { webRowsAndChanges } from "./setting-fields.js";
 function readWebPortSafe(): number {
   try {
@@ -8355,6 +8356,7 @@ async function handleRequest(
         csrf: g.session.csrf,
         actor: "person-browser",
         signedIn: true,
+        me: settingWriter(),
         identity: named
           ? {
               kind: "github",

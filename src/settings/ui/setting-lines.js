@@ -20,12 +20,14 @@ function recordOf(r, ctx) {
   return { keys: at.paths, all };
 }
 
+let me = null;
+
 function newest({ keys, all }) {
   let got = null;
   for (const [k, v] of Object.entries(all ?? {}))
     if (keys.some((key) => k === key || k.startsWith(`${key}.`)))
       if (!got || v.at > got.at) got = v;
-  return got;
+  return got && { ...got, you: me != null && got.by === me };
 }
 
 export function withLines(rows, r, ctx, { t, readOnly }) {
@@ -52,7 +54,10 @@ let viewer = null;
 export function viewerReadOnly() {
   viewer ??= fetch("/api/session", { cache: "no-store" })
     .then((r) => r.json())
-    .then((b) => b?.view?.readOnly === true || b?.signedIn === false)
+    .then((b) => {
+      me = typeof b?.me === "string" ? b.me : null;
+      return b?.view?.readOnly === true || b?.signedIn === false;
+    })
     .catch(() => false);
   return viewer;
 }
