@@ -5,6 +5,7 @@ import * as path from "path";
 import { PLUGIN_FILE, PLUGIN_ID } from "../../page-kit/plugins/manifest.js";
 import { PLUGINS_DIR, readLock } from "../../page-kit/plugins/store.js";
 import type { SigninMethods } from "../../sign-in/signin-methods.js";
+import { helpFor, helpLangOf, type HelpLang } from "./known-refusals.js";
 
 export function newRequestId(): string {
   return randomBytes(4).toString("hex");
@@ -46,6 +47,7 @@ export function apiErrorBody(
   status: number,
   raw: string,
   requestId: string,
+  lang: HelpLang = "en",
 ): ApiErrorBody {
   const fallback = http.STATUS_CODES[status] ?? `HTTP ${status}`;
   let obj: Record<string, unknown> | null = null;
@@ -66,15 +68,19 @@ export function apiErrorBody(
         : typeof obj.message === "string" && obj.message
           ? obj.message
           : fallback;
+    const code =
+      typeof obj.code === "string" && obj.code
+        ? obj.code
+        : codeForStatus(status);
+    const { help: _claimed, ...rest } = obj;
+    const help = helpFor(code, { ...rest, error }, lang);
     return {
-      ...obj,
+      ...rest,
       ok: false,
       error,
-      code:
-        typeof obj.code === "string" && obj.code
-          ? obj.code
-          : codeForStatus(status),
+      code,
       requestId,
+      ...(help ? { help } : {}),
     };
   }
   return {
@@ -149,6 +155,7 @@ export function jsonApiErrors(
         h.status,
         Buffer.concat(chunks).toString("utf-8"),
         requestId,
+        helpLangOf(res.req?.headers["accept-language"]),
       ),
     );
     const headers: http.OutgoingHttpHeaders = { ...h.headers };

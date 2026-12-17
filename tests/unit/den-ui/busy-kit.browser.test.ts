@@ -830,6 +830,142 @@ describe("UK-2 kit: the working card", () => {
     await p.context().close();
   });
 
+  const TITLE = "T-15 running";
+  const LINE = "L-prototyping";
+  const PRIMARY = "A-change-limit";
+  const HELP = (kind: string, extra: Record<string, unknown> = {}) => ({
+    kind,
+    title: TITLE,
+    line: LINE,
+    actions: [
+      { label: "A-see-running", href: "/agents?state=running" },
+      {
+        label: PRIMARY,
+        href: "/settings?q=agents.max_concurrent",
+        primary: true,
+      },
+    ],
+    ...extra,
+  });
+  const refusal = (help: unknown) =>
+    [
+      [
+        200,
+        429,
+        { ok: false, code: "cap", error: "15 agents are running", help },
+      ],
+    ] as [number, number, unknown][];
+  const known = (p: Page) =>
+    p.locator('den-busy > [data-bz-card][data-state="known"]');
+
+  it("known: a refusal with a valid help shows the alert, with no status, no request id and no Report", async () => {
+    if (skip()) return;
+    const { p } = await open(refusal(HELP("limit")));
+    await go(p, "send");
+    await known(p).waitFor();
+    const c = known(p);
+    expect(await c.getAttribute("role")).toBe("alert");
+    expect(await c.getAttribute("data-kind")).toBe("limit");
+    expect(await c.locator("h2").textContent()).toBe(TITLE);
+    expect(await c.locator("[data-bz-line]").textContent()).toBe(LINE);
+    expect(await c.locator("[data-bz-said], [data-bz-why], pre").count()).toBe(
+      0,
+    );
+    expect(
+      await c.locator('[data-bz="report"], [data-bz="details"]').count(),
+    ).toBe(0);
+    expect(await c.locator('[data-bz="retry"]').count()).toBe(0);
+    const links = await c
+      .locator('[data-bz-ft] a[data-bz="action"]')
+      .evaluateAll((as) =>
+        as.map((a) => ({
+          href: a.getAttribute("href"),
+          primary: a.hasAttribute("data-bz-primary"),
+        })),
+      );
+    expect(links).toEqual([
+      { href: "/agents?state=running", primary: false },
+      { href: "/settings?q=agents.max_concurrent", primary: true },
+    ]);
+    expect(
+      await p.evaluate(
+        () => document.activeElement?.getAttribute("href") ?? "",
+      ),
+    ).toBe("/settings?q=agents.max_concurrent");
+    await p.keyboard.press("Escape");
+    await c.waitFor({ state: "detached" });
+    await p.context().close();
+  });
+
+  it("known: each of the five kinds has its own mark", async () => {
+    if (skip()) return;
+    const marks: string[] = [];
+    for (const kind of [
+      "limit",
+      "wait",
+      "setup",
+      "permission",
+      "known_issue",
+    ]) {
+      const { p } = await open(
+        refusal(
+          HELP(
+            kind,
+            kind === "known_issue" ? { issue: "Monster-Orange/den#1" } : {},
+          ),
+        ),
+      );
+      await go(p, "send");
+      await known(p).waitFor();
+      expect(await known(p).getAttribute("data-kind")).toBe(kind);
+      marks.push(
+        (await known(p).locator("h2 svg").getAttribute("class")) ?? "",
+      );
+      await p.context().close();
+    }
+    expect(new Set(marks).size).toBe(5);
+  });
+
+  it("known: a help missing a part, or of an unknown kind, shows today's failure box with Report", async () => {
+    if (skip()) return;
+    const bad = [
+      { ...HELP("limit"), title: "" },
+      { ...HELP("limit"), line: "" },
+      { ...HELP("limit"), actions: [] },
+      { ...HELP("limit"), actions: [{ label: "x", href: "/a" }] },
+      { ...HELP("nope") },
+      {
+        ...HELP("limit"),
+        actions: [{ label: "x", href: "javascript:alert(1)", primary: true }],
+      },
+      "text",
+    ];
+    for (const help of bad) {
+      const { p } = await open(refusal(help));
+      await go(p, "send");
+      await failed(p);
+      expect(await known(p).count()).toBe(0);
+      await details(p);
+      expect(await dlg(p).locator('[data-bz="report"]').count()).toBe(1);
+      await p.context().close();
+    }
+  });
+
+  it("known: the server's help wins over the action's own next", async () => {
+    if (skip()) return;
+    const { p } = await open(refusal(HELP("limit")));
+    await go(
+      p,
+      "send",
+      '{ next: { label: "Open Settings", href: "/settings" } }',
+    );
+    await known(p).waitFor();
+    expect(await known(p).locator("a[data-bz-primary]").textContent()).toBe(
+      PRIMARY,
+    );
+    await p.context().close();
+  });
+
   it("at 390 px the primary is alone on its row and every button is at least --tap tall", async () => {
     if (skip()) return;
     const { p } = await open([[400, 500]], { width: 390 });
