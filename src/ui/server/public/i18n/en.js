@@ -4497,6 +4497,8 @@
       "Its instruction files are {size}: more than {share}% of its context. The largest is {path} ({big}).",
     "ag.hub.queued": "{n} Hub comments wait for it",
     "ag.hub.notAtPrompt": "Waiting: the agent isn't at its prompt",
+    "ag.hub.permission": "Waiting: the agent is asking for permission",
+    "ag.hub.allow": "Allow it",
     "ag.draftWaiting": "{n} messages waiting: sent after your draft",
     "ag.draftWaiting.one": "{n} message waiting: sent after your draft",
     "ag.draftWaitingTip":

@@ -206,6 +206,22 @@ export interface TypingScreen {
 
 export type TypingCheck = "ok" | "dialog" | "not_at_prompt";
 
+const matches = (re: RegExp, text: string): boolean =>
+  new RegExp(re.source, re.flags.replace("g", "")).test(text);
+
+export function dialogKindOnScreen(
+  output: string,
+  rt: TypingScreen | undefined,
+): "trust" | "permission" | null {
+  if (promptOnScreen(output, rt?.trustPrompt)) return "trust";
+  if (promptOnScreen(output, rt?.permissionPrompt)) return "permission";
+  const screen = screenText(output);
+  if (rt?.trustPrompt && matches(rt.trustPrompt.match, screen)) return "trust";
+  if (rt?.permissionPrompt && matches(rt.permissionPrompt.match, screen))
+    return "permission";
+  return null;
+}
+
 export function typingCheck(
   output: string,
   rt: TypingScreen | undefined,

@@ -36,12 +36,14 @@ import {
 } from "./hub-delivery-gone.js";
 import {
   ACK_WORDS,
+  HELD_PERMISSION_ACK,
   HELD_WORDS,
   type AgentHubWork,
   type AgentState,
   type DeliveryLoopDeps,
   type GoneWhy,
   type HeldCode,
+  type HeldWhy,
 } from "./hub-delivery-types.js";
 
 import { hubWorkOf, QueueAge } from "./hub-delivery-work.js";
@@ -413,12 +415,19 @@ export class DeliveryLoop {
     this.d.seen.setHeld(next);
   }
 
+  private heldWhyOf(agent: string): HeldWhy | undefined {
+    if (this.heldCode.get(agent) === "permission") return "permission";
+    return this.notAtPrompt.has(agent) ||
+      this.heldCode.get(agent) === "not_at_prompt"
+      ? "not_at_prompt"
+      : undefined;
+  }
+
   work(agent: string): AgentHubWork | null {
     return hubWorkOf(
       this.active.get(agent),
       this.queue.get(agent),
-      this.notAtPrompt.has(agent) ||
-        this.heldCode.get(agent) === "not_at_prompt",
+      this.heldWhyOf(agent),
     );
   }
 
@@ -965,12 +974,20 @@ export class DeliveryLoop {
       : q.length;
   }
 
+  private heldReasonOf(dv: Delivery | undefined, code: HeldCode): string {
+    if (code !== "permission") return HELD_WORDS[code];
+    const link = dv ? this.d.agents.agentLink?.(dv.agent) : null;
+    return link
+      ? `${HELD_PERMISSION_ACK}; Allow it at ${link}`
+      : HELD_PERMISSION_ACK;
+  }
+
   private async ackHeld(q: Delivery[], code: HeldCode): Promise<void> {
     if (q[0]) this.heldCode.set(q[0].agent, code);
     const { state, reason } =
       code === "hub_tools"
         ? toolsHeldAck(this.d.ackHeld?.() ? [ACK_HELD_FEATURE] : [])
-        : { state: "queued" as const, reason: HELD_WORDS[code] };
+        : { state: "queued" as const, reason: this.heldReasonOf(q[0], code) };
     for (const dv of q)
       if (this.heldLogged.get(dv.id) !== code) {
         this.waits.held(dv.id, this.now());

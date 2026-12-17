@@ -3960,6 +3960,8 @@
     "ag.hub.queued": "{n} comentarios de Hub lo esperan",
     "ag.hub.notAtPrompt":
       "En espera: el agente no está en su indicador de entrada",
+    "ag.hub.permission": "En espera: el agente pide permiso",
+    "ag.hub.allow": "Permitir",
     "ag.draftWaiting":
       "{n} mensajes en espera: se envían después de tu borrador",
     "ag.draftWaiting.one":

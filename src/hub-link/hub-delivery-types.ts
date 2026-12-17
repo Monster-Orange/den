@@ -26,9 +26,10 @@ export interface DeliveryAgents {
   hubTools?(agent: string): boolean | null;
   owns?(agent: string, project: string): Promise<boolean>;
   instance?(agent: string): string | null;
+  agentLink?(agent: string): string | null;
 }
 
-export type HeldWhy = "not_at_prompt";
+export type HeldWhy = "not_at_prompt" | "permission";
 
 export const HELD_CODES = [
   "busy",
@@ -58,6 +59,8 @@ export const HELD_WORDS: Record<HeldCode, string> = {
     "its person is typing a message to it; typed once they send or clear it",
   hub_tools: "its Hub tools didn't load; typed once it restarts",
 };
+
+export const HELD_PERMISSION_ACK = "the agent is asking for permission";
 
 export const ACK_WORDS = {
   agent_removed: "the agent was removed before it got this",

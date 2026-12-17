@@ -133,6 +133,19 @@ describe("0.4.40: Hub comments on the agent's card", () => {
     await p.context().close();
   }, 60_000);
 
+  it("issue 3037: asking for permission: the line says so, linked to the agent", async () => {
+    if (skip()) return;
+    const p = await open({ working: 0, queued: 1, held: "permission" });
+    await p.waitForSelector(`${line} [data-held="permission"]`);
+    expect(await p.locator(`${line} [data-held="not_at_prompt"]`).count()).toBe(
+      0,
+    );
+    expect(
+      await p.getAttribute(`${line} [data-held="permission"] a`, "href"),
+    ).toBe("/agents?project=north&agent=hub-one");
+    await p.context().close();
+  }, 60_000);
+
   it("nothing: no line", async () => {
     if (skip()) return;
     const p = await open({ working: 0, queued: 0 });

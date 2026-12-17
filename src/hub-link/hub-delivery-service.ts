@@ -1,4 +1,8 @@
-import { agentPagePath } from "../shared/agent-links.js";
+import {
+  agentLinks,
+  agentPagePath,
+  peopleWebUrl,
+} from "../shared/agent-links.js";
 import { setLineRelay } from "./queued-line.js";
 import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
@@ -507,6 +511,12 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         return !!rec && (rec.workspace === project || rec.project === project);
       },
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
+      agentLink: (id) => {
+        const rec = readRecord(getStateDir(), id);
+        return rec
+          ? (agentLinks(peopleWebUrl(), rec.workspace, id)?.agent ?? null)
+          : null;
+      },
       hubTools: (id) => {
         const rec = readRecord(getStateDir(), id);
         return rec && hubToolsFailed(getStateDir(), rec) ? false : null;
