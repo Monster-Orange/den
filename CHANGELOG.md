@@ -9,6 +9,7 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
+- With a shared edge server on the machine, `stack up`, `stack down` and `edge status` go through the server's API instead of Den's own edge files (issue 2744). A route the server refuses to remove no longer blocks `stack down`, and a server that does not answer is reported, not replaced by Den's own edge.
 
 ## [0.4.117] - 2026-12-17
 
