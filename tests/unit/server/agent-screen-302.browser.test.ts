@@ -320,7 +320,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const head = await rect(p, "#ag-start");
       const chevron = await rect(p, "#ag-start-more");
       expect(chevron!.right).toBeGreaterThanOrEqual(width - 26);
-      expect(Math.abs(head!.top - title!.top)).toBeLessThanOrEqual(12);
+      expect(Math.abs(head!.top - title!.top)).toBeLessThanOrEqual(6);
       await openAgent(p);
       const at = (sel: string) => rect(p, `[data-id="${sid}"] ${sel}`);
       const term = await at("[data-term]");
