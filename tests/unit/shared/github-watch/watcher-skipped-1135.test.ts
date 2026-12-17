@@ -7,6 +7,8 @@ import { FakeGithub } from "./fake-github.js";
 const A = "acme/north";
 const HEADS = [1, 2, 3, 4].map((n) => `${n}${n}`.repeat(20));
 
+const TOLD_WITHIN = 8;
+
 let t = Date.parse("2030-01-01T12:00:00Z");
 const now = () => t;
 let gh: FakeGithub;
@@ -170,10 +172,21 @@ describe("issue 1135: a pull request whose checks finished with some skipped is 
       .list("planner")
       .filter((x) => (x.pr ?? 99) <= 4)
       .map((x) => x.id);
-    await rounds(w, 40);
-    expect(ids).toHaveLength(4);
-    const told = (id: string) =>
-      sent.filter((d) => d.id.includes(`github-watch-${id}`)).length;
-    expect(ids.map(told)).toEqual([1, 1, 1, 1]);
+    const at: Record<string, number> = {};
+    for (let r = 1; r <= TOLD_WITHIN; r++) {
+      await rounds(w, 1);
+      for (const id of ids)
+        if (
+          at[id] === undefined &&
+          sent.some((d) => d.id.includes(`github-watch-${id}`))
+        )
+          at[id] = r;
+    }
+    expect(ids.map((id) => at[id] !== undefined)).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
   });
 });

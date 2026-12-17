@@ -602,13 +602,7 @@ export class GithubWatcher {
         watch: unresolved,
       };
     const finishing = all
-      .filter(
-        (w) =>
-          w.kind === "pr" &&
-          w.phase === "ready" &&
-          !w.offPage &&
-          !w.suitesDue?.length,
-      )
+      .filter((w) => w.kind === "pr" && w.phase === "ready")
       .sort((a, b) => (a.checkedAt ?? 0) - (b.checkedAt ?? 0))[0];
     if (finishing) {
       for (const w of all) if (w.head === finishing.head) w.checkedAt = now;
