@@ -103,6 +103,23 @@ describe("a gate notice that stopped being true is not typed (issue 2845)", () =
     expect(t.about(mine.id)).toEqual([]);
   });
 
+  it("of a passed-on and a granted notice for one slot, only the granted one is told", async () => {
+    const t = rig();
+    const held = t.holder();
+    const mine = t.mcp("coder");
+    const other = t.mcp("other");
+    await t.pass(1);
+    t.box.held.add("coder");
+    t.store.release(held.id);
+    await t.pass(5);
+    t.store.release(other.id);
+    await t.pass(1);
+    t.box.held.clear();
+    await t.pass(1);
+    const told = t.about(mine.id);
+    expect(told.map((d) => d.id.includes("-granted-"))).toEqual([true]);
+  });
+
   it("a passed-on notice is dropped when the ask was released", async () => {
     const t = rig();
     const held = t.holder();
@@ -175,8 +192,9 @@ describe("a gate notice delivered late says so (issue 2845)", () => {
     if (!first || !second)
       throw new Error("both notices should have been told");
     expect(second.createdAt).toBe(first.createdAt);
-    const before = first.text ?? "";
-    const after = second.text ?? "";
+    const slotless = (text: string) => text.replace(/cpu-[0-9a-f]+/g, "slot");
+    const before = slotless(first.text ?? "");
+    const after = slotless(second.text ?? "");
     expect(after.length).toBeGreaterThan(before.length);
     expect(after.startsWith(before)).toBe(true);
   });
