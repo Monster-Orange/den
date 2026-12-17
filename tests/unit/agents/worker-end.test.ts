@@ -591,7 +591,7 @@ describe("issue 2619: saved work keeps a worker", () => {
       expect(kinds).toEqual([]);
       expect(rec(r).stoppedAt).toBeUndefined();
       expect(row.keeps).toEqual(["issue"]);
-      expect(gh.issuesAsked).toEqual([7]);
+      expect(gh.issuesAsked).toEqual([7, 7]);
     });
 
     it("a closed issue: it ends as before", async () => {
@@ -605,6 +605,13 @@ describe("issue 2619: saved work keeps a worker", () => {
       expect(kinds).toEqual([]);
       expect(rec(r).stoppedAt).toBeUndefined();
       expect(row.keeps).toEqual(["unreadable"]);
+    });
+
+    it("an issue that closes after it was seen open: the next look after the gap ends the worker", async () => {
+      const { r, gh } = await keptWith("OPEN");
+      const closed = { ...gh, issueState: async () => "CLOSED" as const };
+      expect(await ticks(r, closed, 32)).toEqual([]);
+      expect(await ticks(r, closed, 40)).toEqual(["ended"]);
     });
 
     it("a branch with no number: the clause does not apply, GitHub is not asked", async () => {

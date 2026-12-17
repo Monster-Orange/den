@@ -71,7 +71,7 @@ async function openIssue(
   for (const n of numbers) {
     const key = `${d.stateDir()}\0${rec.id}\0${owned.join(" ")}\0${n}`;
     let got = issuesSeen.get(key);
-    if (!got || (got.state === "" && now - got.at >= WORKER_PR_GAP_MS)) {
+    if (!got || (got.state !== "CLOSED" && now - got.at >= WORKER_PR_GAP_MS)) {
       let state = "";
       try {
         state = (
