@@ -28,21 +28,21 @@ describe("removal checks again just before it deletes (issue 2908)", () => {
     return { base, clone };
   };
 
-  it("removes what the person saw", () => {
+  it("removes what the person saw", async () => {
     const { base, clone } = made("otherBranch");
     const t = targets(clone);
-    const seen = unpushedForDelete("no-such-2908", t).dev.map((w) => w.key);
-    expect(removeChosen("no-such-2908", t, flags(seen))).toBeNull();
+    const seen = (await unpushedForDelete("no-such-2908", t)).dev.map((w) => w.key);
+    expect(await removeChosen("no-such-2908", t, flags(seen))).toBeNull();
     expect(fs.existsSync(clone)).toBe(false);
     fs.rmSync(base, { recursive: true, force: true });
   });
 
-  it("removes nothing when a commit lands after the list was shown, as an agent stops", () => {
+  it("removes nothing when a commit lands after the list was shown, as an agent stops", async () => {
     const { base, clone } = made("otherBranch");
     const t = targets(clone);
-    const seen = unpushedForDelete("no-such-2908", t).dev.map((w) => w.key);
+    const seen = (await unpushedForDelete("no-such-2908", t)).dev.map((w) => w.key);
     git(clone, "commit", "--allow-empty", "-m", "made while agents stopped");
-    const answer = removeChosen("no-such-2908", t, flags(seen));
+    const answer = await removeChosen("no-such-2908", t, flags(seen));
     expect([answer?.status, answer?.body.code]).toEqual([409, "unpushed_work"]);
     expect(fs.existsSync(clone)).toBe(true);
     fs.rmSync(base, { recursive: true, force: true });

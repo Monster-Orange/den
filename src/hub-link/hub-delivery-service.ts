@@ -89,6 +89,13 @@ function queueMaxAgeMs(): number {
   }
 }
 
+const heldOps = (
+  ops: Pick<typeof AgentOps, "heldNotAtPrompt" | "busyReasonOf">,
+) => ({
+  notAtPrompt: (id: string) => ops.heldNotAtPrompt(id),
+  busyReason: (id: string) => ops.busyReasonOf(id),
+});
+
 export async function heldWhyOf(
   ops: Pick<
     typeof AgentOps,
@@ -439,6 +446,7 @@ export const typeFor =
   (id: string, text: string, sender?: Sender) =>
     ops.typeIntoAgent(d, id, text, {
       onDraft: "refuse",
+      ...(lastOpts?.log ? { log: lastOpts.log } : {}),
       ...(sender ? { sender } : {}),
     });
 
@@ -492,7 +500,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     agents: {
       state: (id) => ops.agentInputState(d, id, o.waiting()),
       type: typeFor(ops, d),
-      notAtPrompt: (id) => ops.heldNotAtPrompt(id),
+      ...heldOps(ops),
       instance: agentInstance,
       owns: async (id, project) => {
         const rec = readRecord(getStateDir(), id);

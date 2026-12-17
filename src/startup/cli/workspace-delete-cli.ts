@@ -79,7 +79,7 @@ export async function deleteProjectCli(
   if (await throughServer(name, choice)) return;
   if (choice.deleteFiles) {
     try {
-      deleteWorkspaceDirectory(name, {
+      await deleteWorkspaceDirectory(name, {
         deleteUnpushed: choice.deleteUnpushed === true,
       });
     } catch (e) {
