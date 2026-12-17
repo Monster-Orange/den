@@ -12,8 +12,12 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- In the Start an agent pop-up, the four Permission mode choices under Advanced are an even two-by-two grid at every width, with equal cells and no cut text (issue 2836).
+- A Hub that gives no answer no longer holds up the sync of company skills (issue 2763). After the first skill file that times out or fails to connect, Den asks for no more files that round and keeps the copies it already holds; the next round starts with the skills it did not reach. Any answer from Hub, such as a 500 or a 403, holds back only that one skill. A skill held back keeps its old text and is offered only where both its old limit and its new one allow it.
 - The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
 - A gate slot that names a test box now counts on this machine too (issue 2948): its command runs here and only the browser is on the box, so the memory and swap holds and the cpu slots count it, and the line it prints says so. A box that is no longer set when the slot is granted ends the run with a plain reason and never starts it here.
+- `den up <repo>` no longer runs a managed repo's setup a second time after `den setup <repo>` already ran it (issue 2777): `setup` now writes the same marker `up` checks. And `up` can no longer end with exit code 0 before it started the service it was asked to start: it exits 1 and says so. The report that the command also ended without a word, with a Compose stack, is not reproduced yet and the issue stays open for it.
+- Deleting a project: if the work shown in the pop-up was pushed while the pop-up was open, Delete now goes ahead instead of asking for a tick that is no longer there (issue 2908). The command line no longer says "nothing was changed" when some files may already be gone, and a test now covers the check made just before anything is removed.
 - Deleting a project: the check for work that exists only on this computer no longer freezes Den while it runs (issue 2908). It asks git without waiting, and the folder and the two kinds of repos are checked side by side. A fetch of one other ref, such as a pull request's head, no longer makes a repo look freshly fetched.
 
 ## [0.4.116] - unreleased
