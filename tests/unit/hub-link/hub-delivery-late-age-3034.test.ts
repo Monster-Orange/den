@@ -85,13 +85,13 @@ describe("issue 3034: a notice that waited says how long ago it was sent", () =>
   it("a notice that starts with a from: line keeps that line first", async () => {
     const t = setup();
     await t.loop.takeLocal(
-      notice("w-5", "from: Pat (verified)\nplease-look-five", 30),
+      notice("w-5", "from:pat-five\nplease-look-five", 30),
     );
     t.st.state = "idle";
     await t.loop.pump();
     expect(t.typed).toHaveLength(1);
     const [first, second, ...rest] = t.typed[0].split("\n");
-    expect(first).toBe("from: Pat (verified)");
+    expect(first).toBe("from:pat-five");
     expect(second).toMatch(/\b30\b/);
     expect(rest).toEqual(["please-look-five"]);
   });
