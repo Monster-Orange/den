@@ -161,8 +161,6 @@ export async function sendFirstInstruction(
     c = await d.connectExisting();
     if (!c) return false;
     const rt = getRuntime(runtime);
-    if (o.deliveryId && takePressedThrough(sessionId, o.deliveryId))
-      return true;
     const dir = d.stateDir();
     const forget = () => keepTyped(dir, sessionId, undefined);
     let left = recallTyped(dir, sessionId);
@@ -665,6 +663,8 @@ export async function typeIntoAgent(
         if (!(await draftCleared(d, rec))) return false;
         continue;
       }
+      if (opts?.deliveryId && takePressedThrough(sid, opts.deliveryId))
+        return true;
       let heldByDraft = false;
       const replaced = () => readRecord(d.stateDir(), id)?.recordId !== born;
       const lenient = promptFallback(id);
