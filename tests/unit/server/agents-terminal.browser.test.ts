@@ -91,7 +91,7 @@ afterAll(async () => {
 const skip = () => !browser;
 const whereText = (bar: Locator) =>
   bar.evaluate((el) => {
-    const c = el.querySelector(".where")!.cloneNode(true) as HTMLElement;
+    const c = el.querySelector("[data-where]")!.cloneNode(true) as HTMLElement;
     c.querySelector("[data-state-line]")?.remove();
     return (c.textContent ?? "").split(" · ");
   });
@@ -479,7 +479,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     const p = await page(`/agents?open=${sid.coder}&layout=tabs`);
     await termUp(p, "coder");
     expect(
-      await whereText(p.locator(`.pane[data-id="${sid.coder}"] .bar2`)),
+      await whereText(p.locator(`[data-id="${sid.coder}"] [data-pane-bar]`)),
     ).toEqual(["north", "codex"]);
     const list = (await (await fetch(`${s!.base}/api/sessions`)).json()) as {
       sessions: Record<string, unknown>[];
