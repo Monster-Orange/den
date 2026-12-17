@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { denQuery } from "../query/entry.js";
 import {
   SettingRowView,
@@ -50,7 +50,20 @@ function Overlay<Data>({
   o: OverlayOptions<Data>;
 }) {
   const q = useQuery({ queryKey: o.key, queryFn: o.load });
-  const rows = useMemo(() => (q.data ? o.rowsOf(q.data) : []), [q.data, o]);
+  const held = useRef(new Map<string, ShellRow>());
+  const rows = useMemo(
+    () =>
+      (q.data ? o.rowsOf(q.data) : []).map((r) => {
+        const edited = body.querySelector(
+          `[data-dn-row][data-entry="${CSS.escape(r.id)}"][data-dn-changed]`,
+        );
+        const kept = edited ? held.current.get(r.id) : undefined;
+        const row = kept ?? r;
+        held.current.set(r.id, row);
+        return row;
+      }),
+    [q.data, o, body],
+  );
   const queue: Queue = (row, id, value, el) =>
     queueOf(body, o)?.(row, id, value, el);
   const slots = useMemo(() => {
