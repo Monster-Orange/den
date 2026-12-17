@@ -2498,6 +2498,7 @@
     "ag.keep.why.question": "una pregunta para ti",
     "ag.keep.why.watch": "una vigilancia sin terminar",
     "ag.keep.why.work": "cambios sin fusionar",
+    "ag.keep.why.issue": "incidencia aún abierta",
     "ag.keep.why.unreadable": "Den no puede comprobar el trabajo guardado",
     "ag.grp.noHub": "Los grupos vienen con Den Hub.",
     "ag.grp.connect": "Conectar Den Hub",

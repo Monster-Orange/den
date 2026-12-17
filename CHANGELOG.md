@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.118] - unreleased
 
+### Fixed
+
+- A merged pull request no longer ends a worker whose GitHub issue is still open (issue 2619). Den reads the issue from the worker's branch name (`w/<issue>-<slug>`); the list says "issue still open", and if GitHub can't be read the worker stays, as it does for any saved work Den can't check.
+
 ## [0.4.117] - 2026-12-17
 
 ### Added
