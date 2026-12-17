@@ -33,7 +33,9 @@ async function settle(sid: string, text: string, pressed: number | undefined) {
   });
 }
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 describe("issue 2802: the pressed-through mark", () => {
   it("is taken once: the second take finds nothing", async () => {
