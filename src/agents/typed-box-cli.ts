@@ -240,6 +240,7 @@ export interface Unsent {
   pressedBox?: string;
   pressedUnder?: string;
   echoed?: number;
+  retyped?: number;
 }
 
 function mayStillBeThere(
@@ -312,8 +313,9 @@ export async function settleOwnText(
     check: TypingCheck;
     forget: () => void;
     held?: () => boolean;
+    mayRetype?: () => Promise<boolean>;
   },
-): Promise<{ said: string; check: TypingCheck } | null> {
+): Promise<{ said: string; check: TypingCheck; retyped?: number } | null> {
   const { left, said, check } = o;
   const found = { said, check };
   const nothingNewUnder =
@@ -337,6 +339,7 @@ export async function settleOwnText(
   if (check !== "ok") return found;
   if (ownTextShown(left, said, rt) || mayStillBeThere(left, said, rt))
     return { ...found, check: "not_at_prompt" };
+  let now = found;
   if (left.seen) {
     const back = await anyLook(c, sessionId, (x) =>
       ownTextShown(left, x, rt),
@@ -347,11 +350,13 @@ export async function settleOwnText(
     );
     if (!frameComplete(again, rt) || ownTextShown(left, again, rt))
       return { said: again, check: "not_at_prompt" };
-    o.forget();
-    return { said: again, check: typingCheck(again, rt) };
+    now = { said: again, check: typingCheck(again, rt) };
   }
+  const aged = Date.now() - left.at >= UNSENT_MS;
+  if (aged && o.mayRetype && !(await o.mayRetype()))
+    return { ...now, check: "not_at_prompt" };
   o.forget();
-  return found;
+  return aged ? { ...now, retyped: (left.retyped ?? 0) + 1 } : now;
 }
 
 export async function takeBackTyped(
