@@ -154,4 +154,37 @@ describe("2947: the agents settings pane is the React pane", () => {
     expect(after.updatedAt).toBeGreaterThan(before.updatedAt);
     await p.context().close();
   });
+
+  it("text typed into a row before the React row takes its place is still there, marked changed, once it has", async () => {
+    if (!browser) return;
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: "reduce",
+    });
+    await signIn(ctx, s!.stateDir, s!.base);
+    let release = () => {};
+    const hold = new Promise<void>((r) => (release = r));
+    await ctx.route(/\/islands\/settings\.js/, async (route) => {
+      await hold;
+      await route.continue();
+    });
+    const p = await ctx.newPage();
+    await p.goto(`${s!.base}/?settings=agents`);
+    await p.waitForSelector(ROW, { state: "attached", timeout: 15_000 });
+    await reveal(p);
+    await p.waitForSelector(BATCH);
+    expect(await p.$$(HOST)).toHaveLength(0);
+    const typed = String(Number(await p.inputValue(BATCH)) + 3);
+    await p.locator(BATCH).fill(typed);
+    await p.locator(BATCH).blur();
+    release();
+    await p.waitForSelector(HOST, { state: "attached", timeout: 15_000 });
+    await p.waitForFunction(
+      (sel) => !!document.querySelector(sel),
+      `${ROW}[data-dn-changed]`,
+    );
+    expect(await p.inputValue(BATCH)).toBe(typed);
+    expect(await p.isDisabled(SAVE)).toBe(false);
+    await p.context().close();
+  });
 });

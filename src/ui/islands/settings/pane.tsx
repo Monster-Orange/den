@@ -27,6 +27,20 @@ const slotOf = (body: HTMLElement, id: string): HTMLElement | null =>
     `[data-dn-row][data-entry="${CSS.escape(id)}"]`,
   );
 
+const touched = (row: HTMLElement | null): boolean =>
+  !!row &&
+  (row.hasAttribute("data-dn-changed") ||
+    [...row.querySelectorAll<HTMLInputElement>("input, textarea")].some((c) =>
+      c.type === "checkbox" || c.type === "radio"
+        ? c.checked !== c.defaultChecked
+        : c.value !== c.defaultValue,
+    ) ||
+    [...row.querySelectorAll<HTMLSelectElement>("select")].some(
+      (c) =>
+        [...c.options].some((op) => op.defaultSelected) &&
+        !c.selectedOptions[0]?.defaultSelected,
+    ));
+
 const hostOf = (body: HTMLElement, id: string): HTMLElement | null =>
   body.querySelector<HTMLElement>(`[data-react-row="${CSS.escape(id)}"]`);
 
@@ -55,10 +69,9 @@ function Overlay<Data>({
   const rows = useMemo(
     () =>
       (q.data ? o.rowsOf(q.data) : []).map((r) => {
-        const edited = body.querySelector(
-          `[data-dn-row][data-entry="${CSS.escape(r.id)}"][data-dn-changed]`,
-        );
-        const kept = edited ? held.current.get(r.id) : undefined;
+        const kept = touched(slotOf(body, r.id))
+          ? held.current.get(r.id)
+          : undefined;
         const row = kept ?? r;
         held.current.set(r.id, row);
         return row;
@@ -72,7 +85,9 @@ function Overlay<Data>({
     for (const r of rows) {
       if (!reactable(r)) continue;
       const found = slotOf(body, r.id);
-      const host = hostOf(body, r.id) ?? (found ? hostFor(found) : null);
+      const host =
+        hostOf(body, r.id) ??
+        (found && !touched(found) ? hostFor(found) : null);
       if (host) seen.set(r.id, host);
     }
     return seen;
