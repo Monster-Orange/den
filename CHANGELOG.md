@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The bell's Review button no longer loses the keyboard when the server agent's terminal connects late (issue 1332). The terminal takes the keyboard on connecting only when nothing else on the page has it.
 - The alert for a known limit (the agent limit, for one) now uses the language chosen in Den, as the pages do, not the browser's: someone who chose Japanese in Den with an English browser gets the Japanese alert (issue 3003).
 - Starting a stack is no longer skipped as "already up" when a service it takes in through a Compose `include:` has no container (issue 2536). Services in included files, one level or nested, now count with the rest, so such a stack reads as down until every service that `up` starts is running.
 - The outbox now records who sent each message to an agent (issue 2886): a Hub comment is typed for the sender `hub`, and a GitHub watch or gate notice for `den`, so one route can tell the senders apart.

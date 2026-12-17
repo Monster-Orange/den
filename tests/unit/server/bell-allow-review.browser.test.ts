@@ -3,7 +3,7 @@ import { type ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import type { Browser, Page } from "playwright";
+import type { Browser, BrowserContext, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
 import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
@@ -104,12 +104,16 @@ beforeAll(async () => {
   held = ((await r.json()) as { id: string }).id;
 }, 30_000);
 
-async function bellAt(width: number): Promise<Page> {
+async function bellAt(
+  width: number,
+  before?: (ctx: BrowserContext) => Promise<void>,
+): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width, height: width < 600 ? 844 : 900 },
     ...(width < 600 ? { hasTouch: true, isMobile: true } : {}),
     reducedMotion: "reduce",
   });
+  await before?.(ctx);
   const p = await ctx.newPage();
   await signInPage(p, stateDir, base(), "/");
   const later = p.locator("#den-ap-later");
@@ -326,6 +330,32 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
       return !!document.querySelector(sel);
     }, held);
     expect(back).toBe(false);
+    await p.context().close();
+  }, 60_000);
+
+  it("a terminal that connects late never takes the keyboard from Review", async () => {
+    if (skip()) return;
+    let late = false;
+    const p = await bellAt(1440, async (ctx) => {
+      await ctx.routeWebSocket(/\/api\/sessions\/[^/]+\/io/, () => {});
+      await ctx.route("**/api/server-agent", async (r) => {
+        if (r.request().method() !== "GET") return r.continue();
+        const res = await r.fetch();
+        const b = (await res.json()) as object;
+        await r.fulfill({
+          response: res,
+          json: late ? { ...b, state: "running", sessionId: "late-1" } : b,
+        });
+      });
+    });
+    await focusReview(p);
+    late = true;
+    await p.locator(".sa-term .xterm-helper-textarea").waitFor({
+      state: "attached",
+      timeout: 20_000,
+    });
+    await p.waitForTimeout(1_000);
+    await reviewHasKeyboard(p, 1_000, "after the terminal connected");
     await p.context().close();
   }, 60_000);
 });
