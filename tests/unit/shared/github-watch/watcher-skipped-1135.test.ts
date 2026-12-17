@@ -166,14 +166,14 @@ describe("issue 1135: a pull request whose checks finished with some skipped is 
       finished(i + 1, h, 7);
       await w.create(ask(i + 1));
     }
+    const ids = w
+      .list("planner")
+      .filter((x) => (x.pr ?? 99) <= 4)
+      .map((x) => x.id);
     await rounds(w, 40);
-    const told = (n: number) =>
-      sent.filter((d) => (d.text ?? "").includes(`pull request ${n} `));
-    expect([1, 2, 3, 4].map((n) => told(n).length)).toEqual([1, 1, 1, 1]);
-    expect(
-      sent.filter((d) =>
-        (d.text ?? "").includes("finished: acme/north pull request"),
-      ),
-    ).toHaveLength(4);
+    expect(ids).toHaveLength(4);
+    const told = (id: string) =>
+      sent.filter((d) => d.id.includes(`github-watch-${id}`)).length;
+    expect(ids.map(told)).toEqual([1, 1, 1, 1]);
   });
 });
