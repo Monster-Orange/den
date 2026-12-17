@@ -33,8 +33,6 @@ const st = {
   restartRun: null,
   restartWait: null,
   drag: null,
-  reorderStopped: false,
-  reorderBand: null,
   reconnect: reconnectOptions(undefined),
   projects: null,
   projectsAt: 0,
