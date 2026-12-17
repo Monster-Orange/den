@@ -2120,8 +2120,15 @@ async function handbackCheck(
   const r = kind === "handoff" ? checkHandoff(text) : checkHandback(text);
   const what = kind === "handoff" ? "handoff" : "hand-back";
   if (p.flags["--json"]) d.out(JSON.stringify(r, null, 2));
-  else if (r.ok) d.out(`✓ the ${what} is complete and plain`);
-  else {
+  else if (r.ok) {
+    const w: string[] = "warnings" in r ? (r.warnings as string[]) : [];
+    d.out(
+      w.length
+        ? `✓ the ${what} is accepted, with warnings:`
+        : `✓ the ${what} is complete and plain`,
+    );
+    for (const l of w) d.out(`  - ${l}`);
+  } else {
     d.out(`✗ the ${what} is not ready:`);
     for (const l of r.problems) d.out(`  - ${l}`);
   }

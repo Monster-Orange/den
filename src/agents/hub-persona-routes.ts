@@ -53,7 +53,7 @@ function paneBody(d: AgentsResolved) {
   const agentCounts: Record<string, number> = {};
   for (const r of listRecords(d.stateDir()))
     agentCounts[r.persona] = (agentCounts[r.persona] ?? 0) + 1;
-  return { hub: currentHubPane(d.stateDir()), agentCounts };
+  return { hub: currentHubPane(d.stateDir(), d.agentsConfig()), agentCounts };
 }
 
 async function copy(

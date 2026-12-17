@@ -107,17 +107,18 @@ describe("issue 751 rule 2: cpu runs beside a browser holder", () => {
     expect(grants(es, GATE_DEFAULTS, at(3))).toEqual(["b", "c2"]);
   });
 
-  it("a browser holder on a test box is not this machine's", () => {
+  it("a browser holder on a test box takes a cpu slot here, not this machine's browser slot (issue 2948)", () => {
     const es = [
       entry("h", "browser", 0, { granted: 0, box: "box1" }),
       entry("c1", "cpu", 1),
       entry("c2", "cpu", 2),
       entry("b", "browser", 3),
     ];
-    expect(grants(es, ALONE, at(5))).toEqual(["c1", "c2"]);
-    expect(grants([es[0]!, es[3]!], ALONE, at(5))).toEqual(["b"]);
+    expect(grants(es, ALONE, at(5))).toEqual(["c1"]);
+    expect(grants([es[0]!, es[3]!], GATE_DEFAULTS, at(5))).toEqual(["b"]);
+    expect(grants([es[0]!, es[3]!], ALONE, at(5))).toEqual([]);
     const box = [{ name: "box1", slots: 1, open: true }];
-    expect(assign(es, ALONE, at(5), box)).toEqual([{ id: "c1" }, { id: "c2" }]);
+    expect(assign(es, ALONE, at(5), box)).toEqual([{ id: "c1" }]);
     const local = [entry("h", "browser", 0, { granted: 0 }), es[1]!];
     expect(assign(local, ALONE, at(5), box)).toEqual([]);
   });

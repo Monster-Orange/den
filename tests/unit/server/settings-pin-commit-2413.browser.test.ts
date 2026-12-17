@@ -11,7 +11,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import { openSettingRow, pressFooterSave } from "./helpers/settings-popup.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -145,6 +145,7 @@ describe("Settings' own-updates row (issue 2413)", () => {
         r.request().method() === "POST",
     );
     await box.locator('input[type="radio"][value="pr"]').click();
+    await pressFooterSave(p);
     expect((await post).status()).toBe(200);
     expect(saved()).toBe("pr");
     await p.context().close();

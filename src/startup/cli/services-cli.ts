@@ -14,6 +14,9 @@ import {
   daemonsOutsideWorkspaces,
 } from "../../projects/environment-manager/service-runner.js";
 import { DenCliWorkspace } from "./workspace-cli.js";
+import { guardUpExit } from "./up-exit-guard.js";
+import { markManagedSetupDone } from "./managed-setup-mark.js";
+import { sayAutostartNotes } from "./up-notes.js";
 import {
   getFocusedWorkspaceName,
   getActiveWorkspace,
@@ -26,7 +29,7 @@ import {
   servicePlacement,
 } from "../../projects/manifest/placement.js";
 import { readManifest } from "../../projects/manifest/read-manifest.js";
-import { isProductionEnv, readDenConfig } from "../../shared/den-config.js";
+import { isProductionEnv } from "../../shared/den-config.js";
 import { readCatalog } from "../../projects/environment-manager/catalog.js";
 import {
   resolveStartupOrder,
@@ -521,9 +524,7 @@ export class DenCliServices extends DenCliWorkspace {
         }
       });
 
-      if (!started) process.exitCode = 1;
-      if (command === "up")
-        this.upReport?.[started ? "started" : "failed"].push(address);
+      this.afterRun(command, address, started);
       if (plan?.failFast && !started) {
         console.log(
           chalk.red(
@@ -549,6 +550,13 @@ export class DenCliServices extends DenCliWorkspace {
         }
       }
     }
+  }
+
+  private afterRun(command: string, address: string, started: boolean): void {
+    if (!started) process.exitCode = 1;
+    if (command === "up")
+      this.upReport?.[started ? "started" : "failed"].push(address);
+    if (command === "setup" && started) markManagedSetupDone(address);
   }
 
   private resolveNoArgServiceTargets(
@@ -680,24 +688,7 @@ export class DenCliServices extends DenCliWorkspace {
       ),
     );
     console.log(chalk.gray(`  Order: ${order.join(" → ")}\n`));
-    if (skippedOff.length > 0) {
-      console.log(
-        chalk.gray(
-          `  Skipping (auto-start off): ${skippedOff.join(", ")} ` +
-            `(toggle in the web ⋮ menu, or start explicitly with \`${product().cli} up <repo>\`)\n`,
-        ),
-      );
-    }
-    const staleOptional = (
-      readDenConfig().graph as { optional?: string[] } | undefined
-    )?.optional;
-    if (staleOptional?.length) {
-      console.log(
-        chalk.gray(
-          "  Note: config graph.optional is no longer used — toggle auto-start per system in the web ⋮ menu (or workspaces.yml).\n",
-        ),
-      );
-    }
+    sayAutostartNotes(skippedOff);
     if (plan) {
       this.renderUpPlan(
         buildUpPlan(graph, rawOrder, { noAutostart: noAutostartSet }),
@@ -718,32 +709,37 @@ export class DenCliServices extends DenCliWorkspace {
     }
     preflightSecrets();
     if (pull) this.pullManagedClonesFor(order);
-    const failedClones = await this.ensureManagedClonesFor(order);
-    if (failedClones.length > 0) {
-      console.log(
-        chalk.red(
-          `\n  Aborting (fail-fast): clone/setup failed for ${failedClones.join(", ")}.\n`,
-        ),
+    const disarm = guardUpExit(include ? seed : `${seed}'s dependencies`);
+    try {
+      const failedClones = await this.ensureManagedClonesFor(order);
+      if (failedClones.length > 0) {
+        console.log(
+          chalk.red(
+            `\n  Aborting (fail-fast): clone/setup failed for ${failedClones.join(", ")}.\n`,
+          ),
+        );
+        return;
+      }
+      const up = this.upTargets(order, targets, graph);
+      if (up.order.length === 0) {
+        console.log(chalk.yellow("  Nothing to start.\n"));
+        return;
+      }
+      await this.runServicesCommand(
+        up.order,
+        "up",
+        {
+          order: up.order,
+          waitDepsFor: (address) =>
+            up.depsAs(hardDepsOf(graph, repoOfAddress(address))),
+          failFast: true,
+          skipHealthyAll: true,
+        },
+        { named },
       );
-      return;
+    } finally {
+      disarm();
     }
-    const up = this.upTargets(order, targets, graph);
-    if (up.order.length === 0) {
-      console.log(chalk.yellow("  Nothing to start.\n"));
-      return;
-    }
-    await this.runServicesCommand(
-      up.order,
-      "up",
-      {
-        order: up.order,
-        waitDepsFor: (address) =>
-          up.depsAs(hardDepsOf(graph, repoOfAddress(address))),
-        failFast: true,
-        skipHealthyAll: true,
-      },
-      { named },
-    );
   }
 
   private upTargets(
