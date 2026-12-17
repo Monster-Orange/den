@@ -27,6 +27,11 @@ const tmp = () => {
   return d;
 };
 
+const ON = {
+  on: true,
+  packs: { pstack: { on: true, skills: ["tdd"], exclude: [] } },
+} as never;
+
 describe("issue 2974: one converter per runtime", () => {
   it("every runtime in the list has a converter, and every converter is in the list", () => {
     expect([...SKILL_PACK_RUNTIMES].sort()).toEqual(
@@ -53,7 +58,7 @@ describe("issue 2974: one converter per runtime", () => {
     const got = agentSkillPacks({
       stateDir: tmp(),
       runtimeId: "no-such-runtime",
-      install: { packs: { pstack: { skills: ["tdd"] } } } as never,
+      install: ON,
       persona: undefined,
       agent: undefined,
       claudeConfigDir: tmp(),
@@ -61,4 +66,20 @@ describe("issue 2974: one converter per runtime", () => {
     });
     expect(got.packs).toEqual([]);
   });
+
+  it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
+    "a runtime id named after an object member (%s) gets no packs",
+    (runtimeId) => {
+      const got = agentSkillPacks({
+        stateDir: tmp(),
+        runtimeId,
+        install: ON,
+        persona: undefined,
+        agent: undefined,
+        claudeConfigDir: tmp(),
+        packsDir: PACKS_DIR,
+      });
+      expect(got.packs).toEqual([]);
+    },
+  );
 });

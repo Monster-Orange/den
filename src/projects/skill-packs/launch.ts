@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { enginePath } from "../../shared/engine.js";
 import { SKILL_PACK_CACHE } from "./build.js";
-import { SKILL_PACK_CONVERTERS, SKILL_PACK_RUNTIMES } from "./converters.js";
+import { converterFor, SKILL_PACK_RUNTIMES } from "./converters.js";
 import {
   parseAgentSkillPacks,
   parseSkillPacks,
@@ -74,7 +74,7 @@ export function agentSkillPacks(o: AgentSkillPacksInput): {
     packs,
   );
   if (!chosen.length) return { packs: [] };
-  const converter = SKILL_PACK_CONVERTERS[o.runtimeId];
+  const converter = converterFor(o.runtimeId);
   if (!converter)
     return { packs: [], note: "Skill packs: Not used by this runtime." };
   const own = new Set(personOwnPlugins(o.claudeConfigDir));
