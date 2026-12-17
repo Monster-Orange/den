@@ -30,6 +30,7 @@ const hub = {
   url: "",
   server: null as http.Server | null,
   tools: A as unknown[],
+  requests: [] as { at: number; method: string; ms: number }[],
 };
 
 let hostListDelayMs = 0;
@@ -63,6 +64,14 @@ beforeAll(async () => {
       req.on("data", (c) => (raw += c));
       req.on("end", () => {
         const m = JSON.parse(raw) as { id?: number; method: string };
+        const began = Date.now();
+        res.on("finish", () =>
+          hub.requests.push({
+            at: began,
+            method: m.method,
+            ms: Date.now() - began,
+          }),
+        );
         if (m.id === undefined) {
           res.writeHead(202);
           return res.end();
@@ -121,10 +130,33 @@ async function call(method: string, p: string, body?: unknown) {
   };
 }
 
+async function why(): Promise<string> {
+  const t0 = hub.requests[0]?.at ?? Date.now();
+  const sessions = await call("GET", "/api/sessions")
+    .then((r) => JSON.stringify(r.json))
+    .catch((e) => `unreadable: ${String(e)}`);
+  return JSON.stringify(
+    {
+      toolsState: toolsState(),
+      auditRows: auditRows(),
+      sessions: sessions.slice(0, 1500),
+      signals: s.made.map((m) => m.signals),
+      hubRequests: hub.requests.map((r) => ({
+        method: r.method,
+        atMs: r.at - t0,
+        tookMs: r.ms,
+      })),
+    },
+    null,
+    1,
+  );
+}
+
 async function until(f: () => boolean, ms = 30_000): Promise<void> {
   const end = Date.now() + ms;
   while (!f()) {
-    if (Date.now() > end) throw new Error("timed out");
+    if (Date.now() > end)
+      throw new Error(`timed out after ${ms} ms; state: ${await why()}`);
     await new Promise((r) => setTimeout(r, 100));
   }
 }
