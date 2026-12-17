@@ -91,7 +91,7 @@ afterAll(async () => {
 const skip = () => !browser;
 const whereText = (bar: Locator) =>
   bar.evaluate((el) => {
-    const c = el.querySelector("[data-where]")!.cloneNode(true) as HTMLElement;
+    const c = el.querySelector("[data-pane-where]")!.cloneNode(true) as HTMLElement;
     c.querySelector("[data-state-line]")?.remove();
     return (c.textContent ?? "").split(" · ");
   });

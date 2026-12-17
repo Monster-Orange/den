@@ -132,7 +132,7 @@ function paintBar(p) {
     back +
     `<span class="den-dot ${tone}" aria-hidden="true"></span>` +
     (r?.kind === "agent" ? tileHtml(name) : "") +
-    `<b>${esc(name)}</b>${where ? '<span class="sep" aria-hidden="true">·</span>' : ""}<span class="where mono" data-where>${where}</span>` +
+    `<b>${esc(name)}</b>${where ? '<span class="sep" aria-hidden="true">·</span>' : ""}<span class="where mono" data-pane-where>${where}</span>` +
     (r && isStopped(r)
       ? `<span class="why" data-why title="${esc(stoppedTip(r))}">${esc(stopReason(r))}</span>`
       : "") +

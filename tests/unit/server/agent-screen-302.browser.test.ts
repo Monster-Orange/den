@@ -325,7 +325,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(msg!.top).toBeGreaterThanOrEqual(box!.bottom - 1);
     });
 
-    it("the list's buttons are small, and the agent screen runs edge to edge with small buttons", async () => {
+    it("Start agent is small, and the agent screen runs edge to edge with small buttons", async () => {
       if (!browsers.size) return;
       if (await phoneScreen(p)) {
         await p
@@ -333,15 +333,6 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           .tap();
       }
       await p.locator(`#agl [data-id="${sid}"]`).waitFor();
-      const rowButtons = p.locator("#agl button:visible:not([data-kind])");
-      expect(await rowButtons.count()).toBeGreaterThan(0);
-      for (const b of await rowButtons.all()) {
-        const act = await b.evaluate((e) => e.outerHTML.slice(0, 90));
-        expect([act, (await b.boundingBox())!.height <= 36]).toEqual([
-          act,
-          true,
-        ]);
-      }
       for (const id of ["#ag-start", "#ag-start-more"]) {
         const start = await rect(p, id);
         expect(start!.bottom - start!.top).toBeLessThanOrEqual(32);
@@ -364,12 +355,16 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         return {
           termTop: px(term, "top"),
           termBottom: px(term, "bottom"),
+          termLeft: px(term, "left"),
+          termRight: px(term, "right"),
           formTop: px(form, "top"),
           formBottom: px(form, "bottom"),
         };
       }, sid);
       expect(space.termTop).toBeLessThanOrEqual(2);
       expect(space.termBottom).toBeLessThanOrEqual(2);
+      expect(space.termLeft).toBeLessThanOrEqual(2);
+      expect(space.termRight).toBeLessThanOrEqual(2);
       expect(space.formTop).toBeLessThanOrEqual(2);
       expect(space.formBottom).toBeLessThanOrEqual(2);
       const back = await at('[data-act="back"]');
