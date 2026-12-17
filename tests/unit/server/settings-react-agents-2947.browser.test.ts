@@ -194,7 +194,11 @@ describe("2947: the agents settings pane is the React pane", () => {
           "[data-entry='agents.max_concurrent'] ~ [data-entry='agents.max_concurrent']",
         ),
     );
-    await p.waitForTimeout(500);
+    const after = (await p.evaluate(`window.__frames`)) as number;
+    await p.waitForFunction(
+      (n) => (window as unknown as { __frames: number }).__frames > n + 30,
+      after,
+    );
     const seen = (await p.evaluate(
       `({ gaps: window.__gaps, frames: window.__frames })`,
     )) as { gaps: number; frames: number };
