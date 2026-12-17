@@ -1438,6 +1438,10 @@
       "src/ui/server/public/project-legacy.js",
       "src/projects/workspace-routes.ts",
       "src/settings/ui/settings-ui-project-actions.js"
+    ],
+    "tests/unit/server/agents-narrow-rows-2927.browser.test.ts": [
+      "src/ui/server/public/agents.html",
+      "src/ui/server/public/agents-rows.js"
     ]
   },
   "subjectless": [],
@@ -5161,6 +5165,14 @@
     {
       "when": ["src/shared/den-config.ts", "src/shared/settings-cli-rows.ts"],
       "run": ["tests/unit/server/agents-max-1373.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-rows.js",
+        "src/ui/server/public/agents.html"
+      ],
+      "run": ["tests/unit/server/agents-narrow-rows-2927.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
