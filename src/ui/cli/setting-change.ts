@@ -189,6 +189,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   ...pin.UPDATE_KEYS,
   "hub.allow_tools",
   "hub.skills",
+  "hub.new_text_versions",
   "hub.url",
   "outbox.socket_route",
   "embed",
