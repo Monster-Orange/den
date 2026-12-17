@@ -601,6 +601,23 @@ export class GithubWatcher {
         kind: "resolve",
         watch: unresolved,
       };
+    const finishing = all
+      .filter(
+        (w) =>
+          w.kind === "pr" &&
+          w.phase === "ready" &&
+          !w.offPage &&
+          !w.suitesDue?.length,
+      )
+      .sort((a, b) => (a.checkedAt ?? 0) - (b.checkedAt ?? 0))[0];
+    if (finishing) {
+      for (const w of all) if (w.head === finishing.head) w.checkedAt = now;
+      return {
+        path: this.checksPath(finishing.repo, finishing.head!),
+        kind: "checks",
+        head: finishing.head!,
+      };
+    }
     const runs = all.filter((w) => w.kind === "run");
     const ws = all.filter((w) => w.kind === "pr");
     if (runs.length && (!ws.length || !this.lastRun.has(key))) {
