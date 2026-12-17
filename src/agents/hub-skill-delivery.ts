@@ -9,6 +9,7 @@ import {
   readHubSkills,
   type HubSkill,
   type HubSkills,
+  type HubSkillFrom,
 } from "../shared/agents/hub-skills-store.js";
 
 const TEXT_FILE = /\.(md|txt|json|ya?ml|csv)$/i;
@@ -40,20 +41,20 @@ export function offeredTo(
 ): HubSkill[] {
   const slug =
     persona.origin === "hub" ? persona.id.replace(/^hub\./, "") : null;
-  const forPersona = (s: HubSkill) =>
-    s.from.some((f) => f.kind === "persona" && f.slug === slug);
+  const forPersona = (from: HubSkillFrom[]) =>
+    from.some((f) => f.kind === "persona" && f.slug === slug);
+  const reaches = (from: HubSkillFrom[]) =>
+    forPersona(from) ||
+    from.some(
+      (f) =>
+        f.kind === "company" ||
+        f.kind === "person" ||
+        (f.kind === "project" && f.workspaces.includes(workspace)),
+    );
+  const limits = (s: HubSkill) => (s.also ? [s.from, s.also] : [s.from]);
   if (slug && kept.onlyPersonas.includes(slug))
-    return kept.skills.filter(forPersona);
-  return kept.skills.filter(
-    (s) =>
-      forPersona(s) ||
-      s.from.some(
-        (f) =>
-          f.kind === "company" ||
-          f.kind === "person" ||
-          (f.kind === "project" && f.workspaces.includes(workspace)),
-      ),
-  );
+    return kept.skills.filter((s) => limits(s).every(forPersona));
+  return kept.skills.filter((s) => limits(s).every(reaches));
 }
 
 const carriesCode = (s: HubSkill) =>
