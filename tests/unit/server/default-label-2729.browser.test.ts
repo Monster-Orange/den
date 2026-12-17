@@ -5,6 +5,7 @@ import { parse as parseYaml, stringify } from "yaml";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
 import { enCatalog } from "./helpers/en-catalog.js";
+import { pressFooterSave } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -124,7 +125,7 @@ describe("2729: the default is a tag after a real project's name", () => {
     await shoot(p, "settings-default-project");
     await Promise.all([
       p.waitForResponse((r) => r.request().method() === "POST"),
-      pick.selectOption("shop"),
+      pick.selectOption("shop").then(() => pressFooterSave(p)),
     ]);
     await p.reload();
     await pick.waitFor();

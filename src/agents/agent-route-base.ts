@@ -116,6 +116,7 @@ export function sendError(
         ...(e.running ? { running: e.running } : {}),
         ...(e.job ? { job: e.job } : {}),
         ...(e.quarantined ? { quarantined: e.quarantined } : {}),
+        ...(e.subject ? { subject: e.subject } : {}),
       },
       e.status,
     );

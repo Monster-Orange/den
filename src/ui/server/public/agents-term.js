@@ -2,7 +2,7 @@ import { paintBar } from "/agents-bar.js";
 import { CLI, agentPath, esc, rowOf, st, t } from "/agents-core.js";
 import { FOLLOW_FOR_MS, forgetPty, refresh } from "/agents-data.js";
 import { csrf, cssVar, focusTerm } from "/agents-layout.js";
-import { editorUrl, findPaths, isMac, isWebUrl, linkModifier, linkOpen } from "/term-input.js";
+import { editorUrl, findPaths, isMac, isWebUrl, linkModifier, webLinkWait } from "/term-input.js";
 import { termPane } from "/term-pane.js";
 
 function send(p, obj) {
@@ -326,28 +326,20 @@ function softNewlineOf(id) {
   return p?.softNewline || SOFT_NEWLINE_DEFAULT;
 }
 
-let pendingWeb = null;
+const webLink = webLinkWait();
 
 function openWeb(e, uri) {
   if (!linkModifier(e) || !isWebUrl(uri)) return;
   e?.preventDefault?.();
-  if (pendingWeb) clearTimeout(pendingWeb.timer);
-  pendingWeb = {
-    uri,
-    timer: setTimeout(() => {
-      const p = pendingWeb;
-      pendingWeb = null;
-      if (p) linkOpen(p.uri);
-    }, 300),
-  };
+  webLink.arm(uri);
 }
 
 function takePendingWeb() {
-  const p = pendingWeb;
-  if (!p) return;
-  pendingWeb = null;
-  clearTimeout(p.timer);
-  linkOpen(p.uri);
+  webLink.click();
+}
+
+function dropPendingWeb() {
+  webLink.drop();
 }
 
 function linkHint(p, on) {
@@ -489,4 +481,4 @@ function pathAnchor(p, e) {
   return a;
 }
 
-export { EDITOR_NAMES, MAX_ASK, MIN_COLS, MIN_ROWS, PANE_WORDS, PERSON_INPUT_MS, SOFT_NEWLINE_DEFAULT, VIEWS_KEY, claimSize, connect, copyPath, downloadPath, follow, followPty, keepInTab, linkHint, markSize, newViewId, openPath, openWeb, outOfStep, paintFollow, paneShown, paneText, paneView, pathAnchor, pathLinks, pendingWeb, personTyped, providePathLinks, reconnectHtml, refit, remeasure, send, sendSize, softNewlineOf, takePendingWeb };
+export { EDITOR_NAMES, MAX_ASK, MIN_COLS, MIN_ROWS, PANE_WORDS, PERSON_INPUT_MS, SOFT_NEWLINE_DEFAULT, VIEWS_KEY, claimSize, connect, copyPath, downloadPath, follow, followPty, keepInTab, linkHint, markSize, newViewId, openPath, openWeb, outOfStep, paintFollow, paneShown, paneText, paneView, pathAnchor, pathLinks, personTyped, providePathLinks, reconnectHtml, refit, remeasure, send, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb };

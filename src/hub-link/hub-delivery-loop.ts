@@ -132,6 +132,7 @@ export class DeliveryLoop {
   private readonly typing = new Set<string>();
   private readonly threadsAt = new Map<string, number>();
   private readonly waitSaid = new Set<string>();
+  private readonly busySaid = new Map<string, string>();
   private readonly notAtPrompt = new Map<string, number>();
   private readonly heldCode = new Map<string, HeldCode>();
   private readonly heldSince = new Map<string, number>();
@@ -688,6 +689,7 @@ export class DeliveryLoop {
     const s = await this.within(this.d.agents.state(agent), this.stateMs);
     if (s !== LATE) {
       this.unread.delete(agent);
+      if (s === "idle") this.busySaid.delete(agent);
       return s;
     }
     if (!this.unread.has(agent))
@@ -755,6 +757,21 @@ export class DeliveryLoop {
     } catch {
       /* empty */
     }
+  }
+
+  private noteBusy(agent: string, n: number, why: HeldCode | null): void {
+    const reason = this.d.agents.busyReason?.(agent) ?? why ?? "busy";
+    if (this.busySaid.get(agent) !== reason) {
+      this.busySaid.set(agent, reason);
+      this.d.log?.(
+        `hub delivery: ${agent} is not ready for ${n} item${n === 1 ? "" : "s"}: reason=${reason}`,
+      );
+    }
+    if (this.waitSaid.has(agent)) return;
+    this.waitSaid.add(agent);
+    this.d.log?.(
+      `hub delivery: holding ${n} Hub item${n === 1 ? "" : "s"} for ${agent}: it is busy or waiting on its person`,
+    );
   }
 
   private async pumpOneNow(agent: string, s: AgentState): Promise<void> {
@@ -854,12 +871,7 @@ export class DeliveryLoop {
             ? "not_at_prompt"
             : "busy"),
       );
-      if (!this.waitSaid.has(agent)) {
-        this.waitSaid.add(agent);
-        this.d.log?.(
-          `hub delivery: holding ${q.length} Hub item${q.length === 1 ? "" : "s"} for ${agent}: it is busy or waiting on its person`,
-        );
-      }
+      this.noteBusy(agent, q.length, why);
       return;
     }
     const o = this.d.owner();
@@ -910,6 +922,7 @@ export class DeliveryLoop {
       return;
     }
     this.waitSaid.delete(agent);
+    this.busySaid.delete(agent);
     this.heldCode.delete(agent);
     this.d.log?.(
       `hub delivery: typed ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent} (oldest waited ${waitedSeconds(batch, now)}s)`,
