@@ -1,11 +1,10 @@
-import { execFileSync } from "node:child_process";
-
 import { describe, expect, it } from "@jest/globals";
 import {
   languageOf,
   movedLines,
   neverShownIn,
   proseIn,
+  wordsOkCount,
 } from "../../../scripts/words.js";
 
 describe("the words gate's rules", () => {
@@ -205,15 +204,6 @@ describe("lines moved to another file (a file split)", () => {
 
 describe("the words-ok ratchet", () => {
   it(`src/ has at most ${WORDS_OK_MAX} words-ok markers`, () => {
-    const out = execFileSync("git", ["grep", "-c", "words-ok:", "--", "src"], {
-      timeout: 90_000,
-      killSignal: "SIGKILL",
-      encoding: "utf-8",
-    });
-    const total = out
-      .split("\n")
-      .filter(Boolean)
-      .reduce((n, l) => n + Number(l.slice(l.lastIndexOf(":") + 1)), 0);
-    expect(total).toBeLessThanOrEqual(WORDS_OK_MAX);
+    expect(wordsOkCount()).toBeLessThanOrEqual(WORDS_OK_MAX);
   });
 });
