@@ -1456,6 +1456,10 @@
     "tests/unit/server/agents-narrow-rows-2927.browser.test.ts": [
       "src/ui/server/public/agents.html",
       "src/ui/server/public/agents-rows.js"
+    ],
+    "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts": [
+      "src/ui/server/known-refusals.ts",
+      "src/ui/server/http-errors.ts"
     ]
   },
   "subjectless": [],
@@ -1511,6 +1515,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -2141,6 +2146,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -2319,6 +2325,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -2600,6 +2607,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -2925,6 +2933,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -3143,6 +3152,7 @@
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
         "tests/unit/server/agents-ag14.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
@@ -3485,6 +3495,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -5108,6 +5119,16 @@
         "src/ui/server/known-refusals.ts"
       ],
       "run": ["tests/unit/server/agents-cap-alert-2945.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/http-errors.ts",
+        "src/ui/server/known-refusals.ts"
+      ],
+      "run": [
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts"
+      ],
       "why": "starts Den as a process: its subject"
     },
     {
