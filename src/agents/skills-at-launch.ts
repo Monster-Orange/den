@@ -18,6 +18,15 @@ function claudeConfigDir(d: Dirs): string {
   );
 }
 
+export function ownPluginsFor(
+  runtimeId: string | undefined,
+  claudeDir: string,
+): string[] {
+  return !runtimeId || runtimeId === "den-claude"
+    ? personOwnPlugins(claudeDir)
+    : [];
+}
+
 function hubSwitch(cfg: ResolvedAgentsConfig): { on: boolean; url: string } {
   const [den, user] = (cfg.skillPacks?.hub ?? []) as ({
     url?: unknown;
@@ -46,7 +55,7 @@ export function hubSkillsAtLaunch(
     key: hubSkillsKey(url, readHubBinding(d.stateDir())?.company),
     workspace,
     persona,
-    ownPlugins: personOwnPlugins(claudeConfigDir(d)),
+    ownPlugins: ownPluginsFor(runtimeId, claudeConfigDir(d)),
     ...(off ? { off } : {}),
   });
   return got.plugins.length || got.withheld.length
@@ -69,7 +78,7 @@ export function offeredSkills(
     key: hubSkillsKey(url, readHubBinding(d.stateDir())?.company),
     workspace,
     persona,
-    ownPlugins: personOwnPlugins(claudeConfigDir(d)),
+    ownPlugins: ownPluginsFor(runtimeId, claudeConfigDir(d)),
   });
   return { on, runtimeGets, skills };
 }

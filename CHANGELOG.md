@@ -12,6 +12,7 @@ config and manifest changes a distribution must make to move to it under
 - Codex agents now get the Den skill packs (issue 2974): each agent has its own Codex home that links your own Codex folder and adds the pack's skills, and your own skills win a clash. With no Codex folder of yours, Codex launches as before.
 - Gemini agents now get the Den skill packs (issue 2974), the same way as Codex: each agent has its own Gemini home that links your own .gemini folder and adds the pack's skills.
 - Grok agents now get the Den skill packs (issue 2974): Den passes each verified pack folder to Grok with --plugin-dir, only when that Grok's own --help lists the flag (otherwise it starts as before, with a warning).
+- Skills from Den Hub now reach Codex, Gemini and Grok agents too (issue 2974): the Hub skills an agent is offered go in the same way as its skill packs (linked into the per-agent home for Codex and Gemini, passed as plugin folders for Grok), a skill held back is named at launch, and a Claude plugin of the same name no longer holds a Hub skill back from a runtime that does not read Claude plugins.
 
 ### Fixed
 

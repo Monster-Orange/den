@@ -31,6 +31,13 @@ const WITH_FLAG = fakeBin(
 );
 const WITHOUT_FLAG = fakeBin("Usage: grok [options]\n  --model <m>  Model");
 const BROKEN_HELP = fakeBin("boom", 1);
+const FAILING_BUT_LISTS = fakeBin(
+  "Usage: grok\n  --plugin-dir <dir>  Load a plugin",
+  1,
+);
+const LOOKALIKE_ONLY = fakeBin(
+  "Usage: grok\n  --plugin-directory <dir>  Something else",
+);
 
 const launch = (id: string, over: Record<string, unknown>) =>
   catalogRuntime(BUILTIN_CATALOG.find((e) => e.id === id)!).launch({
@@ -103,5 +110,88 @@ describe("issue 2974: Grok gets --plugin-dir only when its own --help lists it",
     const out = launch("grok", { bin: WITHOUT_FLAG });
     expect(out.argv).toEqual([WITHOUT_FLAG]);
     expect(out.warnings?.some((w) => w.includes("--plugin-dir"))).toBe(false);
+  });
+});
+
+describe("issue 2974: the --help probe is strict", () => {
+  const packs = [{ name: "pstack", dir: "/cache/pstack@abc/key1" }];
+
+  it("a --help that exits non-zero is not trusted, even if it prints the flag", () => {
+    const out = launch("grok", { bin: FAILING_BUT_LISTS, skillPacks: packs });
+    expect(out.argv).toEqual([FAILING_BUT_LISTS]);
+    expect(out.warnings?.some((w) => w.includes("--plugin-dir"))).toBe(true);
+  });
+
+  it("a help that lists only --plugin-directory does not count as --plugin-dir", () => {
+    const out = launch("grok", { bin: LOOKALIKE_ONLY, skillPacks: packs });
+    expect(out.argv).toEqual([LOOKALIKE_ONLY]);
+    expect(out.warnings?.some((w) => w.includes("--plugin-dir"))).toBe(true);
+  });
+
+  it("Codex and Gemini with packs get no --plugin-dir and no plugin warning", () => {
+    for (const id of ["codex", "gemini"]) {
+      const out = launch(id, { skillPacks: packs, env: {} });
+      expect(out.argv).not.toContain("--plugin-dir");
+      expect(out.warnings?.some((w) => w.includes("--plugin-dir"))).toBe(false);
+    }
+  });
+});
+
+describe("issue 2974: Hub skills reach Grok as plugin folders", () => {
+  const packs = [{ name: "pstack", dir: "/cache/pstack@abc/key1" }];
+  const hub = {
+    plugins: [{ name: "hub-a", dir: "/hub/plugins/hub-a" }],
+    withheld: [],
+  };
+
+  it("a pack and a Hub plugin: one --plugin-dir each, packs first", () => {
+    const out = launch("grok", {
+      bin: WITH_FLAG,
+      skillPacks: packs,
+      hubSkills: hub,
+    });
+    expect(out.argv).toEqual([
+      WITH_FLAG,
+      "--plugin-dir",
+      "/cache/pstack@abc/key1",
+      "--plugin-dir",
+      "/hub/plugins/hub-a",
+    ]);
+  });
+
+  it("Hub skills alone are enough", () => {
+    const out = launch("grok", { bin: WITH_FLAG, hubSkills: hub });
+    expect(out.argv).toEqual([WITH_FLAG, "--plugin-dir", "/hub/plugins/hub-a"]);
+  });
+
+  it("when this Grok does not list the flag, Hub skills are not passed either, with the warning", () => {
+    const out = launch("grok", { bin: WITHOUT_FLAG, hubSkills: hub });
+    expect(out.argv).toEqual([WITHOUT_FLAG]);
+    expect(out.warnings?.some((w) => w.includes("--plugin-dir"))).toBe(true);
+  });
+
+  it("a held-back Hub skill is named by id", () => {
+    const out = launch("grok", {
+      bin: WITH_FLAG,
+      hubSkills: { plugins: [], withheld: [{ id: "acme:risky", why: "code" }] },
+    });
+    expect(out.warnings?.some((w) => w.includes("acme:risky"))).toBe(true);
+  });
+
+  it("packs, Hub skills and a Grok without the flag: one warning about the flag, held-back ones by id", () => {
+    const out = launch("grok", {
+      bin: WITHOUT_FLAG,
+      skillPacks: packs,
+      hubSkills: {
+        plugins: hub.plugins,
+        withheld: [{ id: "acme:risky", why: "code" }],
+      },
+    });
+    expect(out.warnings?.filter((w) => w.includes("--plugin-dir")).length).toBe(
+      1,
+    );
+    expect(out.warnings?.filter((w) => w.includes("acme:risky")).length).toBe(
+      1,
+    );
   });
 });

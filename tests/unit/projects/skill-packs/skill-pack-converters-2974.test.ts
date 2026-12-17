@@ -99,8 +99,13 @@ describe("issue 2974: one converter per runtime", () => {
     );
   });
 
-  it("only den-claude gets Hub skills until their own change", () => {
-    expect([...HUB_SKILL_RUNTIMES]).toEqual(["den-claude"]);
+  it("Hub skills reach den-claude, Codex, Gemini and Grok, which read them from a skills folder or a plugin folder", () => {
+    expect([...HUB_SKILL_RUNTIMES].sort()).toEqual([
+      "codex",
+      "den-claude",
+      "gemini",
+      "grok",
+    ]);
   });
 
   it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
