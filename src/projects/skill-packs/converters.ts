@@ -1,3 +1,4 @@
+import path from "node:path";
 import { buildPluginDir } from "./build.js";
 import type { PackPin } from "./pin.js";
 
@@ -11,8 +12,18 @@ export interface PackConverter {
   ): string;
 }
 
+const skillsFolder: PackConverter["convert"] = (
+  packsDir,
+  cache,
+  name,
+  pin,
+  skills,
+) => path.join(buildPluginDir(packsDir, cache, name, pin, skills), "skills");
+
 export const SKILL_PACK_CONVERTERS: Record<string, PackConverter> = {
   "den-claude": { convert: buildPluginDir },
+  codex: { convert: skillsFolder },
+  gemini: { convert: skillsFolder },
 };
 
 export const converterFor = (runtimeId: string): PackConverter | undefined =>
@@ -21,3 +32,5 @@ export const converterFor = (runtimeId: string): PackConverter | undefined =>
     : undefined;
 
 export const SKILL_PACK_RUNTIMES = Object.keys(SKILL_PACK_CONVERTERS);
+
+export const HUB_SKILL_RUNTIMES: readonly string[] = ["den-claude"];

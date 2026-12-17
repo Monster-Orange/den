@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { buildPluginDir } from "../../../../src/projects/skill-packs/build";
 import {
+  HUB_SKILL_RUNTIMES,
   SKILL_PACK_CONVERTERS,
   SKILL_PACK_RUNTIMES,
 } from "../../../../src/projects/skill-packs/converters";
@@ -65,6 +66,32 @@ describe("issue 2974: one converter per runtime", () => {
       packsDir: PACKS_DIR,
     });
     expect(got.packs).toEqual([]);
+  });
+
+  it("codex's converter hands back the verified skills folder: one SKILL.md folder per chosen skill", () => {
+    expect(SKILL_PACK_RUNTIMES).toContain("codex");
+    const dir = SKILL_PACK_CONVERTERS.codex!.convert(
+      PACKS_DIR,
+      tmp(),
+      "pstack",
+      pin,
+      ["tdd", "why"],
+    );
+    expect(fs.readdirSync(dir).sort()).toEqual(["tdd", "why"]);
+    for (const name of ["tdd", "why"])
+      expect(fs.existsSync(path.join(dir, name, "SKILL.md"))).toBe(true);
+  });
+
+  it("gemini's converter hands back the same verified skills folder", () => {
+    expect(SKILL_PACK_RUNTIMES).toContain("gemini");
+    const args = [PACKS_DIR, tmp(), "pstack", pin, ["tdd"]] as const;
+    const dir = SKILL_PACK_CONVERTERS.gemini!.convert(...args);
+    expect(fs.readdirSync(dir)).toEqual(["tdd"]);
+    expect(dir).toBe(SKILL_PACK_CONVERTERS.codex!.convert(...args));
+  });
+
+  it("only den-claude gets Hub skills until their own change", () => {
+    expect([...HUB_SKILL_RUNTIMES]).toEqual(["den-claude"]);
   });
 
   it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
