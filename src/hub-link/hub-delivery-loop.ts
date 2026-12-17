@@ -44,6 +44,7 @@ import {
   type HeldCode,
 } from "./hub-delivery-types.js";
 
+import { HeldJournal } from "./hub-delivery-held-journal.js";
 import { hubWorkOf, QueueAge } from "./hub-delivery-work.js";
 
 export * from "./hub-delivery-types.js";
@@ -78,13 +79,20 @@ export class DeliveryLoop {
   >();
   private readonly heldLogged = new Map<string, string>();
 
+  private readonly heldJournal = new HeldJournal(
+    () => this.now(),
+    (id, outcome, dv, why, count) => this.note(id, outcome, dv, why, count),
+  );
+
   private note(
     id: string,
     outcome: JournalEntry["outcome"],
     dv?: Delivery,
     why?: string,
+    count?: number,
   ): void {
     if (!this.d.journal) return;
+    if (outcome === "received") this.heldJournal.received(id);
     if (dv && !this.jmeta.has(id))
       this.jmeta.set(id, {
         agent: dv.agent,
@@ -102,6 +110,7 @@ export class DeliveryLoop {
         outcome,
         ...m,
         ...(why ? { why } : {}),
+        ...(count && count > 1 ? { count } : {}),
       });
     } catch {
       /* empty */
@@ -115,6 +124,7 @@ export class DeliveryLoop {
     ) {
       this.jmeta.delete(id);
       this.heldLogged.delete(id);
+      this.heldJournal.done(id);
     }
   }
 
@@ -975,7 +985,7 @@ export class DeliveryLoop {
       if (this.heldLogged.get(dv.id) !== code) {
         this.waits.held(dv.id, this.now());
         this.heldLogged.set(dv.id, code);
-        this.note(dv.id, "held", dv, code);
+        this.heldJournal.held(dv, code);
       }
     for (const dv of [...q]) {
       if (dv.id.startsWith(LOCAL_PREFIX)) continue;

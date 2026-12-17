@@ -26,6 +26,7 @@ export interface JournalEntry {
   url?: string;
   held?: string[];
   why?: string;
+  count?: number;
 }
 
 export const JOURNAL_MAX_BYTES = 1 << 20;
@@ -100,6 +101,7 @@ export interface JournalEvent {
   kind?: string;
   version?: number;
   why?: string;
+  count?: number;
 }
 
 const WHY_CODE = /^[a-z0-9_]{1,40}$/;
@@ -121,7 +123,7 @@ export async function journalPage(
     Math.max(1, Math.floor(q.limit ?? JOURNAL_PAGE_DEFAULT)),
   );
   const counts: JournalPage["counts"] = {};
-  const window: { n: number; e: JournalEvent }[] = [];
+  const window: { n: number; id: string; e: JournalEvent }[] = [];
   let more = false;
   let n = 0;
   const lines = readline.createInterface({
@@ -140,18 +142,31 @@ export async function journalPage(
       if (e.agent !== q.agent || (q.id !== undefined && e.id !== q.id))
         continue;
       if (typeof e.at !== "string" || typeof e.outcome !== "string") continue;
-      counts[e.outcome] = (counts[e.outcome] ?? 0) + 1;
+      const times =
+        e.outcome === "held" && Number.isInteger(e.count) && e.count! > 1
+          ? e.count!
+          : 1;
+      counts[e.outcome] = (counts[e.outcome] ?? 0) + times;
       if (q.before !== undefined && n >= q.before) continue;
+      const why =
+        typeof e.why === "string" && WHY_CODE.test(e.why) ? e.why : undefined;
+      let folded = times;
+      if (e.outcome === "held") {
+        const at = window.findIndex(
+          (w) => w.id === e.id && w.e.outcome === "held" && w.e.why === why,
+        );
+        if (at >= 0) folded += window.splice(at, 1)[0]!.e.count ?? 1;
+      }
       window.push({
         n,
+        id: String(e.id),
         e: {
           at: e.at,
           outcome: e.outcome,
           ...(typeof e.kind === "string" ? { kind: e.kind } : {}),
           ...(typeof e.version === "number" ? { version: e.version } : {}),
-          ...(typeof e.why === "string" && WHY_CODE.test(e.why)
-            ? { why: e.why }
-            : {}),
+          ...(why ? { why } : {}),
+          ...(folded > 1 ? { count: folded } : {}),
         },
       });
       if (window.length > limit) {
