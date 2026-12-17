@@ -318,7 +318,8 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       }
       const title = await rect(p, "#ag-h");
       const head = await rect(p, "#ag-start");
-      expect(head!.right).toBeGreaterThanOrEqual(width - 20);
+      const chevron = await rect(p, "#ag-start-more");
+      expect(chevron!.right).toBeGreaterThanOrEqual(width - 20);
       expect(Math.abs(head!.top - title!.top)).toBeLessThanOrEqual(12);
       await openAgent(p);
       const at = (sel: string) => rect(p, `[data-id="${sid}"] ${sel}`);
@@ -337,11 +338,10 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         '[data-act="back"]',
         '[data-act="more"]',
         "form button",
-      ])
-        expect(
-          (await p.locator(`[data-id="${sid}"] ${sel}`).first().boundingBox())!
-            .height,
-        ).toBeLessThanOrEqual(36);
+      ]) {
+        const r = await at(sel);
+        expect(r!.bottom - r!.top).toBeLessThanOrEqual(36);
+      }
     });
 
     it("with the keyboard up, the box and the last lines stay in view", async () => {
