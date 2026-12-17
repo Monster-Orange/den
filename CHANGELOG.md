@@ -13,11 +13,14 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- When Den holds a notice because an agent looks busy, its log now names the exact reason each time it changes (issue 2976): `reason=draft`, `dialog`, `waiting`, `turn`, `recent_output`, `not_at_prompt` or `unreadable`. A slot grant that reaches an idle agent late can now be traced to the reason.
 - Settings › This Den › Agents now has one way to save (issue 2946). A footer holds Save and Cancel; Save sends every changed setting at once, and changed settings are marked "Not saved" until then. Closing with changes asks "Save changes?" with Discard, Keep editing and Save. A value that is out of range is refused under its field and nothing is saved. den-ui adds `askChoice` to the dialog kit, and `mountSettingsShell` puts a footer Save on any pane that passes `onChange` (pass `footer: false` to keep saving each field on its own). den-ui 0.37.0 carries the footer: `mountSettingsShell` gives a dialog a Save and Cancel footer when it has `onChange` (`footer: false` keeps the old save-on-change), and the kit's strings are split into `strings-en.js`, `strings-es.js` and `strings-ja.js`.
 - When Den refuses an action for a known reason, the page shows an alert with the fix instead of an error box (issue 2945): the agent cap now says how many agents are running, the most allowed, and offers See running agents and Change the agent limit. An error Den doesn't know keeps the error box with Report.
 
 ### Fixed
 
+- A notice no longer waits for hours for an idle agent whose prompt Den can't find on its screen (issue 2976). When the agent's turn is over, no dialog is showing, and the prompt has been missing for 2 minutes, Den types the notice anyway and logs `reason=prompt_fallback`. A dialog or an unfinished turn still holds it. This is why slot grants and Hub comments reached some idle agents hours late.
+- `setting_change` now takes true and false sent as text (issue 3023). An agent asking to turn on `outbox.socket_route` was refused with "must be true or false" because the value arrived as the text "true"; every on/off setting now accepts either form.
 - A ⌘-click (Ctrl-click) on a notification row in the bell now opens its link in a new tab, as on the link itself. Before, a click on the row but off the link opened it in this tab whatever the keys. The "Load more" link of a list also lets a ⌘-click or middle-click through to its own address when it has one (issue 3004).
 - The alert for a known limit (the agent limit, for one) now uses the language chosen in Den, as the pages do, not the browser's: someone who chose Japanese in Den with an English browser gets the Japanese alert (issue 3003).
 - Starting a stack is no longer skipped as "already up" when a service it takes in through a Compose `include:` has no container (issue 2536). Services in included files, one level or nested, now count with the rest, so such a stack reads as down until every service that `up` starts is running.
@@ -34,6 +37,7 @@ config and manifest changes a distribution must make to move to it under
 - On a phone, the version tag in an Agents list row now wraps inside its row instead of running past it (issue 2927).
 - The release auto-promote job now counts a `release/bed` verdict or a required item's status only when a listed tester set it (issue 2722), reading the list from `RELEASE_BED_CREATORS` in its own environment; before, a status from any account made it build, sign and push a version commit before the release run refused it. `docs/releasing.md` now says what the job does with a PASS that has items that failed to run, and what the Den server alerts on (issue 2723).
 - Deleting a project: the check for work that exists only on this computer no longer freezes Den while it runs (issue 2908). It asks git without waiting, and the folder and the two kinds of repos are checked side by side. A fetch of one other ref, such as a pull request's head, no longer makes a repo look freshly fetched.
+- A ⌘-click (Ctrl-click) on a link in an agent's terminal now opens its tab during the click itself (issue 3004). Before, Den waited up to 300 ms and opened it from a timer, which Safari's pop-up blocker can stop. A plain click still opens nothing, and a drag still selects text.
 
 ## [0.4.116] - unreleased
 

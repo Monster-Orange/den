@@ -21,6 +21,7 @@ export interface DeliveryAgents {
   state(agent: string): Promise<AgentState>;
   type(agent: string, text: string, sender?: Sender): Promise<boolean>;
   notAtPrompt?(agent: string): boolean;
+  busyReason?(agent: string): string | null;
   why?(agent: string): Promise<HeldCode | null>;
   hubTools?(agent: string): boolean | null;
   owns?(agent: string, project: string): Promise<boolean>;
