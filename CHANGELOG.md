@@ -6,9 +6,27 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.118] - unreleased
 
+### Added
+
+- A project's lead agent can read `delivery_journal` for the agents of its own project, and the Den's own agent for any project (issue 3043): give `agent`. Anyone else asking for another agent's rows is refused, and the refusal is recorded. The rows hold no message text, links or thread ids, as before.
+- Codex agents now get the Den skill packs (issue 2974): each agent has its own Codex home that links your own Codex folder and adds the pack's skills, and your own skills win a clash. With no Codex folder of yours, Codex launches as before.
+- Gemini agents now get the Den skill packs (issue 2974), the same way as Codex: each agent has its own Gemini home that links your own .gemini folder and adds the pack's skills.
+
 ### Fixed
 
 - The bell list no longer moves the keyboard focus to another row when it repaints: it keeps it on the row it was on, so Peek's focus return after Esc holds and the Peek bell-row test stops timing out in CI (issue 2047).
+- When the Hub feed carries comments, Den's inbox watcher no longer drops a comment just because of its kind (issue 3054). Before, every inbox comment was passed over, so a comment the feed never delivered was lost. Now it is passed over only when a delivery already carried its thread; a review's delivery counts the threads it names. A comment on any other thread is typed to the agent from the inbox. If the inbox is read before the feed's delivery arrives, a comment can be typed twice.
+- A Hub delivery's journal now always starts with `received`, also for one Den took from its saved queue after a restart, and a long hold no longer fills it (issue 3045). Before, a delivery held while the agent flipped between busy and not at its prompt wrote a `held` row at every flip, 84 to 87 rows in 10 hours. Now the first row for each reason is written at once, repeats of the same reason are counted and written after 1 minute, then 2, 4 and so on up to an hour, and `delivery_journal` shows the held rows of one delivery and reason as one row with a `count`. When the journal file reaches its size cap, it also no longer throws away the rows of a delivery that is still unfinished.
+- A GitHub watch on a run that did not succeed now names the run's own result, and no longer says "All passed" when a run was cancelled, timed out or failed without a failed job (issue 2955). A run notice also says where the run was dispatched: the run id, its title, its branch and the commit, not just GitHub's head commit.
+- A notice that went in once is no longer typed a second time when another notice goes out between a late Enter and its retry (issue 2802). Den remembers each delivery that went through, by its own id, for the wait time and drops its retry; a repeated message with the same text is still typed.
+- When Den cannot type a notice into an agent (a GitHub watch notice, for one), the log line "couldn't type … kept for the next try" now says why (`reason=draft`, `not_at_prompt`, `busy` and so on), and the agent's delivery journal gets a `held` event with that reason the first time it changes. Before, a notice could wait 30 to 50 minutes with a try every 13 seconds and nothing saying why (issue 3034).
+- A gate slot request marked top priority that is granted but never claimed no longer keeps the head of the line (issue 3016). Before, each unclaimed grant lapsed after 3 minutes and was granted to the same request again at once, which held one of the machine's two cpu slots idle for about 2.5 hours. After it has been passed unclaimed 3 times, the request goes back to its place by ask time until it is claimed.
+- A pull request whose workflow runs finished is no longer left on "Den reads the checks next" when many watches share a repo (issue 1135). Den now reads the checks of a finished pull request before it takes its turn at the other lookups, so the notice with the passed, failed and skipped counts arrives.
+- On the Agents page, ⌘-click (Ctrl-click off a Mac) on a long web link in an agent's terminal opens the whole link again (issue 3057). An agent that draws its own screen breaks a link longer than the row over several rows itself, and only the first row was a link, cut at the row's end, so the page it opened lost its end or its #anchor, and a click on the next rows did nothing. Such a link is now one link from any of its rows; a short link at a row's end is never joined to the next row's first word.
+
+### Changed
+
+- On a phone (a touch screen 480 px wide or less), tapping an agent opens it on its own full screen (issue 302): a bar with Back, the name and a ⋯ menu, the terminal, and an always-present message box. Back returns to the list where it was. The ⋯ menu has Stop (it asks first), Terminal keys (Esc, Ctrl-C, Tab, Enter and the four arrows, in one small row) and Attach. With the on-screen keyboard up the bar and keys step aside and the last lines stay in view. The reading area has 2 px margins on all four sides, and the buttons on a phone are much smaller: 32 px on the agent screen, and 28 px for Start agent on the list. On the list, reordering is one way only, dragging the handle: the Reorder button and Up, Down and Done are gone on a phone. Desktop is unchanged.
 
 ## [0.4.117] - 2026-12-17
 

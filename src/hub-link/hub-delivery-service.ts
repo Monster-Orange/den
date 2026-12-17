@@ -443,9 +443,10 @@ export const typeFor =
     ops: Pick<typeof import("../agents/agent-ops.js"), "typeIntoAgent">,
     d: Parameters<typeof ops.typeIntoAgent>[0],
   ) =>
-  (id: string, text: string, sender?: Sender) =>
+  (id: string, text: string, sender?: Sender, deliveryId?: string) =>
     ops.typeIntoAgent(d, id, text, {
       onDraft: "refuse",
+      ...(deliveryId ? { deliveryId } : {}),
       ...(lastOpts?.log ? { log: lastOpts.log } : {}),
       ...(sender ? { sender } : {}),
     });
