@@ -624,6 +624,14 @@
         color: var(--bad);
         border-color: var(--bad);
       }
+      #co-improve .dk-hd h2 {
+        word-break: normal;
+      }
+      @supports (word-break: auto-phrase) {
+        #co-improve .dk-hd h2 {
+          word-break: auto-phrase;
+        }
+      }
       .co-add {
         display: block;
         box-sizing: border-box;
