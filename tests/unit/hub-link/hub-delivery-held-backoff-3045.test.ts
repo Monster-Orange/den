@@ -103,6 +103,34 @@ describe("issue 3045: held retries back off", () => {
   });
 });
 
+describe("issue 3045: the gap between held rows doubles up to an hour", () => {
+  it("3 hours of flipping writes one reason's rows at 0, 1, 3, 7, 15, 31, 63 and 123 minutes", async () => {
+    const t0 = 1_000_000;
+    const st = { s: "busy" as AgentState, away: false, t: t0 };
+    const events: JournalEntry[] = [];
+    const loop = setup(st, events);
+    await loop.take(raw("d1"));
+    for (let i = 1; i <= 1000; i++) {
+      st.t = t0 + i * 10_000;
+      st.away = i % 2 === 1;
+      await loop.pump();
+    }
+    const rows = events.filter((e) => e.outcome === "held" && e.why === "busy");
+    expect(
+      rows.map((e) => [Math.round((Date.parse(e.at) - t0) / 60_000), e.count]),
+    ).toEqual([
+      [0, undefined],
+      [1, 3],
+      [3, 6],
+      [7, 12],
+      [15, 24],
+      [31, 48],
+      [63, 96],
+      [123, 180],
+    ]);
+  });
+});
+
 describe("issue 3045: the journal folds held rows with the same reason", () => {
   it("journalPage shows one row per delivery and reason, with a count", async () => {
     const file = path.join(dir, "deliveries.jsonl");
