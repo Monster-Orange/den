@@ -359,9 +359,8 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const space = await p.evaluate((id) => {
         const px = (el: Element | null, side: string) =>
           parseFloat(getComputedStyle(el!).getPropertyValue(`padding-${side}`));
-        const pane = document.querySelector(`[data-id="${id}"]`)!;
-        const term = pane.querySelector("[data-term]");
-        const form = pane.querySelector("form");
+        const term = document.querySelector(`[data-id="${id}"] [data-term]`);
+        const form = document.querySelector(`[data-id="${id}"] form`);
         return {
           termTop: px(term, "top"),
           termBottom: px(term, "bottom"),
