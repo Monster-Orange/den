@@ -10,6 +10,7 @@ import { terminalFailText } from "/pty-refusal.js";
 import { latestShell } from "/shell-pick.js";
 import { wireDrop } from "/term-drop.js";
 import { imeOnce, softNewlineKey } from "/term-input.js";
+import { phoneTermInput } from "/agents-phone.js";
 import { lastUsedProject } from "/terminals-list.js";
 
 async function openPane(id, { front = true } = {}) {
@@ -29,7 +30,7 @@ async function openPane(id, { front = true } = {}) {
   const el = document.createElement("section");
   el.className = "pane";
   el.dataset.id = id;
-  el.innerHTML = `<div class="bar2"></div><div class="term"><div class="tbox"></div></div><div class="agto" data-to data-toast-clear></div>`;
+  el.innerHTML = `<div class="bar2" data-pane-bar></div><div class="term" data-term><div class="tbox"></div></div><div class="agto" data-to data-toast-clear></div>`;
   const p = {
     id,
     el,
@@ -81,7 +82,7 @@ async function openPane(id, { front = true } = {}) {
   );
   for (const ev of ["mousedown", "click"]) el.querySelector(".term").addEventListener(ev, ev === "click" ? takePendingWeb : dropPendingWeb, true);
   term.open(el.querySelector(".term .tbox"));
-  p.term = term;
+  p.term = phoneTermInput(term);
   p.fit = fit;
   const enc = new TextEncoder();
   const typeIn = (d) => {

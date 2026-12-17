@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import type { Browser, Page } from "playwright";
+import type { Browser, Locator, Page } from "playwright";
 import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import {
@@ -89,6 +89,12 @@ afterAll(async () => {
 });
 
 const skip = () => !browser;
+const whereText = (bar: Locator) =>
+  bar.evaluate((el) => {
+    const c = el.querySelector("[data-pane-where]")!.cloneNode(true) as HTMLElement;
+    c.querySelector("[data-state-line]")?.remove();
+    return (c.textContent ?? "").split(" · ");
+  });
 const pty = (id: string) => s!.made[pid[id]]!;
 const typed = (id: string, from: number) =>
   Buffer.concat(pty(id).writes.slice(from)).toString("latin1");
@@ -404,9 +410,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     const bar = p.locator(`.pane[data-id="${sid.planner}"] .bar2`);
     const tab = p.locator(`#agr [role="tab"][data-id="${sid.planner}"]`);
     const row = p.locator(`.agr[data-id="${sid.planner}"]`);
-    expect(await bar.locator(".where").textContent()).toBe(
-      "north · den-claude",
-    );
+    expect(await whereText(bar)).toEqual(["north", "den-claude"]);
     fs.appendFileSync(
       transcript(),
       JSON.stringify({ type: "custom-title", customTitle: '"api spike"' }) +
@@ -414,8 +418,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     );
     await eventually(
       async () =>
-        (await bar.locator(".where").textContent()) ===
-        "north · den-claude · api spike",
+        (await whereText(bar)).join("|") === "north|den-claude|api spike",
       8_000,
     );
     expect((await bar.locator("b").textContent())?.trim()).toBe("planner");
@@ -465,8 +468,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       async () => (await tab.locator(".tn").textContent()) === "Night watch",
     );
     await eventually(
-      async () =>
-        (await bar.locator(".where").textContent()) === "north · den-claude",
+      async () => (await whereText(bar)).join("|") === "north|den-claude",
     );
     expect((await bar.locator("b").textContent())?.trim()).toBe("Night watch");
     await p.context().close();
@@ -477,10 +479,8 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     const p = await page(`/agents?open=${sid.coder}&layout=tabs`);
     await termUp(p, "coder");
     expect(
-      await p
-        .locator(`.pane[data-id="${sid.coder}"] .bar2 .where`)
-        .textContent(),
-    ).toBe("north · codex");
+      await whereText(p.locator(`[data-id="${sid.coder}"] [data-pane-bar]`)),
+    ).toEqual(["north", "codex"]);
     const list = (await (await fetch(`${s!.base}/api/sessions`)).json()) as {
       sessions: Record<string, unknown>[];
     };
