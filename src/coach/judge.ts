@@ -17,6 +17,7 @@ export interface JudgeItem {
   kind: JudgeKind;
   agent: string;
   workspace: string;
+  persona?: string;
   at: number;
   text: string;
   context: string[];
@@ -79,6 +80,7 @@ export function judgeCandidates(report: CoachReport, max: number): JudgeItem[] {
       kind,
       agent: a.agent,
       workspace: a.workspace,
+      ...(a.persona ? { persona: a.persona } : {}),
       at,
       text: clean(text),
       context: context.map(clean),
@@ -253,6 +255,7 @@ export async function judgeReport(
       kind: g.item.kind,
       agent: g.item.agent,
       workspace: g.item.workspace,
+      ...(g.item.persona ? { persona: g.item.persona } : {}),
       title: TITLE[g.item.kind](who, g.samples.length),
       evidence: { judged_yes: g.samples.length },
       proposal: PROPOSAL[g.item.kind],
