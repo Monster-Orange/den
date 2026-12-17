@@ -4,6 +4,8 @@ import {
   resolveAgentsDeps,
   typeIntoAgent,
 } from "../../../src/agents/agent-ops.js";
+import { readRecord } from "../../../src/shared/agents/records.js";
+import { typeMessage } from "../../../src/ui/server/agent-say.js";
 import { unsent } from "../../../src/agents/typed-box-cli.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
 
@@ -51,6 +53,8 @@ async function lateRedrawClaude() {
   await settle();
   return {
     send: (text: string) => typeIntoAgent(d, "planner", text, {}),
+    say: (text: string) =>
+      typeMessage(d, readRecord(d.stateDir(), "planner")!, text),
     submitted,
   };
 }
@@ -67,5 +71,15 @@ describe("issue 2802: a notice that went in once is not typed again after anothe
     await t.send(a);
     await settle(LATE_MS + 500);
     expect(t.submitted).toEqual([a, b]);
+  }, 60000);
+
+  it("a person's own message with the same text, sent again after a late Enter, is typed again", async () => {
+    const t = await lateRedrawClaude();
+    const a = notice("gw-2802-same");
+    await t.send(a);
+    await settle(LATE_MS + 500);
+    await t.say(a);
+    await settle(LATE_MS + 500);
+    expect(t.submitted).toEqual([a, a]);
   }, 60000);
 });

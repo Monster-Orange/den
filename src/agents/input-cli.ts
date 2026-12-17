@@ -139,6 +139,7 @@ export async function sendFirstInstruction(
     onDialog?: () => void;
     onNotAtPrompt?: () => void;
     held?: () => boolean;
+    retry?: boolean;
   } = {},
 ): Promise<boolean> {
   const quiet = o.quietMs ?? READY_QUIET_MS;
@@ -148,7 +149,7 @@ export async function sendFirstInstruction(
     c = await d.connectExisting();
     if (!c) return false;
     const rt = getRuntime(runtime);
-    if (takePressedThrough(sessionId, text)) return true;
+    if (o.retry && takePressedThrough(sessionId, text)) return true;
     const dir = d.stateDir();
     const forget = () => keepTyped(dir, sessionId, undefined);
     let left = recallTyped(dir, sessionId);
@@ -697,6 +698,7 @@ export async function typeIntoAgent(
         quietMs: 1500,
         maxMs: 10_000,
         held: () => (heldByDraft = draftPending(sid)) || replaced(),
+        retry: true,
       });
       if (!heldByDraft) {
         if (sent) draftHeld.delete(id);
