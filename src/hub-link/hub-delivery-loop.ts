@@ -44,6 +44,7 @@ import {
   type HeldCode,
 } from "./hub-delivery-types.js";
 
+import { HeldJournal } from "./hub-delivery-held-journal.js";
 import { hubWorkOf, QueueAge } from "./hub-delivery-work.js";
 
 export * from "./hub-delivery-types.js";
@@ -76,15 +77,20 @@ export class DeliveryLoop {
     string,
     Omit<JournalEntry, "at" | "id" | "outcome">
   >();
-  private readonly heldLogged = new Map<string, string>();
 
+  private readonly heldJournal = new HeldJournal(
+    () => this.now(),
+    (...a) => this.note(...a),
+  );
   private note(
     id: string,
     outcome: JournalEntry["outcome"],
     dv?: Delivery,
     why?: string,
+    count?: number,
   ): void {
     if (!this.d.journal) return;
+    this.heldJournal.see(id, outcome);
     if (dv && !this.jmeta.has(id))
       this.jmeta.set(id, {
         agent: dv.agent,
@@ -102,6 +108,7 @@ export class DeliveryLoop {
         outcome,
         ...m,
         ...(why ? { why } : {}),
+        ...(count && count > 1 ? { count } : {}),
       });
     } catch {
       /* empty */
@@ -114,7 +121,6 @@ export class DeliveryLoop {
       outcome === "passed"
     ) {
       this.jmeta.delete(id);
-      this.heldLogged.delete(id);
     }
   }
 
@@ -938,7 +944,6 @@ export class DeliveryLoop {
     for (const dv of batch) {
       this.waits.typed(dv.id, agent, now, this.d.log);
       this.heldReason.delete(dv.id);
-      this.heldLogged.delete(dv.id);
       this.note(dv.id, "typed", dv);
       await this.ack(dv.id, "delivered");
       await this.ack(dv.id, "working");
@@ -972,10 +977,9 @@ export class DeliveryLoop {
         ? toolsHeldAck(this.d.ackHeld?.() ? [ACK_HELD_FEATURE] : [])
         : { state: "queued" as const, reason: HELD_WORDS[code] };
     for (const dv of q)
-      if (this.heldLogged.get(dv.id) !== code) {
+      if (this.heldJournal.changed(dv.id, code)) {
         this.waits.held(dv.id, this.now());
-        this.heldLogged.set(dv.id, code);
-        this.note(dv.id, "held", dv, code);
+        this.heldJournal.held(dv, code);
       }
     for (const dv of [...q]) {
       if (dv.id.startsWith(LOCAL_PREFIX)) continue;
