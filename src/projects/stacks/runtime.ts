@@ -9,6 +9,7 @@ import {
 import { checkBranchDatabase } from "./branch-database.js";
 import { parseEdgeAliases, routedHosts, hasHosts } from "./edge-names.js";
 import { assertStackCa, removeStackCertificate } from "./stack-cert.js";
+import { assertNotAdopted } from "../../edge/adopted-guard.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
 import { stackRoutesFile, writeStackRoutes } from "./route-write.js";
 import { syncEdgeRoutes } from "../../edge/live-sync.js";
@@ -633,6 +634,7 @@ function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
 }
 
 export function stackDown(ctx: StackContext, s: StackConfig): void {
+  assertNotAdopted(ctx.edge.stateDir);
   assertStackStoppable(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "down");
   const routes = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));

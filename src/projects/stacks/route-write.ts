@@ -13,6 +13,7 @@ import {
 } from "../../edge/rejected-routes.js";
 import { edgeNames } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
+import { assertNotAdopted } from "../../edge/adopted-guard.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { routeHeader } from "./claims.js";
 import {
@@ -39,6 +40,7 @@ export function writeStackRoutes(
   resolved: ResolvedProject,
   batch?: RouteWatch[],
 ): void {
+  assertNotAdopted(ctx.edge.stateDir);
   const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   if (!Object.keys(s.routes).length) {
     fs.rmSync(file, { force: true });

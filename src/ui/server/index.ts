@@ -3,6 +3,9 @@ import { queueLine } from "../../hub-link/queued-line.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
+import { adoptedMark } from "../../edge/adopted-guard.js";
+import { markOwnFiles } from "../../projects/stacks/claims.js";
+import { rejoinRunningStacks } from "../../projects/stacks/status.js";
 import {
   takeTestInstallLaunchFlag,
   takeTestResolveLaunch,
@@ -122,6 +125,11 @@ import {
 import * as path from "path";
 import semver from "semver";
 import { edgeProofChecker, holdEdgeTrust } from "../../edge/proof.js";
+import {
+  edgeNetworkNames,
+  proofDirCache,
+  readEdgePeers,
+} from "../../edge/server-peer.js";
 import { edgeKeyDirs } from "../../edge/key-dirs.js";
 import { registerInstall, registryDir } from "../../shared/install-registry.js";
 import {
@@ -1609,7 +1617,6 @@ import {
   EDGE_SIGNIN_NOTE,
   edgeExposedMessage,
   edgeExposure,
-  edgeContainer,
   edgeNetworkSubnets,
   runningEdgeServesApi,
   stopEdgeContainer,
@@ -2103,7 +2110,6 @@ const LOCAL_NAMED = new NamedAddressWatch({
 });
 
 const LAN_HOSTS = lanHosts();
-let EDGE_DIR = { at: 0, dir: null as string | null };
 const ADDRESS_PROOF_FILE = "address-proof.json";
 
 function onTheAddress(req: http.IncomingMessage, there: string): boolean {
@@ -2221,18 +2227,9 @@ function EDGE_PROVED(req: http.IncomingMessage): boolean {
   const ok = EDGE_PROOF_CHECK(req);
   return ok && !EDGE_TRUST.starting && !EDGE_TRUST.held;
 }
-const EDGE_PROOF_CHECK = edgeProofChecker(() => {
-  if (Date.now() - EDGE_DIR.at > 10_000) {
-    let dir: string | null = null;
-    try {
-      dir = readEdgeConfig().stateDir;
-    } catch {
-      /* empty */
-    }
-    EDGE_DIR = { at: Date.now(), dir };
-  }
-  return EDGE_DIR.dir;
-});
+const EDGE_PROOF_CHECK = edgeProofChecker(
+  proofDirCache(() => readEdgeConfig().stateDir),
+);
 let LOCAL_NET = { at: 0, net: localNet() };
 let EDGE_NETS: { address: string; netmask: string }[] = [];
 function currentLocalNet(): ReturnType<typeof localNet> {
@@ -2246,17 +2243,7 @@ function currentLocalNet(): ReturnType<typeof localNet> {
   return LOCAL_NET.net;
 }
 const EDGE_PEERS = edgePeerCache({
-  read: async () => {
-    const cfg = edgeIdentity();
-    let root = cfg.stateDir;
-    try {
-      root = fs.realpathSync(root);
-    } catch {
-      /* empty */
-    }
-    const c = await edgeContainer({ root, org: cfg.org });
-    return c ?? { id: null, addresses: [] };
-  },
+  read: () => readEdgePeers(edgeIdentity),
   watch: (id, on, sinceMs) => watchEdgeContainer(id, on, undefined, sinceMs),
   onWatchState: (st) => {
     try {
@@ -2278,15 +2265,8 @@ function peerIsEdge(req: http.IncomingMessage): boolean {
 }
 function readEdgeNetworks(): void {
   EDGE_PEERS.start();
-  let names: string[];
-  try {
-    const cfg = readEdgeConfig();
-    names = [edgeNames(cfg.org).network, ...cfg.networks];
-  } catch {
-    const u = unmanagedEdge();
-    if (!u) return;
-    names = [edgeNames(u.org).network];
-  }
+  const names = edgeNetworkNames(unmanagedEdge);
+  if (!names) return;
   void edgeNetworkSubnets(names)
     .then((nets) => {
       EDGE_NETS = nets;
@@ -10452,6 +10432,7 @@ try {
   );
 }
 function syncEdgeProofAtStart(): void {
+  if (adoptedMark(readEdgeConfig().stateDir)) return;
   const ports = new Set([PORT, readWebPortSafe()]);
   rotateEdgeProofAtStart({
     readConfig: readEdgeConfig,
@@ -10486,6 +10467,7 @@ async function edgeAtStart(): Promise<void> {
     return;
   }
   const dir = cfg.stateDir;
+  markOwnFiles(dir);
   const out = await edgeStartRetrying(
     {
       servesApi: () => runningEdgeServesApi(cfg),
@@ -10576,7 +10558,10 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.held = (e as Error).message;
     });
     startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
-    startCopyRetry(readEdgeConfig);
+    startCopyRetry(readEdgeConfig, () => {
+      syncEdgeProofAtStart();
+      rejoinRunningStacks();
+    });
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
         installed: installedServiceMode,

@@ -5471,7 +5471,7 @@
     "set.cli.log_window_lines.d":
       "Cuántas líneas mantiene cargadas un panel de Registros; la búsqueda en todo el historial no se ve afectada. __DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web.", // words-ok: the en string's own word, translated
+      "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web. Mientras el edge compartido tenga una concesión, la concesión decide el puerto.", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
       "Cada navegador inicia sesión una vez, también en esta máquina, y la sesión se mantiene. Aquí, al abrir Den desde esta máquina se obtiene un enlace de acceso de un solo uso; un navegador que no ha iniciado sesión puede mirar pero no cambiar nada. Desde otra máquina: Iniciar sesión con GitHub o un enlace de un solo uso. Ajustes › Acceso muestra los navegadores con sesión iniciada.", // words-ok: "iniciar sesión" is how Spanish says sign in
     "set.cli.sudo.d":
