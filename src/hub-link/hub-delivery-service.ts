@@ -446,6 +446,7 @@ export const typeFor =
   (id: string, text: string, sender?: Sender) =>
     ops.typeIntoAgent(d, id, text, {
       onDraft: "refuse",
+      ...(lastOpts?.log ? { log: lastOpts.log } : {}),
       ...(sender ? { sender } : {}),
     });
 

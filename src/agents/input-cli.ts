@@ -138,8 +138,11 @@ export async function sendFirstInstruction(
     onDialog?: () => void;
     onNotAtPrompt?: () => void;
     held?: () => boolean;
+    lenient?: boolean;
   } = {},
 ): Promise<boolean> {
+  const lax = (c: TypingCheck): TypingCheck =>
+    o.lenient && c === "not_at_prompt" ? "ok" : c;
   const quiet = o.quietMs ?? READY_QUIET_MS;
   const max = o.maxMs ?? READY_MAX_MS;
   let c: HostClient | null = null;
@@ -154,9 +157,11 @@ export async function sendFirstInstruction(
     let resume =
       !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
     const look = (s: string) =>
-      resume
-        ? typedCheck(s, rt, text, left?.footer)
-        : agentScreenCheck(runtime, s);
+      lax(
+        resume
+          ? typedCheck(s, rt, text, left?.footer)
+          : agentScreenCheck(runtime, s),
+      );
     const seen = await settledScreen(c, sessionId, { quiet, max }, look);
     if (!seen) return false;
     let { said, check } = seen;
@@ -213,9 +218,9 @@ export async function sendFirstInstruction(
       });
     }
     const shows = (x: string) =>
-      typedCheck(x, rt, text, footer) !== "not_at_prompt";
+      lax(typedCheck(x, rt, text, footer)) !== "not_at_prompt";
     const now = await lookUntil(c, sessionId, SEEN_MS, shows);
-    const typed = typedCheck(now, rt, text, footer);
+    const typed = lax(typedCheck(now, rt, text, footer));
     const mine = recallTyped(dir, sessionId);
     if (typed === "dialog") {
       if (mine) keepTyped(dir, sessionId, { ...mine, covered: true });
@@ -369,12 +374,28 @@ export async function serverAgentDialogOpen(
   }
 }
 
+export const PROMPT_FALLBACK_MS = 2 * 60_000;
+const PROMPT_MISS_GAP_MS = 60_000;
+const missed = new Map<string, { since: number; last: number }>();
+const fallbackOn = new Set<string>();
+
+export const promptFallback = (id: string): boolean => fallbackOn.has(id);
+
+function promptMissedLong(id: string): boolean {
+  const now = Date.now();
+  const m = missed.get(id);
+  const since = m && now - m.last <= PROMPT_MISS_GAP_MS ? m.since : now;
+  missed.set(id, { since, last: now });
+  return now - since >= PROMPT_FALLBACK_MS;
+}
+
 const busyWhy = new Map<string, string>();
 
 export const busyReasonOf = (id: string): string | null =>
   busyWhy.get(id) ?? null;
 
 function busy(id: string, why: string): "busy" {
+  fallbackOn.delete(id);
   busyWhy.set(id, why);
   return "busy";
 }
@@ -436,8 +457,16 @@ export async function inputState(
         ownTextShown(left, out, getRuntime(rec.runtime)));
     if (screen !== "ok" && o.promptCheck !== false && !ours) {
       notAtPrompt.add(id);
+      if (promptMissedLong(id) && turn === false) {
+        fallbackOn.add(id);
+        busyWhy.delete(id);
+        return "idle";
+      }
+      fallbackOn.delete(id);
       return busy(id, "not_at_prompt");
     }
+    missed.delete(id);
+    fallbackOn.delete(id);
     busyWhy.delete(id);
     return "idle";
   } catch {
@@ -683,6 +712,7 @@ export async function typeIntoAgent(
     ready?: () => Promise<boolean>;
     onDraft?: "wait" | "refuse";
     recordId?: string;
+    log?: (line: string) => void;
   },
 ): Promise<boolean | "not-ready"> {
   const born = opts?.recordId ?? readRecord(d.stateDir(), id)?.recordId;
@@ -702,9 +732,15 @@ export async function typeIntoAgent(
       }
       let heldByDraft = false;
       const replaced = () => readRecord(d.stateDir(), id)?.recordId !== born;
+      const lenient = promptFallback(id);
+      if (lenient)
+        opts?.log?.(
+          `typing into ${id} without a recognised prompt: reason=prompt_fallback`,
+        );
       const sent = await sendFirstInstruction(d, sid, rec.runtime, text, {
         quietMs: 1500,
         maxMs: 10_000,
+        lenient,
         held: () => (heldByDraft = draftPending(sid)) || replaced(),
       });
       if (!heldByDraft) {

@@ -689,6 +689,7 @@ export class DeliveryLoop {
     const s = await this.within(this.d.agents.state(agent), this.stateMs);
     if (s !== LATE) {
       this.unread.delete(agent);
+      if (s === "idle") this.busySaid.delete(agent);
       return s;
     }
     if (!this.unread.has(agent))
