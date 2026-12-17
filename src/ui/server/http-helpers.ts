@@ -199,3 +199,11 @@ export function send404(res: http.ServerResponse): void {
   res.writeHead(404, { "Content-Type": "text/plain" });
   res.end("not found");
 }
+
+export function escAttr(v: string): string {
+  return v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+export function shortRunId(): string {
+  return Math.random().toString(36).slice(2, 8);
+}

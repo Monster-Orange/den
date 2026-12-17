@@ -693,11 +693,8 @@ export async function handleWorkspaceRoutes(
           cleanupDen: cleanupDen === true,
           deleteUnpushed: tickedFrom(parsed.deleteUnpushed),
         };
-        const refused = unpushedRefusal(
-          name,
-          computeCleanupTargets(name),
-          flags,
-        );
+        const targetsNow = () => computeCleanupTargets(name);
+        const refused = await unpushedRefusal(name, targetsNow(), flags);
         if (refused) return sendJson(res, refused.body, refused.status);
         let agentsDone: Awaited<ReturnType<typeof disposeWorkspaceAgents>>;
         try {
@@ -725,7 +722,7 @@ export async function handleWorkspaceRoutes(
           );
         }
 
-        const failed = removeChosen(name, computeCleanupTargets(name), flags);
+        const failed = await removeChosen(name, targetsNow(), flags);
         if (failed) return sendJson(res, failed.body, failed.status);
 
         deleteWorkspaceConfig(name);
@@ -827,7 +824,7 @@ export async function handleWorkspaceRoutes(
     const targets = computeCleanupTargets(name);
     return sendJson(res, {
       ...targets,
-      unpushed: unpushedForDelete(name, targets),
+      unpushed: await unpushedForDelete(name, targets),
       agents,
     });
   }

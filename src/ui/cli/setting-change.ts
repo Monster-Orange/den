@@ -50,6 +50,7 @@ import {
   type ReviewLine,
 } from "../../approvals/review-lines.js";
 import { configKeyNames, patchConfigKey } from "./config-command.js";
+import { patchGiven } from "./setting-bool-text.js";
 import { checkPublishAddresses, PUBLISH_ADDRESSES_KEY, widensPublishAddresses } from "../../edge/publish-addresses.js";
 import { patchCliRows } from "../../shared/settings-cli-rows.js";
 import { GATE_DEFAULTS, onOff } from "../../gate/rules.js";
@@ -189,6 +190,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   ...pin.UPDATE_KEYS,
   "hub.allow_tools",
   "hub.skills",
+  "hub.new_text_versions",
   "hub.url",
   "outbox.socket_route",
   "embed",
@@ -1247,9 +1249,8 @@ export function checkSettingChange(
       );
     if (!Object.hasOwn(raw, "value"))
       return no("value is required (null puts Den's default back)");
-    const value = raw.value === undefined ? null : raw.value;
     const reason = reasonOf(raw.reason);
-    const bad = value === null ? null : valueProblem(value);
+    const bad = raw.value == null ? null : valueProblem(raw.value);
     if (bad) return no(bad);
     const doc = readDoc(d.userFile);
     const before = (doc.toJS() ?? {}) as Record<string, unknown>;
@@ -1257,8 +1258,9 @@ export function checkSettingChange(
       return no(
         "config/local/user.yml is not a mapping: a person fixes it first",
       );
-    const after = structuredClone(before);
-    const p = patchKey(after, key, value, d.denConfig());
+    const { value, after, p } = patchGiven(raw.value ?? null, before, (u, v) =>
+      patchKey(u, key, v, d.denConfig()),
+    );
     if (!p.ok) {
       if (p.unknown) {
         const near = nearest(key);
