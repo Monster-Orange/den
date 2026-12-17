@@ -81,4 +81,47 @@ describe("issue 3034: a notice that waited says how long ago it was sent", () =>
     expect(oldPart).toMatch(/\b9[56]\b/);
     expect(newPart).toBe("new-four");
   });
+
+  it("a notice that starts with a from: line keeps that line first", async () => {
+    const t = setup();
+    await t.loop.takeLocal(
+      notice("w-5", "from: Pat (verified)\nplease-look-five", 30),
+    );
+    t.st.state = "idle";
+    await t.loop.pump();
+    expect(t.typed).toHaveLength(1);
+    const [first, second, ...rest] = t.typed[0].split("\n");
+    expect(first).toBe("from: Pat (verified)");
+    expect(second).toMatch(/\b30\b/);
+    expect(rest).toEqual(["please-look-five"]);
+  });
+
+  it("a notice under two minutes old is typed as it is", async () => {
+    const t = setup();
+    await t.loop.takeLocal(notice("w-6", "just-now-six", 1.5));
+    t.st.state = "idle";
+    await t.loop.pump();
+    expect(t.typed).toEqual(["just-now-six"]);
+  });
+
+  it("a notice two minutes old gets its age", async () => {
+    const t = setup();
+    await t.loop.takeLocal(notice("w-7", "two-min-seven", 2.1));
+    t.st.state = "idle";
+    await t.loop.pump();
+    expect(t.typed).toHaveLength(1);
+    expect(t.typed[0]).toContain("two-min-seven");
+    expect(t.typed[0]).toMatch(/\b2\b/);
+  });
+
+  it("a notice with a createdAt that is no date is typed as it is", async () => {
+    const t = setup();
+    await t.loop.takeLocal({
+      ...notice("w-8", "no-date-eight", 0),
+      createdAt: "not-a-date",
+    });
+    t.st.state = "idle";
+    await t.loop.pump();
+    expect(t.typed).toEqual(["no-date-eight"]);
+  });
 });
