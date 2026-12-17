@@ -137,6 +137,46 @@ export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
+type PressCtx = {
+  rt: ReturnType<typeof getRuntime>;
+  runtime: string;
+  text: string;
+  now: string;
+  enter: Parameters<typeof pressEnter>[2];
+  held?: () => boolean;
+  forget: () => void;
+  mine: ReturnType<typeof recallTyped>;
+  dir: string;
+};
+
+async function pressTyped(
+  c: HostClient,
+  sessionId: string,
+  x: PressCtx,
+): Promise<boolean> {
+  const { rt, runtime, text, now, dir } = x;
+  const before = underPrompt(now);
+  if (x.mine)
+    keepTyped(dir, sessionId, {
+      ...x.mine,
+      seen: true,
+      pressed: before,
+      pressedBox: boxAsPressed(now),
+      pressedUnder: underAsPressed(now),
+      echoed: echoes(now, text),
+    });
+  if (x.held?.()) return false;
+  const gone = (y: string) =>
+    !rt?.inputPrompt ||
+    agentScreenCheck(runtime, y) === "dialog" ||
+    !sameBox(y, text, before);
+  if (await pressEnter(c, sessionId, x.enter, gone, rt)) {
+    x.forget();
+    return true;
+  }
+  return false;
+}
+
 export async function sendFirstInstruction(
   d: AgentsResolved,
   sessionId: string,
@@ -245,25 +285,20 @@ export async function sendFirstInstruction(
       o.onNotAtPrompt?.();
       return false;
     }
-    const before = underPrompt(now);
-    if (mine)
-      keepTyped(dir, sessionId, {
-        ...mine,
-        seen: true,
-        pressed: before,
-        pressedBox: boxAsPressed(now),
-        pressedUnder: underAsPressed(now),
-        echoed: echoes(now, text),
-      });
-    if (o.held?.()) return false;
-    const gone = (x: string) =>
-      !rt?.inputPrompt ||
-      agentScreenCheck(runtime, x) === "dialog" ||
-      !sameBox(x, text, before);
-    if (await pressEnter(c, sessionId, b.enter, gone, rt)) {
-      forget();
+    if (
+      await pressTyped(c, sessionId, {
+        rt,
+        runtime,
+        text,
+        now,
+        enter: b.enter,
+        held: o.held,
+        forget,
+        mine,
+        dir,
+      })
+    )
       return true;
-    }
     o.onNotAtPrompt?.();
     return false;
   } catch {
