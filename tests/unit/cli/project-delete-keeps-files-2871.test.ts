@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { workspaceViaServer } from "../../../src/projects/workspace-person.js";
+import { nothingChanged } from "../../../src/startup/cli/workspace-delete-cli.js";
 import type { PersonServer } from "../../../src/sign-in/person-server-cli.js";
 
 function fake(): {
@@ -34,5 +35,11 @@ describe("the command line's project delete (issue 2871)", () => {
     });
     const body = f.calls[0]?.body as Record<string, unknown>;
     expect([body.cleanupDirectory, body.deleteUnpushed]).toEqual([true, true]);
+  });
+
+  it("does not say nothing was changed when some files may already be gone", () => {
+    expect(nothingChanged("folder_not_deleted")).toBe(false);
+    expect(nothingChanged("unpushed_work")).toBe(true);
+    expect(nothingChanged(undefined)).toBe(true);
   });
 });

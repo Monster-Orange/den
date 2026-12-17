@@ -16,6 +16,33 @@
 .bz-card[data-state="failure"] {
   border-color: var(--bad);
 }
+.bz-card[data-state="known"] [data-bz-line] {
+  margin: 0;
+  line-height: 1.5;
+}
+.bz-card[data-state="known"] [data-bz-issue] {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+.bz-card[data-state="known"] .bz-ft {
+  flex-wrap: wrap;
+}
+.bz-card[data-state="known"] .bz-btn {
+  text-decoration: none;
+}
+[data-kind="limit"] .bz-info,
+[data-kind="known_issue"] .bz-flag {
+  color: var(--warn);
+}
+[data-kind="wait"] .bz-clock {
+  color: var(--info, var(--accent));
+}
+[data-kind="setup"] .bz-plug {
+  color: var(--accent);
+}
+[data-kind="permission"] .bz-lock {
+  color: var(--text-muted, var(--muted));
+}
 .bz-hd {
   display: flex;
   align-items: center;

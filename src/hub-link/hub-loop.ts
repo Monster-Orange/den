@@ -95,6 +95,31 @@ export function patchHubSkills(
   return { ok: true };
 }
 
+export type NewTextVersions = "auto" | "ask";
+
+export const newTextVersionsMode = (user: unknown): NewTextVersions =>
+  (user as { hub?: { new_text_versions?: unknown } } | null)?.hub
+    ?.new_text_versions === "ask"
+    ? "ask"
+    : "auto";
+
+export function patchHubNewTextVersions(
+  user: Record<string, unknown>,
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (v !== null && v !== "auto" && v !== "ask")
+    return {
+      ok: false,
+      error: "hub.new_text_versions must be auto or ask",
+    };
+  const hub = { ...((user.hub as Record<string, unknown> | undefined) ?? {}) };
+  if (v === "ask") hub.new_text_versions = "ask";
+  else delete hub.new_text_versions;
+  if (Object.keys(hub).length) user.hub = hub;
+  else delete user.hub;
+  return { ok: true };
+}
+
 export const skillsFromHubOn = (user: unknown): boolean =>
   (user as { hub?: { skills?: unknown } } | null)?.hub?.skills === true;
 
@@ -135,9 +160,14 @@ export function patchHubDeliveryPrefs(
     hub_delivery_loop?: unknown;
     hub_delivery_max_queue_days?: unknown;
     hub_skills?: unknown;
+    hub_new_text_versions?: unknown;
   },
 ): { ok: true } | { ok: false; error: string } {
   const u = user as Record<string, unknown>;
+  if (body.hub_new_text_versions !== undefined) {
+    const r = patchHubNewTextVersions(u, body.hub_new_text_versions);
+    if (!r.ok) return r;
+  }
   if (body.hub_delivery_loop !== undefined) {
     const r = patchHubDeliveryLoop(u, body.hub_delivery_loop);
     if (!r.ok) return r;
@@ -154,17 +184,20 @@ export function hubDeliveryData(user: object): {
   hub_delivery_loop: boolean;
   hub_delivery_max_queue_days: number;
   hub_skills: boolean;
+  hub_new_text_versions: NewTextVersions;
 } {
   const hub = (user as { hub?: { delivery_loop?: unknown } }).hub;
   return {
     hub_delivery_loop: hub?.delivery_loop !== false,
     hub_delivery_max_queue_days: deliveryMaxQueueDays(user),
     hub_skills: skillsFromHubOn(user),
+    hub_new_text_versions: newTextVersionsMode(user),
   };
 }
 
 export const HUB_FIELD_KEYS = [
   { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
   { key: "hub.skills", patch: patchHubSkills },
+  { key: "hub.new_text_versions", patch: patchHubNewTextVersions },
   { key: "hub.delivery_max_queue_days", patch: patchHubDeliveryMaxQueueDays },
 ];
