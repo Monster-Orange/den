@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A gate slot request marked top priority that is granted but never claimed no longer keeps the head of the line (issue 3016). Before, each unclaimed grant lapsed after 3 minutes and was granted to the same request again at once, which held one of the machine's two cpu slots idle for about 2.5 hours. After it has been passed unclaimed 3 times, the request goes back to its place by ask time until it is claimed.
+- On the Agents page, ⌘-click (Ctrl-click off a Mac) on a long web link in an agent's terminal opens the whole link again (issue 3057). An agent that draws its own screen breaks a link longer than the row over several rows itself, and only the first row was a link, cut at the row's end, so the page it opened lost its end or its #anchor, and a click on the next rows did nothing. Such a link is now one link from any of its rows; a short link at a row's end is never joined to the next row's first word.
 
 ### Changed
 

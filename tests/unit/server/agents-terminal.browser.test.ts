@@ -588,6 +588,61 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     await s!.settings({ editor_open: null });
   }, 90_000);
 
+  it("issue 3057: a long URL the agent broke over rows itself opens whole from any of its rows; a short one at a row's end stays itself", async () => {
+    if (skip()) return;
+    const p = await page(`/agents?open=${sid.planner}&layout=tabs`);
+    const pane = `[data-id="${sid.planner}"][data-cols]`;
+    await p.waitForSelector(pane);
+    const cols = Number(
+      await p.$eval(pane, (e) => (e as HTMLElement).dataset.cols),
+    );
+    const long = (n: number) =>
+      `https://hub.north.example.com/acme/a/${"record-slug-".repeat(60)}`.slice(
+        0,
+        n - 37,
+      ) + "#0f3a9c1e-5b2d-4e8f-9a7c-1d2e3f4a5b6c";
+    const show = (text: string) =>
+      eventually(async () => {
+        pty("planner").emit(`\u001b[2J\u001b[H${text}\r\nEND3057\r\n`);
+        return p
+          .waitForFunction(
+            (sel) =>
+              (document.querySelector(sel)?.textContent ?? "").includes(
+                "END3057",
+              ),
+            pane,
+            { timeout: 1_000 },
+          )
+          .then(
+            () => true,
+            () => false,
+          );
+      }, 20_000);
+    const clickOpens = async (col: number, row: number) => {
+      const before = (await opened(p)).length;
+      expect(await linkAt(p, "planner", col, row)).toBe(true);
+      await modClick(p, "planner", col, row);
+      await eventually(async () => (await opened(p)).length > before);
+      return String((await opened(p))[before]![0]);
+    };
+    const two = long(cols + 40);
+    const cut = cols - 5;
+    await show(`see (${two.slice(0, cut)}\r\n${two.slice(cut)}). next`);
+    expect(await clickOpens(10, 0)).toBe(two);
+    expect(await clickOpens(3, 1)).toBe(two);
+    const w = cols - 4;
+    const three = long(2 * w + 30);
+    await show(
+      `  see ${three.slice(0, w - 6)}\r\n  ${three.slice(w - 6, 2 * w - 8)}\r\n  ${three.slice(2 * w - 8)}`,
+    );
+    for (const row of [0, 1, 2]) expect(await clickOpens(10, row)).toBe(three);
+    const short = "https://github.example.com/acme/den/pull/12";
+    await show(`Opened ${short}\r\nand merged it.`);
+    expect(await clickOpens(10, 0)).toBe(short);
+    expect(await linkAt(p, "planner", 1, 1)).toBe(false);
+    await p.context().close();
+  }, 60_000);
+
   it("D35: a ⌘/Ctrl-click on a URL opens a real new tab, noopener, inside the click itself and never from a timer (issue 3004; no stub: Safari's engine too)", async () => {
     if (skip()) return;
     const p = await page(`/agents?open=${sid.planner}&layout=tabs`, false);
