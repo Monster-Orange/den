@@ -1446,6 +1446,11 @@
     ],
     "tests/unit/server/settings-q-focus-2945.browser.test.ts": [
       "src/settings/ui/settings-popup.js"
+    ],
+    "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts": [
+      "src/ui/server/known-refusals.ts",
+      "src/ui/server/http-errors.ts",
+      "src/ui/server/index.ts"
     ]
   },
   "subjectless": [],
