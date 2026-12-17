@@ -333,27 +333,26 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
     await p.context().close();
   }, 60_000);
 
-  it("a terminal that connects late never takes the keyboard from Review", async () => {
-    if (skip()) return;
-    let late = false;
+  async function lateTerminal(ctx: BrowserContext) {
     let connect = () => {};
-    const connected = new Promise<void>((r) => (connect = r));
-    const p = await bellAt(1440, async (ctx) => {
-      await ctx.routeWebSocket(/\/api\/sessions\/[^/]+\/io/, () => connect());
-      await ctx.route("**/api/server-agent", async (r) => {
-        if (r.request().method() !== "GET") return r.continue();
-        const res = await r.fetch();
-        const b = (await res.json()) as object;
-        await r.fulfill({
-          response: res,
-          json: late ? { ...b, state: "running", sessionId: "late-1" } : b,
-        });
+    const t = {
+      late: false,
+      connected: new Promise<void>((r) => (connect = r)),
+    };
+    await ctx.routeWebSocket(/\/api\/sessions\/[^/]+\/io/, () => connect());
+    await ctx.route("**/api/server-agent", async (r) => {
+      if (r.request().method() !== "GET") return r.continue();
+      const res = await r.fetch();
+      const b = (await res.json()) as object;
+      await r.fulfill({
+        response: res,
+        json: t.late ? { ...b, state: "running", sessionId: "late-1" } : b,
       });
     });
-    await focusReview(p);
-    late = true;
-    await connected;
-    await p.evaluate(
+    return t;
+  }
+  const flush = (p: Page) =>
+    p.evaluate(
       () =>
         new Promise<void>((r) => {
           const ch = new MessageChannel();
@@ -361,7 +360,39 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
           ch.port2.postMessage(0);
         }),
     );
+
+  it("a terminal that connects late never takes the keyboard from Review", async () => {
+    if (skip()) return;
+    let t!: Awaited<ReturnType<typeof lateTerminal>>;
+    const p = await bellAt(1440, async (ctx) => {
+      t = await lateTerminal(ctx);
+    });
+    await focusReview(p);
+    t.late = true;
+    await t.connected;
+    await flush(p);
     await reviewHasKeyboard(p, 1_000, "after the terminal connected");
     await p.context().close();
+  }, 60_000);
+
+  it("a terminal that connects with nothing focused takes the keyboard", async () => {
+    if (skip()) return;
+    const ctx = await browser!.newContext({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: "reduce",
+    });
+    const t = await lateTerminal(ctx);
+    const p = await ctx.newPage();
+    await signInPage(p, stateDir, base(), "/");
+    await p.locator("#den-ap-later").click();
+    t.late = true;
+    await t.connected;
+    await flush(p);
+    await p.waitForFunction(
+      () => document.activeElement?.tagName === "TEXTAREA",
+      null,
+      { timeout: 5_000 },
+    );
+    await ctx.close();
   }, 60_000);
 });
