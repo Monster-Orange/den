@@ -45,7 +45,7 @@ import {
 } from "./hub-delivery-types.js";
 
 import { HeldJournal } from "./hub-delivery-held-journal.js";
-import { hubWorkOf, QueueAge } from "./hub-delivery-work.js";
+import { carriedThreads, hubWorkOf, QueueAge } from "./hub-delivery-work.js";
 
 export * from "./hub-delivery-types.js";
 export type { NotDelivered } from "./hub-delivery-gone.js";
@@ -514,11 +514,9 @@ export class DeliveryLoop {
     }
     this.checkApproval(dv);
     const at = Date.parse(dv.createdAt);
-    if (dv.thread.id && Number.isFinite(at))
-      this.threadsAt.set(
-        dv.thread.id,
-        Math.max(at, this.threadsAt.get(dv.thread.id) ?? 0),
-      );
+    if (Number.isFinite(at))
+      for (const th of carriedThreads(dv))
+        this.threadsAt.set(th, Math.max(at, this.threadsAt.get(th) ?? 0));
     await this.hold(dv);
   }
 
