@@ -12,6 +12,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A GitHub watch on a run that did not succeed now names the run's own result, and no longer says "All passed" when a run was cancelled, timed out or failed without a failed job (issue 2955). A run notice also says where the run was dispatched: the run id, its title, its branch and the commit, not just GitHub's head commit.
 - A notice that went in once is no longer typed a second time when another notice goes out between a late Enter and its retry (issue 2802). Den remembers each delivery that went through, by its own id, for the wait time and drops its retry; a repeated message with the same text is still typed.
 - A gate slot request marked top priority that is granted but never claimed no longer keeps the head of the line (issue 3016). Before, each unclaimed grant lapsed after 3 minutes and was granted to the same request again at once, which held one of the machine's two cpu slots idle for about 2.5 hours. After it has been passed unclaimed 3 times, the request goes back to its place by ask time until it is claimed.
 
