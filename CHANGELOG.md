@@ -33,6 +33,7 @@ config and manifest changes a distribution must make to move to it under
 - On a phone, the version tag in an Agents list row now wraps inside its row instead of running past it (issue 2927).
 - The release auto-promote job now counts a `release/bed` verdict or a required item's status only when a listed tester set it (issue 2722), reading the list from `RELEASE_BED_CREATORS` in its own environment; before, a status from any account made it build, sign and push a version commit before the release run refused it. `docs/releasing.md` now says what the job does with a PASS that has items that failed to run, and what the Den server alerts on (issue 2723).
 - Deleting a project: the check for work that exists only on this computer no longer freezes Den while it runs (issue 2908). It asks git without waiting, and the folder and the two kinds of repos are checked side by side. A fetch of one other ref, such as a pull request's head, no longer makes a repo look freshly fetched.
+- A Den set up with projects before anyone opened it no longer runs with no server agent and no word of it (issue 2257). Doctor warns when the server agent was never started (`server_agent`), and Settings › Server has a server agent row: its state, and Start or Open on its page. Only a person can start it, as before. The server agent coming back after Den restarts is now under test.
 
 ## [0.4.116] - unreleased
 
