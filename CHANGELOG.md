@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Grok agents now get the Den skill packs (issue 2974): Den passes each verified pack folder to Grok with --plugin-dir.
 - Gemini agents now get the Den skill packs (issue 2974), the same way as Codex: each agent has its own Gemini home that links your own .gemini folder and adds the pack's skills.
 - Codex agents now get the Den skill packs (issue 2974): each agent has its own Codex home that links your own Codex folder and adds the pack's skills, and your own skills win a clash. With no Codex folder of yours, Codex launches as before.
 
