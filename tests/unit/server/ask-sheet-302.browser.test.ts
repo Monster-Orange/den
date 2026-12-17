@@ -142,6 +142,16 @@ describe("issue 302: the ask on a phone is a bottom sheet with stacked buttons",
     expect(Math.round(r.dlg.w)).toBe(r.vw);
     expect(Math.round(r.dlg.b)).toBe(r.vh);
     expect(r.radius).toBe("20px");
+    const foot = await p.$$eval("#den-ap-dlg .dk-ft button", (bs) =>
+      bs.map((b) => {
+        const r = b.getBoundingClientRect();
+        return { id: b.id, y: r.y, h: Math.round(r.height) };
+      }),
+    );
+    expect(foot.length).toBeGreaterThanOrEqual(4);
+    for (const b of foot) expect(b.h).toBeLessThanOrEqual(32);
+    const first = [...foot].sort((a, b) => a.y - b.y)[0]!;
+    expect(first.id).toBe("den-ap-allow");
     expect(r.laterBorder).toBe("rgba(0, 0, 0, 0)");
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });

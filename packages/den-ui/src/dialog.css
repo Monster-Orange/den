@@ -142,6 +142,19 @@
     min-height: 32px;
     padding: 0;
   }
+  .dk-panel.dk-bottom > .dk-ft > .dk-ft-s:not(:empty) {
+    order: 9;
+    flex: none;
+    justify-content: center;
+  }
+  .dk-panel.dk-bottom > .dk-ft > .dk-ft-s .den-btn {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border-color: transparent;
+    background: none;
+    color: var(--muted);
+  }
 }
 .dk-hd {
   display: flex;
