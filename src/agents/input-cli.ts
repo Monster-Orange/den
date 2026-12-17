@@ -50,6 +50,8 @@ import {
   clearDraftSeenEmpty,
 } from "../shared/agents/draft-input.js";
 import { agentTurnBusy } from "./lifecycle-cli.js";
+import { retypeGate } from "./retype-gate.js";
+import { draftCleared } from "./draft-wait.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { agentPagePath } from "../shared/agent-links.js";
 import type { SessionInfo } from "../sessions/types.js";
@@ -148,6 +150,7 @@ export async function sendFirstInstruction(
     const dir = d.stateDir();
     const forget = () => keepTyped(dir, sessionId, undefined);
     let left = recallTyped(dir, sessionId);
+    let retyped = 0;
     let resume =
       !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
     const look = (s: string) =>
@@ -179,9 +182,11 @@ export async function sendFirstInstruction(
         check,
         forget,
         held: o.held,
+        mayRetype: retypeGate(d, sessionId, left, (r) => agentTurnBusy(d, r)),
       });
       if (!found) return false;
       ({ said, check } = found);
+      retyped = found.retyped ?? 0;
     }
     if (check !== "ok") {
       o.onNotAtPrompt?.();
@@ -200,7 +205,12 @@ export async function sendFirstInstruction(
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
-      keepTyped(dir, sessionId, { text, at: Date.now(), footer });
+      keepTyped(dir, sessionId, {
+        text,
+        at: Date.now(),
+        footer,
+        ...(retyped ? { retyped } : {}),
+      });
     }
     const shows = (x: string) =>
       typedCheck(x, rt, text, footer) !== "not_at_prompt";
@@ -709,42 +719,6 @@ export async function typeIntoAgent(
 }
 const typing = new Map<string, Promise<void>>();
 const typingQueued = new Map<string, number>();
-
-const DRAFT_LOOK_MS = 500;
-const DRAFT_LOOK_SLOW_MS = 2000;
-
-async function draftCleared(
-  d: AgentsResolved,
-  rec: AgentRecord,
-): Promise<boolean> {
-  const sid = rec.session.id;
-  const began = Date.now();
-  for (;;) {
-    if (!draftPending(sid)) return true;
-    try {
-      const c = await d.connectExisting();
-      if (!c) return (clearDraft(sid), false);
-      try {
-        const s = (await c.list()).find((x) => x.ref.id === sid);
-        if (!s || s.exited) return (clearDraft(sid), false);
-        const readAt = Date.now();
-        const out = (await c.scrollback(sid, 64 * 1024)).toString("utf-8");
-        if (
-          inputLineEmpty(out, getRuntime(rec.runtime)) &&
-          clearDraftSeenEmpty(sid, readAt)
-        )
-          return true;
-      } finally {
-        c.close();
-      }
-    } catch {
-      /* empty */
-    }
-    const wait =
-      Date.now() - began > 60_000 ? DRAFT_LOOK_SLOW_MS : DRAFT_LOOK_MS;
-    await new Promise((r) => setTimeout(r, wait));
-  }
-}
 
 export interface PlainStarted {
   info: SessionInfo;
