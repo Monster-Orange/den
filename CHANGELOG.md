@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- When Den cannot type a notice into an agent (a GitHub watch notice, for one), the log line "couldn't type … kept for the next try" now says why (`reason=draft`, `not_at_prompt`, `busy` and so on), and the agent's delivery journal gets a `held` event with that reason the first time it changes. Before, a notice could wait 30 to 50 minutes with a try every 13 seconds and nothing saying why (issue 3034).
 - A gate slot request marked top priority that is granted but never claimed no longer keeps the head of the line (issue 3016). Before, each unclaimed grant lapsed after 3 minutes and was granted to the same request again at once, which held one of the machine's two cpu slots idle for about 2.5 hours. After it has been passed unclaimed 3 times, the request goes back to its place by ask time until it is claimed.
 
 ## [0.4.117] - 2026-12-17
