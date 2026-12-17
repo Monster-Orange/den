@@ -1,7 +1,7 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type Delivery } from "../../hub-link/hub-delivery.js";
+import { cleanBody, type Delivery } from "../../hub-link/hub-delivery.js";
 import { needsTelling, sendFinish } from "./send-finish.js";
 import { GITHUB_WATCH_LIMITS, type GithubWatchSettings } from "./settings.js";
 import type { GhGet, GhResponse } from "./gh-http.js";
@@ -129,6 +129,9 @@ interface Call {
   watch?: Watch;
   head?: string;
 }
+
+const plain = (v: string, max: number): string =>
+  cleanBody(v).replace(/\s+/g, " ").trim().slice(0, max);
 
 const NO_CHECKS_MS = 30 * 60_000;
 const SECONDARY_WAIT_MS = 60_000;
@@ -763,8 +766,8 @@ export class GithubWatcher {
     }
     w.attempt = attempt;
     w.conclusion = asStr(body.conclusion) || undefined;
-    w.title = asStr(body.display_title) || undefined;
-    w.branch = asStr(body.head_branch) || undefined;
+    w.title = plain(asStr(body.display_title), 120) || undefined;
+    w.branch = plain(asStr(body.head_branch), 120) || undefined;
     w.phase = st === "completed" ? "ready" : "running";
     w.allQueued = QUEUED.has(st);
     w.note = `The run is ${st || "known"}${attempt > 1 ? ` (attempt ${attempt})` : ""}.`;
@@ -989,7 +992,7 @@ export class GithubWatcher {
     w.phase = "done";
     w.doneAt = now;
     w.note = o.note;
-    w.text = o.text.replace(/[\r\n]+/g, " ");
+    w.text = cleanBody(o.text).replace(/[\r\n]+/g, " ");
   }
 
   noteRate(r: GhResponse, now = this.now()): boolean {

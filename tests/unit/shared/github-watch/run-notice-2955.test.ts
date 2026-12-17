@@ -42,6 +42,8 @@ async function finished(
   conclusion: string,
   jobs: { pass: number; skip: number; fail?: number },
   attempt = 1,
+  title = "Release 0.4.117",
+  branch = "main",
 ) {
   gh.run(A, {
     id: 4100,
@@ -49,8 +51,8 @@ async function finished(
     status: "completed",
     conclusion,
     head_sha: SHA,
-    head_branch: "main",
-    display_title: "Release 0.4.117",
+    head_branch: branch,
+    display_title: title,
     check_suite_id: 5100,
     run_attempt: attempt,
     event: "workflow_dispatch",
@@ -120,5 +122,36 @@ describe("issue 2955: a run notice says where the run was dispatched", () => {
       expect.arrayContaining(["4100", "Release", "0.4.117", "main", "2c2146d"]),
     );
     expect(words(text)).not.toContain("head");
+  });
+});
+
+describe("issue 2955: a title or branch anyone can write is never typed raw", () => {
+  const evil = "ok\u001b[201~\u001b[Zrm";
+  const unsafe = (t: string): boolean =>
+    [...t].some((c) => {
+      const n = c.codePointAt(0) ?? 0;
+      return n < 32 || (n >= 127 && n <= 159) || (n >= 0x202a && n <= 0x202e);
+    });
+
+  it("a run title with paste and key escapes gives a notice with no control character", async () => {
+    const text = await finished("success", { pass: 1, skip: 0 }, 1, evil);
+    expect(unsafe(text)).toBe(false);
+    expect(words(text)).toEqual(expect.arrayContaining(["ok", "Zrm"]));
+  });
+
+  it("a branch with escapes and a bidi override gives a clean notice", async () => {
+    const text = await finished(
+      "success",
+      { pass: 1, skip: 0 },
+      1,
+      "t",
+      "b\u001b[201~\u202ex",
+    );
+    expect(unsafe(text)).toBe(false);
+  });
+
+  it("a very long title is cut", async () => {
+    const text = await finished("success", { pass: 1, skip: 0 }, 1, "x".repeat(5000));
+    expect(text.length).toBeLessThan(600);
   });
 });
