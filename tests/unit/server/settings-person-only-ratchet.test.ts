@@ -25,6 +25,7 @@ const MUST_BE_PERSON = [
   "hub_allow_tools",
   "hub_delivery_loop",
   "hub_skills",
+  "hub_new_text_versions",
   "agents_default_mode",
   "editor",
   "terminal",

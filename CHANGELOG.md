@@ -9,6 +9,7 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - Agents can read Den's Hub delivery journal for their own deliveries (issue 2956): the new read tool `delivery_journal` returns each event's time and outcome (received, held, typed, repeat, done and so on), newest first, 50 to a page with a `next` cursor, and counts over every matching event. Give a `delivery_id` to see only that delivery, so an agent can tell whether Den typed it once. Ids, times and kinds only: no message text, links or thread ids, and never another agent's events.
+- A published persona's newer version now reaches an agent at its next start (issue 2764). A version that only changes the instructions is used at once. A version that asks for more permission waits for the person's Allow, shown on the Allow card and the persona row. The new setting "New text versions" (`hub.new_text_versions`, `auto` or `ask`) lets the person be asked first for every new version. A persona Hub lists as retired holds the resume of an agent that used it, with the code `persona_retired`, until the person picks another persona. When a persona has no approved version, an agent using it keeps the version it has and the bell says so. Hub does not say why a persona left its list, so the bell note also shows when the owner deletes it or stops sharing it, unless Hub lists it as retired. Den behaves as before when Hub does not send the new fields.
 
 ### Changed
 
