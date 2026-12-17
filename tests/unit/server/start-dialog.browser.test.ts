@@ -31,7 +31,6 @@ const PROTOTYPE = {
   h2H: 20,
   labelH: 16,
   advClosedH: 36.8,
-  pmW: 192,
 };
 
 const KIT_FRAME_BODY_PADDING_AND_HEADER_TITLE = { plistW: 604, h2H: 22 };
@@ -431,7 +430,8 @@ describe("the Start dialog (AG-10.1)", () => {
       );
     for (const [k, v] of Object.entries(m))
       near(v, MOCK[k as keyof typeof MOCK]);
-    near(pmW, MOCK.pmW, 2.5);
+    const groupW = (await size(p, ".pmode")).w;
+    near(pmW * 2, groupW, 2.5);
     await p.setViewportSize({ width: 390, height: 844 });
     await p.click("#ag-adv summary");
     await shot(p, "start-default-390");
