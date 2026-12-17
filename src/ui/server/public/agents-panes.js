@@ -79,8 +79,7 @@ async function openPane(id, { front = true } = {}) {
       leave: () => linkHint(p, false),
     }),
   );
-  el.querySelector(".term").addEventListener("mousedown", dropPendingWeb, true);
-  el.querySelector(".term").addEventListener("click", takePendingWeb, true);
+  for (const ev of ["mousedown", "click"]) el.querySelector(".term").addEventListener(ev, ev === "click" ? takePendingWeb : dropPendingWeb, true);
   term.open(el.querySelector(".term .tbox"));
   p.term = term;
   p.fit = fit;

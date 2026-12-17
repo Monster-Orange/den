@@ -588,7 +588,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     await s!.settings({ editor_open: null });
   }, 90_000);
 
-  it("D35: a ⌘/Ctrl-click on a URL opens a real new tab, noopener (no stub: Safari's engine too)", async () => {
+  it("D35: a ⌘/Ctrl-click on a URL opens a real new tab, noopener, inside the click itself and never from a timer (issue 3004; no stub: Safari's engine too)", async () => {
     if (skip()) return;
     const p = await page(`/agents?open=${sid.planner}&layout=tabs`, false);
     await p.waitForSelector(`.pane[data-id="${sid.planner}"] .xterm-screen`);
@@ -609,75 +609,8 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         sid.planner,
       );
     }, 20_000);
-    for (const [row, want] of [
-      [0, `${s!.base}/d35`],
-      [1, `${s!.base}/d35-osc`],
-    ] as const) {
-      expect(await linkAt(p, "planner", 10, row)).toBe(true);
-      const popup = p.context().waitForEvent("page", { timeout: 5_000 });
-      await modClick(p, "planner", 10, row);
-      const tab = await popup;
-      await eventually(() => tab.url() !== "about:blank", 5_000).catch(
-        () => undefined,
-      );
-      expect(tab.url()).toBe(want);
-      expect(
-        await tab.evaluate(() => window.opener === null).catch(() => true),
-      ).toBe(true);
-      await tab.close();
-    }
-    const at = await cell(p, "planner", 10, 0);
-    await p.mouse.move(at.x, at.y + 400);
-    await p.mouse.move(at.x, at.y, { steps: 2 });
-    await eventually(
-      async () =>
-        (await p
-          .locator(`.pane[data-id="${sid.planner}"] .term`)
-          .getAttribute("title")) ===
-        (MOD === "Meta" ? "⌘-click to open" : "Ctrl-click to open"),
-      3_000,
-    );
-    await p.mouse.move(at.x, at.y + 400);
-    await eventually(
-      async () =>
-        !(await p
-          .locator(`.pane[data-id="${sid.planner}"] .term`)
-          .getAttribute("title")),
-      3_000,
-    );
-    await p.context().close();
-  }, 60_000);
-
-  it("issue 3004: the tab opens inside the click event itself, not from a timer, for a URL and an OSC 8 link; a plain click and a drag open nothing", async () => {
-    if (skip()) return;
-    const p = await page(`/agents?open=${sid.planner}&layout=tabs`, false);
-    await p.waitForSelector(`.pane[data-id="${sid.planner}"] .xterm-screen`);
-    await eventually(async () => {
-      pty("planner").emit(
-        `\u001b[2J\u001b[Hurl ${s!.base}/i3004 here\r\n` +
-          `osc \u001b]8;;${s!.base}/i3004-osc\u0007OSC LINK\u001b]8;;\u0007 end\r\n`,
-      );
-      await p.evaluate(
-        () =>
-          new Promise<void>((r) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => r())),
-          ),
-      );
-      return p.evaluate(
-        (i) =>
-          (
-            document.querySelector(`.pane[data-id="${i}"] .xterm-rows`)
-              ?.textContent ?? ""
-          )
-            .replace(/\u00a0/g, " ")
-            .includes("OSC LINK"),
-        sid.planner,
-      );
-    }, 20_000);
     await p.evaluate(() => {
-      const w = window as unknown as {
-        __open3004: boolean[];
-      };
+      const w = window as unknown as { __open3004: boolean[] };
       w.__open3004 = [];
       let inClick = false;
       document.addEventListener(
@@ -698,10 +631,18 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       p.evaluate(
         () => (window as unknown as { __open3004: boolean[] }).__open3004,
       );
+    const settle = () =>
+      p.evaluate(
+        () =>
+          new Promise<void>((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => r())),
+          ),
+      );
     for (const [row, want] of [
-      [0, `${s!.base}/i3004`],
-      [1, `${s!.base}/i3004-osc`],
+      [0, `${s!.base}/d35`],
+      [1, `${s!.base}/d35-osc`],
     ] as const) {
+      expect(await linkAt(p, "planner", 10, row)).toBe(true);
       const popup = p.context().waitForEvent("page", { timeout: 5_000 });
       await modClick(p, "planner", 10, row);
       const tab = await popup;
@@ -715,40 +656,44 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await tab.close();
     }
     expect(await opens()).toEqual([true, true]);
-    const at = await cell(p, "planner", 10, 0);
-    await p.mouse.click(at.x, at.y);
-    await p.evaluate(
-      () =>
-        new Promise<void>((r) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => r())),
-        ),
-    );
+    const pt = await cell(p, "planner", 10, 0);
+    await p.mouse.click(pt.x, pt.y);
+    await settle();
     expect(await opens()).toEqual([true, true]);
-    await p.mouse.move(at.x, at.y);
+    await p.mouse.move(pt.x, pt.y);
     await p.mouse.down();
-    await p.mouse.move(at.x + 60, at.y, { steps: 4 });
+    await p.mouse.move(pt.x + 60, pt.y, { steps: 4 });
     await p.mouse.up();
-    await p.evaluate(
-      () =>
-        new Promise<void>((r) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => r())),
-        ),
-    );
+    await settle();
     expect(await opens()).toEqual([true, true]);
-    await p.mouse.move(at.x, at.y);
+    await p.mouse.move(pt.x, pt.y);
     await p.keyboard.down(MOD);
     await p.mouse.down();
-    await p.mouse.move(at.x + 500, at.y, { steps: 6 });
+    await p.mouse.move(pt.x + 500, pt.y, { steps: 6 });
     await p.mouse.up();
     await p.keyboard.up(MOD);
-    await p.evaluate(
-      () =>
-        new Promise<void>((r) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => r())),
-        ),
-    );
+    await settle();
     expect(await opens()).toEqual([true, true]);
     expect(p.context().pages()).toHaveLength(1);
+    const at = await cell(p, "planner", 10, 0);
+    await p.mouse.move(at.x, at.y + 400);
+    await p.mouse.move(at.x, at.y, { steps: 2 });
+    await eventually(
+      async () =>
+        (await p
+          .locator(`.pane[data-id="${sid.planner}"] .term`)
+          .getAttribute("title")) ===
+        (MOD === "Meta" ? "⌘-click to open" : "Ctrl-click to open"),
+      3_000,
+    );
+    await p.mouse.move(at.x, at.y + 400);
+    await eventually(
+      async () =>
+        !(await p
+          .locator(`.pane[data-id="${sid.planner}"] .term`)
+          .getAttribute("title")),
+      3_000,
+    );
     await p.context().close();
   }, 60_000);
 
