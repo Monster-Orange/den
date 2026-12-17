@@ -27,6 +27,9 @@ function printUnpushed(unpushed: Record<string, unknown[]> | undefined): void {
   );
 }
 
+export const nothingChanged = (code?: string): boolean =>
+  code !== "folder_not_deleted";
+
 async function throughServer(
   name: string,
   choice: DeleteChoice,
@@ -34,7 +37,11 @@ async function throughServer(
   const a = await workspaceViaServer("delete", name, personServerFor(), choice);
   if (a.kind === "unanswered") return false;
   if (a.kind === "refused") {
-    console.log(chalk.red(`\n  ${a.error}; nothing was changed.`));
+    console.log(
+      chalk.red(
+        `\n  ${a.error}${nothingChanged(a.code) ? "; nothing was changed." : ""}`,
+      ),
+    );
     if (a.code === "unpushed_work") printUnpushed(a.unpushed);
     else console.log("");
     process.exitCode = 1;
