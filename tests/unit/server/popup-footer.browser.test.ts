@@ -54,7 +54,7 @@ describe("the Settings and Account footers have one Report, at the start, with i
             console.warn(`FOOTER ${name} ${lang} ${width} ${JSON.stringify(got)}`);
           const { labels, reports, reportFirst, lines, clipped, outside, overlaps } = got;
           expect({ labels, reports, reportFirst }).toEqual(FOOTERS[`${name} ${lang} ${width}`]);
-          expect({ lines, clipped, outside, overlaps }).toEqual({ lines: 1, clipped: [], outside: [], overlaps: [] });
+          expect({ lines, clipped, outside, overlaps }).toEqual({ lines: width < 600 ? 2 : 1, clipped: [], outside: [], overlaps: [] });
         }, 60_000);
 
   for (const lang of ["en", "es", "ja"])

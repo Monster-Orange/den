@@ -1953,6 +1953,11 @@
     "set.agents.hub_skills": "Hub のスキル",
     "set.agents.hub_skills.d":
       "オンにすると、Den は Hub で承認されたスキルのコピーを保持し、Claude Code エージェントに次の起動時に渡します。コードを含むバージョンは保留されます。オフの場合、Den は何も取得せず、何も渡しません。",
+    "set.agents.hub_new_text_versions": "新しいテキストのバージョン",
+    "set.agents.hub_new_text_versions.d":
+      "共有ペルソナのテキストに、承認された新しいバージョンが出たときの Den の動作です。承認されたら使う: エージェントは次の起動で取り込みます。先に確認する: 新しいバージョンを許可するまで、Den はエージェントを今のバージョンのままにします。より多くの権限を求めるバージョンは、常にあなたの許可を待ちます。__DEN_CLI__ config hub.new_text_versions=auto",
+    "set.agents.hub_new_text_versions.o.auto": "承認されたら使う",
+    "set.agents.hub_new_text_versions.o.ask": "先に確認する",
     "set.agents.hub_delivery_max_queue_days": "Hub の項目を保持する日数",
     "set.agents.hub_delivery_max_queue_days.d":
       "まだ受け取れないエージェント(停止中、作業中、またはあなたの返事待ち)を待っている Hub のコメントやメッセージを、Den が何日保持するか: 1〜365 日。それを過ぎると Den は破棄し、届かなかったことを知らせます。Den を再起動すると、この日数の数え直しが始まります。__DEN_CLI__ config hub.delivery_max_queue_days=7",
@@ -3235,6 +3240,18 @@
     "pe.editB": "編集",
     "ap.do.persona_hub_allow":
       "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
+    "ap.do.persona_hub_allow.text":
+      "{name} v{version} に新しい指示があります",
+    "ap.det.persona_text_allow.added":
+      "「{text}」",
+    "ap.det.persona_text_allow.only":
+      "変わるのは本文だけです。新しい権限は求めません。",
+    "ap.det.persona_text_allow.until":
+      "許可するまで、{agents} は v{on} で起動します。",
+    "ap.det.persona_text_allow.here":
+      "この Den だけで確認します",
+    "pe.hub.what.text":
+      "v{version} の新しい指示",
     "crit.k.persona_hub_allow": "Hub のペルソナのモードとコマンドを許可",
     "ap.det.persona_hub_allow.persona":
       "ペルソナ: {name}、バージョン {version}（Hub）",
@@ -3558,6 +3575,8 @@
     "bell.m.heldAllow": "{name} があなたの許可を待っています: {what}",
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",
+    "bell.m.personaUnapproved":
+      "{name} には現在、会社で承認されたバージョンがありません。使用中のエージェントは今のバージョンのままになります。",
     "bell.m.trainStopped":
       "リリーストレインは {step} で停止しました（{code}）。",
     "bell.m.trainStoppedAgent":

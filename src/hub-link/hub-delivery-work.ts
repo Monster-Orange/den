@@ -1,4 +1,5 @@
-import type { Delivery } from "./hub-delivery.js";
+import { EMBED_PREFIX, type Delivery } from "./hub-delivery.js";
+import type { Sender } from "../outbox/outbox.js";
 import type { AgentHubWork, DeliveryAgents } from "./hub-delivery-types.js";
 
 const QUEUE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
@@ -60,7 +61,8 @@ export class QueueAge {
     if (this.replaced(agent, items)) return false;
     for (const dv of items) this.typingNow.add(dv.id);
     try {
-      return await agents.type(agent, text);
+      const sender: Sender = items.some((dv) => !dv.id.startsWith(EMBED_PREFIX)) ? { kind: "hub" } : { kind: "den" };
+      return await agents.type(agent, text, sender);
     } finally {
       for (const dv of items) this.typingNow.delete(dv.id);
     }
