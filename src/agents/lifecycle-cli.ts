@@ -50,7 +50,7 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
-import { noPersonaError } from "./persona-missing.js";
+import { noPersonaError, refuseRetired } from "./persona-missing.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import { relaunchAgent, permissionNow } from "./relaunch-cli.js";
 import {
@@ -252,10 +252,17 @@ async function resumeLaunchAt(
 }
 
 async function resumable(d: AgentsResolved, rec: AgentRecord): Promise<void> {
+  refuseRetired(d, rec);
   await notQuarantined(d, rec.runtime, rec.workspace);
   const cfg = agentsConfig(d);
   const rt = runtimeFor(rec.runtime);
-  const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
+  const persona = personaFor(
+    d,
+    rec,
+    personas(d, cfg, rec.workspace),
+    rec.persona,
+    cfg,
+  );
   if (!persona) return;
   let at;
   try {
@@ -283,9 +290,16 @@ export async function resumeAgent(
       throw refused(why, [
         `Start fresh: ${d.cli} agents start -w ${rec.workspace} --persona ${rec.persona} --id ${rec.id}`,
       ]);
+    refuseRetired(d, rec);
     const cfg = agentsConfig(d);
     const grants = resumeGrants(rec, cfg);
-    const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
+    const persona = personaFor(
+      d,
+      rec,
+      personas(d, cfg, rec.workspace),
+      rec.persona,
+      cfg,
+    );
     if (!persona)
       throw noPersonaError(
         d.stateDir(),
@@ -1176,6 +1190,7 @@ async function switchPersona(
     personaHash: _ph,
     personaPin: _pin,
     skillsOff: _so,
+    personaHubTag: _tag,
     ...base
   } = stopped.rec;
   const skillsOff = req.skillsOff ?? _so;
