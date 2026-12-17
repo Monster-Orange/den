@@ -30,7 +30,12 @@ function hasTimeout(arg: ts.Expression | undefined): boolean {
     (p) =>
       (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) &&
       ts.isIdentifier(p.name) &&
-      p.name.text === "timeout",
+      p.name.text === "timeout" &&
+      !(
+        ts.isPropertyAssignment(p) &&
+        ts.isNumericLiteral(p.initializer) &&
+        Number(p.initializer.text) === 0
+      ),
   );
 }
 
@@ -79,11 +84,13 @@ describe("a synchronous child process in a test always has a timeout", () => {
       execSync("a", { encoding: "utf-8" });
       execFileSync("a", ["b"], { cwd: "/" });
       cp.spawnSync("a");
+      spawnSync("a", [], { timeout: 0 });
     `;
     expect(untimedSyncSpawns("x.ts", bad).map((f) => f.call)).toEqual([
       "spawnSync",
       "execSync",
       "execFileSync",
+      "spawnSync",
       "spawnSync",
     ]);
   });
