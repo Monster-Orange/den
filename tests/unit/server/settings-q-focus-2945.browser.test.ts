@@ -68,9 +68,7 @@ describe("issue 2945: /settings?q=<a setting's key> lands on that row with its f
     await p.waitForSelector("dialog[open]", { timeout: 20_000 });
     await p.waitForSelector(
       "dialog[open] [data-setting], dialog[open] [data-entry]",
-      {
-        timeout: 20_000,
-      },
+      { state: "attached", timeout: 20_000 },
     );
     expect(
       await p.evaluate(
