@@ -63,13 +63,26 @@ function requiredItems(git) {
   return lines;
 }
 
-function checkItems(git, statuses, tag) {
+export const testerList = (text) =>
+  String(text ?? "")
+    .split(/[\s,]+/)
+    .filter(Boolean);
+
+function checkCreator(creators, status) {
+  if (!creators?.length) throw new Step("bed-creator", "no-bed-testers");
+  if (!creators.includes(status.creator?.login))
+    throw new Step("bed-creator", "bed-wrong-creator");
+}
+
+function checkItems(git, statuses, tag, creators) {
   for (const n of requiredItems(git)) {
     const s = statuses.find((x) => x.context === `release/bed-item/${n}`);
     let code;
     if (!s) code = "bed-item-missing";
     else if (s.state !== "success") code = "bed-item-not-passed";
     else if (!namesTag(s.description, tag)) code = "bed-item-other-tag";
+    else if (!creators.includes(s.creator?.login))
+      code = "bed-item-wrong-creator";
     if (code) throw new Step(`bed-item-${n}`, code);
   }
 }
@@ -195,7 +208,8 @@ async function promote(deps, at) {
   at.dev = dev;
   at.toRun = /\+(\d+) FAIL_TO_RUN/.exec(verdict.description)?.[1];
   if (last && !deps.retry) return { code: "refused-before", tag };
-  checkItems(git, statuses, tag);
+  checkCreator(deps.creators, verdict);
+  checkItems(git, statuses, tag, deps.creators);
   const sha = await versionCommit(deps, { dev, tag, version });
   await tryStep("status", () =>
     deps.post(dev, {
@@ -255,12 +269,12 @@ export async function runPromote(deps) {
   }
 }
 
-export function plist({ node, script, repo, log, alertCmd }) {
+export function plist({ node, script, repo, log, alertCmd, creators }) {
   const arg = (s) =>
     `<string>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</string>`;
-  const alert = alertCmd
-    ? `<key>DEN_TRAIN_ALERT_CMD</key>${arg(alertCmd)}`
-    : "";
+  const alert =
+    (alertCmd ? `<key>DEN_TRAIN_ALERT_CMD</key>${arg(alertCmd)}` : "") +
+    (creators ? `<key>RELEASE_BED_CREATORS</key>${arg(creators)}` : "");
   const bins = [path.dirname(node), "/opt/homebrew/bin", "/usr/local/bin"];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -293,6 +307,7 @@ function realDeps(env, retry) {
     git,
     root,
     retry,
+    creators: testerList(env.RELEASE_BED_CREATORS),
     signingKey:
       env.DEN_TRAIN_SIGNING_KEY ||
       path.join(os.homedir(), ".ssh/den_agents_signing"),
@@ -380,6 +395,7 @@ function install(dir) {
       repo: root,
       log: path.join(os.homedir(), "Library/Logs/den-promote.log"),
       alertCmd: process.env.DEN_TRAIN_ALERT_CMD,
+      creators: process.env.RELEASE_BED_CREATORS,
     }),
   );
   const domain = `gui/${os.userInfo().uid}`;
