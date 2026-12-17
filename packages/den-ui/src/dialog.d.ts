@@ -147,6 +147,15 @@ export declare function onShow(
   fn: (dialog: HTMLDialogElement) => void,
 ): () => void;
 export declare function askConfirm(opts: DialogOptions): Promise<boolean>;
+export declare function askChoice(opts: {
+  title?: string;
+  message?: string;
+  saveLabel?: string;
+  discardLabel?: string;
+  keepLabel?: string;
+  report?: boolean;
+  opener?: Element | null;
+}): Promise<"save" | "discard" | "keep">;
 export declare function askText(opts: DialogOptions): Promise<string | null>;
 export declare function tell(opts: DialogOptions): Promise<void>;
 /** What opened a pop-up: `hint`, the focused element, or the control just pressed. */
