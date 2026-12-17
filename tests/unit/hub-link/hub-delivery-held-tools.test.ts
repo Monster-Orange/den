@@ -48,6 +48,7 @@ function setup(o: {
 }) {
   const acks: { id: string; state: string; reason?: unknown }[] = [];
   const typed: string[] = [];
+  const logs: string[] = [];
   const st = { tools: o.tools, ackHeld: o.ackHeld };
   const hub: DeliveryHub = {
     stream: () => {
@@ -70,6 +71,7 @@ function setup(o: {
       hubTools: () => st.tools,
     },
     ackHeld: () => st.ackHeld,
+    log: (m: string) => logs.push(m),
     owner: () => ({ ownerId: "u_me", company: "Acme" }),
     seen: new SeenDeliveries(path.join(dir, "seen.json")),
   });
@@ -77,6 +79,7 @@ function setup(o: {
     loop,
     acks,
     typed,
+    logs,
     st,
     of: (id: string) => acks.filter((a) => a.id === id),
   };
@@ -105,6 +108,17 @@ describe("issue 750: the held ack", () => {
 });
 
 describe("issue 750: an agent whose Hub tools failed to load", () => {
+  it("issue 2953: Den logs one line for the held ack: delivery id, agent and reason code, no text", async () => {
+    const s = setup({ ackHeld: true, tools: false });
+    await s.loop.take(dv("d1"));
+    await s.loop.pump();
+    await s.loop.pump();
+    const told = s.logs.filter((l) => l.includes("hub_tools_unavailable"));
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain("d1");
+    expect(told[0]).toContain("ag-1");
+    expect(told[0]).not.toContain("comment d1");
+  });
   it("Hub lists deliveries.ack_held: acked held, hub_tools_unavailable, not typed", async () => {
     const s = setup({ ackHeld: true, tools: false });
     await s.loop.take(dv("d1"));

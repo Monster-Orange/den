@@ -813,6 +813,9 @@
         padding: 9px 12px 9px 10px;
         border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
       }
+      .agband .wsh {
+        gap: 8px;
+      }
       .agband .wsh .n {
         font: 11px var(--mono);
       }
@@ -1373,6 +1376,12 @@
         margin-left: 4px;
         text-decoration: none;
       }
+      .hub-rs-row .set-note {
+        overflow-wrap: anywhere;
+      }
+      .hub-rs-row .den-btn {
+        margin-left: 8px;
+      }
       .agl .none {
         padding: 12px;
         color: var(--muted);
@@ -1485,6 +1494,20 @@
         text-transform: uppercase;
         letter-spacing: 0.07em;
       }
+      .ag-dlg .seg.pmode {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        width: 100%;
+      }
+      .ag-dlg .seg.pmode button {
+        margin: 0 -1px -1px 0;
+        border-left: 0;
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
       .ag-dlg label.chk {
         display: flex;
         align-items: center;
@@ -1548,11 +1571,13 @@
           min-height: 260px;
         }
         /* Issue 170: with the runs dock open (a saved choice, so open as
-           the page loads) the pane gives way, so the bar, five or so
-           terminal rows and the To line fit above the dock at 390x844;
-           260px ran about 56px under it. Shut, it keeps its 260px. */
+           the page loads) the pane gives way, so the bar, the terminal
+           and the To line fit above the dock at 390x844; 260px ran about
+           56px under it. It also gives back the top bar's extra height on
+           a phone (180px, 136px with the names on their own line, 92px
+           when they take two lines). Shut, it keeps its 260px. */
         body:has(.den-dock.open) .pane {
-          min-height: 180px;
+          min-height: min(180px, max(90px, calc(228px - var(--den-top-h))));
         }
         /* Issue 194: a banner (Den's server isn't responding) pushes the
            page down. While it shows, the pane gives way to its own minimum

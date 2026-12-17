@@ -231,7 +231,7 @@ export async function sendFirstInstruction(
       !rt?.inputPrompt ||
       agentScreenCheck(runtime, x) === "dialog" ||
       !sameBox(x, text, before);
-    if (await pressEnter(c, sessionId, b.enter, gone)) {
+    if (await pressEnter(c, sessionId, b.enter, gone, rt)) {
       forget();
       return true;
     }
@@ -264,6 +264,11 @@ export async function takeBackUnsent(
   } finally {
     c.close();
   }
+}
+
+export function agentHasDraft(d: AgentsResolved, id: string): boolean {
+  const rec = readRecord(d.stateDir(), id);
+  return rec ? draftPending(rec.session.id) : false;
 }
 
 export async function agentInputState(

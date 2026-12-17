@@ -261,7 +261,6 @@ export interface UpdateCheckDeps {
   latest(): Promise<string | null>;
   pinned(): string | null;
   remotePin?(): Promise<string | null | false>;
-  pinBy?(): Promise<string | null>;
   teamMode?(): FollowMode;
   settingsChange?: SettingsPassDeps["settingsChange"];
   askRestart?: SettingsPassDeps["askRestart"];
@@ -346,11 +345,10 @@ async function teamNotice(
       `Den ${want} is out. Allow the update when it suits you (this install runs ${have}).`,
       { key: "bell.m.updateOut", vars: { v: want, have } },
     );
-  const who = (await d.pinBy?.().catch(() => null)) || "The maintainer";
-  const text = `${who} moved this Den to ${want}`;
+  const text = `This Den's version moved to ${want}`;
   d.notice(want, text, {
     key: notify ? "bell.m.teamMoved" : "bell.m.teamMovedAsk",
-    vars: { v: want, who },
+    vars: { v: want },
   });
 }
 

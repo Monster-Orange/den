@@ -190,6 +190,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "hub.allow_tools",
   "hub.skills",
   "hub.url",
+  "outbox.socket_route",
   "embed",
   "embed.origins",
   "embed.key_minutes",

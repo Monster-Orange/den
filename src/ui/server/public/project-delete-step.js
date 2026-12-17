@@ -161,9 +161,11 @@ export async function askKeepOrDelete({
       const fresh = await recheck();
       if (fresh && sig(fresh, scope) !== sig(work, scope)) {
         work = fresh;
-        slot.innerHTML = workHtml(work, scope, ids, fetchedAt);
-        refuse();
-        throw new Error(tr("dlg.wNeedTick"));
+        if (work.length) {
+          slot.innerHTML = workHtml(work, scope, ids, fetchedAt);
+          refuse();
+          throw new Error(tr("dlg.wNeedTick"));
+        }
       }
     }
     ticked = work.map((w) => w.key);
