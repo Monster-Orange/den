@@ -61,4 +61,21 @@ describe("issue 3057: a URL the program broke over rows itself is one link", () 
     const lines = [`see ftp://example.test/${"a".repeat(50)}`, tail];
     expect(brokenUrl(rows(lines), 0)).toBeNull();
   });
+
+  it("a URL on the next row is its own link, never glued to the row above", () => {
+    const hub =
+      "https://hub.example.test/acme/a/qa-checklist-admin-branding-page-perf-716-user-level";
+    const lines = [`- URL: ${hub}`, hub];
+    for (const y of [0, 1]) expect(brokenUrl(rows(lines), y)).toBeNull();
+  });
+
+  it("a short row of text before a long word is not a cut URL when the row stops well short of the width", () => {
+    const hub =
+      "https://hub.example.test/acme/a/qa-checklist-admin-branding-page-perf-716-user-level";
+    const lines = [
+      `Report: ${hub}`,
+      "supercalifragilisticexpialidocious-and-more-words-without-a-break",
+    ];
+    for (const y of [0, 1]) expect(brokenUrl(rows(lines), y, 120)).toBeNull();
+  });
 });

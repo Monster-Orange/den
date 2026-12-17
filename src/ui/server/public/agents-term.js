@@ -357,7 +357,7 @@ function provideBrokenUrls(p, y, done) {
       ? { text: l.translateToString(true), wrapped: l.isWrapped }
       : undefined;
   };
-  const b = buf ? brokenUrl(row, y - 1) : null;
+  const b = buf ? brokenUrl(row, y - 1, p.term.cols) : null;
   if (!b) return done(undefined);
   done([
     {

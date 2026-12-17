@@ -56,7 +56,7 @@ const WEB_URL_RE =
   /^(?:https?|HTTPS?):[/]{2}[^\s"'!*(){}|\\^<>`]*[^\s"':,.!?{}|\\^~[\]`()<>]/;
 const BROKEN_URL_ROWS = 24;
 
-function urlChain(row, top) {
+function urlChain(row, top, cols) {
   const first = row(top);
   if (!first || first.wrapped) return null;
   const tail = /\S+$/.exec(first.text);
@@ -64,6 +64,7 @@ function urlChain(row, top) {
   if (at < 0) return null;
   const x = tail.index + at;
   const edge = first.text.length;
+  if (cols && edge < cols - 10) return null;
   const parts = [{ y: top, x, len: edge - x }];
   let text = first.text.slice(x);
   for (let y = top + 1; ; y++) {
@@ -71,7 +72,7 @@ function urlChain(row, top) {
     if (!r || r.wrapped) break;
     const ind = r.text.length - r.text.trimStart().length;
     const tok = /^\S+/.exec(r.text.slice(ind))?.[0];
-    if (!tok) break;
+    if (!tok || /^https?:\/\//i.test(tok)) break;
     parts.push({ y, x: ind, len: tok.length });
     text += tok;
     if (ind + tok.length !== r.text.length || r.text.length !== edge) break;
@@ -88,9 +89,9 @@ function urlChain(row, top) {
   return null;
 }
 
-export function brokenUrl(row, y) {
+export function brokenUrl(row, y, cols) {
   for (let top = y; top >= 0 && top > y - BROKEN_URL_ROWS; top--) {
-    const c = urlChain(row, top);
+    const c = urlChain(row, top, cols);
     if (c && c.last >= y) return { url: c.url, from: c.from, to: c.to };
     if (top < y && c) return null;
   }
