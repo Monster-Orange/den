@@ -8,7 +8,11 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+<<<<<<< HEAD
 - A merged pull request no longer ends a worker whose GitHub issue is still open (issue 2619). Den reads the issue from the worker's branch name (`w/<issue>-<slug>`); the list says "issue still open", and if GitHub can't be read the worker stays, as it does for any saved work Den can't check.
+=======
+- A gate slot request marked top priority that is granted but never claimed no longer keeps the head of the line (issue 3016). Before, each unclaimed grant lapsed after 3 minutes and was granted to the same request again at once, which held one of the machine's two cpu slots idle for about 2.5 hours. After it has been passed unclaimed 3 times, the request goes back to its place by ask time until it is claimed.
+>>>>>>> origin/next/queue
 
 ## [0.4.117] - 2026-12-17
 
