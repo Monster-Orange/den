@@ -29,6 +29,7 @@ config and manifest changes a distribution must make to move to it under
 - Deleting a project: if the work shown in the pop-up was pushed while the pop-up was open, Delete now goes ahead instead of asking for a tick that is no longer there (issue 2908). The command line no longer says "nothing was changed" when some files may already be gone, and a test now covers the check made just before anything is removed.
 - A notice is no longer typed into an agent's box on top of its own earlier text (issues 2784 and 2645). Den now looks several times, a fraction of a second apart, and waits for a fully drawn screen before it counts a message as sent or forgets text it saw in the box, so a half-drawn screen no longer makes it paste the same notice again or lose it unsent.
 - On a phone, the version tag in an Agents list row now wraps inside its row instead of running past it (issue 2927).
+- The release auto-promote job now counts a `release/bed` verdict or a required item's status only when a listed tester set it (issue 2722), reading the list from `RELEASE_BED_CREATORS` in its own environment; before, a status from any account made it build, sign and push a version commit before the release run refused it. `docs/releasing.md` now says what the job does with a PASS that has items that failed to run, and what the Den server alerts on (issue 2723).
 
 ## [0.4.116] - unreleased
 
