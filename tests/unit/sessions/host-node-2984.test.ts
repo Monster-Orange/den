@@ -26,11 +26,12 @@ const dir = () => {
   return d;
 };
 
-const runs = (node?: string | null) => ({
+const runs = (node?: string | null, launchd?: string | null) => ({
   den: "0.4.116",
   code: "sha256:aa",
   pty: null,
   ...(node !== undefined ? { node } : {}),
+  ...(launchd !== undefined ? { launchd } : {}),
 });
 const inst = (node: string | null) => ({
   den: "0.4.116",
@@ -79,6 +80,46 @@ describe("the session host restarts onto a node that is there (issue 2984)", () 
     const n = nodes();
     expect(hostCheck(runs(), inst(n.next))).toBeNull();
     expect(hostCheck(runs(n.old), inst(null))).toBeNull();
+  });
+});
+
+describe("a node restart is asked for only when it can land (issue 2984)", () => {
+  const nvm = (v: string) => {
+    const p = path.join(dir(), ".nvm", "versions", "node", v, "bin", "node");
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, "#!/bin/sh\n", { mode: 0o755 });
+    return p;
+  };
+
+  it("a login item on a version manager's node with no stable link is left alone", () => {
+    expect(
+      hostCheck(runs(nvm("v24.1.0"), "job"), inst(nvm("v24.2.0"))),
+    ).toBeNull();
+  });
+
+  it("the same host that is not a login item restarts onto the server's node", () => {
+    expect(
+      hostCheck(runs(nvm("v24.1.0"), null), inst(nvm("v24.2.0")))?.restart,
+    ).toBe("node");
+  });
+
+  it("a Homebrew login item restarts only when the stable link is there to move it to", () => {
+    const n = nodes();
+    expect(hostCheck(runs(n.old, "job"), inst(n.next))).toBeNull();
+    const link = path.join(n.root, "homebrew", "opt", "node", "bin", "node");
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    fs.writeFileSync(link, "#!/bin/sh\n", { mode: 0o755 });
+    expect(hostCheck(runs(n.old, "job"), inst(n.next))?.restart).toBe("node");
+  });
+
+  it("a node that is gone restarts the host, login item or not, on any kind of path", () => {
+    const gone = path.join(dir(), "opt", "tools", "bin", "node");
+    expect(hostCheck(runs(gone, "job"), inst(nvm("v24.2.0")))?.restart).toBe(
+      "node",
+    );
+    expect(hostCheck(runs(gone, null), inst(nvm("v24.2.0")))?.restart).toBe(
+      "node",
+    );
   });
 });
 

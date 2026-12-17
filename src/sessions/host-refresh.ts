@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import type { HostClient } from "./client.js";
 import { fileIdentity, type PtyModuleInfo } from "./pty.js";
-import { versionedNode } from "../shared/stable-node.js";
+import { stableNode, versionedNode } from "../shared/stable-node.js";
 import type { SessionInfo } from "./types.js";
 
 export const HOST_RESTART_NOTE =
@@ -12,6 +12,7 @@ export interface HostRuns {
   code?: string | null;
   pty: PtyModuleInfo | null;
   node?: string | null;
+  launchd?: string | null;
 }
 
 export interface Installed {
@@ -55,7 +56,8 @@ export function hostCheck(
   if (h.node && inst.node) {
     if (!fs.existsSync(h.node))
       return node(`the terminal host runs node ${h.node}, which is gone`);
-    if (versionedNode(h.node) && real(h.node) !== real(inst.node))
+    const lands = !h.launchd || stableNode(h.node) !== h.node;
+    if (lands && versionedNode(h.node) && real(h.node) !== real(inst.node))
       return node(
         `the terminal host runs node ${h.node}, ${inst.node} is installed`,
       );
@@ -89,7 +91,13 @@ export function hostStale(h: HostRuns, inst: Installed): string | null {
 }
 
 export function hostRuns(c: HostClient): HostRuns {
-  return { den: c.hostDen, code: c.hostCode, pty: c.hostPty, node: c.hostNode };
+  return {
+    den: c.hostDen,
+    code: c.hostCode,
+    pty: c.hostPty,
+    node: c.hostNode,
+    launchd: c.hostLaunchd,
+  };
 }
 
 export async function stopHost(
