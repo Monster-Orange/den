@@ -3819,7 +3819,7 @@
       m,
       {
         id: "den-ap-dlg",
-        className: "den-ap-dlg",
+        className: "den-ap-dlg dk-bottom",
         title: "",
         body:
           '<p class="help den-ap-who" id="den-ap-who" hidden></p>' +
