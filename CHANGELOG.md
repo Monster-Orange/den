@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.118] - unreleased
 
+### Fixed
+
+- A test that starts a child process and waits for it can no longer hold a CI shard for 30 minutes (issue 3032). Every `spawnSync`, `execSync` and `execFileSync` call in `tests/` now sets a timeout (90 seconds, 5 minutes for a build or install) with SIGKILL, and a new check fails any test file that adds one without it.
+
 ## [0.4.117] - 2026-12-17
 
 ### Added

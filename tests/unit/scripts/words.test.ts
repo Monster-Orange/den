@@ -206,6 +206,8 @@ describe("lines moved to another file (a file split)", () => {
 describe("the words-ok ratchet", () => {
   it(`src/ has at most ${WORDS_OK_MAX} words-ok markers`, () => {
     const out = execFileSync("git", ["grep", "-c", "words-ok:", "--", "src"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
     });
     const total = out

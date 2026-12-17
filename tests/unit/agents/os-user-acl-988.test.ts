@@ -210,7 +210,10 @@ describe("issue 988: on macOS the ACLs come from ls -le", () => {
     fs.mkdirSync(d);
     const f = path.join(d, "f 1");
     fs.writeFileSync(f, "");
-    const r = spawnSync("/bin/chmod", ["+a", "group:everyone allow write", f]);
+    const r = spawnSync("/bin/chmod", ["+a", "group:everyone allow write", f], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     expect(r.status).toBe(0);
     const m = darwinAcls([d, f]);
     expect(m.get(f)).toEqual(["group:everyone allow write"]);

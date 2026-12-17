@@ -99,7 +99,7 @@ describe("issue 1491: pinnedFetch connects to the checked address", () => {
         "-addext",
         `subjectAltName=DNS:${NAME}`,
       ],
-      { stdio: "ignore" },
+      { timeout: 90_000, killSignal: "SIGKILL", stdio: "ignore" },
     );
     const ca = fs.readFileSync(cert);
     const seen: Seen[] = [];

@@ -21,7 +21,14 @@ const out = () => lines.join("\n");
 const savedEnv = { ...process.env };
 
 const run = (cwd: string, ...a: string[]) =>
-  execFileSync("git", a, { cwd, stdio: "pipe" }).toString().trim();
+  execFileSync("git", a, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd,
+    stdio: "pipe",
+  })
+    .toString()
+    .trim();
 
 function gitInit(dir: string): void {
   run(dir, "init", "-q", "-b", "main");

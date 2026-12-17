@@ -15,16 +15,23 @@ let ownDist: string;
 
 function gitRepo(dir: string, owner?: string): void {
   fs.mkdirSync(dir, { recursive: true });
-  execFileSync("git", ["init", "-q", dir]);
+  execFileSync("git", ["init", "-q", dir], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
   if (owner)
-    execFileSync("git", [
-      "-C",
-      dir,
-      "remote",
-      "add",
-      "origin",
-      `git@github.com:${owner}/repo.git`,
-    ]);
+    execFileSync(
+      "git",
+      [
+        "-C",
+        dir,
+        "remote",
+        "add",
+        "origin",
+        `git@github.com:${owner}/repo.git`,
+      ],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
 }
 
 beforeAll(() => {

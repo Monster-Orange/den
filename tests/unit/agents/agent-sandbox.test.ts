@@ -491,7 +491,10 @@ function realTool(): "darwin" | "linux" | null {
   if (process.platform === "darwin" && fs.existsSync("/usr/bin/sandbox-exec"))
     return "darwin";
   if (process.platform === "linux") {
-    const r = spawnSync("bwrap", ["--dev-bind", "/", "/", "true"]);
+    const r = spawnSync("bwrap", ["--dev-bind", "/", "/", "true"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     if (r.status === 0) return "linux";
   }
   return null;
@@ -507,6 +510,8 @@ function inSandbox(l: ReturnType<typeof layout>, script: string): string {
   });
   expect(w.applied).toBe(true);
   const r = spawnSync(w.argv[0], w.argv.slice(1), {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
     env: { ...process.env, ...w.env },
   });
@@ -643,6 +648,8 @@ describe("an agent in bypass mode, in its sandbox (issue 936)", () => {
             { platform: process.platform, on: true },
           );
           const r = spawnSync(w.argv[0]!, w.argv.slice(1), {
+            timeout: 90_000,
+            killSignal: "SIGKILL",
             encoding: "utf-8",
             env: { ...process.env, ...w.env },
           });

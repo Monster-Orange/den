@@ -58,6 +58,8 @@ export function describeWriters(dir: string): string {
   } else {
     try {
       const ps = execFileSync("ps", ["-axEo", "pid=,command="], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
         maxBuffer: 32 << 20,
       });

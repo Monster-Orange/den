@@ -78,7 +78,7 @@ describe("gate/1407.mjs: a restart answers per agent", () => {
         "-e",
         `const g = await import("./gate/1407.mjs"); console.log(JSON.stringify({ items: g.items, n: g.clauses.length }));`,
       ],
-      { cwd: ROOT, encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf-8" },
     );
     expect(JSON.parse(r.stdout.trim())).toEqual({ items: [1407], n: 4 });
   });

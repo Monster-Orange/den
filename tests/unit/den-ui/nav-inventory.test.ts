@@ -62,6 +62,8 @@ describe("nav inventory: the pinned browser and theme", () => {
     expect(NAV_BROWSER_IMAGE).toMatch(/:v[\d.]+-\w+@sha256:[0-9a-f]{64}$/);
     expect(navJobMisses(ci)).toEqual([]);
     const listed = execFileSync("node", ["scripts/visual-tests.mjs"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
     }).split("\n");
