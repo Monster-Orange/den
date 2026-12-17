@@ -90,8 +90,12 @@ describe("issue 2974: one converter per runtime", () => {
     expect(dir).toBe(SKILL_PACK_CONVERTERS.codex!.convert(...args));
   });
 
-  it("only den-claude gets Hub skills until their own change", () => {
-    expect([...HUB_SKILL_RUNTIMES]).toEqual(["den-claude"]);
+  it("Hub skills reach den-claude, Codex and Gemini, which read them from a skills folder", () => {
+    expect([...HUB_SKILL_RUNTIMES].sort()).toEqual([
+      "codex",
+      "den-claude",
+      "gemini",
+    ]);
   });
 
   it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(

@@ -11,6 +11,7 @@ config and manifest changes a distribution must make to move to it under
 - A project's lead agent can read `delivery_journal` for the agents of its own project, and the Den's own agent for any project (issue 3043): give `agent`. Anyone else asking for another agent's rows is refused, and the refusal is recorded. The rows hold no message text, links or thread ids, as before.
 - Codex agents now get the Den skill packs (issue 2974): each agent has its own Codex home that links your own Codex folder and adds the pack's skills, and your own skills win a clash. With no Codex folder of yours, Codex launches as before.
 - Gemini agents now get the Den skill packs (issue 2974), the same way as Codex: each agent has its own Gemini home that links your own .gemini folder and adds the pack's skills.
+- Skills from Den Hub now reach Codex and Gemini agents too (issue 2974): the Hub skills an agent is offered are linked into the same per-agent home as its skill packs, next to the person's own skills, and a skill held back is named at launch.
 
 ### Fixed
 

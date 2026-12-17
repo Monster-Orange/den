@@ -4,6 +4,7 @@ import * as path from "path";
 import { configuredRuntimeBin } from "../den-config.js";
 import { entryDirs, type CatalogEntry } from "./catalog.js";
 import { buildSkillsHome } from "./skills-home.js";
+import { hubSkillWarnings } from "./skill-launch.js";
 import {
   LaunchError,
   type DetectOptions,
@@ -74,7 +75,8 @@ function skillsHomeEnv(
   input: LaunchInput,
 ): Record<string, string> {
   const kind = SKILLS_HOMES[e.id];
-  if (!kind || !input.skillPacks?.length) return {};
+  const hub = input.hubSkills?.plugins ?? [];
+  if (!kind || !(input.skillPacks?.length || hub.length)) return {};
   const base = input.env[kind.env] || "";
   const personDir = kind.nested
     ? path.join(base || input.env.HOME || os.homedir(), kind.folder)
@@ -83,7 +85,10 @@ function skillsHomeEnv(
   const built = buildSkillsHome({
     home: kind.nested ? path.join(root, kind.folder) : root,
     personDir,
-    packDirs: input.skillPacks.map((p) => p.dir),
+    packDirs: [
+      ...(input.skillPacks ?? []).map((p) => p.dir),
+      ...hub.map((p) => path.join(p.dir, "skills")),
+    ],
   });
   return built ? { [kind.env]: root } : {};
 }
@@ -114,6 +119,7 @@ export function catalogRuntime(e: CatalogEntry): Runtime {
         argv: launchArgv(e, bin),
         env: skillsHomeEnv(e, input),
         warnings: [
+          ...hubSkillWarnings(input),
           `${e.name} runs as its own CLI in ${input.worktree}: Den's tools (MCP) and permission modes are coming for it`,
         ],
       };
