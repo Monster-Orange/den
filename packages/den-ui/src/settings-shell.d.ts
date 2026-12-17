@@ -248,6 +248,7 @@ export interface SettingsShellOptions {
   onFail?: (url: string, why: string) => void;
   refreshRow?: (id: string) => Promise<ShellRow | null | undefined>;
   onSubmit?: (rowId: string, form: HTMLFormElement, submitter: HTMLElement | null) => Promise<false | void | { said?: string; redraw?: boolean }> | false | void | { said?: string; redraw?: boolean };
+  footer?: boolean;
   onChange?: (id: string, value: unknown, el: Element) => Promise<unknown> | unknown;
   validate?: (id: string, value: string) => string | null | undefined | Promise<string | null | undefined>;
   fromUrl?: boolean;
@@ -293,3 +294,6 @@ export declare function formDialog(
 export declare function assertSettingsShell(root: Element): { bodyPanes: string[]; previews: string[] };
 export declare const SHELL_KINDS: string[];
 export declare function settingsShellProblems(shell: Element, kinds: string[]): { bad: string[]; bodyPanes: string[]; previews: string[] };
+export declare function footerHtml(lang: string): string;
+export declare function changedField(root: ParentNode): HTMLElement | null;
+export declare function settleFields(root: ParentNode, keep: boolean): void;
