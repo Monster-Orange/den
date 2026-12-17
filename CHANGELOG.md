@@ -10,6 +10,10 @@ config and manifest changes a distribution must make to move to it under
 
 - Agents can read Den's Hub delivery journal for their own deliveries (issue 2956): the new read tool `delivery_journal` returns each event's time and outcome (received, held, typed, repeat, done and so on), newest first, 50 to a page with a `next` cursor, and counts over every matching event. Give a `delivery_id` to see only that delivery, so an agent can tell whether Den typed it once. Ids, times and kinds only: no message text, links or thread ids, and never another agent's events.
 
+### Changed
+
+- When Den refuses an action for a known reason, the page shows an alert with the fix instead of an error box (issue 2945): the agent cap now says how many agents are running, the most allowed, and offers See running agents and Change the agent limit. An error Den doesn't know keeps the error box with Report.
+
 ### Fixed
 
 - In the Start an agent pop-up, the four Permission mode choices under Advanced are an even two-by-two grid at every width, with equal cells and no cut text (issue 2836).
