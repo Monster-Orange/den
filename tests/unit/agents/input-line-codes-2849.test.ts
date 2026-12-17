@@ -57,4 +57,14 @@ describe("which cells on the input line are words (issue 2849), with the colour 
       '\x1b[2J\x1b[H╭────────────╮\r\n│ > Try "fix a thing"  │\r\n╰────────────╯';
     expect(inputLineWords(box, rt, true)).toBe("");
   });
+  it("words in a true colour or a 256 colour are words: the colour's own number 2 is not the faint code", () => {
+    for (const colour of ["\x1b[38;2;2;120;200m", "\x1b[38;5;2m"]) {
+      const s = screen(MARK + colour + "half typed" + "\x1b[0m");
+      expect(inputLineWords(s, rt, true)).toBe("halftyped");
+    }
+  });
+  it("a prompt mark drawn dim is still found, so words after it are words", () => {
+    const s = screen("\x1b[2m❯ \x1b[0mhalf typed");
+    expect(inputLineWords(s, rt, true)).toBe("halftyped");
+  });
 });
