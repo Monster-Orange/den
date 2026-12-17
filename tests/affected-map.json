@@ -1467,6 +1467,11 @@
     ],
     "tests/unit/server/known-limit-bad-userconfig-3003.test.ts": [
       "src/ui/server/http-errors.ts"
+    ],
+    "tests/unit/server/agent-screen-302.browser.test.ts": [
+      "src/ui/server/public/agents-phone.js",
+      "src/ui/server/public/phone-screen.js",
+      "src/ui/server/public/agents-page.js"
     ]
   },
   "subjectless": [],
@@ -5084,6 +5089,15 @@
         "src/sign-in/request-guard.ts"
       ],
       "run": ["tests/unit/server/agent-scope-server.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-phone.js",
+        "src/ui/server/public/phone-screen.js"
+      ],
+      "run": ["tests/unit/server/agent-screen-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
