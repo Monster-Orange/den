@@ -4,11 +4,20 @@ import type { JournalEntry } from "./hub-delivery-journal.js";
 const FIRST_GAP_MS = 60_000;
 const MAX_GAP_MS = 3_600_000;
 
+const END = new Set<JournalEntry["outcome"]>([
+  "done",
+  "failed",
+  "no-answer",
+  "refused",
+  "passed",
+]);
+
 type Row = { at: number; gap: number; skipped: number };
 
 export class HeldJournal {
   private readonly rows = new Map<string, Map<string, Row>>();
   private readonly seen = new Set<string>();
+  private readonly last = new Map<string, string>();
 
   constructor(
     private readonly now: () => number,
@@ -21,13 +30,20 @@ export class HeldJournal {
     ) => void,
   ) {}
 
-  received(id: string): void {
-    this.seen.add(id);
+  see(id: string, outcome: JournalEntry["outcome"]): void {
+    if (outcome === "received") this.seen.add(id);
+    else if (outcome === "typed") this.last.delete(id);
+    else if (END.has(outcome)) {
+      this.last.delete(id);
+      this.rows.delete(id);
+      this.seen.delete(id);
+    }
   }
 
-  done(id: string): void {
-    this.rows.delete(id);
-    this.seen.delete(id);
+  changed(id: string, code: string): boolean {
+    if (this.last.get(id) === code) return false;
+    this.last.set(id, code);
+    return true;
   }
 
   held(dv: Delivery, code: string): void {
