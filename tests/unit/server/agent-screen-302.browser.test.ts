@@ -247,8 +247,13 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await p.locator("[data-menu-key='keys']").tap();
       const keys = p.locator(`[data-id="${sid}"] [data-key]`);
       expect(await keys.count()).toBe(8);
-      for (const k of await keys.all())
-        expect((await k.boundingBox())!.height).toBeLessThanOrEqual(36);
+      const tops = new Set<number>();
+      for (const k of await keys.all()) {
+        const b = (await k.boundingBox())!;
+        expect(b.height).toBeLessThanOrEqual(30);
+        tops.add(Math.round(b.y));
+      }
+      expect(tops.size).toBe(1);
       const edge = await rect(p, `[data-id="${sid}"] [data-key]`);
       expect(edge!.left).toBeLessThanOrEqual(3);
       const from = pty.writes.length;
