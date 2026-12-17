@@ -6,6 +6,7 @@ import {
   openMore,
   openPaneOf,
   openSettingRow,
+  pressFooterSave,
 } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
@@ -471,13 +472,24 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     );
     await field.fill("0");
     await field.press("Enter");
+    expect(seen).toEqual([]);
+    await pressFooterSave(p);
     await p.locator(UNDO).waitFor({ timeout: 20_000 });
     await undo(p, "/api/settings");
     expect(seen).toEqual([
       ["POST", { gate_slots: { priority_max: 0 } }],
       ["POST", { gate_slots: { priority_max: 1 } }],
     ]);
-    expect(await field.inputValue()).toBe("1");
+    await p.waitForFunction(
+      () =>
+        (
+          document.querySelector(
+            '[data-entry="server.gate_priority_max"] input',
+          ) as HTMLInputElement | null
+        )?.value === "1",
+      null,
+      { timeout: 20_000 },
+    );
     expect(await others(p)).toEqual([]);
     await p.context().close();
   }, 90_000);
@@ -488,9 +500,14 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     const held = await hold(p, "POST", "/api/settings");
     const sel = '#dn-settings [data-entry="server.gate_priority_agents"] input';
     await clickUnfocused(p, sel);
+    await pressFooterSave(p);
     try {
       await held.id;
-      await marked(p, sel);
+      await marked(
+        p,
+        '#dn-settings [data-entry="server.gate_priority_agents"]',
+      );
+      await marked(p, '#dn-settings [data-dn-foot="save"]');
       expect(await p.locator("den-busy").count()).toBe(0);
     } finally {
       held.answer();
@@ -508,6 +525,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     const sel =
       '#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="auto"]';
     await clickUnfocused(p, sel);
+    await pressFooterSave(p);
     try {
       await held.id;
       await marked(p, sel);
@@ -553,8 +571,12 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     const mode = (v: string) =>
       `#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="${v}"]`;
     await clickUnfocused(p, mode("auto"));
+    await pressFooterSave(p);
     await p.locator(FAILED).waitFor({ timeout: 20_000 });
+    await p.locator(`${FAILED} [data-bz="close"]`).click();
+    await p.locator(FAILED).waitFor({ state: "detached", timeout: 20_000 });
     await clickUnfocused(p, mode("edits"));
+    await pressFooterSave(p);
     await p.locator(UNDO).waitFor({ timeout: 20_000 });
     expect(await p.locator(FAILED).count()).toBe(0);
     expect(seen).toEqual([
