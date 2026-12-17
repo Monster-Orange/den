@@ -425,9 +425,11 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const onLinks = async () => {
         await screen(
           phone,
-          Array.from({ length: 300 }, () => "https://example.com/x\r\n").join(
-            "",
-          ),
+          Array.from(
+            { length: 300 },
+            (_, i) =>
+              `https://example.com/x${String(i + 1).padStart(5, "0")}\r\n`,
+          ).join(""),
         );
         await phone.p.evaluate(() => {
           (window as unknown as { opened: string[] }).opened = [];
@@ -458,15 +460,33 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       it("the tap that stops a flick opens nothing, the next tap does", async () => {
         if (!browsers.size) return;
         const at = await onLinks();
-        await drag(phone, 200, { from: at, steps: 4, hold: 0 });
+        const scrolled = () =>
+          phone.p.evaluate(() => {
+            const m = /x(\d{5})/.exec(
+              document.querySelector<HTMLElement>('[data-term="screen"]')!
+                .innerText,
+            );
+            return m ? Number(m[1]) : -1;
+          });
+        const tops: number[] = [];
+        let flying = false;
+        for (let i = 0; i < 5 && !flying; i++) {
+          await drag(phone, 200, { from: at, steps: 4, hold: 0 });
+          const before = await scrolled();
+          await frames(phone.p, 2);
+          const after = await scrolled();
+          tops.push(before, after);
+          flying = after !== before;
+        }
         await phone.touch("touchstart", [at]);
         await phone.touch("touchend", [at]);
         await frames(phone.p, 10);
-        expect(await opened()).toBe(0);
+        const first = await opened();
         await phone.touch("touchstart", [at]);
         await phone.touch("touchend", [at]);
         await frames(phone.p, 10);
-        expect(await opened()).toBe(1);
+        const state = { flying, tops, first, second: await opened() };
+        expect(state).toEqual({ ...state, flying: true, first: 0, second: 1 });
       });
     });
 
