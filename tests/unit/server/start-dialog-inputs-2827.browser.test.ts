@@ -119,4 +119,57 @@ describe("the Start an agent pop-up's text boxes (issue 2827)", () => {
         }
         await p.context().close();
       }, 60_000);
+
+  for (const [label, w, h] of SIZES)
+    for (const mode of ["light", "dark"])
+      it(`the four permission choices form an even 2x2 grid with no text cut: ${label}, ${mode}`, async () => {
+        if (!browser) return;
+        const p = await open(w, h, mode);
+        await p.click("#ag-adv summary");
+        await p.waitForSelector("[data-pm]", { state: "visible" });
+        const cells = await p.$$eval("[data-pm]", (els) =>
+          els.map((e) => {
+            const b = e.getBoundingClientRect();
+            return {
+              left: Math.round(b.left),
+              top: Math.round(b.top),
+              width: Math.round(b.width),
+              height: Math.round(b.height),
+              cut: e.scrollWidth > e.clientWidth + 1,
+            };
+          }),
+        );
+        expect(cells).toHaveLength(4);
+        const rows = [...new Set(cells.map((c) => c.top))];
+        const cols = [...new Set(cells.map((c) => c.left))];
+        expect([rows.length, cols.length]).toEqual([2, 2]);
+        expect(new Set(cells.map((c) => c.width)).size).toBe(1);
+        expect(new Set(cells.map((c) => c.height)).size).toBe(1);
+        expect(cells.some((c) => c.cut)).toBe(false);
+        const lefts = await p.$$eval("[data-pm]", (els) =>
+          els.map((e) => getComputedStyle(e).borderLeftWidth),
+        );
+        expect(lefts).toEqual(["0px", "0px", "0px", "0px"]);
+        const edges = await p.$eval("[data-pm]", (first) => {
+          const group = first.parentElement!;
+          const inner = group.getBoundingClientRect();
+          const cells = Array.from(group.querySelectorAll("[data-pm]"));
+          return cells.map((cell) => {
+            const b = cell.getBoundingClientRect();
+            return {
+              bottom: getComputedStyle(cell).borderBottomWidth,
+              rightEdge: Math.round(b.right - inner.right),
+            };
+          });
+        });
+        expect(edges.slice(0, 2).map((e) => e.bottom)).toEqual(["1px", "1px"]);
+        expect([edges[1].rightEdge, edges[3].rightEdge]).toEqual([0, 0]);
+        if (SHOTS) {
+          await p.locator('[data-pm="auto"]').scrollIntoViewIfNeeded();
+          await p.screenshot({
+            path: path.join(SHOTS, `start-permission-${label}-${mode}.png`),
+          });
+        }
+        await p.context().close();
+      }, 60_000);
 });

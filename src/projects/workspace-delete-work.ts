@@ -60,14 +60,17 @@ export interface DeleteAnswer {
   body: Record<string, unknown>;
 }
 
-function scanClones(rows: CleanupRow[]): {
+async function scanClones(rows: CleanupRow[]): Promise<{
   work: RepoWork[];
   fetchedAt: number | null;
-} {
+}> {
   const work: RepoWork[] = [];
   let oldest: number | null = null;
   for (const r of rows) {
-    const scan = repoScan(r.cloneDir, r.address.split("/").pop() ?? r.address);
+    const scan = await repoScan(
+      r.cloneDir,
+      r.address.split("/").pop() ?? r.address,
+    );
     work.push(...scan.work);
     const at = scan.fetchedAt;
     if (at !== null && (oldest === null || at < oldest)) oldest = at;
@@ -75,13 +78,15 @@ function scanClones(rows: CleanupRow[]): {
   return { work, fetchedAt: oldest };
 }
 
-export function unpushedForDelete(
+export async function unpushedForDelete(
   name: string,
   targets: CleanupTargets,
-): UnpushedByScope {
-  const folder = unpushedScan(workspaceDirectoryPath(name));
-  const dev = scanClones(targets.devManaged);
-  const den = scanClones(targets.denManaged);
+): Promise<UnpushedByScope> {
+  const [folder, dev, den] = await Promise.all([
+    unpushedScan(workspaceDirectoryPath(name)),
+    scanClones(targets.devManaged),
+    scanClones(targets.denManaged),
+  ]);
   return {
     directory: folder.work,
     dev: dev.work,
@@ -104,18 +109,18 @@ const refusal = (unpushed: UnpushedByScope): DeleteAnswer => ({
   },
 });
 
-export function unpushedRefusal(
+export async function unpushedRefusal(
   name: string,
   targets: CleanupTargets,
   flags: DeleteFlags,
-): DeleteAnswer | null {
+): Promise<DeleteAnswer | null> {
   const ticked = flags.deleteUnpushed;
   if (
     ticked === true ||
     !(flags.cleanupDirectory || flags.cleanupDev || flags.cleanupDen)
   )
     return null;
-  const found = unpushedForDelete(name, targets);
+  const found = await unpushedForDelete(name, targets);
   const asked: UnpushedByScope = {
     directory: flags.cleanupDirectory ? found.directory : [],
     dev: flags.cleanupDev ? found.dev : [],
@@ -130,17 +135,17 @@ export function unpushedRefusal(
     : null;
 }
 
-export function removeChosen(
+export async function removeChosen(
   name: string,
   targets: CleanupTargets,
   flags: DeleteFlags,
-): DeleteAnswer | null {
-  const changed = unpushedRefusal(name, targets, flags);
+): Promise<DeleteAnswer | null> {
+  const changed = await unpushedRefusal(name, targets, flags);
   if (changed) return changed;
   const notDeleted: string[] = [];
-  const remove = (where: string, rm: () => void) => {
+  const remove = async (where: string, rm: () => void | Promise<void>) => {
     try {
-      rm();
+      await rm();
     } catch (e) {
       if (e instanceof UnpushedWorkError) throw e;
       notDeleted.push(`${where} (${(e as Error).message})`);
@@ -148,7 +153,7 @@ export function removeChosen(
   };
   try {
     if (flags.cleanupDirectory)
-      remove(workspaceDirectoryPath(name), () =>
+      await remove(workspaceDirectoryPath(name), () =>
         deleteWorkspaceDirectory(name, { deleteUnpushed: true }),
       );
     const clones = [
@@ -156,7 +161,7 @@ export function removeChosen(
       ...(flags.cleanupDen ? targets.denManaged : []),
     ];
     for (const { cloneDir } of clones)
-      remove(cloneDir, () =>
+      await remove(cloneDir, () =>
         fs.rmSync(cloneDir, { recursive: true, force: true }),
       );
   } catch (e) {

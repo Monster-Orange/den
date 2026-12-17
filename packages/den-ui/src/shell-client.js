@@ -819,6 +819,20 @@ export function patchChildren(live, next) {
 const ROW_CONTROLS =
   'a[href], button, input, select, textarea, label, summary, [role="button"], [contenteditable="true"]';
 
+export function clickLike(a, e) {
+  const { button, metaKey, ctrlKey, shiftKey, altKey } = e;
+  if (!(button > 0 || metaKey || ctrlKey || shiftKey || altKey)) {
+    a.click();
+    return;
+  }
+  a.addEventListener("click", (ev) => ev.preventDefault(), { once: true });
+  const init = { button, metaKey, ctrlKey, shiftKey, altKey };
+  a.dispatchEvent(
+    new MouseEvent("click", { ...init, bubbles: true, cancelable: true }),
+  );
+  window.open(a.href, "_blank", "noopener,noreferrer");
+}
+
 /**
  * Issue 420: a click anywhere on a row (`rowSelector`, under `root`)
  * clicks the row's first link, as a click on the link would. A click on
@@ -837,7 +851,7 @@ export function wireRowOpens(root, rowSelector) {
     const inner = t.closest(ROW_CONTROLS);
     if (inner && row.contains(inner)) return;
     const a = /** @type {HTMLElement | null} */ (row.querySelector("a[href]"));
-    if (a) a.click();
+    if (a) clickLike(a, e);
   };
   root.addEventListener("click", onClick);
   return () => root.removeEventListener("click", onClick);
