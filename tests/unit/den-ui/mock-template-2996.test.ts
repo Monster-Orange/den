@@ -1,11 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
+import { createRequire } from "module";
 import * as path from "path";
 
 const root = path.resolve(__dirname, "..", "..", "..");
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), "utf8");
 const TEMPLATE = "docs/den-mock-template.html";
-const gen = require(path.join(root, "scripts", "mock-template.cjs"));
+const gen = createRequire(__filename)(
+  path.join(root, "scripts", "mock-template.cjs"),
+);
 const NAMES: string[] = gen.NAMES;
 
 const own = (html: string) =>
