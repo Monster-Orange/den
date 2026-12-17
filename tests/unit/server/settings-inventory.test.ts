@@ -420,6 +420,7 @@ describe("the settings inventory (R21)", () => {
         "menu_load.timeout_ms",
         "git_reads.at_once",
         "hub_groups.mode",
+        "hub_new_text_versions",
         "hub_groups.cache_seconds",
         "agents_resume.batch",
         "agents_resume.gap_seconds",

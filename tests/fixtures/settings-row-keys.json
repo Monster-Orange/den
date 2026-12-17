@@ -212,6 +212,12 @@
     "scope": "user",
     "keys": []
   },
+  "agents.hub_new_text_versions": {
+    "scope": "user",
+    "keys": [
+      "hub_new_text_versions"
+    ]
+  },
   "agents.hub_skills": {
     "scope": "user",
     "keys": [

@@ -52,3 +52,18 @@ export async function openMore(p: Page): Promise<void> {
       all.forEach((b) => (b as unknown as { click(): void }).click()),
     );
 }
+
+export async function pressFooterSave(p: Page): Promise<void> {
+  await p.waitForSelector("den-busy", { state: "detached", timeout: 15_000 });
+  const save = p.locator('dialog[open] [data-dn-foot="save"]');
+  await save.and(p.locator(":not([disabled])")).waitFor({ timeout: 15_000 });
+  await save.click();
+}
+
+export async function footerSaved(p: Page, saved: string): Promise<void> {
+  await p.waitForFunction(
+    `document.querySelector("dialog[open] [data-dn-savestatus]")?.textContent === ${JSON.stringify(saved)}`,
+    undefined,
+    { timeout: 15_000 },
+  );
+}

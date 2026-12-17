@@ -7,7 +7,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import { openSettingRow, pressFooterSave } from "./helpers/settings-popup.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -86,6 +86,7 @@ describe("Settings: the pressed button follows the save (0.4.13)", () => {
         (r) => r.url().includes("/api/") && r.request().method() === "POST",
       );
       await box.locator(`input[type="radio"][value="${after}"]`).click();
+      await pressFooterSave(p);
       expect((await saved).ok()).toBe(true);
       await p.waitForSelector(
         `dialog[open] [data-entry="${row}"]:not([aria-busy])`,
