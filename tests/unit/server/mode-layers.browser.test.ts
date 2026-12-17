@@ -14,7 +14,13 @@ import {
 import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { openPaneOf, settledPane } from "./helpers/settings-popup.js";
+import {
+  footerSaved,
+  openPaneOf,
+  pressFooterSave,
+  settledPane,
+} from "./helpers/settings-popup.js";
+import { kitT } from "../../../packages/den-ui/src/strings.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -203,9 +209,13 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     await p.waitForSelector(row("scout"));
     await p.waitForSelector(row("lead"));
     expect(await p.getAttribute(row("lead"), "data-tip-mode")).toBe("ask");
-    expect(await p.getAttribute(row("lead"), "data-tip-source")).toBe("project");
+    expect(await p.getAttribute(row("lead"), "data-tip-source")).toBe(
+      "project",
+    );
     expect(await p.getAttribute(row("scout"), "data-tip-mode")).toBe("auto");
-    expect(await p.getAttribute(row("scout"), "data-tip-source")).toBe("install");
+    expect(await p.getAttribute(row("scout"), "data-tip-source")).toBe(
+      "install",
+    );
     await p.context().close();
   }, 60_000);
 
@@ -224,6 +234,12 @@ describe("issue 268: the Den-wide default and a project's override say which is 
       "lead: Ask, from the project",
     );
     await choose(p, PR, "none");
+    expect(
+      ((await s!.settingsGet()) as { agents_mode_overrides?: unknown[] })
+        .agents_mode_overrides,
+    ).not.toEqual([]);
+    await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await p
       .locator(PR)
       .getByText("Following Den-wide: Auto mode", { exact: true })
