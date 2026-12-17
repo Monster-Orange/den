@@ -48,7 +48,9 @@ function readDenConfigOrEmpty(): DenConfig {
 import { hubGroupsMode, patchHubGroups } from "../../hub-link/hub.js";
 import {
   deliveryMaxQueueDays,
+  newTextVersionsMode,
   patchHubDeliveryMaxQueueDays,
+  patchHubNewTextVersions,
 } from "../../hub-link/hub-loop.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { testInstallByHandRefusal } from "../../test-installs/fixture-person.js";
@@ -211,6 +213,7 @@ const DOTTED_SWITCH: Record<string, string> = {
 };
 
 const HUB_DAYS = "hub.delivery_max_queue_days";
+const HUB_NEW_TEXT = "hub.new_text_versions";
 
 const HUB_GROUPS: Record<string, "mode" | "cache_seconds"> = {
   "hub.groups": "mode",
@@ -224,6 +227,7 @@ export function configKeyNames(): string[] {
     ...Object.keys(DOTTED_SWITCH),
     ...Object.keys(HUB_GROUPS),
     HUB_DAYS,
+    HUB_NEW_TEXT,
     SOCKET_KEY,
     ...skillPackKeyNames(),
   ];
@@ -231,6 +235,7 @@ export function configKeyNames(): string[] {
 
 function hubGroupsValue(name: string): string | undefined {
   if (name === HUB_DAYS) return String(deliveryMaxQueueDays(readUserConfig()));
+  if (name === HUB_NEW_TEXT) return newTextVersionsMode(readUserConfig());
   if (name === SOCKET_KEY) return String(socketRouteOn(readUserConfig()));
   const field = HUB_GROUPS[name];
   if (!field) return undefined;
@@ -262,6 +267,7 @@ export function patchConfigKey(
   if (TEST_INSTALL_KEYS.has(name))
     return { ok: false, error: testInstallByHandRefusal(product().configFile) };
   if (name === HUB_DAYS) return patchHubDeliveryMaxQueueDays(user, value);
+  if (name === HUB_NEW_TEXT) return patchHubNewTextVersions(user, value);
   if (name === SOCKET_KEY) return patchSocketRoute(user, value);
   if (HUB_GROUPS[name])
     return patchHubGroups(user, { [HUB_GROUPS[name]]: value });
@@ -415,7 +421,7 @@ export async function cmdConfig(args: string[]): Promise<void> {
       console.log(chalk.green(`  ✓ Removed ${keyArg}`));
       return;
     }
-    if (HUB_GROUPS[keyArg] || keyArg === HUB_DAYS) {
+    if (HUB_GROUPS[keyArg] || keyArg === HUB_DAYS || keyArg === HUB_NEW_TEXT) {
       setDotted(keyArg, null);
       console.log(chalk.green(`  ✓ Removed ${keyArg}`));
       return;
@@ -487,7 +493,7 @@ export async function cmdConfig(args: string[]): Promise<void> {
     console.log(chalk.green(`  ✓ Set ${name}`));
     return;
   }
-  if (HUB_GROUPS[name] || name === HUB_DAYS) {
+  if (HUB_GROUPS[name] || name === HUB_DAYS || name === HUB_NEW_TEXT) {
     setDotted(name, parseValue(assignment.slice(eq + 1)));
     console.log(chalk.green(`  ✓ Set ${name}`));
     return;
