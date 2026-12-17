@@ -17,6 +17,7 @@
 
   --radius: 8px;
   --radius-button: 6px;
+  --radius-sheet: 20px;
   --r: var(--radius);
   --r-btn: var(--radius-button);
 

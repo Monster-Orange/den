@@ -128,7 +128,7 @@
     top: auto;
     bottom: 0;
     transform: none;
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   }
   .dk-panel.dk-bottom > .dk-ft {
     flex-direction: column;
