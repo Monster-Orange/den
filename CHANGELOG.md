@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Starting a stack is no longer skipped as "already up" when a service it takes in through a Compose `include:` has no container (issue 2536). Services in included files, one level or nested, now count with the rest, so such a stack reads as down until every service that `up` starts is running.
 - The outbox now records who sent each message to an agent (issue 2886): a Hub comment is typed for the sender `hub`, and a GitHub watch or gate notice for `den`, so one route can tell the senders apart.
 - The handoff check no longer sends a handoff back for its wording (issue 2929). An ID with no description, or a handoff that is too long, is now a warning: Den accepts the handoff, relaunches the role, and puts the warnings at the top of the new session's first prompt so it can fix the text. Only a missing or empty required part (Objective, State, Open items, How to QA, Next step), an empty or unreadable file, a handoff over 100,000 characters, or running background work the handoff leaves out still sends it back. `agents handoff-check` exits 0 and prints the warnings for a handoff with only wording problems.
 - In the Start an agent pop-up, the four Permission mode choices under Advanced are an even two-by-two grid at every width, with equal cells and no cut text (issue 2836).
