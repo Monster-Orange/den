@@ -122,6 +122,34 @@ describe("issue 2974: a per-agent Codex home", () => {
     expect(fs.existsSync(r.home)).toBe(false);
   });
 
+  it("when the person's folder is the home itself, it builds nothing and touches nothing", () => {
+    const r = rig();
+    expect(
+      buildCodexHome({
+        home: r.person,
+        personDir: r.person,
+        packDirs: [r.packs],
+      }),
+    ).toBeUndefined();
+    expect(fs.readFileSync(path.join(r.person, "auth.json"), "utf8")).toBe(
+      "SECRET",
+    );
+    expect(fs.readdirSync(path.join(r.person, "skills")).sort()).toEqual([
+      "mine",
+      "shared",
+    ]);
+  });
+
+  it("an entry the person removed is dropped from the home at the next build", () => {
+    const r = rig();
+    build(r);
+    expect(isLink(path.join(r.home, "history.jsonl"))).toBe(true);
+    fs.rmSync(path.join(r.person, "history.jsonl"));
+    build(r);
+    expect(() => fs.lstatSync(path.join(r.home, "history.jsonl"))).toThrow();
+    expect(isLink(path.join(r.home, "auth.json"))).toBe(true);
+  });
+
   it("cleanup removes the per-agent folder and never reaches through a link: the person's files survive", () => {
     const r = rig();
     build(r);
@@ -173,6 +201,26 @@ describe("issue 2974: the Codex runtime's launch", () => {
   it("with no packs, launches as today: no CODEX_HOME", () => {
     const r = rig();
     expect(launch(r, {}).env).toEqual({});
+    expect(fs.existsSync(r.home)).toBe(false);
+  });
+
+  it("a runtime that is not Codex never gets CODEX_HOME, even with packs and a folder", () => {
+    const r = rig();
+    for (const id of ["gemini", "grok"]) {
+      const other = BUILTIN_CATALOG.find((e) => e.id === id)!;
+      const out = catalogRuntime(other).launch({
+        bin: `/bin/${id}`,
+        persona: {} as never,
+        workspace: { name: "w", dir: r.packs },
+        agentId: "a1",
+        worktree: r.packs,
+        mcp: {} as never,
+        filesDir: path.dirname(r.home),
+        env: { CODEX_HOME: r.person },
+        skillPacks: [{ name: "pstack", dir: r.packs }],
+      } as never);
+      expect(out.env).toEqual({});
+    }
     expect(fs.existsSync(r.home)).toBe(false);
   });
 
