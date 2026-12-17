@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { enginePath } from "../../shared/engine.js";
-import { buildPluginDir, SKILL_PACK_CACHE } from "./build.js";
+import { SKILL_PACK_CACHE } from "./build.js";
+import { SKILL_PACK_CONVERTERS, SKILL_PACK_RUNTIMES } from "./converters.js";
 import {
   parseAgentSkillPacks,
   parseSkillPacks,
@@ -11,7 +12,7 @@ import {
 import { readPacks, type Packs } from "./pin.js";
 
 export const SKILL_PACKS_DIR = enginePath("skill-packs");
-export const SKILL_PACK_RUNTIMES = ["den-claude"];
+export { SKILL_PACK_RUNTIMES };
 
 const isMapping = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -73,7 +74,8 @@ export function agentSkillPacks(o: AgentSkillPacksInput): {
     packs,
   );
   if (!chosen.length) return { packs: [] };
-  if (!SKILL_PACK_RUNTIMES.includes(o.runtimeId))
+  const converter = SKILL_PACK_CONVERTERS[o.runtimeId];
+  if (!converter)
     return { packs: [], note: "Skill packs: Not used by this runtime." };
   const own = new Set(personOwnPlugins(o.claudeConfigDir));
   const mine = chosen.filter((p) => own.has(p.name));
@@ -83,7 +85,13 @@ export function agentSkillPacks(o: AgentSkillPacksInput): {
       .filter((p) => !own.has(p.name))
       .map((p) => ({
         name: p.name,
-        dir: buildPluginDir(packsDir, cache, p.name, packs[p.name]!, p.skills),
+        dir: converter.convert(
+          packsDir,
+          cache,
+          p.name,
+          packs[p.name]!,
+          p.skills,
+        ),
       })),
     ...(mine.length
       ? {
