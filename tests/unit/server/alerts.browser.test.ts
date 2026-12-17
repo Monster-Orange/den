@@ -2,7 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
 import { asPerson } from "./helpers/as-person.js";
-import { settledPane } from "./helpers/settings-popup.js";
+import {
+  footerSaved,
+  pressFooterSave,
+  settledPane,
+} from "./helpers/settings-popup.js";
+import { kitT } from "../../../packages/den-ui/src/strings.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -268,6 +273,8 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     await desk.waitFor({ timeout: 20_000 });
     expect(await desk.isChecked()).toBe(false);
     await desk.click();
+    await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await p.waitForFunction(
       () => (window as unknown as { __asked: number }).__asked === 1,
     );
@@ -293,11 +300,15 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     await entry(p, "notifications.quiet_from")
       .locator("select")
       .selectOption("22:00");
+    await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await half.waitFor();
     await entry(p, "notifications.quiet_to")
       .locator("select")
       .selectOption("07:00");
+    await pressFooterSave(p);
     await half.waitFor({ state: "detached" });
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     expect(await s!.settingsGet()).toMatchObject({
       alerts: { quiet_from: "22:00", quiet_to: "07:00" },
     });
@@ -311,6 +322,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
         `${ACCT} [data-dn-action="notifications.alert_sound|play|finished"]`,
       )
       .click();
+    await pressFooterSave(p);
     const count = sw(p, "notifications.tab_count");
     expect(await count.isChecked()).toBe(true);
     const end = Date.now() + 10_000;
@@ -343,6 +355,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       await push.waitFor({ timeout: 20_000 });
       expect(await push.isChecked()).toBe(false);
       await push.click();
+      await pressFooterSave(p);
       await p.waitForFunction(
         (sel) => {
           const w = window as unknown as Record<string, unknown>;
@@ -401,6 +414,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
         x.url().endsWith("/api/alerts/unsubscribe"),
       );
       await push.click();
+      await pressFooterSave(p);
       expect((await forgot).status()).toBe(200);
       await p.waitForFunction(
         (sel) =>
@@ -451,6 +465,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       expect(await forget.count()).toBe(0);
       expect(await test.isDisabled()).toBe(true);
       await sw(p, "notifications.phone|on").click();
+      await pressFooterSave(p);
       await forget.waitFor({ timeout: 15_000 });
       expect(await forget.count()).toBe(1);
       const shown = (await row.textContent()) ?? "";

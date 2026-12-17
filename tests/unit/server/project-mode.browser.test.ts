@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
-import { openSettingRow, settledPane } from "./helpers/settings-popup.js";
+import {
+  openSettingRow,
+  pressFooterSave,
+  settledPane,
+} from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -161,6 +165,8 @@ describe("issue 225: Settings › Project › Agents' mode", () => {
       });
     });
     await p.selectOption(`${MODE} select`, "auto");
+    expect(posts).toEqual([]);
+    await pressFooterSave(p);
     await p.waitForFunction(
       () => (window as unknown as { redrawn?: boolean }).redrawn === true,
     );

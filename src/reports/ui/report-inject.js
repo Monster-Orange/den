@@ -8,6 +8,7 @@ export const SKIP = [
   ".den-rail",
   ".den-rail-box",
   ".den-bell-ask",
+  "[data-dk-noreport]",
 ].join(", ");
 
 export const FOOTERS = [
