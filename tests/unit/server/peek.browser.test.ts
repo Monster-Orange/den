@@ -267,6 +267,37 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
     await p.context().close();
   }, 90_000);
 
+  it("a repaint of the bell keeps the focus on the row it was on", async () => {
+    if (skip()) return;
+    const p = await open(width);
+    await openBell(p);
+    const rows = p.locator("#den-bell-pop .den-bell-row");
+    const ids = await rows.evaluateAll((r) =>
+      r.map((x) => (x as HTMLElement).dataset.id ?? ""),
+    );
+    expect(ids.length).toBeGreaterThanOrEqual(2);
+    const last = rows.last();
+    const lastId = await last.getAttribute("data-id");
+    await last.locator('a[data-bell="open"]').focus();
+    await p.evaluate(() => {
+      for (const x of document.querySelectorAll("#den-bell-pop [data-bell]"))
+        (x as HTMLElement).dataset.old = "1";
+      window.dispatchEvent(new Event("focus"));
+    });
+    await p.waitForFunction(
+      () => !document.querySelector("#den-bell-pop [data-old]"),
+    );
+    expect(
+      await p.evaluate(
+        () =>
+          document.activeElement
+            ?.closest(".den-bell-row")
+            ?.getAttribute("data-id") ?? "",
+      ),
+    ).toBe(lastId);
+    await p.context().close();
+  });
+
   it("× closes it (and the dim area on a desk, the back arrow on a phone)", async () => {
     if (skip()) return;
     const p = await open(width);

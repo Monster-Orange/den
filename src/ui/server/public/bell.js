@@ -639,9 +639,11 @@ export function initBell(doc = document) {
   });
   const paint = () => {
     const at = doc.activeElement;
+    const rowId = at?.closest?.(".den-bell-row")?.dataset.id;
     const keep =
       at && pop.contains(at) && at.dataset?.bell
-        ? `[data-bell="${at.dataset.bell}"]` +
+        ? (rowId ? `.den-bell-row[data-id="${CSS.escape(rowId)}"] ` : "") +
+          `[data-bell="${at.dataset.bell}"]` +
           (at.dataset.key ? `[data-key="${CSS.escape(at.dataset.key)}"]` : "") +
           (at.dataset.sw ? `[data-sw="${at.dataset.sw}"]` : "") +
           (at.dataset.ap ? `[data-ap="${CSS.escape(at.dataset.ap)}"]` : "") +
