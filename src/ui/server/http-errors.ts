@@ -5,6 +5,7 @@ import * as path from "path";
 import { PLUGIN_FILE, PLUGIN_ID } from "../../page-kit/plugins/manifest.js";
 import { PLUGINS_DIR, readLock } from "../../page-kit/plugins/store.js";
 import type { SigninMethods } from "../../sign-in/signin-methods.js";
+import { readUserConfig } from "../../shared/den-config.js";
 import { helpFor, helpLangOf, type HelpLang } from "./known-refusals.js";
 
 export function newRequestId(): string {
@@ -91,9 +92,18 @@ export function apiErrorBody(
   };
 }
 
+function storedLanguage(): unknown {
+  try {
+    return readUserConfig().language;
+  } catch {
+    return undefined;
+  }
+}
+
 export function jsonApiErrors(
   res: http.ServerResponse,
   requestId: string,
+  chosenLanguage: () => unknown = storedLanguage,
 ): void {
   const origWriteHead = res.writeHead.bind(res) as (
     ...a: unknown[]
@@ -155,7 +165,7 @@ export function jsonApiErrors(
         h.status,
         Buffer.concat(chunks).toString("utf-8"),
         requestId,
-        helpLangOf(res.req?.headers["accept-language"]),
+        helpLangOf(chosenLanguage()),
       ),
     );
     const headers: http.OutgoingHttpHeaders = { ...h.headers };
