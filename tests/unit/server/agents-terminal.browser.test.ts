@@ -657,7 +657,12 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         `\u001b[2J\u001b[Hurl ${s!.base}/i3004 here\r\n` +
           `osc \u001b]8;;${s!.base}/i3004-osc\u0007OSC LINK\u001b]8;;\u0007 end\r\n`,
       );
-      await new Promise((r) => setTimeout(r, 500));
+      await p.evaluate(
+        () =>
+          new Promise<void>((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => r())),
+          ),
+      );
       return p.evaluate(
         (i) =>
           (
@@ -712,13 +717,23 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     expect(await opens()).toEqual([true, true]);
     const at = await cell(p, "planner", 10, 0);
     await p.mouse.click(at.x, at.y);
-    await new Promise((r) => setTimeout(r, 600));
+    await p.evaluate(
+      () =>
+        new Promise<void>((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r())),
+        ),
+    );
     expect(await opens()).toEqual([true, true]);
     await p.mouse.move(at.x, at.y);
     await p.mouse.down();
     await p.mouse.move(at.x + 60, at.y, { steps: 4 });
     await p.mouse.up();
-    await new Promise((r) => setTimeout(r, 600));
+    await p.evaluate(
+      () =>
+        new Promise<void>((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r())),
+        ),
+    );
     expect(await opens()).toEqual([true, true]);
     await p.mouse.move(at.x, at.y);
     await p.keyboard.down(MOD);
@@ -726,7 +741,12 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     await p.mouse.move(at.x + 500, at.y, { steps: 6 });
     await p.mouse.up();
     await p.keyboard.up(MOD);
-    await new Promise((r) => setTimeout(r, 900));
+    await p.evaluate(
+      () =>
+        new Promise<void>((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r())),
+        ),
+    );
     expect(await opens()).toEqual([true, true]);
     expect(p.context().pages()).toHaveLength(1);
     await p.context().close();
