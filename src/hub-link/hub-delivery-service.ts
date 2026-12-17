@@ -3,6 +3,7 @@ import { setLineRelay } from "./queued-line.js";
 import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
 import path from "node:path";
+import type { Sender } from "../outbox/outbox.js";
 import type * as AgentOps from "../agents/agent-ops.js";
 import type { AgentsResolved } from "../agents/agent-ops.js";
 import {
@@ -430,6 +431,17 @@ function streamLimits(
   };
 }
 
+export const typeFor =
+  (
+    ops: Pick<typeof import("../agents/agent-ops.js"), "typeIntoAgent">,
+    d: Parameters<typeof ops.typeIntoAgent>[0],
+  ) =>
+  (id: string, text: string, sender?: Sender) =>
+    ops.typeIntoAgent(d, id, text, {
+      onDraft: "refuse",
+      ...(sender ? { sender } : {}),
+    });
+
 function heldItemsFor(
   ops: typeof import("../agents/agent-ops.js"),
   d: Parameters<typeof ops.agentInputState>[0],
@@ -479,7 +491,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     agents: {
       state: (id) => ops.agentInputState(d, id, o.waiting()),
-      type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
+      type: typeFor(ops, d),
       notAtPrompt: (id) => ops.heldNotAtPrompt(id),
       instance: agentInstance,
       owns: async (id, project) => {
