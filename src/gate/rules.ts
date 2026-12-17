@@ -6,7 +6,7 @@ import {
   windowOpens,
   type GateClasses,
 } from "./classes.js";
-import { PASS_NOTICE_AFTER } from "./mcp-wait.js";
+import { PASS_NOTICE_AFTER } from "./pass-notice.js";
 
 export type GateKind = "browser" | "cpu";
 
