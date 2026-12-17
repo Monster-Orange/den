@@ -258,6 +258,19 @@ describe("the folder pop-up keeps the files unless told otherwise (issue 2871)",
       await ctx.close();
     });
 
+  it("deletes when the second check finds the work was pushed meanwhile, with no tick asked for", async () => {
+    if (!browser) return;
+    const p = project({ risky: "otherBranch" });
+    const page = await open(p);
+    git(p.repos.risky!, "push", "origin", "--all");
+    await page.check('#pd-directory[open] [data-pd="tick"]');
+    await page.click('#pd-directory[open] button[value="ok"]');
+    expect(await result(page)).toBe(true);
+    expect(fs.existsSync(p.dir)).toBe(false);
+    expect(listed()).not.toContain(p.slug);
+    await page.context().close();
+  });
+
   it("shows no box when everything is pushed", async () => {
     if (!browser) return;
     const p = project({ clean: "pushed" });
