@@ -118,6 +118,11 @@ describe("MODE-5: `config` sets the limits Settings names, with the page's check
       const long = cli("feedback.visibility_cache_hours=1000");
       expect(long.status).not.toBe(0);
       expect(long.stderr + long.stdout).toMatch(/from 0 to 720/);
+      expect(cli("hub.new_text_versions=ask").status).toBe(0);
+      expect(user().hub).toEqual({ new_text_versions: "ask" });
+      expect(cli("hub.new_text_versions=sometimes").status).not.toBe(0);
+      expect(cli("hub.new_text_versions=auto").status).toBe(0);
+      expect(user().hub).toBeUndefined();
       expect(cli("rm feedback.visibility_cache_hours").status).toBe(0);
       expect(cli("rm feedback.visibility_timeout_seconds").status).toBe(0);
       expect(cli("rm feedback.visibility_retry_seconds").status).toBe(0);
