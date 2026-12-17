@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 - The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
 - A gate slot that names a test box now counts on this machine too (issue 2948): its command runs here and only the browser is on the box, so the memory and swap holds and the cpu slots count it, and the line it prints says so. A box that is no longer set when the slot is granted ends the run with a plain reason and never starts it here.
 - `den up <repo>` no longer runs a managed repo's setup a second time after `den setup <repo>` already ran it (issue 2777): `setup` now writes the same marker `up` checks. And `up` can no longer end with exit code 0 before it started the service it was asked to start: it exits 1 and says so. The report that the command also ended without a word, with a Compose stack, is not reproduced yet and the issue stays open for it.
+- A ⌘-click (Ctrl-click) on a link in an agent's terminal now opens its tab during the click itself (issue 3004). Before, Den waited up to 300 ms and opened it from a timer, which Safari's pop-up blocker can stop. A plain click still opens nothing, and a drag still selects text.
 
 ## [0.4.116] - unreleased
 

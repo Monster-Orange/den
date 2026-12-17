@@ -648,6 +648,90 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     await p.context().close();
   }, 60_000);
 
+  it("issue 3004: the tab opens inside the click event itself, not from a timer, for a URL and an OSC 8 link; a plain click and a drag open nothing", async () => {
+    if (skip()) return;
+    const p = await page(`/agents?open=${sid.planner}&layout=tabs`, false);
+    await p.waitForSelector(`.pane[data-id="${sid.planner}"] .xterm-screen`);
+    await eventually(async () => {
+      pty("planner").emit(
+        `\u001b[2J\u001b[Hurl ${s!.base}/i3004 here\r\n` +
+          `osc \u001b]8;;${s!.base}/i3004-osc\u0007OSC LINK\u001b]8;;\u0007 end\r\n`,
+      );
+      await new Promise((r) => setTimeout(r, 500));
+      return p.evaluate(
+        (i) =>
+          (
+            document.querySelector(`.pane[data-id="${i}"] .xterm-rows`)
+              ?.textContent ?? ""
+          )
+            .replace(/\u00a0/g, " ")
+            .includes("OSC LINK"),
+        sid.planner,
+      );
+    }, 20_000);
+    await p.evaluate(() => {
+      const w = window as unknown as {
+        __open3004: boolean[];
+      };
+      w.__open3004 = [];
+      let inClick = false;
+      document.addEventListener(
+        "click",
+        () => {
+          inClick = true;
+          setTimeout(() => (inClick = false), 0);
+        },
+        true,
+      );
+      const orig = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.target === "_blank") w.__open3004.push(inClick);
+        return orig.call(this);
+      };
+    });
+    const opens = () =>
+      p.evaluate(
+        () => (window as unknown as { __open3004: boolean[] }).__open3004,
+      );
+    for (const [row, want] of [
+      [0, `${s!.base}/i3004`],
+      [1, `${s!.base}/i3004-osc`],
+    ] as const) {
+      const popup = p.context().waitForEvent("page", { timeout: 5_000 });
+      await modClick(p, "planner", 10, row);
+      const tab = await popup;
+      await eventually(() => tab.url() !== "about:blank", 5_000).catch(
+        () => undefined,
+      );
+      expect(tab.url()).toBe(want);
+      expect(
+        await tab.evaluate(() => window.opener === null).catch(() => true),
+      ).toBe(true);
+      await tab.close();
+    }
+    expect(await opens()).toEqual([true, true]);
+    const at = await cell(p, "planner", 10, 0);
+    await p.mouse.click(at.x, at.y);
+    await new Promise((r) => setTimeout(r, 600));
+    expect(await opens()).toEqual([true, true]);
+    await p.mouse.move(at.x, at.y);
+    await p.mouse.down();
+    await p.mouse.move(at.x + 60, at.y, { steps: 4 });
+    await p.mouse.up();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(await opens()).toEqual([true, true]);
+    await p.mouse.move(at.x, at.y);
+    await p.keyboard.down(MOD);
+    await p.mouse.down();
+    await p.mouse.move(at.x + 500, at.y, { steps: 6 });
+    await p.mouse.up();
+    await p.keyboard.up(MOD);
+    await new Promise((r) => setTimeout(r, 900));
+    expect(await opens()).toEqual([true, true]);
+    expect(p.context().pages()).toHaveLength(1);
+    await p.context().close();
+  }, 60_000);
+
   describe("D40: picking an agent puts the keyboard in its terminal", () => {
     const row = (id: string) => `#agl .agr[data-id="${sid[id]}"]`;
     async function typeAt(p: Page, text: string): Promise<() => string[]> {

@@ -4,7 +4,7 @@ import { knowAgent, refresh } from "/agents-data.js";
 import { csrf, cssVar, focusTerm, loadXterm, paintLayout, termTheme } from "/agents-layout.js";
 import { paintList, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { isStopped, markOpened, paneName } from "/agents-rows.js";
-import { claimSize, connect, linkHint, openWeb, outOfStep, personTyped, providePathLinks, refit, remeasure, sendSize, softNewlineOf, takePendingWeb } from "/agents-term.js";
+import { claimSize, connect, linkHint, openWeb, outOfStep, personTyped, providePathLinks, refit, remeasure, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb } from "/agents-term.js";
 import { markShellUsed, shellUsed, urlWorkspace, writeUrl } from "/agents-url.js";
 import { terminalFailText } from "/pty-refusal.js";
 import { latestShell } from "/shell-pick.js";
@@ -79,6 +79,7 @@ async function openPane(id, { front = true } = {}) {
       leave: () => linkHint(p, false),
     }),
   );
+  el.querySelector(".term").addEventListener("mousedown", dropPendingWeb, true);
   el.querySelector(".term").addEventListener("click", takePendingWeb, true);
   term.open(el.querySelector(".term .tbox"));
   p.term = term;
