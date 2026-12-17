@@ -6,6 +6,7 @@ import {
   windowOpens,
   type GateClasses,
 } from "./classes.js";
+import { PASS_NOTICE_AFTER } from "./pass-notice.js";
 
 export type GateKind = "browser" | "cpu";
 
@@ -296,6 +297,9 @@ export function localRoom(
   };
 }
 
+const keepsPriority = (e: Pick<GateEntry, "priority" | "mcp">): boolean =>
+  !!e.priority && (e.mcp?.passes ?? 0) < PASS_NOTICE_AFTER;
+
 export function priorityIds(
   entries: GateEntry[],
   s: Partial<PrioritySettings> = GATE_DEFAULTS,
@@ -307,7 +311,7 @@ export function priorityIds(
   const out = new Set<string>();
   const n: Record<string, number> = {};
   for (const w of entries
-    .filter((e) => !e.grantedAt && e.priority)
+    .filter((e) => !e.grantedAt && keepsPriority(e))
     .sort(byAsked)) {
     if ((n[w.kind] ?? 0) >= max) continue;
     n[w.kind] = (n[w.kind] ?? 0) + 1;
@@ -338,7 +342,8 @@ export function queueOrder(
       const w = q[i]!;
       if (w.kind !== p.kind) continue;
       if (pri.has(w.id)) break;
-      if (w.priority && (limitMs <= 0 || now - t(w.askedAt) > limitMs)) break;
+      if (keepsPriority(w) && (limitMs <= 0 || now - t(w.askedAt) > limitMs))
+        break;
       to = i;
     }
     q.splice(to, 0, p);
@@ -561,7 +566,10 @@ export function passesSwapHold(
   return !!e.priority && !h.unavailable;
 }
 
-export type SwapRead = number | null | { usedGb: number | null; grewGb?: number };
+export type SwapRead =
+  | number
+  | null
+  | { usedGb: number | null; grewGb?: number };
 
 export function swapHoldFor(
   entries: GateEntry[],

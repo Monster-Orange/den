@@ -2,7 +2,7 @@ import type { GateEntry } from "./rules.js";
 
 export const AWAY_HOLDS_MS = 2 * 60_000;
 const AWAY_REFRESH_MS = 30_000;
-export const PASS_NOTICE_AFTER = 3;
+export { PASS_NOTICE_AFTER } from "./pass-notice.js";
 
 type Mcp = NonNullable<GateEntry["mcp"]>;
 
