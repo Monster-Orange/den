@@ -124,6 +124,7 @@ Reads (they change nothing):
 - `repos_detect`, `manifest_draft`, `manifest_validate`: find repos,
   draft and check a side-car manifest.
 - `agent_helpers`: an agent's helpers.
+- `delivery_journal`: what Den did with your Hub deliveries: each event's time and outcome (typed, repeat, held, done and so on), newest first with a cursor, only yours, no message text. Give a delivery id for one delivery.
 - `report_screenshot`: the masked screenshot of a report filed from this
   Den, by the report id its issue names. Only you and your person may read
   it; a project agent is refused, so it asks you.
