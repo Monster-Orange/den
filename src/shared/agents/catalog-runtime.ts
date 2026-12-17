@@ -4,6 +4,7 @@ import * as path from "path";
 import { configuredRuntimeBin } from "../den-config.js";
 import { entryDirs, type CatalogEntry } from "./catalog.js";
 import { buildSkillsHome } from "./skills-home.js";
+import { binListsFlag } from "./flag-support.js";
 import {
   LaunchError,
   type DetectOptions,
@@ -88,6 +89,31 @@ function skillsHomeEnv(
   return built ? { [kind.env]: root } : {};
 }
 
+const PLUGIN_DIR_RUNTIMES: readonly string[] = ["grok"];
+
+const PLUGIN_DIR_FLAG = "--plugin-dir";
+
+function pluginDirArgs(
+  e: CatalogEntry,
+  input: LaunchInput,
+  bin: string,
+): { args: string[]; warnings: string[] } {
+  const packs = input.skillPacks ?? [];
+  if (!PLUGIN_DIR_RUNTIMES.includes(e.id) || !packs.length)
+    return { args: [], warnings: [] };
+  if (!binListsFlag(bin, PLUGIN_DIR_FLAG, input.env))
+    return {
+      args: [],
+      warnings: [
+        `${e.name} does not list ${PLUGIN_DIR_FLAG}, so skill packs are not used`,
+      ],
+    };
+  return {
+    args: packs.flatMap((p) => [PLUGIN_DIR_FLAG, p.dir]),
+    warnings: [],
+  };
+}
+
 export function catalogRuntime(e: CatalogEntry): Runtime {
   const find = catalogFind(e);
   const detect = (
@@ -110,10 +136,12 @@ export function catalogRuntime(e: CatalogEntry): Runtime {
           throw new LaunchError(`${e.id}: ${d.why ?? "not found"}`);
         bin = d.path;
       }
+      const plugins = pluginDirArgs(e, input, bin);
       return {
-        argv: launchArgv(e, bin),
+        argv: [...launchArgv(e, bin), ...plugins.args],
         env: skillsHomeEnv(e, input),
         warnings: [
+          ...plugins.warnings,
           `${e.name} runs as its own CLI in ${input.worktree}: Den's tools (MCP) and permission modes are coming for it`,
         ],
       };

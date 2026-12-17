@@ -1477,6 +1477,10 @@
       "src/ui/server/public/agents-phone.js",
       "src/ui/server/public/phone-screen.js",
       "src/ui/server/public/agents-page.js"
+    ],
+    "tests/unit/server/ask-sheet-302.browser.test.ts": [
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/persona-ui.css"
     ]
   },
   "subjectless": [],
@@ -1839,6 +1843,7 @@
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
@@ -2391,6 +2396,7 @@
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -2678,6 +2684,7 @@
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -3009,6 +3016,7 @@
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -3576,6 +3584,7 @@
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -5536,6 +5545,14 @@
         "src/settings/ui/settings-popup.js"
       ],
       "run": ["tests/unit/server/approve-over-settings.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/persona-ui.css"
+      ],
+      "run": ["tests/unit/server/ask-sheet-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
