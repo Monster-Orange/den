@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- `setting_change` now takes true and false sent as text (issue 3023). An agent asking to turn on `outbox.socket_route` was refused with "must be true or false" because the value arrived as the text "true"; every on/off setting now accepts either form.
 - The alert for a known limit (the agent limit, for one) now uses the language chosen in Den, as the pages do, not the browser's: someone who chose Japanese in Den with an English browser gets the Japanese alert (issue 3003).
 - Starting a stack is no longer skipped as "already up" when a service it takes in through a Compose `include:` has no container (issue 2536). Services in included files, one level or nested, now count with the rest, so such a stack reads as down until every service that `up` starts is running.
 - The outbox now records who sent each message to an agent (issue 2886): a Hub comment is typed for the sender `hub`, and a GitHub watch or gate notice for `den`, so one route can tell the senders apart.

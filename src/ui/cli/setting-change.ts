@@ -1248,9 +1248,9 @@ export function checkSettingChange(
       );
     if (!Object.hasOwn(raw, "value"))
       return no("value is required (null puts Den's default back)");
-    const value = raw.value === undefined ? null : raw.value;
+    const given = raw.value === undefined ? null : raw.value;
     const reason = reasonOf(raw.reason);
-    const bad = value === null ? null : valueProblem(value);
+    const bad = given === null ? null : valueProblem(given);
     if (bad) return no(bad);
     const doc = readDoc(d.userFile);
     const before = (doc.toJS() ?? {}) as Record<string, unknown>;
@@ -1258,8 +1258,19 @@ export function checkSettingChange(
       return no(
         "config/local/user.yml is not a mapping: a person fixes it first",
       );
-    const after = structuredClone(before);
-    const p = patchKey(after, key, value, d.denConfig());
+    let value = given;
+    let after = structuredClone(before);
+    let p = patchKey(after, key, value, d.denConfig());
+    const asBool = given === "true" ? true : given === "false" ? false : null;
+    if (!p.ok && !p.unknown && asBool !== null) {
+      const again = structuredClone(before);
+      const q = patchKey(again, key, asBool, d.denConfig());
+      if (q.ok) {
+        value = asBool;
+        after = again;
+        p = q;
+      }
+    }
     if (!p.ok) {
       if (p.unknown) {
         const near = nearest(key);
