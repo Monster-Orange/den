@@ -88,6 +88,13 @@ function skillsHomeEnv(
   return built ? { [kind.env]: root } : {};
 }
 
+const PLUGIN_DIR_RUNTIMES: readonly string[] = ["grok"];
+
+function pluginDirArgs(e: CatalogEntry, input: LaunchInput): string[] {
+  if (!PLUGIN_DIR_RUNTIMES.includes(e.id)) return [];
+  return (input.skillPacks ?? []).flatMap((p) => ["--plugin-dir", p.dir]);
+}
+
 export function catalogRuntime(e: CatalogEntry): Runtime {
   const find = catalogFind(e);
   const detect = (
@@ -111,7 +118,7 @@ export function catalogRuntime(e: CatalogEntry): Runtime {
         bin = d.path;
       }
       return {
-        argv: launchArgv(e, bin),
+        argv: [...launchArgv(e, bin), ...pluginDirArgs(e, input)],
         env: skillsHomeEnv(e, input),
         warnings: [
           `${e.name} runs as its own CLI in ${input.worktree}: Den's tools (MCP) and permission modes are coming for it`,
