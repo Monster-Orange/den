@@ -6,11 +6,19 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.118] - unreleased
 
+### Added
+
+- A project's lead agent can read `delivery_journal` for the agents of its own project, and the Den's own agent for any project (issue 3043): give `agent`. Anyone else asking for another agent's rows is refused, and the refusal is recorded. The rows hold no message text, links or thread ids, as before.
+
 ### Fixed
 
 - A Hub delivery's journal now always starts with `received`, also for one Den took from its saved queue after a restart, and a long hold no longer fills it (issue 3045). Before, a delivery held while the agent flipped between busy and not at its prompt wrote a `held` row at every flip, 84 to 87 rows in 10 hours. Now the first row for each reason is written at once, repeats of the same reason are counted and written after 1 minute, then 2, 4 and so on up to an hour, and `delivery_journal` shows the held rows of one delivery and reason as one row with a `count`. When the journal file reaches its size cap, it also no longer throws away the rows of a delivery that is still unfinished.
 
 - A gate slot request marked top priority that is granted but never claimed no longer keeps the head of the line (issue 3016). Before, each unclaimed grant lapsed after 3 minutes and was granted to the same request again at once, which held one of the machine's two cpu slots idle for about 2.5 hours. After it has been passed unclaimed 3 times, the request goes back to its place by ask time until it is claimed.
+
+### Changed
+
+- On a phone (a touch screen 480 px wide or less), tapping an agent opens it on its own full screen (issue 302): a bar with Back, the name and a ⋯ menu, the terminal, and an always-present message box. Back returns to the list where it was. The ⋯ menu has Stop (it asks first), Terminal keys (Esc, Ctrl-C, Tab, Enter and the four arrows, in one small row) and Attach. With the on-screen keyboard up the bar and keys step aside and the last lines stay in view. The reading area has 2 px margins on all four sides, and the buttons on a phone are much smaller: 32 px on the agent screen, and 28 px for Start agent on the list. On the list, reordering is one way only, dragging the handle: the Reorder button and Up, Down and Done are gone on a phone. Desktop is unchanged.
 
 ## [0.4.117] - 2026-12-17
 
