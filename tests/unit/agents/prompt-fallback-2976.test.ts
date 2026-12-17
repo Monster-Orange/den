@@ -109,7 +109,7 @@ async function idleAgent(screen: string, transcript = ask + answer) {
     for (let t = 0; t < min * MIN; t += 50_000) {
       skew += Math.min(50_000, min * MIN - t);
       const at = new Date(real() + skew);
-      fs.utimesSync(file, at, at);
+      if (fs.existsSync(file)) fs.utimesSync(file, at, at);
       if (transcript === ask)
         fs.writeFileSync(
           file,
@@ -122,7 +122,7 @@ async function idleAgent(screen: string, transcript = ask + answer) {
       await state();
     }
   };
-  return { r, d, state, wait };
+  return { r, d, state, wait, file };
 }
 
 const typed = (r: Rig) => Buffer.concat(r.made[0].writes).toString();
@@ -184,5 +184,23 @@ describe("issue 2976: an agent whose turn is over but whose prompt Den can't see
     expect(await t.state()).toBe("idle");
     expect(promptFallback("planner")).toBe(false);
     expect(busyReasonOf("planner")).toBeNull();
+  }, 60_000);
+  it("no transcript to say whether the turn is over: never falls back", async () => {
+    const t = await idleAgent(PLAIN);
+    fs.rmSync(t.file);
+    await t.wait(5);
+    expect(await t.state()).toBe("busy");
+    expect(promptFallback("planner")).toBe(false);
+  }, 60_000);
+
+  it("a dialog that appears after the fallback fired: nothing is typed", async () => {
+    const t = await idleAgent(PLAIN);
+    await t.wait(3);
+    expect(await t.state()).toBe("idle");
+    expect(promptFallback("planner")).toBe(true);
+    t.r.made[0].emit(DIALOG);
+    await settle();
+    expect(await typeIntoAgent(t.d, "planner", NOTICE)).toBe(false);
+    expect(typed(t.r)).not.toContain("cpu-9f");
   }, 60_000);
 });

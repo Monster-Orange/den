@@ -61,8 +61,15 @@ export class QueueAge {
     if (this.replaced(agent, items)) return false;
     for (const dv of items) this.typingNow.add(dv.id);
     try {
-      const sender: Sender = items.some((dv) => !dv.id.startsWith(EMBED_PREFIX)) ? { kind: "hub" } : { kind: "den" };
-      return await agents.type(agent, text, sender);
+      const sender: Sender = items.some((dv) => !dv.id.startsWith(EMBED_PREFIX))
+        ? { kind: "hub" }
+        : { kind: "den" };
+      return await agents.type(
+        agent,
+        text,
+        sender,
+        items.map((dv) => dv.id).join("|"),
+      );
     } finally {
       for (const dv of items) this.typingNow.delete(dv.id);
     }
@@ -93,4 +100,12 @@ export class QueueAge {
     }
     return out;
   }
+}
+
+export function carriedThreads(d: Delivery): string[] {
+  const out = new Set<string>(d.thread.id ? [d.thread.id] : []);
+  for (const r of d.replyWith ?? [])
+    if (typeof r.args.thread === "string" && r.args.thread)
+      out.add(r.args.thread);
+  return [...out];
 }
