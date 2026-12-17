@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The outbox now records who sent each message to an agent (issue 2886): a Hub comment is typed for the sender `hub`, and a GitHub watch or gate notice for `den`, so one route can tell the senders apart.
 - The handoff check no longer sends a handoff back for its wording (issue 2929). An ID with no description, or a handoff that is too long, is now a warning: Den accepts the handoff, relaunches the role, and puts the warnings at the top of the new session's first prompt so it can fix the text. Only a missing or empty required part (Objective, State, Open items, How to QA, Next step), an empty or unreadable file, a handoff over 100,000 characters, or running background work the handoff leaves out still sends it back. `agents handoff-check` exits 0 and prints the warnings for a handoff with only wording problems.
 - In the Start an agent pop-up, the four Permission mode choices under Advanced are an even two-by-two grid at every width, with equal cells and no cut text (issue 2836).
 - A Hub that gives no answer no longer holds up the sync of company skills (issue 2763). After the first skill file that times out or fails to connect, Den asks for no more files that round and keeps the copies it already holds; the next round starts with the skills it did not reach. Any answer from Hub, such as a 500 or a 403, holds back only that one skill. A skill held back keeps its old text and is offered only where both its old limit and its new one allow it.
