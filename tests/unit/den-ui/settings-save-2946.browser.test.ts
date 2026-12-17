@@ -367,7 +367,7 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       ).toBe(was);
       await close(p);
       await asked(p);
-      await p.unroute("**/api/**", { behavior: "wait" });
+      await p.unrouteAll({ behavior: "wait" });
     });
   });
 
@@ -431,7 +431,7 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       expect(
         await input(p).evaluate((e: HTMLInputElement) => e.defaultValue),
       ).toBe(next);
-      await p.unroute("**/api/settings", { behavior: "wait" });
+      await p.unrouteAll({ behavior: "wait" });
     });
   });
 
