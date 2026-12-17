@@ -455,6 +455,7 @@ export function readHandoff(filesDir: string): {
   status: HandoffStatus;
   text?: string;
   problems: string[];
+  warnings?: string[];
 } {
   let text: string;
   try {
@@ -472,6 +473,7 @@ export function readHandoff(filesDir: string): {
     status: problems.length ? "invalid" : "ok",
     text,
     problems,
+    ...(r.warnings.length ? { warnings: r.warnings } : {}),
   };
 }
 
@@ -740,8 +742,15 @@ export function handoffPrompt(
   left: readonly LeftRunning[] = [],
   now: Date = new Date(),
   timeZone?: string,
+  warnings: readonly string[] = [],
 ): string {
   const clock = [clockLine(now, timeZone), CLOCK_HINT];
+  const warned = warnings.length
+    ? [
+        "Den accepted this handoff, but its check had wording warnings. Fix the text as you go:",
+        ...warnings.map((w) => `- ${w}`),
+      ]
+    : [];
   const again = left.length
     ? [
         "Your last conversation ended with background work still running, and it stopped. The handoff lists it. Read each one's own handoff, then start each one again:",
@@ -753,6 +762,7 @@ export function handoffPrompt(
       "Den relaunched you from the last handoff your role wrote.",
       ...clock,
       "Read it, then carry on from its Next step.",
+      ...warned,
       "",
       handoff.trim(),
     ].join("\n");
@@ -761,6 +771,7 @@ export function handoffPrompt(
     ...clock,
     "Read it, then carry on from its Next step.",
     ...again,
+    ...warned,
     "",
     handoff.trim(),
   ].join("\n");
