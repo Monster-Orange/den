@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 
-export interface CodexHomeInput {
+export interface SkillsHomeInput {
   home: string;
   personDir: string;
   packDirs: readonly string[];
@@ -48,7 +48,7 @@ function skillFolders(dir: string): [string, string][] {
     .map((name) => [name, path.join(dir, name)]);
 }
 
-export function buildCodexHome(i: CodexHomeInput): string | undefined {
+export function buildSkillsHome(i: SkillsHomeInput): string | undefined {
   if (!isDir(i.personDir)) return undefined;
   if (path.resolve(i.personDir) === path.resolve(i.home)) return undefined;
   fs.mkdirSync(i.home, { recursive: true, mode: 0o700 });
@@ -73,12 +73,12 @@ export function buildCodexHome(i: CodexHomeInput): string | undefined {
   return i.home;
 }
 
-export function removeCodexHome(home: string): void {
+export function removeSkillsHome(home: string): void {
   const st = lstatOf(home);
   if (!st) return;
   if (st.isDirectory()) {
     for (const name of fs.readdirSync(home))
-      removeCodexHome(path.join(home, name));
+      removeSkillsHome(path.join(home, name));
     fs.rmdirSync(home);
     return;
   }
