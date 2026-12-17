@@ -220,7 +220,9 @@ const pressedThrough = new Map<string, Map<string, number>>();
 
 function notePressedThrough(sessionId: string, text: string): void {
   const of = pressedThrough.get(sessionId) ?? new Map<string, number>();
-  of.set(text, Date.now());
+  const now = Date.now();
+  for (const [t, at] of of) if (now - at >= UNSENT_MS) of.delete(t);
+  of.set(text, now);
   pressedThrough.set(sessionId, of);
 }
 

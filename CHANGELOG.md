@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A notice that went in once is no longer typed a second time when another notice goes out between a late Enter and its retry (issue 2802). Den now remembers each notice that went through, for the wait time, and drops its retry.
 - The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
 - A notice stuck in an agent's input box while the agent is busy is no longer typed again every ten minutes (issue 2645). Den types the text over again only when the agent is known to be idle, and at most once, so a long wait no longer ends with a dozen copies arriving as one turn.
 
