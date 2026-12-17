@@ -1446,6 +1446,15 @@
     ],
     "tests/unit/server/settings-q-focus-2945.browser.test.ts": [
       "src/settings/ui/settings-popup.js"
+    ],
+    "tests/unit/server/settings-react-agents-2947.browser.test.ts": [
+      "src/settings/ui/settings-popup.js",
+      "src/ui/islands/settings/pane.tsx",
+      "packages/den-ui/src/react/rows.tsx"
+    ],
+    "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
+      "src/settings/ui/settings-popup.js",
+      "packages/den-ui/src/settings-shell.js"
     ]
   },
   "subjectless": [],
@@ -4762,6 +4771,14 @@
     {
       "when": [
         "packages/den-ui/src/settings-shell.js",
+        "src/settings/ui/settings-popup.js"
+      ],
+      "run": ["tests/unit/den-ui/settings-save-2946.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/settings-shell.js",
         "src/settings/ui/settings-popup.js",
         "src/settings/ui/settings-ui-*.js"
       ],
@@ -6525,6 +6542,15 @@
     {
       "when": ["src/settings/ui/settings-popup.js"],
       "run": ["tests/unit/server/settings-q-focus-2945.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/react/rows.tsx",
+        "src/settings/ui/settings-popup.js",
+        "src/ui/islands/settings/pane.tsx"
+      ],
+      "run": ["tests/unit/server/settings-react-agents-2947.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
