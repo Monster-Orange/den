@@ -1,4 +1,4 @@
-import type { Delivery } from "./hub-delivery-types.js";
+import type { Delivery } from "./hub-delivery.js";
 import type { JournalEntry } from "./hub-delivery-journal.js";
 
 const FIRST_GAP_MS = 60_000;
