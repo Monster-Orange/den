@@ -9,6 +9,7 @@ export const BUSY_WORDS = {
     check: "Check again",
     report: "Report",
     details: "Details",
+    issue: "Read about it",
     log: "Open the log",
     noans_t: "No answer from {who} yet.",
     noans_b: "It may still finish. Check the page before you try again.",
@@ -33,6 +34,7 @@ export const BUSY_WORDS = {
     check: "Volver a comprobar",
     report: "Informar",
     details: "Detalles",
+    issue: "Leer más",
     log: "Abrir el registro",
     noans_t: "{who} aún no responde.",
     noans_b:
@@ -59,6 +61,7 @@ export const BUSY_WORDS = {
     check: "もう一度確認",
     report: "報告",
     details: "詳細",
+    issue: "詳しく読む",
     log: "ログを開く",
     noans_t: "{who} からまだ応答がありません。",
     noans_b:

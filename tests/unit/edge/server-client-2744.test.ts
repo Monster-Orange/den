@@ -566,15 +566,32 @@ describe("Den as a thin client of the edge server (#2744)", () => {
           isOurPid: () => false,
         },
       );
+      await leaseWebPort({ action: "up", port: port + 10 }, s.deps(null));
+      expect(s.calls).toEqual([]);
+    }, 60_000);
+
+    it("stops nothing for a server recorded for another root, and does stop one for this root", async () => {
+      await fake!.close();
+      fake = await serve(port + 10);
+      await takeWebPort({ root, holder: free });
+      const s = stopper();
+      const deps = s.deps({ port });
       await leaseWebPort(
         { action: "up", port: port + 10 },
         {
-          ...s.deps({ port }),
+          ...deps,
           recorded: () => ({ port, pid: process.pid, root: "/elsewhere" }),
         },
       );
-      await leaseWebPort({ action: "up", port: port + 10 }, s.deps(null));
       expect(s.calls).toEqual([]);
+      await leaseWebPort(
+        { action: "up", port: port + 10 },
+        {
+          ...deps,
+          recorded: () => ({ port, pid: process.pid, root: getDistRoot() }),
+        },
+      );
+      expect(s.calls).toEqual([port]);
     }, 60_000);
 
     it("stops the server on the lease's port when edge.server goes from auto to off", async () => {
