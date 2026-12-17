@@ -28,6 +28,7 @@ config and manifest changes a distribution must make to move to it under
 - `den up <repo>` no longer runs a managed repo's setup a second time after `den setup <repo>` already ran it (issue 2777): `setup` now writes the same marker `up` checks. And `up` can no longer end with exit code 0 before it started the service it was asked to start: it exits 1 and says so. The report that the command also ended without a word, with a Compose stack, is not reproduced yet and the issue stays open for it.
 - Deleting a project: if the work shown in the pop-up was pushed while the pop-up was open, Delete now goes ahead instead of asking for a tick that is no longer there (issue 2908). The command line no longer says "nothing was changed" when some files may already be gone, and a test now covers the check made just before anything is removed.
 - A notice is no longer typed into an agent's box on top of its own earlier text (issues 2784 and 2645). Den now looks several times, a fraction of a second apart, and waits for a fully drawn screen before it counts a message as sent or forgets text it saw in the box, so a half-drawn screen no longer makes it paste the same notice again or lose it unsent.
+- On a phone, the version tag in an Agents list row now wraps inside its row instead of running past it (issue 2927).
 
 ## [0.4.116] - unreleased
 
