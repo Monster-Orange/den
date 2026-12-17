@@ -8467,7 +8467,6 @@ async function handleRequest(
       root: ROOT,
       product: product().name,
       launchd: launchdSession(),
-      node: process.execPath,
       startedAt: new Date(SERVER_STARTED_AT).toISOString(),
       uptimeMs: Date.now() - SERVER_STARTED_AT,
       stale,

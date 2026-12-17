@@ -1,6 +1,13 @@
 import * as fs from "fs";
-import type { WhereRow } from "./doctor-where.js";
 import { versionedNode } from "../shared/stable-node.js";
+
+export interface NodeRow {
+  what: "node";
+  session: string;
+  status: "ok" | "warn";
+  code: string;
+  detail?: string;
+}
 
 export interface NodePaths {
   server?: string | null;
@@ -26,7 +33,7 @@ export function nodePathRow(
   np: NodePaths,
   cli: string,
   exists: (p: string) => boolean = fs.existsSync,
-): WhereRow | null {
+): NodeRow | null {
   const seen: { who: string; node: string }[] = [
     ...(np.server ? [{ who: "the web service", node: np.server }] : []),
     ...(np.host ? [{ who: "the terminal host", node: np.host }] : []),

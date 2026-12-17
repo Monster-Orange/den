@@ -16,6 +16,7 @@ import {
 import {
   countPtyMasters,
   loadedPtyModule,
+  ptyInfoOrNull,
   type PtyLoad,
   type PtyModuleInfo,
   type PtyProcess,
@@ -483,13 +484,7 @@ export class SessionHost {
           den: this.denVersion,
           code: this.codeId,
           node: process.execPath,
-          pty: (() => {
-            try {
-              return (this.opts.ptyModule ?? loadedPtyModule)();
-            } catch {
-              return null;
-            }
-          })(),
+          pty: ptyInfoOrNull(this.opts.ptyModule ?? loadedPtyModule),
         };
       case "list":
         return {

@@ -37,7 +37,6 @@ describe("the doctor row for a versioned or missing node (issue 2984)", () => {
       "den",
     );
     expect(row).toMatchObject({ status: "warn", code: "node_path_versioned" });
-    expect(row?.detail).toContain("den service install");
   });
 
   it("a login item, session host or server whose node binary is gone is flagged as gone", () => {

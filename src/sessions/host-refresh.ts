@@ -150,6 +150,17 @@ export type RefreshResult =
   | { did: "failed"; why: string }
   | { did: "held"; busy: string[] };
 
+async function reregisterLoginItem(d: RefreshDeps): Promise<void> {
+  if (!d.reregister) return;
+  try {
+    await d.reregister();
+  } catch (e) {
+    d.log(
+      `terminal host: login item not re-registered: ${(e as Error).message}`,
+    );
+  }
+}
+
 export async function refreshSessionHost(
   d: RefreshDeps,
 ): Promise<RefreshResult> {
@@ -236,10 +247,7 @@ export async function refreshSessionHost(
     stopped = await stopHost(now, d.socket);
     if (d.agentsOf)
       add(await d.agentsOf(stopped.live).catch(() => [] as string[]));
-    if (d.reregister)
-      await d.reregister().catch((e) => {
-        d.log(`terminal host: login item not re-registered: ${(e as Error).message}`);
-      });
+    await reregisterLoginItem(d);
     const back = await d.connect();
     to = back.hostPid;
     const after = hostStale(hostRuns(back), d.installed());
