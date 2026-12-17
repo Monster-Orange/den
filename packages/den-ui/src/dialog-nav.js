@@ -1234,7 +1234,7 @@ export function mountDialogNav(o) {
         opener: el,
       }).then(async (c) => {
         if (c === "discard") {
-          dlg._dnDiscard?.();
+          await dlg._dnDiscard?.();
           if (then) then();
           else close({ force: true });
         } else if (c === "save" && (await dlg._dnSave())) {

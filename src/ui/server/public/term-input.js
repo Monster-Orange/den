@@ -29,9 +29,73 @@ export function linkOpen(url, doc = globalThis.document) {
   a.remove();
 }
 
+export function webLinkWait(open = linkOpen) {
+  let held = null;
+  const drop = () => {
+    held = null;
+  };
+  return {
+    arm(url) {
+      held = isWebUrl(url) ? url : null;
+    },
+    drop,
+    click() {
+      const url = held;
+      held = null;
+      if (url) open(url);
+    },
+  };
+}
+
 export function linkModifier(e, mac = isMac()) {
   if (!e) return false;
   return mac ? !!e.metaKey : !!e.ctrlKey;
+}
+
+const WEB_URL_RE =
+  /^(?:https?|HTTPS?):[/]{2}[^\s"'!*(){}|\\^<>`]*[^\s"':,.!?{}|\\^~[\]`()<>]/;
+const BROKEN_URL_ROWS = 24;
+
+function urlChain(row, top, cols) {
+  const first = row(top);
+  if (!first || first.wrapped) return null;
+  const tail = /\S+$/.exec(first.text);
+  const at = tail ? tail[0].search(/https?:\/\//i) : -1;
+  if (at < 0) return null;
+  const x = tail.index + at;
+  const edge = first.text.length;
+  if (cols && edge < cols - 10) return null;
+  const parts = [{ y: top, x, len: edge - x }];
+  let text = first.text.slice(x);
+  for (let y = top + 1; ; y++) {
+    const r = row(y);
+    if (!r || r.wrapped) break;
+    const ind = r.text.length - r.text.trimStart().length;
+    const tok = /^\S+/.exec(r.text.slice(ind))?.[0];
+    if (!tok || /^https?:\/\//i.test(tok)) break;
+    parts.push({ y, x: ind, len: tok.length });
+    text += tok;
+    if (ind + tok.length !== r.text.length || r.text.length !== edge) break;
+  }
+  if (parts.length < 2 || text.length <= edge - parts[1].x) return null;
+  const url = WEB_URL_RE.exec(text)?.[0];
+  if (!url || url.length <= parts[0].len || !isWebUrl(url)) return null;
+  let left = url.length;
+  for (const p of parts) {
+    if (left <= p.len)
+      return { url, from: [top, x], to: [p.y, p.x + left], last: p.y };
+    left -= p.len;
+  }
+  return null;
+}
+
+export function brokenUrl(row, y, cols) {
+  for (let top = y; top >= 0 && top > y - BROKEN_URL_ROWS; top--) {
+    const c = urlChain(row, top, cols);
+    if (c && c.last >= y) return { url: c.url, from: c.from, to: c.to };
+    if (top < y && c) return null;
+  }
+  return null;
 }
 
 const PATH_RE =
@@ -125,4 +189,27 @@ export function imeOnce(el, typeIn) {
     },
     true,
   );
+}
+
+export const TERM_KEYS = [
+  "esc",
+  "ctrlc",
+  "tab",
+  "enter",
+  "left",
+  "up",
+  "down",
+  "right",
+];
+
+const ARROWS = { up: "A", down: "B", right: "C", left: "D" };
+
+export function termKeySeq(key, appCursor = false) {
+  if (key === "esc") return "\x1b";
+  if (key === "ctrlc") return "\x03";
+  if (key === "tab") return "\t";
+  if (key === "enter") return "\r";
+  const a = ARROWS[key];
+  if (!a) return "";
+  return (appCursor ? "\x1bO" : "\x1b[") + a;
 }

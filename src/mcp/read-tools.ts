@@ -47,6 +47,7 @@ import { GatePriorityRefused, GateYieldRefused } from "../gate/store.js";
 import { askUnlessOverrun } from "../gate/own-overrun.js";
 import { getApproval } from "./approval-ask.js";
 import { GITHUB_WATCH_TOOLS } from "./github-watch-tools.js";
+import { DELIVERY_JOURNAL_TOOLS } from "./delivery-journal-tool.js";
 import {
   statusView,
   graphInScope,
@@ -409,6 +410,7 @@ export const READ_TOOLS: DenTool[] = [
     },
   ),
   ...GITHUB_WATCH_TOOLS,
+  ...DELIVERY_JOURNAL_TOOLS,
   read(
     "gate_slot_release",
     "Give a gate slot back",
@@ -754,7 +756,9 @@ export const READ_TOOLS: DenTool[] = [
       return {
         runs: await api.get("/api/release/runs"),
         ...(str(a.env)
-          ? { status: await api.get("/api/release/status", { env: str(a.env) }) }
+          ? {
+              status: await api.get("/api/release/status", { env: str(a.env) }),
+            }
           : {}),
         ...mine,
       };

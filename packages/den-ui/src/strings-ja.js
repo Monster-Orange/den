@@ -285,6 +285,7 @@ export const ja = {
   "kit.dn.discardYes": "破棄",
   "kit.dn.discardNo": "編集を続ける",
   "kit.dn.notSaved": "未保存",
+  "kit.dn.willRemove": "未保存・削除されます",
   "kit.dn.changeOne": "変更 1 件",
   "kit.dn.changeMany": "変更 {n} 件",
   "kit.dn.savedNow": "保存しました。",

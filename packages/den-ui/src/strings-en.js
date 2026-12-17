@@ -278,6 +278,7 @@ export const en = {
   "kit.dn.discardYes": "Discard",
   "kit.dn.discardNo": "Keep editing",
   "kit.dn.notSaved": "Not saved",
+  "kit.dn.willRemove": "Not saved, will be removed",
   "kit.dn.changeOne": "1 change",
   "kit.dn.changeMany": "{n} changes",
   "kit.dn.savedNow": "Saved.",
