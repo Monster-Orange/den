@@ -92,18 +92,24 @@ gh workflow run release.yml -f promote=<the version commit's sha>
 
 `scripts/train-promote.mjs` does the two steps above on the release owner's
 machine, every five minutes. When the newest dev tag has a `release/bed`
-success that names that tag, every required item is proven (below) and
+success that names that tag, set by a login in `RELEASE_BED_CREATORS`, every required item is proven (below) and
 `v<version>` isn't tagged, it makes the version commit, signs it with the
 agents' key, pushes it to `rel/<version>-dev.N` (one branch per candidate)
 and starts `release.yml` with it. It never forces a branch. The status's state
 decides: a success with items that failed to run promotes, and their count is
 kept in `release/promote`. While an older candidate's promote is pending, it
 follows that run before it starts another.
-Install it from a clean checkout of `main`:
+Install it from a clean checkout of `main`, with the same list of testers as the
+repository secret, in the environment of the install (it is written into the job
+on that machine only):
 
 ```sh
-node scripts/train-promote.mjs install <the checkout>
+RELEASE_BED_CREATORS="login-a login-b" node scripts/train-promote.mjs install <the checkout>
 ```
+
+With no tester listed, or a verdict or required item set by another login, it
+refuses the candidate before it makes a commit or starts a run: the codes are
+`no-bed-testers`, `bed-wrong-creator` and `bed-item-wrong-creator`.
 
 It records where it got to as the `release/promote` commit status on the dev
 tag's commit; `pending` holds the dispatched commit. A refused step is `failure`, with `step=<id> code=<code>` and a
@@ -155,11 +161,16 @@ carries `release.json` (the version, the dev tag, its commit and the
 release commit), and SHA256SUMS ends with a line naming the dev tag and
 its commit.
 
-It promotes only a clean PASS: a `release/bed` success whose description
-starts `bed PASS for <that dev tag>` and names no `FAIL_TO_RUN` or waiver.
-Any other success is left for a person, and the 15-minute alert fires.
+The auto-promote job promotes a `release/bed` success that names the dev tag,
+and a PASS with items that failed to run (`FAIL_TO_RUN`) is such a success; it
+keeps their count in `release/promote`. It never promotes a state other than
+`success`, a success that names another tag, or one from an account that isn't a
+listed tester.
 
-The Den server raises those alerts, whether or not the Release page is on.
+The Den server alerts on three things, whether or not the Release page is on:
+a `release/bed` success with no promote started after 15 minutes, a refused
+promote (the step and code from the `release/promote` status), and a promote
+whose version isn't on npm.
 Name the repository, and the agent to tell, in settings:
 `agents.coach.release_repos` (a list of `owner/repo`) and
 `agents.coach.release_lead` (an agent id; unset, the project's lead).

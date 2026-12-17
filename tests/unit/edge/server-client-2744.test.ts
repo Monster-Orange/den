@@ -49,6 +49,7 @@ interface Fake {
   port: number;
   refuse: ((s: Seen) => { status: number; error: object } | null) | null;
   problem?: string;
+  movedProblem?: string;
   close(): Promise<void>;
 }
 
@@ -92,10 +93,11 @@ async function serve(port = 7801): Promise<Fake> {
         return send(200, { api: 1, container: "den-edge", domains: [] });
       if (s.method === "POST") {
         f.port += 1;
+        const why = f.movedProblem ?? f.problem;
         return send(200, {
           port: f.port,
-          applied: !f.problem,
-          ...(f.problem ? { problem: f.problem } : {}),
+          applied: !why,
+          ...(why ? { problem: why } : {}),
         });
       }
       const first = !s.auth;
@@ -367,7 +369,8 @@ describe("Den as a thin client of the edge server (#2744)", () => {
   it("uses the reason from the new-port answer after a move", async () => {
     fake = await serve(7801);
     await takeWebPort({ root, holder: free });
-    fake.problem = "cert_failed";
+    fake.problem = "docker_down";
+    fake.movedProblem = "cert_failed";
     const taken = await takeWebPort({
       root,
       holder: async (port) =>
@@ -563,15 +566,32 @@ describe("Den as a thin client of the edge server (#2744)", () => {
           isOurPid: () => false,
         },
       );
+      await leaseWebPort({ action: "up", port: port + 10 }, s.deps(null));
+      expect(s.calls).toEqual([]);
+    }, 60_000);
+
+    it("stops nothing for a server recorded for another root, and does stop one for this root", async () => {
+      await fake!.close();
+      fake = await serve(port + 10);
+      await takeWebPort({ root, holder: free });
+      const s = stopper();
+      const deps = s.deps({ port });
       await leaseWebPort(
         { action: "up", port: port + 10 },
         {
-          ...s.deps({ port }),
+          ...deps,
           recorded: () => ({ port, pid: process.pid, root: "/elsewhere" }),
         },
       );
-      await leaseWebPort({ action: "up", port: port + 10 }, s.deps(null));
       expect(s.calls).toEqual([]);
+      await leaseWebPort(
+        { action: "up", port: port + 10 },
+        {
+          ...deps,
+          recorded: () => ({ port, pid: process.pid, root: getDistRoot() }),
+        },
+      );
+      expect(s.calls).toEqual([port]);
     }, 60_000);
 
     it("stops the server on the lease's port when edge.server goes from auto to off", async () => {

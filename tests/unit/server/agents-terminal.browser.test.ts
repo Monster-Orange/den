@@ -333,6 +333,32 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     60_000,
   );
 
+  it.each([
+    ["planner", "Claude Code"],
+    ["coder", "Codex"],
+    ["shell", "a plain session"],
+  ])(
+    'issue 2973: "/" and "/help" + Enter typed in %s\'s pane (%s) reach it unchanged',
+    async (id) => {
+      if (skip()) return;
+      const p = await page(`/agents?open=${sid[id]}&layout=tabs`);
+      await termUp(p, id);
+      await p
+        .locator(`[data-id="${sid[id]}"]`)
+        .getByRole("textbox", { name: "Terminal input" })
+        .focus();
+      const from = pty(id).writes.length;
+      await p.keyboard.type("/");
+      await eventually(() => typed(id, from).length >= 1);
+      expect(JSON.stringify(typed(id, from))).toBe(JSON.stringify("/"));
+      await p.keyboard.type("help");
+      await p.keyboard.press("Enter");
+      await eventually(() => typed(id, from) === "/help\r");
+      await p.context().close();
+    },
+    60_000,
+  );
+
   it("D66: Shift+Enter in Claude Code's pane stays ESC CR, in one write, when the list no longer has its row (another workspace in scope)", async () => {
     if (skip()) return;
     const p = await page(`/agents?open=${sid.planner}&layout=tabs`);
@@ -562,7 +588,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     await s!.settings({ editor_open: null });
   }, 90_000);
 
-  it("D35: a ⌘/Ctrl-click on a URL opens a real new tab, noopener (no stub: Safari's engine too)", async () => {
+  it("D35: a ⌘/Ctrl-click on a URL opens a real new tab, noopener, inside the click itself and never from a timer (issue 3004; no stub: Safari's engine too)", async () => {
     if (skip()) return;
     const p = await page(`/agents?open=${sid.planner}&layout=tabs`, false);
     await p.waitForSelector(`.pane[data-id="${sid.planner}"] .xterm-screen`);
@@ -583,6 +609,35 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         sid.planner,
       );
     }, 20_000);
+    await p.evaluate(() => {
+      const w = window as unknown as { __open3004: boolean[] };
+      w.__open3004 = [];
+      let inClick = false;
+      document.addEventListener(
+        "click",
+        () => {
+          inClick = true;
+          setTimeout(() => (inClick = false), 0);
+        },
+        true,
+      );
+      const orig = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.target === "_blank") w.__open3004.push(inClick);
+        return orig.call(this);
+      };
+    });
+    const opens = () =>
+      p.evaluate(
+        () => (window as unknown as { __open3004: boolean[] }).__open3004,
+      );
+    const settle = () =>
+      p.evaluate(
+        () =>
+          new Promise<void>((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => r())),
+          ),
+      );
     for (const [row, want] of [
       [0, `${s!.base}/d35`],
       [1, `${s!.base}/d35-osc`],
@@ -600,6 +655,26 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       ).toBe(true);
       await tab.close();
     }
+    expect(await opens()).toEqual([true, true]);
+    const pt = await cell(p, "planner", 10, 0);
+    await p.mouse.click(pt.x, pt.y);
+    await settle();
+    expect(await opens()).toEqual([true, true]);
+    await p.mouse.move(pt.x, pt.y);
+    await p.mouse.down();
+    await p.mouse.move(pt.x + 60, pt.y, { steps: 4 });
+    await p.mouse.up();
+    await settle();
+    expect(await opens()).toEqual([true, true]);
+    await p.mouse.move(pt.x, pt.y);
+    await p.keyboard.down(MOD);
+    await p.mouse.down();
+    await p.mouse.move(pt.x + 500, pt.y, { steps: 6 });
+    await p.mouse.up();
+    await p.keyboard.up(MOD);
+    await settle();
+    expect(await opens()).toEqual([true, true]);
+    expect(p.context().pages()).toHaveLength(1);
     const at = await cell(p, "planner", 10, 0);
     await p.mouse.move(at.x, at.y + 400);
     await p.mouse.move(at.x, at.y, { steps: 2 });
@@ -1406,7 +1481,9 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         .count(),
     ).toBe(1);
     expect(await p.getAttribute(row("coder"), "data-tip-mode")).toBe("edits");
-    expect(await p.getAttribute(row("coder"), "data-tip-source")).toBe("persona");
+    expect(await p.getAttribute(row("coder"), "data-tip-source")).toBe(
+      "persona",
+    );
     expect(
       await p
         .locator(`#agl [data-agent="coder"] [data-act="mode-apply"]`)

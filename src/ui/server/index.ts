@@ -1123,9 +1123,6 @@ function engineBanner(c: EngineCheck): {
     message: engineStaleMessage(c, product().cli),
   };
 }
-function escAttr(v: string): string {
-  return v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-}
 
 function sendErrorPage(
   _req: http.IncomingMessage,
@@ -1332,6 +1329,8 @@ import {
   send404,
   setHtmlFill,
   setAssetVersion,
+  escAttr,
+  shortRunId,
 } from "./http-helpers.js";
 import { orgOf, listOrgs } from "../../projects/manifest/service-links.js";
 import {
@@ -1739,9 +1738,6 @@ function formatDuration(ms: number): string {
   return `${m}m${rs}s`;
 }
 
-function shortRunId(): string {
-  return Math.random().toString(36).slice(2, 8);
-}
 
 function mirrorLine(runId: string, text: string): void {
   if (!VERBOSE) return;
@@ -9182,6 +9178,7 @@ async function handleRequest(
           hub_delivery_loop?: unknown;
           hub_delivery_max_queue_days?: unknown;
           hub_skills?: unknown;
+          hub_new_text_versions?: unknown;
           hub_groups?: unknown;
           hub_url?: unknown;
           agents_default_mode?: unknown;
@@ -9374,6 +9371,7 @@ async function handleRequest(
           hub_delivery_loop: body.hub_delivery_loop,
           hub_delivery_max_queue_days: body.hub_delivery_max_queue_days,
           hub_skills: body.hub_skills,
+          hub_new_text_versions: body.hub_new_text_versions,
         });
         if (!hl.ok) return send400(res, hl.error);
         let hubSaved: { before: HubConfig | null; url: string | null } | null =

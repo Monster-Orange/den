@@ -3,6 +3,7 @@ import { setLineRelay } from "./queued-line.js";
 import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
 import path from "node:path";
+import type { Sender } from "../outbox/outbox.js";
 import type * as AgentOps from "../agents/agent-ops.js";
 import type { AgentsResolved } from "../agents/agent-ops.js";
 import {
@@ -87,6 +88,13 @@ function queueMaxAgeMs(): number {
     return HUB_QUEUE_DAYS.def * 86_400_000;
   }
 }
+
+const heldOps = (
+  ops: Pick<typeof AgentOps, "heldNotAtPrompt" | "busyReasonOf">,
+) => ({
+  notAtPrompt: (id: string) => ops.heldNotAtPrompt(id),
+  busyReason: (id: string) => ops.busyReasonOf(id),
+});
 
 export async function heldWhyOf(
   ops: Pick<
@@ -430,6 +438,18 @@ function streamLimits(
   };
 }
 
+export const typeFor =
+  (
+    ops: Pick<typeof import("../agents/agent-ops.js"), "typeIntoAgent">,
+    d: Parameters<typeof ops.typeIntoAgent>[0],
+  ) =>
+  (id: string, text: string, sender?: Sender) =>
+    ops.typeIntoAgent(d, id, text, {
+      onDraft: "refuse",
+      ...(lastOpts?.log ? { log: lastOpts.log } : {}),
+      ...(sender ? { sender } : {}),
+    });
+
 function heldItemsFor(
   ops: typeof import("../agents/agent-ops.js"),
   d: Parameters<typeof ops.agentInputState>[0],
@@ -479,8 +499,8 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     agents: {
       state: (id) => ops.agentInputState(d, id, o.waiting()),
-      type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
-      notAtPrompt: (id) => ops.heldNotAtPrompt(id),
+      type: typeFor(ops, d),
+      ...heldOps(ops),
       instance: agentInstance,
       owns: async (id, project) => {
         const rec = readRecord(getStateDir(), id);

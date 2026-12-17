@@ -2,7 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
 import { shortDots } from "./helpers/short-dots.js";
-import { openPaneOf, openSettingRow } from "./helpers/settings-popup.js";
+import {
+  openPaneOf,
+  openSettingRow,
+  pressFooterSave,
+} from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -206,7 +210,13 @@ const tr = (p: Page, key: string, vars: Record<string, string> = {}) =>
     [key, vars] as const,
   );
 const createLabel = (p: Page) =>
-  openPaneOf(p).locator(`${CREATE} > p:not([role])`).textContent();
+  openPaneOf(p)
+    .locator(`${CREATE} > p:not([role])`)
+    .evaluate((el) => {
+      const c = el.cloneNode(true) as HTMLElement;
+      c.querySelector("[data-dn-tag]")?.remove();
+      return c.textContent;
+    });
 const submitBtn = (p: Page) =>
   openPaneOf(p).locator(`${CREATE} button[type="submit"]`);
 const nameField = (p: Page) => openPaneOf(p).locator(`${CREATE} [name="name"]`);
@@ -349,6 +359,8 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     expect(await fits(p)).toBeLessThanOrEqual(0);
 
     await pickHub(p, BACK.id);
+    expect(puts).toEqual([]);
+    await pressFooterSave(p);
     await waitState(p, "linked");
     expect(puts).toEqual([{ hub: BACK.id }]);
     expect(await pickNow(p)).toBe(BACK.name);
@@ -388,6 +400,8 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     await openPaneOf(p)
       .locator(`${PICK} [data-empty] > button:not([aria-controls])`)
       .click();
+    expect(puts).toEqual([]);
+    await pressFooterSave(p);
     await waitState(p, "unlinked");
     expect(await p.locator(CONFIRM).count()).toBe(0);
     expect(puts).toEqual([{ hub: null }]);
@@ -410,6 +424,9 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     await openPaneOf(p).locator(UNLINK).click();
     await notice.waitFor();
     await pickHub(p, BLOG.id);
+    const save = p.locator('dialog[open] [data-dn-foot="save"]');
+    await save.and(p.locator(":not([disabled])")).waitFor();
+    await save.click();
     await notice.waitFor({ state: "detached" });
     expect(puts).toEqual([{ hub: BLOG.id }]);
     await p.context().close();
