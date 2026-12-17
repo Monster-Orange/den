@@ -51,6 +51,15 @@ const ENDS = new Set<string>([
 
 const mins = (n: number) => `${Math.max(1, Math.round(n))} min`;
 
+function overrunBasis(
+  w: { estimateMin: number; askedMin?: number },
+  against = false,
+): string {
+  if (w.askedMin === undefined)
+    return `${against ? "a " : "its "}${mins(w.estimateMin)} estimate`;
+  return `the ${mins(w.estimateMin)} it usually takes (${against ? "asked for" : "you asked for"} ${mins(w.askedMin)})`;
+}
+
 const passNotice = (
   r: GateEventRow,
   agent: string,
@@ -239,7 +248,7 @@ export class GateNotices {
           `gate-overrun-${w.id}`,
           w.agent,
           project,
-          `Den: your ${slot} ${ran}, ${mins(w.overMin)} past its ${mins(w.estimateMin)} estimate. Release it with gate_slot_release, or let its command finish.`,
+          `Den: your ${slot} ${ran}, ${mins(w.overMin)} past ${overrunBasis(w)}. Release it with gate_slot_release, or let its command finish.`,
           now,
         ),
       );
@@ -252,7 +261,7 @@ export class GateNotices {
             `gate-overrun-lead-${w.id}`,
             lead,
             project,
-            `Den: ${w.agent}'s ${slot} ${ran} against a ${mins(w.estimateMin)} estimate. You are this project's lead.`,
+            `Den: ${w.agent}'s ${slot} ${ran} against ${overrunBasis(w, true)}. You are this project's lead.`,
             now,
           ),
         );

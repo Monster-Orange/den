@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.118] - unreleased
 
+### Fixed
+
+- A slot-overdue notice now names both figures when a run was given a longer estimate than it usually takes (issue 2789): a `gate run --estimate 20m` that usually takes 2 min reads "past the 2 min it usually takes (you asked for 20 min)", in the notice to the agent and in the bell, and no longer shows a bare 2 min estimate.
+
 ## [0.4.117] - 2026-12-17
 
 ### Added
