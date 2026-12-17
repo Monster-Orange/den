@@ -19,7 +19,7 @@ jest.mock(
 
 jest.mock("../../../../src/projects/unpushed-work.js", () => ({
   ...jest.requireActual<object>("../../../../src/projects/unpushed-work.js"),
-  unpushedUnder: jest.fn(() => []),
+  unpushedUnder: jest.fn(async () => []),
 }));
 
 const mockCp = cp as jest.Mocked<typeof cp>;
@@ -140,6 +140,15 @@ describe("renameWorkspaceDirectory", () => {
   });
 });
 
+const mockUnpushed = (
+  un: typeof import("../../../../src/projects/unpushed-work.js"),
+  rows: unknown[],
+): void => {
+  (
+    un.unpushedUnder as unknown as jest.Mock<() => Promise<unknown[]>>
+  ).mockResolvedValue(rows);
+};
+
 describe("deleteWorkspaceDirectory", () => {
   let deleteWorkspaceDirectory: typeof import("../../../../src/projects/environment-manager/workspace-manager.js").deleteWorkspaceDirectory;
   let DEN_WORKSPACES_DIR: string;
@@ -153,22 +162,22 @@ describe("deleteWorkspaceDirectory", () => {
     DEN_WORKSPACES_DIR = ws.DEN_WORKSPACES_DIR;
     stubExecSync();
     const un = await import("../../../../src/projects/unpushed-work.js");
-    (un.unpushedUnder as jest.Mock).mockReturnValue([]);
+    mockUnpushed(un, []);
   });
 
-  it("does nothing when the workspace directory does not exist", () => {
+  it("does nothing when the workspace directory does not exist", async () => {
     mockFs.existsSync.mockReturnValue(false);
-    deleteWorkspaceDirectory("Test");
+    await deleteWorkspaceDirectory("Test");
     expect(mockFs.rmSync).not.toHaveBeenCalled();
   });
 
-  it("removes the workspace directory recursively", () => {
+  it("removes the workspace directory recursively", async () => {
     const wsDir = path.join(DEN_WORKSPACES_DIR, "Test");
     mockFs.existsSync.mockReturnValue(true);
     mockFs.readdirSync.mockReturnValue([] as unknown as fs.Dirent[]);
     mockFs.rmSync.mockReturnValue(undefined);
 
-    deleteWorkspaceDirectory("Test");
+    await deleteWorkspaceDirectory("Test");
 
     expect(mockFs.rmSync).toHaveBeenCalledWith(wsDir, {
       recursive: true,
@@ -186,13 +195,13 @@ describe("deleteWorkspaceDirectory", () => {
       unreadable: false,
       branches: [],
     };
-    (un.unpushedUnder as jest.Mock).mockReturnValue([work]);
+    mockUnpushed(un, [work]);
     mockFs.existsSync.mockReturnValue(true);
     mockFs.rmSync.mockReturnValue(undefined);
 
     let thrown: unknown;
     try {
-      deleteWorkspaceDirectory("Test");
+      await deleteWorkspaceDirectory("Test");
     } catch (e) {
       thrown = e;
     }
@@ -205,11 +214,11 @@ describe("deleteWorkspaceDirectory", () => {
   it("issue 2871: deletes the unpushed work when told to", async () => {
     const wsDir = path.join(DEN_WORKSPACES_DIR, "Test");
     const un = await import("../../../../src/projects/unpushed-work.js");
-    (un.unpushedUnder as jest.Mock).mockReturnValue([{ repo: "r" }]);
+    mockUnpushed(un, [{ repo: "r" }]);
     mockFs.existsSync.mockReturnValue(true);
     mockFs.rmSync.mockReturnValue(undefined);
 
-    deleteWorkspaceDirectory("Test", { deleteUnpushed: true });
+    await deleteWorkspaceDirectory("Test", { deleteUnpushed: true });
 
     expect(mockFs.rmSync).toHaveBeenCalledWith(wsDir, {
       recursive: true,
@@ -226,7 +235,9 @@ describe("deleteWorkspaceDirectory", () => {
     mockFs.existsSync.mockReturnValue(true);
     mockFs.readdirSync.mockReturnValue([] as never);
 
-    expect(() => deleteWorkspaceDirectory("Test")).toThrow(/didn't create/);
+    await expect(deleteWorkspaceDirectory("Test")).rejects.toThrow(
+      /didn't create/,
+    );
     expect(mockFs.rmSync).not.toHaveBeenCalled();
   });
 });
