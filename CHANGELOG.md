@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.118] - unreleased
+
+### Changed
+
+- On a phone (a touch screen 480 px wide or less), tapping an agent opens it on its own full screen (issue 302): a bar with Back, the name and a ⋯ menu, the terminal, and an always-present message box. Back returns to the list where it was. The ⋯ menu has Stop (it asks first), Terminal keys (Esc, Ctrl-C, Tab, Enter and the four arrows, in one small row) and Attach. With the on-screen keyboard up the bar and keys step aside and the last lines stay in view. The reading area has 2 px margins on all four sides, and the buttons on a phone are much smaller: 32 px on the agent screen, and 28 px for Start agent on the list. On the list, reordering is one way only, dragging the handle: the Reorder button and Up, Down and Done are gone on a phone. Desktop is unchanged.
+
 ## [0.4.117] - unreleased
 
 ### Added
@@ -12,7 +18,6 @@ config and manifest changes a distribution must make to move to it under
 - A published persona's newer version now reaches an agent at its next start (issue 2764). A version that only changes the instructions is used at once. A version that asks for more permission waits for the person's Allow, shown on the Allow card and the persona row. The new setting "New text versions" (`hub.new_text_versions`, `auto` or `ask`) lets the person be asked first for every new version. A persona Hub lists as retired holds the resume of an agent that used it, with the code `persona_retired`, until the person picks another persona. When a persona has no approved version, an agent using it keeps the version it has and the bell says so. Hub does not say why a persona left its list, so the bell note also shows when the owner deletes it or stops sharing it, unless Hub lists it as retired. Den behaves as before when Hub does not send the new fields.
 
 ### Changed
-- On a phone (a touch screen 480 px wide or less), tapping an agent opens it on its own full screen (issue 302): a bar with Back, the name and a ⋯ menu, the terminal, and an always-present message box. Back returns to the list where it was. The ⋯ menu has Stop (it asks first), Terminal keys (Esc, Ctrl-C, Tab, Enter and the four arrows, in one small row) and Attach. With the on-screen keyboard up the bar and keys step aside and the last lines stay in view. The reading area has 2 px margins on all four sides, and the buttons on a phone are much smaller: 32 px on the agent screen, and 28 px for Start agent on the list. On the list, reordering is one way only, dragging the handle: the Reorder button and Up, Down and Done are gone on a phone. Desktop is unchanged.
 
 - When Den holds a notice because an agent looks busy, its log now names the exact reason each time it changes (issue 2976): `reason=draft`, `dialog`, `waiting`, `turn`, `recent_output`, `not_at_prompt` or `unreadable`. A slot grant that reaches an idle agent late can now be traced to the reason.
 - Settings › This Den › Agents now has one way to save (issue 2946). A footer holds Save and Cancel; Save sends every changed setting at once, and changed settings are marked "Not saved" until then. Closing with changes asks "Save changes?" with Discard, Keep editing and Save. A value that is out of range is refused under its field and nothing is saved. den-ui adds `askChoice` to the dialog kit, and `mountSettingsShell` puts a footer Save on any pane that passes `onChange` (pass `footer: false` to keep saving each field on its own). den-ui 0.37.0 carries the footer: `mountSettingsShell` gives a dialog a Save and Cancel footer when it has `onChange` (`footer: false` keeps the old save-on-change), and the kit's strings are split into `strings-en.js`, `strings-es.js` and `strings-ja.js`.
@@ -22,6 +27,7 @@ config and manifest changes a distribution must make to move to it under
 
 - A notice no longer waits for hours for an idle agent whose prompt Den can't find on its screen (issue 2976). When the agent's turn is over, no dialog is showing, and the prompt has been missing for 2 minutes, Den types the notice anyway and logs `reason=prompt_fallback`. A dialog or an unfinished turn still holds it. This is why slot grants and Hub comments reached some idle agents hours late.
 - `setting_change` now takes true and false sent as text (issue 3023). An agent asking to turn on `outbox.socket_route` was refused with "must be true or false" because the value arrived as the text "true"; every on/off setting now accepts either form.
+- A ⌘-click (Ctrl-click) on a notification row in the bell now opens its link in a new tab, as on the link itself. Before, a click on the row but off the link opened it in this tab whatever the keys. The "Load more" link of a list also lets a ⌘-click or middle-click through to its own address when it has one (issue 3004).
 - The alert for a known limit (the agent limit, for one) now uses the language chosen in Den, as the pages do, not the browser's: someone who chose Japanese in Den with an English browser gets the Japanese alert (issue 3003).
 - Starting a stack is no longer skipped as "already up" when a service it takes in through a Compose `include:` has no container (issue 2536). Services in included files, one level or nested, now count with the rest, so such a stack reads as down until every service that `up` starts is running.
 - The outbox now records who sent each message to an agent (issue 2886): a Hub comment is typed for the sender `hub`, and a GitHub watch or gate notice for `den`, so one route can tell the senders apart.

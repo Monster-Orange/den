@@ -35,10 +35,9 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
-    "tests/unit/server/agent-screen-302.browser.test.ts": [
-      "src/ui/server/public/agents-phone.js",
-      "src/ui/server/public/phone-screen.js",
-      "src/ui/server/public/agents-page.js"
+    "tests/unit/server/bell-row-modified-click-3004.browser.test.ts": [
+      "src/ui/server/public/bell.js",
+      "packages/den-ui/src/shell-client.js"
     ],
     "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
       "packages/den-ui/src/settings-shell.js",
@@ -1557,6 +1556,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2010,6 +2010,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2190,6 +2191,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2375,6 +2377,7 @@
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2658,6 +2661,7 @@
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2985,6 +2989,7 @@
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -3548,6 +3553,7 @@
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -5079,15 +5085,6 @@
     },
     {
       "when": [
-        "src/ui/server/public/agents-page.js",
-        "src/ui/server/public/agents-phone.js",
-        "src/ui/server/public/phone-screen.js"
-      ],
-      "run": ["tests/unit/server/agent-screen-302.browser.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
         "src/agents/agent-config-routes.ts",
         "src/agents/agent-route-base.ts",
         "src/agents/agent-route-helpers.ts",
@@ -5522,6 +5519,14 @@
         "src/notifications/notification-service.ts"
       ],
       "run": ["tests/unit/server/bell-needs-you.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/shell-client.js",
+        "src/ui/server/public/bell.js"
+      ],
+      "run": ["tests/unit/server/bell-row-modified-click-3004.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
