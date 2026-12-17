@@ -1,11 +1,11 @@
 import type { JournalEntry } from "./hub-delivery-journal.js";
 import { HeldWaits, isQueued, waitedSeconds } from "./held-wait.js";
 import { redactSecrets } from "../secrets/redact.js";
+import { typedText } from "./typed-text.js";
 import {
   ackBody,
   deliveryRaw,
   cleanBody,
-  deliveryText,
   EMBED_PREFIX,
   FEED_PREFIX,
   heldIdsIn,
@@ -763,6 +763,17 @@ export class DeliveryLoop {
     }
   }
 
+  private async whyHeld(agent: string): Promise<[HeldCode | null, HeldCode]> {
+    let why: HeldCode | null = null;
+    if (this.unread.has(agent)) why = "unread";
+    else if (this.d.agents.why) {
+      const w = await this.within(this.d.agents.why(agent), this.stateMs);
+      why = w === LATE ? null : w;
+    }
+    const away = this.d.agents.notAtPrompt?.(agent) === true;
+    return [why, why ?? (away ? "not_at_prompt" : "busy")];
+  }
+
   private noteBusy(agent: string, n: number, why: HeldCode | null): void {
     const reason = this.d.agents.busyReason?.(agent) ?? why ?? "busy";
     if (this.busySaid.get(agent) !== reason) {
@@ -860,21 +871,8 @@ export class DeliveryLoop {
       }
     }
     if (s !== "idle") {
-      let why: HeldCode | null = null;
-      if (this.unread.has(agent)) why = "unread";
-      else {
-        const w = this.d.agents.why
-          ? await this.within(this.d.agents.why(agent), this.stateMs)
-          : null;
-        why = w === LATE ? null : w;
-      }
-      await this.ackHeld(
-        q,
-        why ??
-          (this.d.agents.notAtPrompt?.(agent) === true
-            ? "not_at_prompt"
-            : "busy"),
-      );
+      const [why, code] = await this.whyHeld(agent);
+      await this.ackHeld(q, code);
       this.noteBusy(agent, q.length, why);
       return;
     }
@@ -886,7 +884,7 @@ export class DeliveryLoop {
     }
     q = await this.unclaimed.claim(q);
     if (!q.length) return void this.heldCode.delete(agent);
-    const all = q.map((dv) => dv.text ?? deliveryText(dv, o!));
+    const all = q.map((dv) => typedText(dv, now, o!));
     let n = q.length;
     const cap = this.d.pasteMaxChars?.() ?? 0;
     if (cap > 0) {
@@ -920,8 +918,10 @@ export class DeliveryLoop {
         this.queue.set(agent, [...batch, ...(this.queue.get(agent) ?? [])]);
     }
     if (!typed) {
+      const [, code] = await this.whyHeld(agent);
+      await this.ackHeld(batch, code, false);
       this.d.log?.(
-        `hub delivery: couldn't type ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent}; kept for the next try`,
+        `hub delivery: couldn't type ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent}: reason=${code}; kept for the next try`,
       );
       return;
     }
@@ -968,7 +968,7 @@ export class DeliveryLoop {
       : q.length;
   }
 
-  private async ackHeld(q: Delivery[], code: HeldCode): Promise<void> {
+  private async ackHeld(q: Delivery[], code: HeldCode, told = true) {
     if (q[0]) this.heldCode.set(q[0].agent, code);
     const { state, reason } =
       code === "hub_tools"
@@ -980,7 +980,7 @@ export class DeliveryLoop {
         this.heldJournal.held(dv, code);
       }
     for (const dv of [...q]) {
-      if (dv.id.startsWith(LOCAL_PREFIX)) continue;
+      if (!told || dv.id.startsWith(LOCAL_PREFIX)) continue;
       if (code === "stopped") this.unclaimed.add(dv.id);
       if (this.heldReason.get(dv.id) === reason) continue;
       this.heldReason.set(dv.id, reason);
