@@ -8,6 +8,7 @@ type Opts = {
   ready?: () => Promise<boolean>;
   onDraft?: "wait" | "refuse";
   recordId?: string;
+  sender?: Sender;
 };
 type Typing = (d: AgentsResolved, id: string, text: string, opts?: Opts) => Promise<boolean | "not-ready">;
 type Queue = {
@@ -28,7 +29,7 @@ export const throughOutbox =
     if (!enabled) return raw(d, id, text, opts);
     if (opts?.ready && !(await opts.ready())) return "not-ready";
     const queue = await outbox(d);
-    const msg = queue.send(id, text, { kind: "den" });
+    const msg = queue.send(id, text, opts?.sender ?? { kind: "den" });
     await queue.tick(id);
     return queue.status(id).find((m) => m.id === msg)?.state !== "failed";
   };

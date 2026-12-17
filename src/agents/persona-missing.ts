@@ -1,3 +1,5 @@
+import { isRetiredFromHub } from "../shared/agents/hub-personas.js";
+import type { AgentRecord } from "../shared/agents/records.js";
 import { AgentError } from "./agent-error.js";
 import { missingPersonaCode } from "./persona-pin.js";
 
@@ -29,3 +31,15 @@ export const noPersonaMessage = (
       { usage: true },
     ),
   );
+
+export function refuseRetired(
+  d: { stateDir: () => string },
+  rec: AgentRecord,
+): AgentRecord {
+  if (!isRetiredFromHub(d.stateDir(), rec.persona, rec.personaHubTag))
+    return rec;
+  throw new AgentError(
+    `agent ${rec.id}'s persona "${rec.persona}" is no longer available in your company. Pick another persona.`,
+    { status: 409, code: "persona_retired" },
+  );
+}
