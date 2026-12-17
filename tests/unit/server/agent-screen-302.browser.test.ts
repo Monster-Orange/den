@@ -356,6 +356,23 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const term = await at("[data-term]");
       expect(term!.left).toBeLessThanOrEqual(2);
       expect(term!.right).toBeGreaterThanOrEqual(width - 2);
+      const space = await p.evaluate((id) => {
+        const px = (el: Element | null, side: string) =>
+          parseFloat(getComputedStyle(el!).getPropertyValue(`padding-${side}`));
+        const pane = document.querySelector(`[data-id="${id}"]`)!;
+        const term = pane.querySelector("[data-term]");
+        const form = pane.querySelector("form");
+        return {
+          termTop: px(term, "top"),
+          termBottom: px(term, "bottom"),
+          formTop: px(form, "top"),
+          formBottom: px(form, "bottom"),
+        };
+      }, sid);
+      expect(space.termTop).toBeLessThanOrEqual(2);
+      expect(space.termBottom).toBeLessThanOrEqual(2);
+      expect(space.formTop).toBeLessThanOrEqual(2);
+      expect(space.formBottom).toBeLessThanOrEqual(2);
       const back = await at('[data-act="back"]');
       const more = await at('[data-act="more"]');
       expect(back!.left).toBeLessThanOrEqual(4);
