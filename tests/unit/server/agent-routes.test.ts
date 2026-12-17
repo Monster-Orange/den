@@ -445,6 +445,7 @@ describe("POST /api/workspaces/<ws>/agents (start)", () => {
     expect(json.hints).toEqual([
       expect.stringMatching(/raise agents\.max_concurrent/),
     ]);
+    expect(json.subject).toMatch(/reviewer/i);
     expect(a.r.made).toHaveLength(1);
     expect((await rows(a, "south")).length).toBe(0);
   });
