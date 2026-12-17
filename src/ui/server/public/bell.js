@@ -1,6 +1,6 @@
 import { formatTime, formatTitle } from "/kit/time.js";
 import { bellPanelHtml } from "/kit/shell-html.js";
-import { hydrateBell } from "/kit/shell-client.js";
+import { clickLike, hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
 import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
 import { agentLinks, multiClass, safeLink } from "/bell-links.js";
@@ -710,7 +710,7 @@ export function initBell(doc = document) {
       const a = e.target
         .closest(".den-bell-row")
         ?.querySelector('a[data-bell="open"], a[data-bell="open-done"]');
-      if (a) a.click();
+      if (a) clickLike(a, e);
       return;
     }
     const what = el.dataset.bell;
