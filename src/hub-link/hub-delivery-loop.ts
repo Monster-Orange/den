@@ -923,7 +923,7 @@ export class DeliveryLoop {
       const [, code] = await this.whyHeld(agent);
       await this.ackHeld(batch, code, false);
       this.d.log?.(
-        `hub delivery: couldn't type ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent}: reason=${code}; kept for the next try`,
+        `hub delivery: couldn't type ${batch.length} Hub item${batch.length === 1 ? "" : "s"} (reason=${code}) into ${agent}; kept for the next try`,
       );
       return;
     }
