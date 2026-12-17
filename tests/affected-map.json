@@ -1451,6 +1451,9 @@
       "src/ui/server/known-refusals.ts",
       "src/ui/server/http-errors.ts",
       "src/ui/server/index.ts"
+    ],
+    "tests/unit/server/known-limit-bad-userconfig-3003.test.ts": [
+      "src/ui/server/http-errors.ts"
     ]
   },
   "subjectless": [],
@@ -7095,6 +7098,11 @@
     {
       "when": ["scripts/fast-checks.mjs"],
       "run": ["tests/unit/scripts/org-name-commits.test.ts"],
+      "why": "runs Den as a process (declared): its subject"
+    },
+    {
+      "when": ["src/ui/server/http-errors.ts"],
+      "run": ["tests/unit/server/known-limit-bad-userconfig-3003.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     }
   ]
