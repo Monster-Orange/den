@@ -4,7 +4,7 @@ import { knowAgent, refresh } from "/agents-data.js";
 import { csrf, cssVar, focusTerm, loadXterm, paintLayout, termTheme } from "/agents-layout.js";
 import { paintList, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { isStopped, markOpened, paneName } from "/agents-rows.js";
-import { claimSize, connect, linkHint, openWeb, outOfStep, personTyped, providePathLinks, refit, remeasure, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb } from "/agents-term.js";
+import { claimSize, connect, linkHint, openWeb, outOfStep, personTyped, loadWebLinks, providePathLinks, refit, remeasure, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb } from "/agents-term.js";
 import { markShellUsed, shellUsed, urlWorkspace, writeUrl } from "/agents-url.js";
 import { terminalFailText } from "/pty-refusal.js";
 import { latestShell } from "/shell-pick.js";
@@ -74,12 +74,7 @@ async function openPane(id, { front = true } = {}) {
   });
   const fit = new lib.FitAddon();
   term.loadAddon(fit);
-  term.loadAddon(
-    new lib.WebLinksAddon((e, uri) => void openWeb(e, uri), {
-      hover: () => linkHint(p, true),
-      leave: () => linkHint(p, false),
-    }),
-  );
+  loadWebLinks(p, term, lib);
   for (const ev of ["mousedown", "click"]) el.querySelector(".term").addEventListener(ev, ev === "click" ? takePendingWeb : dropPendingWeb, true);
   term.open(el.querySelector(".term .tbox"));
   p.term = phoneTermInput(term);
