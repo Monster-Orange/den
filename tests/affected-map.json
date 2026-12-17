@@ -3957,6 +3957,11 @@
       "why": "tests that run scripts/kit-version.mjs"
     },
     {
+      "when": ["scripts/mock-template.cjs"],
+      "run": ["tests/unit/den-ui/mock-template-2996.test.ts"],
+      "why": "tests that run scripts/mock-template.cjs"
+    },
+    {
       "when": ["scripts/no-close-keywords.mjs"],
       "run": [
         "tests/unit/scripts/no-close-keywords.test.ts",
