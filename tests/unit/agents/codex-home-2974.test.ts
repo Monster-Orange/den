@@ -96,12 +96,12 @@ describe("issue 2974: a per-agent Codex home", () => {
   it("is per agent: a second build keeps what Codex wrote in the home and refreshes only the skills", () => {
     const r = rig();
     build(r);
-    write(path.join(r.home, "installation_id"), "keep me");
+    write(path.join(r.home, "installation_id"), "kept-by-codex");
     fs.rmSync(path.join(r.packs, "tdd"), { recursive: true });
     skill(r.packs, "why");
     build(r);
     expect(fs.readFileSync(path.join(r.home, "installation_id"), "utf8")).toBe(
-      "keep me",
+      "kept-by-codex",
     );
     expect(fs.readdirSync(path.join(r.home, "skills")).sort()).toEqual([
       "mine",
