@@ -19,6 +19,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - On a phone or tablet, a finger drag scrolls back through an agent's terminal, and your place stays while the agent writes; flick down to reach the newest line again. A finger tap opens a web link, with no key held; a mouse click on a link still needs ⌘ or Ctrl (issue 302).
+- The alert for a known limit (the agent limit, for one) now uses the language chosen in Den, as the pages do, not the browser's: someone who chose Japanese in Den with an English browser gets the Japanese alert (issue 3003).
 - Starting a stack is no longer skipped as "already up" when a service it takes in through a Compose `include:` has no container (issue 2536). Services in included files, one level or nested, now count with the rest, so such a stack reads as down until every service that `up` starts is running.
 - The outbox now records who sent each message to an agent (issue 2886): a Hub comment is typed for the sender `hub`, and a GitHub watch or gate notice for `den`, so one route can tell the senders apart.
 - The handoff check no longer sends a handoff back for its wording (issue 2929). An ID with no description, or a handoff that is too long, is now a warning: Den accepts the handoff, relaunches the role, and puts the warnings at the top of the new session's first prompt so it can fix the text. Only a missing or empty required part (Objective, State, Open items, How to QA, Next step), an empty or unreadable file, a handoff over 100,000 characters, or running background work the handoff leaves out still sends it back. `agents handoff-check` exits 0 and prints the warnings for a handoff with only wording problems.
@@ -32,6 +33,7 @@ config and manifest changes a distribution must make to move to it under
 - A notice is no longer typed into an agent's box on top of its own earlier text (issues 2784 and 2645). Den now looks several times, a fraction of a second apart, and waits for a fully drawn screen before it counts a message as sent or forgets text it saw in the box, so a half-drawn screen no longer makes it paste the same notice again or lose it unsent.
 - On a phone, the version tag in an Agents list row now wraps inside its row instead of running past it (issue 2927).
 - The release auto-promote job now counts a `release/bed` verdict or a required item's status only when a listed tester set it (issue 2722), reading the list from `RELEASE_BED_CREATORS` in its own environment; before, a status from any account made it build, sign and push a version commit before the release run refused it. `docs/releasing.md` now says what the job does with a PASS that has items that failed to run, and what the Den server alerts on (issue 2723).
+- Deleting a project: the check for work that exists only on this computer no longer freezes Den while it runs (issue 2908). It asks git without waiting, and the folder and the two kinds of repos are checked side by side. A fetch of one other ref, such as a pull request's head, no longer makes a repo look freshly fetched.
 
 ## [0.4.116] - unreleased
 
