@@ -24,6 +24,7 @@ export const SKILL_PACK_CONVERTERS: Record<string, PackConverter> = {
   "den-claude": { convert: buildPluginDir },
   codex: { convert: skillsFolder },
   gemini: { convert: skillsFolder },
+  grok: { convert: buildPluginDir },
 };
 
 export const converterFor = (runtimeId: string): PackConverter | undefined =>
@@ -33,4 +34,9 @@ export const converterFor = (runtimeId: string): PackConverter | undefined =>
 
 export const SKILL_PACK_RUNTIMES = Object.keys(SKILL_PACK_CONVERTERS);
 
-export const HUB_SKILL_RUNTIMES: readonly string[] = ["den-claude"];
+export const HUB_SKILL_RUNTIMES: readonly string[] = [
+  "den-claude",
+  "codex",
+  "gemini",
+  "grok",
+];

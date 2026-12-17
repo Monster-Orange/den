@@ -11,6 +11,8 @@ config and manifest changes a distribution must make to move to it under
 - A project's lead agent can read `delivery_journal` for the agents of its own project, and the Den's own agent for any project (issue 3043): give `agent`. Anyone else asking for another agent's rows is refused, and the refusal is recorded. The rows hold no message text, links or thread ids, as before.
 - Codex agents now get the Den skill packs (issue 2974): each agent has its own Codex home that links your own Codex folder and adds the pack's skills, and your own skills win a clash. With no Codex folder of yours, Codex launches as before.
 - Gemini agents now get the Den skill packs (issue 2974), the same way as Codex: each agent has its own Gemini home that links your own .gemini folder and adds the pack's skills.
+- Grok agents now get the Den skill packs (issue 2974): Den passes each verified pack folder to Grok with --plugin-dir, only when that Grok's own --help lists the flag (otherwise it starts as before, with a warning).
+- Skills from Den Hub now reach Codex, Gemini and Grok agents too (issue 2974): the Hub skills an agent is offered go in the same way as its skill packs (linked into the per-agent home for Codex and Gemini, passed as plugin folders for Grok), a skill held back is named at launch, and a Claude plugin of the same name no longer holds a Hub skill back from a runtime that does not read Claude plugins.
 
 ### Fixed
 
@@ -28,7 +30,9 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- The Settings dialog's Agents pane now draws its plain rows (on/off switches, numbers, text and pickers) from a React island that reads through one shared query client (issue 2947, step 1). The rows look and act exactly as before, one footer Save still saves them, and a value saved in one place shows in every other place with no reload. den-ui gains React row components (`SettingRow`, `RowMeta`, `SettingRowView`) that match the classic rows tag for tag, checked by a parity test. The build adds `npm run build:islands` and a size check (the shared client stays under 10 KB gzipped, the Settings island under 75 KB), and a check that no page fetches outside the client.
 - On a phone (a touch screen 480 px wide or less), tapping an agent opens it on its own full screen (issue 302): a bar with Back, the name and a ⋯ menu, the terminal, and an always-present message box. Back returns to the list where it was. The ⋯ menu has Stop (it asks first), Terminal keys (Esc, Ctrl-C, Tab, Enter and the four arrows, in one small row) and Attach. With the on-screen keyboard up the bar and keys step aside and the last lines stay in view. The reading area has 2 px margins on all four sides, and the buttons on a phone are much smaller: 32 px on the agent screen, and 28 px for Start agent on the list. On the list, reordering is one way only, dragging the handle: the Reorder button and Up, Down and Done are gone on a phone. Desktop is unchanged.
+- On a phone, the approval question (an agent asks to do something) is a sheet at the bottom of the screen: Allow and Deny are full width, one under the other, 32 px high, with Later as a plain line under them (issue 302). On a desktop nothing changes.
 
 ## [0.4.117] - 2026-12-17
 
