@@ -764,7 +764,7 @@ export class DeliveryLoop {
     if (this.busySaid.get(agent) !== reason) {
       this.busySaid.set(agent, reason);
       this.d.log?.(
-        `hub delivery: holding ${n} item${n === 1 ? "" : "s"} for ${agent}: reason=${reason}`,
+        `hub delivery: ${agent} is not ready for ${n} item${n === 1 ? "" : "s"}: reason=${reason}`,
       );
     }
     if (this.waitSaid.has(agent)) return;

@@ -1,3 +1,12 @@
+import {
+  busy,
+  fallBackToIdle,
+  idle,
+  promptFallback,
+  promptMissedLong,
+} from "./busy-reason.js";
+export { busyReasonOf, promptFallback } from "./busy-reason.js";
+export { agentDialogKind, agentScreenShowsDialog } from "./screen-dialog.js";
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
@@ -297,53 +306,6 @@ export async function agentInputState(
   return inputState(d, rec, waiting, quietMs);
 }
 
-export async function agentDialogKind(
-  d: AgentsResolved,
-  id: string,
-): Promise<"trust" | "permission" | null> {
-  const rec = readRecord(d.stateDir(), id);
-  if (!rec || rec.stoppedAt) return null;
-  try {
-    const c = await d.connectExisting();
-    if (!c) return null;
-    try {
-      const s = sessionOf(await c.list(), rec);
-      if (!s || s.exited) return null;
-      const out = (await c.scrollback(s.ref.id, 16 * 1024)).toString("utf-8");
-      const rt = getRuntime(rec.runtime);
-      if (promptOnScreen(out, rt?.trustPrompt)) return "trust";
-      if (promptOnScreen(out, rt?.permissionPrompt)) return "permission";
-      return null;
-    } finally {
-      c.close();
-    }
-  } catch {
-    return null;
-  }
-}
-
-export async function agentScreenShowsDialog(
-  d: AgentsResolved,
-  id: string,
-): Promise<boolean> {
-  const rec = readRecord(d.stateDir(), id);
-  if (!rec || rec.stoppedAt) return false;
-  try {
-    const c = await d.connectExisting();
-    if (!c) return false;
-    try {
-      const s = sessionOf(await c.list(), rec);
-      if (!s || s.exited) return false;
-      const out = (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8");
-      return agentScreenCheck(rec.runtime, out) === "dialog";
-    } finally {
-      c.close();
-    }
-  } catch {
-    return false;
-  }
-}
-
 export async function serverAgentInputState(
   d: AgentsResolved,
   quietMs = 3000,
@@ -372,32 +334,6 @@ export async function serverAgentDialogOpen(
   } catch {
     return true;
   }
-}
-
-export const PROMPT_FALLBACK_MS = 2 * 60_000;
-const PROMPT_MISS_GAP_MS = 60_000;
-const missed = new Map<string, { since: number; last: number }>();
-const fallbackOn = new Set<string>();
-
-export const promptFallback = (id: string): boolean => fallbackOn.has(id);
-
-function promptMissedLong(id: string): boolean {
-  const now = Date.now();
-  const m = missed.get(id);
-  const since = m && now - m.last <= PROMPT_MISS_GAP_MS ? m.since : now;
-  missed.set(id, { since, last: now });
-  return now - since >= PROMPT_FALLBACK_MS;
-}
-
-const busyWhy = new Map<string, string>();
-
-export const busyReasonOf = (id: string): string | null =>
-  busyWhy.get(id) ?? null;
-
-function busy(id: string, why: string): "busy" {
-  fallbackOn.delete(id);
-  busyWhy.set(id, why);
-  return "busy";
 }
 
 export async function inputState(
@@ -457,18 +393,10 @@ export async function inputState(
         ownTextShown(left, out, getRuntime(rec.runtime)));
     if (screen !== "ok" && o.promptCheck !== false && !ours) {
       notAtPrompt.add(id);
-      if (promptMissedLong(id) && turn === false) {
-        fallbackOn.add(id);
-        busyWhy.delete(id);
-        return "idle";
-      }
-      fallbackOn.delete(id);
+      if (promptMissedLong(id) && turn === false) return fallBackToIdle(id);
       return busy(id, "not_at_prompt");
     }
-    missed.delete(id);
-    fallbackOn.delete(id);
-    busyWhy.delete(id);
-    return "idle";
+    return idle(id);
   } catch {
     return busy(id, "unreadable");
   }
