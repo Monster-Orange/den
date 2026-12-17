@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.118] - unreleased
 
+### Fixed
+
+- The coach run command now refuses an agent, as Run now on the page already did (issue 2906): only a person starts a coach run. coach show stays open to agents.
+
 ## [0.4.117] - 2026-12-17
 
 ### Added
