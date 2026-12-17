@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.118] - unreleased
 
+### Fixed
+
+- A gate slot request marked top priority that is granted but never claimed no longer keeps the head of the line (issue 3016). Before, each unclaimed grant lapsed after 3 minutes and was granted to the same request again at once, which held one of the machine's two cpu slots idle for about 2.5 hours. After it has been passed unclaimed 3 times, the request goes back to its place by ask time until it is claimed.
+
 ## [0.4.117] - 2026-12-17
 
 ### Added
