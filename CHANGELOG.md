@@ -4,7 +4,9 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.117] - unreleased
+## [0.4.118] - unreleased
+
+## [0.4.117] - 2026-12-17
 
 ### Added
 
@@ -39,7 +41,11 @@ config and manifest changes a distribution must make to move to it under
 - Deleting a project: the check for work that exists only on this computer no longer freezes Den while it runs (issue 2908). It asks git without waiting, and the folder and the two kinds of repos are checked side by side. A fetch of one other ref, such as a pull request's head, no longer makes a repo look freshly fetched.
 - A ⌘-click (Ctrl-click) on a link in an agent's terminal now opens its tab during the click itself (issue 3004). Before, Den waited up to 300 ms and opened it from a timer, which Safari's pop-up blocker can stop. A plain click still opens nothing, and a drag still selects text.
 
-## [0.4.116] - unreleased
+### Security
+
+- Den 0.4.108 to 0.4.116 could, when it typed a message to an agent again, take the echo of the earlier copy for its new text and press Enter into a prompt it does not recognise, which can accept that prompt's default. Den now notes what is on the screen before it types, and presses Enter only when the text shows as new input. Recognised permission and trust dialogs were never affected. See [GHSA-3cv3-r3fh-pp46](https://github.com/Monster-Orange/den/security/advisories/GHSA-3cv3-r3fh-pp46).
+
+## [0.4.116] - 2026-12-16
 
 
 ### Added
