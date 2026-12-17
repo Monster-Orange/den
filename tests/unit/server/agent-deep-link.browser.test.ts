@@ -264,7 +264,7 @@ describe('issue 2973: "/" belongs to the agent, in its message input too', () =>
       `${s.base}/p/north/agents/scout?context=${encodeURIComponent(CONTEXT)}`,
     );
     const input = p.locator(`[data-id="${sid}"]`).getByRole("textbox", {
-      name: new RegExp(`^${enText("agc.label").split("{name}")[0]}`),
+      name: new RegExp(`^${enText("agc.label").replace("{name}", ".+")}$`),
     });
     await input.waitFor({ timeout: 20_000 });
     expect(await input.inputValue()).toBe(CONTEXT);
