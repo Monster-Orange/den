@@ -50,7 +50,7 @@ beforeAll(async () => {
       hosts.push(String(req.headers.host));
       res.setHeader("content-type", "text/html");
       if (req.url === "/acme/a/mock-1/frame")
-        res.end('<p id="mock">readable mock text</p>');
+        res.end('<p id="mock">mock-frame-2623</p>');
       else
         res.end(
           '<h1>Hub page</h1><iframe src="/acme/a/mock-1/frame"></iframe>',
@@ -89,7 +89,7 @@ describe("issue 2623: a box run's browser opens the linked Hub's page and reads 
       const frame = page.frames().find((f) => f.url().endsWith("/frame"));
       await page.waitForSelector("iframe");
       await frame?.waitForSelector("#mock");
-      expect(await frame?.textContent("#mock")).toBe("readable mock text");
+      expect(await frame?.textContent("#mock")).toBe("mock-frame-2623");
       const before = hosts.length;
       let failed = false;
       await page.goto(`https://${OTHER}/`).catch(() => (failed = true));
