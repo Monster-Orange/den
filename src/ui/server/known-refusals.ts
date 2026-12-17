@@ -1,3 +1,5 @@
+import { uiLanguage } from "../../shared/ui-language.js";
+
 export type HelpKind =
   | "limit"
   | "wait"
@@ -111,7 +113,6 @@ export function helpFor(
   return { kind: entry.kind, ...w };
 }
 
-export function helpLangOf(accept: string | undefined): HelpLang {
-  const first = (accept ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
-  return first.startsWith("es") ? "es" : first.startsWith("ja") ? "ja" : "en";
+export function helpLangOf(stored: unknown): HelpLang {
+  return uiLanguage(stored);
 }
