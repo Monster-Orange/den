@@ -139,3 +139,11 @@ export declare function holdRow(
 ): void;
 /** Issue 699: each data-instant in the markup with no reason. */
 export declare function instantProblems(html: string): string[];
+export declare function knownHelp(err: unknown): {
+  kind: "limit" | "wait" | "setup" | "permission" | "known_issue";
+  title: string;
+  line: string;
+  actions: { label: string; href: string; primary?: boolean }[];
+  retryAt?: string;
+  issue?: string;
+} | null;
