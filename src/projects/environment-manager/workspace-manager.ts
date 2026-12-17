@@ -453,15 +453,15 @@ export function workspaceDirectoryPath(workspaceName: string): string {
   return path.join(DEN_WORKSPACES_DIR, workspaceName);
 }
 
-export function deleteWorkspaceDirectory(
+export async function deleteWorkspaceDirectory(
   workspaceName: string,
   opts: { deleteUnpushed?: boolean } = {},
-): void {
+): Promise<void> {
   const wsDir = workspaceDirectoryPath(workspaceName);
   if (!fs.existsSync(wsDir)) return;
 
   if (!opts.deleteUnpushed) {
-    const work = unpushedUnder(wsDir);
+    const work = await unpushedUnder(wsDir);
     if (work.length) throw new UnpushedWorkError(work);
   }
 
