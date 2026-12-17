@@ -29,6 +29,24 @@ export function linkOpen(url, doc = globalThis.document) {
   a.remove();
 }
 
+export function webLinkWait(open = linkOpen) {
+  let held = null;
+  const drop = () => {
+    held = null;
+  };
+  return {
+    arm(url) {
+      held = isWebUrl(url) ? url : null;
+    },
+    drop,
+    click() {
+      const url = held;
+      held = null;
+      if (url) open(url);
+    },
+  };
+}
+
 export function linkModifier(e, mac = isMac()) {
   if (!e) return false;
   return mac ? !!e.metaKey : !!e.ctrlKey;
