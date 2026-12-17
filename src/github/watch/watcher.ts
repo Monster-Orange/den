@@ -1,7 +1,7 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type Delivery } from "../../hub-link/hub-delivery.js";
+import { cleanBody, type Delivery } from "../../hub-link/hub-delivery.js";
 import { needsTelling, sendFinish } from "./send-finish.js";
 import { GITHUB_WATCH_LIMITS, type GithubWatchSettings } from "./settings.js";
 import type { GhGet, GhResponse } from "./gh-http.js";
@@ -119,6 +119,8 @@ export interface Watch {
   allQueued?: boolean;
   attempt?: number;
   conclusion?: string;
+  title?: string;
+  branch?: string;
 }
 
 interface Call {
@@ -127,6 +129,9 @@ interface Call {
   watch?: Watch;
   head?: string;
 }
+
+const plain = (v: string, max: number): string =>
+  cleanBody(v).replace(/\s+/g, " ").trim().slice(0, max);
 
 const NO_CHECKS_MS = 30 * 60_000;
 const SECONDARY_WAIT_MS = 60_000;
@@ -761,6 +766,8 @@ export class GithubWatcher {
     }
     w.attempt = attempt;
     w.conclusion = asStr(body.conclusion) || undefined;
+    w.title = plain(asStr(body.display_title), 120) || undefined;
+    w.branch = plain(asStr(body.head_branch), 120) || undefined;
     w.phase = st === "completed" ? "ready" : "running";
     w.allQueued = QUEUED.has(st);
     w.note = `The run is ${st || "known"}${attempt > 1 ? ` (attempt ${attempt})` : ""}.`;
@@ -796,9 +803,10 @@ export class GithubWatcher {
       return changed;
     }
     const { sum, lists } = summary(counts, failed, cancelled);
+    const how = this.runOutcome(w);
     this.finish(w, now, {
-      note: `Finished${at}: ${sum}.`,
-      text: `Den: GitHub watch ${w.id} finished: ${this.what(w)} (head ${w.head!.slice(0, 7)}${at}): ${sum}.${lists}`,
+      note: `Finished${at}${how}: ${sum}.`,
+      text: `Den: GitHub watch ${w.id} finished: ${this.whereAt(w, at)}${how}: ${sum}.${how ? lists.replace(" All passed.", "") : lists}`,
     });
     return true;
   }
@@ -984,7 +992,7 @@ export class GithubWatcher {
     w.phase = "done";
     w.doneAt = now;
     w.note = o.note;
-    w.text = o.text.replace(/[\r\n]+/g, " ");
+    w.text = cleanBody(o.text).replace(/[\r\n]+/g, " ");
   }
 
   noteRate(r: GhResponse, now = this.now()): boolean {
@@ -1115,6 +1123,19 @@ export class GithubWatcher {
 
   paused(now = this.now()): { until: number; why: PauseWhy } | null {
     return this.pause && this.pause.until > now ? this.pause : null;
+  }
+
+  private runOutcome(w: Watch): string {
+    return w.kind === "run" && w.conclusion && w.conclusion !== "success"
+      ? ` with conclusion ${w.conclusion}`
+      : "";
+  }
+
+  private whereAt(w: Watch, at: string): string {
+    const sha = w.head!.slice(0, 7);
+    return w.title && w.branch
+      ? `${this.what(w)} "${w.title}" on ${w.branch} at ${sha}${at}`
+      : `${this.what(w)} (head ${sha}${at})`;
   }
 
   private what(w: Watch): string {
