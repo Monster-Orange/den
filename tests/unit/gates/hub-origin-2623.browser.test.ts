@@ -124,7 +124,9 @@ describe("issue 2623: a box run's browser opens the linked Hub's page and reads 
       await page
         .goto(`https://${HUB}/acme/a/mock-1`)
         .catch((e: Error) => (message = e.message));
-      expect(message).toMatch(/ERR_BLOCKED_BY_CLIENT/);
+      expect(/net::(ERR_[A-Z_]+)/.exec(message)?.[1]).toBe(
+        "ERR_BLOCKED_BY_CLIENT",
+      );
       expect(hosts.length).toBe(before);
     } finally {
       await browser?.close();

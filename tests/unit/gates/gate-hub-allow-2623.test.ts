@@ -90,9 +90,9 @@ describe("issue 2623: a box run's browser may reach the linked Hub's https origi
     return t.ran[0]!.env?.DEN_GATE_ALLOW;
   };
 
-  it("the Hub's origin joins the base URLs in DEN_GATE_ALLOW", async () => {
+  it("the Hub's origin is in DEN_GATE_ALLOW with the base URLs", async () => {
     expect(await run("https://hub.example.test/")).toBe(
-      "den.localhost:4100,https://hub.example.test",
+      "https://hub.example.test,den.localhost:4100",
     );
   });
 

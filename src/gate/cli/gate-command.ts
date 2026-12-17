@@ -187,6 +187,11 @@ export const GATE_HELP = {
   ],
 };
 
+function hubAllow(d: GateDeps): string[] {
+  const hub = allowOfHub((d.hubUrl ?? linkedHubUrl)());
+  return hub ? [hub] : [];
+}
+
 function linkedHubUrl(): string | null {
   try {
     return readHubConfig()?.url ?? null;
@@ -916,7 +921,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
         ...(endpoint !== undefined ? { value: endpoint } : {}),
       }),
     );
-  const allow: string[] = [];
+  const allow: string[] = where && where !== "local" ? hubAllow(d) : [];
   if (where && where !== "local") {
     if (!urls.length)
       throw new GateUsage(
@@ -927,8 +932,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       if (bad) throw new GateUsage(`--base-url ${bad}`);
       allow.push(allowOf(u));
     }
-    const hub = allowOfHub((d.hubUrl ?? linkedHubUrl)());
-    if (hub) allow.push(hub);
   }
   const pwVersion =
     pwFlag !== undefined
