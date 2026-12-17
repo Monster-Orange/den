@@ -45,7 +45,7 @@ config and manifest changes a distribution must make to move to it under
 
 - Den 0.4.108 to 0.4.116 could, when it typed a message to an agent again, take the echo of the earlier copy for its new text and press Enter into a prompt it does not recognise, which can accept that prompt's default. Den now notes what is on the screen before it types, and presses Enter only when the text shows as new input. Recognised permission and trust dialogs were never affected. See [GHSA-3cv3-r3fh-pp46](https://github.com/Monster-Orange/den/security/advisories/GHSA-3cv3-r3fh-pp46).
 
-## [0.4.116] - unreleased
+## [0.4.116] - 2026-12-16
 
 
 ### Added
