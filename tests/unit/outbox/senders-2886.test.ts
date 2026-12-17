@@ -6,6 +6,7 @@ import { embedDelivery, SeenDeliveries } from "../../../src/hub-link/hub-deliver
 import { DeliveryLoop, type AgentState, type DeliveryHub } from "../../../src/hub-link/hub-delivery-loop";
 import { throughOutbox } from "../../../src/outbox/send.js";
 import type { Sender } from "../../../src/outbox/outbox.js";
+import { typeFor } from "../../../src/hub-link/hub-delivery-service.js";
 import type { AgentsResolved } from "../../../src/agents/deps-cli.js";
 
 const D = {} as AgentsResolved;
@@ -93,5 +94,25 @@ describe("the delivery loop names the sender it types for (issue 2886, the sende
     await s.loop.takeLocal(embed("n1", origin));
     await s.loop.pump();
     expect(s.typed.map((t) => t.sender)).toEqual([{ kind: "den" }]);
+  });
+});
+
+describe("the delivery service hands the sender on to the typing (issue 2886, the senders)", () => {
+  const stub = () => {
+    const calls: { id: string; text: string; opts: unknown }[] = [];
+    const ops = {
+      typeIntoAgent: async (_d: unknown, id: string, text: string, opts?: unknown) => (calls.push({ id, text, opts }), true),
+    };
+    return { calls, type: typeFor(ops as never, D) };
+  };
+  it.each<Sender>([{ kind: "hub" }, { kind: "den" }])("type(agent, text, %j) reaches typeIntoAgent with that sender", async (sender) => {
+    const { calls, type } = stub();
+    await type("agent-1", "hello", sender);
+    expect(calls).toEqual([{ id: "agent-1", text: "hello", opts: { onDraft: "refuse", sender } }]);
+  });
+  it("without a sender it passes none, so the outbox says den", async () => {
+    const { calls, type } = stub();
+    await type("agent-1", "hello");
+    expect(calls[0].opts).toEqual({ onDraft: "refuse" });
   });
 });
