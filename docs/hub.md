@@ -112,7 +112,9 @@ anyway. Then the token still works in Hub until a Hub admin revokes this install
   them with `hub_pull`. They never paste a page's text into one call, because Hub would keep a page cut
   short.
 - **Mocks use den-ui's colours.** Every Den mock starts from `docs/den-mock-template.html`, which
-  links den-ui's own tokens, fonts and base styles. A mock never pastes or overrides colours.
+  carries den-ui's own tokens, fonts and base styles inline, copied from the installed package by
+  `node scripts/mock-template.cjs` (run it again after a den-ui update). A mock never pastes or
+  overrides colours.
 - **Comments.** A comment on an agent's doc or mock, or an "@agent" mention, is typed into that
   agent. Den writes the first line itself, starting `from:`. It names who wrote it and how Hub
   verified them, and links the comment. An agent acts on a comment only when that line says it is from
