@@ -21,6 +21,7 @@ import {
   onlyOurs,
   ownTextShown,
   recallTyped,
+  takePressedThrough,
   settleOwnText,
   takeBackTyped,
   UNSENT_MS,
@@ -147,6 +148,7 @@ export async function sendFirstInstruction(
     onDialog?: () => void;
     onNotAtPrompt?: () => void;
     held?: () => boolean;
+    deliveryId?: string;
     lenient?: boolean;
   } = {},
 ): Promise<boolean> {
@@ -224,6 +226,7 @@ export async function sendFirstInstruction(
         at: Date.now(),
         footer,
         ...(retyped ? { retyped } : {}),
+        ...(o.deliveryId ? { deliveryId: o.deliveryId } : {}),
       });
     }
     const shows = (x: string) =>
@@ -630,6 +633,7 @@ export function typeIntoAgent(
     ready: () => Promise<boolean>;
     onDraft?: "wait" | "refuse";
     recordId?: string;
+    deliveryId?: string;
   },
 ): Promise<boolean | "not-ready">;
 export async function typeIntoAgent(
@@ -641,6 +645,7 @@ export async function typeIntoAgent(
     onDraft?: "wait" | "refuse";
     recordId?: string;
     log?: (line: string) => void;
+    deliveryId?: string;
   },
 ): Promise<boolean | "not-ready"> {
   const born = opts?.recordId ?? readRecord(d.stateDir(), id)?.recordId;
@@ -658,6 +663,8 @@ export async function typeIntoAgent(
         if (!(await draftCleared(d, rec))) return false;
         continue;
       }
+      if (opts?.deliveryId && takePressedThrough(sid, opts.deliveryId))
+        return true;
       let heldByDraft = false;
       const replaced = () => readRecord(d.stateDir(), id)?.recordId !== born;
       const lenient = promptFallback(id);
@@ -670,6 +677,7 @@ export async function typeIntoAgent(
         maxMs: 10_000,
         lenient,
         held: () => (heldByDraft = draftPending(sid)) || replaced(),
+        ...(opts?.deliveryId ? { deliveryId: opts.deliveryId } : {}),
       });
       if (!heldByDraft) {
         if (sent) draftHeld.delete(id);
