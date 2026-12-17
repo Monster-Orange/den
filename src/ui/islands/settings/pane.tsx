@@ -77,6 +77,7 @@ function Overlay<Data>({
     }
     return seen;
   }, [rows, body]);
+  // effect: the DOM, focus goes back to a row the overlay replaced
   useLayoutEffect(() => {
     for (const host of slots.values()) {
       if (host.dataset.reactFocus === undefined) continue;
