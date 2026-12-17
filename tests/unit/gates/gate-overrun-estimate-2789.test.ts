@@ -3,6 +3,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { gateOverrunWaiting } from "../../../src/gate/gate-overrun-bell.js";
+import { GateNotices } from "../../../src/gate/gate-notices.js";
+import type { Delivery } from "../../../src/hub-link/hub-delivery.js";
 import { GateStore } from "../../../src/gate/store.js";
 
 const tmps: string[] = [];
@@ -86,5 +88,53 @@ describe("issue 2789: an overdue notice names the estimate the run was asked wit
     const [w] = waiting(t);
     expect(w).toMatchObject({ id: e.id, estimateMin: 12 });
     expect(w).not.toHaveProperty("askedMin");
+  });
+});
+
+describe("issue 2789: the notices to the agent and to its lead", () => {
+  function notices(t: ReturnType<typeof setup>) {
+    const relayed: Delivery[] = [];
+    const n = new GateNotices({
+      store: () => t.store,
+      install: "den",
+      projectOf: (a) => (a === "coder" || a === "lead" ? "north" : null),
+      leadOf: (_p, a) => Promise.resolve(a === "coder" ? "lead" : null),
+      relay: (dv) => {
+        relayed.push(dv);
+        return Promise.resolve(true);
+      },
+      bell: () => {},
+      now: t.at,
+    });
+    n.start();
+    return { n, relayed };
+  }
+
+  it("a padded run: both figures in the agent's line and in the lead's", async () => {
+    const t = setup();
+    pastRuns(t, [2, 2, 2]);
+    const e = ask(t, 20);
+    const { n, relayed } = notices(t);
+    t.advance(5 * MIN);
+    await n.tick();
+    const own = relayed.find((d) => d.agent === "coder")!;
+    const lead = relayed.find((d) => d.agent === "lead")!;
+    for (const d of [own, lead]) {
+      expect(d.text).toContain(e.id);
+      expect(d.text).toContain("20 min");
+      expect(d.text).toContain("2 min");
+    }
+  });
+
+  it("a run that isn't padded: only its own estimate", async () => {
+    const t = setup();
+    pastRuns(t, [10, 10, 10]);
+    ask(t, 12);
+    const { n, relayed } = notices(t);
+    t.advance(25 * MIN);
+    await n.tick();
+    const own = relayed.find((d) => d.agent === "coder")!;
+    expect(own.text).toContain("12 min");
+    expect(own.text).not.toMatch(/\b(?:2|20) min/);
   });
 });
