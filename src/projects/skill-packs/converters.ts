@@ -24,6 +24,7 @@ export const SKILL_PACK_CONVERTERS: Record<string, PackConverter> = {
   "den-claude": { convert: buildPluginDir },
   codex: { convert: skillsFolder },
   gemini: { convert: skillsFolder },
+  grok: { convert: buildPluginDir },
 };
 
 export const converterFor = (runtimeId: string): PackConverter | undefined =>

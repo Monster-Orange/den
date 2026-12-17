@@ -90,6 +90,15 @@ describe("issue 2974: one converter per runtime", () => {
     expect(dir).toBe(SKILL_PACK_CONVERTERS.codex!.convert(...args));
   });
 
+  it("grok's converter builds the same verified plugin folder as den-claude's", () => {
+    expect(SKILL_PACK_RUNTIMES).toContain("grok");
+    const cache = tmp();
+    const args = [PACKS_DIR, cache, "pstack", pin, ["tdd"]] as const;
+    expect(SKILL_PACK_CONVERTERS.grok!.convert(...args)).toBe(
+      SKILL_PACK_CONVERTERS["den-claude"]!.convert(...args),
+    );
+  });
+
   it("only den-claude gets Hub skills until their own change", () => {
     expect([...HUB_SKILL_RUNTIMES]).toEqual(["den-claude"]);
   });
