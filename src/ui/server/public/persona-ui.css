@@ -549,34 +549,13 @@
   overflow-wrap: anywhere;
 }
 @media (pointer: coarse) and (max-width: 480px) {
-  dialog.den-ap-dlg.dk-panel {
-    width: 100vw;
-    max-width: 100vw;
-    margin: 0;
-    top: auto;
-    bottom: 0;
-    transform: none;
-    border-radius: 20px 20px 0 0;
-  }
-  .den-ap-dlg > .dk-ft {
-    flex-direction: column;
-    align-items: stretch;
-    flex-wrap: nowrap;
-  }
-  .den-ap-dlg > .dk-ft > .den-btn {
-    flex: none;
-    width: 100%;
-    min-height: 32px;
-    height: 32px;
-    padding: 0;
-  }
-  .den-ap-dlg #den-ap-allow {
+  #den-ap-allow {
     order: 1;
   }
-  .den-ap-dlg #den-ap-deny {
+  #den-ap-deny {
     order: 2;
   }
-  .den-ap-dlg #den-ap-later {
+  #den-ap-later {
     order: 3;
     border-color: transparent;
     background: none;
