@@ -82,6 +82,14 @@ describe("issue 2974: one converter per runtime", () => {
       expect(fs.existsSync(path.join(dir, name, "SKILL.md"))).toBe(true);
   });
 
+  it("gemini's converter hands back the same verified skills folder", () => {
+    expect(SKILL_PACK_RUNTIMES).toContain("gemini");
+    const args = [PACKS_DIR, tmp(), "pstack", pin, ["tdd"]] as const;
+    const dir = SKILL_PACK_CONVERTERS.gemini!.convert(...args);
+    expect(fs.readdirSync(dir)).toEqual(["tdd"]);
+    expect(dir).toBe(SKILL_PACK_CONVERTERS.codex!.convert(...args));
+  });
+
   it("only den-claude gets Hub skills until their own change", () => {
     expect([...HUB_SKILL_RUNTIMES]).toEqual(["den-claude"]);
   });
