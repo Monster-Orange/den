@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/bell-row-modified-click-3004.browser.test.ts": [
+      "src/ui/server/public/bell.js",
+      "packages/den-ui/src/shell-client.js"
+    ],
     "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
       "packages/den-ui/src/settings-shell.js",
       "packages/den-ui/src/dialog-nav.js",
@@ -1456,6 +1460,10 @@
     "tests/unit/server/agents-narrow-rows-2927.browser.test.ts": [
       "src/ui/server/public/agents.html",
       "src/ui/server/public/agents-rows.js"
+    ],
+    "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts": [
+      "src/ui/server/known-refusals.ts",
+      "src/ui/server/http-errors.ts"
     ]
   },
   "subjectless": [],
@@ -1511,6 +1519,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -1545,6 +1554,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -1798,6 +1808,7 @@
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
+        "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
@@ -1997,6 +2008,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2141,6 +2153,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -2175,6 +2188,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2319,6 +2333,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -2358,6 +2373,7 @@
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2600,6 +2616,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -2639,6 +2656,7 @@
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2925,6 +2943,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -2964,6 +2983,7 @@
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -3143,6 +3163,7 @@
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
         "tests/unit/server/agents-ag14.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
@@ -3486,6 +3507,7 @@
         "tests/unit/server/agents-ag14.browser.test.ts",
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drag.browser.test.ts",
@@ -3525,6 +3547,7 @@
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -5118,6 +5141,16 @@
     },
     {
       "when": [
+        "src/ui/server/http-errors.ts",
+        "src/ui/server/known-refusals.ts"
+      ],
+      "run": [
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/shared/agents/context-watch.ts",
         "src/ui/server/context-watch-service.ts"
       ],
@@ -5485,6 +5518,14 @@
         "src/notifications/notification-service.ts"
       ],
       "run": ["tests/unit/server/bell-needs-you.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/shell-client.js",
+        "src/ui/server/public/bell.js"
+      ],
+      "run": ["tests/unit/server/bell-row-modified-click-3004.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
