@@ -132,6 +132,7 @@ export class DeliveryLoop {
   private readonly typing = new Set<string>();
   private readonly threadsAt = new Map<string, number>();
   private readonly waitSaid = new Set<string>();
+  private readonly busySaid = new Map<string, string>();
   private readonly notAtPrompt = new Map<string, number>();
   private readonly heldCode = new Map<string, HeldCode>();
   private readonly heldSince = new Map<string, number>();
@@ -854,6 +855,13 @@ export class DeliveryLoop {
             ? "not_at_prompt"
             : "busy"),
       );
+      const reason = this.d.agents.busyReason?.(agent) ?? why ?? "busy";
+      if (this.busySaid.get(agent) !== reason) {
+        this.busySaid.set(agent, reason);
+        this.d.log?.(
+          `hub delivery: holding ${q.length} item${q.length === 1 ? "" : "s"} for ${agent}: reason=${reason}`,
+        );
+      }
       if (!this.waitSaid.has(agent)) {
         this.waitSaid.add(agent);
         this.d.log?.(
@@ -910,6 +918,7 @@ export class DeliveryLoop {
       return;
     }
     this.waitSaid.delete(agent);
+    this.busySaid.delete(agent);
     this.heldCode.delete(agent);
     this.d.log?.(
       `hub delivery: typed ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent} (oldest waited ${waitedSeconds(batch, now)}s)`,

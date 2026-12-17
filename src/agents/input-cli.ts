@@ -359,6 +359,16 @@ export async function serverAgentDialogOpen(
   }
 }
 
+const busyWhy = new Map<string, string>();
+
+export const busyReasonOf = (id: string): string | null =>
+  busyWhy.get(id) ?? null;
+
+function busy(id: string, why: string): "busy" {
+  busyWhy.set(id, why);
+  return "busy";
+}
+
 export async function inputState(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -399,16 +409,16 @@ export async function inputState(
         clearDraftSeenEmpty(sid, readAt);
       if (draftPending(sid)) {
         draftHeld.add(id);
-        return "busy";
+        return busy(id, "draft");
       }
       draftHeld.delete(id);
     }
-    if (screen === "dialog") return "busy";
-    if (waiting.has(id)) return "busy";
-    const busy = await agentTurnBusy(d, rec);
-    if (busy === true) return "busy";
-    if (busy === null && !(await outputQuiet(d, rec.session.id, quietMs)))
-      return "busy";
+    if (screen === "dialog") return busy(id, "dialog");
+    if (waiting.has(id)) return busy(id, "waiting");
+    const turn = await agentTurnBusy(d, rec);
+    if (turn === true) return busy(id, "turn");
+    if (turn === null && !(await outputQuiet(d, rec.session.id, quietMs)))
+      return busy(id, "recent_output");
     const left = recallTyped(d.stateDir(), sid);
     const ours =
       !!left &&
@@ -416,11 +426,12 @@ export async function inputState(
         ownTextShown(left, out, getRuntime(rec.runtime)));
     if (screen !== "ok" && o.promptCheck !== false && !ours) {
       notAtPrompt.add(id);
-      return "busy";
+      return busy(id, "not_at_prompt");
     }
+    busyWhy.delete(id);
     return "idle";
   } catch {
-    return "busy";
+    return busy(id, "unreadable");
   }
 }
 
