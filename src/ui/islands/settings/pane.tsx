@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { denQuery } from "../query/entry.js";
 import {
   SettingRowView,
@@ -34,6 +34,7 @@ const hostFor = (slot: HTMLElement): HTMLElement => {
   const host = document.createElement("div");
   host.style.display = "contents";
   host.dataset.reactRow = slot.dataset.entry ?? "";
+  if (slot.contains(document.activeElement)) host.dataset.reactFocus = "";
   slot.replaceWith(host);
   return host;
 };
@@ -76,6 +77,17 @@ function Overlay<Data>({
     }
     return seen;
   }, [rows, body]);
+  useLayoutEffect(() => {
+    for (const host of slots.values()) {
+      if (host.dataset.reactFocus === undefined) continue;
+      const to = host.querySelector<HTMLElement>(
+        "input, select, textarea, button",
+      );
+      if (!to) continue;
+      delete host.dataset.reactFocus;
+      to.focus({ preventScroll: true });
+    }
+  }, [slots, rows]);
   return (
     <>
       {rows.map((r) => {
