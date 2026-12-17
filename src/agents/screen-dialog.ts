@@ -1,11 +1,16 @@
-import { type AgentsResolved } from "./deps-cli.js";
+import type { Resolved } from "../sessions/sessions-command.js";
+import type { SessionInfo } from "../sessions/types.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import { promptOnScreen, typingCheck } from "../shared/agents/trust-prompt.js";
-import { readRecord } from "../shared/agents/records.js";
-import { sessionOf } from "./start-cli.js";
+import { readRecord, type AgentRecord } from "../shared/agents/records.js";
+
+type ScreenDeps = Pick<Resolved, "stateDir" | "connectExisting">;
+
+const sessionOf = (sessions: SessionInfo[], rec: AgentRecord) =>
+  sessions.find((s) => s.ref.id === rec.session.id);
 
 export async function agentDialogKind(
-  d: AgentsResolved,
+  d: ScreenDeps,
   id: string,
 ): Promise<"trust" | "permission" | null> {
   const rec = readRecord(d.stateDir(), id);
@@ -30,7 +35,7 @@ export async function agentDialogKind(
 }
 
 export async function agentScreenShowsDialog(
-  d: AgentsResolved,
+  d: ScreenDeps,
   id: string,
 ): Promise<boolean> {
   const rec = readRecord(d.stateDir(), id);
