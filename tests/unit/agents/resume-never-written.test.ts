@@ -19,6 +19,7 @@ import {
   newRequestId,
 } from "../../../src/ui/server/http-errors.js";
 import { GOOD_HANDOFF } from "./helpers/handoff.js";
+import { checkHandoff } from "../../../src/shared/agents/handoff.js";
 
 const mockZone: { value: string | null } = { value: null };
 jest.mock("../../../src/shared/den-config.js", () => {
@@ -515,5 +516,36 @@ describe("issue 658, point 5: a relaunch keeps the folder the agent ran in", () 
     await relaunchAnsweredNo(r);
     expect(await agents(r, "resume", ID)).toBe(0);
     expect(lastArg(r)).toContain(GOOD_HANDOFF);
+  }, 30_000);
+});
+
+describe("issue 2929: a wording-only handoff relaunches, and the warnings reach the first prompt", () => {
+  const WORDING = GOOD_HANDOFF.replace(
+    "Translate the CSV header.",
+    "Fix AG-9 next.",
+  );
+
+  it("--from-handoff <file>: accepted, the warning is in the first prompt", async () => {
+    const r = await base();
+    await started(r);
+    await stop(r);
+    const f = path.join(r.dir, "wording.md");
+    fs.writeFileSync(f, WORDING);
+    expect(await agents(r, "relaunch", ID, "--from-handoff", f)).toBe(0);
+    const first = lastArg(r);
+    expect(first).toContain(checkHandoff(WORDING).warnings[0]);
+    expect(first).toContain(WORDING);
+  }, 30_000);
+
+  it("a due rotation: accepted, the warning is in the first prompt", async () => {
+    const r = await base();
+    await started(r);
+    rotated(r);
+    fs.writeFileSync(handoffMd(r), WORDING);
+    await stop(r);
+    expect(await agents(r, "relaunch", ID)).toBe(0);
+    const first = lastArg(r);
+    expect(first).toContain(checkHandoff(WORDING).warnings[0]);
+    expect(first).toContain(WORDING);
   }, 30_000);
 });
