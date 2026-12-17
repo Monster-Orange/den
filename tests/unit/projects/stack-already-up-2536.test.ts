@@ -281,3 +281,92 @@ describe("issue 2536: only a service compose surely starts is required", () => {
     );
   });
 });
+
+describe("issue 2536: services a stack takes in through include", () => {
+  const svc = (n: string, more = "") => `  ${n}:\n    image: x\n${more}`;
+  const upNames = async (
+    files: Record<string, string>,
+    top = "docker-compose.yml",
+  ) => {
+    const { upServiceNames } =
+      await import("../../../src/projects/stacks/targets.js");
+    const dir = fs.mkdtempSync(path.join(tmp, "inc-"));
+    for (const [f, text] of Object.entries(files))
+      write(path.join(dir, f), text);
+    const s = status.loadStackContext("default").stacks.shop!;
+    return upServiceNames({
+      ...s,
+      repoPath: dir,
+      dir: undefined,
+      files: [top],
+      profiles: [],
+      entrypoint: "cache",
+    }).sort();
+  };
+  const own = `services:\n${svc("a")}`;
+
+  it("a service of an included file is required", async () => {
+    expect(
+      await upNames({
+        "docker-compose.yml": `include:\n  - infra.yml\n${own}`,
+        "infra.yml": `services:\n${svc("db")}`,
+      }),
+    ).toEqual(["a", "db"]);
+  });
+
+  it("the long form with one path or a list of paths is followed", async () => {
+    expect(
+      await upNames({
+        "docker-compose.yml": `include:\n  - path: infra.yml\n  - path: [x.yml, y.yml]\n${own}`,
+        "infra.yml": `services:\n${svc("db")}`,
+        "x.yml": `services:\n${svc("x")}`,
+        "y.yml": `services:\n${svc("y")}`,
+      }),
+    ).toEqual(["a", "db", "x", "y"]);
+  });
+
+  it("a path is read from the including file's folder, and includes nest", async () => {
+    expect(
+      await upNames({
+        "docker-compose.yml": `include:\n  - sub/infra.yml\n${own}`,
+        "sub/infra.yml": `include:\n  - more.yml\nservices:\n${svc("db")}`,
+        "sub/more.yml": `services:\n${svc("deep")}`,
+      }),
+    ).toEqual(["a", "db", "deep"]);
+  });
+
+  it("a service an included file switches off is not required", async () => {
+    expect(
+      await upNames({
+        "docker-compose.yml": `include:\n  - infra.yml\n${own}`,
+        "infra.yml": `services:\n${svc("db")}${svc("tools", "    profiles: [debug]\n")}${svc("off", "    scale: 0\n")}`,
+      }),
+    ).toEqual(["a", "db"]);
+  });
+
+  it("a missing file and a loop of includes do not fail the stack, and each file is read once", async () => {
+    const realFs = jest.requireActual("fs") as typeof import("fs");
+    const real = realFs.readFileSync;
+    const reads: string[] = [];
+    const spy = jest.spyOn(realFs, "readFileSync").mockImplementation(((
+      f: unknown,
+      ...rest: unknown[]
+    ) => {
+      reads.push(String(f));
+      return (real as (...a: unknown[]) => unknown)(f, ...rest);
+    }) as never);
+    try {
+      expect(
+        await upNames({
+          "docker-compose.yml": `include:\n  - gone.yml\n  - loop.yml\n${own}`,
+          "loop.yml": `include:\n  - docker-compose.yml\nservices:\n${svc("l")}`,
+        }),
+      ).toEqual(["a", "l"]);
+    } finally {
+      spy.mockRestore();
+    }
+    const count = (name: string) =>
+      reads.filter((f) => path.basename(f) === name).length;
+    expect([count("loop.yml"), count("docker-compose.yml")]).toEqual([1, 1]);
+  });
+});

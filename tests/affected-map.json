@@ -39,6 +39,12 @@
       "src/ui/server/public/term-touch.js",
       "src/ui/server/public/agents-panes.js"
     ],
+    "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
+      "packages/den-ui/src/settings-shell.js",
+      "packages/den-ui/src/dialog-nav.js",
+      "packages/den-ui/src/dialog.js",
+      "src/reports/ui/report-inject.js"
+    ],
     "tests/unit/cli/up-guard-armed-2777.test.ts": [
       "src/startup/cli/services-cli.ts",
       "src/startup/cli/up-exit-guard.ts"
@@ -1450,6 +1456,10 @@
     ],
     "tests/unit/server/settings-q-focus-2945.browser.test.ts": [
       "src/settings/ui/settings-popup.js"
+    ],
+    "tests/unit/server/agents-narrow-rows-2927.browser.test.ts": [
+      "src/ui/server/public/agents.html",
+      "src/ui/server/public/agents-rows.js"
     ]
   },
   "subjectless": [],
@@ -1517,6 +1527,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -1765,6 +1776,7 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
+        "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -1772,6 +1784,7 @@
         "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
@@ -2145,6 +2158,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -2271,6 +2285,7 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
+        "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -2278,6 +2293,7 @@
         "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
@@ -2321,6 +2337,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -2551,6 +2568,7 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
+        "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -2558,6 +2576,7 @@
         "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
@@ -2601,6 +2620,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -2787,6 +2807,7 @@
         "src/settings/ui/settings-kit-order.js",
         "src/settings/ui/settings-layout.js",
         "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-rot-pick.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
         "src/settings/ui/settings-rows-gate-hold.js",
@@ -2873,6 +2894,7 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
+        "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -2880,6 +2902,7 @@
         "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
@@ -2923,6 +2946,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -3132,6 +3156,7 @@
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
@@ -3427,6 +3452,7 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
+        "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-post-line-kit-chromium.browser.test.ts",
@@ -3436,6 +3462,7 @@
         "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
@@ -3480,6 +3507,7 @@
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -4731,6 +4759,16 @@
     },
     {
       "when": [
+        "packages/den-ui/src/dialog-nav.js",
+        "packages/den-ui/src/dialog.js",
+        "packages/den-ui/src/settings-shell.js",
+        "src/reports/ui/report-inject.js"
+      ],
+      "run": ["tests/unit/den-ui/settings-save-2946.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "packages/den-ui/src/settings-shell.js",
         "src/settings/ui/settings-popup.js",
         "src/settings/ui/settings-ui-*.js"
@@ -5194,6 +5232,14 @@
     {
       "when": ["src/shared/den-config.ts", "src/shared/settings-cli-rows.ts"],
       "run": ["tests/unit/server/agents-max-1373.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-rows.js",
+        "src/ui/server/public/agents.html"
+      ],
+      "run": ["tests/unit/server/agents-narrow-rows-2927.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
