@@ -758,6 +758,21 @@ export class DeliveryLoop {
     }
   }
 
+  private noteBusy(agent: string, n: number, why: HeldCode | null): void {
+    const reason = this.d.agents.busyReason?.(agent) ?? why ?? "busy";
+    if (this.busySaid.get(agent) !== reason) {
+      this.busySaid.set(agent, reason);
+      this.d.log?.(
+        `hub delivery: holding ${n} item${n === 1 ? "" : "s"} for ${agent}: reason=${reason}`,
+      );
+    }
+    if (this.waitSaid.has(agent)) return;
+    this.waitSaid.add(agent);
+    this.d.log?.(
+      `hub delivery: holding ${n} Hub item${n === 1 ? "" : "s"} for ${agent}: it is busy or waiting on its person`,
+    );
+  }
+
   private async pumpOneNow(agent: string, s: AgentState): Promise<void> {
     const now = this.now();
     const act = this.active.get(agent);
@@ -855,19 +870,7 @@ export class DeliveryLoop {
             ? "not_at_prompt"
             : "busy"),
       );
-      const reason = this.d.agents.busyReason?.(agent) ?? why ?? "busy";
-      if (this.busySaid.get(agent) !== reason) {
-        this.busySaid.set(agent, reason);
-        this.d.log?.(
-          `hub delivery: holding ${q.length} item${q.length === 1 ? "" : "s"} for ${agent}: reason=${reason}`,
-        );
-      }
-      if (!this.waitSaid.has(agent)) {
-        this.waitSaid.add(agent);
-        this.d.log?.(
-          `hub delivery: holding ${q.length} Hub item${q.length === 1 ? "" : "s"} for ${agent}: it is busy or waiting on its person`,
-        );
-      }
+      this.noteBusy(agent, q.length, why);
       return;
     }
     const o = this.d.owner();
