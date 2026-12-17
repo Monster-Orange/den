@@ -1497,6 +1497,20 @@
         text-transform: uppercase;
         letter-spacing: 0.07em;
       }
+      .ag-dlg .seg.pmode {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        width: 100%;
+      }
+      .ag-dlg .seg.pmode button {
+        margin: 0 -1px -1px 0;
+        border-left: 0;
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
       .ag-dlg label.chk {
         display: flex;
         align-items: center;
