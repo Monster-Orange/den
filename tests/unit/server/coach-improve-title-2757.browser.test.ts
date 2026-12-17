@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import type { Browser, Page, Route } from "playwright";
+import type { Browser } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -12,7 +12,6 @@ import { launchBrowser } from "../helpers/browser.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
-const errors: string[] = [];
 
 const W = {
   from: "2026-11-15T12:00:00.000Z",
