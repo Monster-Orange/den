@@ -14,8 +14,13 @@ const client = {
   scrollback: async () => Buffer.from(emptyBox, "utf-8"),
 } as unknown as HostClient;
 
-const left = (text: string, pressed: number | undefined): Unsent => ({
+const left = (
+  text: string,
+  pressed: number | undefined,
+  deliveryId: string | undefined,
+): Unsent => ({
   text,
+  ...(deliveryId ? { deliveryId } : {}),
   at: Date.now() - 1000,
   footer: 0,
   seen: true,
@@ -24,9 +29,13 @@ const left = (text: string, pressed: number | undefined): Unsent => ({
     : { pressed, pressedBox: "", pressedUnder: "" }),
 });
 
-async function settle(sid: string, text: string, pressed: number | undefined) {
+async function settle(
+  sid: string,
+  id: string | undefined,
+  pressed: number | undefined,
+) {
   await settleOwnText(client, sid, getRuntime("den-claude"), {
-    left: left(text, pressed),
+    left: left("the text", pressed, id),
     said: emptyBox,
     check: "ok",
     forget: () => undefined,
@@ -39,22 +48,32 @@ afterEach(() => {
 
 describe("issue 2802: the pressed-through mark", () => {
   it("is taken once: the second take finds nothing", async () => {
-    await settle("s-take", "notice one", 0);
+    await settle("s-take", "dv-1", 0);
     expect([
-      takePressedThrough("s-take", "notice one"),
-      takePressedThrough("s-take", "notice one"),
+      takePressedThrough("s-take", "dv-1"),
+      takePressedThrough("s-take", "dv-1"),
     ]).toEqual([true, false]);
   }, 30_000);
 
   it("is not noted when the Enter was never pressed", async () => {
-    await settle("s-unpressed", "notice two", undefined);
-    expect(takePressedThrough("s-unpressed", "notice two")).toBe(false);
+    await settle("s-unpressed", "dv-2", undefined);
+    expect(takePressedThrough("s-unpressed", "dv-2")).toBe(false);
   }, 30_000);
 
   it("is dropped once it is older than ten minutes", async () => {
-    await settle("s-aged", "notice three", 0);
+    await settle("s-aged", "dv-3", 0);
     const now = Date.now();
     jest.spyOn(Date, "now").mockReturnValue(now + 11 * MIN);
-    expect(takePressedThrough("s-aged", "notice three")).toBe(false);
+    expect(takePressedThrough("s-aged", "dv-3")).toBe(false);
+  }, 30_000);
+
+  it("is keyed on the delivery id: another id with the same text finds nothing, and none is noted without an id", async () => {
+    await settle("s-key", "dv-4", 0);
+    await settle("s-noid", undefined, 0);
+    expect([
+      takePressedThrough("s-key", "dv-other"),
+      takePressedThrough("s-noid", "the text"),
+      takePressedThrough("s-key", "dv-4"),
+    ]).toEqual([false, false, true]);
   }, 30_000);
 });

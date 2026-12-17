@@ -241,6 +241,7 @@ export interface Unsent {
   pressedUnder?: string;
   echoed?: number;
   retyped?: number;
+  deliveryId?: string;
 }
 
 function mayStillBeThere(
@@ -257,19 +258,22 @@ export const unsent = new Map<string, Unsent>();
 
 const pressedThrough = new Map<string, Map<string, number>>();
 
-function notePressedThrough(sessionId: string, text: string): void {
+function notePressedThrough(sessionId: string, deliveryId: string): void {
   const of = pressedThrough.get(sessionId) ?? new Map<string, number>();
   const now = Date.now();
   for (const [t, at] of of) if (now - at >= UNSENT_MS) of.delete(t);
-  of.set(text, now);
+  of.set(deliveryId, now);
   pressedThrough.set(sessionId, of);
 }
 
-export function takePressedThrough(sessionId: string, text: string): boolean {
+export function takePressedThrough(
+  sessionId: string,
+  deliveryId: string,
+): boolean {
   const of = pressedThrough.get(sessionId);
-  const at = of?.get(text);
+  const at = of?.get(deliveryId);
   if (at === undefined) return false;
-  of!.delete(text);
+  of!.delete(deliveryId);
   return Date.now() - at < UNSENT_MS;
 }
 
@@ -373,7 +377,8 @@ export async function settleOwnText(
   const aged = Date.now() - left.at >= UNSENT_MS;
   if (aged && o.mayRetype && !(await o.mayRetype()))
     return { ...now, check: "not_at_prompt" };
-  if (left.pressed !== undefined) notePressedThrough(sessionId, left.text);
+  if (left.pressed !== undefined && left.deliveryId)
+    notePressedThrough(sessionId, left.deliveryId);
   o.forget();
   return aged ? { ...now, retyped: (left.retyped ?? 0) + 1 } : now;
 }

@@ -148,7 +148,7 @@ export async function sendFirstInstruction(
     onDialog?: () => void;
     onNotAtPrompt?: () => void;
     held?: () => boolean;
-    retry?: boolean;
+    deliveryId?: string;
     lenient?: boolean;
   } = {},
 ): Promise<boolean> {
@@ -161,7 +161,8 @@ export async function sendFirstInstruction(
     c = await d.connectExisting();
     if (!c) return false;
     const rt = getRuntime(runtime);
-    if (o.retry && takePressedThrough(sessionId, text)) return true;
+    if (o.deliveryId && takePressedThrough(sessionId, o.deliveryId))
+      return true;
     const dir = d.stateDir();
     const forget = () => keepTyped(dir, sessionId, undefined);
     let left = recallTyped(dir, sessionId);
@@ -227,6 +228,7 @@ export async function sendFirstInstruction(
         at: Date.now(),
         footer,
         ...(retyped ? { retyped } : {}),
+        ...(o.deliveryId ? { deliveryId: o.deliveryId } : {}),
       });
     }
     const shows = (x: string) =>
@@ -633,6 +635,7 @@ export function typeIntoAgent(
     ready: () => Promise<boolean>;
     onDraft?: "wait" | "refuse";
     recordId?: string;
+    deliveryId?: string;
   },
 ): Promise<boolean | "not-ready">;
 export async function typeIntoAgent(
@@ -644,6 +647,7 @@ export async function typeIntoAgent(
     onDraft?: "wait" | "refuse";
     recordId?: string;
     log?: (line: string) => void;
+    deliveryId?: string;
   },
 ): Promise<boolean | "not-ready"> {
   const born = opts?.recordId ?? readRecord(d.stateDir(), id)?.recordId;
@@ -673,7 +677,7 @@ export async function typeIntoAgent(
         maxMs: 10_000,
         lenient,
         held: () => (heldByDraft = draftPending(sid)) || replaced(),
-        retry: true,
+        ...(opts?.deliveryId ? { deliveryId: opts.deliveryId } : {}),
       });
       if (!heldByDraft) {
         if (sent) draftHeld.delete(id);
