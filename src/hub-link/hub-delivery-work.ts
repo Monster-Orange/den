@@ -62,7 +62,12 @@ export class QueueAge {
     for (const dv of items) this.typingNow.add(dv.id);
     try {
       const sender: Sender = items.some((dv) => !dv.id.startsWith(EMBED_PREFIX)) ? { kind: "hub" } : { kind: "den" };
-      return await agents.type(agent, text, sender);
+      return await agents.type(
+        agent,
+        text,
+        sender,
+        items.map((dv) => dv.id).join("|"),
+      );
     } finally {
       for (const dv of items) this.typingNow.delete(dv.id);
     }

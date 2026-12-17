@@ -1,10 +1,13 @@
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import { configuredRuntimeBin } from "../den-config.js";
 import { entryDirs, type CatalogEntry } from "./catalog.js";
+import { buildCodexHome } from "./codex-home.js";
 import {
   LaunchError,
   type DetectOptions,
+  type LaunchInput,
   type LaunchOutput,
   type Runtime,
   type RuntimeDetect,
@@ -55,6 +58,21 @@ export function launchArgv(e: CatalogEntry, bin: string): string[] {
   return e.launch.argv.map((a) => a.split("{bin}").join(bin));
 }
 
+function codexHomeEnv(
+  e: CatalogEntry,
+  input: LaunchInput,
+): Record<string, string> {
+  if (e.id !== "codex" || !input.skillPacks?.length) return {};
+  const personDir =
+    input.env.CODEX_HOME || path.join(input.env.HOME || os.homedir(), ".codex");
+  const home = buildCodexHome({
+    home: path.join(input.filesDir, "codex-home"),
+    personDir,
+    packDirs: input.skillPacks.map((p) => p.dir),
+  });
+  return home ? { CODEX_HOME: home } : {};
+}
+
 export function catalogRuntime(e: CatalogEntry): Runtime {
   const find = catalogFind(e);
   const detect = (
@@ -79,7 +97,7 @@ export function catalogRuntime(e: CatalogEntry): Runtime {
       }
       return {
         argv: launchArgv(e, bin),
-        env: {},
+        env: codexHomeEnv(e, input),
         warnings: [
           `${e.name} runs as its own CLI in ${input.worktree}: Den's tools (MCP) and permission modes are coming for it`,
         ],
