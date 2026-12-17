@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.118] - unreleased
 
+### Fixed
+
+- A notice Den types into an agent after it waited (a GitHub watch notice held while the agent's session was being replaced, for one) now says how long ago it was sent, as "[Sent 47 min ago.]", when that is two minutes or more; a notice typed at once reads as before. Before, several old notices arrived together with nothing to tell a stale result from a fresh one (issue 3034).
+
 ## [0.4.117] - 2026-12-17
 
 ### Added
