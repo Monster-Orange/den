@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-keep-issue-2619.browser.test.ts": [
+      "src/ui/server/public/agents-rows.js",
+      "src/agents/rows-facts.ts"
+    ],
     "tests/unit/server/bell-row-modified-click-3004.browser.test.ts": [
       "src/ui/server/public/bell.js",
       "packages/den-ui/src/shell-client.js"
