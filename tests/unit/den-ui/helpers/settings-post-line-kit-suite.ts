@@ -70,7 +70,7 @@ ${["tokens", "base", "dialog", "button", "dialog-nav", "settings-shell", "switch
 import { mountSettingsShell, settingsShellProblems, SHELL_KINDS } from "/settings-shell.js";
 window.problems = () => settingsShellProblems(document.getElementById("dn-settings"), SHELL_KINDS).bad;
 const status = Number(new URL(location.href).searchParams.get("status") || 200);
-window.shell = mountSettingsShell({ kind: "settings", src: async () => (await fetch("/spec/" + status)).json(), onChange: async () => { throw new Error("Not saved."); } });
+window.shell = mountSettingsShell({ kind: "settings", src: async () => (await fetch("/spec/" + status)).json(), footer: false, onChange: async () => { throw new Error("Not saved."); } });
 const SQUASH = { "1": ".dn-k-retry { min-height: 0 !important; }", narrow: ".dn-k-f input, .dn-k-f select { max-width: 430px !important; }", below: ".dn-k-inrow { flex-direction: column !important; }" };
 const sq = new URL(location.href).searchParams.get("squash");
 if (sq) document.getElementById("squash").textContent = SQUASH[sq] ?? "";
