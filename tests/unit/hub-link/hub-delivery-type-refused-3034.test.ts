@@ -56,8 +56,7 @@ const notice = embedDelivery({
 
 const held = (events: JournalEntry[]) =>
   events.filter((e) => e.outcome === "held").map((e) => e.why);
-const refusals = (logs: string[]) =>
-  logs.filter((l) => l.includes("couldn't type"));
+const refusals = (logs: string[]) => logs.filter((l) => l.includes("reason="));
 
 describe("issue 3034: why a notice Den could not type is held", () => {
   it("journals one held event with the reason, however many tries", async () => {
