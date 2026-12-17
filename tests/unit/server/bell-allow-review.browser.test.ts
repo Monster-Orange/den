@@ -336,8 +336,10 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
   it("a terminal that connects late never takes the keyboard from Review", async () => {
     if (skip()) return;
     let late = false;
+    let connect = () => {};
+    const connected = new Promise<void>((r) => (connect = r));
     const p = await bellAt(1440, async (ctx) => {
-      await ctx.routeWebSocket(/\/api\/sessions\/[^/]+\/io/, () => {});
+      await ctx.routeWebSocket(/\/api\/sessions\/[^/]+\/io/, () => connect());
       await ctx.route("**/api/server-agent", async (r) => {
         if (r.request().method() !== "GET") return r.continue();
         const res = await r.fetch();
@@ -350,11 +352,15 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
     });
     await focusReview(p);
     late = true;
-    await p.locator(".sa-term .xterm-helper-textarea").waitFor({
-      state: "attached",
-      timeout: 20_000,
-    });
-    await p.waitForTimeout(1_000);
+    await connected;
+    await p.evaluate(
+      () =>
+        new Promise<void>((r) => {
+          const ch = new MessageChannel();
+          ch.port1.onmessage = () => r();
+          ch.port2.postMessage(0);
+        }),
+    );
     await reviewHasKeyboard(p, 1_000, "after the terminal connected");
     await p.context().close();
   }, 60_000);
