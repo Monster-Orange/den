@@ -35,11 +35,6 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
-<<<<<<< HEAD
-    "tests/unit/server/agents-narrow-rows-2927.browser.test.ts": [
-      "src/ui/server/public/agents.html",
-      "src/ui/server/public/agents-rows.js"
-=======
     "tests/unit/cli/up-guard-armed-2777.test.ts": [
       "src/startup/cli/services-cli.ts",
       "src/startup/cli/up-exit-guard.ts"
@@ -48,7 +43,6 @@
       "src/startup/cli/managed-setup-mark.ts",
       "src/startup/cli/up-exit-guard.ts",
       "src/startup/cli/services-cli.ts"
->>>>>>> origin/next/queue
     ],
     "tests/unit/server/restart-all-queued-2878.browser.test.ts": [
       "src/ui/server/public/agents-bar.js",
@@ -5167,14 +5161,6 @@
     {
       "when": ["src/shared/den-config.ts", "src/shared/settings-cli-rows.ts"],
       "run": ["tests/unit/server/agents-max-1373.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/ui/server/public/agents-rows.js",
-        "src/ui/server/public/agents.html"
-      ],
-      "run": ["tests/unit/server/agents-narrow-rows-2927.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
