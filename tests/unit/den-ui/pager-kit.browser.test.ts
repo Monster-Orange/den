@@ -280,7 +280,7 @@ describe("pager in a browser", () => {
   it("Load more: a ⌘/Ctrl-click opens its link in a new tab, a plain click loads in place", async () => {
     if (skip()) return;
     const p = await open();
-    const more = p.locator("#mm .den-pager-more");
+    const more = p.locator("#mm").getByRole("button", { name: /more/i });
     const tab = p.context().waitForEvent("page", { timeout: 5_000 });
     await more.click({ modifiers: ["ControlOrMeta"] });
     await (await tab).close();

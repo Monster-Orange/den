@@ -819,10 +819,6 @@ export function patchChildren(live, next) {
 const ROW_CONTROLS =
   'a[href], button, input, select, textarea, label, summary, [role="button"], [contenteditable="true"]';
 
-/**
- * @param {HTMLElement} a
- * @param {MouseEvent} e
- */
 export function clickLike(a, e) {
   const { button, metaKey, ctrlKey, shiftKey, altKey } = e;
   if (!(button > 0 || metaKey || ctrlKey || shiftKey || altKey)) {

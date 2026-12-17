@@ -60,15 +60,15 @@ async function open(): Promise<Page> {
     try {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
-    } catch {
-      /* empty */
+    } catch (e) {
+      void e;
     }
   }, latest);
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base, "/services");
   await p.waitForSelector("#den-bell");
   await p.locator("#den-bell").click();
-  await p.locator(ROW).first().waitFor();
+  await p.locator(ROW).waitFor();
   return p;
 }
 
@@ -82,7 +82,6 @@ describe("a bell row opens like a link (issue 3004)", () => {
     const tab = p.context().waitForEvent("page", { timeout: 5_000 });
     await p
       .locator(ROW)
-      .first()
       .click({ modifiers: ["ControlOrMeta"], position: EDGE });
     const opened = await tab;
     await opened.waitForURL(new RegExp(LINK));
@@ -96,7 +95,6 @@ describe("a bell row opens like a link (issue 3004)", () => {
     const tab = p.context().waitForEvent("page", { timeout: 5_000 });
     await p
       .locator(`${ROW} a[data-bell="open"]`)
-      .first()
       .click({ modifiers: ["ControlOrMeta"] });
     await (await tab).waitForURL(new RegExp(LINK));
     await p.context().close();
