@@ -44,6 +44,7 @@ async function finished(
   attempt = 1,
   title = "Release 0.4.117",
   branch = "main",
+  failName?: string,
 ) {
   gh.run(A, {
     id: 4100,
@@ -62,7 +63,7 @@ async function finished(
     for (let i = 0; i < n; i++)
       gh.job(A, 4100, {
         id: id++,
-        name: `job-${id}`,
+        name: c === "failure" && failName ? failName : `job-${id}`,
         status: "completed",
         conclusion: c,
         attempt,
@@ -148,6 +149,30 @@ describe("issue 2955: a title or branch anyone can write is never typed raw", ()
       "b\u001b[201~\u202ex",
     );
     expect(unsafe(text)).toBe(false);
+  });
+
+  it("a failed job whose name carries escapes and a bidi override gives a clean notice", async () => {
+    const text = await finished(
+      "failure",
+      { pass: 1, skip: 0, fail: 1 },
+      1,
+      "t",
+      "main",
+      "build\u001b[201~\u001b[Z\u202ex",
+    );
+    expect(text).toContain("build");
+    expect(unsafe(text)).toBe(false);
+  });
+
+  it("a very long branch is cut", async () => {
+    const text = await finished(
+      "success",
+      { pass: 1, skip: 0 },
+      1,
+      "t",
+      "b".repeat(5000),
+    );
+    expect(text.length).toBeLessThan(600);
   });
 
   it("a very long title is cut", async () => {
