@@ -169,6 +169,9 @@ export const KIT_FILES: readonly string[] = [
   "list-row.css",
   "code-input.js",
   "code-input.css",
+  "strings-en.js",
+  "strings-es.js",
+  "strings-ja.js",
   "strings.js",
   "icons.js",
   "shell-html.js",
@@ -206,6 +209,9 @@ export function kitAssetFile(
 
 export const KIT_SHELL_SCRIPT = "/den-ui-shell.js";
 const KIT_SHELL_PARTS = [
+  "strings-en.js",
+  "strings-es.js",
+  "strings-ja.js",
   "strings.js",
   "icons.js",
   "shell-html.js",
