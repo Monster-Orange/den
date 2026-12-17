@@ -315,10 +315,11 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await screen(phone, "https://example.com/b\r\n");
       pty.emit("\x1b[?1000h\x1b[?1006h");
       await frame(phone.p);
-      const r = await phone.p
+      const link = phone.p
         .locator('[data-term="screen"]')
-        .getByText("example.com")
-        .boundingBox();
+        .getByText("example.com");
+      await link.waitFor();
+      const r = await link.boundingBox();
       await box(phone.p);
       const from = pty.writes.length;
       await phone.p.touchscreen.tap(r!.x + 40, r!.y + r!.height / 2);

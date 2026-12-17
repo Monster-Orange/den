@@ -39,6 +39,10 @@
       "src/ui/server/public/term-touch.js",
       "src/ui/server/public/agents-panes.js"
     ],
+    "tests/unit/server/bell-row-modified-click-3004.browser.test.ts": [
+      "src/ui/server/public/bell.js",
+      "packages/den-ui/src/shell-client.js"
+    ],
     "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
       "packages/den-ui/src/settings-shell.js",
       "packages/den-ui/src/dialog-nav.js",
@@ -1464,6 +1468,18 @@
     "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts": [
       "src/ui/server/known-refusals.ts",
       "src/ui/server/http-errors.ts"
+    ],
+    "tests/unit/server/known-limit-bad-userconfig-3003.test.ts": [
+      "src/ui/server/http-errors.ts"
+    ],
+    "tests/unit/server/agent-screen-302.browser.test.ts": [
+      "src/ui/server/public/agents-phone.js",
+      "src/ui/server/public/phone-screen.js",
+      "src/ui/server/public/agents-page.js"
+    ],
+    "tests/unit/server/ask-sheet-302.browser.test.ts": [
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/persona-ui.css"
     ]
   },
   "subjectless": [],
@@ -1488,9 +1504,9 @@
         "src/ui/server/public/agents-order-actions.js",
         "src/ui/server/public/agents-page.js",
         "src/ui/server/public/agents-panes.js",
+        "src/ui/server/public/agents-phone.js",
         "src/ui/server/public/agents-pins.js",
         "src/ui/server/public/agents-remove-all.js",
-        "src/ui/server/public/agents-reorder.js",
         "src/ui/server/public/agents-rows.js",
         "src/ui/server/public/agents-skills.css",
         "src/ui/server/public/agents-skills.js",
@@ -1498,6 +1514,7 @@
         "src/ui/server/public/agents-term.js",
         "src/ui/server/public/agents-url.js",
         "src/ui/server/public/agents.html",
+        "src/ui/server/public/phone-screen.js",
         "src/ui/server/public/pty-refusal.js",
         "src/ui/server/public/term-drop.js",
         "src/ui/server/public/transcript-view.js"
@@ -1514,6 +1531,7 @@
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
+        "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
         "tests/unit/server/agents-ag14.browser.test.ts",
@@ -1554,6 +1572,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -1808,6 +1827,7 @@
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
+        "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
@@ -1821,6 +1841,7 @@
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
@@ -2007,6 +2028,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2146,6 +2168,7 @@
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
+        "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
         "tests/unit/server/agents-ag14.browser.test.ts",
@@ -2186,6 +2209,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2326,6 +2350,7 @@
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
+        "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
         "tests/unit/server/agents-ag14.browser.test.ts",
@@ -2367,10 +2392,12 @@
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2610,6 +2637,7 @@
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
+        "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
         "tests/unit/server/agents-ag14.browser.test.ts",
@@ -2651,10 +2679,12 @@
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -2937,6 +2967,7 @@
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
+        "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
         "tests/unit/server/agents-ag14.browser.test.ts",
@@ -2978,10 +3009,12 @@
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -3500,6 +3533,7 @@
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
+        "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
         "tests/unit/server/agents-ag14.browser.test.ts",
@@ -3541,10 +3575,12 @@
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
@@ -4851,6 +4887,7 @@
     {
       "when": [
         "src/hub-link/hub-delivery-gone.ts",
+        "src/hub-link/hub-delivery-held-journal.ts",
         "src/hub-link/hub-delivery-journal.ts",
         "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-service.ts",
@@ -5073,6 +5110,15 @@
         "src/sign-in/request-guard.ts"
       ],
       "run": ["tests/unit/server/agent-scope-server.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-phone.js",
+        "src/ui/server/public/phone-screen.js"
+      ],
+      "run": ["tests/unit/server/agent-screen-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -5478,6 +5524,14 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/persona-ui.css"
+      ],
+      "run": ["tests/unit/server/ask-sheet-302.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/shared/agents/guardrails/attention-hook.ts"],
       "run": ["tests/unit/server/bell-142.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5511,6 +5565,14 @@
         "src/notifications/notification-service.ts"
       ],
       "run": ["tests/unit/server/bell-needs-you.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/shell-client.js",
+        "src/ui/server/public/bell.js"
+      ],
+      "run": ["tests/unit/server/bell-row-modified-click-3004.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -7158,6 +7220,11 @@
     {
       "when": ["scripts/fast-checks.mjs"],
       "run": ["tests/unit/scripts/org-name-commits.test.ts"],
+      "why": "runs Den as a process (declared): its subject"
+    },
+    {
+      "when": ["src/ui/server/http-errors.ts"],
+      "run": ["tests/unit/server/known-limit-bad-userconfig-3003.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     }
   ]

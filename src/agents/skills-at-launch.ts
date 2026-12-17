@@ -1,10 +1,8 @@
 import * as os from "os";
 import * as path from "path";
 import { readHubBinding } from "../hub-link/hub-bound.js";
-import {
-  personOwnPlugins,
-  SKILL_PACK_RUNTIMES,
-} from "../projects/skill-packs/launch.js";
+import { HUB_SKILL_RUNTIMES } from "../projects/skill-packs/converters.js";
+import { personOwnPlugins } from "../projects/skill-packs/launch.js";
 import { hubSkillsKey } from "../shared/agents/hub-skills-store.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { LaunchInput } from "../shared/agents/runtime.js";
@@ -18,6 +16,15 @@ function claudeConfigDir(d: Dirs): string {
   return (
     env.CLAUDE_CONFIG_DIR ?? path.join(env.HOME ?? os.homedir(), ".claude")
   );
+}
+
+export function ownPluginsFor(
+  runtimeId: string | undefined,
+  claudeDir: string,
+): string[] {
+  return !runtimeId || runtimeId === "den-claude"
+    ? personOwnPlugins(claudeDir)
+    : [];
 }
 
 function hubSwitch(cfg: ResolvedAgentsConfig): { on: boolean; url: string } {
@@ -41,14 +48,14 @@ export function hubSkillsAtLaunch(
   off?: readonly string[],
 ): Pick<LaunchInput, "hubSkills"> {
   const { on, url } = hubSwitch(cfg);
-  if (!on || !runtimeId || !SKILL_PACK_RUNTIMES.includes(runtimeId)) return {};
+  if (!on || !runtimeId || !HUB_SKILL_RUNTIMES.includes(runtimeId)) return {};
   const got = hubSkillsFor({
     stateDir: d.stateDir(),
     on,
     key: hubSkillsKey(url, readHubBinding(d.stateDir())?.company),
     workspace,
     persona,
-    ownPlugins: personOwnPlugins(claudeConfigDir(d)),
+    ownPlugins: ownPluginsFor(runtimeId, claudeConfigDir(d)),
     ...(off ? { off } : {}),
   });
   return got.plugins.length || got.withheld.length
@@ -64,14 +71,14 @@ export function offeredSkills(
   runtimeId: string | undefined,
 ) {
   const { on, url } = hubSwitch(cfg);
-  const runtimeGets = SKILL_PACK_RUNTIMES.includes(runtimeId ?? "");
+  const runtimeGets = HUB_SKILL_RUNTIMES.includes(runtimeId ?? "");
   const skills = hubSkillRows({
     stateDir: d.stateDir(),
     on,
     key: hubSkillsKey(url, readHubBinding(d.stateDir())?.company),
     workspace,
     persona,
-    ownPlugins: personOwnPlugins(claudeConfigDir(d)),
+    ownPlugins: ownPluginsFor(runtimeId, claudeConfigDir(d)),
   });
   return { on, runtimeGets, skills };
 }

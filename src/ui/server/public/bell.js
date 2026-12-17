@@ -1,6 +1,6 @@
 import { formatTime, formatTitle } from "/kit/time.js";
 import { bellPanelHtml } from "/kit/shell-html.js";
-import { hydrateBell } from "/kit/shell-client.js";
+import { clickLike, hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
 import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
 import { agentLinks, multiClass, safeLink } from "/bell-links.js";
@@ -26,6 +26,19 @@ export function bellAgo(iso, now = Date.now()) {
   const h = Math.round(m / 60);
   if (h < 48) return tr("bell.h", { n: h });
   return formatTime(iso, { style: "date", now });
+}
+
+function focusKey(at) {
+  if (!at?.dataset?.bell) return "";
+  const rowId = at.closest?.(".den-bell-row")?.dataset.id;
+  return (
+    (rowId ? `.den-bell-row[data-id="${CSS.escape(rowId)}"] ` : "") +
+    `[data-bell="${at.dataset.bell}"]` +
+    (at.dataset.key ? `[data-key="${CSS.escape(at.dataset.key)}"]` : "") +
+    (at.dataset.sw ? `[data-sw="${at.dataset.sw}"]` : "") +
+    (at.dataset.ap ? `[data-ap="${CSS.escape(at.dataset.ap)}"]` : "") +
+    (at.dataset.scope ? `[data-scope="${CSS.escape(at.dataset.scope)}"]` : "")
+  );
 }
 
 function scopeLabel(scope, name) {
@@ -639,16 +652,7 @@ export function initBell(doc = document) {
   });
   const paint = () => {
     const at = doc.activeElement;
-    const keep =
-      at && pop.contains(at) && at.dataset?.bell
-        ? `[data-bell="${at.dataset.bell}"]` +
-          (at.dataset.key ? `[data-key="${CSS.escape(at.dataset.key)}"]` : "") +
-          (at.dataset.sw ? `[data-sw="${at.dataset.sw}"]` : "") +
-          (at.dataset.ap ? `[data-ap="${CSS.escape(at.dataset.ap)}"]` : "") +
-          (at.dataset.scope
-            ? `[data-scope="${CSS.escape(at.dataset.scope)}"]`
-            : "")
-        : "";
+    const keep = pop.contains(at) ? focusKey(at) : "";
     bell.paint();
     const b = ui.busy ? pop.querySelector("[data-bell-held]") : null;
     const dropped =
@@ -709,7 +713,7 @@ export function initBell(doc = document) {
       const a = e.target
         .closest(".den-bell-row")
         ?.querySelector('a[data-bell="open"], a[data-bell="open-done"]');
-      if (a) a.click();
+      if (a) clickLike(a, e);
       return;
     }
     const what = el.dataset.bell;
