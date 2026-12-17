@@ -122,3 +122,23 @@ export interface AgentHubWork {
   url?: string;
   held?: HeldWhy;
 }
+
+export function heldKindOf(
+  code: HeldCode | undefined,
+  notAtPrompt: boolean,
+): HeldWhy | undefined {
+  if (code === "permission") return "permission";
+  return notAtPrompt || code === "not_at_prompt" ? "not_at_prompt" : undefined;
+}
+
+export function heldReasonText(
+  code: HeldCode,
+  agent: string | undefined,
+  agents: Pick<DeliveryAgents, "agentLink">,
+): string {
+  if (code !== "permission") return HELD_WORDS[code];
+  const link = agent && agents.agentLink?.(agent);
+  return link
+    ? `${HELD_PERMISSION_ACK}; Allow it at ${link}`
+    : HELD_PERMISSION_ACK;
+}

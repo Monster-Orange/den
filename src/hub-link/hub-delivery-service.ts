@@ -100,6 +100,18 @@ const heldOps = (
   busyReason: (id: string) => ops.busyReasonOf(id),
 });
 
+async function ownsAgent(id: string, project: string): Promise<boolean> {
+  const rec = readRecord(getStateDir(), id);
+  return !!rec && (rec.workspace === project || rec.project === project);
+}
+
+function agentDenLink(id: string): string | null {
+  const rec = readRecord(getStateDir(), id);
+  return rec
+    ? (agentLinks(peopleWebUrl(), rec.workspace, id)?.agent ?? null)
+    : null;
+}
+
 export async function heldWhyOf(
   ops: Pick<
     typeof AgentOps,
@@ -506,17 +518,9 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       type: typeFor(ops, d),
       ...heldOps(ops),
       instance: agentInstance,
-      owns: async (id, project) => {
-        const rec = readRecord(getStateDir(), id);
-        return !!rec && (rec.workspace === project || rec.project === project);
-      },
+      owns: ownsAgent,
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
-      agentLink: (id) => {
-        const rec = readRecord(getStateDir(), id);
-        return rec
-          ? (agentLinks(peopleWebUrl(), rec.workspace, id)?.agent ?? null)
-          : null;
-      },
+      agentLink: agentDenLink,
       hubTools: (id) => {
         const rec = readRecord(getStateDir(), id);
         return rec && hubToolsFailed(getStateDir(), rec) ? false : null;
