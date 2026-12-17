@@ -241,7 +241,7 @@ export async function sendFirstInstruction(
       !rt?.inputPrompt ||
       agentScreenCheck(runtime, x) === "dialog" ||
       !sameBox(x, text, before);
-    if (await pressEnter(c, sessionId, b.enter, gone)) {
+    if (await pressEnter(c, sessionId, b.enter, gone, rt)) {
       forget();
       return true;
     }

@@ -15,6 +15,8 @@ export const UNSENT_MS = 10 * 60_000;
 export const SEEN_MS = 3000;
 const LANDED_MS = 2000;
 const LOOK_MS = 100;
+const LOOK_STEPS = [70, 130, 90, 170, 110, 60, 150];
+const FRAME_MS = 5000;
 const READY_POLL_MS = 150;
 
 const PROMPT_MARK = /(?:^|\n)[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])/gu;
@@ -132,15 +134,52 @@ export function sameBox(output: string, text: string, under: number): boolean {
   return boxHolds(output, text) && underPrompt(output) <= under + NEW_BELOW;
 }
 
+export function frameComplete(
+  output: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  const ip = rt?.inputPrompt;
+  if (!ip) return true;
+  const screen = screenText(output);
+  const re = new RegExp(ip.match.source, ip.match.flags.replace("g", "") + "g");
+  let m: RegExpExecArray | null = null;
+  for (let x = re.exec(screen); x; x = re.exec(screen)) {
+    m = x;
+    if (x[0] === "") re.lastIndex++;
+  }
+  if (!m) return true;
+  if (!/(?:^|\n)[ \t]*[─━╭][^\n]*$/u.test(screen.slice(0, m.index))) return true;
+  return BOX_END.test(screen.slice(m.index + m[0].length));
+}
+
+async function anyLook(
+  c: HostClient,
+  sessionId: string,
+  hit: (screen: string) => boolean,
+): Promise<string | null> {
+  for (const ms of LOOK_STEPS) {
+    await new Promise((r) => setTimeout(r, ms));
+    const screen = await screenOf(c, sessionId);
+    if (hit(screen)) return screen;
+  }
+  return null;
+}
+
 export async function pressEnter(
   c: HostClient,
   sessionId: string,
   enter: string,
   gone: (screen: string) => boolean,
+  rt?: TypingScreen,
 ): Promise<boolean> {
   c.write(sessionId, Buffer.from(enter, "utf-8"));
   await new Promise((r) => setTimeout(r, LOOK_MS));
-  return gone(await lookUntil(c, sessionId, LANDED_MS, gone));
+  if (!gone(await lookUntil(c, sessionId, LANDED_MS, gone))) return false;
+  if (await anyLook(c, sessionId, (x) => !gone(x))) return false;
+  const drawn = (x: string) =>
+    frameComplete(x, rt) || typingCheck(x, rt) === "dialog";
+  const again = await lookUntil(c, sessionId, FRAME_MS, drawn);
+  return drawn(again) && gone(again);
 }
 
 export function echoes(output: string, text: string): number {
@@ -300,11 +339,24 @@ export async function settleOwnText(
   if (check !== "ok") return found;
   if (ownTextShown(left, said, rt) || mayStillBeThere(left, said, rt))
     return { ...found, check: "not_at_prompt" };
+  let now = found;
+  if (left.seen) {
+    const back = await anyLook(c, sessionId, (x) =>
+      ownTextShown(left, x, rt),
+    );
+    if (back) return { said: back, check: "not_at_prompt" };
+    const again = await lookUntil(c, sessionId, FRAME_MS, (x) =>
+      frameComplete(x, rt),
+    );
+    if (!frameComplete(again, rt) || ownTextShown(left, again, rt))
+      return { said: again, check: "not_at_prompt" };
+    now = { said: again, check: typingCheck(again, rt) };
+  }
   const aged = Date.now() - left.at >= UNSENT_MS;
   if (aged && o.mayRetype && !(await o.mayRetype()))
-    return { ...found, check: "not_at_prompt" };
+    return { ...now, check: "not_at_prompt" };
   o.forget();
-  return aged ? { ...found, retyped: (left.retyped ?? 0) + 1 } : found;
+  return aged ? { ...now, retyped: (left.retyped ?? 0) + 1 } : now;
 }
 
 export async function takeBackTyped(
