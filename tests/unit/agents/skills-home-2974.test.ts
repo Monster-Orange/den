@@ -125,7 +125,7 @@ describe("issue 2974: a per-agent skills home", () => {
   it("when the person's folder is the home itself, it builds nothing and touches nothing", () => {
     const r = rig();
     expect(
-      buildCodexHome({
+      buildSkillsHome({
         home: r.person,
         personDir: r.person,
         packDirs: [r.packs],
