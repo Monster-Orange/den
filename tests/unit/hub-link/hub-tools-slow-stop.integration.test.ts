@@ -113,10 +113,16 @@ afterAll(async () => {
   fs.rmSync(tokenDir, { recursive: true, force: true });
 });
 
-async function call(method: string, p: string, body?: unknown) {
+async function call(
+  method: string,
+  p: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) {
   const r = await asPerson(s.stateDir, () =>
     fetch(`${s.base}${p}`, {
       method,
+      ...(signal ? { signal } : {}),
       headers: {
         ...denAuth(s.stateDir),
         ...(body === undefined ? {} : { "content-type": "application/json" }),
@@ -132,20 +138,37 @@ async function call(method: string, p: string, body?: unknown) {
 
 async function why(): Promise<string> {
   const t0 = hub.requests[0]?.at ?? Date.now();
-  const sessions = await call("GET", "/api/sessions")
-    .then((r) => JSON.stringify(r.json))
-    .catch((e) => `unreadable: ${String(e)}`);
+  const part = async (f: () => unknown): Promise<unknown> => {
+    try {
+      return await f();
+    } catch (e) {
+      return `unreadable: ${String(e)}`;
+    }
+  };
   return JSON.stringify(
     {
-      toolsState: toolsState(),
-      auditRows: auditRows(),
-      sessions: sessions.slice(0, 1500),
-      signals: s.made.map((m) => m.signals),
-      hubRequests: hub.requests.map((r) => ({
-        method: r.method,
-        atMs: r.at - t0,
-        tookMs: r.ms,
-      })),
+      toolsState: await part(toolsState),
+      auditRows: await part(auditRows),
+      sessions: await part(async () =>
+        JSON.stringify(
+          (
+            await call(
+              "GET",
+              "/api/sessions",
+              undefined,
+              AbortSignal.timeout(3_000),
+            )
+          ).json,
+        ).slice(0, 1500),
+      ),
+      signals: await part(() => s.made.map((m) => m.signals)),
+      hubRequests: await part(() =>
+        hub.requests.map((r) => ({
+          method: r.method,
+          atMs: r.at - t0,
+          tookMs: r.ms,
+        })),
+      ),
     },
     null,
     1,
