@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.118] - unreleased
 
+### Fixed
+
+- A Hub comment held for an agent that is asking for permission now says so (issue 3037). The held status sent to Hub and the line on the agent's row read "asking for permission" and link to that agent in Den, where the Allow is, instead of "not at its prompt". Den still types nothing into the question.
+
 ## [0.4.117] - 2026-12-17
 
 ### Added
@@ -21,7 +25,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- A Hub comment held for an agent that is asking for permission now says so (issue 3037). The held status sent to Hub and the line on the agent's row read "asking for permission" and link to that agent in Den, where the Allow is, instead of "not at its prompt". Den still types nothing into the question.
 - A notice no longer waits for hours for an idle agent whose prompt Den can't find on its screen (issue 2976). When the agent's turn is over, no dialog is showing, and the prompt has been missing for 2 minutes, Den types the notice anyway and logs `reason=prompt_fallback`. A dialog or an unfinished turn still holds it. This is why slot grants and Hub comments reached some idle agents hours late.
 - `setting_change` now takes true and false sent as text (issue 3023). An agent asking to turn on `outbox.socket_route` was refused with "must be true or false" because the value arrived as the text "true"; every on/off setting now accepts either form.
 - A ⌘-click (Ctrl-click) on a notification row in the bell now opens its link in a new tab, as on the link itself. Before, a click on the row but off the link opened it in this tab whatever the keys. The "Load more" link of a list also lets a ⌘-click or middle-click through to its own address when it has one (issue 3004).
