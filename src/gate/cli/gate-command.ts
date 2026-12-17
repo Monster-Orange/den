@@ -1,4 +1,5 @@
 import { realExec, signalCode, type GateRun } from "./gate-exec.js";
+import { readHubConfig } from "../../hub-link/hub.js";
 export {
   GATE_HOLD_NEVER_STARTED,
   GATE_HOLD_SHIM,
@@ -93,6 +94,7 @@ import {
 import { descendsFrom } from "../../sign-in/peer-process.js";
 import {
   allowOf,
+  allowOfHub,
   checkBaseUrl,
   isLoopbackHost,
 } from "../pw-guard.js";
@@ -185,6 +187,14 @@ export const GATE_HELP = {
   ],
 };
 
+function linkedHubUrl(): string | null {
+  try {
+    return readHubConfig()?.url ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export interface GateDeps {
   store: GateStore;
   cores?: number;
@@ -210,6 +220,7 @@ export interface GateDeps {
   server?: PersonServer;
   docker?: Docker;
   browserRead?: BrowserRead;
+  hubUrl?: () => string | null;
 }
 
 async function viaServer(
@@ -916,6 +927,8 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       if (bad) throw new GateUsage(`--base-url ${bad}`);
       allow.push(allowOf(u));
     }
+    const hub = allowOfHub((d.hubUrl ?? linkedHubUrl)());
+    if (hub) allow.push(hub);
   }
   const pwVersion =
     pwFlag !== undefined
