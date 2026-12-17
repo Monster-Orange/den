@@ -28,6 +28,8 @@ function commandKeys(): { file: string; key: string }[] {
   return out;
 }
 
+const CLI_LIMIT_MS = 90_000;
+
 describe("MODE-5: the config keys Settings names", () => {
   it("finds the commands Settings gives", () => {
     const keys = commandKeys().map((k) => k.key);
@@ -54,8 +56,8 @@ describe("MODE-5: `config` sets the limits Settings names, with the page's check
         path.join(root, "config", "den.yml"),
         "environments: [local]\n",
       );
-      const cli = (arg: string) =>
-        spawnSync(
+      const cli = (arg: string) => {
+        const r = spawnSync(
           path.join(process.cwd(), "node_modules", ".bin", "tsx"),
           [
             path.join(process.cwd(), "src", "ui", "cli", "index.ts"),
@@ -73,8 +75,16 @@ describe("MODE-5: `config` sets the limits Settings names, with the page's check
               TSX_DISABLE_CACHE: "1",
               NO_COLOR: "1",
             },
+            timeout: CLI_LIMIT_MS,
+            killSignal: "SIGKILL",
           },
         );
+        if (r.error)
+          throw new Error(
+            `den config ${arg}: no result within ${CLI_LIMIT_MS} ms (${r.error.message}); stdout ${r.stdout} stderr ${r.stderr}`,
+          );
+        return r;
+      };
       const user = () =>
         (parseYaml(
           fs.readFileSync(
