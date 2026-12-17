@@ -555,6 +555,13 @@
   #den-ap-deny {
     order: 2;
   }
+  #den-ap-review {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border-color: transparent;
+    background: none;
+  }
   #den-ap-later {
     order: 3;
     border-color: transparent;
