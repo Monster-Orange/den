@@ -156,6 +156,66 @@ describe("going back to files after the marker is removed (item 12)", () => {
   });
 });
 
+describe("adopt and undo while a Den's web server keeps retrying (test C)", () => {
+  const sigFile = () => path.join(tmp, "live-sync.sig");
+  const copied = () => fs.writeFileSync(sigFile(), routeSignature(tmp) + "\n");
+
+  it("two adopt and undo rounds force one copy and one restore each, and none while adopted", async () => {
+    const runs: string[] = [];
+    let restored = 0;
+    const retry = createCopyRetry(
+      cfg,
+      async (c) => {
+        runs.push(c);
+        copied();
+      },
+      async () => true,
+      Date.now,
+      () => void restored++,
+    );
+    copied();
+    expect(await retry()).toBe("none");
+    for (let round = 1; round <= 2; round++) {
+      mark("{}");
+      expect(await retry()).toBe("none");
+      expect(await retry()).toBe("none");
+      expect(runs).toHaveLength(round - 1);
+      fs.rmSync(path.join(tmp, ADOPTED_FILE));
+      expect(await retry()).toBe("started");
+      expect(await retry()).toBe("none");
+      expect(runs).toHaveLength(round);
+      expect(restored).toBe(round);
+    }
+  });
+
+  it("a marker that appears while a copy is running: the run finishes, then nothing starts until the marker is gone", async () => {
+    const runs: string[] = [];
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    const retry = createCopyRetry(
+      cfg,
+      async (c) => {
+        runs.push(c);
+        await gate;
+        copied();
+      },
+      async () => true,
+    );
+    fs.writeFileSync(path.join(tmp, "dynamic", "x.yml"), "x");
+    const first = retry();
+    expect(await retry()).toBe("busy");
+    mark("{}");
+    release();
+    expect(await first).toBe("started");
+    expect(await retry()).toBe("none");
+    expect(runs).toHaveLength(1);
+    fs.rmSync(path.join(tmp, ADOPTED_FILE));
+    copied();
+    expect(await retry()).toBe("started");
+    expect(runs).toHaveLength(2);
+  });
+});
+
 describe("edge up, take over and down leave an adopted edge alone (item 6)", () => {
   it("edgeUp stops with edge_adopted.stopped before anything else", async () => {
     mark("{}");
