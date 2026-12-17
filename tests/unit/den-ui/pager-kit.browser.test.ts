@@ -33,7 +33,7 @@ const PAGE = (script: boolean) => `<!doctype html>
 <body><input id="field">
 <ul id="list"><li tabindex="0" id="row">row</li></ul><div id="a"></div>
 <div id="r" dir="rtl"></div><div id="one"></div>
-<div id="narrow" style="width:480px"></div>
+<div id="narrow" style="width:480px"></div><div id="mm"></div>
 <div id="k1" style="width:360px"></div><div id="k3" style="width:360px"></div><div id="k2" style="width:700px"></div>
 <script type="module">
 import { pagerHtml, hydratePager } from "/pager.js";
@@ -59,6 +59,7 @@ const put = (id, m) => {
   const n = el.firstElementChild;
   ${script ? 'n.addEventListener("den-pager-nav", (e) => { events.push([id, e.detail.kind]); e.preventDefault(); }); hydratePager(n, { list: "list", onNavigate: (a) => navs.push([id, a.kind, JSON.stringify(a.target), a.href]) });' : ""}
 };
+put("mm", { mode: "more", from: 1, to: 50, total: 809, moreHref: "/list?page=2" });
 put("a", { from: 101, to: 150, total: 809, per: 50, page: 3, href: href(3, 17) });
 put("one", { from: 1, to: 50, total: 809, per: 50, page: 1, href: href(1, 17) });
 put("r", { from: 101, to: 150, total: 809, per: 50, page: 3, href: href(3, 17) });
@@ -273,6 +274,19 @@ describe("pager in a browser", () => {
         .click(),
     ]);
     expect(p.url()).toBe(`${ORIGIN}/list?state=open&page=7#list`);
+    await p.context().close();
+  });
+
+  it("Load more: a ⌘/Ctrl-click opens its link in a new tab, a plain click loads in place", async () => {
+    if (skip()) return;
+    const p = await open();
+    const more = p.locator("#mm").getByRole("button", { name: /more/i });
+    const tab = p.context().waitForEvent("page", { timeout: 5_000 });
+    await more.click({ modifiers: ["ControlOrMeta"] });
+    await (await tab).close();
+    expect(await navs(p)).toEqual([]);
+    await more.click();
+    expect(await navs(p)).toEqual([["mm", "more", '"more"', "/list?page=2"]]);
     await p.context().close();
   });
 });
