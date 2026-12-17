@@ -851,7 +851,7 @@ export function wireRowOpens(root, rowSelector) {
     const inner = t.closest(ROW_CONTROLS);
     if (inner && row.contains(inner)) return;
     const a = /** @type {HTMLElement | null} */ (row.querySelector("a[href]"));
-    if (a) clickLike(a, /** @type {MouseEvent} */ (e));
+    if (a) clickLike(a, e);
   };
   root.addEventListener("click", onClick);
   return () => root.removeEventListener("click", onClick);
