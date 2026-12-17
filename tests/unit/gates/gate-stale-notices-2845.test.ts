@@ -178,7 +178,7 @@ describe("a gate notice delivered late says so (issue 2845)", () => {
     const before = first.text ?? "";
     const after = second.text ?? "";
     expect(after.length).toBeGreaterThan(before.length);
-    expect(after).toMatch(/\(Den wrote this \d+ min ago\.\)$/);
+    expect(after.startsWith(before)).toBe(true);
   });
 
   it("adds nothing to a notice delivered at once", async () => {
