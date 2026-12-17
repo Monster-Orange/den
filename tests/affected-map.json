@@ -1426,6 +1426,9 @@
       "src/ui/server/public/project-legacy.js",
       "src/projects/workspace-routes.ts",
       "src/settings/ui/settings-ui-project-actions.js"
+    ],
+    "tests/unit/server/coach-improve-title-2757.browser.test.ts": [
+      "src/ui/server/public/server-agent.html"
     ]
   },
   "subjectless": [],
@@ -5442,6 +5445,11 @@
     {
       "when": ["src/coach/coach-apply-routes.ts"],
       "run": ["tests/unit/server/coach-apply.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/server-agent.html"],
+      "run": ["tests/unit/server/coach-improve-title-2757.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
