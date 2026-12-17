@@ -84,6 +84,10 @@ describe("issue 2358: Den's Settings say when a setting last changed", () => {
           : null;
       const earlier = await when();
       await box.click();
+      const footSave = p.locator('dialog[open] [data-dn-foot="save"]');
+      await footSave.and(p.locator(":not([disabled])")).waitFor();
+      expect(await when()).toBe(earlier);
+      await footSave.click();
       await p.waitForFunction(
         ([id, was]) => {
           const t = document.getElementById(id!)?.querySelector("time");

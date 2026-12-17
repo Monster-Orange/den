@@ -5642,6 +5642,18 @@
       "The email on commits Den makes itself and on agents' commits. Empty: they keep the git email of the repo or the person, and the agents' key still signs them.",
     "ap.do.persona_hub_allow":
       "Let the Hub persona {name} (v{version}) use its own mode and commands",
+    "ap.do.persona_hub_allow.text":
+      "{name} v{version} has new instructions",
+    "ap.det.persona_text_allow.added":
+      "“{text}”",
+    "ap.det.persona_text_allow.only":
+      "Only the text changes. It asks for no new permission.",
+    "ap.det.persona_text_allow.until":
+      "Until you allow it, {agents} start on v{on}.",
+    "ap.det.persona_text_allow.here":
+      "Asked on this Den only",
+    "pe.hub.what.text":
+      "new instructions in v{version}",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
     "ap.det.persona_hub_allow.persona":
       "Persona: {name}, version {version}, from Hub",
@@ -5711,6 +5723,8 @@
       "This Hub can't take personas yet. Try again after Hub is updated.",
     "pe.copy.hub_unreachable":
       "Hub couldn't be reached, so nothing was copied. Try again.",
+    "bell.m.personaUnapproved":
+      "{name} has no approved version in your company right now. Agents using it keep the version they have.",
     "bell.m.trainStopped": "The release train stopped at {step} ({code}).",
     "bell.m.trainStoppedAgent":
       "{name}: The release train stopped at {step} ({code}).",
@@ -5845,6 +5859,11 @@
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
       "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
+    "set.agents.hub_new_text_versions": "New text versions",
+    "set.agents.hub_new_text_versions.d":
+      "What Den does with a newer approved version of a shared persona's text. Use them when they're approved: an agent takes it at its next start. Ask me first: Den holds the agent on the version it has until you allow the new one. A version that asks for more permission always waits for you. __DEN_CLI__ config hub.new_text_versions=auto",
+    "set.agents.hub_new_text_versions.o.auto": "Use them when they're approved",
+    "set.agents.hub_new_text_versions.o.ask": "Ask me first",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
     "set.agents.hub_delivery_max_queue_days.d":
       "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",

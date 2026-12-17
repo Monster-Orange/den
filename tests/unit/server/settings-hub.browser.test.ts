@@ -14,7 +14,11 @@ import {
 import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { openSettingRow, settledPane } from "./helpers/settings-popup.js";
+import {
+  openSettingRow,
+  pressFooterSave,
+  settledPane,
+} from "./helpers/settings-popup.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -542,6 +546,8 @@ describe("Settings › Hub (HUB-1.7)", () => {
       enText("set.ui.hub.toolsOn"),
     );
     await p.click(TOOLS);
+    expect(posted).toEqual([]);
+    await pressFooterSave(p);
     await p.waitForFunction(
       (sel) =>
         /ask before each Hub tool/.test(
