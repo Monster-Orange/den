@@ -104,6 +104,12 @@ async function askPage(
   return p;
 }
 
+async function settle(p: Page): Promise<void> {
+  await p.click("#den-ap-deny");
+  await p.waitForFunction(() => !document.querySelector("#den-ap-dlg[open]"));
+  await p.context().close();
+}
+
 const rects = (p: Page) =>
   p.evaluate(() => {
     const box = (sel: string) => {
@@ -163,7 +169,7 @@ describe("issue 302: the ask on a phone is a bottom sheet with stacked buttons",
       fs.mkdirSync(SHOTS, { recursive: true });
       await p.screenshot({ path: path.join(SHOTS, "ask-390-light.png") });
     }
-    await p.context().close();
+    await settle(p);
   }, 90_000);
 
   it("at 390px dark: the same sheet", async () => {
@@ -172,8 +178,39 @@ describe("issue 302: the ask on a phone is a bottom sheet with stacked buttons",
     const r = await rects(p);
     expect(r.allow.y).toBeLessThan(r.deny.y);
     await p.screenshot({ path: path.join(SHOTS, "ask-390-dark.png") });
-    await p.context().close();
+    await settle(p);
   }, 90_000);
+
+  it.each(["light", "dark"] as const)(
+    "at 390px in the sketch theme, %s: the sheet's top corners follow the theme, 10px",
+    async (scheme) => {
+      if (!browser) return;
+      const p = await askPage(390, 844, true, scheme);
+      await p.addStyleTag({
+        content: fs.readFileSync(
+          path.join(
+            __dirname,
+            "../../../packages/den-ui/src/themes/sketch.css",
+          ),
+          "utf8",
+        ),
+      });
+      const radius = await p.evaluate(
+        () =>
+          getComputedStyle(document.querySelector("#den-ap-dlg")!)
+            .borderTopLeftRadius,
+      );
+      expect(radius).toBe("10px");
+      if (SHOTS) {
+        fs.mkdirSync(SHOTS, { recursive: true });
+        await p.screenshot({
+          path: path.join(SHOTS, `ask-390-sketch-${scheme}.png`),
+        });
+      }
+      await settle(p);
+    },
+    90_000,
+  );
 
   it("at 1280px on a desktop: the dialog is unchanged, one row, centred, 640 wide", async () => {
     if (!browser) return;
@@ -187,7 +224,7 @@ describe("issue 302: the ask on a phone is a bottom sheet with stacked buttons",
     expect(r.deny.x).toBeLessThan(r.allow.x);
     expect(r.allow.h).toBeGreaterThan(32);
     expect(r.radius).not.toBe("20px");
-    await p.context().close();
+    await settle(p);
   }, 90_000);
 
   it("at 390px without touch (a narrow desktop window): unchanged", async () => {
@@ -196,6 +233,6 @@ describe("issue 302: the ask on a phone is a bottom sheet with stacked buttons",
     const r = await rects(p);
     expect(r.radius).not.toBe("20px");
     expect(r.allow.h).toBeGreaterThan(32);
-    await p.context().close();
+    await settle(p);
   }, 90_000);
 });
