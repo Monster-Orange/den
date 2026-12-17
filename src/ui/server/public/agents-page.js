@@ -2755,24 +2755,6 @@ export async function mountAgentsPage(root) {
       if (which === "retry-list") return void refresh();
       if (which === "helpers-toggle") return void toggleHelpers(act);
       if (which === "mark-seen") return void markAllSeen();
-      if (which === "reorder") {
-        if (act.hasAttribute("data-stopped"))
-          st.reorderStopped = !st.reorderStopped;
-        else if (act.dataset.band)
-          st.reorderBand =
-            st.reorderBand === act.dataset.band ? null : act.dataset.band;
-        paintList();
-        return;
-      }
-      if (which === "ord-up" || which === "ord-down") {
-        const w = act.closest(".agord");
-        const r = visibleRows().find(
-          (x) => x.agent === w?.dataset.agent && x.workspace === w?.dataset.ws,
-        );
-        if (r && act.getAttribute("aria-disabled") !== "true")
-          void moveDir(r, which === "ord-up" ? "up" : "down", false);
-        return;
-      }
       if (which === "restart-shell")
         return void restartShell(
           rowOf(act.closest(".agst")?.dataset.shell),
