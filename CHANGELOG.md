@@ -11,6 +11,10 @@ config and manifest changes a distribution must make to move to it under
 - When the shared edge has taken over a Den's edge folder, Den leaves it alone (issue 2744): no route copy, no `edge up` or `edge down`, no new claim files. If you undo the takeover in the shared edge, Den goes back to its own files without a restart. Den marks its own claim files and route files so the shared edge can tell it is current. Restart Den's web server after upgrading.
 - With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
 
+### Fixed
+
+- A gate slot request marked top priority that is granted but never claimed no longer keeps the head of the line (issue 3016). Before, each unclaimed grant lapsed after 3 minutes and was granted to the same request again at once, which held one of the machine's two cpu slots idle for about 2.5 hours. After it has been passed unclaimed 3 times, the request goes back to its place by ask time until it is claimed.
+
 ## [0.4.117] - 2026-12-17
 
 ### Added
