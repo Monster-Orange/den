@@ -193,7 +193,10 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(await phoneScreen(p)).toBe(true);
       await p.evaluate(() => {
         const l = document.querySelector<HTMLElement>("#agl")!;
-        const d = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")!;
+        const d = Object.getOwnPropertyDescriptor(
+          Element.prototype,
+          "scrollTop",
+        )!;
         Object.defineProperty(l, "scrollTop", {
           configurable: true,
           get: () => d.get!.call(l),
@@ -245,7 +248,9 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const keys = p.locator(`[data-id="${sid}"] [data-key]`);
       expect(await keys.count()).toBe(8);
       for (const k of await keys.all())
-        expect((await k.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect((await k.boundingBox())!.height).toBeLessThanOrEqual(36);
+      const edge = await rect(p, `[data-id="${sid}"] [data-key]`);
+      expect(edge!.left).toBeLessThanOrEqual(3);
       const from = pty.writes.length;
       await p.locator(`[data-id="${sid}"] form textarea`).focus();
       const written = () =>
@@ -288,6 +293,55 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(send!.top).toBeGreaterThanOrEqual(box!.top - 1);
       expect(send!.bottom).toBeLessThanOrEqual(box!.bottom + 1);
       expect(msg!.top).toBeGreaterThanOrEqual(box!.bottom - 1);
+    });
+
+    it("the list's buttons are small, and the agent screen runs edge to edge with small buttons", async () => {
+      if (!browsers.size) return;
+      if (await phoneScreen(p)) {
+        await p
+          .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="back"]`)
+          .tap();
+      }
+      await p.locator(`#agl [data-id="${sid}"]`).waitFor();
+      const rowButtons = p.locator("#agl button:visible:not([data-kind])");
+      expect(await rowButtons.count()).toBeGreaterThan(0);
+      for (const b of await rowButtons.all()) {
+        const act = await b.evaluate((e) => e.outerHTML.slice(0, 90));
+        expect([act, (await b.boundingBox())!.height <= 36]).toEqual([
+          act,
+          true,
+        ]);
+      }
+      for (const id of ["#ag-start", "#ag-start-more"]) {
+        const start = await rect(p, id);
+        expect(start!.bottom - start!.top).toBeLessThanOrEqual(32);
+      }
+      const title = await rect(p, "#ag-h");
+      const head = await rect(p, "#ag-start");
+      expect(head!.right).toBeGreaterThanOrEqual(width - 20);
+      expect(Math.abs(head!.top - title!.top)).toBeLessThanOrEqual(12);
+      await openAgent(p);
+      const at = (sel: string) => rect(p, `[data-id="${sid}"] ${sel}`);
+      const term = await at("[data-term]");
+      expect(term!.left).toBeLessThanOrEqual(2);
+      expect(term!.right).toBeGreaterThanOrEqual(width - 2);
+      const back = await at('[data-act="back"]');
+      const more = await at('[data-act="more"]');
+      expect(back!.left).toBeLessThanOrEqual(4);
+      expect(more!.right).toBeGreaterThanOrEqual(width - 4);
+      const box = await at("form textarea");
+      const send = await at("form button");
+      expect(box!.left).toBeLessThanOrEqual(3);
+      expect(send!.right).toBeGreaterThanOrEqual(width - 3);
+      for (const sel of [
+        '[data-act="back"]',
+        '[data-act="more"]',
+        "form button",
+      ])
+        expect(
+          (await p.locator(`[data-id="${sid}"] ${sel}`).first().boundingBox())!
+            .height,
+        ).toBeLessThanOrEqual(36);
     });
 
     it("with the keyboard up, the box and the last lines stay in view", async () => {

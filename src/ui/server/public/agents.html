@@ -1434,8 +1434,23 @@
         .tmrow > .agr {
           min-height: 64px;
         }
-        .tmrow > .agacts .den-btn {
-          min-height: 44px;
+        .tmrow > .agacts .den-btn,
+        #agl .agord-sb .den-btn {
+          min-height: 28px;
+        }
+        #agl .den-btn {
+          min-width: 28px;
+          min-height: 28px;
+        }
+        #agl .den-tabs {
+          --den-tab-h: 32px;
+        }
+        #ag-start,
+        #ag-start-more {
+          min-height: 28px;
+          min-width: 28px;
+          padding-block: 0;
+          font-size: 13px;
         }
       }
       dialog.ag-dlg.dk-panel {
@@ -1623,14 +1638,14 @@
       .pane .agkeys {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
-        padding: 8px 16px 0;
+        gap: 4px;
+        padding: 6px 2px 0;
         background: var(--surface);
         border-top: 1px solid var(--border);
         min-width: 0;
       }
       #agr .pane .agkeys > button {
-        min-height: 44px;
+        min-height: 32px;
         min-width: 0;
         padding-inline: 4px;
         font: 15px var(--mono);
@@ -1639,7 +1654,7 @@
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: end;
         column-gap: 8px;
-        padding: 8px 16px max(12px, env(safe-area-inset-bottom));
+        padding: 6px 2px max(8px, env(safe-area-inset-bottom));
       }
       .pane .agc.agc-phone > .agc-chips {
         grid-column: 1 / -1;
@@ -1657,8 +1672,8 @@
         grid-row: 2;
         font-size: 16px;
         line-height: 22px;
-        padding: 11px 14px;
-        min-height: 44px;
+        padding: 7px 10px;
+        min-height: 36px;
         max-height: calc(var(--vv-h, 100dvh) * 0.25);
         border-radius: 12px;
         resize: none;
@@ -1669,11 +1684,11 @@
         flex-wrap: nowrap;
       }
       :is(#agr, body) .pane .agc.agc-phone .agc-send {
-        min-height: 44px;
-        min-width: 44px;
-        padding-inline: 14px;
-        border-radius: 12px;
-        font-size: 15px;
+        min-height: 32px;
+        min-width: 32px;
+        padding-inline: 10px;
+        border-radius: 8px;
+        font-size: 14px;
       }
       @media (pointer: coarse) {
         .pane .xterm-helper-textarea {
@@ -1716,9 +1731,9 @@
           border-radius: 0;
         }
         body[data-phone-agent] .pane .bar2 {
-          min-height: 56px;
-          padding-inline: 12px;
-          column-gap: 6px;
+          min-height: 44px;
+          padding-inline: 2px;
+          column-gap: 4px;
           display: grid;
           grid-template-columns: auto auto auto minmax(0, 1fr) auto;
           grid-template-rows: auto auto;
@@ -1740,8 +1755,8 @@
         body[data-phone-agent] #agr .pane .bar2 .agback {
           display: inline-grid;
           place-items: center;
-          min-width: 44px;
-          min-height: 44px;
+          min-width: 32px;
+          min-height: 32px;
           padding: 0;
           border-color: transparent;
           background: none;
@@ -1749,8 +1764,11 @@
           line-height: 1;
         }
         body[data-phone-agent] #agr .pane .bar2 [data-act="more"] {
-          min-width: 44px;
-          min-height: 44px;
+          min-width: 32px;
+          min-height: 32px;
+        }
+        body[data-phone-agent] .pane .term {
+          padding-inline: 2px;
         }
         body[data-phone-agent] .pane .bar2 .x > :not([data-act="more"]),
         body[data-phone-agent] .pane .bar2 .agtags,
