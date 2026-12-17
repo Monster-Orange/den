@@ -3,23 +3,12 @@ const path = require("path");
 
 const root = path.resolve(__dirname, "..");
 const KIT = path.join(root, "packages", "den-ui");
-const NAMES = ["tokens", "fonts", "base"];
+const NAMES = ["tokens", "base"];
 const BLOCK = (name) =>
   new RegExp(`<style data-den-ui="${name}">[\\s\\S]*?</style>`);
 
-function version() {
-  return JSON.parse(fs.readFileSync(path.join(KIT, "package.json"), "utf8"))
-    .version;
-}
-
 function css(name) {
-  const text = fs.readFileSync(path.join(KIT, "src", `${name}.css`), "utf8");
-  if (name !== "fonts") return text;
-  const base = `https://cdn.jsdelivr.net/npm/@monster-orange/den-ui@${version()}/src/`;
-  return text.replace(
-    /url\("(?!https?:)([^")]+)"\)/g,
-    (_, u) => `url("${base}${u}")`,
-  );
+  return fs.readFileSync(path.join(KIT, "src", `${name}.css`), "utf8");
 }
 
 function block(name) {
@@ -32,7 +21,7 @@ function render(html) {
   return out;
 }
 
-module.exports = { NAMES, BLOCK, block, css, render, version, KIT };
+module.exports = { NAMES, BLOCK, block, css, render, KIT };
 
 if (require.main === module) {
   const file = path.join(root, "docs", "den-mock-template.html");

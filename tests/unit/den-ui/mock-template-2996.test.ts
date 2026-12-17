@@ -14,7 +14,7 @@ const defined = (css: string) =>
   new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]));
 
 describe("2996: the Den mock template loads den-ui's real colours", () => {
-  it("carries the kit's tokens, fonts and base inline, in that order, with no link to a CDN", () => {
+  it("carries the kit's tokens and base inline, in that order, with no link to a CDN", () => {
     const html = read(TEMPLATE);
     const found = [...html.matchAll(/<style data-den-ui="([a-z]+)">/g)].map(
       (m) => m[1],
@@ -29,18 +29,6 @@ describe("2996: the Den mock template loads den-ui's real colours", () => {
       expect(html).toContain(gen.block(name));
     }
     expect(gen.render(html)).toBe(html);
-  });
-
-  it("points the font files at the pinned package version", () => {
-    const fonts = gen.block("fonts");
-    const urls = [...fonts.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]);
-    expect(urls.length).toBeGreaterThan(0);
-    for (const u of urls)
-      expect(
-        u.startsWith(
-          `https://cdn.jsdelivr.net/npm/@monster-orange/den-ui@${gen.version()}/src/`,
-        ),
-      ).toBe(true);
   });
 
   it("uses only tokens that the kit's tokens.css defines", () => {
