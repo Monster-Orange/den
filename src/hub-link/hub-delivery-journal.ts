@@ -29,6 +29,38 @@ export interface JournalEntry {
   count?: number;
 }
 
+const ENDS = new Set([
+  "done",
+  "failed",
+  "no-answer",
+  "refused",
+  "passed",
+  "replaced",
+]);
+
+function idOf(line: string): string {
+  try {
+    return String((JSON.parse(line) as { id?: unknown }).id);
+  } catch {
+    return "";
+  }
+}
+
+function unfinishedIds(lines: string[]): Set<string> {
+  const open = new Set<string>();
+  for (const l of lines) {
+    try {
+      const e = JSON.parse(l) as { id?: unknown; outcome?: unknown };
+      if (typeof e.id !== "string") continue;
+      if (ENDS.has(String(e.outcome))) open.delete(e.id);
+      else open.add(e.id);
+    } catch {
+      continue;
+    }
+  }
+  return open;
+}
+
 export const JOURNAL_MAX_BYTES = 1 << 20;
 
 export function appendJournal(
@@ -49,9 +81,14 @@ export function appendJournal(
     const n = bytes(line);
     if (size + n > maxBytes) {
       const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
-      const kept = lines.slice(Math.ceil(lines.length / 2));
+      const open = unfinishedIds(lines);
+      const cut = Math.floor(lines.length / 2);
+      const kept = lines.filter((l, i) => i >= cut || open.has(idOf(l)));
       const text = () => kept.join("\n") + (kept.length ? "\n" : "");
-      while (kept.length && bytes(text()) + n > maxBytes / 2) kept.shift();
+      while (kept.length && bytes(text()) + n > maxBytes / 2) {
+        const at = kept.findIndex((l) => !open.has(idOf(l)));
+        kept.splice(at < 0 ? 0 : at, 1);
+      }
       writeFileAtomic(file, text() + line, { mode: 0o600 });
     } else fs.appendFileSync(file, line, { mode: 0o600 });
     fs.chmodSync(file, 0o600);

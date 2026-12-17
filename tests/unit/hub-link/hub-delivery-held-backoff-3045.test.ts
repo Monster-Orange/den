@@ -137,3 +137,39 @@ describe("issue 3045: the journal folds held rows with the same reason", () => {
     expect(page.counts.held).toBe(8);
   });
 });
+
+describe("issue 3045: the journal's rotation keeps unfinished deliveries", () => {
+  it("drops finished deliveries' old rows, never an unfinished one's", () => {
+    const file = path.join(dir, "deliveries.jsonl");
+    const max = 4000;
+    const row = (id: string, outcome: string, n: number) =>
+      appendJournal(
+        file,
+        {
+          at: new Date(1_000_000 + n * 1000).toISOString(),
+          id,
+          agent: "ag-1",
+          outcome: outcome as JournalEntry["outcome"],
+        },
+        max,
+      );
+    row("open", "received", 0);
+    row("open", "held", 1);
+    let n = 2;
+    for (let i = 0; i < 60; i++) {
+      row(`f${i}`, "received", n++);
+      row(`f${i}`, "done", n++);
+    }
+    const ids = fs
+      .readFileSync(file, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as JournalEntry);
+    expect(ids.filter((e) => e.id === "open").map((e) => e.outcome)).toEqual([
+      "received",
+      "held",
+    ]);
+    expect(ids.some((e) => e.id === "f0")).toBe(false);
+    expect(fs.statSync(file).size).toBeLessThanOrEqual(max);
+  });
+});
