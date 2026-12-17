@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.118] - unreleased
 
+### Fixed
+
+- On the Agents page, the Hub record link on a working agent's row now uses the kit's link colour in light and dark, visited or not, instead of the browser's default blue and purple (issue 3038).
+
 ## [0.4.117] - 2026-12-17
 
 ### Added
