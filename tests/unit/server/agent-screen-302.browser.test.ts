@@ -256,6 +256,31 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(tops.size).toBe(1);
       const edge = await rect(p, `[data-id="${sid}"] [data-key]`);
       expect(edge!.left).toBeLessThanOrEqual(3);
+      const fit = () =>
+        keys.evaluateAll((els) =>
+          els.map((el) => {
+            const b = el.getBoundingClientRect();
+            const r = document.createRange();
+            r.selectNodeContents(el);
+            const text = r.getBoundingClientRect().width;
+            return {
+              inside: b.left >= 1 && b.right <= window.innerWidth - 1,
+              room: b.width - text >= 4,
+              small: parseFloat(getComputedStyle(el).fontSize) <= 11,
+            };
+          }),
+        );
+      for (const w of [width, 375]) {
+        await p.setViewportSize({ width: w, height: HEIGHT });
+        expect(await fit()).toEqual(
+          Array.from({ length: 8 }, () => ({
+            inside: true,
+            room: true,
+            small: true,
+          })),
+        );
+      }
+      await p.setViewportSize({ width, height: HEIGHT });
       const from = pty.writes.length;
       await p.locator(`[data-id="${sid}"] form textarea`).focus();
       const written = () =>
