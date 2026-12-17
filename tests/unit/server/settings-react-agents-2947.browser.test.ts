@@ -155,6 +155,55 @@ describe("2947: the agents settings pane is the React pane", () => {
     await p.context().close();
   });
 
+  it("a row is laid out in every frame while the React row takes its place", async () => {
+    if (!browser) return;
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: "reduce",
+    });
+    await signIn(ctx, s!.stateDir, s!.base);
+    let release = () => {};
+    const hold = new Promise<void>((r) => (release = r));
+    await ctx.route(/\/islands\/settings\.js/, async (route) => {
+      await hold;
+      await route.continue();
+    });
+    const p = await ctx.newPage();
+    await p.goto(`${s!.base}/?settings=agents`);
+    const SEEN = "[data-entry='agents.max_concurrent']";
+    await p.waitForSelector(SEEN, { state: "visible", timeout: 15_000 });
+    await p.evaluate(`(() => {
+      window.__gaps = 0;
+      window.__frames = 0;
+      const tick = () => {
+        const r = document.querySelector("${SEEN}")?.getBoundingClientRect();
+        window.__frames++;
+        if (!r || r.height === 0) window.__gaps++;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    })()`);
+    release();
+    await p.waitForSelector(`[data-react-row='agents.max_concurrent']`, {
+      state: "attached",
+      timeout: 15_000,
+    });
+    await p.waitForFunction(
+      () =>
+        !document.querySelector(
+          "[data-entry='agents.max_concurrent'] ~ [data-entry='agents.max_concurrent']",
+        ),
+    );
+    await p.waitForTimeout(500);
+    const seen = (await p.evaluate(
+      `({ gaps: window.__gaps, frames: window.__frames })`,
+    )) as { gaps: number; frames: number };
+    expect(seen.frames).toBeGreaterThan(5);
+    expect(seen.gaps).toBe(0);
+    expect(await p.$$(SEEN)).toHaveLength(1);
+    await p.context().close();
+  });
+
   it("text typed into a row before the React row takes its place is still there, marked changed, once it has", async () => {
     if (!browser) return;
     const ctx = await browser.newContext({

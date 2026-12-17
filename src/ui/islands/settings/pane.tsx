@@ -44,12 +44,14 @@ const touched = (row: HTMLElement | null): boolean =>
 const hostOf = (body: HTMLElement, id: string): HTMLElement | null =>
   body.querySelector<HTMLElement>(`[data-react-row="${CSS.escape(id)}"]`);
 
+const replaced = new WeakMap<HTMLElement, HTMLElement>();
+
 const hostFor = (slot: HTMLElement): HTMLElement => {
   const host = document.createElement("div");
   host.style.display = "contents";
   host.dataset.reactRow = slot.dataset.entry ?? "";
-  if (slot.contains(document.activeElement)) host.dataset.reactFocus = "";
-  slot.replaceWith(host);
+  slot.after(host);
+  replaced.set(host, slot);
   return host;
 };
 
@@ -92,16 +94,18 @@ function Overlay<Data>({
     }
     return seen;
   }, [rows, body]);
-  // effect: the DOM, focus goes back to a row the overlay replaced
+  // effect: the DOM, a classic row leaves in the same task its React row appears, with its focus
   useLayoutEffect(() => {
     for (const host of slots.values()) {
-      if (host.dataset.reactFocus === undefined) continue;
-      const to = host.querySelector<HTMLElement>(
-        "input, select, textarea, button",
-      );
-      if (!to) continue;
-      delete host.dataset.reactFocus;
-      to.focus({ preventScroll: true });
+      const slot = replaced.get(host);
+      if (!slot) continue;
+      replaced.delete(host);
+      const had = slot.contains(document.activeElement);
+      slot.remove();
+      if (!had) continue;
+      host
+        .querySelector<HTMLElement>("input, select, textarea, button")
+        ?.focus({ preventScroll: true });
     }
   }, [slots, rows]);
   return (
