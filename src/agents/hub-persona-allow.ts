@@ -1,13 +1,16 @@
 import {
   allowHubGrant,
   offeredHubPersonas,
+  textGrantOf,
 } from "../shared/agents/hub-personas.js";
+import { textWait, type TextWait } from "../shared/agents/hub-text-waits.js";
 import {
   line as rl,
   reviewLines as review,
 } from "../approvals/review-lines.js";
 import type { AgentsResolved } from "./agent-ops.js";
 import type { HeldOpCheck } from "./held-ops-cli.js";
+import type { Persona } from "../shared/agents/personas.js";
 
 export interface HubPersonaAllowArgs {
   id: string;
@@ -29,6 +32,43 @@ const no = (code: HubAllowRefusal, error: string): Refused => ({
   error,
 });
 
+function textCard(
+  persona: Persona,
+  w: TextWait,
+): HeldOpCheck<HubPersonaAllowArgs> {
+  const name = persona.displayName ?? persona.id;
+  const version = String(w.version);
+  const agents = w.agents.join(", ");
+  const on = String(w.on);
+  return {
+    ok: true,
+    personOnly: true,
+    summary: `${name} v${version} has new instructions`,
+    params: { name, version, newText: "1" },
+    ...review([
+      ...(w.added
+        ? [
+            rl(`“${w.added}”`, "ap.det.persona_text_allow.added", {
+              text: w.added,
+            }),
+          ]
+        : []),
+      rl(
+        "Only the text changes. It asks for no new permission.",
+        "ap.det.persona_text_allow.only",
+        {},
+      ),
+      rl(
+        `Until you allow it, ${agents} start on v${on}.`,
+        "ap.det.persona_text_allow.until",
+        { agents, on },
+      ),
+      rl("Asked on this Den only", "ap.det.persona_text_allow.here", {}),
+    ]),
+    args: { id: persona.id, grant: textGrantOf(persona) },
+  };
+}
+
 export function checkHubPersonaAllow(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -45,6 +85,8 @@ export function checkHubPersonaAllow(
   );
   if (!found) return no("no_persona", `no Hub persona "${id}"`);
   const { ask, persona } = found;
+  const text = textWait(d.stateDir(), d.agentsConfig(), persona);
+  if (text && (!ask || ask.allowed)) return textCard(persona, text);
   if (!ask)
     return no(
       "nothing_to_allow",
@@ -112,5 +154,9 @@ export async function runHubPersonaAllow(
       "Hub changed this persona since the request: nothing was allowed. Ask again.",
     );
   allowHubGrant(d.stateDir(), c.args.grant);
+  const now = offeredHubPersonas(d.stateDir()).find(
+    (o) => o.persona.id === c.args.id,
+  );
+  if (now) allowHubGrant(d.stateDir(), textGrantOf(now.persona));
   return { ok: true, id: c.args.id };
 }
