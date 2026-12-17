@@ -1079,7 +1079,7 @@ export async function startAgent(
   const cfg = agentsConfig(d);
   const all = personas(d, cfg, ws);
   const relaunched = more.rotations && readRecord(d.stateDir(), req.id!);
-  const persona = personaFor(d, relaunched || null, all, req.persona);
+  const persona = personaFor(d, relaunched || null, all, req.persona, cfg);
   if (!persona) throw noPersonaMessage(d.stateDir(), req.persona, where, all);
   let given: string | null = null;
   if (req.name !== undefined)
