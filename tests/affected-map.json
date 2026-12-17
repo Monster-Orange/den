@@ -1536,6 +1536,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -2170,6 +2171,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -2350,6 +2352,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -2633,6 +2636,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -2960,6 +2964,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -3523,6 +3528,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -5234,6 +5240,14 @@
         "src/sessions/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-hub-work.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/rows-facts.ts",
+        "src/ui/server/public/agents-rows.js"
+      ],
+      "run": ["tests/unit/server/agents-keep-issue-2619.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
