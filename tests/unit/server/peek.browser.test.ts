@@ -271,30 +271,22 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
     if (skip()) return;
     const p = await open(width);
     await openBell(p);
-    const rows = p.locator("#den-bell-pop .den-bell-row");
-    const ids = await rows.evaluateAll((r) =>
-      r.map((x) => (x as HTMLElement).dataset.id ?? ""),
-    );
-    expect(ids.length).toBeGreaterThanOrEqual(2);
-    const last = rows.last();
-    const lastId = await last.getAttribute("data-id");
-    await last.locator('a[data-bell="open"]').focus();
-    await p.evaluate(() => {
-      for (const x of document.querySelectorAll("#den-bell-pop [data-bell]"))
-        (x as HTMLElement).dataset.old = "1";
-      window.dispatchEvent(new Event("focus"));
-    });
-    await p.waitForFunction(
-      () => !document.querySelector("#den-bell-pop [data-old]"),
-    );
-    expect(
-      await p.evaluate(
-        () =>
-          document.activeElement
-            ?.closest(".den-bell-row")
-            ?.getAttribute("data-id") ?? "",
-      ),
-    ).toBe(lastId);
+    for (const agent of ["planner", "reviewer"]) {
+      await p.locator(`#den-bell-pop a[data-peek="${agent}"]`).focus();
+      await p.evaluate(() => {
+        for (const x of document.querySelectorAll("#den-bell-pop [data-bell]"))
+          (x as HTMLElement).dataset.old = "1";
+        window.dispatchEvent(new Event("focus"));
+      });
+      await p.waitForFunction(
+        () => !document.querySelector("#den-bell-pop [data-old]"),
+      );
+      expect(
+        await p.evaluate(() =>
+          document.activeElement?.getAttribute("data-peek"),
+        ),
+      ).toBe(agent);
+    }
     await p.context().close();
   });
 
