@@ -384,6 +384,9 @@ export function hydratePager(el, opts = {}) {
   }
 
   const onClick = (e) => {
+    const own =
+      e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0;
+    if (own && btn.getAttribute("href") !== "#") return;
     e.preventDefault();
     more();
   };
