@@ -15,9 +15,13 @@ let gh: FakeGithub;
 let sent: Delivery[];
 let settings: GithubWatchSettings;
 
+let broken: string | undefined;
 const watcher = () =>
   new GithubWatcher({
-    get: gh.get,
+    get: async (path) =>
+      broken && path.includes(`/commits/${broken}/`)
+        ? { status: 502, headers: gh.headers(), body: {} }
+        : gh.get(path),
     settings: () => settings,
     relay: async (dv) => {
       sent.push(dv);
@@ -75,6 +79,7 @@ function finished(pr: number, head: string, skipped: number) {
 
 beforeEach(() => {
   t = Date.parse("2030-01-01T12:00:00Z");
+  broken = undefined;
   gh = new FakeGithub(now);
   sent = [];
   settings = {
@@ -188,5 +193,23 @@ describe("issue 1135: a pull request whose checks finished with some skipped is 
       true,
       true,
     ]);
+  });
+});
+
+describe("issue 1135: a head whose checks read keeps failing does not hold back the others", () => {
+  it("one head answers 502 every time; the other three are still told", async () => {
+    const w = watcher();
+    broken = HEADS[0];
+    for (const [i, h] of HEADS.entries()) {
+      finished(i + 1, h, 7);
+      await w.create(ask(i + 1));
+    }
+    await rounds(w, TOLD_WITHIN);
+    expect(
+      w
+        .list("planner")
+        .filter((x) => (x.pr ?? 0) > 1)
+        .map((x) => x.state),
+    ).toEqual(["done", "done", "done"]);
   });
 });

@@ -3,7 +3,7 @@ import * as os from "os";
 import * as path from "path";
 import { configuredRuntimeBin } from "../den-config.js";
 import { entryDirs, type CatalogEntry } from "./catalog.js";
-import { buildCodexHome } from "./codex-home.js";
+import { buildSkillsHome } from "./skills-home.js";
 import {
   LaunchError,
   type DetectOptions,
@@ -58,19 +58,34 @@ export function launchArgv(e: CatalogEntry, bin: string): string[] {
   return e.launch.argv.map((a) => a.split("{bin}").join(bin));
 }
 
-function codexHomeEnv(
+interface SkillsHomeKind {
+  env: string;
+  folder: string;
+  nested: boolean;
+}
+
+const SKILLS_HOMES: Record<string, SkillsHomeKind> = {
+  codex: { env: "CODEX_HOME", folder: ".codex", nested: false },
+  gemini: { env: "GEMINI_CLI_HOME", folder: ".gemini", nested: true },
+};
+
+function skillsHomeEnv(
   e: CatalogEntry,
   input: LaunchInput,
 ): Record<string, string> {
-  if (e.id !== "codex" || !input.skillPacks?.length) return {};
-  const personDir =
-    input.env.CODEX_HOME || path.join(input.env.HOME || os.homedir(), ".codex");
-  const home = buildCodexHome({
-    home: path.join(input.filesDir, "codex-home"),
+  const kind = SKILLS_HOMES[e.id];
+  if (!kind || !input.skillPacks?.length) return {};
+  const base = input.env[kind.env] || "";
+  const personDir = kind.nested
+    ? path.join(base || input.env.HOME || os.homedir(), kind.folder)
+    : base || path.join(input.env.HOME || os.homedir(), kind.folder);
+  const root = path.join(input.filesDir, `${e.id}-home`);
+  const built = buildSkillsHome({
+    home: kind.nested ? path.join(root, kind.folder) : root,
     personDir,
     packDirs: input.skillPacks.map((p) => p.dir),
   });
-  return home ? { CODEX_HOME: home } : {};
+  return built ? { [kind.env]: root } : {};
 }
 
 export function catalogRuntime(e: CatalogEntry): Runtime {
@@ -97,7 +112,7 @@ export function catalogRuntime(e: CatalogEntry): Runtime {
       }
       return {
         argv: launchArgv(e, bin),
-        env: codexHomeEnv(e, input),
+        env: skillsHomeEnv(e, input),
         warnings: [
           `${e.name} runs as its own CLI in ${input.worktree}: Den's tools (MCP) and permission modes are coming for it`,
         ],
