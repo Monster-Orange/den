@@ -1,0 +1,185 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import { type ChildProcess } from "child_process";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import type { Browser, Page } from "playwright";
+import { signInPage } from "./helpers/signed-in.js";
+import { startDenServer } from "../../child-servers.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { denAuth } from "./helpers/den-auth.js";
+import { launchBrowser } from "../helpers/browser.js";
+
+const ENGINE = path.resolve(__dirname, "../../..");
+const SHOTS = process.env.DEN_ASK_SHOTS
+  ? path.join(os.tmpdir(), "ask-shots-302")
+  : "";
+let browser: Browser | null = null;
+let tmp = "";
+let stateDir = "";
+let port = 0;
+let server: ChildProcess;
+
+beforeAll(async () => {
+  try {
+    const { chromium } = await import("playwright");
+    browser = await launchBrowser(chromium);
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+  tmp = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), "den-asksheet-")),
+  );
+  const root = path.join(tmp, "dist");
+  stateDir = path.join(tmp, "home", ".den");
+  fs.mkdirSync(path.join(root, "config"), { recursive: true });
+  fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
+  fs.writeFileSync(
+    path.join(root, "config", "den.yml"),
+    "environments: [local]\n",
+  );
+  const started = await startDenServer(
+    path.join(ENGINE, "node_modules", ".bin", "tsx"),
+    [path.join(ENGINE, "src", "ui", "server", "index.ts")],
+    {
+      cwd: root,
+      env: {
+        ...process.env,
+        DEN_ROOT: root,
+        DEN_ENGINE_ROOT: ENGINE,
+        DEN_HOME: stateDir,
+        HOME: path.join(tmp, "home"),
+        DEN_NO_OPEN: "1",
+        NO_COLOR: "1",
+      },
+    },
+    { timeoutMs: 60_000 },
+  );
+  server = started.server;
+  port = started.port;
+}, 90_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({
+    browsers: [browser],
+    servers: [server],
+    after: () => {
+      if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+    },
+  });
+});
+
+const base = () => `http://localhost:${port}`;
+
+async function askPage(
+  width: number,
+  height: number,
+  touch: boolean,
+  scheme: "light" | "dark" = "light",
+): Promise<Page> {
+  const ctx = await browser!.newContext({
+    viewport: { width, height },
+    hasTouch: touch,
+    isMobile: touch,
+    colorScheme: scheme,
+  });
+  const p = await ctx.newPage();
+  await signInPage(p, stateDir, base());
+  await p.waitForFunction(
+    () => localStorage.getItem("den.approveKey")?.length === 43,
+  );
+  await p.goto(`${base()}/`);
+  const r = await fetch(`${base()}/api/approvals`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...denAuth(stateDir) },
+    body: JSON.stringify({
+      action: "workspace_create",
+      args: { name: "web" },
+      note: "set up the web project",
+    }),
+  });
+  expect(r.status).toBe(202);
+  await p.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
+  return p;
+}
+
+const rects = (p: Page) =>
+  p.evaluate(() => {
+    const box = (sel: string) => {
+      const r = document.querySelector(sel)!.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height, b: r.bottom };
+    };
+    return {
+      dlg: box("#den-ap-dlg"),
+      allow: box("#den-ap-allow"),
+      deny: box("#den-ap-deny"),
+      later: box("#den-ap-later"),
+      vh: window.innerHeight,
+      vw: window.innerWidth,
+      radius: getComputedStyle(document.getElementById("den-ap-dlg")!)
+        .borderTopLeftRadius,
+      laterBorder: getComputedStyle(document.getElementById("den-ap-later")!)
+        .borderTopColor,
+    };
+  });
+
+describe("issue 302: the ask on a phone is a bottom sheet with stacked buttons", () => {
+  it("at 390px with touch: Allow, Deny and Later are stacked, full width, 32px, in that order, on a sheet at the bottom", async () => {
+    if (!browser) return;
+    const p = await askPage(390, 844, true);
+    const r = await rects(p);
+    for (const k of ["allow", "deny", "later"] as const) {
+      expect(Math.round(r[k].h)).toBe(32);
+      expect(r[k].w).toBeGreaterThanOrEqual(r.dlg.w - 40);
+      expect(r[k].x).toBeGreaterThanOrEqual(r.dlg.x);
+      expect(r[k].x + r[k].w).toBeLessThanOrEqual(r.dlg.x + r.dlg.w);
+    }
+    expect(r.allow.y).toBeLessThan(r.deny.y);
+    expect(r.deny.y).toBeLessThan(r.later.y);
+    expect(r.allow.b).toBeLessThanOrEqual(r.deny.y + 1);
+    expect(r.deny.b).toBeLessThanOrEqual(r.later.y + 1);
+    expect(Math.round(r.dlg.w)).toBe(r.vw);
+    expect(Math.round(r.dlg.b)).toBe(r.vh);
+    expect(r.radius).toBe("20px");
+    expect(r.laterBorder).toBe("rgba(0, 0, 0, 0)");
+    if (SHOTS) {
+      fs.mkdirSync(SHOTS, { recursive: true });
+      await p.screenshot({ path: path.join(SHOTS, "ask-390-light.png") });
+    }
+    await p.context().close();
+  }, 90_000);
+
+  it("at 390px dark: the same sheet", async () => {
+    if (!browser || !SHOTS) return;
+    const p = await askPage(390, 844, true, "dark");
+    const r = await rects(p);
+    expect(r.allow.y).toBeLessThan(r.deny.y);
+    await p.screenshot({ path: path.join(SHOTS, "ask-390-dark.png") });
+    await p.context().close();
+  }, 90_000);
+
+  it("at 1280px on a desktop: the dialog is unchanged, one row, centred, 640 wide", async () => {
+    if (!browser) return;
+    const p = await askPage(1280, 800, false);
+    const r = await rects(p);
+    expect(Math.round(r.dlg.w)).toBe(640);
+    expect(Math.round(r.dlg.x + r.dlg.w / 2)).toBe(640);
+    expect(r.later.y).toBeCloseTo(r.deny.y, 0);
+    expect(r.deny.y).toBeCloseTo(r.allow.y, 0);
+    expect(r.later.x).toBeLessThan(r.deny.x);
+    expect(r.deny.x).toBeLessThan(r.allow.x);
+    expect(r.allow.h).toBeGreaterThan(32);
+    expect(r.radius).not.toBe("20px");
+    await p.context().close();
+  }, 90_000);
+
+  it("at 390px without touch (a narrow desktop window): unchanged", async () => {
+    if (!browser) return;
+    const p = await askPage(390, 844, false);
+    const r = await rects(p);
+    expect(r.radius).not.toBe("20px");
+    expect(r.allow.h).toBeGreaterThan(32);
+    await p.context().close();
+  }, 90_000);
+});
