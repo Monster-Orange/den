@@ -143,7 +143,7 @@ describe("issue 2978: the answer comes back to the asker", () => {
       agent: "lead-1",
       id: "a1",
       outcome: "done",
-      text: "dev.3 is running",
+      text: "answer-7f3a",
       now: 2_000,
     });
     expect(res).toEqual({ ok: true });
@@ -153,7 +153,7 @@ describe("issue 2978: the answer comes back to the asker", () => {
     expect(asker.typed[0]!.agent).toBe("w1");
     expect(asker.typed[0]!.text).toContain("a1");
     expect(asker.typed[0]!.text).toContain("done");
-    expect(asker.typed[0]!.text).toContain("dev.3 is running");
+    expect(asker.typed[0]!.text).toContain("answer-7f3a");
     expect(asker.logs.map((l) => l.code)).toEqual(["ask_answered"]);
     asker.advance(ASK_NO_ANSWER_MS * 2);
     await asker.w.tick();

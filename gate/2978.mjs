@@ -234,17 +234,16 @@ export function expect(cells) {
   ];
 }
 
-export async function teardown(_ctx, s) {
-  for (const [den, id] of [
-    [s?.d2, LEAD],
-    [_ctx, ASKER],
-  ]) {
-    try {
-      if (den?.agent(id, { workspace: WS }).state())
-        den.agent(id, { workspace: WS }).remove();
-    } catch {
-      /* empty */
-    }
-  }
-  await s?.d2?.close?.().catch(() => {});
+const removeStub = (den, id) =>
+  Promise.resolve()
+    .then(() => {
+      const a = den?.agent(id, { workspace: WS });
+      if (a?.state()) a.remove();
+    })
+    .catch(() => null);
+
+export async function teardown(ctx, s) {
+  await removeStub(s?.d2, LEAD);
+  await removeStub(ctx, ASKER);
+  await s?.d2?.close?.().catch(() => null);
 }
