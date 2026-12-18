@@ -1,10 +1,15 @@
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import { configuredRuntimeBin } from "../den-config.js";
 import { entryDirs, type CatalogEntry } from "./catalog.js";
+import { buildSkillsHome } from "./skills-home.js";
+import { hubSkillWarnings } from "./skill-launch.js";
+import { binListsFlag } from "./flag-support.js";
 import {
   LaunchError,
   type DetectOptions,
+  type LaunchInput,
   type LaunchOutput,
   type Runtime,
   type RuntimeDetect,
@@ -55,6 +60,68 @@ export function launchArgv(e: CatalogEntry, bin: string): string[] {
   return e.launch.argv.map((a) => a.split("{bin}").join(bin));
 }
 
+interface SkillsHomeKind {
+  env: string;
+  folder: string;
+  nested: boolean;
+}
+
+const SKILLS_HOMES: Record<string, SkillsHomeKind> = {
+  codex: { env: "CODEX_HOME", folder: ".codex", nested: false },
+  gemini: { env: "GEMINI_CLI_HOME", folder: ".gemini", nested: true },
+};
+
+function skillsHomeEnv(
+  e: CatalogEntry,
+  input: LaunchInput,
+): Record<string, string> {
+  const kind = SKILLS_HOMES[e.id];
+  const hub = input.hubSkills?.plugins ?? [];
+  if (!kind || !(input.skillPacks?.length || hub.length)) return {};
+  const base = input.env[kind.env] || "";
+  const personDir = kind.nested
+    ? path.join(base || input.env.HOME || os.homedir(), kind.folder)
+    : base || path.join(input.env.HOME || os.homedir(), kind.folder);
+  const root = path.join(input.filesDir, `${e.id}-home`);
+  const built = buildSkillsHome({
+    home: kind.nested ? path.join(root, kind.folder) : root,
+    personDir,
+    packDirs: [
+      ...(input.skillPacks ?? []).map((p) => p.dir),
+      ...hub.map((p) => path.join(p.dir, "skills")),
+    ],
+  });
+  return built ? { [kind.env]: root } : {};
+}
+
+const PLUGIN_DIR_RUNTIMES: readonly string[] = ["grok"];
+
+const PLUGIN_DIR_FLAG = "--plugin-dir";
+
+function pluginDirArgs(
+  e: CatalogEntry,
+  input: LaunchInput,
+  bin: string,
+): { args: string[]; warnings: string[] } {
+  const packs = [
+    ...(input.skillPacks ?? []),
+    ...(input.hubSkills?.plugins ?? []),
+  ];
+  if (!PLUGIN_DIR_RUNTIMES.includes(e.id) || !packs.length)
+    return { args: [], warnings: [] };
+  if (!binListsFlag(bin, PLUGIN_DIR_FLAG, input.env))
+    return {
+      args: [],
+      warnings: [
+        `${e.name} does not list ${PLUGIN_DIR_FLAG}, so skill packs are not used`,
+      ],
+    };
+  return {
+    args: packs.flatMap((p) => [PLUGIN_DIR_FLAG, p.dir]),
+    warnings: [],
+  };
+}
+
 export function catalogRuntime(e: CatalogEntry): Runtime {
   const find = catalogFind(e);
   const detect = (
@@ -77,10 +144,13 @@ export function catalogRuntime(e: CatalogEntry): Runtime {
           throw new LaunchError(`${e.id}: ${d.why ?? "not found"}`);
         bin = d.path;
       }
+      const plugins = pluginDirArgs(e, input, bin);
       return {
-        argv: launchArgv(e, bin),
-        env: {},
+        argv: [...launchArgv(e, bin), ...plugins.args],
+        env: skillsHomeEnv(e, input),
         warnings: [
+          ...hubSkillWarnings(input),
+          ...plugins.warnings,
           `${e.name} runs as its own CLI in ${input.worktree}: Den's tools (MCP) and permission modes are coming for it`,
         ],
       };
