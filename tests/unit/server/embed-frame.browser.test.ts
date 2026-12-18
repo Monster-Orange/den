@@ -469,7 +469,7 @@ describe("issue 103: the pop-up for a browser on another computer", () => {
 });
 
 async function connected(): Promise<{ p: Page; f: Frame }> {
-  pty.emit("\x1b[?2004h> ");
+  pty.emit("\r\n\x1b[?2004h> ");
   const p = await newPage();
   await frame(p, LISTED, "/embed/p/north/agents/scout");
   const f = await denFrame(p, 15_000);
