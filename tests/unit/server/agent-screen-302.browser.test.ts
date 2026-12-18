@@ -325,7 +325,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(msg!.top).toBeGreaterThanOrEqual(box!.bottom - 1);
     });
 
-    it("Start agent is small, and the agent screen runs edge to edge with small buttons", async () => {
+    it("the agent screen runs edge to edge with small buttons", async () => {
       if (!browsers.size) return;
       if (await phoneScreen(p)) {
         await p
@@ -333,15 +333,6 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           .tap();
       }
       await p.locator(`#agl [data-id="${sid}"]`).waitFor();
-      for (const id of ["#ag-start", "#ag-start-more"]) {
-        const start = await rect(p, id);
-        expect(start!.bottom - start!.top).toBeLessThanOrEqual(32);
-      }
-      const title = await rect(p, "#ag-h");
-      const head = await rect(p, "#ag-start");
-      const chevron = await rect(p, "#ag-start-more");
-      expect(chevron!.right).toBeGreaterThanOrEqual(width - 26);
-      expect(Math.abs(head!.top - title!.top)).toBeLessThanOrEqual(6);
       await openAgent(p);
       const at = (sel: string) => rect(p, `[data-id="${sid}"] ${sel}`);
       const term = await at("[data-term]");

@@ -382,6 +382,10 @@ function wire(btn) {
   });
 }
 
+export function wireAppearance(btn) {
+  if (btn) wire(btn);
+}
+
 let inited = false;
 export async function initAppearance() {
   if (inited || typeof document === "undefined") return;
@@ -400,4 +404,5 @@ export async function initAppearance() {
   registerCommands();
   const btn = document.getElementById("appearance-btn");
   if (btn) wire(btn);
+  for (const b of document.querySelectorAll("[data-phone-item=appearance]")) wire(b);
 }
