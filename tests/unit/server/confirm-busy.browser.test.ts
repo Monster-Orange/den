@@ -586,6 +586,123 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     await p.context().close();
   }, 90_000);
 
+  it("Settings: a mode picked while the pane redraws after a refused Save is kept, and Save stays on (issue 3084)", async () => {
+    if (skip()) return;
+    const p = await settingsPage("workspace.agents_mode", "north");
+    const url = "/api/workspaces/north/agent-modes";
+    let release = () => {};
+    const hold = new Promise<void>((r) => (release = r));
+    let arrive = () => {};
+    const arrived = new Promise<void>((r) => (arrive = r));
+    let refused = false;
+    await p.route(
+      (u) => u.pathname === url,
+      async (r) => {
+        if (r.request().method() === "POST") {
+          refused = true;
+          return r.fulfill({ status: 500, json: { ok: false, error: "E_PROBE" } });
+        }
+        if (!refused) return r.fallback();
+        arrive();
+        await hold;
+        return r.fallback();
+      },
+    );
+    const mode = (v: string) =>
+      `#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="${v}"]`;
+    await clickUnfocused(p, mode("auto"));
+    await pressFooterSave(p);
+    await p.locator(FAILED).waitFor({ timeout: 20_000 });
+    const done = p.evaluate(
+      () =>
+        new Promise<void>((res) =>
+          window.addEventListener("den:setting-saved", () => res(), {
+            once: true,
+          }),
+        ),
+    );
+    await p.locator(`${FAILED} [data-bz="close"]`).click();
+    await arrived;
+    await clickUnfocused(p, mode("edits"));
+    release();
+    await done;
+    expect(await p.locator(mode("edits")).isChecked()).toBe(true);
+    expect(
+      await p
+        .locator('#dn-settings [data-entry="workspace.agents_mode|mode"]')
+        .getAttribute("data-dn-changed"),
+    ).toBe("");
+    expect(
+      await p.locator('dialog[open] [data-dn-foot="save"]').isDisabled(),
+    ).toBe(false);
+    await p.unrouteAll({ behavior: "wait" });
+    await p.context().close();
+  }, 90_000);
+
+  it("Settings: a mode picked during a refused Save and picked again during the redraw keeps the later pick (issue 3084)", async () => {
+    if (skip()) return;
+    const p = await settingsPage("workspace.agents_mode", "north");
+    const url = "/api/workspaces/north/agent-modes";
+    const gate = () => {
+      let open = () => {};
+      let seen = () => {};
+      return {
+        open: () => open(),
+        seen: new Promise<void>((r) => (seen = r)),
+        wait: new Promise<void>((r) => (open = r)),
+        mark: () => seen(),
+      };
+    };
+    const save = gate();
+    const redraw = gate();
+    let refused = false;
+    await p.route(
+      (u) => u.pathname === url,
+      async (r) => {
+        if (r.request().method() === "POST") {
+          save.mark();
+          await save.wait;
+          refused = true;
+          return r.fulfill({
+            status: 500,
+            json: { ok: false, error: "E_PROBE" },
+          });
+        }
+        if (!refused) return r.fallback();
+        redraw.mark();
+        await redraw.wait;
+        return r.fallback();
+      },
+    );
+    const mode = (v: string) =>
+      `#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="${v}"]`;
+    await clickUnfocused(p, mode("auto"));
+    await pressFooterSave(p);
+    await save.seen;
+    await clickUnfocused(p, mode("all"));
+    const done = p.evaluate(
+      () =>
+        new Promise<void>((res) =>
+          window.addEventListener("den:setting-saved", () => res(), {
+            once: true,
+          }),
+        ),
+    );
+    save.open();
+    await p.locator(FAILED).waitFor({ timeout: 20_000 });
+    await p.locator(`${FAILED} [data-bz="close"]`).click();
+    await redraw.seen;
+    await clickUnfocused(p, mode("edits"));
+    redraw.open();
+    await done;
+    expect(await p.locator(mode("edits")).isChecked()).toBe(true);
+    expect(
+      await p.locator('dialog[open] [data-dn-foot="save"]').isDisabled(),
+    ).toBe(false);
+    await p.unrouteAll({ behavior: "wait" });
+    await p.context().close();
+  }, 90_000);
+
   it("Settings: a later account move closes the older failed one", async () => {
     if (skip()) return;
     const accounts = [
