@@ -6,6 +6,7 @@ import {
   trustAnswerKey,
   trustPromptIn,
 } from "../../../src/shared/agents/trust-prompt.js";
+import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
 import * as ops from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
@@ -58,7 +59,7 @@ describe("a first instruction waits while the question is on screen", () => {
     await settle();
     const before = p.writes.length;
     let dialog = false;
-    const sent = await ops.sendFirstInstruction(
+    const sent = await sendFirstInstruction(
       ops.resolveAgentsDeps(r.deps),
       readRecord(r.stateDir, "be-dev")!.session.id,
       "den-claude",

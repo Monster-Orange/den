@@ -263,7 +263,6 @@ export {
   busyReasonOf,
   heldForDraft,
   draftWaiting,
-  sendFirstInstruction,
   agentInputState,
   agentDialogKind,
   agentScreenShowsDialog,
