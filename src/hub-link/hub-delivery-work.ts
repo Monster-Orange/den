@@ -1,13 +1,17 @@
 import { EMBED_PREFIX, type Delivery } from "./hub-delivery.js";
 import type { Sender } from "../outbox/outbox.js";
-import type { AgentHubWork, DeliveryAgents } from "./hub-delivery-types.js";
+import type {
+  AgentHubWork,
+  DeliveryAgents,
+  HeldWhy,
+} from "./hub-delivery-types.js";
 
 const QUEUE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
 export function hubWorkOf(
   active: { ids: string[]; artifact?: string; url?: string } | undefined,
   queue: Delivery[] | undefined,
-  notAtPrompt: boolean,
+  held: HeldWhy | undefined,
 ): AgentHubWork | null {
   const q = queue?.length ?? 0;
   if (!active && !q) return null;
@@ -17,7 +21,7 @@ export function hubWorkOf(
   return {
     working: active?.ids.length ?? 0,
     queued: q,
-    ...(q && notAtPrompt ? { held: "not_at_prompt" as const } : {}),
+    ...(q && held ? { held } : {}),
     ...(artifact ? { artifact } : {}),
     ...(url ? { url } : {}),
   };

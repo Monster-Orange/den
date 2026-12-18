@@ -37,6 +37,8 @@ import {
 import {
   ACK_WORDS,
   HELD_WORDS,
+  heldKindOf,
+  heldQueuedAck,
   type AgentHubWork,
   type AgentState,
   type DeliveryLoopDeps,
@@ -423,8 +425,7 @@ export class DeliveryLoop {
     return hubWorkOf(
       this.active.get(agent),
       this.queue.get(agent),
-      this.notAtPrompt.has(agent) ||
-        this.heldCode.get(agent) === "not_at_prompt",
+      heldKindOf(this.heldCode.get(agent), this.notAtPrompt.has(agent)),
     );
   }
 
@@ -973,7 +974,7 @@ export class DeliveryLoop {
     const { state, reason } =
       code === "hub_tools"
         ? toolsHeldAck(this.d.ackHeld?.() ? [ACK_HELD_FEATURE] : [])
-        : { state: "queued" as const, reason: HELD_WORDS[code] };
+        : heldQueuedAck(code, q[0]?.agent, this.d.agents);
     for (const dv of q)
       if (this.heldJournal.changed(dv.id, code)) {
         this.waits.held(dv.id, this.now());

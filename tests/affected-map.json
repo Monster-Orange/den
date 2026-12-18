@@ -1512,6 +1512,7 @@
         "src/ui/server/public/agent-bands.js",
         "src/ui/server/public/agent-groups.js",
         "src/ui/server/public/agent-helpers.js",
+        "src/ui/server/public/agent-hub-work.js",
         "src/ui/server/public/agent-loss.js",
         "src/ui/server/public/agent-order.js",
         "src/ui/server/public/agents-actions.js",
@@ -3850,6 +3851,7 @@
     {
       "when": ["tests/quarantine.json"],
       "run": [
+        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
         "tests/unit/test-infra/quarantine-browsers-2426.test.ts",
         "tests/unit/test-infra/quarantine.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts"
@@ -3981,6 +3983,7 @@
     {
       "when": ["tests/fixtures/quarantine/**"],
       "run": [
+        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
         "tests/unit/test-infra/quarantine.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts"
       ],
@@ -4260,7 +4263,10 @@
     },
     {
       "when": ["scripts/release-quarantine.mjs"],
-      "run": ["tests/unit/test-infra/release-quarantine-2326.test.ts"],
+      "run": [
+        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
+        "tests/unit/test-infra/release-quarantine-2326.test.ts"
+      ],
       "why": "tests that run scripts/release-quarantine.mjs"
     },
     {
@@ -4447,6 +4453,13 @@
       "when": ["gate/2276.mjs"],
       "run": ["tests/unit/test-infra/gate-2276-clauses.test.ts"],
       "why": "tests that load gate/2276.mjs"
+    },
+    {
+      "when": ["gate/2451.mjs"],
+      "run": [
+        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts"
+      ],
+      "why": "tests that load gate/2451.mjs"
     },
     {
       "when": ["gate/2465.mjs"],
