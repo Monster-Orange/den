@@ -11483,6 +11483,6 @@ function startPersonaReconcile(
     void import("../../agents/persona-reconcile.js")
       .then((m) => m.reconcileAgentPersonas(deps()))
       .catch(() => undefined);
-  setTimeout(run, 20_000).unref();
+  setTimeout(run, 2_000).unref();
   setInterval(run, 60_000).unref();
 }

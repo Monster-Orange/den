@@ -514,6 +514,8 @@ export async function staleAgents(
 export interface AgentTools {
   agent: string;
   workspace: string;
+  persona: string;
+  personaOrigin?: string;
   hub: {
     connected: boolean;
     loaded: boolean;
@@ -565,6 +567,8 @@ export async function agentTools(
   return {
     agent: rec.id,
     workspace: rec.workspace,
+    persona: rec.persona,
+    ...(rec.personaOrigin ? { personaOrigin: rec.personaOrigin } : {}),
     hub: { connected, loaded, restart },
     note,
     webUrl,

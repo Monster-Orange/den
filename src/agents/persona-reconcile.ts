@@ -45,6 +45,31 @@ function hubAnswered(stateDir: string): boolean {
   return !readHubConfig();
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function setAside(file: string, now: Date): void {
+  if (!fs.existsSync(file)) return;
+  const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  let to = `${file}.bak-${day}`;
+  for (let n = 2; fs.existsSync(to); n++) to = `${file}.bak-${day}-${n}`;
+  fs.renameSync(file, to);
+}
+
+export function setCameWithDenAside(stateDir: string, now = new Date()): void {
+  try {
+    const dir = path.join(stateDir, "came-with-den");
+    if (fs.existsSync(dir) || fs.existsSync(`${dir}.json`)) {
+      process.stderr.write("came_with_den_set_aside\n");
+      setAside(dir, now);
+      setAside(`${dir}.json`, now);
+    }
+  } catch (e) {
+    process.stderr.write(
+      `came_with_den_not_set_aside: ${(e as Error).message}\n`,
+    );
+  }
+}
+
 let packsSaid = false;
 
 function sayPacksIgnored(d: AgentsResolved): void {
@@ -64,6 +89,7 @@ export function reconcileAgentPersonas(
 ): ReconcileOut {
   const stateDir = d.stateDir();
   sayPacksIgnored(d);
+  setCameWithDenAside(stateDir);
   const out: ReconcileOut = { moved: [], flagged: [] };
   const answered = opts.hubAnswered ?? hubAnswered(stateDir);
   const byWs = new Map<string, Map<string, Persona>>();

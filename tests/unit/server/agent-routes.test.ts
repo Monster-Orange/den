@@ -16,6 +16,7 @@ import { verifyActorToken } from "../../../src/sign-in/actor-token.js";
 import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import { hasSudoPassword } from "../../../src/secrets/sudo-store.js";
+import { hubOffers } from "../agents/helpers/hub-offers.js";
 import { cleanupRigs, rig, settle, type Rig } from "../agents/helpers/rig.js";
 import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 import { connectHost } from "../../../src/sessions/client.js";
@@ -182,6 +183,22 @@ describe("2344: the Personas pane's Hub routes", () => {
     const { json } = await a.call("GET", "/api/personas");
     expect(json.personas).toEqual([]);
     expect(json.personasNote).toBe("personas_connect_hub");
+  });
+
+  it("an agent reads its own persona id and origin from its tools", async () => {
+    const a = await api();
+    await start(a, "north", { persona: "planner" });
+    const headers = {
+      authorization: `Bearer ${actorTokenOf(a.r.made[0].opts.env) ?? ""}`,
+    };
+    const { status, json } = await a.call(
+      "GET",
+      "/api/workspaces/north/agents/planner/tools",
+      undefined,
+      headers,
+    );
+    expect(status).toBe(200);
+    expect(json).toMatchObject({ persona: "planner", personaOrigin: "local" });
   });
 
   it("neither Copy to Hub nor Read now is for an agent", async () => {
@@ -629,13 +646,12 @@ describe("POST …/agents/<id>/stop and …/resume", () => {
 
   it("resume is refused for a runtime without resume (generic), and its row says it can't", async () => {
     const a = await api();
-    const packs = path.join(a.r.dir, "personas");
+    const packs = path.join(a.r.stateDir, "personas");
     fs.mkdirSync(packs, { recursive: true });
     fs.writeFileSync(
       path.join(packs, "shell.md"),
       '---\nname: shell\nruntime: generic\nargv: ["sh"]\n---\nA shell.\n',
     );
-    a.r.config.personaPacks = ["personas"];
     expect((await start(a, "north", { persona: "shell" })).status).toBe(200);
     await a.call("POST", "/api/workspaces/north/agents/shell/stop");
     a.r.made[0].exit(143);
@@ -1423,7 +1439,7 @@ describe("the persona routes (AG-10.6, AG-10.7)", () => {
     expect(one.status).toBe(200);
     expect(one.json.persona).toMatchObject({
       id: "planner",
-      origin: "builtin",
+      origin: "local",
       role: "planner",
     });
     expect(
@@ -1495,18 +1511,20 @@ describe("the persona routes (AG-10.6, AG-10.7)", () => {
     );
   });
 
-  it("a built-in or a distribution's persona is read-only: edit and delete are 409 read_only", async () => {
+  it("a Hub persona is read-only: edit and delete are 409 read_only", async () => {
     const a = await api();
-    const edit = await a.call("POST", "/api/personas/planner", mine);
+    await hubOffers(a.r, ["reviewer"]);
+    const edit = await a.call("POST", "/api/personas/hub.reviewer", mine);
     expect(edit.status).toBe(409);
     expectR26(edit.json, "read_only");
-    const del = await a.call("DELETE", "/api/personas/planner");
+    const del = await a.call("DELETE", "/api/personas/hub.reviewer");
     expect(del.status).toBe(409);
     expectR26(del.json, "read_only");
   });
 
   it("refuses each field that isn't what it may be (400, naming it; nothing written)", async () => {
     const a = await api();
+    fs.rmSync(path.join(a.r.stateDir, "personas"), { recursive: true });
     for (const [over, re] of [
       [{ role: "boss" }, /role: "boss" is not one of/],
       [{ category: "x" }, /category: "x" is not one of/],
