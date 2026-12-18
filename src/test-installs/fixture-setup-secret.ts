@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { panes } from "../sign-in/access-words.js";
 
 export const FIXTURE_SETUP_SECRET_ENV_KEY = "FIXTURE_SETUP_SECRET";
 export const FROM_SETUP_SECRET_FLAG = "--from-setup-secret";
@@ -95,8 +96,7 @@ export function setupSecretRefusal(
     case "no_setup_secret":
       return (
         "This install wasn't started with a setup value, so it can't make the test person " +
-        "this way. Start it with the launcher's setup value, or press Settings › Access › " +
-        "Set up test person in a browser."
+        `this way. Start it with the launcher's setup value, or press ${panes.test()} in a browser.`
       );
     case "setup_secret_used":
       return (

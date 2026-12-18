@@ -22,3 +22,5 @@ export function normalizeConfirmCode(input: string): string | null {
   for (const c of s) if (!PAIR_ALPHABET.includes(c)) return null;
   return s;
 }
+
+export { panes } from "./access-words.js";

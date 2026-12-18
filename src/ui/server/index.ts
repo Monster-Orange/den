@@ -581,6 +581,7 @@ import {
   type WebUrlChange,
 } from "../../edge/web-url.js";
 import { peopleWebUrl } from "../../shared/agent-links.js";
+import * as accessWords from "../../sign-in/access-words.js";
 import { tellHubDenUrl } from "../../hub-link/hub-den-url.js";
 import { webUrlSetAction } from "../../edge/web-url-held.js";
 import {
@@ -3125,8 +3126,7 @@ function sendPairing(
 function pairLinkLead(): { key: string; message: string } {
   return {
     key: "err.signin.pairLinkLead",
-    message:
-      "To let this browser in, approve it from a browser that is already signed in: open Settings › Access there and approve the code below.",
+    message: accessWords.pairLinkLead(),
   };
 }
 
@@ -4122,8 +4122,7 @@ function deviceApproverRefusal(
   req: http.IncomingMessage,
 ): { status: number; code: string; error: string } | null {
   const g = checkRequest(req, GUARD, product().cli, product().title);
-  const inBrowser =
-    "Approving a device needs a person's signed-in browser: open Settings › Access in a browser where you're signed in, and approve it there.";
+  const inBrowser = accessWords.approveNeedsBrowser();
   if (!g.ok)
     return {
       status: g.status,
@@ -4135,22 +4134,19 @@ function deviceApproverRefusal(
     return {
       status: 403,
       code: "approve_not_agent",
-      error:
-        "Only a person approves a device, from a signed-in browser (Settings › Access). An agent can't.",
+      error: accessWords.approveNotAgent(false),
     };
   if (p?.kind === "person-browser" && p.view)
     return {
       status: 403,
       code: "approve_not_agent",
-      error:
-        "Only a person approves a device, from a signed-in browser (Settings › Access). An agent's view can't.",
+      error: accessWords.approveNotAgent(true),
     };
   if (p?.kind === "person-browser" && p.fixture)
     return {
       status: 403,
       code: "fixture_cannot_approve",
-      error:
-        "The fixture person can't approve a device: a person approves it from a signed-in browser (Settings › Access).",
+      error: accessWords.fixtureCannotApprove(),
     };
   if (!p || p.kind !== "person-browser" || !g.session)
     return { status: 403, code: "approve_needs_browser", error: inBrowser };
@@ -4180,7 +4176,7 @@ async function handleClaim(
       scope: "den",
       expired: true,
       requestId,
-      message: `This setup link was used or has expired. If you didn't open it yourself, someone else may have: check Settings › Access › Linked devices. Sign in below, or run \`${product().cli} web claim-link\` in your own terminal for a new one.`,
+      message: accessWords.setupLinkGone(product().cli),
     });
   const first = !FIRST_RUN.done() && (await personHere(req));
   if (!first && !FIRST_RUN.done()) return sendFirstRunHere(req, res, requestId);
@@ -4192,7 +4188,7 @@ async function handleClaim(
       scope: "den",
       expired: true,
       requestId,
-      message: `This setup link was used or has expired. If you didn't open it yourself, someone else may have: check Settings › Access › Linked devices. Sign in below, or run \`${product().cli} web claim-link\` in your own terminal for a new one.`,
+      message: accessWords.setupLinkGone(product().cli),
     });
   const spendClaim = () => CLAIM_NONCES.consume(check.nonce, check.expiresAt);
   if (!firstNow)
@@ -4202,7 +4198,7 @@ async function handleClaim(
       requestId,
       {
         key: "err.signin.claimSetUp",
-        message: `${product().title} is already set up, so the setup link doesn't sign in by itself any more. Approve this browser from one that is signed in: Settings › Access, then the code below.`,
+        message: accessWords.claimSetUp(product().title),
       },
       undefined,
       { spend: spendClaim, gone: claimGone },

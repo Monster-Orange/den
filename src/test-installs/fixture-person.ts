@@ -9,6 +9,7 @@ import {
 } from "../sign-in/web-session.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { lifecycleExecRefusal } from "../ui/mcp/guards.js";
+import { panes } from "../sign-in/access-words.js";
 
 export { FIXTURE_SESSION_MINUTES, FIXTURE_SESSION_RANGE };
 
@@ -127,8 +128,8 @@ export function setupFixturePerson(
       ok: false,
       code: "person_only",
       error:
-        "Only a person sets up the test person, in their browser (Settings › Access › Set up test " +
-        "person): an agent, a command-line call or the fixture person itself can't.",
+        `Only a person sets up the test person, in their browser (${panes.test()}): ` +
+        "an agent, a command-line call or the fixture person itself can't.",
     };
   if (!o.testInstall)
     return {
@@ -232,9 +233,7 @@ export function fixtureLoginLink(
     return {
       ok: false,
       code: "no_fixture_person",
-      error:
-        "No fixture person on this install yet. A person presses Set up test person in Settings " +
-        "(Access), in their browser.",
+      error: `No fixture person on this install yet. A person presses ${panes.test()}, in their browser.`,
     };
   const now = Date.now();
   const ttl = o.ttlMs ?? LOGIN_CODE_TTL_MS;
