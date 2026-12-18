@@ -54,8 +54,8 @@ describe("3137 Agents list: the Den agent's own band", () => {
 
   it("the Needs you, Done, Working and Idle bands never hold the Den agent", () => {
     const { rest } = splitThisDen([den, mine("a", "needs")]);
-    const bands = bandsOf(rest);
-    expect(bands.flatMap((b: { rows: { id: string }[] }) => b.rows).map((r) => r.id)).toEqual(["s-a"]);
+    const bands = bandsOf(rest) as unknown as { rows: { id: string }[] }[];
+    expect(bands.flatMap((b) => b.rows).map((r) => r.id)).toEqual(["s-a"]);
   });
 
   it("draws one band named by key, with its row, and no way to move or remove it", () => {

@@ -52,7 +52,7 @@ describe("issue 3137: why a Coach run failed", () => {
       session: { host: "local", id: "s" },
       sessionName: "shop-writer",
       startedAt: "2026-11-01T00:00:00.000Z",
-    } as AgentRecord;
+    } as unknown as AgentRecord;
     fs.mkdirSync(path.dirname(conversationsFile(stateDir, "writer")), { recursive: true });
     fs.writeFileSync(
       conversationsFile(stateDir, "writer"),
