@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - On a phone or tablet, a finger drag scrolls back through an agent's terminal, and your place stays while the agent writes; flick down to reach the newest line again. A finger tap opens a web link, with no key held; a mouse click on a link still needs ⌘ or Ctrl (issue 302).
+- `make setup` from a fresh clone no longer stops at a missing scripts/setup-deps.ts; the package ships the setup scripts the make targets call (issue 3058).
 - On the Agents page, the Hub record link on a working agent's row now uses the kit's link colour in light and dark, visited or not, instead of the browser's default blue and purple (issue 3038).
 - The bell's Review button no longer loses the keyboard when the server agent's terminal connects late (issue 1332). The terminal takes the keyboard on connecting only when nothing else on the page has it.
 - The bell list no longer moves the keyboard focus to another row when it repaints: it keeps it on the row it was on, so Peek's focus return after Esc holds and the Peek bell-row test stops timing out in CI (issue 2047).
