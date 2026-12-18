@@ -1,6 +1,7 @@
 import { SERVER_WS, esc, rowOf, st, t } from "/agents-core.js";
 import { cssVar, termTheme } from "/term-pane.js";
 import { paneName, pcAttr, projName, sessionExtra, stateTone, waitingText } from "/agents-rows.js";
+import { paintPhoneScreen } from "/agents-phone.js";
 import { refit } from "/agents-term.js";
 import { PAGE, shownLayout, viewWorkspaces, visibleIds } from "/agents-url.js";
 
@@ -128,6 +129,7 @@ function paintLayout() {
     delete box.dataset.layout;
     delete box.dataset.ws;
     const view = st.data ? viewWorkspaces() : [];
+    paintPhoneScreen();
     box.innerHTML = `<div>${esc(PAGE === "terminal" ? t("tm.empty") : view.length === 1 && view[0] !== SERVER_WS ? t("ag.pickIn", { ws: view[0] }) : t("ag.empty"))}</div>`;
     return;
   }
@@ -168,6 +170,7 @@ function paintLayout() {
     if (x) x.hidden = layout === "tabs";
     box.appendChild(p.el);
   }
+  paintPhoneScreen();
   requestAnimationFrame(() => {
     for (const id of shown) {
       const p = st.panes.get(id);
