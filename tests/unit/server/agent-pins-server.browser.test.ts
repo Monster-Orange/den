@@ -187,6 +187,21 @@ describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
     await p.context().close();
   }, 90_000);
 
+  it("an old pin on the Den agent is ignored: one copy, in This Den only", async () => {
+    if (skip()) return;
+    resetAll();
+    const u = userYml();
+    u.agents = { ...(u.agents ?? {}), pins: ["srv", "ada"] };
+    fs.writeFileSync(userFile(), stringifyYaml(u));
+    const p = await open(engine);
+    await p.locator(row(sid.srv)).waitFor({ timeout: 20_000 });
+    await until(p, "this-den", ["srv"]);
+    await until(p, "pinned", ["ada"]);
+    expect(await p.locator('#agl [data-agent="srv"]').count()).toBe(1);
+    expect(await p.locator("#agl .none, #agl [data-empty]").count()).toBe(0);
+    await p.context().close();
+  }, 60_000);
+
   it("shows each row's project badge whole, its bottom border included", async () => {
     if (skip()) return;
     resetAll();
