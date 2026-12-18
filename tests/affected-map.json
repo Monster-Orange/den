@@ -1515,6 +1515,7 @@
         "src/ui/server/public/agent-bands.js",
         "src/ui/server/public/agent-groups.js",
         "src/ui/server/public/agent-helpers.js",
+        "src/ui/server/public/agent-hub-work.js",
         "src/ui/server/public/agent-loss.js",
         "src/ui/server/public/agent-order.js",
         "src/ui/server/public/agents-actions.js",
