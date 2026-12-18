@@ -3128,6 +3128,7 @@ function ensureComposer(r) {
           },
         );
         if (!out) throw new Error(t("agc.kept"));
+        p.term?.scrollToBottom();
       },
       ...(twoScreens()
         ? {}

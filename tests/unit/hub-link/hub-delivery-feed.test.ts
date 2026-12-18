@@ -57,7 +57,7 @@ describe("issue 459: feed pointers in the delivery loop", () => {
       feed,
       1,
       "Den: the app feed has 1 unread event",
-      1,
+      Date.now(),
     );
     expect(await s.loop.takeLocal(dv)).toBe(true);
     expect(s.typed).toEqual([]);
@@ -78,7 +78,7 @@ describe("issue 459: feed pointers in the delivery loop", () => {
       project: "north",
       origin: "an app",
       text: "hi",
-      at: 1,
+      at: Date.now(),
     });
     await s.loop.takeLocal(hubItem);
     for (let i = 1; i <= 10; i++)
@@ -99,7 +99,7 @@ describe("issue 459: feed pointers in the delivery loop", () => {
           project: "north",
           origin: "an app",
           text: `${i}`.repeat(100),
-          at: i,
+          at: Date.now(),
         }),
       );
     s.states["north-helper"] = "idle";
@@ -120,7 +120,7 @@ describe("issue 459: feed pointers in the delivery loop", () => {
         project: "north",
         origin: "an app",
         text: "z".repeat(50),
-        at: 1,
+        at: Date.now(),
       }),
     );
     s.states["north-helper"] = "idle";

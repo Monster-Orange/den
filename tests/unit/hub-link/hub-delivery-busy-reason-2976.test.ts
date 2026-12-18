@@ -60,7 +60,7 @@ const grant = embedDelivery({
 
 const reasons = (logs: string[]) =>
   logs.flatMap((l) => {
-    const m = /\bag-1\b.*\breason=(\w+)/.exec(l);
+    const m = /\bag-1\b.*\breason=(\w+)$/.exec(l);
     return m ? [m[1]] : [];
   });
 
