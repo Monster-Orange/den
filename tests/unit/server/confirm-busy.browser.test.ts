@@ -140,7 +140,7 @@ async function settingsWith(
       const body = res
         ? await (res.json() as Promise<object>).catch(() => null)
         : null;
-      if (!body) return;
+      if (!body) return r.fallback().catch(() => undefined);
       await r.fulfill({ json: { ...body, ...extra() } }).catch(() => undefined);
     },
   );
