@@ -244,3 +244,27 @@ describe("review-ok: counting reviewers", () => {
     expect(count([ok(alice)], { signers: `rev-* ${alice.pub}\n` }).ids).toEqual([]);
   });
 });
+
+describe("review-ok: the merge step checks the signed comment itself", () => {
+  const merge = (bodies: string[], required: number): any =>
+    call("mergeCheck", [
+      { comments: bodies, repo: REPO, pr: PR, head: HEAD, signers: SIGNERS, commitSignatures: [] },
+      required,
+    ]);
+
+  it("passes with one listed reviewer when one is required", () => {
+    expect(merge([ok(alice)], 1)).toMatchObject({ ok: true, ids: ["den-reviewer-a"] });
+  });
+
+  it("fails when only a plain unsigned OK line is there", () => {
+    expect(merge([`Reviewer OK: ${HEAD}`], 1)).toMatchObject({ ok: false, ids: [] });
+  });
+
+  it("fails with two OKs from one key when two reviewers are required", () => {
+    expect(merge([ok(alice), ok(alice)], 2)).toMatchObject({ ok: false, required: 2 });
+  });
+
+  it("passes with two different listed keys when two are required", () => {
+    expect(merge([ok(alice), ok(bob)], 2).ok).toBe(true);
+  });
+});

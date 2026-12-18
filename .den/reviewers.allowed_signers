@@ -1,0 +1,4 @@
+# Reviewer signing keys, one line per reviewer agent:
+# <agent id> namespaces="den-review-ok" <ssh-ed25519 AAAA...>
+# Changed only by a reviewed pull request. A star, a question mark, a bang, a
+# marker or a repeated id refuses the whole file.
