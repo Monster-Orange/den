@@ -16,7 +16,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- In Settings, a pane no longer counts as drawn until its React rows are in place, so a click made just as the pane opens is no longer lost and the footer Save now enables (issue 3081).
 - Den no longer types a gate overrun notice for a slot that was already released (issue 2843). A notice held back while the agent was busy is now dropped once its slot is gone.
 - On a phone or tablet, a finger drag scrolls back through an agent's terminal, and your place stays while the agent writes; flick down to reach the newest line again. A finger tap opens a web link, with no key held; a mouse click on a link still needs ⌘ or Ctrl (issue 302).
 - On the Agents page, the Hub record link on a working agent's row now uses the kit's link colour in light and dark, visited or not, instead of the browser's default blue and purple (issue 3038).
