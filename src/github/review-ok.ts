@@ -211,7 +211,7 @@ export async function runReviewOk(
     return refuse(
       403,
       "review_ok_author",
-      `your key ${key.fingerprint} signed a commit in ${repo}#${pr}, so you can't give an OK on it: an OK has to come from someone who didn't write the change. Nothing was posted.`,
+      `your key ${key.fingerprint} signed a commit in ${repo}#${pr}, so Den won't sign an OK with it on that pull request. Nothing was posted.`,
     );
   let signature: string;
   try {
