@@ -2429,6 +2429,7 @@
     "ag.keep.why.question": "あなたへの質問",
     "ag.keep.why.watch": "未完了の監視",
     "ag.keep.why.work": "未マージの変更",
+    "ag.keep.why.issue": "Issue が未完了",
     "ag.keep.why.unreadable": "保存された作業を確認できません",
     "ag.grp.noHub": "グループは Den Hub の機能です。",
     "ag.grp.connect": "Den Hub に接続",
