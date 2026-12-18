@@ -368,17 +368,22 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     const p = await page("/local-dev?ws=north");
     await p.route("**/api/graph?*", async (r) => {
       const res = await r.fetch().catch(() => null);
-      if (!res) return;
-      const g = (await res.json()) as { edges?: unknown[] };
-      await r.fulfill({
-        json: {
-          ...g,
-          edges: [
-            ...(g.edges ?? []),
-            { from: "web", to: "notes", blocking: "hard" },
-          ],
-        },
-      });
+      if (!res) return r.fallback().catch(() => undefined);
+      const g = await (res.json() as Promise<{ edges?: unknown[] }>).catch(
+        () => null,
+      );
+      if (!g) return r.fallback().catch(() => undefined);
+      await r
+        .fulfill({
+          json: {
+            ...g,
+            edges: [
+              ...(g.edges ?? []),
+              { from: "web", to: "notes", blocking: "hard" },
+            ],
+          },
+        })
+        .catch(() => undefined);
     });
     await p.reload();
     await p
@@ -405,6 +410,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       ["POST", { workspace: "north", repo: "notes", autostart: true }],
     ]);
     expect(await opened(p)).toEqual([]);
+    await p.unrouteAll({ behavior: "wait" });
     await p.context().close();
   }, 90_000);
 
