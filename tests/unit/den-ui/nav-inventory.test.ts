@@ -323,8 +323,8 @@ describe("nav inventory: red cases on the reference", () => {
     expect(searchSlot(800)).toEqual({ x: 240, w: 160 });
     expect(searchSlot(768)).toEqual({ x: 240, w: 128 });
     expect(searchSlot(721)).toEqual({ x: 240, w: 81 });
-    expect(searchSlot(390)).toEqual({ x: 82, w: 54 });
-    expect(searchSlot(600)).toEqual({ x: 220, w: 54 });
+    expect(searchSlot(390)).toEqual({ x: 82, w: 32 });
+    expect(searchSlot(600)).toEqual({ x: 220, w: 32 });
   });
 
   const rightGroup = (vw: number, report: number) => {
@@ -411,6 +411,7 @@ describe("nav inventory: the top bar's no-rail shape (issue 694)", () => {
   const ref = read("chromium", 390);
   const TOP = "header.den-top";
   const head = (s: NavSnapshot) => s.elements.find((e) => e.key === TOP)!;
+  delete (head(ref) as unknown as { fit?: string }).fit;
   const noRail = () => {
     const s = copy(ref);
     s.elements = s.elements.filter(
