@@ -7,6 +7,7 @@ import {
   termTheme,
 } from "/term-pane.js";
 import { imeOnce } from "/term-input.js";
+import { touchScroll } from "/term-touch.js";
 import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 const t = (key, vars) => globalThis.window?.denShell?.t?.(key, vars) ?? key;
@@ -461,6 +462,7 @@ async function openTerminal(id) {
   const fit = new lib.FitAddon();
   term.loadAddon(fit);
   term.open(el.querySelector(".tbox"));
+  touchScroll(term);
   p.unfollow = followTermTheme(term);
   p.term = term;
   p.fit = fit;
@@ -506,7 +508,8 @@ async function openTerminal(id) {
       p.sock = sock;
       refit();
       size();
-      term.focus();
+      const a = document.activeElement;
+      if (!a || a === document.body || p.el.contains(a)) term.focus();
     },
     onText: (msg) => {
       if (msg?.type === "exit") {

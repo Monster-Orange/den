@@ -202,6 +202,16 @@ export function loadedPtyModule(): PtyModuleInfo | null {
   return loaded;
 }
 
+export function ptyInfoOrNull(
+  f: () => PtyModuleInfo | null,
+): PtyModuleInfo | null {
+  try {
+    return f();
+  } catch {
+    return null;
+  }
+}
+
 export function loadPty(req?: (id: string) => unknown): PtyLoad {
   if (!req && memo) return memo;
   let result: PtyLoad;

@@ -6,6 +6,7 @@ import {
   openMore,
   openPaneOf,
   openSettingRow,
+  pressFooterSave,
 } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
@@ -125,6 +126,24 @@ async function page(at: string): Promise<Page> {
 interface Held {
   id: Promise<string>;
   answer(): void;
+}
+
+async function settingsWith(
+  p: Page,
+  extra: () => Record<string, unknown>,
+): Promise<void> {
+  await p.route(
+    (u) => u.pathname === "/api/settings",
+    async (r: Route) => {
+      if (r.request().method() !== "GET") return r.fallback();
+      const res = await r.fetch().catch(() => null);
+      const body = res
+        ? await (res.json() as Promise<object>).catch(() => null)
+        : null;
+      if (!body) return r.fallback().catch(() => undefined);
+      await r.fulfill({ json: { ...body, ...extra() } }).catch(() => undefined);
+    },
+  );
 }
 
 async function hold(p: Page, method: string, pathname: string): Promise<Held> {
@@ -349,17 +368,22 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     const p = await page("/local-dev?ws=north");
     await p.route("**/api/graph?*", async (r) => {
       const res = await r.fetch().catch(() => null);
-      if (!res) return;
-      const g = (await res.json()) as { edges?: unknown[] };
-      await r.fulfill({
-        json: {
-          ...g,
-          edges: [
-            ...(g.edges ?? []),
-            { from: "web", to: "notes", blocking: "hard" },
-          ],
-        },
-      });
+      if (!res) return r.fallback().catch(() => undefined);
+      const g = await (res.json() as Promise<{ edges?: unknown[] }>).catch(
+        () => null,
+      );
+      if (!g) return r.fallback().catch(() => undefined);
+      await r
+        .fulfill({
+          json: {
+            ...g,
+            edges: [
+              ...(g.edges ?? []),
+              { from: "web", to: "notes", blocking: "hard" },
+            ],
+          },
+        })
+        .catch(() => undefined);
     });
     await p.reload();
     await p
@@ -386,6 +410,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       ["POST", { workspace: "north", repo: "notes", autostart: true }],
     ]);
     expect(await opened(p)).toEqual([]);
+    await p.unrouteAll({ behavior: "wait" });
     await p.context().close();
   }, 90_000);
 
@@ -471,6 +496,8 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     );
     await field.fill("0");
     await field.press("Enter");
+    expect(seen).toEqual([]);
+    await pressFooterSave(p);
     await p.locator(UNDO).waitFor({ timeout: 20_000 });
     await undo(p, "/api/settings");
     expect(seen).toEqual([
@@ -497,9 +524,14 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     const held = await hold(p, "POST", "/api/settings");
     const sel = '#dn-settings [data-entry="server.gate_priority_agents"] input';
     await clickUnfocused(p, sel);
+    await pressFooterSave(p);
     try {
       await held.id;
-      await marked(p, sel);
+      await marked(
+        p,
+        '#dn-settings [data-entry="server.gate_priority_agents"]',
+      );
+      await marked(p, '#dn-settings [data-dn-foot="save"]');
       expect(await p.locator("den-busy").count()).toBe(0);
     } finally {
       held.answer();
@@ -517,6 +549,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     const sel =
       '#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="auto"]';
     await clickUnfocused(p, sel);
+    await pressFooterSave(p);
     try {
       await held.id;
       await marked(p, sel);
@@ -562,14 +595,138 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     const mode = (v: string) =>
       `#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="${v}"]`;
     await clickUnfocused(p, mode("auto"));
+    await pressFooterSave(p);
     await p.locator(FAILED).waitFor({ timeout: 20_000 });
+    await p.locator(`${FAILED} [data-bz="close"]`).click();
+    await p.locator(FAILED).waitFor({ state: "detached", timeout: 20_000 });
     await clickUnfocused(p, mode("edits"));
+    await pressFooterSave(p);
     await p.locator(UNDO).waitFor({ timeout: 20_000 });
     expect(await p.locator(FAILED).count()).toBe(0);
     expect(seen).toEqual([
       ["POST", { mode: "auto" }],
       ["POST", { mode: "edits" }],
     ]);
+    await p.context().close();
+  }, 90_000);
+
+  it("Settings: a mode picked while the pane redraws after a refused Save is kept, and Save stays on (issue 3084)", async () => {
+    if (skip()) return;
+    const p = await settingsPage("workspace.agents_mode", "north");
+    const url = "/api/workspaces/north/agent-modes";
+    let release = () => {};
+    const hold = new Promise<void>((r) => (release = r));
+    let arrive = () => {};
+    const arrived = new Promise<void>((r) => (arrive = r));
+    let refused = false;
+    await p.route(
+      (u) => u.pathname === url,
+      async (r) => {
+        if (r.request().method() === "POST") {
+          refused = true;
+          return r.fulfill({
+            status: 500,
+            json: { ok: false, error: "E_PROBE" },
+          });
+        }
+        if (!refused) return r.fallback();
+        arrive();
+        await hold;
+        return r.fallback();
+      },
+    );
+    const mode = (v: string) =>
+      `#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="${v}"]`;
+    await clickUnfocused(p, mode("auto"));
+    await pressFooterSave(p);
+    await p.locator(FAILED).waitFor({ timeout: 20_000 });
+    const done = p.evaluate(
+      () =>
+        new Promise<void>((res) =>
+          window.addEventListener("den:setting-saved", () => res(), {
+            once: true,
+          }),
+        ),
+    );
+    await p.locator(`${FAILED} [data-bz="close"]`).click();
+    await arrived;
+    await clickUnfocused(p, mode("edits"));
+    release();
+    await done;
+    expect(await p.locator(mode("edits")).isChecked()).toBe(true);
+    expect(
+      await p
+        .locator('#dn-settings [data-entry="workspace.agents_mode|mode"]')
+        .getAttribute("data-dn-changed"),
+    ).toBe("");
+    expect(
+      await p.locator('dialog[open] [data-dn-foot="save"]').isDisabled(),
+    ).toBe(false);
+    await p.unrouteAll({ behavior: "wait" });
+    await p.context().close();
+  }, 90_000);
+
+  it("Settings: a mode picked during a refused Save and picked again during the redraw keeps the later pick (issue 3084)", async () => {
+    if (skip()) return;
+    const p = await settingsPage("workspace.agents_mode", "north");
+    const url = "/api/workspaces/north/agent-modes";
+    const gate = () => {
+      let open = () => {};
+      let seen = () => {};
+      return {
+        open: () => open(),
+        seen: new Promise<void>((r) => (seen = r)),
+        wait: new Promise<void>((r) => (open = r)),
+        mark: () => seen(),
+      };
+    };
+    const save = gate();
+    const redraw = gate();
+    let refused = false;
+    await p.route(
+      (u) => u.pathname === url,
+      async (r) => {
+        if (r.request().method() === "POST") {
+          save.mark();
+          await save.wait;
+          refused = true;
+          return r.fulfill({
+            status: 500,
+            json: { ok: false, error: "E_PROBE" },
+          });
+        }
+        if (!refused) return r.fallback();
+        redraw.mark();
+        await redraw.wait;
+        return r.fallback();
+      },
+    );
+    const mode = (v: string) =>
+      `#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="${v}"]`;
+    await clickUnfocused(p, mode("auto"));
+    await pressFooterSave(p);
+    await save.seen;
+    await clickUnfocused(p, mode("all"));
+    const done = p.evaluate(
+      () =>
+        new Promise<void>((res) =>
+          window.addEventListener("den:setting-saved", () => res(), {
+            once: true,
+          }),
+        ),
+    );
+    save.open();
+    await p.locator(FAILED).waitFor({ timeout: 20_000 });
+    await p.locator(`${FAILED} [data-bz="close"]`).click();
+    await redraw.seen;
+    await clickUnfocused(p, mode("edits"));
+    redraw.open();
+    await done;
+    expect(await p.locator(mode("edits")).isChecked()).toBe(true);
+    expect(
+      await p.locator('dialog[open] [data-dn-foot="save"]').isDisabled(),
+    ).toBe(false);
+    await p.unrouteAll({ behavior: "wait" });
     await p.context().close();
   }, 90_000);
 
@@ -583,20 +740,10 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       },
     ];
     const p = await page("/local-dev?ws=north");
-    await p.route(
-      (u) => u.pathname === "/api/settings",
-      async (r) => {
-        if (r.request().method() !== "GET") return r.fallback();
-        const res = await r.fetch();
-        await r.fulfill({
-          json: {
-            ...((await res.json()) as object),
-            keep_running_after_logout: true,
-            agent_accounts: accounts,
-          },
-        });
-      },
-    );
+    await settingsWith(p, () => ({
+      keep_running_after_logout: true,
+      agent_accounts: accounts,
+    }));
     await failFirst(p, "/api/agents/accounts/order", { ok: true, accounts });
     await openSettingRow(p, s!.base, "agents.keep_running");
     await openMore(p);
@@ -607,6 +754,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     await move("down|den-codex|a").click();
     await p.locator(UNDO).waitFor({ timeout: 20_000 });
     expect(await p.locator(FAILED).count()).toBe(0);
+    await p.unrouteAll({ behavior: "wait" });
     await p.context().close();
   }, 90_000);
 
@@ -637,20 +785,10 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     ];
     const p = await page("/local-dev?ws=north");
     let order = ["a", "b"];
-    await p.route(
-      (u) => u.pathname === "/api/settings",
-      async (r) => {
-        if (r.request().method() !== "GET") return r.fallback();
-        const res = await r.fetch();
-        await r.fulfill({
-          json: {
-            ...((await res.json()) as object),
-            keep_running_after_logout: true,
-            agent_accounts: list(order),
-          },
-        });
-      },
-    );
+    await settingsWith(p, () => ({
+      keep_running_after_logout: true,
+      agent_accounts: list(order),
+    }));
     let go: () => void = () => {};
     let wait = new Promise<void>((r) => (go = r));
     const seen: [string, unknown][] = [];
@@ -690,6 +828,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       ],
     ]);
     expect(await others(p)).toEqual([]);
+    await p.unrouteAll({ behavior: "wait" });
     await p.context().close();
   }, 90_000);
 

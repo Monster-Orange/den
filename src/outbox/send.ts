@@ -2,12 +2,14 @@ import type { AgentsResolved } from "../agents/deps-cli.js";
 import { typeIntoAgent as rawTypeIntoAgent } from "../agents/input-cli.js";
 import { readUserConfig } from "../shared/den-config.js";
 import type { Sender } from "./outbox.js";
-import { readSwitch } from "./socket-switch.js";
+import { socketRouteEnabled } from "./socket-switch.js";
 
 type Opts = {
   ready?: () => Promise<boolean>;
   onDraft?: "wait" | "refuse";
   recordId?: string;
+  deliveryId?: string;
+  sender?: Sender;
 };
 type Typing = (d: AgentsResolved, id: string, text: string, opts?: Opts) => Promise<boolean | "not-ready">;
 type Queue = {
@@ -28,14 +30,14 @@ export const throughOutbox =
     if (!enabled) return raw(d, id, text, opts);
     if (opts?.ready && !(await opts.ready())) return "not-ready";
     const queue = await outbox(d);
-    const msg = queue.send(id, text, { kind: "den" });
+    const msg = queue.send(id, text, opts?.sender ?? { kind: "den" });
     await queue.tick(id);
     return queue.status(id).find((m) => m.id === msg)?.state !== "failed";
   };
 
 const through = throughOutbox(
   rawTypeIntoAgent as Typing,
-  () => readSwitch(readUserConfig),
+  () => socketRouteEnabled(readUserConfig),
   async (d) => (await import("./shared.js")).sharedOutbox(d),
 );
 

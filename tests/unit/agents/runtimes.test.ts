@@ -264,6 +264,7 @@ describe("den-claude launch", () => {
     expect(out.env).toEqual({});
     expect(Object.keys(out.files ?? {})).toEqual([mcpFile, settingsFile]);
     expect(JSON.parse(out.files![settingsFile])).toEqual({
+      crossSessionInbound: "accept",
       permissions: {
         allow: [
           "mcp__acme__service_up",

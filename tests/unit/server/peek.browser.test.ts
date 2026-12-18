@@ -144,6 +144,14 @@ const allClosed = (p: Page) =>
     ).every((x) => x.readyState >= 2),
   );
 
+async function closedOrExplain(p: Page): Promise<void> {
+  await eventually(() => allClosed(p)).catch(async (e: Error) => {
+    throw new Error(
+      `${e.message}: a socket was still open after the peek closed\n${await peekState(p).catch(() => "?")}`,
+    );
+  });
+}
+
 const peekState = (p: Page) =>
   p.evaluate(() => {
     const dlg = document.querySelector("dialog#den-peek");
@@ -174,7 +182,7 @@ async function eventually(
 }
 
 describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
-  it.skip("a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays", async () => {
+  it("a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays", async () => {
     if (skip()) return;
     const p = await open(width);
     let read: unknown = null;
@@ -217,6 +225,11 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
           `${e.message}\npeek data-conn=${conn} status=${JSON.stringify(status)} pageerrors=${JSON.stringify(errors)} sockets=${JSON.stringify(socks)} xterm=${xterm}`,
         );
       });
+    const fingerScroll = d.locator('[data-term="screen"]');
+    await fingerScroll.waitFor({ timeout: 15_000 });
+    expect(
+      await fingerScroll.evaluate((e) => getComputedStyle(e).touchAction),
+    ).toBe("pinch-zoom");
     const mark = `peek-${Math.random().toString(36).slice(2, 8)}`;
     pty.emit(`${mark}$ `);
     await p.waitForFunction(
@@ -247,7 +260,7 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
     );
     await p.keyboard.press("Escape");
     await d.waitFor({ state: "detached" });
-    await eventually(() => allClosed(p));
+    await closedOrExplain(p);
     await eventually(() =>
       p.evaluate(
         () => document.activeElement?.getAttribute("data-peek") === "planner",
@@ -259,13 +272,36 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
     await p.context().close();
   }, 90_000);
 
+  it("a repaint of the bell keeps the focus on the row it was on", async () => {
+    if (skip()) return;
+    const p = await open(width);
+    await openBell(p);
+    for (const agent of ["planner", "reviewer"]) {
+      await p.locator(`#den-bell-pop a[data-peek="${agent}"]`).focus();
+      await p.evaluate(() => {
+        for (const x of document.querySelectorAll("#den-bell-pop [data-bell]"))
+          (x as HTMLElement).dataset.old = "1";
+        window.dispatchEvent(new Event("focus"));
+      });
+      await p.waitForFunction(
+        () => !document.querySelector("#den-bell-pop [data-old]"),
+      );
+      expect(
+        await p.evaluate(() =>
+          document.activeElement?.getAttribute("data-peek"),
+        ),
+      ).toBe(agent);
+    }
+    await p.context().close();
+  });
+
   it("× closes it (and the dim area on a desk, the back arrow on a phone)", async () => {
     if (skip()) return;
     const p = await open(width);
     await peek(p);
     await p.locator('#den-peek [data-dk="close"]').click();
     await p.locator("dialog#den-peek").waitFor({ state: "detached" });
-    await eventually(() => allClosed(p));
+    await closedOrExplain(p);
     await peek(p);
     if (width > 640) {
       await p.mouse.click(5, 855);
@@ -273,7 +309,7 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
       await p.locator('#den-peek [data-peek="back"]').click();
     }
     await p.locator("dialog#den-peek").waitFor({ state: "detached" });
-    await eventually(() => allClosed(p));
+    await closedOrExplain(p);
     await p.context().close();
   }, 90_000);
 

@@ -41,35 +41,64 @@ function resetServices(doc: yaml.Document): Set<string> {
   return out;
 }
 
+function includedFiles(doc: yaml.Document, dir: string): string[] {
+  const list = (doc.toJS() as { include?: unknown } | null)?.include;
+  if (!Array.isArray(list)) return [];
+  const paths: string[] = [];
+  for (const entry of list) {
+    const p =
+      typeof entry === "object" && entry !== null
+        ? (entry as { path?: unknown }).path
+        : entry;
+    for (const one of Array.isArray(p) ? p : [p]) {
+      if (typeof one === "string") paths.push(path.resolve(dir, one));
+    }
+  }
+  return paths;
+}
+
+function readDeclared(
+  file: string,
+  found: Map<string, DeclaredService>,
+  seen: Set<string>,
+): void {
+  if (seen.has(file)) return;
+  seen.add(file);
+  try {
+    const doc = yaml.parseDocument(fs.readFileSync(file, "utf-8"), {
+      merge: true,
+    });
+    if (doc.errors.length) return;
+    for (const inc of includedFiles(doc, path.dirname(file))) {
+      readDeclared(inc, found, seen);
+    }
+    const reset = resetServices(doc);
+    const parsed = doc.toJS() as {
+      services?: Record<string, DeclaredService | null>;
+    } | null;
+    for (const [n, def] of Object.entries(parsed?.services ?? {})) {
+      const before = found.get(n);
+      const deploy = { ...before?.deploy, ...def?.deploy };
+      found.set(n, {
+        ...before,
+        ...def,
+        deploy,
+        ...(reset.has(n) ? { reset: true as const } : {}),
+      });
+    }
+  } catch {
+    return;
+  }
+}
+
 function declaredServices(s: StackConfig): Map<string, DeclaredService> {
   const found = new Map<string, DeclaredService>();
   for (const file of s.files) {
-    try {
-      const doc = yaml.parseDocument(
-        fs.readFileSync(
-          path.join(stackRepoPath(s), s.dir ?? "", file),
-          "utf-8",
-        ),
-        { merge: true },
-      );
-      if (doc.errors.length) continue;
-      const reset = resetServices(doc);
-      const parsed = doc.toJS() as {
-        services?: Record<string, DeclaredService | null>;
-      } | null;
-      for (const [n, def] of Object.entries(parsed?.services ?? {})) {
-        const before = found.get(n);
-        const deploy = { ...before?.deploy, ...def?.deploy };
-        found.set(n, {
-          ...before,
-          ...def,
-          deploy,
-          ...(reset.has(n) ? { reset: true as const } : {}),
-        });
-      }
-    } catch {
-      continue;
-    }
+    readDeclared(
+      path.join(stackRepoPath(s), s.dir ?? "", file),
+      found,
+      new Set(),
+    );
   }
   return found;
 }

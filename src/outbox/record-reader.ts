@@ -108,3 +108,23 @@ export const recordHeldId = (file: string, id: string): boolean => {
     }
   });
 };
+
+export const recordCountText = (file: string, text: string, afterMs: number): number => {
+  if (!text) return 0;
+  const tailText = tail(file);
+  if (tailText === null) return 0;
+  let n = 0;
+  for (const line of tailText.split("\n")) {
+    if (!line.startsWith("{") || !line.includes('"user"')) continue;
+    try {
+      const o = JSON.parse(line) as { type?: unknown; timestamp?: unknown };
+      if (o.type !== "user") continue;
+      const at = typeof o.timestamp === "string" ? Date.parse(o.timestamp) : Number.NaN;
+      if (!Number.isNaN(at) && at < afterMs) continue;
+    } catch {
+      continue;
+    }
+    if (inboundText(line) === text) n += 1;
+  }
+  return n;
+};
