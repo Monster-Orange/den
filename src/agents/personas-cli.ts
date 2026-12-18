@@ -11,6 +11,7 @@ import { type AgentRecord } from "../shared/agents/records.js";
 import {
   type Persona,
   loadPersonas,
+  resolvePackDirs,
   serverPersona,
 } from "../shared/agents/personas.js";
 import type { ResolvedAgentsConfig } from "../shared/den-config.js";
@@ -131,10 +132,15 @@ export function addPersonaNewer(
 
 export function personas(d: AgentsResolved, ws?: string): Map<string, Persona> {
   try {
+    const cfg = d.agentsConfig();
     const all = loadPersonas(
       localPersonasDir(d.stateDir()),
       projectPersonaDirs(d, ws),
       loadHubPersonas(d.stateDir()),
+      {
+        dirs: resolvePackDirs(cfg.personaPacks, d.distRoot()),
+        guardrails: cfg.packGuardrails,
+      },
     );
     if (isServerScope(ws)) all.set(SERVER_PERSONA_ID, serverPersona());
     return all;

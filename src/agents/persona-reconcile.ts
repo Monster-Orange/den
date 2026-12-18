@@ -73,17 +73,18 @@ export function setCameWithDenAside(stateDir: string, now = new Date()): void {
   }
 }
 
-let packsSaid = false;
+const packsSaid = new Set<string>();
 
-function sayPacksIgnored(d: AgentsResolved): void {
-  if (packsSaid) return;
+function sayPacksDeprecated(d: AgentsResolved): void {
+  const key = d.stateDir();
+  if (packsSaid.has(key)) return;
   try {
     if (!d.agentsConfig().personaPacks.length) return;
   } catch {
     return;
   }
-  packsSaid = true;
-  process.stderr.write("persona_packs_ignored\n");
+  packsSaid.add(key);
+  process.stderr.write("persona_packs_deprecated\n");
 }
 
 export function reconcileAgentPersonas(
@@ -91,7 +92,7 @@ export function reconcileAgentPersonas(
   opts: { hubAnswered?: boolean } = {},
 ): ReconcileOut {
   const stateDir = d.stateDir();
-  sayPacksIgnored(d);
+  sayPacksDeprecated(d);
   setCameWithDenAside(stateDir);
   const out: ReconcileOut = { moved: [], flagged: [] };
   const answered = opts.hubAnswered ?? hubAnswered(stateDir);

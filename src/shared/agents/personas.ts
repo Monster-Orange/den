@@ -14,6 +14,7 @@ import {
 } from "./server-agent.js";
 import {
   DEFAULT_PACK_GUARDRAILS,
+  PACK_GUARDRAILS,
   sharedInstructions,
   type Guardrails,
 } from "./guardrails.js";
@@ -281,29 +282,47 @@ export function readPack(
   return out;
 }
 
+export function resolvePackDirs(packs: string[], distRoot: string): string[] {
+  return packs.map((p, i) => {
+    const abs = path.resolve(distRoot, p);
+    if (!fs.statSync(abs, { throwIfNoEntry: false })?.isDirectory())
+      throw new Error(`agents.persona_packs[${i}]: ${abs} is not a directory`);
+    return abs;
+  });
+}
+
+export interface ConfiguredPacks {
+  dirs: string[];
+  guardrails?: (Partial<Guardrails> | undefined)[];
+}
+
 export function loadPersonas(
   localDir?: string,
   projectDirs: readonly string[] = [],
   fromHub: readonly Persona[] = [],
+  configured: ConfiguredPacks = { dirs: [] },
 ): Map<string, Persona> {
   const all = new Map<string, Persona>();
   for (const p of fromHub)
     all.set(p.id, { ...p, guardrails: { ...DEFAULT_PACK_GUARDRAILS } });
-  const packs: [string, PersonaOrigin][] = [];
+  const packs: [string, PersonaOrigin, Guardrails][] = configured.dirs.map(
+    (dir, i): [string, PersonaOrigin, Guardrails] => [
+      dir,
+      "distribution",
+      { ...PACK_GUARDRAILS, ...configured.guardrails?.[i] },
+    ],
+  );
   for (const dir of [...projectDirs].reverse())
     if (fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory())
-      packs.push([dir, "project"]);
+      packs.push([dir, "project", { ...DEFAULT_PACK_GUARDRAILS }]);
   if (
     localDir &&
     fs.statSync(localDir, { throwIfNoEntry: false })?.isDirectory()
   )
-    packs.push([localDir, "local"]);
-  for (const [dir, origin] of packs)
+    packs.push([localDir, "local", { ...DEFAULT_PACK_GUARDRAILS }]);
+  for (const [dir, origin, g] of packs)
     for (const p of readPack(dir, origin))
-      all.set(p.id, {
-        ...p,
-        guardrails: { ...DEFAULT_PACK_GUARDRAILS, ...p.guardrailsSet },
-      });
+      all.set(p.id, { ...p, guardrails: { ...g, ...p.guardrailsSet } });
   markHubNameClashes(all);
   return all;
 }

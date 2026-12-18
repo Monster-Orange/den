@@ -5780,9 +5780,13 @@ name, else its hash's first 7 characters).
 Den ships no personas (issues 2153 and 2350): they come from Den Hub. Den
 lists what its Hub link offers (issue 2152), your own on this machine, and a
 project's own in `.den/personas` in its repos. With no Hub link the list says
-"Connect a Hub to get personas" and offers none. `agents.persona_packs` and
-`agents.default_pack` are still read so an old file loads, but they are
-ignored. A running agent whose persona id is a Hub persona's slug moves to
+"Connect a Hub to get personas" and offers none. `agents.persona_packs` is
+deprecated, with no removal date: a listed pack still loads, ahead of Hub's
+personas, with its files read as they are (a pack's own rules text stays in
+the file), and `doctor` and the health page say so. It stays until the issue
+2978 route exists and the installs that use it have moved. Den no longer
+ships a default pack, so `agents.default_pack` is read and ignored; base
+personas move to Hub starters. A running agent whose persona id is a Hub persona's slug moves to
 that Hub persona (`hub.<slug>`) and its record is updated; one whose persona
 is in neither place keeps running and is flagged in the log and the bell.
 The starter ids map one to one: `be-dev`, `devops`, `fe-dev`, `orchestrator`,
