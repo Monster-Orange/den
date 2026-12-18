@@ -22,7 +22,7 @@ export interface OwnerCheckDeps {
 
 export function ownerGithubHint(login: string | null, cli: string): string {
   return login
-    ? `gh is signed in as @${login}: run \`${cli} web restart\` to record it as this Den's owner (web.owner_github), then connect your GitHub account from any browser (Settings › Access, ${placeUrl("/settings#access.owner")}).`
+    ? `gh is signed in as @${login}: run \`${cli} web restart\` to record it as this Den's owner (web.owner_github), then connect GitHub from any browser (Settings › Access, ${placeUrl("/settings#access.owner")}).`
     : ghNotSignedInHint(cli);
 }
 
