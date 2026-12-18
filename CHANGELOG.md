@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 - Gemini agents now get the Den skill packs (issue 2974), the same way as Codex: each agent has its own Gemini home that links your own .gemini folder and adds the pack's skills.
 - Grok agents now get the Den skill packs (issue 2974): Den passes each verified pack folder to Grok with --plugin-dir, only when that Grok's own --help lists the flag (otherwise it starts as before, with a warning).
 - Skills from Den Hub now reach Codex, Gemini and Grok agents too (issue 2974): the Hub skills an agent is offered go in the same way as its skill packs (linked into the per-agent home for Codex and Gemini, passed as plugin folders for Grok), a skill held back is named at launch, and a Claude plugin of the same name no longer holds a Hub skill back from a runtime that does not read Claude plugins.
+- Every Den mock now starts from one template, `docs/den-mock-template.html`, that carries den-ui's own tokens and base styles inline, copied from the installed package by a script, and defines no colours or fonts of its own (issue 2996). Mocks had come out orange because a page pasted the kit's tokens and then laid an old palette over them. The server agent's pack and the Hub doc say so, and a test fails if the template defines a colour of its own, if its inlined styles differ from the package, or if it uses a token the kit does not define.
 
 ### Fixed
 
@@ -43,10 +44,6 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - `make setup` from a fresh clone no longer stops at a missing scripts/setup-deps.ts; the package ships the setup scripts the make targets call (issue 3058).
-
-### Added
-
-- Every Den mock now starts from one template, `docs/den-mock-template.html`, that carries den-ui's own tokens and base styles inline, copied from the installed package by a script, and defines no colours or fonts of its own (issue 2996). Mocks had come out orange because a page pasted the kit's tokens and then laid an old palette over them. The server agent's pack and the Hub doc say so, and a test fails if the template defines a colour of its own, if its inlined styles differ from the package, or if it uses a token the kit does not define.
 
 ## [0.4.117] - 2026-12-17
 
