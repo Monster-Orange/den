@@ -1490,13 +1490,13 @@ import {
   watchPeer,
 } from "../../sign-in/token-binding.js";
 import {
-  backMessage,
   recordPageRestart,
   restartMarkerPath,
   selfUpdateAutoAllow,
   selfUpdateAsks,
   takeRestartMarker,
   tellBack,
+  tellEveryoneBack,
   writeRestartMarker,
 } from "../../updates/server-restart.js";
 import type { Approval, ApprovalQueue } from "../../approvals/approvals.js";
@@ -10776,15 +10776,13 @@ async function serverBack(): Promise<void> {
   } catch {
     /* empty */
   }
-  const text = backMessage(m, version, process.pid, update);
-  let told = "nobody to tell";
-  if (m.agent === SERVER_AGENT_ID) {
+  const tellServer = async (text: string): Promise<string> => {
     try {
       const ops = await import("../../agents/agent-ops.js");
       const { webDeps } = await import("../../agents/agent-routes.js");
       const d = webDeps();
       const agentName = serverAgentName(product().title);
-      told = await tellBack(text, {
+      return await tellBack(text, {
         state: () => ops.serverAgentInputState(d),
         type: (t) => ops.typeIntoAgent(d, SERVER_AGENT_ID, t),
         queue: (t) => queueLine(getStateDir(), SERVER_AGENT_ID, t),
@@ -10816,14 +10814,24 @@ async function serverBack(): Promise<void> {
         waitMs: restartWaitSeconds() * 1000,
       });
     } catch (e) {
-      told = `not told: ${(e as Error).message}`;
+      return `not told: ${(e as Error).message}`;
     }
-  }
+  };
+  const told = await tellEveryoneBack(
+    m,
+    version,
+    process.pid,
+    update,
+    (agent, text) =>
+      agent === SERVER_AGENT_ID
+        ? tellServer(text)
+        : tellHeldAsker(agent, text, typingHeldIds),
+  );
   recordAction(
     null,
     {
       verb: "server-back",
-      detail: `on ${version} (pid ${process.pid}), was ${m.fromVersion}${m.fromPid ? ` (pid ${m.fromPid})` : ""}: ${m.reason} [${m.id}]; ${m.agent ? `agent:${m.agent}` : "the asker"} ${told}`,
+      detail: `on ${version} (pid ${process.pid}), was ${m.fromVersion}${m.fromPid ? ` (pid ${m.fromPid})` : ""}: ${m.reason} [${m.id}]; ${told}`,
     },
     m.agent ? `agent:${m.agent}` : undefined,
   );
