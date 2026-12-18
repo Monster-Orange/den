@@ -26,7 +26,7 @@ export async function handleReviewOkRoute(
   pathname: string,
   deps: ReviewOkDeps,
 ): Promise<boolean> {
-  if (pathname !== REVIEW_OK_PATH) return false;
+  if (pathname !== "/api/agents/self/review-ok") return false;
   if ((req.method ?? "GET").toUpperCase() !== "POST") {
     sendJson(res, { ok: false, code: "method", error: "POST only." }, 405);
     return true;

@@ -5,10 +5,12 @@ import * as path from "path";
 import { spawnSync } from "child_process";
 import {
   REVIEW_OK_NAMESPACE,
+  reviewerKey,
   runReviewOk,
   signedText,
   type ReviewOkDeps,
 } from "../../../src/github/review-ok.js";
+import { handleReviewOkRoute } from "../../../src/github/review-ok-routes.js";
 import { reviewOkNamesHead } from "../../../src/coach/steps.js";
 import {
   agentSigningKeyDir,
@@ -38,7 +40,8 @@ function rig(
     head?: string;
     repos?: string[];
     agents?: Record<string, string | undefined>;
-    commitKeys?: string[];
+    commitSigs?: string[];
+    commitsFail?: true;
   } = {},
 ) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-rok-"));
@@ -66,6 +69,16 @@ function rig(
             base: { repo: { full_name: REPO } },
           }),
         };
+      if (/^api repos\/.+\/pulls\/\d+\/commits/.test(a))
+        return {
+          code: o.commitsFail ? 1 : 0,
+          stderr: o.commitsFail ? "boom" : "",
+          stdout: JSON.stringify(
+            (o.commitSigs ?? ["not a signature"]).map((signature) => ({
+              commit: { verification: { signature } },
+            })),
+          ),
+        };
       const m = /^api repos\/(.+)\/issues\/(\d+)\/comments/.exec(a);
       if (m) {
         const body = JSON.parse(stdin ?? "{}").body as string;
@@ -81,6 +94,16 @@ function rig(
     audit: (e) => audits.push(e as unknown as Record<string, unknown>),
   };
   return { d, stateDir, posted, audits };
+}
+
+function commitSignature(stateDir: string, agent: string): string {
+  const k = reviewerKey(stateDir, agent);
+  const r = spawnSync(
+    "ssh-keygen",
+    ["-Y", "sign", "-f", k.signingKey, "-n", "git"],
+    { input: "a commit", encoding: "utf8" },
+  );
+  return r.stdout.trim();
 }
 
 const as = (agent: string) => ({ agent, workspace: "den" });
@@ -126,7 +149,11 @@ describe("issue 2307 (b): Den's review tool signs and posts the OK", () => {
 
   it("posts line 1 'Reviewer OK: <sha>' then the armored signature, which ssh-keygen verifies", async () => {
     const t = rig();
-    const a = await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7 });
+    const a = await runReviewOk(t.d, as("rev-1"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
     expect(a.status).toBe(200);
     expect(t.posted).toHaveLength(1);
     expect(t.posted[0]).toMatchObject({ repo: REPO, pr: 7 });
@@ -146,7 +173,11 @@ describe("issue 2307 (b): Den's review tool signs and posts the OK", () => {
 
   it("a signature for one pull request or head does not verify for another", async () => {
     const t = rig();
-    const a = await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7 });
+    const a = await runReviewOk(t.d, as("rev-1"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
     const signers = signersLine(a, "rev-1");
     const body = t.posted[0].body;
     expect(
@@ -168,8 +199,16 @@ describe("issue 2307 (b): Den's review tool signs and posts the OK", () => {
 
   it("two reviewer agents get two different keys, each verifying only as itself", async () => {
     const t = rig();
-    const a1 = await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7 });
-    const a2 = await runReviewOk(t.d, as("rev-2"), { repo: REPO, pr: 7 });
+    const a1 = await runReviewOk(t.d, as("rev-1"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
+    const a2 = await runReviewOk(t.d, as("rev-2"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
     expect(a1.body.publicKey).not.toBe(a2.body.publicKey);
     expect(a1.body.fingerprint).not.toBe(a2.body.fingerprint);
     const both = signersLine(a1, "rev-1") + signersLine(a2, "rev-2");
@@ -183,8 +222,16 @@ describe("issue 2307 (b): Den's review tool signs and posts the OK", () => {
 
   it("keeps the same key for the same reviewer across calls", async () => {
     const t = rig();
-    const a1 = await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7 });
-    const a2 = await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 8 });
+    const a1 = await runReviewOk(t.d, as("rev-1"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
+    const a2 = await runReviewOk(t.d, as("rev-1"), {
+      repo: REPO,
+      pr: 8,
+      head: HEAD,
+    });
     expect(a2.body.publicKey).toBe(a1.body.publicKey);
   });
 
@@ -196,42 +243,152 @@ describe("issue 2307 (b): Den's review tool signs and posts the OK", () => {
       .readFileSync(`${worker.signingKey}.pub`, "utf8")
       .trim()
       .split(/\s+/)[1];
-    const a = await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7 });
+    const a = await runReviewOk(t.d, as("rev-1"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
     expect(String(a.body.publicKey)).not.toContain(workerPub);
   });
 
-  it("refuses an agent that is not a reviewer, and posts nothing", async () => {
-    const t = rig({ agents: { "w-1": "engineer", "w-2": undefined } });
-    for (const id of ["w-1", "w-2"]) {
-      const a = await runReviewOk(t.d, as(id), { repo: REPO, pr: 7 });
-      expect(a.status).toBe(403);
-      expect(a.body.code).toBe("review_ok_role");
+  it("an agent whose key signed no commit in the pull request can sign", async () => {
+    const t = rig({ commitSigs: [] });
+    const other = rig();
+    const foreign = commitSignature(other.stateDir, "someone-else");
+    const t2 = rig({ commitSigs: [foreign, "not a signature"] });
+    for (const x of [t, t2]) {
+      const a = await runReviewOk(x.d, as("rev-1"), {
+        repo: REPO,
+        pr: 7,
+        head: HEAD,
+      });
+      expect(a.status).toBe(200);
+      expect(x.posted).toHaveLength(1);
     }
+  });
+
+  it("refuses an agent whose own key signed a commit in the pull request, with a plain error", async () => {
+    const t = rig();
+    const mine = commitSignature(t.stateDir, "rev-1");
+    const own = rig({ commitSigs: [mine] });
+    fs.cpSync(
+      path.join(t.stateDir, "review-keys"),
+      path.join(own.stateDir, "review-keys"),
+      { recursive: true },
+    );
+    const a = await runReviewOk(own.d, as("rev-1"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
+    expect(a.status).toBe(403);
+    expect(a.body.code).toBe("review_ok_author");
+    expect(own.posted).toHaveLength(0);
+    const b = await runReviewOk(own.d, as("rev-2"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
+    expect(b.status).toBe(200);
+  });
+
+  it("refuses when the pull request's commits can't be read", async () => {
+    const t = rig({ commitsFail: true });
+    const a = await runReviewOk(t.d, as("rev-1"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
+    expect(a.status).toBe(502);
     expect(t.posted).toHaveLength(0);
   });
 
   it("refuses an unknown agent, a repo outside its project, and bad input", async () => {
     const t = rig({ repos: ["Acme/other"] });
     expect(
-      (await runReviewOk(t.d, as("nobody"), { repo: REPO, pr: 7 })).body.code,
+      (await runReviewOk(t.d, as("nobody"), { repo: REPO, pr: 7, head: HEAD }))
+        .body.code,
     ).toBe("review_ok_agent");
     expect(
-      (await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7 })).body.code,
+      (await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7, head: HEAD }))
+        .body.code,
     ).toBe("review_ok_scope");
     expect(
-      (await runReviewOk(t.d, as("rev-1"), { repo: "nope", pr: 7 })).body.code,
+      (await runReviewOk(t.d, as("rev-1"), { repo: "nope", pr: 7, head: HEAD }))
+        .body.code,
     ).toBe("review_ok_input");
     expect(
-      (await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 0 })).body.code,
+      (await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 0, head: HEAD }))
+        .body.code,
     ).toBe("review_ok_input");
     expect(t.posted).toHaveLength(0);
+  });
+
+  it("an OK is for one head: no head, or a short one, is refused and nothing is posted", async () => {
+    const t = rig();
+    for (const head of [undefined, "", "abc123", HEAD.toUpperCase().slice(1)]) {
+      const a = await runReviewOk(t.d, as("rev-1"), {
+        repo: REPO,
+        pr: 7,
+        head,
+      });
+      expect(a.body.code).toBe("review_ok_input");
+    }
+    expect(t.posted).toHaveLength(0);
+  });
+
+  it("the route refuses a call with no agent token, and anything but POST", async () => {
+    const path = "/api/agents/self/review-ok";
+    const t = rig();
+    const send = async (method: string) => {
+      const out: { status?: number; body?: string } = {};
+      const res = {
+        writeHead: (s: number) => (out.status = s),
+        end: (b: string) => (out.body = b),
+      };
+      const req = { method, headers: {} };
+      const handled = await handleReviewOkRoute(
+        req as never,
+        res as never,
+        path,
+        t.d,
+      );
+      return {
+        handled,
+        status: out.status,
+        code: JSON.parse(out.body ?? "{}").code,
+      };
+    };
+    expect(await send("GET")).toEqual({
+      handled: true,
+      status: 405,
+      code: "method",
+    });
+    expect(await send("POST")).toEqual({
+      handled: true,
+      status: 403,
+      code: "agent_only",
+    });
+    expect(
+      await handleReviewOkRoute(
+        { method: "POST" } as never,
+        {} as never,
+        "/api/other",
+        t.d,
+      ),
+    ).toBe(false);
   });
 
   it("refuses a closed pull request and a head that has moved on", async () => {
     const closed = rig({ state: "closed" });
     expect(
-      (await runReviewOk(closed.d, as("rev-1"), { repo: REPO, pr: 7 })).body
-        .code,
+      (
+        await runReviewOk(closed.d, as("rev-1"), {
+          repo: REPO,
+          pr: 7,
+          head: HEAD,
+        })
+      ).body.code,
     ).toBe("review_ok_state");
     const moved = rig({ head: OTHER });
     const a = await runReviewOk(moved.d, as("rev-1"), {
@@ -245,15 +402,15 @@ describe("issue 2307 (b): Den's review tool signs and posts the OK", () => {
   });
 
   it("audits every call, refused or not", async () => {
-    const t = rig({ agents: { "w-1": "engineer", "rev-1": "reviewer" } });
-    await runReviewOk(t.d, as("w-1"), { repo: REPO, pr: 7 });
-    await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7 });
+    const t = rig();
+    await runReviewOk(t.d, as("rev-1"), { repo: "nope", pr: 7, head: HEAD });
+    await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7, head: HEAD });
     expect(t.audits.map((e) => e.refused === true)).toEqual([true, false]);
   });
 
   it("Coach still reads line 1 of a signed OK comment", async () => {
     const t = rig();
-    await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7 });
+    await runReviewOk(t.d, as("rev-1"), { repo: REPO, pr: 7, head: HEAD });
     expect(reviewOkNamesHead(t.posted[0].body, HEAD)).toBe(true);
     expect(reviewOkNamesHead(t.posted[0].body, OTHER)).toBe(false);
   });

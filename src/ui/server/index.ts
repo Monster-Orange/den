@@ -1377,7 +1377,7 @@ import {
 } from "../../notifications/held-bell.js";
 import { bellGateOverruns } from "../../gate/gate-overrun-bell.js";
 import type { IssueWriteDeps } from "../../github/issue-write-routes.js";
-import { handleAgentGithubWrites } from "./agent-github-writes.js";
+import { handleAgentGithubWrites } from "./agent-github-routes.js";
 import {
   IssueWriteLimit,
   issueWriteSettings,

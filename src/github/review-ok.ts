@@ -1,10 +1,10 @@
 import * as fs from "fs";
 import * as path from "path";
+import { createHash } from "crypto";
 import { spawnSync } from "child_process";
 import { ensureAgentSigningKey } from "../shared/agents/git-signing.js";
 
 export const REVIEW_OK_NAMESPACE = "den-review-ok";
-export const REVIEWER_ROLE = "reviewer";
 const REVIEW_KEYS_DIR = "review-keys";
 const REPO_RE = /^[A-Za-z0-9._-]{1,100}\/[A-Za-z0-9._-]{1,100}$/;
 const AGENT_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
@@ -80,6 +80,52 @@ export const okCommentBody = (head: string, signature: string): string =>
 const obj = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" ? (v as Record<string, unknown>) : {};
 
+export function sshSignatureFingerprint(armored: string): string | null {
+  const m =
+    /-----BEGIN SSH SIGNATURE-----\s*([A-Za-z0-9+/=\s]+?)\s*-----END SSH SIGNATURE-----/.exec(
+      armored,
+    );
+  if (!m) return null;
+  const buf = Buffer.from(m[1].replace(/\s+/g, ""), "base64");
+  if (buf.length < 14 || buf.subarray(0, 6).toString() !== "SSHSIG")
+    return null;
+  const len = buf.readUInt32BE(10);
+  const blob = buf.subarray(14, 14 + len);
+  if (blob.length !== len) return null;
+  return `SHA256:${createHash("sha256").update(blob).digest("base64").replace(/=+$/, "")}`;
+}
+
+const COMMIT_PAGES = 5;
+
+async function commitSignerKeys(
+  d: ReviewOkDeps,
+  repo: string,
+  pr: number,
+): Promise<Set<string> | string> {
+  const keys = new Set<string>();
+  for (let page = 1; page <= COMMIT_PAGES; page++) {
+    const r = await d.gh([
+      "api",
+      `repos/${repo}/pulls/${pr}/commits?per_page=100&page=${page}`,
+    ]);
+    if (r.code !== 0) return r.stderr.trim().slice(0, 300) || "GitHub refused";
+    let rows: unknown;
+    try {
+      rows = JSON.parse(r.stdout);
+    } catch {
+      return "GitHub's answer was not JSON";
+    }
+    if (!Array.isArray(rows)) return "GitHub's answer was not a list";
+    for (const row of rows) {
+      const sig = obj(obj(obj(row).commit).verification).signature;
+      const fp = typeof sig === "string" ? sshSignatureFingerprint(sig) : null;
+      if (fp) keys.add(fp);
+    }
+    if (rows.length < 100) return keys;
+  }
+  return "the pull request has more commits than Den reads";
+}
+
 export async function runReviewOk(
   d: ReviewOkDeps,
   who: { agent: string; workspace: string },
@@ -110,16 +156,14 @@ export async function runReviewOk(
       "review_ok_input",
       "give repo (owner/name) and pr (the pull request's number)",
     );
-  if (seen && !SHA_RE.test(seen))
-    return refuse(400, "review_ok_input", "head is the full 40-hex sha");
+  if (!SHA_RE.test(seen))
+    return refuse(
+      400,
+      "review_ok_input",
+      "give head, the full 40-hex sha you reviewed: an OK is for one head",
+    );
   const me = d.agentOf(who.agent);
   if (!me) return refuse(403, "review_ok_agent", "Den has no such agent");
-  if (me.role !== REVIEWER_ROLE)
-    return refuse(
-      403,
-      "review_ok_role",
-      "only a reviewer agent gives an OK; this agent's persona has another role, so nothing was posted",
-    );
   if (
     !d.projectExists(who.workspace) ||
     !d
@@ -147,7 +191,7 @@ export async function runReviewOk(
     return refuse(409, "review_ok_state", `${repo}#${pr} is not open`);
   if (!SHA_RE.test(head))
     return refuse(502, "review_ok_github", "GitHub gave no head sha");
-  if (seen && seen !== head)
+  if (seen !== head)
     return refuse(
       409,
       "review_ok_head",
@@ -155,9 +199,22 @@ export async function runReviewOk(
     );
 
   let key: ReturnType<typeof reviewerKey>;
-  let signature: string;
   try {
     key = reviewerKey(d.stateDir, who.agent);
+  } catch (e) {
+    return refuse(500, "review_ok_sign", (e as Error).message);
+  }
+  const signers = await commitSignerKeys(d, repo, pr);
+  if (typeof signers === "string")
+    return refuse(502, "review_ok_github", signers);
+  if (signers.has(key.fingerprint))
+    return refuse(
+      403,
+      "review_ok_author",
+      `your key ${key.fingerprint} signed a commit in ${repo}#${pr}, so you can't give an OK on it: an OK has to come from someone who didn't write the change. Nothing was posted.`,
+    );
+  let signature: string;
+  try {
     signature = signOk(key.signingKey, signedText(full, pr, head));
   } catch (e) {
     return refuse(500, "review_ok_sign", (e as Error).message);
