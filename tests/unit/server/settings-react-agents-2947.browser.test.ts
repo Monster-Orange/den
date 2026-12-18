@@ -114,7 +114,7 @@ describe("2947: the agents settings pane is the React pane", () => {
         ).denQuery.client;
         return {
           mutations: q.getMutationCache().getAll().length,
-          updatedAt: q.getQueryState(["settings"]).dataUpdatedAt,
+          updatedAt: q.getQueryState(["settings", "agents"]).dataUpdatedAt,
         };
       });
     const before = await probe();

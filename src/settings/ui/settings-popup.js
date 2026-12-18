@@ -601,16 +601,25 @@ const ensureCssHere = () =>
 const REACT_PANES = new Set(["agents", "tests"]);
 const reactMounted = new WeakMap();
 const reactOwned = new Map();
+const reactPanes = new Set();
 
 async function saveThroughClient(id, value) {
   const saver = await saving();
-  const reload = reactOwned.get(id);
-  if (!reload || !window.denQuery) return saver.onChange(id, value);
+  const own = reactOwned.get(id);
+  if (!own || !window.denQuery) return saver.onChange(id, value);
   let res;
-  await window.denQuery.save(["settings"], async () => {
-    res = await saver.onChange(id, value);
-    return reload();
-  })(null);
+  await window.denQuery.save(
+    ["settings", own.pane],
+    async () => {
+      res = await saver.onChange(id, value);
+      return own.fresh();
+    },
+    {
+      also: [...reactPanes]
+        .filter((p) => p !== own.pane)
+        .map((p) => ["settings", p]),
+    },
+  )(null);
   return res;
 }
 
@@ -633,14 +642,15 @@ async function mountReactPane(pane, body) {
   const drawn = drawnPanes.get(cat.id);
   drawnPanes.delete(cat.id);
   const rows = drawn?.rows ?? (await fresh()).rows;
-  for (const r of rows) if (reactable(r)) reactOwned.set(r.id, fresh);
-  window.denQuery.client.setQueryData(["settings"], { rows });
+  for (const r of rows) if (reactable(r)) reactOwned.set(r.id, { pane, fresh });
+  reactPanes.add(pane);
+  window.denQuery.client.setQueryData(["settings", pane], { rows });
   reactMounted.set(
     body,
     mountOverlay(body, {
       pane,
       lang: shell()?.lang?.() || document.documentElement.lang || "en",
-      key: ["settings"],
+      key: ["settings", pane],
       load: fresh,
       rowsOf: (d) => d.rows,
     }),
