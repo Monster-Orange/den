@@ -679,7 +679,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     await clickUnfocused(p, mode("auto"));
     await pressFooterSave(p);
     await save.seen;
-    await clickUnfocused(p, mode("edits"));
+    await clickUnfocused(p, mode("all"));
     const done = p.evaluate(
       () =>
         new Promise<void>((res) =>
@@ -692,10 +692,10 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     await p.locator(FAILED).waitFor({ timeout: 20_000 });
     await p.locator(`${FAILED} [data-bz="close"]`).click();
     await redraw.seen;
-    await clickUnfocused(p, mode("all"));
+    await clickUnfocused(p, mode("edits"));
     redraw.open();
     await done;
-    expect(await p.locator(mode("all")).isChecked()).toBe(true);
+    expect(await p.locator(mode("edits")).isChecked()).toBe(true);
     expect(
       await p.locator('dialog[open] [data-dn-foot="save"]').isDisabled(),
     ).toBe(false);
