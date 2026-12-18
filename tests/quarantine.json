@@ -3,21 +3,6 @@
   "max_age_days": 14,
   "entries": [
     {
-      "file": "tests/unit/test-infra/gate-459-runner.test.ts",
-      "test": "the bed had no workspaces.yml: it has none after",
-      "issue": 2406,
-      "guards": "none",
-      "added": "2026-12-08",
-      "evidence": {
-        "failed_run": 48186441741,
-        "failed_job": 147903445076,
-        "job": "pr-shards (24.13.0, 17)",
-        "passed_run": 48181168121,
-        "sha": "bc39bdba3a274037f9bfa9b5b68b80d91d6cd8ed",
-        "note": "The fifth clause came back false on a pull request that changes only the kit's version numbers. The same test code passed on run 48181168121 and on the 0.4.104-dev.2 version PR (run 48165762770). A red is never re-run."
-      }
-    },
-    {
       "file": "tests/unit/server/server-agent-links-1811.browser.test.ts",
       "test": "issue 1811: links to the server agent open its page the bell row opens the server agent, its question on screen",
       "issue": 2455,
@@ -29,20 +14,6 @@
         "job": "pr-shards (24.13.0, 6)",
         "sha": "83c43d558fc17cb3219a29b7258acd5f4ca8e71a",
         "note": "The bell row's link was not visible after 15 s. The file passed 6 of 6 through the browser gate, one worker, on this sha and on next/queue 5fa741d2f. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-16."
-      }
-    },
-    {
-      "file": "tests/unit/test-infra/gate-459-runner.test.ts",
-      "test": "redeliver: clause 2 fails, the others pass, and the file is put back (the same id is delivered again)",
-      "issue": 2406,
-      "guards": "none",
-      "added": "2026-12-11",
-      "evidence": {
-        "failed_run": 48765306732,
-        "failed_job": 149916257855,
-        "job": "pr-shards (24.13.0, 7)",
-        "sha": "b5acad60a1d32c9bfcbdc455528e724830eeb2c6",
-        "note": "The fifth clause came back false, the same symptom as this file's other entry, in PR 2523's run; that pull request touches neither gate/459 nor its runner. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-18."
       }
     },
     {
@@ -85,20 +56,6 @@
         "job": "pr-shards (24.13.0, 8)",
         "sha": "e38ce16d9287b2cd1e3bc05b03f29199dfbe432e",
         "note": "Timed out on GET /api/session (helpers/signed-in.ts:72); the file took 125 s. That sha changes only version lines over v0.4.111-dev.2. No other job ran this file on the same sha. On the same sha the whole case passed 3 of 3 (chromium and webkit) through this repo's browser gate on Node 24.13.0. A red is never re-run; the fix for issue 2700 deletes this entry."
-      }
-    },
-    {
-      "file": "tests/unit/test-infra/gate-459-runner.test.ts",
-      "test": "wrongAgent: clause 0 fails, the others pass, and the file is put back (the view lists the feed for another agent)",
-      "issue": 2406,
-      "guards": "none",
-      "added": "2026-12-13",
-      "evidence": {
-        "failed_run": 49207627629,
-        "failed_job": 151380803028,
-        "job": "pr-shards (24.13.0, 5)",
-        "sha": "2528731c747dba47b2267e1167ba03e0f71c17ad",
-        "note": "The fifth clause came back false, the same symptom as this file's other entries, in PR 2692's run; that pull request touches neither gate/459 nor its runner. The file passed 18 of 18 locally through the gate on this sha. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-18."
       }
     }
   ]
