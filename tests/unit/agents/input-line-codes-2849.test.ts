@@ -67,4 +67,16 @@ describe("which cells on the input line are words (issue 2849), with the colour 
     const s = screen("\x1b[2m❯ \x1b[0mhalf typed");
     expect(inputLineWords(s, rt, true)).toBe("halftyped");
   });
+  it("a colon-form colour followed by the faint code still makes hint text (issue 3085)", () => {
+    for (const colour of ["\x1b[38:2:255:0:0;2m", "\x1b[38:5:244;2m", "\x1b[48:2::10:20:30;2m"]) {
+      const s = screen(MARK + colour + "Try something" + "\x1b[0m");
+      expect(inputLineWords(s, rt, true)).toBe("");
+    }
+  });
+  it("a colon-form colour alone, or with a colon-form 2 inside it, is not faint (issue 3085)", () => {
+    for (const colour of ["\x1b[38:2:2:2:2m", "\x1b[38:5:2m"]) {
+      const s = screen(MARK + colour + "half typed" + "\x1b[0m");
+      expect(inputLineWords(s, rt, true)).toBe("halftyped");
+    }
+  });
 });
