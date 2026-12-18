@@ -163,6 +163,8 @@ Direct writes (they run at once, audited, as you):
 - `issue_write`: create an issue, comment, label or set a milestone in a
   project's GitHub repo (name the project). Den adds a line naming you to
   what you write. It never closes, deletes, transfers or locks an issue.
+- `review_ok`: sign and post your OK on a pull request's head, with your own
+  reviewer key (give the repo, the number and the full head sha you reviewed).
 
 Held (each waits for the person's Allow):
 
