@@ -4055,6 +4055,11 @@
       "why": "tests that run scripts/changelog-line.mjs"
     },
     {
+      "when": ["scripts/check-dev-tag-items.mjs"],
+      "run": ["tests/unit/scripts/check-dev-tag-items.test.ts"],
+      "why": "tests that run scripts/check-dev-tag-items.mjs"
+    },
+    {
       "when": ["scripts/check-islands-size.mjs"],
       "run": ["tests/unit/islands/islands-build-2947.test.ts"],
       "why": "tests that run scripts/check-islands-size.mjs"

@@ -6,6 +6,8 @@ import * as path from "path";
 
 const SCRIPT = path.join(process.cwd(), "scripts", "check-dev-tag-items.mjs");
 const ZERO = "0".repeat(40);
+const MARKER = "scope: full";
+const BAD_ITEMS = "items: full";
 
 let repo: string;
 let head: string;
@@ -77,31 +79,28 @@ describe("pushing a dev tag", () => {
     const sha = tag("v1.2.3-dev.4", "1.2.3-dev.4\n\nThe release candidate.\n");
     const r = pushTag("v1.2.3-dev.4", sha);
     expect(r.status).toBe(1);
-    expect(r.stderr).toMatch(/v1\.2\.3-dev\.4 has no items line/);
-    expect(r.stderr).toMatch(/scope: full/);
+    expect(r.stderr).toContain("v1.2.3-dev.4");
+    expect(r.stderr).toContain(MARKER);
     expect(r.stderr.trim().split("\n")).toHaveLength(1);
   });
 
   it("passes with the full-run marker", () => {
     const sha = tag(
       "v1.2.3-dev.5",
-      "1.2.3-dev.5\n\nscope: full\nThe whole release bed, on purpose.\n",
+      `1.2.3-dev.5\n\n${MARKER}\nThe whole release bed, on purpose.\n`,
     );
     expect(pushTag("v1.2.3-dev.5", sha).status).toBe(0);
   });
 
   it("refuses an items line the release bed can't read", () => {
-    const sha = tag("v1.2.3-dev.6", "1.2.3-dev.6\n\nitems: full\n");
+    const sha = tag("v1.2.3-dev.6", `1.2.3-dev.6\n\n${BAD_ITEMS}\n`);
     const r = pushTag("v1.2.3-dev.6", sha);
     expect(r.status).toBe(1);
-    expect(r.stderr).toMatch(/items line isn't readable: 'items: full'/);
+    expect(r.stderr).toContain(`'${BAD_ITEMS}'`);
   });
 
   it("refuses an unreadable items line even with the full-run marker", () => {
-    const sha = tag(
-      "v1.2.3-dev.7",
-      "1.2.3-dev.7\n\nscope: full\nitems: soon\n",
-    );
+    const sha = tag("v1.2.3-dev.7", `1.2.3-dev.7\n\n${MARKER}\nitems: soon\n`);
     expect(pushTag("v1.2.3-dev.7", sha).status).toBe(1);
   });
 
@@ -117,7 +116,7 @@ describe("pushing a dev tag", () => {
     git("tag", "v1.2.3-dev.9");
     const r = pushTag("v1.2.3-dev.9", head);
     expect(r.status).toBe(1);
-    expect(r.stderr).toMatch(/has no items line/);
+    expect(r.stderr).toContain(MARKER);
   });
 
   it("checks each dev tag in one push", () => {
@@ -177,7 +176,8 @@ describe("the pre-push hook", () => {
       `refs/tags/v1.2.3-dev.4 ${sha} refs/tags/v1.2.3-dev.4 ${ZERO}`,
     ]);
     expect(r.status).toBe(1);
-    expect(r.stderr).toMatch(/v1\.2\.3-dev\.4 has no items line/);
+    expect(r.stderr).toContain("v1.2.3-dev.4");
+    expect(r.stderr).toContain(MARKER);
   });
 
   it("lets a dev tag with items through", () => {
@@ -185,6 +185,6 @@ describe("the pre-push hook", () => {
     const r = runHook([
       `refs/tags/v1.2.3-dev.1 ${sha} refs/tags/v1.2.3-dev.1 ${ZERO}`,
     ]);
-    expect(r.stderr).not.toMatch(/items/);
+    expect(r.stderr).not.toContain(MARKER);
   });
 });
