@@ -9,6 +9,7 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - Every message Den types to an agent now goes through the outbox (issue 2886): a person's Say message and an app's message, the first instruction after a start, and the note after a host restart no longer write to the terminal on their own. A Say message to a busy agent with a session socket goes over the socket and is never typed. A test fails on any new direct terminal write outside `src/outbox`. A person's own words (a Say message, the first instruction, a shared page) arrive exactly as typed, with no `[den:<id>]` in front, so `/help` still runs; a line that starts with `/` goes by typing only, once. The server agent's "Server is back" note now goes over its session socket.
+- Pushing a dev tag (`v<version>-dev.<n>`) whose annotation names no items is refused by the pre-push hook, with a one-line reason (issue 3140). Items are read the way the release bed reads them: `items: 455, 467`, `items = [455, 467]`, or else every `#NNN` in the annotation; an items line it can't read is refused too. A line `scope: full` says a full release bed run is on purpose. Other tags and branch pushes are left alone.
 
 ### Fixed
 
