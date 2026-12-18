@@ -1031,7 +1031,7 @@ function wireShell(o) {
       const edited = editedSince(d, sent);
       window.dispatchEvent(new CustomEvent("den:settings-committed"));
       settleFields(d, true);
-      await redrawPane();
+      await redrawPane(fieldSnapshot(d));
       restoreEdits(dlgEl(), edited);
       if (dlgEl()) backToWork(dlgEl());
       lastKey = "";
@@ -1329,7 +1329,7 @@ function wireShell(o) {
     }
     await answer(r, body);
   }
-  async function redrawPane() {
+  async function redrawPane(base) {
     const body = currentBody();
     const pane = currentPane();
     if (!body || !o.src) return;
@@ -1347,7 +1347,9 @@ function wireShell(o) {
     }
     const scroller = scrollerOf(body);
     const at = scroller ? scroller.scrollTop : 0;
+    const late = base && dlgEl() ? editedSince(dlgEl(), base) : [];
     await swapInto(body, html, pane);
+    restoreEdits(dlgEl(), late);
     after(body);
     if (scroller && scroller.scrollTop !== at) scroller.scrollTop = at;
   }

@@ -586,6 +586,57 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     await p.context().close();
   }, 90_000);
 
+  it("Settings: a mode picked while the pane redraws after a Save is kept, and Save stays on (issue 3084)", async () => {
+    if (skip()) return;
+    const p = await settingsPage("workspace.agents_mode", "north");
+    const url = "/api/workspaces/north/agent-modes";
+    let release = () => {};
+    const hold = new Promise<void>((r) => (release = r));
+    let arrive = () => {};
+    const arrived = new Promise<void>((r) => (arrive = r));
+    let saved = false;
+    await p.route(
+      (u) => u.pathname === url,
+      async (r) => {
+        if (r.request().method() === "POST") {
+          saved = true;
+          return r.fulfill({ json: { ok: true } });
+        }
+        if (!saved) return r.fallback();
+        arrive();
+        await hold;
+        return r.fallback();
+      },
+    );
+    const mode = (v: string) =>
+      `#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="${v}"]`;
+    await clickUnfocused(p, mode("auto"));
+    await pressFooterSave(p);
+    await arrived;
+    const done = p.evaluate(
+      () =>
+        new Promise<void>((res) =>
+          window.addEventListener("den:setting-saved", () => res(), {
+            once: true,
+          }),
+        ),
+    );
+    await clickUnfocused(p, mode("edits"));
+    release();
+    await done;
+    expect(await p.locator(mode("edits")).isChecked()).toBe(true);
+    expect(
+      await p
+        .locator('#dn-settings [data-entry="workspace.agents_mode|mode"]')
+        .getAttribute("data-dn-changed"),
+    ).toBe("");
+    expect(
+      await p.locator('dialog[open] [data-dn-foot="save"]').isDisabled(),
+    ).toBe(false);
+    await p.unrouteAll({ behavior: "wait" });
+    await p.context().close();
+  }, 90_000);
+
   it("Settings: a later account move closes the older failed one", async () => {
     if (skip()) return;
     const accounts = [
