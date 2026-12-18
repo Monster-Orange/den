@@ -103,7 +103,7 @@ describe("2350 review: a moved agent still shows the newer text on offer", () =>
     const rows = [{ agent: "a1" }] as unknown as Parameters<
       typeof addPersonaNewer
     >[1];
-    addPersonaNewer(d, rows, [rec]);
+    addPersonaNewer(d, rows, [rec], "north");
     expect(
       (rows[0] as unknown as { personaNewer?: { hash: string } }).personaNewer
         ?.hash,
