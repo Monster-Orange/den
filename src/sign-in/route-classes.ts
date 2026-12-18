@@ -65,6 +65,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/settings.html",
     "/health-rollup.js",
     "/:domain/ui/:file",
+    "/islands/:file",
     "/favicon.ico",
     "/favicon.svg",
     "/apple-touch-icon.png",

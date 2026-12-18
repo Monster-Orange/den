@@ -950,6 +950,7 @@
             : "") +
           (it.href ? ' href="' + esc(it.href) + '"' : ' type="button"') +
           (it.title ? ' title="' + esc(it.title) + '"' : "") +
+          (it.key ? ' data-menu-key="' + esc(it.key) + '"' : "") +
           (it.tag
             ? ' aria-label="' + esc(it.label + ", " + it.tag) + '"'
             : "") +
@@ -3818,7 +3819,7 @@
       m,
       {
         id: "den-ap-dlg",
-        className: "den-ap-dlg",
+        className: "den-ap-dlg dk-bottom",
         title: "",
         body:
           '<p class="help den-ap-who" id="den-ap-who" hidden></p>' +

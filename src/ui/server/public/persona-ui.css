@@ -1,4 +1,3 @@
-
 .pe-dlg form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -548,6 +547,27 @@
   font: 12px/1.5 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+@media (pointer: coarse) and (max-width: 480px) {
+  #den-ap-allow {
+    order: 1;
+  }
+  #den-ap-deny {
+    order: 2;
+  }
+  #den-ap-review {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border-color: transparent;
+    background: none;
+  }
+  #den-ap-later {
+    order: 3;
+    border-color: transparent;
+    background: none;
+    color: var(--muted);
+  }
 }
 .pe-head {
   display: flex;
