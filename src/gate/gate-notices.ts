@@ -69,6 +69,7 @@ export class GateNotices {
   private from = 0;
   private pending: Delivery[] = [];
   private toldOverrun = new Set<string>();
+  private overrunOf = new Map<string, string>();
 
   private readonly sweeper?: ThrowawaySweeper;
   sweeping: Promise<unknown> = Promise.resolve();
@@ -93,7 +94,13 @@ export class GateNotices {
       if (this.sweeper.due(ended))
         this.sweeping = this.sweeper.tick(ended).catch(() => []);
     }
-    const out = this.pending.splice(0);
+    const live = new Set(store.peekAll().map((e) => e.id));
+    const out = this.pending.splice(0).filter((dv) => {
+      const slot = this.overrunOf.get(dv.id);
+      if (slot === undefined || live.has(slot)) return true;
+      this.overrunOf.delete(dv.id);
+      return false;
+    });
     for (const r of rows) {
       if (!r.install || r.install !== this.d.install) continue;
       const agent = agentOf(r.actor);
@@ -127,7 +134,8 @@ export class GateNotices {
       } catch {
         held = false;
       }
-      if (!held) this.pending.push(dv);
+      if (held) this.overrunOf.delete(dv.id);
+      else this.pending.push(dv);
     }
   }
 
@@ -232,15 +240,21 @@ export class GateNotices {
       const project = this.d.projectOf(w.agent);
       if (!project) continue;
       this.toldOverrun.add(w.id);
+      const note = (dv: Delivery): Delivery => {
+        this.overrunOf.set(dv.id, w.id);
+        return dv;
+      };
       const slot = `${w.slot} gate slot ${w.id} ("${w.label}"${e?.cmd ? `, ${e.cmd}` : ""})`;
       const ran = `has run ${mins((now - Date.parse(w.since)) / 60_000)}`;
       out.push(
-        this.line(
-          `gate-overrun-${w.id}`,
-          w.agent,
-          project,
-          `Den: your ${slot} ${ran}, ${mins(w.overMin)} past its ${mins(w.estimateMin)} estimate. Release it with gate_slot_release, or let its command finish.`,
-          now,
+        note(
+          this.line(
+            `gate-overrun-${w.id}`,
+            w.agent,
+            project,
+            `Den: your ${slot} ${ran}, ${mins(w.overMin)} past its ${mins(w.estimateMin)} estimate. Release it with gate_slot_release, or let its command finish.`,
+            now,
+          ),
         ),
       );
       const lead = await this.d
@@ -248,12 +262,14 @@ export class GateNotices {
         .catch(() => null);
       if (lead && lead !== w.agent)
         out.push(
-          this.line(
-            `gate-overrun-lead-${w.id}`,
-            lead,
-            project,
-            `Den: ${w.agent}'s ${slot} ${ran} against a ${mins(w.estimateMin)} estimate. You are this project's lead.`,
-            now,
+          note(
+            this.line(
+              `gate-overrun-lead-${w.id}`,
+              lead,
+              project,
+              `Den: ${w.agent}'s ${slot} ${ran} against a ${mins(w.estimateMin)} estimate. You are this project's lead.`,
+              now,
+            ),
           ),
         );
     }

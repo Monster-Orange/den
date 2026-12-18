@@ -28,6 +28,19 @@ export function bellAgo(iso, now = Date.now()) {
   return formatTime(iso, { style: "date", now });
 }
 
+function focusKey(at) {
+  if (!at?.dataset?.bell) return "";
+  const rowId = at.closest?.(".den-bell-row")?.dataset.id;
+  return (
+    (rowId ? `.den-bell-row[data-id="${CSS.escape(rowId)}"] ` : "") +
+    `[data-bell="${at.dataset.bell}"]` +
+    (at.dataset.key ? `[data-key="${CSS.escape(at.dataset.key)}"]` : "") +
+    (at.dataset.sw ? `[data-sw="${at.dataset.sw}"]` : "") +
+    (at.dataset.ap ? `[data-ap="${CSS.escape(at.dataset.ap)}"]` : "") +
+    (at.dataset.scope ? `[data-scope="${CSS.escape(at.dataset.scope)}"]` : "")
+  );
+}
+
 function scopeLabel(scope, name) {
   if (scope === "workspace/den-server") return tr("bell.server");
   if (scope.startsWith("workspace/")) return scope.slice("workspace/".length);
@@ -639,16 +652,7 @@ export function initBell(doc = document) {
   });
   const paint = () => {
     const at = doc.activeElement;
-    const keep =
-      at && pop.contains(at) && at.dataset?.bell
-        ? `[data-bell="${at.dataset.bell}"]` +
-          (at.dataset.key ? `[data-key="${CSS.escape(at.dataset.key)}"]` : "") +
-          (at.dataset.sw ? `[data-sw="${at.dataset.sw}"]` : "") +
-          (at.dataset.ap ? `[data-ap="${CSS.escape(at.dataset.ap)}"]` : "") +
-          (at.dataset.scope
-            ? `[data-scope="${CSS.escape(at.dataset.scope)}"]`
-            : "")
-        : "";
+    const keep = pop.contains(at) ? focusKey(at) : "";
     bell.paint();
     const b = ui.busy ? pop.querySelector("[data-bell-held]") : null;
     const dropped =
