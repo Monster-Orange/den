@@ -36,7 +36,7 @@ describe("a busy agent with no socket gets the notice once, after it reaches its
       () => true,
       (async () => outbox) as never,
     );
-    await send({} as AgentsResolved, "agent-1", "rotation notice");
+    await send({} as AgentsResolved, "agent-1", "notice-1");
     await outbox.tick("agent-1");
     await outbox.tick("agent-1");
     expect(typed).toEqual([]);
@@ -44,7 +44,7 @@ describe("a busy agent with no socket gets the notice once, after it reaches its
     state = "idle";
     await outbox.tick("agent-1");
     expect(typed).toHaveLength(1);
-    expect(typed[0]).toContain("rotation notice");
+    expect(typed[0]).toContain("notice-1");
     await outbox.tick("agent-1");
     await outbox.tick("agent-1");
     expect(typed).toHaveLength(1);
