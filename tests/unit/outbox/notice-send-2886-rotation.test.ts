@@ -9,9 +9,9 @@ import {
   type AgentRecord,
 } from "../../../src/shared/agents/records.js";
 
-describe("a rotation notice is sent through the outbox, not typed (issue 3109)", () => {
+describe("a rotation notice is sent through the outbox, not typed (issue 2886)", () => {
   it("hands the text to the outbox for the agent that owns the session, as Den's own notice", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "n3109-send-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "n2886-send-"));
     const rec = {
       id: "den-worker-1",
       recordId: "rec-1",
@@ -38,7 +38,7 @@ describe("a rotation notice is sent through the outbox, not typed (issue 3109)",
   });
 
   it("answers false for a session no agent owns, and sends nothing", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "n3109-send-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "n2886-send-"));
     const d = { stateDir: () => dir } as unknown as AgentsResolved;
     const send = jest.fn(async () => true as boolean | "not-ready");
     expect(await noticeViaOutbox(send as never)(d, "nope", "claude", "x")).toBe(
