@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import { stableNode } from "./stable-node.js";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import { getDistRoot, getEngineRoot } from "./paths.js";
@@ -63,14 +64,14 @@ export function scriptEntrypoint(
 ): EngineCommand {
   const built = path.join(engine, "dist", rel.replace(/\.ts$/, ".js"));
   if (process.env.DEN_USE_DIST === "1" && fs.existsSync(built))
-    return { command: process.execPath, args: [built] };
+    return { command: stableNode(), args: [built] };
   const loader = engineModuleFile("tsx/dist/loader.mjs", engine);
   const src = path.join(engine, rel);
   if (loader && fs.existsSync(src))
     return {
-      command: process.execPath,
+      command: stableNode(),
       args: ["--import", pathToFileURL(loader).href, src],
     };
-  if (fs.existsSync(built)) return { command: process.execPath, args: [built] };
+  if (fs.existsSync(built)) return { command: stableNode(), args: [built] };
   return { command: engineBin("tsx", engine), args: [src] };
 }

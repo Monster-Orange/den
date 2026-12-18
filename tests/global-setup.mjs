@@ -1,3 +1,4 @@
+import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -46,8 +47,19 @@ printf '%s %s\\n' "$(basename "$0")" "$*" | tr -d '\\r' >> "$(dirname "$0")/../s
 exit 99
 `;
 
+function ensureIslands(root) {
+  const built = path.join(root, "src/ui/server/public/islands/settings.js");
+  if (fs.existsSync(built)) return;
+  execFileSync(process.execPath, [path.join(root, "scripts/build-islands.mjs")], {
+    cwd: root,
+    stdio: "inherit",
+  });
+}
+
 export default function globalSetup() {
-  checkDeps(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."));
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  checkDeps(root);
+  ensureIslands(root);
   const gone = stripInstallEnv(process.env);
   if (gone.length)
     process.stderr.write(

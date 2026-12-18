@@ -241,6 +241,7 @@ export interface Unsent {
   pressedUnder?: string;
   echoed?: number;
   retyped?: number;
+  deliveryId?: string;
 }
 
 function mayStillBeThere(
@@ -254,6 +255,27 @@ function mayStillBeThere(
 }
 
 export const unsent = new Map<string, Unsent>();
+
+const pressedThrough = new Map<string, Map<string, number>>();
+
+function notePressedThrough(sessionId: string, deliveryId: string): void {
+  const of = pressedThrough.get(sessionId) ?? new Map<string, number>();
+  const now = Date.now();
+  for (const [t, at] of of) if (now - at >= UNSENT_MS) of.delete(t);
+  of.set(deliveryId, now);
+  pressedThrough.set(sessionId, of);
+}
+
+export function takePressedThrough(
+  sessionId: string,
+  deliveryId: string,
+): boolean {
+  const of = pressedThrough.get(sessionId);
+  const at = of?.get(deliveryId);
+  if (at === undefined) return false;
+  of!.delete(deliveryId);
+  return Date.now() - at < UNSENT_MS;
+}
 
 const typedFile = (stateDir: string): string =>
   path.join(stateDir, "typed-unsent.json");
@@ -289,6 +311,19 @@ export function keepTyped(
     delete all[sessionId];
   }
   writeFileAtomic(typedFile(stateDir), JSON.stringify(all), { mode: 0o600 });
+}
+
+export function dropDeadTyped(
+  stateDir: string,
+  live: ReadonlySet<string>,
+): number {
+  const all = typedOnDisk(stateDir);
+  const dead = Object.keys(all).filter((id) => !live.has(id));
+  for (const id of [...unsent.keys()]) if (!live.has(id)) unsent.delete(id);
+  if (!dead.length) return 0;
+  for (const id of dead) delete all[id];
+  writeFileAtomic(typedFile(stateDir), JSON.stringify(all), { mode: 0o600 });
+  return dead.length;
 }
 
 export function ownTextShown(
@@ -355,6 +390,8 @@ export async function settleOwnText(
   const aged = Date.now() - left.at >= UNSENT_MS;
   if (aged && o.mayRetype && !(await o.mayRetype()))
     return { ...now, check: "not_at_prompt" };
+  if (left.pressed !== undefined && left.deliveryId)
+    notePressedThrough(sessionId, left.deliveryId);
   o.forget();
   return aged ? { ...now, retyped: (left.retyped ?? 0) + 1 } : now;
 }

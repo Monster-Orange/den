@@ -35,7 +35,7 @@ describe("a send takes today's path while the switch is off (issue 2886)", () =>
   });
 });
 
-describe("a config that cannot be read counts as switch off (issue 2886)", () => {
+describe("a config that cannot be read counts as the default, switch on (issue 2886)", () => {
   it("the message is typed through raw and the call answers as raw does", async () => {
     const raw = jest.fn(async () => true as boolean | "not-ready");
     const outbox = jest.fn(async () => { throw new Error("outbox must not be touched"); });
@@ -44,11 +44,11 @@ describe("a config that cannot be read counts as switch off (issue 2886)", () =>
     expect(raw).toHaveBeenCalledWith(D, "agent-1", "hello", undefined);
     expect(outbox).not.toHaveBeenCalled();
   });
-  it("readSwitch is false when the read throws, and follows the key when it does not", () => {
-    expect(readSwitch(() => { throw new Error("bad yaml"); })).toBe(false);
-    expect(readSwitch(() => ({ outbox: { socket_route: true } }))).toBe(true);
-    expect(readSwitch(() => ({}))).toBe(false);
-    expect(readSwitch(() => parseYaml("outbox: [unclosed"))).toBe(false);
+  it("readSwitch is on when the read throws, and follows the key when it does not", () => {
+    expect(readSwitch(() => { throw new Error("bad yaml"); })).toBe(true);
+    expect(readSwitch(() => ({ outbox: { socket_route: false } }))).toBe(false);
+    expect(readSwitch(() => ({}))).toBe(true);
+    expect(readSwitch(() => parseYaml("outbox: [unclosed"))).toBe(true);
   });
 });
 
