@@ -369,22 +369,17 @@ const programs = (v: unknown): string[] | null =>
         .filter(Boolean)
     : null;
 
+const ON = (v: unknown): boolean => onOff(v) !== false;
+const PS: readonly InstallMode[] = ["personal", "strict"];
+
 const WIDENS_AT: readonly [
   key: string,
   widens: (v: unknown, before?: unknown, key?: string) => boolean,
   modes: readonly InstallMode[],
 ][] = [
   [PUBLISH_ADDRESSES_KEY, widensPublishAddresses, ["personal", "strict"]],
-  [
-    "agents.issue_writes_public",
-    (v) => onOff(v) !== false,
-    ["personal", "strict"],
-  ],
-  [
-    "agents.accept_den_asks",
-    (v) => onOff(v) !== false,
-    ["personal", "strict"],
-  ],
+  ["agents.issue_writes_public", ON, PS],
+  ["agents.accept_den_asks", ON, PS],
   [
     "gate.browser_requires_container",
     (v, before) => {

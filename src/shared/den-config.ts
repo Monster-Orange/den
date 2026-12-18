@@ -312,7 +312,6 @@ export interface UserConfig {
     issue_writes_per_hour?: unknown;
     issue_writes_visibility_minutes?: unknown;
     issue_writes_public?: unknown;
-    accept_den_asks?: unknown;
     layout?: unknown;
     helpers_shown?: unknown;
     order?: unknown;

@@ -287,6 +287,9 @@ Only when Den's config turns them on (`mcp.actions`):
   line, a message to paste to another agent, or a hand-edit of an
   installed file. Ask another Den's agent through Hub yourself; when Den
   can't do a step, file it with `report`.
+- <!-- rule: den-ask --> When another team's project has no reachable Hub
+  group but runs in another Den on this machine, ask its lead with `den_ask`.
+  Answer an ask that reaches you with `den_ask_reply`.
 - Never run sudo. When Den needs the password, it asks in its own prompt.
 - Never edit the person's repos, or files in your folder beyond the ones
   above.

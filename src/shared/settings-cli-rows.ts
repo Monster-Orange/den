@@ -1,4 +1,8 @@
-import { patchLocalReads, setWebKey } from "./settings-cli-web.js";
+import {
+  patchLocalReads,
+  setAgentsKey,
+  setWebKey,
+} from "./settings-cli-web.js";
 import { CONTEXT_WATCH_KEYS } from "./agents/context-watch.js";
 import {
   SHOT_KEEP_DAYS_MAX,
@@ -538,13 +542,7 @@ export function patchCliRows(
         ok: false,
         error: "keep_running_after_logout is true, false or null",
       };
-    apply.push(() => {
-      const a = isObj(user.agents) ? { ...user.agents } : {};
-      if (keep === null) delete a.keep_running_after_logout;
-      else a.keep_running_after_logout = keep;
-      if (Object.keys(a).length) user.agents = a;
-      else delete user.agents;
-    });
+    apply.push(() => setAgentsKey(user, "keep_running_after_logout", keep));
   }
   const accept = body.accept_den_asks;
   if (accept !== undefined) {
@@ -553,13 +551,7 @@ export function patchCliRows(
         ok: false,
         error: "accept_den_asks is true, false or null",
       };
-    apply.push(() => {
-      const a = isObj(user.agents) ? { ...user.agents } : {};
-      if (accept === null) delete a.accept_den_asks;
-      else a.accept_den_asks = accept;
-      if (Object.keys(a).length) user.agents = a;
-      else delete user.agents;
-    });
+    apply.push(() => setAgentsKey(user, "accept_den_asks", accept));
   }
   const services = patchServiceRows(user, body);
   if (!services.ok) return services;
@@ -661,13 +653,7 @@ export function patchCliRows(
         error: "agent_issue_writes.public is true, false or null",
       };
     if (pub !== undefined)
-      apply.push(() => {
-        const a = isObj(user.agents) ? { ...user.agents } : {};
-        if (pub === null) delete a.issue_writes_public;
-        else a.issue_writes_public = pub;
-        if (Object.keys(a).length) user.agents = a;
-        else delete user.agents;
-      });
+      apply.push(() => setAgentsKey(user, "issue_writes_public", pub));
     if (
       roles !== undefined &&
       roles !== null &&
@@ -684,13 +670,13 @@ export function patchCliRows(
           "agent_issue_writes.roles is a list of roles (lowercase letters, digits and -), or null",
       };
     if (roles !== undefined)
-      apply.push(() => {
-        const a = isObj(user.agents) ? { ...user.agents } : {};
-        if (roles === null) delete a.issue_writes;
-        else a.issue_writes = [...new Set(roles as string[])];
-        if (Object.keys(a).length) user.agents = a;
-        else delete user.agents;
-      });
+      apply.push(() =>
+        setAgentsKey(
+          user,
+          "issue_writes",
+          roles === null ? null : [...new Set(roles as string[])],
+        ),
+      );
     if (Object.keys(rest).length) issueRest = rest;
   }
   const e =

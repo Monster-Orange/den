@@ -31,7 +31,7 @@ export interface WatchDeps {
   dir: string;
   den: string;
   now: () => number;
-  facts: () => ProjectFact[];
+  facts: () => ProjectFact[] | Promise<ProjectFact[]>;
   accepts: () => boolean;
   settingLink: string;
   type: (agent: string, text: string) => Promise<boolean>;
@@ -51,7 +51,7 @@ export class DenAskWatch {
     const now = this.d.now();
     publishDen(this.d.dir, {
       den: this.d.den,
-      projects: this.d.facts(),
+      projects: await this.d.facts(),
       at: now,
     });
     for (const ask of takeAsks(this.d.dir, this.d.den)) await this.deliver(ask);
@@ -85,7 +85,9 @@ export class DenAskWatch {
         "refused_by_setting",
         `This Den does not take asks from other Dens. Its owner can allow them at ${this.d.settingLink}`,
       );
-    const fact = this.d.facts().find((f) => f.project === ask.to.project);
+    const fact = (await this.d.facts()).find(
+      (f) => f.project === ask.to.project,
+    );
     if (!fact)
       return this.refuse(ask, "no_such_project", "No such project here.");
     if (!fact.lead)

@@ -252,19 +252,6 @@ export const AGENT_ROWS = [
     write: (v, ctx) => ctx.post({ agent_issue_writes: { public: !!v } }),
   },
   {
-    id: "agents.accept_den_asks",
-    category: "agents",
-    label: "Other Dens may ask my agents to act",
-    description:
-      "On, an agent in another Den on this machine may ask a project's lead here to act. The lead acts under this Den's own approval policy, and an ask approves nothing. Off, such asks are refused. __DEN_CLI__ config agents.accept_den_asks=false",
-    keywords: ["den", "ask", "agents", "lead", "project", "other", "machine"],
-    scope: "user",
-    keys: ["accept_den_asks"],
-    control: { type: "toggle" },
-    read: (ctx) => ctx.data.accept_den_asks !== false,
-    write: (v, ctx) => ctx.post({ accept_den_asks: !!v }),
-  },
-  {
     id: "agents.default_mode",
     category: "defaults",
     label: "Agents' mode: Den-wide default",
