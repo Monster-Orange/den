@@ -1,0 +1,61 @@
+export const FINDING_KINDS = [
+  "subagent_opus",
+  "polling",
+  "no_rotation",
+  "denials",
+  "transcript_size",
+  "ask_r12",
+  "ask_wait",
+  "msg_repeat",
+  "msg_no_reply",
+  "repeat_ask",
+  "trivial_ask",
+  "relay",
+] as const;
+
+export const COST_UNITS = [
+  "stops",
+  "extra_calls",
+  "unclear_asks",
+  "slow_answers",
+  "repeated_messages",
+  "unanswered_messages",
+  "big_files",
+  "wasted_asks",
+  "compactions",
+  "dear_calls",
+] as const;
+
+export const FAIL_REASONS = [
+  "file_being_written",
+  "record_missing",
+  "read_failed",
+] as const;
+
+export const COACH_PAGE_KEYS: string[] = [
+  "co.pg.h",
+  "co.pg.sub",
+  "co.pg.run.line",
+  "co.pg.run.never",
+  "co.pg.first",
+  "co.pg.running",
+  "co.pg.failed",
+  "co.pg.failed.retry",
+  "co.pg.failed.noretry",
+  "co.pg.failed.shown",
+  "co.pg.off",
+  "co.pg.turnOn",
+  "co.pg.worth",
+  "co.pg.also",
+  "co.pg.also.sub",
+  "co.pg.earlier",
+  "co.pg.numbers",
+  "co.pg.noworth",
+  "co.pg.tell",
+  "co.pg.where",
+  "co.pg.improved",
+  "co.pg.earlier.line",
+  ...FAIL_REASONS.map((r) => `co.pg.reason.${r}`),
+  ...FINDING_KINDS.map((k) => `co.pg.title.${k}`),
+  ...COST_UNITS.map((u) => `co.pg.cost.${u}`),
+];

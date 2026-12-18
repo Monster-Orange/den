@@ -1,0 +1,322 @@
+import { createRoot } from "react-dom/client";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { denQuery } from "../query/entry.js";
+import { buttonClass } from "../../../../packages/den-ui/src/button.js";
+import type { CoachPage, CoachPageFinding } from "../../../coach/page-shape.js";
+import { COACH_CSS } from "./styles.js";
+
+type Vars = Record<string, unknown>;
+
+export interface CoachMountOptions {
+  t: (key: string, vars?: Vars) => string;
+  lang: string;
+  when: (iso: string) => string;
+  load: () => Promise<CoachPage>;
+  refresh: () => Promise<void>;
+  run: () => Promise<unknown>;
+  turnOn: () => Promise<unknown>;
+  dismiss: (id: string) => Promise<unknown>;
+  tell: (id: string) => Promise<unknown>;
+  improve: (id: string, button: HTMLElement) => void;
+  numbers: (el: HTMLElement) => void;
+}
+
+const KEY = ["coach", "page"] as const;
+const RECHECK_MS = 3000;
+
+function Finding({
+  f,
+  o,
+  earlier,
+}: {
+  f: CoachPageFinding;
+  o: CoachMountOptions;
+  earlier?: boolean;
+}) {
+  const { t } = o;
+  const [busy, setBusy] = useState(false);
+  const act = (fn: () => Promise<unknown>) => async () => {
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const im = f.improved;
+  return (
+    <li className="cp-f" data-finding={f.id}>
+      <div className="cp-ft">
+        <b>{t(`co.pg.title.${f.kind}`, { agent: f.agent })}</b>
+        <p>{t(`co.pg.cost.${f.cost.unit}`, { n: f.cost.count })}</p>
+        <small>
+          {t("co.pg.where", { agent: f.agent, project: f.project })}
+        </small>
+        {im && (
+          <p className="cp-im" data-improved="">
+            {t(earlier ? "co.pg.earlier.line" : "co.pg.improved", {
+              when: o.when(im.at),
+              was: im.before,
+              now: im.after,
+            })}
+          </p>
+        )}
+      </div>
+      {!earlier && (
+        <div className="cp-fb">
+          <button
+            type="button"
+            className={buttonClass("ghost")}
+            data-act="dismiss"
+            disabled={busy}
+            onClick={act(() => o.dismiss(f.id))}
+          >
+            {t("co.f.dismiss")}
+          </button>
+          <button
+            type="button"
+            className={buttonClass()}
+            data-act="tell"
+            disabled={busy}
+            aria-label={t("co.im.tell", { agent: f.agent })}
+            onClick={act(() => o.tell(f.id))}
+          >
+            {t("co.pg.tell")}
+          </button>
+          {f.canImprove && (
+            <button
+              type="button"
+              className={buttonClass("primary")}
+              data-act="improve"
+              disabled={busy}
+              onClick={(e) => o.improve(f.id, e.currentTarget)}
+            >
+              {t("co.im.improve")}
+            </button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Section({
+  part,
+  head,
+  sub,
+  n,
+  children,
+}: {
+  part: string;
+  head: string;
+  sub?: string;
+  n: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="cp-s" data-part={part}>
+      <h3>
+        {head} <span>{n}</span>
+      </h3>
+      {sub && <p className="cp-sub">{sub}</p>}
+      {children}
+    </section>
+  );
+}
+
+function Numbers({ o }: { o: CoachMountOptions }) {
+  const slot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (slot.current) o.numbers(slot.current);
+  }, [o]);
+  return (
+    <details className="cp-s cp-n" data-part="numbers">
+      <summary>{o.t("co.pg.numbers")}</summary>
+      <div ref={slot} />
+    </details>
+  );
+}
+
+function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
+  const { t } = o;
+  const [busy, setBusy] = useState(false);
+  const go = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await fn();
+      await o.refresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const r = d.run;
+  const primary = d.state === "first" || d.state === "failed";
+  const runBtn = (label: string, disabled = false) => (
+    <button
+      type="button"
+      className={buttonClass(primary ? "primary" : "secondary")}
+      data-act="run"
+      disabled={disabled || busy}
+      onClick={() => void go(o.run)}
+    >
+      {label}
+    </button>
+  );
+  if (d.state === "off")
+    return (
+      <div className="cp-run" data-part="run">
+        <p>{t("co.pg.off")}</p>
+        <button
+          type="button"
+          className={buttonClass("primary")}
+          data-act="turn-on"
+          disabled={busy}
+          onClick={() => void go(o.turnOn)}
+        >
+          {t("co.pg.turnOn")}
+        </button>
+      </div>
+    );
+  if (d.state === "running") {
+    const p = r.progress ?? { done: 0, total: 0 };
+    const w = p.total ? Math.round((p.done / p.total) * 100) : 0;
+    return (
+      <div className="cp-run cp-running" data-part="run" aria-live="polite">
+        <p>{t("co.pg.running", { done: p.done, total: p.total })}</p>
+        <div
+          className="cp-bar"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={w}
+        >
+          <i style={{ width: `${w}%` }} />
+        </div>
+      </div>
+    );
+  }
+  if (d.state === "first")
+    return (
+      <div className="cp-run" data-part="run" data-note="first">
+        <p>{t("co.pg.first")}</p>
+        {runBtn(t("co.run"))}
+      </div>
+    );
+  if (d.state === "failed" && r.failed)
+    return (
+      <div className="cp-run cp-bad" data-part="run" data-failed="">
+        <p>
+          {t("co.pg.failed", {
+            agent: r.failed.agentId,
+            reason: t(`co.pg.reason.${r.failed.reasonCode}`),
+          })}{" "}
+          {t(
+            r.failed.retryHelps ? "co.pg.failed.retry" : "co.pg.failed.noretry",
+          )}{" "}
+          {t("co.pg.failed.shown")}
+        </p>
+        {runBtn(t("co.runAgain"))}
+      </div>
+    );
+  return (
+    <div className="cp-run" data-part="run">
+      <p>
+        {r.lastAt
+          ? t("co.pg.run.line", {
+              last: o.when(r.lastAt),
+              next: r.nextAt ? o.when(r.nextAt) : "",
+            })
+          : t("co.pg.run.never", { next: r.nextAt ? o.when(r.nextAt) : "" })}
+      </p>
+      {runBtn(t("co.run"))}
+    </div>
+  );
+}
+
+function CoachView({ o }: { o: CoachMountOptions }) {
+  const { t } = o;
+  const q = useQuery({
+    queryKey: KEY,
+    queryFn: o.load,
+    refetchInterval: (query) =>
+      query.state.data?.state === "running" ? RECHECK_MS : false,
+  });
+  const d = q.data;
+  if (!d) return null;
+  const list = d.state !== "off" && d.state !== "first";
+  return (
+    <div className="cp" data-coach-page="" data-state={d.state}>
+      <h2>{t("co.pg.h")}</h2>
+      <p className="cp-sub">{t("co.pg.sub")}</p>
+      <RunLine d={d} o={o} />
+      {list && (
+        <>
+          <Section part="worth" head={t("co.pg.worth")} n={d.worth.length}>
+            {d.worth.length ? (
+              <ul>
+                {d.worth.map((f) => (
+                  <Finding key={f.id} f={f} o={o} />
+                ))}
+              </ul>
+            ) : (
+              <p className="cp-none" data-note="none-worth">
+                {t("co.pg.noworth")}
+              </p>
+            )}
+          </Section>
+          {d.also.length > 0 && (
+            <Section
+              part="also"
+              head={t("co.pg.also")}
+              sub={t("co.pg.also.sub")}
+              n={d.also.length}
+            >
+              <ul>
+                {d.also.map((f) => (
+                  <Finding key={f.id} f={f} o={o} />
+                ))}
+              </ul>
+            </Section>
+          )}
+          {d.earlier.length > 0 && (
+            <Section
+              part="earlier"
+              head={t("co.pg.earlier")}
+              n={d.earlier.length}
+            >
+              <ul>
+                {d.earlier.map((f) => (
+                  <Finding key={f.id} f={f} o={o} earlier />
+                ))}
+              </ul>
+            </Section>
+          )}
+          <Numbers o={o} />
+        </>
+      )}
+    </div>
+  );
+}
+
+let sheet: CSSStyleSheet | null = null;
+const styled = () => {
+  if (sheet) return;
+  sheet = new CSSStyleSheet();
+  sheet.replaceSync(COACH_CSS);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+};
+
+export function mountCoach(
+  root: HTMLElement,
+  o: CoachMountOptions,
+): () => void {
+  styled();
+  const r = createRoot(root);
+  r.render(
+    <QueryClientProvider client={denQuery.client}>
+      <CoachView o={o} />
+    </QueryClientProvider>,
+  );
+  return () => r.unmount();
+}

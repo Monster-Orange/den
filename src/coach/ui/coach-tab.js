@@ -589,7 +589,7 @@ async function load() {
 
 function paint(focus) {
   if (!el || !data) return;
-  body.innerHTML = coachTabView(data, view);
+  paintNumbers();
   el.setAttribute("aria-busy", "false");
   if (focus === "detail") el.querySelector(".co-det")?.focus();
   else if (focus) el.querySelector(focus)?.focus();
@@ -712,6 +712,32 @@ function onKey(e) {
   row.click();
 }
 
+export function numbersView(d, o = {}) {
+  const r = d?.report;
+  if (!r) return "";
+  const rows = sortRows(r.agents ?? [], view.sort, view.perDay);
+  const open = o.open && rows.find((x) => x.agent === o.open);
+  return (
+    tiles(r) +
+    toolbar(r, view.perDay) +
+    table(rows, view) +
+    cards(rows, view) +
+    (open ? detail(open, r, d.findings ?? []) : "")
+  );
+}
+
+const PAGE_KEY = ["coach", "page"];
+
+function paintNumbers() {
+  const slot = el?.querySelector("[data-part=numbers] > div");
+  if (slot && data) slot.innerHTML = numbersView(data, view);
+}
+
+async function refreshPage() {
+  await globalThis.window.denQuery.invalidate(PAGE_KEY);
+  await load();
+}
+
 export async function mountCoachTab(root) {
   if (el) return load();
   el = root;
@@ -734,6 +760,28 @@ export async function mountCoachTab(root) {
   } catch {
     /* empty */
   }
+  await import("/islands/query.js");
+  const { mountCoach } = await import("/islands/coach.js");
+  const q = globalThis.window.denQuery;
+  mountCoach(body, {
+    t,
+    lang: lang() ?? "en",
+    when,
+    load: () => q.get(PAGE_KEY, () => sh().api("GET", "/api/coach/page")),
+    refresh: refreshPage,
+    run: () => runNow(null),
+    turnOn: () =>
+      sh().api("POST", "/api/settings", { coach: { enabled: true } }),
+    dismiss: (id) => dismiss({ dataset: { id } }),
+    tell: (id) => tellAgent({ dataset: { id } }),
+    improve: (id, button) => {
+      button.dataset.id = id;
+      void improve(button);
+    },
+    numbers: (slot) => {
+      slot.innerHTML = numbersView(data, view);
+    },
+  });
   return load();
 }
 
