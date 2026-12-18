@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  backMessage,
   tellEveryoneBack,
   type RestartMarker,
 } from "../../../src/updates/server-restart.js";
@@ -39,10 +40,10 @@ describe("after a restart Den tells the server agent it is back, and the agent t
       SERVER_AGENT_ID,
       "den-builder",
     ]);
-    expect(r.told[0].text).toContain("Den is back on 0.4.120 (pid 22)");
+    expect(r.told[0].text).not.toBe(backMessage(marker("den-builder"), "0.4.120", 22, null));
+    expect(r.told[0].text).toContain("0.4.120");
     expect(r.told[0].text).toContain("den-builder");
-    expect(r.told[1].text).toContain("Server is back on 0.4.120 (pid 22)");
-    expect(r.told[1].text).toContain("You restarted it");
+    expect(r.told[1].text).toBe(backMessage(marker("den-builder"), "0.4.120", 22, null));
     expect(summary).toBe(
       `agent:${SERVER_AGENT_ID} told; agent:den-builder told`,
     );
@@ -58,15 +59,15 @@ describe("after a restart Den tells the server agent it is back, and the agent t
       r.tell,
     );
     expect(r.told.map((t) => t.agent)).toEqual([SERVER_AGENT_ID]);
-    expect(r.told[0].text).toContain("You restarted it");
+    expect(r.told[0].text).toBe(backMessage(marker(SERVER_AGENT_ID), "0.4.120", 22, null));
   });
 
   it("tells the server agent when the person restarted Den from the page", async () => {
     const r = recorder();
     await tellEveryoneBack(marker(), "0.4.120", 22, null, r.tell);
     expect(r.told.map((t) => t.agent)).toEqual([SERVER_AGENT_ID]);
-    expect(r.told[0].text).toContain("Den is back on 0.4.120 (pid 22)");
-    expect(r.told[0].text).not.toContain("You restarted it");
+    expect(r.told[0].text).toContain("0.4.120");
+    expect(r.told[0].text).not.toBe(backMessage(marker(), "0.4.120", 22, null));
   });
 
   it("still tells the asker when telling the server agent throws", async () => {

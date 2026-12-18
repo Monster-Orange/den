@@ -1,5 +1,4 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
-import { queueLine } from "../../hub-link/queued-line.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
@@ -1495,7 +1494,6 @@ import {
   selfUpdateAutoAllow,
   selfUpdateAsks,
   takeRestartMarker,
-  tellBack,
   tellEveryoneBack,
   writeRestartMarker,
 } from "../../updates/server-restart.js";
@@ -10776,56 +10774,32 @@ async function serverBack(): Promise<void> {
   } catch {
     /* empty */
   }
-  const tellServer = async (text: string): Promise<string> => {
-    try {
-      const ops = await import("../../agents/agent-ops.js");
-      const { webDeps } = await import("../../agents/agent-routes.js");
-      const d = webDeps();
-      const agentName = serverAgentName(product().title);
-      return await tellBack(text, {
-        state: () => ops.serverAgentInputState(d),
-        type: (t) => ops.typeIntoAgent(d, SERVER_AGENT_ID, t),
-        queue: (t) => queueLine(getStateDir(), SERVER_AGENT_ID, t),
-        dialog: () => ops.serverAgentDialogOpen(d),
-        held: () => {
-          serverLog(
-            `  Back from a restart: the note to ${agentName} waits for its person's dialog`,
-            "lifecycle",
-          );
-          try {
-            backNoteHeldNote(
-              notificationDeps().store,
-              product().title,
-              agentName,
-            );
-          } catch {
-            /* empty */
-          }
-        },
-        cleared: () => {
-          try {
-            notificationDeps().store.remove(
-              (x) => x.subject === BACK_NOTE_HELD_SUBJECT,
-            );
-          } catch {
-            /* empty */
-          }
-        },
-        waitMs: restartWaitSeconds() * 1000,
-      });
-    } catch (e) {
-      return `not told: ${(e as Error).message}`;
-    }
+  const agentName = serverAgentName(product().title);
+  const serverHooks = {
+    held: () => {
+      serverLog(
+        `  Back from a restart: the note to ${agentName} waits for its person's dialog`,
+        "lifecycle",
+      );
+      try {
+        backNoteHeldNote(notificationDeps().store, product().title, agentName);
+      } catch {
+        /* empty */
+      }
+    },
+    cleared: () => {
+      try {
+        notificationDeps().store.remove(
+          (x) => x.subject === BACK_NOTE_HELD_SUBJECT,
+        );
+      } catch {
+        /* empty */
+      }
+    },
+    waitMs: restartWaitSeconds() * 1000,
   };
-  const told = await tellEveryoneBack(
-    m,
-    version,
-    process.pid,
-    update,
-    (agent, text) =>
-      agent === SERVER_AGENT_ID
-        ? tellServer(text)
-        : tellHeldAsker(agent, text, typingHeldIds),
+  const told = await tellEveryoneBack(m, version, process.pid, update, (a, t) =>
+    tellHeldAsker(a, t, typingHeldIds, a === SERVER_AGENT_ID ? serverHooks : {}),
   );
   recordAction(
     null,
