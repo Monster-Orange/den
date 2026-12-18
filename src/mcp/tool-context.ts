@@ -8,6 +8,7 @@ import type { ResolvedMcpConfig } from "../shared/den-config.js";
 import { type McpScope, ScopeRefusal } from "../ui/mcp/scope.js";
 import { GateStore } from "../gate/store.js";
 import { z } from "zod";
+import type { AgentFact } from "../hub-link/journal-reach.js";
 import { Refusal, type ServiceEntryLike } from "../ui/mcp/guards.js";
 import { gateView } from "../gate/view.js";
 import { gateWorkers } from "../gate/rules.js";
@@ -28,6 +29,7 @@ export interface ToolContext {
   gates?: GateStore;
   install?: string;
   hubDefault?: () => string;
+  agents?: () => Promise<AgentFact[]>;
 }
 
 export type Args = Record<string, unknown>;

@@ -1,7 +1,10 @@
 import type { Resolved } from "../sessions/sessions-command.js";
 import type { SessionInfo } from "../sessions/types.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
-import { promptOnScreen, typingCheck } from "../shared/agents/trust-prompt.js";
+import {
+  dialogKindOnScreen,
+  typingCheck,
+} from "../shared/agents/trust-prompt.js";
 import { readRecord, type AgentRecord } from "../shared/agents/records.js";
 
 type ScreenDeps = Pick<Resolved, "stateDir" | "connectExisting">;
@@ -21,11 +24,8 @@ export async function agentDialogKind(
     try {
       const s = sessionOf(await c.list(), rec);
       if (!s || s.exited) return null;
-      const out = (await c.scrollback(s.ref.id, 16 * 1024)).toString("utf-8");
-      const rt = getRuntime(rec.runtime);
-      if (promptOnScreen(out, rt?.trustPrompt)) return "trust";
-      if (promptOnScreen(out, rt?.permissionPrompt)) return "permission";
-      return null;
+      const out = (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8");
+      return dialogKindOnScreen(out, getRuntime(rec.runtime));
     } finally {
       c.close();
     }
