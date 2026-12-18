@@ -4,6 +4,7 @@ import {
   viewerReadOnly,
   withLines,
 } from "/settings/ui/setting-lines.js";
+import { latestRun } from "/settings/ui/redraw-latest.js";
 import { useDenDialog } from "/page-kit/ui/dialog-den.js";
 import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
@@ -572,11 +573,7 @@ async function refreshRow(id) {
   return null;
 }
 
-let redrawing = null;
-function redrawPane() {
-  redrawing ??= redrawNow().finally(() => (redrawing = null));
-  return redrawing;
-}
+const redrawPane = latestRun(() => redrawNow());
 
 async function redrawNow() {
   const dlg = nav?.dialog?.();
