@@ -132,6 +132,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/release/deploy/active",
     "/api/changelog",
     "/api/coach",
+    "/api/coach/page",
     "/api/sudo-password/status",
     "/api/sudo-password/vault-status",
     "/api/scope",
@@ -373,6 +374,16 @@ export const ROUTES: readonly RouteEntry[] = [
     ["POST"],
     "/api/coach/run",
     "issue 52: the Coach's Run now, a person's (read-only: it reads transcripts and saves counts)",
+  ),
+  M(
+    ["POST"],
+    "/api/coach/seen",
+    "issue 3137: the Coach page marks its worth-doing findings seen, a person's, so the menu count and the daily note leave them out",
+  ),
+  M(
+    ["POST"],
+    "/api/coach/turn-on",
+    "issue 3137: Turn on, on the Coach page when it is off, a person's own action: it turns the Coach on at once",
   ),
   M(
     ["POST"],

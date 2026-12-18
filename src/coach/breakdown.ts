@@ -9,6 +9,7 @@ import type { CoachFinding } from "./findings.js";
 import { askMetrics, type AskMetrics, type AskStats } from "./asks.js";
 import type { ConversationWhy } from "../shared/agents/conversation-history.js";
 import { mapLimited } from "../shared/map-limited.js";
+import { CoachRunError, classifyReadError } from "./run-state.js";
 
 const DAY_MS = 86_400_000;
 
@@ -146,8 +147,7 @@ export async function coachBreakdown(
   const all: TranscriptStats[] = [];
   let rotations = 0;
   o.progress?.(0, records.length);
-  for (const [i, rec] of records.entries()) {
-    if (i > 0) o.progress?.(i, records.length);
+  const readOne = async (rec: AgentRecord): Promise<void> => {
     const list = readConversations(o.stateDir, rec);
     const inWindow = list.filter((c) => !c.to || Date.parse(c.to) >= since);
     const byWhy: CoachAgentRow["conversations"]["byWhy"] = {};
@@ -176,12 +176,12 @@ export async function coachBreakdown(
     agents.push(row);
     if (!inWindow.length) {
       row.why = "no conversation in the window";
-      continue;
+      return;
     }
     const src = pick(rec.runtime);
     if (!src) {
       row.why = `no usage source reads ${rec.runtime}`;
-      continue;
+      return;
     }
     const files = [
       ...new Set(
@@ -195,7 +195,7 @@ export async function coachBreakdown(
     ).filter((s) => s.calls > 0 || s.prompts > 0);
     if (!stats.length) {
       row.why = "no conversation in the window";
-      continue;
+      return;
     }
     const agentRotations = (rec.rotations ?? []).filter(
       (r) => Date.parse(r.at) >= since,
@@ -231,6 +231,17 @@ export async function coachBreakdown(
       row.asks = { metrics: askMetrics(asks, o.days), stats: merged };
     }
     all.push(...stats);
+  };
+  for (const [i, rec] of records.entries()) {
+    if (i > 0) o.progress?.(i, records.length);
+    try {
+      await readOne(rec);
+    } catch (e) {
+      const err = new CoachRunError(String((e as Error)?.message ?? e));
+      err.agentId = rec.id;
+      err.reasonCode = classifyReadError(e);
+      throw err;
+    }
   }
   if (records.length) o.progress?.(records.length, records.length);
   const totals = { ...weeklyMetrics(all, undefined, o.after), rotations };

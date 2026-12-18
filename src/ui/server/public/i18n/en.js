@@ -2826,6 +2826,9 @@
     "set.agents.default_mode.o.all": "Auto-approve all",
     "set.agents.layout": "Agents tab layout",
     "set.agents.coach": "Coach",
+    "set.agents.coach_run_at": "Coach: daily run time",
+    "set.agents.coach_run_at.d":
+      "The local time, as HH:MM, when the Coach runs by itself once a day, with no one on the Coach page. If this __DEN_TITLE__ was off then, it runs when it next starts. Run now stays on the Coach page. 06:00 unless changed.",
     "set.agents.coach_counts": "Coach tab: show counts as",
     "set.agents.keep_running": "Keep agents running after logout",
     "set.cli.local_dev": "Local environment",
@@ -5943,6 +5946,8 @@
     "set.notifications.dialog_minutes.d":
       "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
     "bell.screen": "Screen",
+    "bell.m.coachWorth":
+      "The Coach found {count} worth doing, the biggest on {agent}.",
     "bell.m.stuckDialog": "{name} needs you: {line}",
     "bell.m.stuckDialogs": "{n} agents need you",
     "err.signin.whereAway":

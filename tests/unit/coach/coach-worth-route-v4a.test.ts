@@ -53,6 +53,7 @@ describe("GET /api/coach/worth: the findings worth doing, for the menu's count",
       on: true,
       ranAt: REPORT.ranAt,
       worth: ["f1", "f3"],
+      unseen: ["f1", "f3"],
     });
   });
 

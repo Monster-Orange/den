@@ -3745,6 +3745,8 @@
       "La promoción {id} lleva {minutes} min sin versión en npm. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckWaiting":
       "{owner} lleva {minutes} min esperándote y tiene el paso {id} de la publicación. Abre: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.coachWorth":
+      "El Coach encontró {count} cosas que conviene hacer; la mayor, en {agent}.",
     "bell.m.stuckDialog": "{name} te necesita: {line}",
     "bell.m.stuckDialogs": "{n} agentes te necesitan",
     "bell.m.capHeld":
@@ -5330,6 +5332,9 @@
     "set.agents.coach": "Coach",
     "set.agents.coach.d":
       "Activado (lo predeterminado), la pestaña Coach lee cómo gastan tokens y tiempo los propios agentes de este __DEN_TITLE__ y escribe un informe. Solo lee en esta máquina, no envía nada a ningún sitio y no cambia nada. Desactivado, la pestaña Coach dice que está apagado. Un paso del camino de publicación (una fusión, una etiqueta dev, un veredicto del banco, una promoción, un agente que te espera) que lleva un rato sin moverse (30 minutos si no se cambia) envía un solo aviso a la campana con la línea que pegar, un responsable de respaldo y una pregunta de sí o no.",
+    "set.agents.coach_run_at": "Coach: hora de la ejecución diaria",
+    "set.agents.coach_run_at.d":
+      "La hora local, como HH:MM, a la que el Coach se ejecuta solo una vez al día, sin que nadie esté en la página Coach. Si este __DEN_TITLE__ estaba apagado a esa hora, se ejecuta cuando vuelve a arrancar. Ejecutar ahora sigue en la página Coach. 06:00 si no se cambia.",
     "set.agents.coach_counts": "Pestaña Coach: mostrar recuentos como",
     "set.agents.coach_counts.d":
       "Total muestra los recuentos del periodo; Por día los divide entre sus días. Los porcentajes y las medias no cambian. El interruptor de la pestaña Coach también lo cambia.",

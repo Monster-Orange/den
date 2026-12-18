@@ -625,6 +625,20 @@ export const AGENT_ROWS = [
     write: (v, ctx) => ctx.post({ coach: { enabled: !!v } }),
   },
   {
+    id: "agents.coach_run_at",
+    category: "agents",
+    label: "Coach: daily run time",
+    description:
+      "The local time, as HH:MM, when the Coach runs by itself once a day, with no one on the Coach page. If this __DEN_TITLE__ was off then, it runs when it next starts. Run now stays on the Coach page. 06:00 unless changed.",
+    keywords: ["coach", "daily", "run", "time", "morning", "coach.run_at"],
+    scope: "user",
+    keys: ["coach.run_at"],
+    control: { type: "text", maxLength: 5 },
+    read: (ctx) => ctx.data.coach?.run_at ?? "06:00",
+    write: (v, ctx) =>
+      ctx.post({ coach: { run_at: String(v ?? "").trim() || null } }),
+  },
+  {
     id: "agents.coach_counts",
     category: "agents",
     label: "Coach tab: show counts as",

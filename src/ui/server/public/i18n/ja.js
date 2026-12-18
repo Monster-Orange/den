@@ -3640,6 +3640,8 @@
       "プロモート {id} は {minutes} 分間 npm バージョンがありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckWaiting":
       "{owner} はリリース手順 {id} を持ったまま {minutes} 分あなたを待っています。開く: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.coachWorth":
+      "Coach が、やる価値のあることを {count} 件見つけました。最も大きいのは {agent} です。",
     "bell.m.stuckDialog": "{name} があなたを待っています: {line}",
     "bell.m.stuckDialogs": "{n} 件のエージェントがあなたを待っています",
     "bell.m.capHeld":
@@ -5173,6 +5175,9 @@
     "set.agents.coach": "Coach",
     "set.agents.coach.d":
       "オン（既定）のとき、Coach タブはこの __DEN_TITLE__ 自身のエージェントがトークンと時間をどう使っているかを読み、レポートを書きます。このマシンの上だけで読み、どこにも何も送らず、何も変えません。オフのとき、Coach タブはオフであることを表示します。リリースの道筋の手順（マージ、dev タグ、ベッドの判定、プロモート、あなたを待つエージェント）がしばらく（変更しなければ 30 分）動かないと、貼り付ける行、代理の担当、はい／いいえの質問つきで、ベルに通知を 1 回だけ送ります。",
+    "set.agents.coach_run_at": "Coach：毎日の実行時刻",
+    "set.agents.coach_run_at.d":
+      "Coach が 1 日 1 回、Coach ページに誰もいなくても自動で実行される現地時刻（HH:MM）。その時刻にこの __DEN_TITLE__ が止まっていた場合は、次に起動したときに実行されます。「今すぐ実行」は Coach ページにそのまま残ります。変更しなければ 06:00 です。",
     "set.agents.coach_counts": "Coach タブ：件数の表示",
     "set.agents.coach_counts.d":
       "合計は期間の件数を、1 日あたりは日数で割った件数を表示します。割合と平均は変わりません。Coach タブの切り替えでも変えられます。",

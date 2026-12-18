@@ -5572,6 +5572,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
       try {
         return {
           enabled: readAgentsConfig(undefined, user).coach?.enabled !== false,
+          run_at: readAgentsConfig(undefined, user).coach?.run_at ?? "06:00",
         };
       } catch {
         return null;
@@ -10747,6 +10748,9 @@ void CRASH_GATE.then(() => {
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
         });
+        (await import("../../coach/daily.js")).startDailyCoach(
+          coachWeb.dailyDeps(() => notificationDeps().store),
+        );
         (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
       });
     void hubChecked
