@@ -58,6 +58,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- After a restart or update, Den tells its own agent that it is back every time, and also tells the project agent that asked for it (issue 2886). Before, a restart a project agent asked for told nobody. Each outbox row now records whether its receiver was idle or busy when it was handed over.
 - Den's notices now reach every agent without a "Held message from another session" prompt (issue 2886): Den writes `crossSessionInbound: "accept"` into each agent's own settings file, so an agent in any permission mode, auto-approve all included, takes Den's messages at once.
 - A busy agent that is due to rotate gets one rotation notice at a time (issue 2886): while one is waiting for it to reach its prompt, Den no longer queues a second copy, and a waiting notice is not counted as asked.
 
