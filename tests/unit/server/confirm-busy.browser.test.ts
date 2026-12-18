@@ -350,11 +350,11 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     const p = await page("/local-dev?ws=north");
     await p.route("**/api/graph?*", async (r) => {
       const res = await r.fetch().catch(() => null);
-      if (!res) return;
-      const g = await (
-        res.json() as Promise<{ edges?: unknown[] }>
-      ).catch(() => null);
-      if (!g) return;
+      if (!res) return r.fallback().catch(() => undefined);
+      const g = await (res.json() as Promise<{ edges?: unknown[] }>).catch(
+        () => null,
+      );
+      if (!g) return r.fallback().catch(() => undefined);
       await r
         .fulfill({
           json: {
@@ -606,7 +606,10 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       async (r) => {
         if (r.request().method() === "POST") {
           refused = true;
-          return r.fulfill({ status: 500, json: { ok: false, error: "E_PROBE" } });
+          return r.fulfill({
+            status: 500,
+            json: { ok: false, error: "E_PROBE" },
+          });
         }
         if (!refused) return r.fallback();
         arrive();
