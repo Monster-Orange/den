@@ -6,6 +6,7 @@ export type SocketDeps = {
   locate(agent: string): SessionSocket | null;
   hasId(agent: string, id: string): Promise<boolean>;
   copies?(agent: string, id: string): Promise<number>;
+  countText?(agent: string, text: string, afterMs: number): Promise<number>;
   queued?(agent: string, id: string): Promise<boolean>;
   held?(agent: string, id: string): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
@@ -53,6 +54,12 @@ export const socketRoute = (deps: SocketDeps): Route => ({
   async seen(agent: string, id: string): Promise<boolean> {
     return deps.hasId(agent, id);
   },
+  ...(deps.countText
+    ? {
+        seenText: async (agent: string, text: string, afterMs: number, nth: number) =>
+          (await deps.countText!(agent, text, afterMs)) >= nth + 1,
+      }
+    : {}),
   ...(deps.takenBack ? { takenBack: (agent: string, id: string) => deps.takenBack!(agent, id) } : {}),
   ...(deps.held ? { held: (agent: string, id: string) => deps.held!(agent, id) } : {}),
   ...(deps.queued ? { queued: (agent: string, id: string) => deps.queued!(agent, id) } : {}),
