@@ -219,7 +219,7 @@ export const DIRECT_WRITE_TOOLS: DenTool[] = [
           const j = JSON.parse(e.body) as { error?: unknown };
           if (typeof j.error === "string") said = j.error;
         } catch {
-          /* empty */
+          said = e.body;
         }
         throw new ServerRefusal(`review_ok: ${said} (${e.status})`);
       }
