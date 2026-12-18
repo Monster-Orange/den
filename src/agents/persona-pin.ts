@@ -4,6 +4,7 @@ import { DEFAULT_PACK_GUARDRAILS } from "../shared/agents/guardrails.js";
 import {
   hubGrantAllowed,
   hubPersonaId,
+  isHubDraft,
   offeredByTheSameHub,
   offeredHubPersonas,
   pinnedHubPersona,
@@ -63,8 +64,8 @@ function pinnedPersona(
     : undefined;
 }
 
-const hubOnly = (p: Persona | undefined) =>
-  p?.origin === "hub" ? p : undefined;
+const hubOnly = (stateDir: string, p: Persona | undefined) =>
+  p?.origin === "hub" && !isHubDraft(stateDir, p.id) ? p : undefined;
 
 const movesWithHub = (p: Persona) => p.origin === "hub";
 
@@ -109,7 +110,9 @@ export function personaFor(
   const id = rec?.persona ?? asked;
   const now =
     all.get(id) ??
-    (id.startsWith("hub.") ? undefined : hubOnly(all.get(hubPersonaId(id))));
+    (id.startsWith("hub.")
+      ? undefined
+      : hubOnly(d.stateDir(), all.get(hubPersonaId(id))));
   const kept = pinnedPersona(d.stateDir(), rec);
   if (!rec || !kept) return now;
   const moves =

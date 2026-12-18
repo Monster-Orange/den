@@ -94,9 +94,8 @@ describe("2350: an agent whose persona is in Hub moves to the Hub version", () =
     expect(readRecord(r.stateDir, "rv")).toMatchObject({
       persona: "hub.reviewer",
       personaOrigin: "hub",
-      personaPin: 1,
     });
-    expect(readRecord(r.stateDir, "rv")?.personaHubTag).toBeTruthy();
+    expect(readRecord(r.stateDir, "rv")?.personaPin).toBeUndefined();
     expect(readRecord(r.stateDir, "rv")?.stoppedAt).toBeUndefined();
   });
 

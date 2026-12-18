@@ -3,12 +3,15 @@ import * as path from "path";
 import { readHubConfig } from "../hub-link/hub.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import { hubPersonaId, readHubStatus } from "../shared/agents/hub-personas.js";
+import {
+  hubPersonaId,
+  isHubDraft,
+  readHubStatus,
+} from "../shared/agents/hub-personas.js";
 import { listRecords, writeRecord } from "../shared/agents/records.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentsResolved } from "./agent-ops.js";
-import { recordedPersonaFields } from "./persona-pin.js";
 import { personas } from "./personas-cli.js";
 
 export interface PersonaMoved {
@@ -110,7 +113,12 @@ export function reconcileAgentPersonas(
     if (all.has(rec.persona)) continue;
     const toHub = all.get(hubPersonaId(rec.persona));
     if (toHub?.origin === "hub") {
-      writeRecord(stateDir, { ...rec, ...recordedPersonaFields(toHub) });
+      if (isHubDraft(stateDir, toHub.id)) continue;
+      writeRecord(stateDir, {
+        ...rec,
+        persona: toHub.id,
+        personaOrigin: "hub",
+      });
       out.moved.push({ agent: rec.id, from: rec.persona, to: toHub.id });
       continue;
     }

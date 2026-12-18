@@ -1,3 +1,5 @@
+import { hubNoteHtml } from "./persona-model.js";
+
 
 function escHtml(s) {
   return String(s ?? "").replace(
@@ -318,11 +320,7 @@ export function fillStartForm(form, data, t) {
   if (empty) empty.hidden = personas.length > 0;
   const none = form.querySelector("[data-hub-personas]");
   if (none) {
-    none.textContent = t(
-      data?.personasNote === "personas_connect_hub"
-        ? "pe.connectHub"
-        : "pe.noHub",
-    );
+    none.innerHTML = hubNoteHtml(data, t, escHtml);
     none.hidden = personas.some((p) => p.origin === "hub");
   }
   const check = () => {
