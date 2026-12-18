@@ -209,6 +209,7 @@ export async function rotationTick(
     groups?: () => Promise<GroupsAnswer>;
     branchPr?: PrLookups["branchPr"];
     prState?: PrLookups["prState"];
+    issueState?: PrLookups["issueState"];
     gateActors?: PrLookups["gateActors"];
     tell?: PrLookups["tell"];
   } = {},
