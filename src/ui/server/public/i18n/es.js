@@ -3698,7 +3698,7 @@
     "bell.m.personaUnapproved":
       "{name} no tiene ninguna versión aprobada en tu empresa ahora mismo. Los agentes que la usan conservan la versión que tienen.",
     "bell.m.personaGone":
-      "{name} ya no está en Den Hub ni en este equipo. Los agentes que la usan siguen funcionando con el texto que tienen.",
+      "{name} ya no está en Den Hub ni en esta instalación. Los agentes que la usan siguen funcionando con el texto que tienen.",
     "bell.m.trainStopped": "El tren de versiones se detuvo en {step} ({code}).",
     "bell.m.trainStoppedAgent":
       "{name}: El tren de versiones se detuvo en {step} ({code}).",
