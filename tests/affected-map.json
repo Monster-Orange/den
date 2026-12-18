@@ -44,6 +44,11 @@
       "src/ui/server/public/bell.js",
       "packages/den-ui/src/shell-client.js"
     ],
+    "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts": [
+      "src/settings/ui/settings-popup.js",
+      "src/ui/islands/**",
+      "packages/den-ui/src/react/**"
+    ],
     "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
       "packages/den-ui/src/settings-shell.js",
       "packages/den-ui/src/dialog-nav.js",
@@ -1909,6 +1914,7 @@
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
@@ -2485,6 +2491,7 @@
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -2790,6 +2797,7 @@
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -3125,6 +3133,7 @@
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-q-focus-2945.browser.test.ts",
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -3693,6 +3702,7 @@
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-q-focus-2945.browser.test.ts",
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -6657,6 +6667,17 @@
         "src/ui/islands/settings/pane.tsx"
       ],
       "run": ["tests/unit/server/settings-react-agents-2947.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/react/**",
+        "src/settings/ui/settings-popup.js",
+        "src/ui/islands/**"
+      ],
+      "run": [
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts"
+      ],
       "why": "starts Den as a process: its subject"
     },
     {
