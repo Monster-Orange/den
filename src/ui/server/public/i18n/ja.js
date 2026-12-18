@@ -5940,13 +5940,15 @@
     "ag.bar.by.project": "プロジェクト別",
     "ag.bar.by.mine": "自分の順",
     "ag.bar.by.group": "グループ別",
-    "ag.bar.addLabel": "エージェントを開始または取り込む",
+    "ag.bar.addLabel": "エージェントを開始またはインポート",
     "ag.bar.start": "エージェントを開始",
-    "ag.bar.import": "取り込む",
     "phm.search": "検索",
     "phm.appearance": "ライトまたはダーク",
     "phm.health": "Denの状態",
-    "phm.healthBad": "Denの状態 · {text}",
+    "phm.menu": "メニュー",
+    "phm.menuBad": "メニュー。Denに問題があります",
+    "phm.healthBadOne": "Denの状態 · 問題 1 件",
+    "phm.healthBadMany": "Denの状態 · 問題 {n} 件",
   };
 })((window.denMessages = window.denMessages || {}));
 

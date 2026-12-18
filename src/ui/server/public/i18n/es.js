@@ -6122,13 +6122,15 @@
     "ag.bar.by.project": "por proyecto",
     "ag.bar.by.mine": "mi orden",
     "ag.bar.by.group": "por grupo",
-    "ag.bar.addLabel": "Iniciar o traer un agente",
+    "ag.bar.addLabel": "Iniciar agente o importar",
     "ag.bar.start": "Iniciar agente",
-    "ag.bar.import": "Traer",
     "phm.search": "Buscar",
     "phm.appearance": "Claro u oscuro",
     "phm.health": "Estado de Den",
-    "phm.healthBad": "Estado de Den · {text}",
+    "phm.menu": "Menú",
+    "phm.menuBad": "Menú. Den tiene un problema",
+    "phm.healthBadOne": "Estado de Den · 1 problema",
+    "phm.healthBadMany": "Estado de Den · {n} problemas",
   };
 })((window.denMessages = window.denMessages || {}));
 

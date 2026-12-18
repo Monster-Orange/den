@@ -1794,34 +1794,23 @@
         body[data-phone-list] #agr {
           display: none;
         }
-        body[data-phone-bar] #den-shell .den-top .den-brand,
-        body[data-phone-bar] #den-shell .den-top .den-scope,
-        body[data-phone-bar] #den-shell .den-top .den-search,
-        body[data-phone-bar] #den-shell .den-top .den-end,
-        body[data-phone-bar] #den-shell .den-top [data-den-report],
-        body[data-phone-bar] #den-shell .den-top #version-pill,
-        body[data-phone-bar] #den-shell .den-top .den-user,
-        body[data-phone-bar] #den-shell .den-top .den-chipfold,
+        body[data-phone-bar] .den-phone-hidden,
         body[data-phone-bar] #den-content > .ph,
         body[data-phone-bar] #agl [data-by-switch] {
           display: none !important;
         }
-        body[data-phone-bar] #den-shell .den-top .den-left {
+        body[data-phone-bar] #den-shell .den-phone-left {
+          display: flex !important;
+          align-items: center;
           flex: 1;
           min-width: 0;
         }
-        html body.den-has-shell[data-phone-bar],
-        html body.den-has-shell[data-phone-bar]:has(.den-top .den-scope) {
-          --den-top-h: 56px;
+        html body.den-has-shell[data-phone-bar] {
+          --den-top-h: 56px !important;
         }
-        body[data-phone-bar] #den-shell .den-top,
-        body[data-phone-bar] #den-shell .den-top:has(.den-scope) {
-          flex-wrap: nowrap;
-          padding: 0 4px;
-        }
-        body[data-phone-bar] #den-shell .den-top:has(.den-scope) .den-left {
-          display: flex;
-          align-items: center;
+        body[data-phone-bar] #den-shell .den-phone-bar {
+          flex-wrap: nowrap !important;
+          padding: 0 4px !important;
         }
         html body.den-has-shell[data-phone-bar] > #den-content {
           padding: 0;
@@ -1859,6 +1848,14 @@
           text-overflow: ellipsis;
           white-space: nowrap;
         }
+        body[data-phone-bar] .den-phone-add,
+        body[data-phone-bar] .den-phone-title {
+          -webkit-tap-highlight-color: transparent;
+        }
+        body[data-phone-bar] .den-phone-add[aria-expanded="true"] {
+          background: var(--sunken);
+          color: var(--text);
+        }
         body[data-phone-bar] .den-phone-add {
           display: inline-flex;
           align-items: center;
@@ -1868,8 +1865,7 @@
           font-size: 26px;
           line-height: 1;
         }
-        body[data-phone-bar] #den-shell .den-top .den-bell,
-        body[data-phone-bar] #den-shell .den-top #den-menu-btn {
+        body[data-phone-bar] .den-phone-kitbtn {
           min-width: 44px;
           min-height: 44px;
         }

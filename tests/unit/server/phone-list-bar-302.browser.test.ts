@@ -14,7 +14,7 @@ import { seeWhatsNew } from "./helpers/whats-new-seen.js";
 const ENGINES = ["chromium", "webkit"] as const;
 type Engine = (typeof ENGINES)[number];
 const WIDTHS = [390, 430] as const;
-const HEIGHT = 844;
+const HEIGHT_OF: Record<number, number> = { 390: 664, 430: 739 };
 
 const browsers = new Map<Engine, Browser>();
 let s: AgentsPageServer;
@@ -86,7 +86,10 @@ async function openPage(
   path = "/agents",
 ) {
   const ctx = await browsers.get(engine)!.newContext({
-    viewport: { width: touch ? width : 1280, height: touch ? HEIGHT : 900 },
+    viewport: {
+      width: touch ? width : 1280,
+      height: touch ? (HEIGHT_OF[width] ?? 664) : 900,
+    },
     hasTouch: touch,
     isMobile: touch,
     reducedMotion: "reduce",
@@ -103,6 +106,7 @@ async function openPage(
   return p;
 }
 
+const URL_OF = `const U = (n) => performance.getEntriesByType("resource").map((e) => e.name).find((u) => new URL(u).pathname === "/" + n) ?? "/" + n;`;
 const PHONE_MENU = ["search", "report", "appearance", "health"];
 
 const menuKeys = (p: Page) =>
@@ -190,12 +194,12 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         await items.evaluateAll((els) =>
           els.map((e) => (e as HTMLElement).dataset.menuKey),
         ),
-      ).toEqual(["need", "project", "mine", "group"]);
+      ).toEqual(["need", "project", "mine"]);
       expect(
         await items.evaluateAll((els) =>
           els.map((e) => e.getAttribute("aria-checked")),
         ),
-      ).toEqual(["true", "false", "false", "false"]);
+      ).toEqual(["true", "false", "false"]);
       await p.locator('[role="menuitemradio"][data-menu-key="project"]').tap();
       await p.waitForFunction(
         () =>
@@ -217,7 +221,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       );
     });
 
-    it("+ holds Start agent and Bring in; Start agent opens the start dialog", async () => {
+    it("+ holds Start agent and Import; Start agent opens the start dialog", async () => {
       if (!browsers.size) return;
       await p.locator("[data-phone-add]").tap();
       const items = p.locator('[role="menuitem"][data-menu-key]');
@@ -242,9 +246,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const rail = await p.evaluate(() => {
         const g = document.querySelector("[data-phone-menu]")!;
         const page = document.querySelector(".den-rail .den-ni")!;
-        return (
-          g.getBoundingClientRect().top < page.getBoundingClientRect().top
-        );
+        return g.getBoundingClientRect().top < page.getBoundingClientRect().top;
       });
       expect(rail).toBe(true);
       for (const k of PHONE_MENU) {
@@ -259,6 +261,47 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           document.body.classList.contains("den-rail-open"),
         ),
       ).toBe(false);
+      await p.keyboard.press("Escape");
+    });
+
+    it("the menu entries take the page links' row style, and + has no browser tap colour", async () => {
+      if (!browsers.size) return;
+      await p.locator("#den-menu-btn").tap();
+      await p.waitForFunction(() =>
+        document.body.classList.contains("den-rail-open"),
+      );
+      const look = await p.evaluate(() => {
+        const pick = (el: Element) => {
+          const c = getComputedStyle(el);
+          const svg = getComputedStyle(el.querySelector("svg")!);
+          return [
+            c.paddingLeft,
+            c.paddingRight,
+            c.columnGap,
+            c.color,
+            c.fontWeight,
+            c.fontSize,
+            svg.width,
+            svg.height,
+            svg.strokeWidth,
+          ];
+        };
+        return {
+          item: pick(document.querySelector('[data-phone-item="search"]')!),
+          link: pick(document.querySelector(".den-rail .den-ni")!),
+          tap: getComputedStyle(
+            document.querySelector("[data-phone-add]")!,
+          ).getPropertyValue("-webkit-tap-highlight-color"),
+          label: document
+            .querySelector("[data-phone-add]")!
+            .getAttribute("aria-label"),
+        };
+      });
+      expect(look.item).toEqual(look.link);
+      expect(look.tap).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+      expect(look.label).toBe(
+        await p.evaluate(() => window.denShell!.t("ag.bar.addLabel")),
+      );
       await p.keyboard.press("Escape");
     });
 
@@ -278,22 +321,129 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await p.keyboard.press("Escape");
     });
 
-    it("a problem with Den puts a mark on the menu button, and the menu says so", async () => {
+    it("a problem with Den puts a ! on the menu button, renames it, and the drawer counts the problems", async () => {
       if (!browsers.size) return;
+      const tr = (k: string, v?: Record<string, unknown>) =>
+        p.evaluate(([k, v]) => window.denShell!.t(k as string, v as never), [
+          k,
+          v,
+        ] as const);
+      const menu = () => p.locator("#den-menu-btn");
+      const before = await menu().getAttribute("aria-label");
       expect(await shown(p, "#den-menu-btn [data-health-mark]")).toBe(false);
-      await p.evaluate(() =>
-        document.getElementById("den-status")!.classList.add("bad"),
-      );
+      await p.evaluate(() => {
+        const c = document.getElementById("den-status")!;
+        c.dataset.problems = "1";
+        c.classList.add("bad");
+      });
       await p.waitForFunction(() =>
         document.querySelector("#den-menu-btn [data-health-mark]"),
       );
       expect(await shown(p, "#den-menu-btn [data-health-mark]")).toBe(true);
-      await p.evaluate(() =>
-        document.getElementById("den-status")!.classList.remove("bad"),
+      expect(
+        await p.locator("#den-menu-btn [data-health-mark]").textContent(),
+      ).toBe("!");
+      expect(await menu().getAttribute("aria-label")).toBe(
+        await tr("phm.menuBad"),
       );
+      expect(
+        await p
+          .locator('[data-phone-item="health"] [data-phone-label]')
+          .textContent(),
+      ).toBe(await tr("phm.healthBadOne", { n: 1 }));
+      await p.evaluate(() => {
+        const c = document.getElementById("den-status")!;
+        c.dataset.problems = "3";
+        c.classList.remove("bad");
+        c.classList.add("bad");
+        c.innerHTML += " ";
+      });
+      await p.waitForFunction(
+        (w) =>
+          document.querySelector(
+            '[data-phone-item="health"] [data-phone-label]',
+          )?.textContent === w,
+        await tr("phm.healthBadMany", { n: 3 }),
+      );
+      await p.evaluate(() => {
+        const c = document.getElementById("den-status")!;
+        c.dataset.problems = "";
+        c.classList.remove("bad");
+      });
       await p.waitForFunction(
         () => !document.querySelector("#den-menu-btn [data-health-mark]"),
       );
+      expect(await menu().getAttribute("aria-label")).toBe(before);
+      expect(
+        await p
+          .locator('[data-phone-item="health"] [data-phone-label]')
+          .textContent(),
+      ).toBe(await tr("phm.health"));
+    });
+
+    it("the bar is 56 px tall and the subtitle counts what needs you, then names the view", async () => {
+      if (!browsers.size) return;
+      expect((await rect(p, "#den-shell .den-phone-bar"))!.height).toBe(56);
+      const sub = (n: number) =>
+        p.evaluate<{ got: string; want: string }>(`${URL_OF}
+import(U("phone-bar.js")).then((m) => {
+          m.setPhoneNeeds(${n});
+          const t = window.denShell.t;
+          return {
+            got: document.querySelector("[data-phone-title] span").textContent,
+            want: (${n} === 0 ? "" : t(${n} === 1 ? "ag.sub.needsOne" : "ag.sub.needs", { n: ${n} }) + " · ") + t("ag.bar.by.need") + " ▾",
+          };
+        })`);
+      for (const n of [0, 1, 2]) {
+        const r = await sub(n);
+        expect(r.got).toBe(r.want);
+      }
+    });
+
+    it("Group is offered only when groups can be read", async () => {
+      if (!browsers.size) return;
+      const keys = async (state: unknown, by: string) => {
+        await p.evaluate(`${URL_OF}
+Promise.all([import(U("agents-core.js")), import(U("phone-bar.js"))]).then(([core, bar]) => {
+          core.st.groupsRead = ${JSON.stringify(state)};
+          core.st.by = ${JSON.stringify(by)};
+          bar.paintPhoneBar();
+        })`);
+        await p.locator("[data-phone-title]").tap();
+        const items = p.locator('[role="menuitemradio"]');
+        await items.first().waitFor();
+        const out = {
+          keys: await items.evaluateAll((els) =>
+            els.map((e) => (e as HTMLElement).dataset.menuKey),
+          ),
+          shown: await p.locator("[data-phone-title]").getAttribute("data-by"),
+        };
+        await p.keyboard.press("Escape");
+        return out;
+      };
+      expect(await keys({ state: "unreachable" }, "group")).toEqual({
+        keys: ["need", "project", "mine"],
+        shown: "need",
+      });
+      expect(await keys({ state: "ok", groups: [] }, "group")).toEqual({
+        keys: ["need", "project", "mine", "group"],
+        shown: "group",
+      });
+      await p.evaluate(`${URL_OF}
+Promise.all([import(U("agents-core.js")), import(U("phone-bar.js"))]).then(([core, bar]) => {
+        core.st.by = "need";
+        core.st.groupsRead = { state: "unreachable" };
+        bar.paintPhoneBar();
+      })`);
+    });
+
+    it("Import in the + menu opens the bring-in dialog", async () => {
+      if (!browsers.size) return;
+      await p.locator("[data-phone-add]").tap();
+      await p.locator('[role="menuitem"][data-menu-key="import"]').tap();
+      await p.locator("#ag-dlg[open]").waitFor();
+      expect(await shown(p, "#ag-conv-f")).toBe(true);
+      await p.keyboard.press("Escape");
     });
   },
 );
@@ -301,6 +451,63 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
 describe.each(ENGINES.map((e) => [e] as const))(
   "the rest stays as it was: %s",
   (engine) => {
+    it("a narrow desktop window (no touch) keeps today's bar, and the drawer has no phone entries", async () => {
+      if (!browsers.size) return;
+      const ctx = await browsers.get(engine)!.newContext({
+        viewport: { width: 400, height: 700 },
+        hasTouch: false,
+      });
+      try {
+        await signIn(ctx, s.stateDir, s.base);
+        await seeWhatsNew(ctx, s.base);
+        const p = await ctx.newPage();
+        await p.goto(`${s.base}/agents`);
+        await p.locator("#den-menu-btn").waitFor();
+        expect(await p.locator("[data-phone-title]").count()).toBe(0);
+        expect(
+          await p.evaluate(() => document.body.hasAttribute("data-phone-bar")),
+        ).toBe(false);
+        expect(await shown(p, '[data-phone-item="search"]')).toBe(false);
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    it("the new words are in en, es and ja, and es and ja are translated", async () => {
+      if (!browsers.size) return;
+      const ctx = await browsers.get(engine)!.newContext();
+      try {
+        await signIn(ctx, s.stateDir, s.base);
+        const keys = [
+          "phm.menu",
+          "phm.menuBad",
+          "phm.healthBadOne",
+          "phm.healthBadMany",
+          "ag.bar.addLabel",
+          "ag.bar.start",
+          "ag.sub.needsOne",
+        ];
+        const val = async (l: string, k: string) => {
+          const r = await ctx.request.get(`${s.base}/i18n/${l}.js`);
+          const m = new RegExp(
+            `"${k.replace(/\./g, "\\.")}":\\s*"([^"]*)"`,
+          ).exec(await r.text());
+          return m?.[1] ?? null;
+        };
+        for (const k of keys) {
+          const en = await val("en", k);
+          expect(en).toBeTruthy();
+          for (const l of ["es", "ja"]) {
+            const v = await val(l, k);
+            expect(v).toBeTruthy();
+            expect(v).not.toBe(en);
+          }
+        }
+      } finally {
+        await ctx.close();
+      }
+    });
+
     it("on a desktop the Agents page keeps today's bar and header", async () => {
       if (!browsers.size) return;
       const p = await openPage(engine, 1280, false);
