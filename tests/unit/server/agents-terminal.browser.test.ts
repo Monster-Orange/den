@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import type { Browser, Page } from "playwright";
+import type { Browser, Locator, Page } from "playwright";
 import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import {
@@ -89,6 +89,12 @@ afterAll(async () => {
 });
 
 const skip = () => !browser;
+const whereText = (bar: Locator) =>
+  bar.evaluate((el) => {
+    const c = el.querySelector("[data-pane-where]")!.cloneNode(true) as HTMLElement;
+    c.querySelector("[data-state-line]")?.remove();
+    return (c.textContent ?? "").split(" · ");
+  });
 const pty = (id: string) => s!.made[pid[id]]!;
 const typed = (id: string, from: number) =>
   Buffer.concat(pty(id).writes.slice(from)).toString("latin1");
@@ -333,6 +339,32 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     60_000,
   );
 
+  it.each([
+    ["planner", "Claude Code"],
+    ["coder", "Codex"],
+    ["shell", "a plain session"],
+  ])(
+    'issue 2973: "/" and "/help" + Enter typed in %s\'s pane (%s) reach it unchanged',
+    async (id) => {
+      if (skip()) return;
+      const p = await page(`/agents?open=${sid[id]}&layout=tabs`);
+      await termUp(p, id);
+      await p
+        .locator(`[data-id="${sid[id]}"]`)
+        .getByRole("textbox", { name: "Terminal input" })
+        .focus();
+      const from = pty(id).writes.length;
+      await p.keyboard.type("/");
+      await eventually(() => typed(id, from).length >= 1);
+      expect(JSON.stringify(typed(id, from))).toBe(JSON.stringify("/"));
+      await p.keyboard.type("help");
+      await p.keyboard.press("Enter");
+      await eventually(() => typed(id, from) === "/help\r");
+      await p.context().close();
+    },
+    60_000,
+  );
+
   it("D66: Shift+Enter in Claude Code's pane stays ESC CR, in one write, when the list no longer has its row (another workspace in scope)", async () => {
     if (skip()) return;
     const p = await page(`/agents?open=${sid.planner}&layout=tabs`);
@@ -378,9 +410,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     const bar = p.locator(`.pane[data-id="${sid.planner}"] .bar2`);
     const tab = p.locator(`#agr [role="tab"][data-id="${sid.planner}"]`);
     const row = p.locator(`.agr[data-id="${sid.planner}"]`);
-    expect(await bar.locator(".where").textContent()).toBe(
-      "north · den-claude",
-    );
+    expect(await whereText(bar)).toEqual(["north", "den-claude"]);
     fs.appendFileSync(
       transcript(),
       JSON.stringify({ type: "custom-title", customTitle: '"api spike"' }) +
@@ -388,8 +418,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     );
     await eventually(
       async () =>
-        (await bar.locator(".where").textContent()) ===
-        "north · den-claude · api spike",
+        (await whereText(bar)).join("|") === "north|den-claude|api spike",
       8_000,
     );
     expect((await bar.locator("b").textContent())?.trim()).toBe("planner");
@@ -439,8 +468,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       async () => (await tab.locator(".tn").textContent()) === "Night watch",
     );
     await eventually(
-      async () =>
-        (await bar.locator(".where").textContent()) === "north · den-claude",
+      async () => (await whereText(bar)).join("|") === "north|den-claude",
     );
     expect((await bar.locator("b").textContent())?.trim()).toBe("Night watch");
     await p.context().close();
@@ -451,10 +479,8 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     const p = await page(`/agents?open=${sid.coder}&layout=tabs`);
     await termUp(p, "coder");
     expect(
-      await p
-        .locator(`.pane[data-id="${sid.coder}"] .bar2 .where`)
-        .textContent(),
-    ).toBe("north · codex");
+      await whereText(p.locator(`[data-id="${sid.coder}"] [data-pane-bar]`)),
+    ).toEqual(["north", "codex"]);
     const list = (await (await fetch(`${s!.base}/api/sessions`)).json()) as {
       sessions: Record<string, unknown>[];
     };
@@ -562,7 +588,118 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     await s!.settings({ editor_open: null });
   }, 90_000);
 
-  it("D35: a ⌘/Ctrl-click on a URL opens a real new tab, noopener (no stub: Safari's engine too)", async () => {
+  it("issue 3057: a long URL the agent broke over rows itself opens whole from any of its rows; a short one at a row's end stays itself", async () => {
+    if (skip()) return;
+    const p = await page(`/agents?open=${sid.planner}&layout=tabs`);
+    const pane = `[data-id="${sid.planner}"][data-cols]`;
+    await p.waitForSelector(pane);
+    const cols = Number(
+      await p.$eval(pane, (e) => (e as HTMLElement).dataset.cols),
+    );
+    const long = (n: number) =>
+      `https://hub.north.example.com/acme/a/${"record-slug-".repeat(60)}`.slice(
+        0,
+        n - 37,
+      ) + "#0f3a9c1e-5b2d-4e8f-9a7c-1d2e3f4a5b6c";
+    const show = (text: string) =>
+      eventually(async () => {
+        pty("planner").emit(`\u001b[2J\u001b[H${text}\r\nEND3057\r\n`);
+        return p
+          .waitForFunction(
+            (sel) =>
+              (document.querySelector(sel)?.textContent ?? "").includes(
+                "END3057",
+              ),
+            pane,
+            { timeout: 1_000 },
+          )
+          .then(
+            () => true,
+            () => false,
+          );
+      }, 20_000);
+    const clickOpens = async (col: number, row: number) => {
+      const before = (await opened(p)).length;
+      expect(await linkAt(p, "planner", col, row)).toBe(true);
+      await modClick(p, "planner", col, row);
+      await eventually(async () => (await opened(p)).length > before);
+      return String((await opened(p))[before]![0]);
+    };
+    const two = long(cols + 40);
+    const cut = cols - 5;
+    await show(`see (${two.slice(0, cut)}\r\n${two.slice(cut)}). next`);
+    expect(await clickOpens(10, 0)).toBe(two);
+    expect(await clickOpens(3, 1)).toBe(two);
+    const w = cols - 4;
+    const three = long(2 * w + 30);
+    await show(
+      `  see ${three.slice(0, w - 6)}\r\n  ${three.slice(w - 6, 2 * w - 8)}\r\n  ${three.slice(2 * w - 8)}`,
+    );
+    for (const row of [0, 1, 2]) expect(await clickOpens(10, row)).toBe(three);
+    const short = "https://github.example.com/acme/den/pull/12";
+    await show(`Opened ${short}\r\nand merged it.`);
+    expect(await clickOpens(10, 0)).toBe(short);
+    expect(await linkAt(p, "planner", 1, 1)).toBe(false);
+    await p.context().close();
+  }, 60_000);
+
+  it("issue 3057: a Hub-shaped URL after a long row of text opens like a GitHub one on ⌘/Ctrl-click", async () => {
+    if (skip()) return;
+    const p = await page(`/agents?open=${sid.planner}&layout=tabs`);
+    const pane = `[data-id="${sid.planner}"][data-cols]`;
+    await p.waitForSelector(pane);
+    const cols = Number(
+      await p.$eval(pane, (e) => (e as HTMLElement).dataset.cols),
+    );
+    const slug = "qa-checklist-admin-branding-page-perf-716-user-level";
+    const hub = `https://hub.example.test/acme/a/${slug}`;
+    const gh = "https://github.example.test/acme/den/pull/735";
+    const lines = [
+      `Report: ${hub}`,
+      `- URL: ${hub}`,
+      hub,
+      `| 1 | ${gh} | The judge reads every file |`,
+      `${"x".repeat(Math.max(1, cols - hub.length - 8))} see ${hub}`,
+    ];
+    await eventually(async () => {
+      pty("planner").emit(
+        `\u001b[2J\u001b[H${lines.join("\r\n")}\r\nEND3057\r\n`,
+      );
+      return p
+        .waitForFunction(
+          (sel) =>
+            (document.querySelector(sel)?.textContent ?? "").includes(
+              "END3057",
+            ),
+          pane,
+          { timeout: 1_000 },
+        )
+        .then(
+          () => true,
+          () => false,
+        );
+    }, 20_000);
+    const got: string[] = [];
+    for (const [row, col] of [
+      [0, 20],
+      [1, 20],
+      [2, 20],
+      [3, 10],
+      [4, cols - 6],
+    ] as const) {
+      const before = (await opened(p)).length;
+      await modClick(p, "planner", col, row);
+      await eventually(
+        async () => (await opened(p)).length > before,
+        1_500,
+      ).catch(() => undefined);
+      got.push(String((await opened(p))[before]?.[0] ?? "none"));
+    }
+    expect(got).toEqual([hub, hub, hub, gh, hub]);
+    await p.context().close();
+  }, 60_000);
+
+  it("D35: a ⌘/Ctrl-click on a URL opens a real new tab, noopener, inside the click itself and never from a timer (issue 3004; no stub: Safari's engine too)", async () => {
     if (skip()) return;
     const p = await page(`/agents?open=${sid.planner}&layout=tabs`, false);
     await p.waitForSelector(`.pane[data-id="${sid.planner}"] .xterm-screen`);
@@ -583,6 +720,35 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         sid.planner,
       );
     }, 20_000);
+    await p.evaluate(() => {
+      const w = window as unknown as { __open3004: boolean[] };
+      w.__open3004 = [];
+      let inClick = false;
+      document.addEventListener(
+        "click",
+        () => {
+          inClick = true;
+          setTimeout(() => (inClick = false), 0);
+        },
+        true,
+      );
+      const orig = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.target === "_blank") w.__open3004.push(inClick);
+        return orig.call(this);
+      };
+    });
+    const opens = () =>
+      p.evaluate(
+        () => (window as unknown as { __open3004: boolean[] }).__open3004,
+      );
+    const settle = () =>
+      p.evaluate(
+        () =>
+          new Promise<void>((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => r())),
+          ),
+      );
     for (const [row, want] of [
       [0, `${s!.base}/d35`],
       [1, `${s!.base}/d35-osc`],
@@ -600,6 +766,26 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       ).toBe(true);
       await tab.close();
     }
+    expect(await opens()).toEqual([true, true]);
+    const pt = await cell(p, "planner", 10, 0);
+    await p.mouse.click(pt.x, pt.y);
+    await settle();
+    expect(await opens()).toEqual([true, true]);
+    await p.mouse.move(pt.x, pt.y);
+    await p.mouse.down();
+    await p.mouse.move(pt.x + 60, pt.y, { steps: 4 });
+    await p.mouse.up();
+    await settle();
+    expect(await opens()).toEqual([true, true]);
+    await p.mouse.move(pt.x, pt.y);
+    await p.keyboard.down(MOD);
+    await p.mouse.down();
+    await p.mouse.move(pt.x + 500, pt.y, { steps: 6 });
+    await p.mouse.up();
+    await p.keyboard.up(MOD);
+    await settle();
+    expect(await opens()).toEqual([true, true]);
+    expect(p.context().pages()).toHaveLength(1);
     const at = await cell(p, "planner", 10, 0);
     await p.mouse.move(at.x, at.y + 400);
     await p.mouse.move(at.x, at.y, { steps: 2 });
@@ -1406,7 +1592,9 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         .count(),
     ).toBe(1);
     expect(await p.getAttribute(row("coder"), "data-tip-mode")).toBe("edits");
-    expect(await p.getAttribute(row("coder"), "data-tip-source")).toBe("persona");
+    expect(await p.getAttribute(row("coder"), "data-tip-source")).toBe(
+      "persona",
+    );
     expect(
       await p
         .locator(`#agl [data-agent="coder"] [data-act="mode-apply"]`)

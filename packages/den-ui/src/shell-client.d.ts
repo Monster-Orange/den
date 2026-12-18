@@ -61,6 +61,7 @@ export interface Shell {
   /** Issue 1444: the rail's section folds (null with folds: false). */
   folds: RailFolds | null;
 }
+export declare function setCrumbTag(btn: Element, text: string): void;
 export declare function syncPinToggles(
   root: ParentNode,
   isPinned: (id: string) => boolean,
@@ -128,6 +129,7 @@ export interface BellHandle {
  * data-id or id, and replaced whole only when it changed).
  */
 export declare function patchChildren(live: Element, next: Element): void;
+export declare function clickLike(a: HTMLElement, e: MouseEvent): void;
 /** Issue 420: a click anywhere on a row clicks its link (not on its controls). */
 export declare function wireRowOpens(
   root: Element,

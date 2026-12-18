@@ -1,10 +1,8 @@
 import { execFile } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import {
-  agentGitEnv,
-  agentGitIdentity,
-} from "../shared/agents/git-signing.js";
+import { agentGitEnv } from "../shared/agents/git-signing.js";
+import { keepConfigPairs, ownIdentity } from "./pin-identity.js";
 import type { AgentsCommitter } from "../shared/agents/agents-committer.js";
 import type { Ran } from "./den-update.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
@@ -708,16 +706,16 @@ export function pinGit(
     timeoutMs?: number;
   } = {},
 ): GitRun {
-  const who = o.who ?? agentGitIdentity(undefined);
   const signingKey = o.signingKey ?? o.who?.signingKey;
+  const base: NodeJS.ProcessEnv = { ...(o.env ?? process.env) };
   const env: NodeJS.ProcessEnv = {
-    ...(o.env ?? process.env),
+    ...base,
     GIT_TERMINAL_PROMPT: "0",
-    GIT_AUTHOR_NAME: who.name,
-    GIT_AUTHOR_EMAIL: who.email,
-    GIT_COMMITTER_NAME: who.name,
-    GIT_COMMITTER_EMAIL: who.email,
-    ...agentGitEnv(signingKey ? { signingKey } : undefined),
+    ...ownIdentity(root, base, o.who),
+    ...keepConfigPairs(
+      base,
+      agentGitEnv(signingKey ? { signingKey } : undefined),
+    ),
   };
   const pre = signingKey
     ? ["-c", "gpg.ssh.program=ssh-keygen"]

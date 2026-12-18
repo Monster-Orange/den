@@ -28,10 +28,10 @@ export const UI_MODULES: readonly string[] = [
   "/agents-list.js",
   "/agents-data.js",
   "/agents-layout.js",
+  "/agents-phone.js",
   "/agents-bar.js",
   "/agents-term.js",
   "/agents-panes.js",
-  "/agents-reorder.js",
   "/agents-pins.js",
   "/agents-order-actions.js",
   "/agents-full-window.js",
@@ -58,6 +58,8 @@ export const UI_MODULES: readonly string[] = [
   "/persona-model.js",
   "/persona-ui.css",
   "/term-input.js",
+  "/term-touch.js",
+  "/phone-screen.js",
   "/term-drop.js",
   "/agent-composer.js",
   "/i18n/ja.js",
@@ -77,6 +79,7 @@ export const UI_MODULES: readonly string[] = [
   "/pty-refusal.js",
   "/ws-delete-agents.js",
   "/project-delete.js",
+  "/project-delete-step.js",
   "/project-empty.js",
   "/project-legacy.js",
   "/add-service.js",
@@ -168,6 +171,9 @@ export const KIT_FILES: readonly string[] = [
   "list-row.css",
   "code-input.js",
   "code-input.css",
+  "strings-en.js",
+  "strings-es.js",
+  "strings-ja.js",
   "strings.js",
   "icons.js",
   "shell-html.js",
@@ -205,6 +211,9 @@ export function kitAssetFile(
 
 export const KIT_SHELL_SCRIPT = "/den-ui-shell.js";
 const KIT_SHELL_PARTS = [
+  "strings-en.js",
+  "strings-es.js",
+  "strings-ja.js",
   "strings.js",
   "icons.js",
   "shell-html.js",
@@ -224,6 +233,7 @@ const KIT_SHELL_NAMES = [
   "reportButtonHtml",
   "hydrateShell",
   "syncPinToggles",
+  "setCrumbTag",
   "icon",
   "esc",
   "kitT",
@@ -368,13 +378,28 @@ export function domainUiFile(
   }
 }
 
+const ISLAND = /^\/islands\/([A-Za-z0-9][A-Za-z0-9-]*\.js)$/;
+
+export function islandFile(pathname: string, publicDir: string): string | null {
+  const m = ISLAND.exec(pathname);
+  if (!m) return null;
+  const file = path.join(publicDir, "islands", m[1]);
+  try {
+    return fs.lstatSync(file).isFile() ? file : null;
+  } catch {
+    return null;
+  }
+}
+
 export function serveUiAsset(
   res: http.ServerResponse,
   pathname: string,
   publicDir: string,
 ): boolean {
   const ui =
-    uiModuleFile(pathname, publicDir) ?? domainUiFile(pathname, publicDir);
+    uiModuleFile(pathname, publicDir) ??
+    domainUiFile(pathname, publicDir) ??
+    islandFile(pathname, publicDir);
   if (ui) {
     serveFile(res, ui);
     return true;

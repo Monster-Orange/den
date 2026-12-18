@@ -5,13 +5,22 @@ import {
   type HubAsk,
   type HubReadStatus,
 } from "../shared/agents/hub-personas.js";
+import {
+  textWait,
+  type TextVersionCfg,
+} from "../shared/agents/hub-text-waits.js";
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { clearHubSkills } from "../shared/agents/hub-skills-store.js";
 import { skillsFromHubOn } from "./hub-loop.js";
 import { hubCall, HubCallError, readHubConfig, readHubToken } from "./hub.js";
 import { readHubBinding } from "./hub-binding.js";
-import { PERSONAS_PATH, syncHubPersonas } from "./hub-personas.js";
+import {
+  PERSONAS_PATH,
+  syncHubPersonas,
+  type HubPersonasSync,
+} from "./hub-personas.js";
+import { noteUnapproved } from "./hub-persona-notes.js";
 import { reportPersonaUse, type LinkedHub } from "./hub-persona-use.js";
 import { syncHubSkills } from "./hub-skills.js";
 
@@ -23,6 +32,7 @@ export interface HubPanePersona {
   shared?: string[];
   url?: string;
   ask?: Omit<HubAsk, "grant">;
+  waits?: { version: number; on: number; agents: string[] };
 }
 
 export interface HubPane {
@@ -38,6 +48,7 @@ const trimmed = (url: string) => url.replace(/\/+$/, "");
 export function hubPane(
   stateDir: string,
   link: { url: string; company?: string } | null,
+  cfg?: TextVersionCfg,
 ): HubPane {
   if (!link) return { state: "unlinked", personas: {} };
   const status = readHubStatus(stateDir);
@@ -49,7 +60,10 @@ export function hubPane(
   for (const { offer, persona, ask } of offeredHubPersonas(stateDir)) {
     const { slug: _slug, id, ...meta } = offer;
     const { grant: _grant, ...asked } = ask ?? { grant: "" };
+    const wait = textWait(stateDir, cfg, persona);
+    const { added: _added, ...waits } = wait ?? { added: "" };
     personas[persona.id] = {
+      ...(wait ? { waits: waits as HubPanePersona["waits"] } : {}),
       ...meta,
       ...(base && id ? { url: `${base}/${id}` } : {}),
       ...(ask ? { ask: asked as Omit<HubAsk, "grant"> } : {}),
@@ -64,11 +78,18 @@ export function hubPane(
   };
 }
 
-export function currentHubPane(stateDir: string): HubPane {
-  const cfg = readHubConfig();
-  if (!cfg) return hubPane(stateDir, null);
+export function currentHubPane(
+  stateDir: string,
+  cfg?: TextVersionCfg,
+): HubPane {
+  const hub = readHubConfig();
+  if (!hub) return hubPane(stateDir, null);
   const company = readHubBinding(stateDir)?.company;
-  return hubPane(stateDir, { url: cfg.url, ...(company ? { company } : {}) });
+  return hubPane(
+    stateDir,
+    { url: hub.url, ...(company ? { company } : {}) },
+    cfg,
+  );
 }
 
 async function linkedHub(): Promise<{ url: string; token: string } | null> {
@@ -78,13 +99,13 @@ async function linkedHub(): Promise<{ url: string; token: string } | null> {
   return token ? { url: cfg.url, token } : null;
 }
 
-async function onLinkedHub(
-  sync: (stateDir: string, hub: LinkedHub | null) => Promise<unknown>,
-): Promise<void> {
+async function onLinkedHub<T>(
+  sync: (stateDir: string, hub: LinkedHub | null) => Promise<T>,
+): Promise<T | undefined> {
   const at = await linkedHub();
-  if (!at && readHubConfig()) return;
+  if (!at && readHubConfig()) return undefined;
   const company = readHubBinding(getStateDir())?.company;
-  await sync(
+  return sync(
     getStateDir(),
     at ? { ...at, ...(company ? { company } : {}) } : null,
   );
@@ -94,12 +115,16 @@ export async function syncAndReport(
   stateDir: string,
   hub: LinkedHub | null,
   opts: { fetch?: typeof fetch; timeoutMs?: number } = {},
-): Promise<void> {
-  await syncHubPersonas(stateDir, hub, opts);
+): Promise<HubPersonasSync> {
+  const got = await syncHubPersonas(stateDir, hub, opts);
   await reportPersonaUse(stateDir, hub, opts);
+  return got;
 }
 
-export const refreshHubPersonas = () => onLinkedHub(syncAndReport);
+export async function refreshHubPersonas(): Promise<void> {
+  const got = await onLinkedHub(syncAndReport);
+  if (got) noteUnapproved(getStateDir(), got);
+}
 export async function refreshHubSkills(): Promise<void> {
   if (!skillsFromHubOn(readUserConfig())) return clearHubSkills(getStateDir());
   await onLinkedHub(syncHubSkills);

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, BrowserType, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import { openSettingRow, pressFooterSave } from "./helpers/settings-popup.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   startAgentsPageServer,
@@ -162,6 +162,7 @@ for (const name of ["chromium", "webkit"] as const) {
       await pick.waitFor();
       try {
         await pick.selectOption("Asia/Tokyo");
+        await pressFooterSave(p);
         await p.waitForFunction(
           () => document.documentElement.dataset.denTz === "Asia/Tokyo",
         );

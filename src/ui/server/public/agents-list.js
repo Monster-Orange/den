@@ -6,7 +6,6 @@ import { FOLLOW_FOR_MS, refresh } from "/agents-data.js";
 import { closePane } from "/agents-panes.js";
 import { inMyOrder, splitPinned } from "/agents-pins.js";
 import { removeAllButtonHtml } from "/agents-remove-all.js";
-import { orderRowHtml, reorderBandHtml, reorderStoppedHtml, runningMovable, stoppedMovable } from "/agents-reorder.js";
 import { exitedShell, exitedShellHtml, inStopped, isStopped, pcAttr, projName, rowHtml, seenMap, stoppedHtml, wsLinkHtml } from "/agents-rows.js";
 import { agoPlain } from "/agents-start-dialog.js";
 import { PAGE, phone, pickedWorkspace, shellUsed, shownLayout, urlWorkspace, viewWorkspaces, writeUrl } from "/agents-url.js";
@@ -36,8 +35,8 @@ function listFocusKey(el) {
   if (el.matches("button.agr[data-id]"))
     return `#agl button.agr[data-id="${q(el.dataset.id)}"]`;
   if (el.matches("[data-act]")) {
-    const row = el.closest(".agst[data-agent], .agord[data-agent], .agrm[data-agent]");
-    const cls = row?.classList.contains("agord") ? "agord" : row?.classList.contains("agrm") ? "agrm" : "agst";
+    const row = el.closest(".agst[data-agent], .agrm[data-agent]");
+    const cls = row?.classList.contains("agrm") ? "agrm" : "agst";
     const act = `[data-act="${q(el.dataset.act)}"]`;
     return row
       ? `#agl .${cls}[data-agent="${q(row.dataset.agent)}"][data-ws="${q(row.dataset.ws)}"] ${act}`
@@ -189,18 +188,7 @@ function paintList() {
             .map(
               (b) =>
                 `<div class="wsg agband" data-band="${b.state}" data-sort-list="band:${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span>${markSeenHtml(b.state)}</div>` +
-                reorderBandHtml(b) +
-                b.rows
-                  .map((r) =>
-                    orderRowHtml(
-                      rowHtml(r),
-                      r,
-                      phone() &&
-                        st.reorderBand === b.state &&
-                        runningMovable(r),
-                    ),
-                  )
-                  .join("") +
+                b.rows.map((r) => rowHtml(r)).join("") +
                 `</div>`,
             )
             .join("") + stoppedGroupHtml(stopped)
@@ -433,17 +421,11 @@ function stoppedGroupHtml(rows) {
     removeAllButtonHtml(st.stoppedInView.length, t) +
     `<details class="wsg agstg" data-stopped data-sort-list="stopped"${stoppedOpen(rows.length) ? " open" : ""}>` +
     `<summary class="wsh" title="${esc(t("ag.stoppedGroupTip"))}"><span>${esc(t("ag.stoppedGroup", { n: rows.length }))}</span></summary>` +
-    reorderStoppedHtml(rows) +
     rows
       .map((r) =>
         exitedShell(r)
           ? exitedShellHtml(r, wsTag)
-          :
-            orderRowHtml(
-              stoppedHtml(r, wsTag),
-              r,
-              phone() && st.reorderStopped && stoppedMovable(r),
-            ),
+          : stoppedHtml(r, wsTag),
       )
       .join("") +
     `</details></div>`
@@ -524,6 +506,7 @@ function paintSub() {
             rows.filter((r) => !inStopped(r)),
             st.scopeLabel,
             seenMap(),
+            viewSplit(rows).unpinned.filter(inStopped).length,
           );
   const url = st.root.querySelector("#ag-url");
   if (url) url.textContent = location.pathname + location.search;

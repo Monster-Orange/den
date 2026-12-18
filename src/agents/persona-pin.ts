@@ -2,11 +2,24 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import { DEFAULT_PACK_GUARDRAILS } from "../shared/agents/guardrails.js";
 import {
+  hubGrantAllowed,
   offeredByTheSameHub,
+  offeredHubPersonas,
   pinnedHubPersona,
+  textGrantOf,
+  readHubOffered,
+  readHubStatus,
 } from "../shared/agents/hub-personas.js";
+import {
+  DEFAULT_INTENT,
+  PERMISSION_INTENTS,
+} from "../shared/agents/permissions.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentRecord } from "../shared/agents/records.js";
+import {
+  asksFirst,
+  type TextVersionCfg,
+} from "../shared/agents/hub-text-waits.js";
 
 export function personaHashOf(p: Persona): string | undefined {
   try {
@@ -20,7 +33,7 @@ export function recordedPersonaFields(
   p: Persona,
 ): Pick<
   AgentRecord,
-  "persona" | "personaOrigin" | "personaHash" | "personaPin"
+  "persona" | "personaOrigin" | "personaHash" | "personaPin" | "personaHubTag"
 > {
   const hash = personaHashOf(p);
   return {
@@ -28,6 +41,7 @@ export function recordedPersonaFields(
     personaOrigin: p.origin,
     ...(hash ? { personaHash: hash } : {}),
     ...(p.origin === "hub" ? { personaPin: Number(p.personaVersion) } : {}),
+    ...(p.origin === "hub" && p.hubTag ? { personaHubTag: p.hubTag } : {}),
   };
 }
 
@@ -41,6 +55,7 @@ function pinnedPersona(
     rec.persona,
     rec.personaPin,
     rec.personaHash,
+    rec.personaHubTag,
   );
   return kept
     ? { ...kept, guardrails: { ...DEFAULT_PACK_GUARDRAILS } }
@@ -49,11 +64,43 @@ function pinnedPersona(
 
 const movesWithHub = (p: Persona) => p.origin === "hub";
 
+const rank = (m: string | undefined) =>
+  PERMISSION_INTENTS.indexOf((m ?? DEFAULT_INTENT) as never);
+
+function waitsForThePerson(
+  stateDir: string,
+  now: Persona,
+  kept: Persona,
+): boolean {
+  const ask = offeredHubPersonas(stateDir).find(
+    (o) => o.persona.id === now.id,
+  )?.ask;
+  if (!ask || ask.allowed) return false;
+  const had = new Set(kept.allowedCommands ?? []);
+  return (
+    rank(ask.mode) > rank(kept.permissionMode) ||
+    ask.allowedCommands.some((c) => !had.has(c))
+  );
+}
+
+export function missingPersonaCode(
+  stateDir: string,
+  personaId: string,
+): "persona_waiting_for_hub" | "persona_gone" {
+  if (!personaId.startsWith("hub.")) return "persona_gone";
+  const slug = personaId.slice(4);
+  const offered = readHubOffered(stateDir).some((o) => o.slug === slug);
+  return offered || readHubStatus(stateDir)?.state === "unreachable"
+    ? "persona_waiting_for_hub"
+    : "persona_gone";
+}
+
 export function personaFor(
   d: { stateDir: () => string },
   rec: AgentRecord | null,
   all: Map<string, Persona>,
   asked = rec?.persona ?? "",
+  cfg?: TextVersionCfg,
 ): Persona | undefined {
   const now = all.get(rec?.persona ?? asked);
   const kept = pinnedPersona(d.stateDir(), rec);
@@ -61,11 +108,18 @@ export function personaFor(
   const moves =
     now &&
     movesWithHub(now) &&
+    (!rec.personaHubTag || now.hubTag === rec.personaHubTag) &&
     offeredByTheSameHub(
       d.stateDir(),
       rec.persona,
       rec.personaPin!,
       rec.personaHash!,
     );
-  return moves ? now : kept;
+  const held =
+    moves &&
+    (waitsForThePerson(d.stateDir(), now, kept) ||
+      (asksFirst(cfg) &&
+        now.hash !== kept.hash &&
+        !hubGrantAllowed(d.stateDir(), textGrantOf(now))));
+  return moves && !held ? now : kept;
 }

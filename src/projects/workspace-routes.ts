@@ -1,4 +1,10 @@
 import {
+  removeChosen,
+  tickedFrom,
+  unpushedForDelete,
+  unpushedRefusal,
+} from "./workspace-delete-work.js";
+import {
   answerLegacyDefault,
   legacyDefaultFields,
   migrateLegacyDefault,
@@ -77,7 +83,6 @@ import {
   ensureManagedServiceClone,
   ensureManagedServiceCloneNewBranch,
   ensureDevManagedClone,
-  deleteWorkspaceDirectory,
   checkManagedCloneBehind,
   pullManagedClone,
   runSetupHidden,
@@ -643,6 +648,7 @@ export async function handleWorkspaceRoutes(
           cleanupDirectory?: boolean;
           cleanupDev?: boolean;
           cleanupDen?: boolean;
+          deleteUnpushed?: unknown;
           agents?: string;
           agentsTo?: string;
           cliDefault?: string;
@@ -681,6 +687,15 @@ export async function handleWorkspaceRoutes(
           parsed.agents !== "move"
         )
           return send400(res, "agents must be stop or move");
+        const flags = {
+          cleanupDirectory: cleanupDirectory === true,
+          cleanupDev: cleanupDev === true,
+          cleanupDen: cleanupDen === true,
+          deleteUnpushed: tickedFrom(parsed.deleteUnpushed),
+        };
+        const targetsNow = () => computeCleanupTargets(name);
+        const refused = await unpushedRefusal(name, targetsNow(), flags);
+        if (refused) return sendJson(res, refused.body, refused.status);
         let agentsDone: Awaited<ReturnType<typeof disposeWorkspaceAgents>>;
         try {
           agentsDone = await disposeWorkspaceAgents(
@@ -707,37 +722,8 @@ export async function handleWorkspaceRoutes(
           );
         }
 
-        if (cleanupDirectory) {
-          try {
-            deleteWorkspaceDirectory(name);
-          } catch {
-            /* empty */
-          }
-        }
-
-        if (cleanupDev || cleanupDen) {
-          const { devManaged, denManaged } = computeCleanupTargets(name);
-
-          if (cleanupDev) {
-            for (const { cloneDir } of devManaged) {
-              try {
-                fs.rmSync(cloneDir, { recursive: true, force: true });
-              } catch {
-                /* empty */
-              }
-            }
-          }
-
-          if (cleanupDen) {
-            for (const { cloneDir } of denManaged) {
-              try {
-                fs.rmSync(cloneDir, { recursive: true, force: true });
-              } catch {
-                /* empty */
-              }
-            }
-          }
-        }
+        const failed = await removeChosen(name, targetsNow(), flags);
+        if (failed) return sendJson(res, failed.body, failed.status);
 
         deleteWorkspaceConfig(name);
         if (cliDefault) setActiveWorkspace(cliDefault);
@@ -835,7 +821,12 @@ export async function handleWorkspaceRoutes(
     if (!wsName) return send400(res, "name required");
     const name = resolveWorkspaceInput(wsName);
     const agents = await workspaceAgents(wsAgentsDeps(), name).catch(() => []);
-    return sendJson(res, { ...computeCleanupTargets(name), agents });
+    const targets = computeCleanupTargets(name);
+    return sendJson(res, {
+      ...targets,
+      unpushed: await unpushedForDelete(name, targets),
+      agents,
+    });
   }
 
   if (

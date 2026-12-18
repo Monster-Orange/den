@@ -487,3 +487,90 @@ describe("Hub's inbox: one install's read rate is capped", () => {
     expect(high).toBeLessThanOrEqual(60_000 * 1.25 + 2000);
   });
 });
+
+describe("issue 3054: the feed carries comments: the inbox skips only a thread a delivery carried", () => {
+  const ev = (id: string, thread: string, body: string, at = T0 + 1000) => ({
+    id,
+    kind: "comment",
+    agent: "ag-1",
+    by: "pat",
+    thread,
+    title: "Pricing spec",
+    body,
+    url: "https://hub.example.test/a/pricing-spec",
+    at: iso(at),
+  });
+  const delivery = (
+    id: string,
+    thread: string,
+    replyWith: unknown[] = [],
+    at = T0 + 1000,
+  ) => ({
+    id,
+    agent: "ag-1",
+    project: "web",
+    thread: {
+      kind: "comment",
+      id: thread,
+      url: "https://hub.example.test/a/pricing-spec",
+    },
+    author: {
+      id: "u_pat",
+      login: "pat",
+      name: "Pat",
+      kind: "person",
+      verified: "hub_session",
+    },
+    body: `delivered ${id}`,
+    created_at: iso(at),
+    reply_with: replyWith,
+  });
+  const reply = (thread: string) => ({
+    tool: "hub_reply",
+    args: { delivery_id: "d-rv", thread },
+    when: "answer",
+  });
+
+  test("a comment on a thread no delivery carried is taken, not passed over", async () => {
+    answer["ag-1"] = { events: [ev("ev-miss", "th-miss", "bodymiss")] };
+    const s = setup({ feedCarries: () => new Set(["comment"]) });
+    const { watcher } = s.make();
+    await watcher.tick();
+    expect(s.typed).toHaveLength(1);
+    expect(s.typed[0].text.includes("bodymiss")).toBe(true);
+    expect(s.logs.join("\n").includes("ev-miss")).toBe(false);
+  });
+
+  test("a comment on a thread a stream delivery carried is passed over and typed once", async () => {
+    answer["ag-1"] = { events: [ev("ev-c", "th-1", "bodycarried")] };
+    const s = setup({ feedCarries: () => new Set(["comment"]) });
+    const { loop, watcher } = s.make();
+    await loop.take(delivery("d-1", "th-1"));
+    await loop.pump();
+    await watcher.tick();
+    expect(s.typed).toHaveLength(1);
+    expect(s.typed[0].text.includes("d-1")).toBe(true);
+    expect(s.logs.join("\n").includes("ev-c")).toBe(true);
+  });
+
+  test("a review delivery carries each thread it names: those are passed over, one it does not name is taken", async () => {
+    answer["ag-1"] = {
+      events: [
+        ev("ev-a", "th-a", "bodya"),
+        ev("ev-b", "th-b", "bodyb"),
+        ev("ev-c", "th-c", "bodyc"),
+      ],
+    };
+    const s = setup({ feedCarries: () => new Set(["comment"]) });
+    const { loop, watcher } = s.make();
+    await loop.take(delivery("d-rv", "", [reply("th-a"), reply("th-b")]));
+    await loop.pump();
+    await watcher.tick();
+    const logs = s.logs.join("\n");
+    expect(logs.includes("ev-a")).toBe(true);
+    expect(logs.includes("ev-b")).toBe(true);
+    expect(logs.includes("ev-c")).toBe(false);
+    expect(s.typed).toHaveLength(1);
+    expect(s.typed[0].text.includes("d-rv")).toBe(true);
+  });
+});

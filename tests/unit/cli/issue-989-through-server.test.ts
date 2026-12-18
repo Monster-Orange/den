@@ -1205,7 +1205,7 @@ describe("issue 989: workspace create, activate, deactivate and delete go throug
       verb: "delete",
       method: "DELETE",
       path: "/api/workspaces",
-      body: { name: "atlas", cleanupDirectory: true },
+      body: { name: "atlas" },
     },
   ];
   for (const c of cases) {

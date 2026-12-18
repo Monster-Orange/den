@@ -12,6 +12,7 @@ import {
 import {
   toolsRestartButton,
   toolsRestartHtml,
+  staleKind,
   toolsStale,
 } from "/agent-groups.js";
 import {
@@ -37,7 +38,7 @@ import {
 import { viewWorkspaces, visibleIds } from "/agents-url.js";
 import { formatTime, timeHtml } from "/kit/time.js";
 import { modeLabel, overrideTips, ownModeLabel } from "/persona-ui.js";
-import { restartRowHtml } from "/updates/ui/restart-result.js";
+import { heldLine, restartRowHtml } from "/updates/ui/restart-result.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 
 function stateTone(r) {
@@ -735,7 +736,8 @@ const rowMoreHtml = (r) =>
 const helperKey = (r) => `${r.workspace}\0${r.agent}`;
 
 function mcpStaleTag(r, withButton) {
-  const why = toolsStale(r);
+  const state = toolsStale(r);
+  const why = state === "queued" ? staleKind(r) : state;
   if (!why) return "";
   if (why === "restarting")
     return `<span class="tagx warn" data-tools-restarting="1" title="${esc(t("ag.mcp.reloadingTip"))}">${esc(t("ag.mcp.reloading"))}</span>`;
@@ -753,7 +755,7 @@ function mcpStaleTag(r, withButton) {
   } else {
     tag = `<span class="tagx warn" data-mcp-stale="${why}" title="${esc(t(`ag.mcp.${why}Tip`))}">${esc(t(`ag.mcp.${why}`))}</span>`;
   }
-  if (!withButton) return tag;
+  if (!withButton || state === "queued") return tag;
   return `<span class="agstale">${tag}${toolsRestartButton(r, t)}</span>`;
 }
 
@@ -789,11 +791,11 @@ function restartAnswerHtml(r) {
   const k = restartKey(r.workspace, r.agent);
   const a = st.restarts.get(k);
   const why = toolsStale(r);
-  if (a && (!why || why === "restarting") && a.state !== "failed") {
-    st.restarts.delete(k);
-    return toolsRestartHtml(r, t);
-  }
-  return a ? restartRowHtml(a, t) : toolsRestartHtml(r, t);
+  if (a && !r.restartQueued && (!why || why === "restarting") && a.state !== "failed")
+    return st.restarts.delete(k) && toolsRestartHtml(r, t);
+  const idle = rowState(r, seenMap()) === "idle" && r.activity !== "working";
+  const line = heldLine(r, a, idle);
+  return line ? restartRowHtml(line, t) : toolsRestartHtml(r, t);
 }
 
 const groupOf = (r) =>

@@ -1,3 +1,4 @@
+import { refuseRetired } from "./persona-missing.js";
 import { type AgentsResolved, refused, usage, AgentError } from "./deps-cli.js";
 import { noteHubMcpAwaited } from "../shared/agents/hub-mcp-connect.js";
 import {
@@ -346,6 +347,7 @@ export async function skillPackDrift(
       launchedPackDirs(agentFilesDir(d.stateDir(), rec.id));
     const p = find(rec);
     if (!p || !SKILL_PACK_RUNTIMES.includes(rec.runtime)) continue;
+    if (!getRuntime(rec.runtime)?.resume) continue;
     let want: string[];
     try {
       want = (skillPacksFor(d, cfg, p, rec.id, rec.runtime).skillPacks ?? [])
@@ -487,6 +489,29 @@ export async function undoUnbegunRelaunches(
   return out;
 }
 
+type HandoffRead = {
+  status: string;
+  text?: string;
+  problems: string[];
+  warnings?: string[];
+};
+
+function readManualHandoff(source: string): HandoffRead {
+  let text: string;
+  try {
+    text = fs.readFileSync(source, "utf-8");
+  } catch {
+    throw usage(`agents relaunch: can't read ${source}`, 404);
+  }
+  const c = checkHandoff(text);
+  return {
+    status: c.ok ? "ok" : "invalid",
+    text,
+    problems: c.problems,
+    warnings: c.warnings,
+  };
+}
+
 export async function relaunchAgent(
   d: AgentsResolved,
   id: string,
@@ -514,18 +539,11 @@ export async function relaunchAgent(
         resume,
         fromLast,
       ]);
-    let h: { status: string; text?: string; problems: string[] };
+    let h: HandoffRead;
     let source = handoffFile(files);
     if (manual?.file !== undefined) {
       source = path.resolve(manual.file);
-      let text: string;
-      try {
-        text = fs.readFileSync(source, "utf-8");
-      } catch {
-        throw usage(`agents relaunch: can't read ${source}`, 404);
-      }
-      const c = checkHandoff(text);
-      h = { status: c.ok ? "ok" : "invalid", text, problems: c.problems };
+      h = readManualHandoff(source);
     } else if (manual) {
       const n = newestHandoff(files);
       if (n) source = n.file;
@@ -543,7 +561,7 @@ export async function relaunchAgent(
         { code: "no_handoff", hints: [fresh, resume] },
       );
     const archive = source === handoffFile(files);
-    const s = sessionOf(await hostSessions(d), rec);
+    const s = sessionOf(await hostSessions(d), refuseRetired(d, rec));
     if (s && !s.exited) {
       await notQuarantined(d, rec.runtime, rec.workspace);
       const stopped = await stopAgent(d, rec.id, ws);
@@ -599,6 +617,7 @@ export async function relaunchAgent(
           manual ? [] : (before?.leftRunning ?? []),
           new Date(),
           personTimeZone(),
+          h.warnings ?? [],
         ),
         rotations: [...(rec.rotations ?? []), entry],
         beforeLaunch: () => {

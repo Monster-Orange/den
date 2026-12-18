@@ -2,8 +2,9 @@ import { paintBar } from "/agents-bar.js";
 import { CLI, agentPath, esc, rowOf, st, t } from "/agents-core.js";
 import { FOLLOW_FOR_MS, forgetPty, refresh } from "/agents-data.js";
 import { csrf, cssVar, focusTerm } from "/agents-layout.js";
-import { editorUrl, findPaths, isMac, isWebUrl, linkModifier, linkOpen } from "/term-input.js";
+import { brokenUrl, editorUrl, findPaths, isMac, isWebUrl, linkModifier, webLinkWait } from "/term-input.js";
 import { termPane } from "/term-pane.js";
+import { wheelFromFinger } from "/term-touch.js";
 
 function send(p, obj) {
   if (p.sock?.readyState === WebSocket.OPEN) p.sock.send(JSON.stringify(obj));
@@ -129,6 +130,7 @@ const PERSON_INPUT_MS = 1000;
 
 function personTyped(p) {
   return (
+    !wheelFromFinger() &&
     p.inputAt !== undefined && performance.now() - p.inputAt < PERSON_INPUT_MS
   );
 }
@@ -326,28 +328,20 @@ function softNewlineOf(id) {
   return p?.softNewline || SOFT_NEWLINE_DEFAULT;
 }
 
-let pendingWeb = null;
+const webLink = webLinkWait();
 
 function openWeb(e, uri) {
   if (!linkModifier(e) || !isWebUrl(uri)) return;
   e?.preventDefault?.();
-  if (pendingWeb) clearTimeout(pendingWeb.timer);
-  pendingWeb = {
-    uri,
-    timer: setTimeout(() => {
-      const p = pendingWeb;
-      pendingWeb = null;
-      if (p) linkOpen(p.uri);
-    }, 300),
-  };
+  webLink.arm(uri);
 }
 
 function takePendingWeb() {
-  const p = pendingWeb;
-  if (!p) return;
-  pendingWeb = null;
-  clearTimeout(p.timer);
-  linkOpen(p.uri);
+  webLink.click();
+}
+
+function dropPendingWeb() {
+  webLink.drop();
 }
 
 function linkHint(p, on) {
@@ -355,6 +349,43 @@ function linkHint(p, on) {
   if (!el) return;
   if (on) el.title = t("ag.linkHint", { key: isMac() ? "⌘" : "Ctrl" });
   else el.removeAttribute("title");
+}
+
+function provideBrokenUrls(p, y, done) {
+  const buf = p.term?.buffer.active;
+  const row = (i) => {
+    const l = buf?.getLine(i);
+    return l
+      ? { text: l.translateToString(true), wrapped: l.isWrapped }
+      : undefined;
+  };
+  const b = buf ? brokenUrl(row, y - 1, p.term.cols) : null;
+  if (!b) return done(undefined);
+  done([
+    {
+      text: b.url,
+      range: {
+        start: { x: b.from[1] + 1, y: b.from[0] + 1 },
+        end: { x: b.to[1], y: b.to[0] + 1 },
+      },
+      decorations: { pointerCursor: true, underline: true },
+      activate: (e) => void openWeb(e, b.url),
+      hover: () => linkHint(p, true),
+      leave: () => linkHint(p, false),
+    },
+  ]);
+}
+
+function loadWebLinks(p, term, lib) {
+  term.registerLinkProvider({
+    provideLinks: (y, done) => provideBrokenUrls(p, y, done),
+  });
+  term.loadAddon(
+    new lib.WebLinksAddon((e, uri) => void openWeb(e, uri), {
+      hover: () => linkHint(p, true),
+      leave: () => linkHint(p, false),
+    }),
+  );
 }
 
 const MAX_ASK = 64;
@@ -489,4 +520,4 @@ function pathAnchor(p, e) {
   return a;
 }
 
-export { EDITOR_NAMES, MAX_ASK, MIN_COLS, MIN_ROWS, PANE_WORDS, PERSON_INPUT_MS, SOFT_NEWLINE_DEFAULT, VIEWS_KEY, claimSize, connect, copyPath, downloadPath, follow, followPty, keepInTab, linkHint, markSize, newViewId, openPath, openWeb, outOfStep, paintFollow, paneShown, paneText, paneView, pathAnchor, pathLinks, pendingWeb, personTyped, providePathLinks, reconnectHtml, refit, remeasure, send, sendSize, softNewlineOf, takePendingWeb };
+export { EDITOR_NAMES, MAX_ASK, MIN_COLS, MIN_ROWS, PANE_WORDS, PERSON_INPUT_MS, SOFT_NEWLINE_DEFAULT, VIEWS_KEY, claimSize, connect, copyPath, downloadPath, follow, followPty, keepInTab, linkHint, markSize, newViewId, openPath, openWeb, outOfStep, paintFollow, paneShown, paneText, paneView, pathAnchor, pathLinks, personTyped, loadWebLinks, providePathLinks, reconnectHtml, refit, remeasure, send, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb };
