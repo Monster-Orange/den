@@ -2,13 +2,13 @@ export const SOCKET_KEY = "outbox.socket_route";
 
 export const socketRouteOn = (user: unknown): boolean =>
   (user as { outbox?: { socket_route?: unknown } } | null)?.outbox
-    ?.socket_route === true;
+    ?.socket_route !== false;
 
 export const readSwitch = (read: () => unknown): boolean => {
   try {
     return socketRouteOn(read());
   } catch {
-    return false;
+    return true;
   }
 };
 

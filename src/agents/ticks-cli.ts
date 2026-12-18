@@ -1,4 +1,5 @@
 import { type AgentsResolved, refused, usage } from "./deps-cli.js";
+import { sendNotice } from "../outbox/notice-send.js";
 import { sendFirstInstruction, takeBackUnsent } from "./input-cli.js";
 import { draftPending } from "../shared/agents/draft-input.js";
 import type { SessionInfo } from "../sessions/types.js";
@@ -224,7 +225,7 @@ export async function rotationTick(
   await refreshHubStanding(d.stateDir(), () => d.hub(), o.groups);
   const policyOf = policyResolver(d);
   const gap = o.askGapMs ?? ROTATION_ASK_GAP_MS;
-  const send = o.send ?? sendFirstInstruction;
+  const send = o.send ?? sendNotice;
   const records = listRecords(d.stateDir());
   const running = records.filter(
     (r) => !r.stoppedAt && r.session && !sessionOf(sessions, r)?.exited,
@@ -347,7 +348,7 @@ export async function askForHandoff(
   d: AgentsResolved,
   id: string,
   ws?: string,
-  send: typeof sendFirstInstruction = sendFirstInstruction,
+  send: typeof sendFirstInstruction = sendNotice,
   o: { relaunch?: boolean; now?: boolean; fromQueue?: boolean } = {},
 ): Promise<
   AgentRecord & {
