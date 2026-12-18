@@ -447,6 +447,17 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         expect(await opened()).toBe(0);
       });
 
+      it("a tap with a small wobble of the finger still opens the link", async () => {
+        if (!browsers.size) return;
+        const at = await onLinks();
+        const wobble = { x: at.x + 3, y: at.y + 3 };
+        await phone.touch("touchstart", [at]);
+        await phone.touch("touchmove", [wobble]);
+        await phone.touch("touchend", [wobble]);
+        await frames(phone.p, 10);
+        expect(await opened()).toBe(1);
+      });
+
       it("a long press on a link opens nothing", async () => {
         if (!browsers.size) return;
         const at = await onLinks();

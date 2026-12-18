@@ -225,6 +225,11 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
           `${e.message}\npeek data-conn=${conn} status=${JSON.stringify(status)} pageerrors=${JSON.stringify(errors)} sockets=${JSON.stringify(socks)} xterm=${xterm}`,
         );
       });
+    const fingerScroll = d.locator('[data-term="screen"]');
+    await fingerScroll.waitFor({ timeout: 15_000 });
+    expect(
+      await fingerScroll.evaluate((e) => getComputedStyle(e).touchAction),
+    ).toBe("pinch-zoom");
     const mark = `peek-${Math.random().toString(36).slice(2, 8)}`;
     pty.emit(`${mark}$ `);
     await p.waitForFunction(
