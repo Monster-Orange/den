@@ -469,7 +469,8 @@ async function openTerminal(id) {
       p.sock = sock;
       refit();
       size();
-      term.focus();
+      const a = document.activeElement;
+      if (!a || a === document.body || p.el.contains(a)) term.focus();
     },
     onText: (msg) => {
       if (msg?.type === "exit") {

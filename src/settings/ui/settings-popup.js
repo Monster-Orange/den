@@ -598,20 +598,28 @@ const ensureCssHere = () =>
     "/settings/ui/settings-widgets.css",
   ]);
 
-const REACT_PANES = new Set(["agents"]);
+const REACT_PANES = new Set(["agents", "tests"]);
 const reactMounted = new WeakMap();
-const reactOwned = new Set();
-let reactReload = null;
+const reactOwned = new Map();
+const reactPanes = new Set();
 
 async function saveThroughClient(id, value) {
   const saver = await saving();
-  if (!reactOwned.has(id) || !reactReload || !window.denQuery)
-    return saver.onChange(id, value);
+  const own = reactOwned.get(id);
+  if (!own || !window.denQuery) return saver.onChange(id, value);
   let res;
-  await window.denQuery.save(["settings"], async () => {
-    res = await saver.onChange(id, value);
-    return reactReload();
-  })(null);
+  await window.denQuery.save(
+    ["settings", own.pane],
+    async () => {
+      res = await saver.onChange(id, value);
+      return own.fresh();
+    },
+    {
+      also: [...reactPanes]
+        .filter((p) => p !== own.pane)
+        .map((p) => ["settings", p]),
+    },
+  )(null);
   return res;
 }
 
@@ -631,19 +639,18 @@ async function mountReactPane(pane, body) {
     const again = await paneOf(cat, "den", ctx, null, conv);
     return { rows: again.rows ?? [] };
   };
-  reactReload = fresh;
   const drawn = drawnPanes.get(cat.id);
   drawnPanes.delete(cat.id);
   const rows = drawn?.rows ?? (await fresh()).rows;
-  reactOwned.clear();
-  for (const r of rows) if (reactable(r)) reactOwned.add(r.id);
-  window.denQuery.client.setQueryData(["settings"], { rows });
+  for (const r of rows) if (reactable(r)) reactOwned.set(r.id, { pane, fresh });
+  reactPanes.add(pane);
+  window.denQuery.client.setQueryData(["settings", pane], { rows });
   reactMounted.set(
     body,
     mountOverlay(body, {
       pane,
       lang: shell()?.lang?.() || document.documentElement.lang || "en",
-      key: ["settings"],
+      key: ["settings", pane],
       load: fresh,
       rowsOf: (d) => d.rows,
     }),

@@ -48,6 +48,11 @@
       "src/ui/server/public/bell.js",
       "packages/den-ui/src/shell-client.js"
     ],
+    "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts": [
+      "src/settings/ui/settings-popup.js",
+      "src/ui/islands/**",
+      "packages/den-ui/src/react/**"
+    ],
     "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
       "packages/den-ui/src/settings-shell.js",
       "packages/den-ui/src/dialog-nav.js",
@@ -131,7 +136,10 @@
     "tests/unit/server/start-skills-2763.browser.test.ts": [
       "src/ui/server/public/agents-skills.js",
       "src/ui/server/public/agents-skills.css",
-      "src/ui/server/public/agents-page.js"
+      "src/ui/server/public/agents-page.js",
+      "src/projects/skill-packs/converters.ts",
+      "src/agents/skills-at-launch.ts",
+      "src/shared/agents/catalog-runtime.ts"
     ],
     "tests/unit/server/coach-apply-now-2757.integration.test.ts": [
       "src/coach/web.ts",
@@ -1914,6 +1922,7 @@
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
@@ -2491,6 +2500,7 @@
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -2798,6 +2808,7 @@
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -3134,6 +3145,7 @@
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-q-focus-2945.browser.test.ts",
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -3703,6 +3715,7 @@
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-q-focus-2945.browser.test.ts",
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -6672,6 +6685,17 @@
     },
     {
       "when": [
+        "packages/den-ui/src/react/**",
+        "src/settings/ui/settings-popup.js",
+        "src/ui/islands/**"
+      ],
+      "run": [
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/sessions/session-routes.ts",
         "src/sign-in/signin-methods.ts"
       ],
@@ -6837,6 +6861,9 @@
     },
     {
       "when": [
+        "src/agents/skills-at-launch.ts",
+        "src/projects/skill-packs/converters.ts",
+        "src/shared/agents/catalog-runtime.ts",
         "src/ui/server/public/agents-page.js",
         "src/ui/server/public/agents-skills.css",
         "src/ui/server/public/agents-skills.js"
