@@ -141,6 +141,36 @@ const CASES: [string, Row][] = [
     },
   ],
   [
+    "number in the shape the Tests pane gives it",
+    {
+      kind: "text",
+      type: "number",
+      id: "server.gate_cpu",
+      label: "Unit test runs at once, on this machine",
+      help: "How many unit-test runs share this machine.",
+      value: "2",
+      min: 1,
+      max: 64,
+      step: 1,
+      attrs: { "data-scope": "user" },
+      who: ["People signed in to Den"],
+      last: null,
+    },
+  ],
+  [
+    "toggle in the shape the Tests pane gives it",
+    {
+      kind: "toggle",
+      id: "server.gate_host_only",
+      label: "Host only",
+      help: "Help",
+      checked: true,
+      attrs: { "data-scope": "user" },
+      who: ["People signed in to Den"],
+      last: null,
+    },
+  ],
+  [
     "number, plain",
     {
       kind: "text",
@@ -248,6 +278,17 @@ describe("2947: a React settings row is the classic row, tag for tag", () => {
     const row = CASES[0][1];
     const { last: _gone, ...without } = row;
     void _gone;
+    const classic = await normal(classicOf(row), String(row.id));
+    const react = await normal(renderRow(without, "en"), String(row.id));
+    expect(react).not.toBe(classic);
+  });
+
+  it("the Tests pane shape fails when one of its rows loses its bounds (planted difference)", async () => {
+    if (!page) return;
+    const row = CASES.find((c) => c[1].id === "server.gate_cpu")![1];
+    const { min: _a, max: _b, ...without } = row;
+    void _a;
+    void _b;
     const classic = await normal(classicOf(row), String(row.id));
     const react = await normal(renderRow(without, "en"), String(row.id));
     expect(react).not.toBe(classic);
