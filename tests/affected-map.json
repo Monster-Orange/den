@@ -3312,6 +3312,7 @@
         "tests/unit/hub-link/hub-delivery-gone-bell-1673.test.ts",
         "tests/unit/hub-link/hub-delivery-health.test.ts",
         "tests/unit/hub-link/hub-link-held.test.ts",
+        "tests/unit/lint/place-links-3117.test.ts",
         "tests/unit/server/address-card.test.ts",
         "tests/unit/server/bell-allow-review.test.ts",
         "tests/unit/server/bell-withdraw-1008.test.ts",
@@ -3379,6 +3380,7 @@
         "tests/unit/den-ui/dialog-close-x-2057.test.ts",
         "tests/unit/den-ui/dialog-frame-guard.test.ts",
         "tests/unit/den-ui/kit-route.test.ts",
+        "tests/unit/lint/place-links-3117.test.ts",
         "tests/unit/server/accent-pairs.test.ts",
         "tests/unit/server/appearance-ui.test.ts",
         "tests/unit/server/busy-button-sweep-1054.test.ts",
@@ -3856,6 +3858,11 @@
         "tests/unit/test-infra/pr-checks-2193.test.ts"
       ],
       "why": "tests that read tests/affected-map.json"
+    },
+    {
+      "when": ["tests/place-links-baseline.json"],
+      "run": ["tests/unit/lint/place-links-3117.test.ts"],
+      "why": "tests that read tests/place-links-baseline.json"
     },
     {
       "when": ["tests/quarantine.json"],
@@ -4416,7 +4423,8 @@
         "tests/unit/scripts/words-gate-moves.test.ts",
         "tests/unit/scripts/words-gate-vendored.test.ts",
         "tests/unit/scripts/words.test.ts",
-        "tests/unit/server/i18n-171-values.test.ts"
+        "tests/unit/server/i18n-171-values.test.ts",
+        "tests/unit/sign-in/access-words-3117.test.ts"
       ],
       "why": "tests that run scripts/words.js"
     },
