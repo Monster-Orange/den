@@ -7,7 +7,7 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { settledPane } from "./helpers/settings-popup.js";
+import { PANE_DRAWN, settledPane } from "./helpers/settings-popup.js";
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
@@ -189,14 +189,21 @@ describe("3081: a drawn Settings pane has already swapped in its React rows", ()
       });
       await signIn(ctx, s!.stateDir, s!.base);
       const p = await ctx.newPage();
+      let release = () => {};
+      const held = new Promise<void>((done) => (release = done));
       await p.route(
         (u) => u.pathname === "/islands/settings.js",
         async (r) => {
-          await new Promise((done) => setTimeout(done, 1500));
+          await held;
           await r.fallback();
         },
       );
       await p.goto(`${s!.base}/?settings=${pane}`);
+      await p.waitForSelector(
+        `dialog[open] section[data-pane="${pane}"] [data-dn-row]`,
+      );
+      expect(await p.evaluate(PANE_DRAWN)).toBe(false);
+      release();
       await settledPane(p);
       const now = await p.evaluate((name) => {
         const sec = `dialog[open] section[data-pane="${name}"]`;
