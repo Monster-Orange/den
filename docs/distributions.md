@@ -2276,12 +2276,12 @@ compose:
   run in a one-off container with no dependencies and the entrypoint replaced
   by `run`, so a migrating entrypoint can't run.
 
-| Den finds | It does |
-|---|---|
-| a stamp the checkout doesn't know | does not start, on any branch |
-| a stamp or a revision list it can't read | does not start |
-| a non-default branch with new migrations | warns, then starts |
-| a fresh database | starts |
+| Den finds                                | It does                       |
+| ---------------------------------------- | ----------------------------- |
+| a stamp the checkout doesn't know        | does not start, on any branch |
+| a stamp or a revision list it can't read | does not start                |
+| a non-default branch with new migrations | warns, then starts            |
+| a fresh database                         | starts                        |
 
 A warned branch can still change the database. To get back from a refused
 start: check out the branch that has the revision, repair the database with
@@ -4108,7 +4108,7 @@ runtime?, mode?, repo?, folder? }`, the held action `agent_create`).
   its repos (`.den/personas/<id>.md`, the first repo unless it names
   one) for the person to commit. Den's own agent or a person writes this
   machine's own personas, or a project's when they name `project`. A
-  built-in persona, or one the distribution ships, is refused before
+  Hub persona, or an old built-in or distribution one, is refused before
   anything waits (add a copy instead).
 - **It clones repos** (0.4.48, `repo_clone { source, name?, branch? }`,
   the held action `repo_clone`). `source` is `owner/name` (GitHub) or a
@@ -4608,8 +4608,8 @@ started. The project header counts them ("2 agents").
   `stopping…` until the session has gone. **Resume** shows only when
   `agents resume` would run: the runtime declares resume and the agent is
   not running.
-- **+ Start agent** picks a persona (Den's pack, then
-  `agents.persona_packs`) and a runtime (the persona's own unless you pick
+- **+ Start agent** picks a persona (Hub's, yours and the
+  project's) and a runtime (the persona's own unless you pick
   one; one that can't run here is listed, disabled), then Start. Under the
   runtime a line says what Start will run, with its version and path
   ("Starts Claude Code 2.1.0 from ~/.local/bin/claude"). When that runtime
@@ -5777,22 +5777,16 @@ records the version it started with, and while its persona's file differs,
 the agent's row says so (`personaNewer` in `/api/agents`: the new version's
 name, else its hash's first 7 characters).
 
-Den ships no personas (issue 2153): bring your own. Make one with New
-persona, keep them in a repo, or share them through Den Hub, where Den lists
-what its Hub link offers (issue 2152). An install from before keeps the eight
-Den used to ship: the first run copies them once to
-`<stateDir>/came-with-den/`, marked **came with Den**, never over a file
-already there, and a copy you delete stays deleted.
+Den ships no personas (issues 2153 and 2350): they come from Den Hub. Den
+lists what its Hub link offers (issue 2152), your own on this machine, and a
+project's own in `.den/personas` in its repos. With no Hub link the list says
+"Connect a Hub to get personas" and offers none. `agents.persona_packs` and
+`agents.default_pack` are still read so an old file loads, but they are
+ignored. A running agent whose persona id is a Hub persona's slug moves to
+that Hub persona (`hub.<slug>`) and its record is updated; one whose persona
+is in neither place keeps running and is flagged in the log and the bell.
 
-Add your own packs, read in order; a persona with the same id replaces the
-earlier one:
-
-```yaml
-agents:
-  persona_packs: [personas, ../some-plugin] # relative to the distribution root
-```
-
-A pack is a directory of persona files. A pack with an `agents/` directory
+A folder of personas is a directory of persona files. A pack with an `agents/` directory
 inside (a Claude Code plugin) is read from there, so a plugin's agents are
 used without converting them. Files without front matter (a README) are
 skipped; two files with one id in a pack, or a pack that isn't a directory,
@@ -6039,21 +6033,10 @@ change` is fine). `Decisions: none` is allowed.
   (`1.` or `1)`), end in `?`, not start with what, which, how, why, when,
   where or who, and not offer a choice (`or`).
 
-**Turning them off or on.** They are on for came-with-Den personas and off for
-your packs. A pack's setting applies to each of its personas; a
-persona's front matter (`den_hooks`, `den_instructions`) wins over it:
-
-```yaml
-agents:
-  default_pack: { hooks: false } # Den's pack: no hooks, instructions kept
-  persona_packs:
-    - personas # your pack: neither
-    - { path: more-personas, hooks: true, instructions: true } # both
-```
-
-A persona of yours that replaces a default one (same id) takes your
-pack's setting, not Den's pack's. Anything but `true` or `false`, or an
-unknown key, is an error naming the key.
+**Turning them off or on.** They are on for every persona Den reads: Hub's,
+yours and a project's. A persona's front matter (`den_hooks`,
+`den_instructions`) turns them off for that persona; anything but `true` or
+`false`, or an unknown key, is an error naming the key.
 
 ### Session rotation: one session per objective
 

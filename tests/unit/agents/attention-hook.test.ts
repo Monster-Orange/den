@@ -7,7 +7,7 @@ import {
   sendAttention,
 } from "../../../src/shared/agents/guardrails/attention-hook.js";
 import { loadPersonas } from "../../../src/shared/agents/personas.js";
-import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
+import { STARTER_PERSONAS } from "./helpers/starter-personas.js";
 import { getRuntime } from "../../../src/shared/agents/runtimes.js";
 import type { LaunchInput } from "../../../src/shared/agents/runtime.js";
 
@@ -114,9 +114,7 @@ describe("what the hook tells Den", () => {
 });
 
 describe("at launch", () => {
-  function launch(
-    persona = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!,
-  ) {
+  function launch(persona = loadPersonas(STARTER_PERSONAS).get("planner")!) {
     const inp: LaunchInput = {
       persona,
       workspace: { name: "north", dir: root },
@@ -160,7 +158,7 @@ describe("at launch", () => {
       "---\nname: quiet\nden_hooks: false\n---\nYou plan.\n",
     );
     const { hooks } = launch(
-      loadPersonas([dir], CAME_WITH_DEN_SOURCE).get("quiet")!,
+      loadPersonas(STARTER_PERSONAS, [dir]).get("quiet")!,
     );
     expect(Object.keys(hooks!).sort()).toEqual([
       "Notification",

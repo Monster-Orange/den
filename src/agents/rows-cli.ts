@@ -390,7 +390,7 @@ export function personaLookup(
     if (isServerScope(rec.workspace)) return serverPersona();
     if (!byWs.has(rec.workspace)) {
       try {
-        byWs.set(rec.workspace, personas(d, agentsConfig(d), rec.workspace));
+        byWs.set(rec.workspace, personas(d, rec.workspace));
       } catch {
         byWs.set(rec.workspace, null);
       }

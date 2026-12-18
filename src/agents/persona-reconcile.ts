@@ -1,0 +1,119 @@
+import * as fs from "fs";
+import * as path from "path";
+import { readHubConfig } from "../hub-link/hub.js";
+import { NotificationStore } from "../notifications/notifications.js";
+import { writeFileAtomic } from "../shared/atomic-write.js";
+import { hubPersonaId, readHubStatus } from "../shared/agents/hub-personas.js";
+import { listRecords, writeRecord } from "../shared/agents/records.js";
+import { isServerScope } from "../shared/agents/server-agent.js";
+import type { Persona } from "../shared/agents/personas.js";
+import type { AgentsResolved } from "./agent-ops.js";
+import { recordedPersonaFields } from "./persona-pin.js";
+import { personas } from "./personas-cli.js";
+
+export interface PersonaMoved {
+  agent: string;
+  from: string;
+  to: string;
+}
+
+export interface PersonaFlagged {
+  agent: string;
+  persona: string;
+  code: "persona_gone_everywhere";
+}
+
+export interface ReconcileOut {
+  moved: PersonaMoved[];
+  flagged: PersonaFlagged[];
+}
+
+const flaggedFile = (stateDir: string) =>
+  path.join(stateDir, "persona-flagged.json");
+
+function readFlagged(stateDir: string): string[] {
+  try {
+    const got = JSON.parse(fs.readFileSync(flaggedFile(stateDir), "utf-8"));
+    return Array.isArray(got) ? got.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function hubAnswered(stateDir: string): boolean {
+  if (readHubStatus(stateDir)?.state === "ok") return true;
+  return !readHubConfig();
+}
+
+let packsSaid = false;
+
+function sayPacksIgnored(d: AgentsResolved): void {
+  if (packsSaid) return;
+  try {
+    if (!d.agentsConfig().personaPacks.length) return;
+  } catch {
+    return;
+  }
+  packsSaid = true;
+  process.stderr.write("persona_packs_ignored\n");
+}
+
+export function reconcileAgentPersonas(
+  d: AgentsResolved,
+  opts: { hubAnswered?: boolean } = {},
+): ReconcileOut {
+  const stateDir = d.stateDir();
+  sayPacksIgnored(d);
+  const out: ReconcileOut = { moved: [], flagged: [] };
+  const answered = opts.hubAnswered ?? hubAnswered(stateDir);
+  const byWs = new Map<string, Map<string, Persona>>();
+  const known = new Set(readFlagged(stateDir));
+  const stillGone = new Set<string>();
+  for (const rec of listRecords(stateDir)) {
+    if (rec.stoppedAt || rec.endedAt || isServerScope(rec.workspace)) continue;
+    if (rec.persona.startsWith("hub.")) continue;
+    let all = byWs.get(rec.workspace);
+    if (!all) {
+      try {
+        all = personas(d, rec.workspace);
+      } catch {
+        continue;
+      }
+      byWs.set(rec.workspace, all);
+    }
+    if (all.has(rec.persona)) continue;
+    const toHub = all.get(hubPersonaId(rec.persona));
+    if (toHub?.origin === "hub") {
+      writeRecord(stateDir, { ...rec, ...recordedPersonaFields(toHub) });
+      out.moved.push({ agent: rec.id, from: rec.persona, to: toHub.id });
+      continue;
+    }
+    if (!answered) continue;
+    const key = `${rec.id}:${rec.persona}`;
+    stillGone.add(key);
+    const flag: PersonaFlagged = {
+      agent: rec.id,
+      persona: rec.persona,
+      code: "persona_gone_everywhere",
+    };
+    out.flagged.push(flag);
+    if (known.has(key)) continue;
+    process.stderr.write(
+      `persona_gone_everywhere agent=${rec.id} persona=${rec.persona}\n`,
+    );
+    new NotificationStore(stateDir).post({
+      kind: "service",
+      subject: `persona:${rec.persona}`,
+      scope: "den",
+      dedupe: `persona-gone:${rec.persona}`,
+      text: `${rec.persona} is not in Den Hub or on this machine any more. Agents using it keep running with the text they have.`,
+      msg: { key: "bell.m.personaGone", vars: { name: rec.persona } },
+    });
+  }
+  const next = [...stillGone].sort();
+  if (answered && JSON.stringify(next) !== JSON.stringify([...known].sort()))
+    writeFileAtomic(flaggedFile(stateDir), `${JSON.stringify(next)}\n`, {
+      mode: 0o600,
+    });
+  return out;
+}

@@ -10591,6 +10591,7 @@ void CRASH_GATE.then(() => {
       serverLog,
     );
     startOutbox(() => resolveAgentsDeps(agentWebDeps()));
+    startPersonaReconcile(() => resolveAgentsDeps(agentWebDeps()));
     const hubChecked = import("../../hub-link/hub-change.js")
       .then(async (m) => m.hubChangeAtStart(await m.defaultHubChangeDeps()))
       .then((r) => {
@@ -11473,4 +11474,15 @@ const REQUEST_LEDGER = createRequestLedger({
 
 function restartWaitSeconds(): number {
   return uiRestartWaitSeconds();
+}
+
+function startPersonaReconcile(
+  deps: () => ReturnType<typeof resolveAgentsDeps>,
+): void {
+  const run = () =>
+    void import("../../agents/persona-reconcile.js")
+      .then((m) => m.reconcileAgentPersonas(deps()))
+      .catch(() => undefined);
+  setTimeout(run, 20_000).unref();
+  setInterval(run, 60_000).unref();
 }

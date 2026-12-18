@@ -3,7 +3,10 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { reconcileAgentPersonas } from "../../../src/agents/persona-reconcile.js";
-import { resolveAgentsDeps } from "../../../src/agents/agent-ops.js";
+import {
+  listPersonas,
+  resolveAgentsDeps,
+} from "../../../src/agents/agent-ops.js";
 import { syncHubPersonas } from "../../../src/hub-link/hub-personas.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
@@ -69,7 +72,9 @@ describe("2350: the npm package carries no persona", () => {
       (f: { path: string }) => f.path,
     );
     expect(
-      files.filter((f) => /^src\/shared\/agents\/(?!guardrails\/).*\.md$/.test(f)).sort(),
+      files
+        .filter((f) => /^src\/shared\/agents\/(?!guardrails\/).*\.md$/.test(f))
+        .sort(),
     ).toEqual(["src/shared/agents/server-pack/server.md"]);
     expect(files.some((f) => f.includes("came-with-den"))).toBe(false);
   });
@@ -143,5 +148,34 @@ describe("2350: an agent whose persona is in neither place is flagged", () => {
     });
     expect(out.flagged).toEqual([]);
     expect(notes(r)).toHaveLength(0);
+  });
+});
+
+describe("2350: agents.persona_packs is read and ignored", () => {
+  it("says so once with a code, and lists none of the pack", async () => {
+    const r = await rig();
+    const pack = path.join(r.dir, "pack");
+    fs.mkdirSync(pack);
+    fs.writeFileSync(path.join(pack, "extra.md"), own("extra"));
+    r.config.personaPacks = [pack];
+    const said: string[] = [];
+    const spy = jest
+      .spyOn(process.stderr, "write")
+      .mockImplementation((c: string | Uint8Array) => {
+        said.push(String(c));
+        return true;
+      });
+    try {
+      reconcileAgentPersonas(resolveAgentsDeps(r.deps));
+      reconcileAgentPersonas(resolveAgentsDeps(r.deps));
+    } finally {
+      spy.mockRestore();
+    }
+    expect(
+      said.filter((l) => l.startsWith("persona_packs_ignored")),
+    ).toHaveLength(1);
+    expect(
+      listPersonas(resolveAgentsDeps(r.deps)).map((p) => p.id),
+    ).not.toContain("extra");
   });
 });

@@ -3320,6 +3320,7 @@
       "Viene con tu distribución. Solo lectura aquí; duplícalo para personalizarlo.",
     "pe.src.local.p": "Tuyo, en esta máquina.",
     "pe.noHub": "No hay personas de Den Hub.",
+    "pe.connectHub": "Conecta un Hub para obtener personas.",
     "pe.noneYet": "Aún no tienes personas.",
     "pe.src.hub.p": "Compartido a través de Den Hub. Solo lectura aquí.",
     "pe.src.project.p":
@@ -3696,6 +3697,8 @@
       "{name} retiró su solicitud: {what}. Retirada: {reason}",
     "bell.m.personaUnapproved":
       "{name} no tiene ninguna versión aprobada en tu empresa ahora mismo. Los agentes que la usan conservan la versión que tienen.",
+    "bell.m.personaGone":
+      "{name} ya no está en Den Hub ni en este equipo. Los agentes que la usan siguen funcionando con el texto que tienen.",
     "bell.m.trainStopped": "El tren de versiones se detuvo en {step} ({code}).",
     "bell.m.trainStoppedAgent":
       "{name}: El tren de versiones se detuvo en {step} ({code}).",

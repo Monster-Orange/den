@@ -318,7 +318,11 @@ export function fillStartForm(form, data, t) {
   if (empty) empty.hidden = personas.length > 0;
   const none = form.querySelector("[data-hub-personas]");
   if (none) {
-    none.textContent = t("pe.noHub");
+    none.textContent = t(
+      data?.personasNote === "personas_connect_hub"
+        ? "pe.connectHub"
+        : "pe.noHub",
+    );
     none.hidden = personas.some((p) => p.origin === "hub");
   }
   const check = () => {

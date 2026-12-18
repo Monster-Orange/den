@@ -14,7 +14,6 @@ import {
 } from "./server-agent.js";
 import {
   DEFAULT_PACK_GUARDRAILS,
-  PACK_GUARDRAILS,
   sharedInstructions,
   type Guardrails,
 } from "./guardrails.js";
@@ -282,24 +281,7 @@ export function readPack(
   return out;
 }
 
-export function resolvePackDirs(packs: string[], distRoot: string): string[] {
-  return packs.map((p, i) => {
-    const abs = path.resolve(distRoot, p);
-    if (!fs.statSync(abs, { throwIfNoEntry: false })?.isDirectory())
-      throw new Error(`agents.persona_packs[${i}]: ${abs} is not a directory`);
-    return abs;
-  });
-}
-
-export interface PackGuardrails {
-  defaultPack?: Partial<Guardrails>;
-  packs?: (Partial<Guardrails> | undefined)[];
-}
-
 export function loadPersonas(
-  packDirs: string[],
-  defaultPack?: string,
-  guardrails: PackGuardrails = {},
   localDir?: string,
   projectDirs: readonly string[] = [],
   fromHub: readonly Persona[] = [],
@@ -307,31 +289,21 @@ export function loadPersonas(
   const all = new Map<string, Persona>();
   for (const p of fromHub)
     all.set(p.id, { ...p, guardrails: { ...DEFAULT_PACK_GUARDRAILS } });
-  const packs: [string, Guardrails, PersonaOrigin][] = [
-    ...(defaultPack && fs.existsSync(defaultPack) ? [defaultPack] : []).map(
-      (dir): [string, Guardrails, PersonaOrigin] => [
-        dir,
-        { ...DEFAULT_PACK_GUARDRAILS, ...guardrails.defaultPack },
-        "builtin",
-      ],
-    ),
-    ...packDirs.map((dir, i): [string, Guardrails, PersonaOrigin] => [
-      dir,
-      { ...PACK_GUARDRAILS, ...guardrails.packs?.[i] },
-      "distribution",
-    ]),
-  ];
+  const packs: [string, PersonaOrigin][] = [];
   for (const dir of [...projectDirs].reverse())
     if (fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory())
-      packs.push([dir, { ...DEFAULT_PACK_GUARDRAILS }, "project"]);
+      packs.push([dir, "project"]);
   if (
     localDir &&
     fs.statSync(localDir, { throwIfNoEntry: false })?.isDirectory()
   )
-    packs.push([localDir, { ...DEFAULT_PACK_GUARDRAILS }, "local"]);
-  for (const [dir, g, origin] of packs)
+    packs.push([localDir, "local"]);
+  for (const [dir, origin] of packs)
     for (const p of readPack(dir, origin))
-      all.set(p.id, { ...p, guardrails: { ...g, ...p.guardrailsSet } });
+      all.set(p.id, {
+        ...p,
+        guardrails: { ...DEFAULT_PACK_GUARDRAILS, ...p.guardrailsSet },
+      });
   markHubNameClashes(all);
   return all;
 }

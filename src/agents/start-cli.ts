@@ -1077,7 +1077,7 @@ export async function startAgent(
   if (!d.workspaceExists(ws))
     throw usage(`${where}: project "${ws}" does not exist`, 404);
   const cfg = agentsConfig(d);
-  const all = personas(d, cfg, ws);
+  const all = personas(d, ws);
   const relaunched = more.rotations && readRecord(d.stateDir(), req.id!);
   const persona = personaFor(d, relaunched || null, all, req.persona, cfg);
   if (!persona) throw noPersonaMessage(d.stateDir(), req.persona, where, all);
