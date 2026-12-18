@@ -91,7 +91,9 @@ afterAll(async () => {
 const skip = () => !browser;
 const whereText = (bar: Locator) =>
   bar.evaluate((el) => {
-    const c = el.querySelector("[data-pane-where]")!.cloneNode(true) as HTMLElement;
+    const c = el
+      .querySelector("[data-pane-where]")!
+      .cloneNode(true) as HTMLElement;
     c.querySelector("[data-state-line]")?.remove();
     return (c.textContent ?? "").split(" · ");
   });
@@ -973,7 +975,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await p.context().close();
     }, 60_000);
 
-    it.skip("a pane already open: picking its row takes the keyboard there", async () => {
+    it("a pane already open: picking its row takes the keyboard there", async () => {
       if (skip()) return;
       const p = await page(
         `/agents?open=${sid.planner},${sid.coder}&layout=tabs`,
@@ -1031,6 +1033,41 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         );
       });
       expect(await landedIn(p, "r2")).toEqual(["coder"]);
+      await p.context().close();
+    }, 60_000);
+
+    it("an idle focus and a row pick for the same pane in one frame: the pick keeps the keyboard (issue 1992)", async () => {
+      if (skip()) return;
+      const p = await page(
+        `/agents?open=${sid.planner},${sid.coder}&layout=tabs`,
+        true,
+        true,
+      );
+      await eventually(async () =>
+        p.evaluate(
+          (ids) => {
+            const heard = (window as unknown as { __heard: string[] }).__heard;
+            return ids.every((id) => heard.includes(id));
+          },
+          [sid.planner, sid.coder].map((id) => id.slice(0, 8)),
+        ),
+      );
+      await p.evaluate(`(async () => {
+        const { focusTerm } = await import("/agents-layout.js");
+        document.activeElement?.blur();
+        focusTerm("${sid.coder}", false, { ifIdle: true });
+        const b = document.querySelector('#agl button[data-id="${sid.coder}"]');
+        b.focus();
+        focusTerm("${sid.coder}");
+      })()`);
+      await eventually(async () =>
+        (await typedInto(p, "k1")).includes("coder"),
+      ).catch(async () => {
+        throw new Error(
+          `"k1" never reached coder's terminal (issue 1992). Where the keyboard went:\n${await keyboardTrail(p)}`,
+        );
+      });
+      expect(await landedIn(p, "k2")).toEqual(["coder"]);
       await p.context().close();
     }, 60_000);
 
