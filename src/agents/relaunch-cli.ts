@@ -952,7 +952,7 @@ export async function resumeAfterHostRestart(
   d: AgentsResolved,
   id: string,
   note: string | null = null,
-  send?: typeof sendFirstInstruction,
+  send: typeof sendFirstInstruction,
 ): Promise<void> {
   const rec = readRecord(d.stateDir(), id);
   if (!rec) throw new Error(`no agent "${id}"`);
@@ -967,8 +967,7 @@ export async function resumeAfterHostRestart(
     throw new Error(`exited at once${code}${last ? `: ${last}` : ""}`);
   }
   if (note && !rotated) {
-    const tell = send ?? (await import("../outbox/notice-send.js")).sendNotice;
-    void tell(d, r.info.ref.id, r.rec.runtime, note).catch(() => false);
+    void send(d, r.info.ref.id, r.rec.runtime, note).catch(() => false);
   }
 }
 
