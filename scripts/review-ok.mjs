@@ -101,6 +101,7 @@ export function verifyOk({ body, repo, pr, head, signers, commitSignatures }) {
   if (signature === null) return { ok: false, code: "no_signature" };
   const file = parseSigners(signers);
   if (!file.ok) return { ok: false, code: "bad_signers", detail: file.code };
+  if (file.reviewers.length === 0) return { ok: false, code: "no_signers" };
   const text = signedText(repo, pr, head);
   const commitKeys = new Set(commitFingerprints(commitSignatures));
   return withTmp((dir) => {
@@ -191,20 +192,20 @@ function setStatus(repo, sha, state, description) {
   );
 }
 
-function readFile(repo, ref, file) {
+function readFile(repo, ref, file, api) {
   try {
-    return gh(["-H", "Accept: application/vnd.github.raw", `repos/${repo}/contents/${file}?ref=${ref}`]);
+    return api(["-H", "Accept: application/vnd.github.raw", `repos/${repo}/contents/${file}?ref=${ref}`]);
   } catch {
     return "";
   }
 }
 
-function collect(repo, prNumber) {
-  const pr = JSON.parse(gh([`repos/${repo}/pulls/${prNumber}`]));
-  const comments = JSON.parse(gh(["--paginate", "--slurp", `repos/${repo}/issues/${prNumber}/comments`]))
+export function collect(repo, prNumber, api = gh) {
+  const pr = JSON.parse(api([`repos/${repo}/pulls/${prNumber}`]));
+  const comments = JSON.parse(api(["--paginate", "--slurp", `repos/${repo}/issues/${prNumber}/comments`]))
     .flat()
     .map((c) => c.body);
-  const commitSignatures = JSON.parse(gh(["--paginate", "--slurp", `repos/${repo}/pulls/${prNumber}/commits`]))
+  const commitSignatures = JSON.parse(api(["--paginate", "--slurp", `repos/${repo}/pulls/${prNumber}/commits`]))
     .flat()
     .map((c) => ({
       signature: c.commit?.verification?.signature ?? null,
@@ -216,7 +217,7 @@ function collect(repo, prNumber) {
     repo: pr.base.repo.full_name,
     pr: Number(prNumber),
     head: pr.head.sha,
-    signers: readFile(repo, pr.base.sha, ".den/reviewers.allowed_signers"),
+    signers: readFile(repo, pr.base.sha, ".den/reviewers.allowed_signers", api),
   };
 }
 

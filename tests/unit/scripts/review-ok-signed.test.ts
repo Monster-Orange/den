@@ -268,3 +268,70 @@ describe("review-ok: the merge step checks the signed comment itself", () => {
     expect(merge([ok(alice), ok(bob)], 2).ok).toBe(true);
   });
 });
+
+describe("review-ok: where the signers file is read", () => {
+  const BASE = "c".repeat(40);
+  const asked: string[] = [];
+
+  function collected(baseFile: string, headFile: string): any {
+    const script = `
+      const m = await import(${JSON.stringify(SCRIPT)});
+      const files = JSON.parse(process.env.FILES);
+      const asked = [];
+      const api = (args) => {
+        const last = args[args.length - 1];
+        asked.push(last);
+        if (last.includes("/contents/")) {
+          const ref = last.split("?ref=")[1];
+          return files[ref] ?? "";
+        }
+        if (last.includes("/pulls/") && last.endsWith("/commits")) return "[[]]";
+        if (last.includes("/issues/")) return "[[]]";
+        return JSON.stringify({ base: { sha: process.env.BASE, repo: { full_name: process.env.REPO } }, head: { sha: process.env.HEAD } });
+      };
+      const got = m.collect(process.env.REPO, 7, api);
+      process.stdout.write(JSON.stringify({ got, asked }));
+    `;
+    const r = spawnSync("node", ["--input-type=module", "-e", script], {
+      encoding: "utf-8",
+      env: {
+        ...process.env,
+        REPO,
+        BASE,
+        HEAD,
+        FILES: JSON.stringify({ [BASE]: baseFile, [HEAD]: headFile }),
+      },
+    });
+    if (r.status !== 0) throw new Error(r.stderr);
+    const out = JSON.parse(r.stdout) as { got: unknown; asked: string[] };
+    asked.splice(0, asked.length, ...out.asked);
+    return out.got;
+  }
+
+  it("reads the signers file at the base sha, never at the head", () => {
+    collected(SIGNERS, "");
+    const reads = asked.filter((a) => a.includes("/contents/"));
+    expect(reads).toHaveLength(1);
+    expect(reads[0]).toContain(`ref=${BASE}`);
+    expect(reads[0]).not.toContain(`ref=${HEAD}`);
+  });
+
+  it("does not list a key that only the head's signers file adds", () => {
+    const got = collected("", SIGNERS);
+    expect(got.signers).toBe("");
+    expect(verify(ok(alice), { signers: got.signers })).toMatchObject({
+      ok: false,
+      code: "no_signers",
+    });
+  });
+});
+
+describe("review-ok: an empty signers file", () => {
+  it("answers no_signers, not not_listed", () => {
+    expect(verify(ok(alice), { signers: "" })).toMatchObject({ ok: false, code: "no_signers" });
+    expect(verify(ok(alice), { signers: "# no keys yet\n" })).toMatchObject({
+      ok: false,
+      code: "no_signers",
+    });
+  });
+});
