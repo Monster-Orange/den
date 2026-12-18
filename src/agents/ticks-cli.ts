@@ -1,7 +1,7 @@
 import { type AgentsResolved, refused, usage } from "./deps-cli.js";
 import { sendNotice } from "../outbox/notice-send.js";
 import { dropDeadTyped } from "./typed-box-cli.js";
-import { sendFirstInstruction, takeBackUnsent } from "./input-cli.js";
+import { type sendFirstInstruction, takeBackUnsent } from "./input-cli.js";
 import { draftPending } from "../shared/agents/draft-input.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {

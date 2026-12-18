@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { sendNotice } from "../outbox/notice-send.js";
 import { stableNode } from "../shared/stable-node.js";
 import { reregisterLoginItems } from "./login-item-reregister.js";
 import * as path from "path";
@@ -279,7 +280,7 @@ async function refreshAndReport(
     },
     waitMs: waitS * 1000,
     cutNote: note ? HOST_RESTART_NOTE : null,
-    resume: (id, n) => resumeAfterHostRestart(d, id, n),
+    resume: (id, n) => resumeAfterHostRestart(d, id, n, sendNotice),
     reregister: reregisterLoginItems,
     agentsOf: async (sessions) => agentsOfSessions(d, sessions),
     ended: (ids) => endedAfterHostRestart(d, ids),
