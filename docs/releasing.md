@@ -19,8 +19,10 @@ Sign it with a key listed in `.github/release-signers` (an SSH
 allowed-signers file). A lightweight tag, an unsigned one, or one signed
 by another key can't be promoted. To let another key sign candidates, add
 its line to that file in a pull request to `main`. The pre-push hook refuses a
-candidate tag whose annotation names no items (an `items:` line, or
-`#NNN` issue numbers), since the release bed would then run in full. To
+candidate tag whose annotation has no `items:` line, such as
+`items: 2886, 2307` (lowercase, at the start of the line, issue numbers
+only: the form the cut and the promotion read), since the release bed
+would then run in full. To
 run the full bed on purpose, add a line `scope: full` to the annotation. Pushing the tag starts the release's dry run
 (`release-dry-run.yml`).
 

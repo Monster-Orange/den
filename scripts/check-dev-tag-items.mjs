@@ -5,37 +5,27 @@ import { fileURLToPath } from "node:url";
 
 const ZERO = /^0+$/;
 const DEV_TAG = /^refs\/tags\/(v.+-dev\..+)$/;
-const FULL_MARKER = /^[ \t]*scope:[ \t]*full[ \t]*$/im;
-const LINES = /\r\n|[\n\r\v\f\x85\u2028\u2029]/u;
-const ITEMS_START = /^\s*items\b/iu;
-const ITEMS_LINE =
-  /^\s*items\s*(?::\s*(?<a>[#\p{Nd},\s]+)|=\s*\[(?<b>[#\p{Nd},\s]*)\])\s*$/iu;
+const FULL_MARKER = /^scope: full[ \t]*$/m;
+const ITEMS_LIKE = /^\s*items\s*[:=]/i;
+const ITEMS_LINE = /^items:[ \t]*(\d+(?:[ \t,]+\d+)*)[ \t]*$/;
+const FORM = "items: 2886, 2307";
 
 export function tagItems(annotation) {
-  const line = annotation.split(LINES).find((l) => ITEMS_START.test(l));
-  if (line !== undefined) {
-    const m = ITEMS_LINE.exec(line);
-    const nums = m
-      ? ((m.groups.a || m.groups.b || "").match(/\p{Nd}+/gu) ?? [])
-      : [];
-    if (!nums.length)
-      return {
-        error: `the items line isn't readable: '${line.trim().slice(0, 120)}' (want 'items: 455, 467')`,
-      };
-    return { items: [...new Set(nums)] };
-  }
-  return {
-    items: [
-      ...new Set([...annotation.matchAll(/#(\p{Nd}+)/gu)].map((m) => m[1])),
-    ],
-  };
+  const line = annotation.split("\n").find((l) => ITEMS_LIKE.test(l));
+  if (line === undefined) return { items: [] };
+  const m = ITEMS_LINE.exec(line);
+  if (!m)
+    return {
+      error: `has an items line the release scripts can't read: '${line.trim().slice(0, 120)}' (write it at the start of the line as '${FORM}')`,
+    };
+  return { items: [...new Set(m[1].match(/\d+/g))] };
 }
 
 export function devTagProblem(annotation) {
   const { items, error } = tagItems(annotation);
   if (error) return error;
   if (items.length || FULL_MARKER.test(annotation)) return null;
-  return "has no items line: add 'items: <issue numbers>', or a line 'scope: full' to run the whole release bed on purpose";
+  return `has no items line: add a line '${FORM}' at the start of the line, or a line 'scope: full' to run the whole release bed on purpose`;
 }
 
 function annotationOf(sha) {

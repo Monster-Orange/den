@@ -8,6 +8,7 @@ const SCRIPT = path.join(process.cwd(), "scripts", "check-dev-tag-items.mjs");
 const ZERO = "0".repeat(40);
 const MARKER = "scope: full";
 const BAD_ITEMS = "items: full";
+const FORM = "items: 2886, 2307";
 
 let repo: string;
 let head: string;
@@ -30,7 +31,7 @@ const git = (...args: string[]) =>
   ).trim();
 
 function tag(name: string, message: string): string {
-  git("tag", "-a", name, "-m", message);
+  git("tag", "-a", "--cleanup=verbatim", name, "-m", message);
   return git("rev-parse", `refs/tags/${name}`);
 }
 
@@ -63,16 +64,6 @@ describe("pushing a dev tag", () => {
     const r = pushTag("v1.2.3-dev.1", sha);
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
-  });
-
-  it("passes with the items = [..] form", () => {
-    const sha = tag("v1.2.3-dev.2", "1.2.3-dev.2\n\nitems = [455, #467]\n");
-    expect(pushTag("v1.2.3-dev.2", sha).status).toBe(0);
-  });
-
-  it("passes with issue numbers in the text and no items line, as the release bed reads them", () => {
-    const sha = tag("v1.2.3-dev.3", "1.2.3-dev.3\n\nCarries #455 and #467.\n");
-    expect(pushTag("v1.2.3-dev.3", sha).status).toBe(0);
   });
 
   it("refuses one with no items", () => {
@@ -128,6 +119,69 @@ describe("pushing a dev tag", () => {
     ]);
     expect(r.status).toBe(1);
     expect(r.stderr).not.toMatch(/dev\.1/);
+  });
+});
+
+describe("the items line the release scripts read", () => {
+  it.each([
+    ["one issue", 1, "items: 2886"],
+    ["a comma list", 2, "items: 2886, 2307"],
+    ["a comma list without spaces", 3, "items:2886,2307"],
+    ["a space list", 4, "items: 2886 2307"],
+    ["a trailing space", 5, "items: 2886, 2307 "],
+  ])("passes %s", (_, n, line) => {
+    const name = `v1.2.4-dev.${n}`;
+    const sha = tag(name, `${name}\n\nThe candidate.\n${line}\n`);
+    const r = pushTag(name, sha);
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+  });
+
+  it("passes with the full-run marker and no items line", () => {
+    const sha = tag("v1.2.5-dev.1", `1.2.5-dev.1\n\n${MARKER}\n`);
+    expect(pushTag("v1.2.5-dev.1", sha).status).toBe(0);
+  });
+
+  it.each([
+    ["the items = [..] form", 1, "items = [2886, 2307]"],
+    ["a capitalised Items:", 2, "Items: 2886, 2307"],
+    ["an indented items:", 3, "  items: 2886, 2307"],
+    ["a tab-indented items:", 4, "\titems: 2886"],
+    ["issue numbers with #", 5, "items: #2886, #2307"],
+    ["bare #NNN in the text", 6, "Carries #2886 and #2307."],
+    ["a space before the colon", 7, "items : 2886"],
+    ["an empty items line", 8, "items:"],
+  ])("refuses %s", (_, n, line) => {
+    const name = `v1.2.6-dev.${n}`;
+    const sha = tag(name, `${name}\n\n${line}\n`);
+    const r = pushTag(name, sha);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(name);
+    expect(r.stderr).toContain(FORM);
+  });
+
+  it.each([
+    ["an indented marker", 1, "  scope: full"],
+    ["a capitalised marker", 2, "Scope: full"],
+    ["a marker with more after it", 3, "scope: fullest"],
+  ])("refuses %s as the full-run marker", (_, n, line) => {
+    const name = `v1.2.7-dev.${n}`;
+    const sha = tag(name, `${name}\n\n${line}\n`);
+    const r = pushTag(name, sha);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(MARKER);
+  });
+
+  it("refuses a misspelt items line ahead of a good one, since the cut reads the first", () => {
+    const sha = tag("v1.2.8-dev.1", "1.2.8-dev.1\n\nItems: 1\nitems: 2886\n");
+    const r = pushTag("v1.2.8-dev.1", sha);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(FORM);
+  });
+
+  it("refuses an items line with a carriage return", () => {
+    const sha = tag("v1.2.8-dev.2", "1.2.8-dev.2\n\nitems: 2886\r\n");
+    expect(pushTag("v1.2.8-dev.2", sha).status).toBe(1);
   });
 });
 
