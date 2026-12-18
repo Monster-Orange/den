@@ -1,6 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
 import fs from "node:fs";
 import path from "node:path";
+import { PLACES } from "../../../src/shared/place-links.js";
+import {
+  DEN_SETTINGS,
+  DEN_SETTING_CATEGORIES,
+} from "../../../src/settings/ui/settings-registry.js";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const BASELINE = path.join(ROOT, "tests/place-links-baseline.json");
@@ -123,23 +128,13 @@ describe("issue 3117: a message that sends a person somewhere links to that exac
   });
 
   it("every settings place the helper names is a real row or pane id", () => {
-    const ids = new Set<string>();
-    const dir = path.join(ROOT, "src/settings/ui");
-    for (const f of fs.readdirSync(dir))
-      if (f.endsWith(".js"))
-        for (const m of fs
-          // mo-lint-ok: this guard reads source text on purpose; it is the check
-          .readFileSync(path.join(dir, f), "utf8")
-          .matchAll(/\bid:\s*"([^"]+)"/g))
-          ids.add(m[1]!);
-    // mo-lint-ok: this guard reads source text on purpose; it is the check
-    const src = fs.readFileSync(
-      path.join(ROOT, "src/shared/place-links.ts"),
-      "utf8",
-    );
-    const hashes = [...src.matchAll(/"\/settings#([\w.]+)"/g)].map(
-      (m) => m[1]!,
-    );
+    const ids = new Set<string>([
+      ...DEN_SETTINGS.map((r: { id: string }) => r.id),
+      ...DEN_SETTING_CATEGORIES.map((c: { id: string }) => c.id),
+    ]);
+    const hashes = Object.values(PLACES)
+      .filter((p) => p.startsWith("/settings#"))
+      .map((p) => p.slice("/settings#".length));
     expect(hashes.length).toBeGreaterThan(10);
     expect(hashes.filter((h) => !ids.has(h))).toEqual([]);
   });
