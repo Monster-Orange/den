@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Den's notices now reach every agent without a "Held message from another session" prompt (issue 2886): Den writes `crossSessionInbound: "accept"` into each agent's own settings file, so an agent in any permission mode, auto-approve all included, takes Den's messages at once.
 - Messages to agents, including Den's own notices, go by the direct route; typing is only the fallback.
 - Den no longer types a notice after words a person has typed but not sent (issue 2849). It reads the box before it types: if the box holds words Den didn't type itself, the notice waits until they are sent or deleted, however the words got there (the web page, `den sessions attach`, or before a Den restart). An empty box that shows grey hint text still gets its notice at once.
 
