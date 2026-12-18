@@ -7,12 +7,16 @@ import type {
   UndismissResult,
 } from "./findings.js";
 import type { CoachSettings } from "./settings.js";
+import type { RunTracker } from "./run-state.js";
 import { redactSecrets } from "../secrets/redact.js";
 
 export const COACH_ROUTES = [
   "/api/coach",
   "/api/coach/run",
   "/api/coach/worth",
+  "/api/coach/page",
+  "/api/coach/seen",
+  "/api/coach/turn-on",
   "/api/coach/dismiss",
   "/api/coach/undismiss",
 ] as const;
@@ -42,6 +46,10 @@ export interface CoachRouteDeps {
   dismiss: (id: string, reason: string) => DismissResult;
   undismiss: (id: string) => UndismissResult;
   readBody: (req: http.IncomingMessage) => Promise<string>;
+  tracker?: RunTracker;
+  seen?: { read: () => string[]; mark: (ids: readonly string[]) => void };
+  nextAt?: () => number | null;
+  turnOn?: () => void;
 }
 
 let running: Promise<unknown> | null = null;

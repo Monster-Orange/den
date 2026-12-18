@@ -36,6 +36,7 @@ async function open(
   width: number,
   scheme: "light" | "dark",
   worth: string[],
+  at = "/agents",
 ): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width, height: width === 390 ? 844 : 800 },
@@ -53,7 +54,31 @@ async function open(
       json: { ok: true, on: true, ranAt: "x", worth },
     }),
   );
-  await signInPage(p, s!.stateDir, s!.base, "/agents");
+  await p.route("**/api/coach", (r) =>
+    r.request().method() !== "GET"
+      ? r.fallback()
+      : r.fulfill({
+          contentType: "application/json",
+          json: {
+            ok: true,
+            settings: { enabled: true, findings: {} },
+            report: { version: 1, ranAt: "2026-12-17T12:00:00.000Z" },
+            running: false,
+            progress: null,
+            failed: null,
+            findings: worth.map((id) => ({
+              id,
+              kind: "polling",
+              agent: "planner",
+              workspace: "north",
+              apply: { persona: "planner" },
+            })),
+            dismissed: [],
+            improved: {},
+          },
+        }),
+  );
+  await signInPage(p, s!.stateDir, s!.base, at);
   return p;
 }
 
@@ -93,6 +118,60 @@ describe("Coach v4, the menu: Den agent and Coach", () => {
     await p.waitForSelector('[data-nav="coach"]');
     await p.waitForTimeout(3500);
     expect(String((await coachLabel(p))[0] ?? "")).not.toMatch(/\d/);
+    await p.context().close();
+  }, 60_000);
+
+  it("both entries are on every page, with Coach's count on each", async () => {
+    if (!browser) return;
+    for (const at of ["/agents", "/services", "/logs", "/server-agent"]) {
+      const p = await open(1280, "light", ["a", "b"], at);
+      await p.waitForSelector('[data-nav="coach"]');
+      expect(await p.locator('[data-nav="server-agent"]').count()).toBe(1);
+      expect(await p.locator('[data-nav="coach"]').count()).toBe(1);
+      await p.waitForFunction(() =>
+        /2/.test(
+          document
+            .querySelector('[data-nav="coach"]')
+            ?.getAttribute("aria-label") ?? "",
+        ),
+      );
+      await p.context().close();
+    }
+  }, 120_000);
+
+  it("on a phone both entries are in the burger menu", async () => {
+    if (!browser) return;
+    const p = await open(390, "light", ["a", "b"], "/agents");
+    await p
+      .getByRole("button", { name: /menu|navigation/i })
+      .first()
+      .click();
+    const visible = (nav: string) =>
+      p.locator(`[data-nav="${nav}"]`).first().isVisible();
+    expect(await visible("server-agent")).toBe(true);
+    expect(await visible("coach")).toBe(true);
+    expect(await p.locator('[data-nav="coach"]').count()).toBe(1);
+    await p.context().close();
+  }, 60_000);
+
+  it("opening the Coach page marks it current and clears the number", async () => {
+    if (!browser) return;
+    const p = await open(1280, "light", ["a", "b", "c"], "/server-agent?tab=coach");
+    await p.waitForSelector('[data-nav="coach"]');
+    await p.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-nav="coach"]')
+          ?.getAttribute("aria-current") === "page",
+    );
+    await p.waitForFunction(
+      () => !/\d/.test(
+        document.querySelector('[data-nav="coach"]')?.getAttribute("aria-label") ?? "",
+      ),
+    );
+    expect(
+      await p.locator('[data-nav="server-agent"]').getAttribute("aria-current"),
+    ).toBeNull();
     await p.context().close();
   }, 60_000);
 

@@ -56,6 +56,7 @@ export interface CoachSettings {
   release_lead: string;
   findings: FindingThresholds;
   judge: JudgeSettings;
+  run_at?: string;
 }
 
 export const COACH_ROW = "agents.coach";

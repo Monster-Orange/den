@@ -1,0 +1,117 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import type { Browser, Page } from "playwright";
+import { connectHost, type HostClient } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import { signInPage } from "./helpers/signed-in.js";
+import {
+  startAgentsPageServer,
+  type AgentsPageServer,
+} from "./helpers/agents-page-server.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { launchBrowser } from "../helpers/browser.js";
+import { seeWhatsNew } from "./helpers/whats-new-seen.js";
+
+let s: AgentsPageServer | null = null;
+let host: HostClient | null = null;
+let browser: Browser | null = null;
+const sid: Record<string, string> = {};
+
+beforeAll(async () => {
+  try {
+    const { chromium } = await import("playwright");
+    browser = await launchBrowser(chromium);
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+  s = await startAgentsPageServer({});
+  host = await connectHost(sessionPaths(s.stateDir).socket);
+  await run("north", "ada");
+  await run("north", "cy");
+  await run("den-server", "server");
+}, 120_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({ browsers: [browser], servers: [host, s] });
+});
+
+async function run(ws: string, id: string): Promise<void> {
+  const info = await host!.start({
+    name: `acme-${ws}:${id}`,
+    cwd: ws === "north" ? s!.wsDir(ws) : s!.tmp,
+    argv: ["sh"],
+    env: {},
+    cols: 80,
+    rows: 24,
+  });
+  sid[id] = info.ref.id;
+  s!.seed({
+    id,
+    persona: "planner",
+    workspace: ws,
+    session: { backend: "den-pty", id: info.ref.id },
+    sessionName: `acme-${ws}:${id}`,
+    startedAt: "2026-11-15T01:00:00.000Z",
+  });
+}
+
+async function open(path: string): Promise<Page> {
+  const ctx = await browser!.newContext({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: "reduce",
+  });
+  await seeWhatsNew(ctx, s!.base);
+  const p = await ctx.newPage();
+  await p.route("**/api/coach/worth", (r) =>
+    r.fulfill({
+      contentType: "application/json",
+      json: { ok: true, on: true, ranAt: "x", worth: ["a", "b", "c"] },
+    }),
+  );
+  await signInPage(p, s!.stateDir, s!.base, path);
+  await p.locator("#agl button.agr[data-id]").first().waitFor({ timeout: 20_000 });
+  return p;
+}
+
+const bandsInOrder = (p: Page) =>
+  p.evaluate(() =>
+    [...document.querySelectorAll("#agl .wsg")].map(
+      (e) =>
+        (e as HTMLElement).dataset.band ??
+        `project:${(e as HTMLElement).dataset.ws}`,
+    ),
+  );
+
+describe("3137 Agents list: This Den band is first in every view", () => {
+  for (const by of ["need", "project", "mine"]) {
+    it(`view ${by}: first, once, with the Coach line, not draggable`, async () => {
+      if (!browser) return;
+      const p = await open("/agents");
+      await p.locator(`[data-by-switch] button[data-by="${by}"]`).click();
+      await p
+        .locator(`[data-by-switch] button[data-by="${by}"][aria-pressed="true"]`)
+        .waitFor();
+      expect((await bandsInOrder(p))[0]).toBe("this-den");
+      expect(
+        await p.locator('#agl [data-band="this-den"] [data-id]').count(),
+      ).toBe(1);
+      expect(await p.locator(`#agl [data-id="${sid.server}"]`).count()).toBe(1);
+      expect(
+        await p
+          .locator('#agl [data-band="this-den"] a[href="/server-agent?tab=coach"]')
+          .count(),
+      ).toBe(1);
+      expect(
+        await p.locator('#agl [data-band="this-den"] [data-grip]').count(),
+      ).toBe(0);
+      await p.context().close();
+    }, 60_000);
+  }
+
+  it("with a project picked it is still first", async () => {
+    if (!browser) return;
+    const p = await open("/agents?ws=north");
+    expect((await bandsInOrder(p))[0]).toBe("this-den");
+    await p.context().close();
+  }, 60_000);
+});

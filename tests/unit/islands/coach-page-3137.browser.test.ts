@@ -1,0 +1,401 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import type { Browser, Page } from "playwright";
+import type {
+  CoachPage,
+  CoachPageFinding,
+  CoachPageState,
+} from "../../../src/coach/page-shape.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { launchBrowser } from "../helpers/browser.js";
+
+const ISLANDS = path.resolve(
+  __dirname,
+  "../../../src/ui/server/public/islands",
+);
+const KIT = path.resolve(__dirname, "../../../packages/den-ui/src");
+const SHOTS = fs.mkdtempSync(path.join(os.tmpdir(), "coach-3137-shots-"));
+let browser: Browser | null = null;
+
+beforeAll(async () => {
+  try {
+    const { chromium } = await import("playwright");
+    browser = await launchBrowser(chromium);
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+}, 60_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({ browsers: [browser], servers: [] });
+});
+
+const HTML = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/kit/tokens.css"><link rel="stylesheet" href="/kit/button.css">
+<style>body{margin:0;padding:16px;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}</style></head>
+<body><div id="root"></div>
+<script type="module">
+import { mountCoach } from "/islands/coach.js";
+window.calls = [];
+const t = (k, v) => v ? k + "|" + JSON.stringify(v) : k;
+const get = async () => (await fetch("/api/coach/page")).json();
+window.mountOk = mountCoach(document.getElementById("root"), {
+  t,
+  lang: "en",
+  when: (iso) => "W(" + iso + ")",
+  load: get,
+  refresh: () => window.denQuery.invalidate(["coach", "page"]),
+  run: async () => { window.calls.push(["run"]); },
+  turnOn: async () => { window.calls.push(["turnOn"]); },
+  dismiss: async (id) => { window.calls.push(["dismiss", id]); },
+  tell: async (id) => { window.calls.push(["tell", id]); },
+  improve: (id) => { window.calls.push(["improve", id]); },
+  numbers: (el) => { el.innerHTML = '<p data-numbers-inside>numbers</p>'; },
+});
+</script></body></html>`;
+
+const f = (
+  id: string,
+  agent: string,
+  improve: boolean,
+  over: Partial<CoachPageFinding> = {},
+): CoachPageFinding => ({
+  id,
+  kind: id.split(":")[0]!,
+  agent,
+  project: "warehouse",
+  cost: { count: 84, unit: "stops" },
+  improved: null,
+  canImprove: improve,
+  ...over,
+});
+
+const worth = [
+  f("denials:night-tests", "night-tests", true, {
+    improved: { at: "2026-12-12T10:00:00Z", before: 41, after: 12 },
+  }),
+  f(
+    "polling:hub-worker-group-search-archives",
+    "hub-worker-group-search-archives",
+    true,
+  ),
+  f(
+    "ask_r12:release-notes-writer-north-south",
+    "release-notes-writer-north-south",
+    true,
+  ),
+];
+const also = [
+  f(
+    "no_rotation:hub-worker-group-search-archives",
+    "hub-worker-group-search-archives",
+    false,
+  ),
+  f("msg_repeat:planner", "planner", false),
+];
+const earlier = [
+  f("transcript_size:night-tests", "night-tests", false, {
+    improved: { at: "2026-12-10T10:00:00Z", before: 38, after: 6 },
+  }) as CoachPage["earlier"][number],
+];
+
+const base: CoachPage = {
+  ok: true,
+  state: "idle",
+  run: {
+    lastAt: "2026-12-18T14:10:00Z",
+    nextAt: "2026-12-19T14:00:00Z",
+    progress: null,
+    failed: null,
+  },
+  worth,
+  also,
+  earlier,
+  unseenWorth: [],
+};
+
+const STATES: Record<string, CoachPage> = {
+  first: {
+    ...base,
+    state: "first",
+    run: { ...base.run, lastAt: null },
+    worth: [],
+    also: [],
+    earlier: [],
+  },
+  idle: base,
+  none: { ...base, worth: [], also: [] },
+  running: {
+    ...base,
+    state: "running",
+    run: { ...base.run, progress: { done: 3, total: 5 } },
+  },
+  failed: {
+    ...base,
+    state: "failed",
+    run: {
+      ...base.run,
+      failed: {
+        agentId: "night-tests",
+        reasonCode: "file_being_written",
+        retryHelps: true,
+      },
+    },
+  },
+  failedNoHelp: {
+    ...base,
+    state: "failed",
+    run: {
+      ...base.run,
+      failed: {
+        agentId: "night-tests",
+        reasonCode: "record_missing",
+        retryHelps: false,
+      },
+    },
+  },
+  off: { ...base, state: "off" as CoachPageState, worth: [], also: [] },
+};
+
+async function open(
+  page: CoachPage,
+  width = 1280,
+  scheme: "light" | "dark" = "light",
+): Promise<Page> {
+  const ctx = await browser!.newContext({
+    viewport: { width, height: width === 390 ? 844 : 800 },
+    colorScheme: scheme,
+    reducedMotion: "reduce",
+  });
+  const p = await ctx.newPage();
+  await p.route("http://den.test/**", async (route) => {
+    const u = new URL(route.request().url());
+    if (u.pathname === "/")
+      return route.fulfill({ contentType: "text/html", body: HTML });
+    if (u.pathname.startsWith("/islands/"))
+      return route.fulfill({
+        contentType: "text/javascript",
+        body: fs.readFileSync(path.join(ISLANDS, path.basename(u.pathname))),
+      });
+    if (u.pathname.startsWith("/kit/"))
+      return route.fulfill({
+        contentType: "text/css",
+        body: fs.readFileSync(path.join(KIT, path.basename(u.pathname))),
+      });
+    if (u.pathname === "/api/coach/page") return route.fulfill({ json: page });
+    return route.fulfill({ status: 404, body: "" });
+  });
+  await p.goto("http://den.test/");
+  await p.waitForSelector("[data-coach-page]");
+  return p;
+}
+
+const parts = (p: Page) =>
+  p.$$eval("[data-coach-page] [data-part]", (els) =>
+    els.map((e) => (e as HTMLElement).dataset.part),
+  );
+
+describe("3137: the Coach page island, every state", () => {
+  for (const [name, page] of Object.entries(STATES))
+    for (const width of [1280, 390])
+      for (const scheme of ["light", "dark"] as const)
+        it(`${name} at ${width} px, ${scheme}: its state, and no sideways scroll`, async () => {
+          if (!browser) return;
+          const p = await open(page, width, scheme);
+          expect(await p.getAttribute("[data-coach-page]", "data-state")).toBe(
+            page.state,
+          );
+          const over = await p.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          );
+          expect(over).toBeLessThanOrEqual(0);
+          await p.screenshot({
+            path: path.join(SHOTS, `${name}-${width}-${scheme}.png`),
+            fullPage: true,
+          });
+          await p.context().close();
+        });
+});
+
+describe("3137: the page's order and each state's parts", () => {
+  it("idle: run line, Worth doing, Also seen, earlier changes, All numbers", async () => {
+    if (!browser) return;
+    const p = await open(base);
+    expect(await parts(p)).toEqual([
+      "run",
+      "worth",
+      "also",
+      "earlier",
+      "numbers",
+    ]);
+    await p.context().close();
+  });
+
+  it("All numbers is folded, and what is inside is drawn by the page's own view", async () => {
+    if (!browser) return;
+    const p = await open(base);
+    expect(
+      await p.$eval(
+        "[data-part=numbers]",
+        (e) => (e as HTMLDetailsElement).open,
+      ),
+    ).toBe(false);
+    expect(await p.$("[data-numbers-inside]")).not.toBeNull();
+    await p.context().close();
+  });
+
+  it("worth findings keep the server's order, also-seen ones have no Improve", async () => {
+    if (!browser) return;
+    const p = await open(base);
+    expect(
+      await p.$$eval("[data-part=worth] [data-finding]", (e) =>
+        e.map((x) => (x as HTMLElement).dataset.finding),
+      ),
+    ).toEqual(worth.map((w) => w.id));
+    expect(await p.$$("[data-part=also] [data-act=improve]")).toHaveLength(0);
+    expect(await p.$$("[data-part=also] [data-act=tell]")).toHaveLength(2);
+    expect(await p.$$("[data-part=also] [data-act=dismiss]")).toHaveLength(2);
+    await p.context().close();
+  });
+
+  it("an improved finding says so on the finding; an earlier change shows its numbers", async () => {
+    if (!browser) return;
+    const p = await open(base);
+    const line = await p.textContent(
+      "[data-finding='denials:night-tests'] [data-improved]",
+    );
+    expect(line).toContain("co.pg.improved");
+    expect(line).toContain('"was":41');
+    expect(line).toContain('"now":12');
+    const early = await p.textContent("[data-part=earlier]");
+    expect(early).toContain("co.pg.earlier.line");
+    expect(early).toContain('"was":38');
+    await p.context().close();
+  });
+
+  it("first visit: Run now is primary and there is no list", async () => {
+    if (!browser) return;
+    const p = await open(STATES.first!);
+    expect(await p.getAttribute("[data-act=run]", "class")).toContain(
+      "primary",
+    );
+    expect(await p.$("[data-part=worth]")).toBeNull();
+    expect(await p.$("[data-note=first]")).not.toBeNull();
+    await p.context().close();
+  });
+
+  it("with a report, Run now is not primary", async () => {
+    if (!browser) return;
+    const p = await open(base);
+    expect(await p.getAttribute("[data-act=run]", "class")).not.toContain(
+      "primary",
+    );
+    await p.context().close();
+  });
+
+  it("running: progress 3 of 5 and the last list stays below", async () => {
+    if (!browser) return;
+    const p = await open(STATES.running!);
+    expect(await p.getAttribute("[role=progressbar]", "aria-valuenow")).toBe(
+      "60",
+    );
+    expect(await p.textContent("[data-part=run]")).toContain('"done":3');
+    expect(await p.$$("[data-part=worth] [data-finding]")).toHaveLength(3);
+    await p.context().close();
+  });
+
+  it("failed: names the agent and the reason code, says if Run again helps, keeps the list", async () => {
+    if (!browser) return;
+    const p = await open(STATES.failed!);
+    const run = (await p.textContent("[data-part=run]"))!;
+    expect(run).toContain("night-tests");
+    expect(run).toContain("co.pg.reason.file_being_written");
+    expect(run).toContain("co.pg.failed.retry");
+    expect(run).not.toContain("co.pg.failed.noretry");
+    expect(await p.$$("[data-part=worth] [data-finding]")).toHaveLength(3);
+    await p.context().close();
+    const q = await open(STATES.failedNoHelp!);
+    const again = (await q.textContent("[data-part=run]"))!;
+    expect(again).toContain("co.pg.reason.record_missing");
+    expect(again).toContain("co.pg.failed.noretry");
+    await q.context().close();
+  });
+
+  it("off: one line and Turn on, which turns it on at once", async () => {
+    if (!browser) return;
+    const p = await open(STATES.off!);
+    expect(await p.$("[data-act=turn-on]")).not.toBeNull();
+    expect(await p.$("[data-part=worth]")).toBeNull();
+    await p.click("[data-act=turn-on]");
+    expect(await p.evaluate(() => (window as any).calls)).toEqual([["turnOn"]]);
+    await p.context().close();
+  });
+
+  it("nothing worth doing: says so, and the earlier changes stay", async () => {
+    if (!browser) return;
+    const p = await open(STATES.none!);
+    expect(await p.$("[data-note=none-worth]")).not.toBeNull();
+    expect(await p.$("[data-part=earlier]")).not.toBeNull();
+    await p.context().close();
+  });
+});
+
+describe("3137: a finding's buttons", () => {
+  for (const width of [1280, 390])
+    it(`at ${width} px: Dismiss, Tell, Improve on one line, Improve last`, async () => {
+      if (!browser) return;
+      const p = await open(base, width);
+      const rows = await p.$$eval("[data-finding]", (els) =>
+        els.map((el) =>
+          [...el.querySelectorAll("[data-act]")].map((b) => {
+            const r = b.getBoundingClientRect();
+            return {
+              act: (b as HTMLElement).dataset.act,
+              top: Math.round(r.top),
+              h: Math.round(r.height),
+            };
+          }),
+        ),
+      );
+      for (const row of rows.filter((r) => r.length)) {
+        expect(new Set(row.map((b) => b.top)).size).toBe(1);
+        const acts = row.map((b) => b.act);
+        expect(acts.slice(0, 2)).toEqual(["dismiss", "tell"]);
+        if (acts.length === 3) expect(acts[2]).toBe("improve");
+        if (width === 390)
+          for (const b of row) expect(b.h).toBeGreaterThanOrEqual(44);
+      }
+      await p.context().close();
+    });
+
+  it("Tell reads as one word and its screen-reader label names the agent", async () => {
+    if (!browser) return;
+    const p = await open(base);
+    const sel = "[data-finding='msg_repeat:planner'] [data-act=tell]";
+    expect(await p.textContent(sel)).toBe("co.pg.tell");
+    const label = await p.getAttribute(sel, "aria-label");
+    expect(label).toContain("co.im.tell");
+    expect(label).toContain('"agent":"planner"');
+    await p.context().close();
+  });
+
+  it("the buttons call the page: dismiss, tell, improve, run, each with its id", async () => {
+    if (!browser) return;
+    const p = await open(base);
+    const id = "polling:hub-worker-group-search-archives";
+    await p.click(`[data-finding='${id}'] [data-act=improve]`);
+    await p.click(`[data-finding='${id}'] [data-act=tell]`);
+    await p.click(`[data-finding='${id}'] [data-act=dismiss]`);
+    await p.click("[data-act=run]");
+    expect(await p.evaluate(() => (window as any).calls)).toEqual([
+      ["improve", id],
+      ["tell", id],
+      ["dismiss", id],
+      ["run"],
+    ]);
+    await p.context().close();
+  });
+});
