@@ -5758,6 +5758,7 @@
     "ag.keep.why.question": "a question to you",
     "ag.keep.why.watch": "a watch not finished",
     "ag.keep.why.work": "changes not merged",
+    "ag.keep.why.issue": "issue still open",
     "ag.keep.why.unreadable": "Den can't check for saved work",
     "bell.resume": "Resume",
     "bell.m.workerEnded":

@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A Hub comment held for an agent that is asking for permission now says so (issue 3037). The held status sent to Hub and the line on the agent's row read "asking for permission" and link to that agent in Den, where the Allow is, instead of "not at its prompt". Den still types nothing into the question.
+- A merged pull request no longer ends a worker whose GitHub issue is still open (issue 2619). Den reads the issue from the worker's branch name (`w/<issue>-<slug>`); the list says "issue still open", and if GitHub can't be read the worker stays, as it does for any saved work Den can't check.
 - An agent is now told at most once when Hub's tools change (issue 2977). The notice goes through the message queue and is never typed into the agent's input, so it can no longer pile up unsent. When the install's restart setting is off, the agent is not asked to have a person press Restart. When Den restarts an agent to load the new Hub tools and the restart fails, it tries again after 10 minutes, up to 3 times for one tool change.
 - Den no longer types a notice after words a person has typed but not sent (issue 2849). It reads the box before it types: if the box holds words Den didn't type itself, the notice waits until they are sent or deleted, however the words got there (the web page, `den sessions attach`, or before a Den restart). An empty box that shows grey hint text still gets its notice at once.
 - Den no longer types a gate overrun notice for a slot that was already released (issue 2843). A notice held back while the agent was busy is now dropped once its slot is gone.
@@ -35,6 +36,7 @@ config and manifest changes a distribution must make to move to it under
 - A notice Den types into an agent after it waited (a GitHub watch notice held while the agent's session was being replaced, for one) now says how long ago it was sent, as "[Sent 47 min ago.]", when that is two minutes or more; a notice typed at once reads as before. Before, several old notices arrived together with nothing to tell a stale result from a fresh one (issue 3034).
 - A gate slot notice is dropped when it stopped being true before it was typed (issues 2845 and 2841): a grant for a slot that was released or already claimed, a "passed to the next in line" for an ask that is gone, an overrun warning for a slot a finished gate run released. A notice that was held back and is still true now says how old it is.
 - Deleting a project: the check for work that exists only on this computer now also finds a repo inside a folder git ignores and Den leaves out, such as `build/`, and counts the commits of a bare repo that has no remote (issue 2908). A bare repo that has a remote still shows as "Den couldn't check it". Submodules that are not checked out are still not shown.
+- After you sign in to switch Hubs, the open Settings dialog's Hub row now shows the new company. A redraw asked for while another was running used to join it, so the row could stay on the old company (issue 3078).
 
 ### Changed
 

@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-keep-issue-2619.browser.test.ts": [
+      "src/ui/server/public/agents-rows.js",
+      "src/agents/rows-facts.ts"
+    ],
     "tests/unit/server/term-touch-302.browser.test.ts": [
       "src/ui/server/public/term-touch.js",
       "src/ui/server/public/agents-panes.js"
@@ -1566,6 +1570,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -2208,6 +2213,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -2392,6 +2398,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -2684,6 +2691,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -3019,6 +3027,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -3330,6 +3339,17 @@
     },
     {
       "when": [
+        "src/settings/ui/settings-popup.js",
+        "src/ui/islands/settings/**",
+        "packages/den-ui/src/settings-shell.js",
+        "packages/den-ui/src/react/**"
+      ],
+      "run": ["tests/unit/server/confirm-busy.browser.test.ts"],
+      "importers": ["tests/unit/server/helpers/settings-popup.ts"],
+      "why": "the Settings pop-up and its React rows: every test that opens a Settings pane (issue 3081)"
+    },
+    {
+      "when": [
         "src/ui/server/public/settings-registry.js",
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-common.js",
@@ -3590,6 +3610,7 @@
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-list-view.browser.test.ts",
         "tests/unit/server/agents-mark-seen.browser.test.ts",
@@ -5331,6 +5352,14 @@
         "src/sessions/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-hub-work.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/rows-facts.ts",
+        "src/ui/server/public/agents-rows.js"
+      ],
+      "run": ["tests/unit/server/agents-keep-issue-2619.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

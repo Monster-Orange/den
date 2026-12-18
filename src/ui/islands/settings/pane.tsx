@@ -96,6 +96,7 @@ function Overlay<Data>({
   }, [rows, body]);
   // effect: the DOM, a classic row leaves in the same task its React row appears, with its focus
   useLayoutEffect(() => {
+    body.removeAttribute("data-react-pending");
     for (const host of slots.values()) {
       const slot = replaced.get(host);
       if (!slot) continue;
