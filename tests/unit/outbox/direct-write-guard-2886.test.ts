@@ -15,13 +15,13 @@ const outsideOutbox = sources.filter((s) => !s.f.startsWith("src/outbox/"));
 
 const namedFrom = (text: string, module: string, kind = "import"): string[] =>
   [...text.matchAll(new RegExp(`${kind}\\s*\\{([^}]*)\\}\\s*from\\s*["'][^"']*${module}[^"']*["']`, "g"))].flatMap((m) =>
-    m[1].split(",").map((n) => n.trim().replace(/^type\s+/, "")),
+    m[1].split(",").map((n) => n.trim().replace(/^type\s+/, "").replace(/\s+as\s+\w+$/, "")),
   );
 
 const valueUses = (text: string, name: string): number =>
   text.split(`type ${name}`).join("").split(`typeof ${name}`).join("").split(name).length - 1;
 
-const WRITES_BYTES = new RegExp(["\\b(?:c|client|conn)\\.write\\(", "\\s*[\\w.]+\\s*,\\s*", "(?:Buffer|chunk|data|bytes)"].join(""));
+const WRITES_BYTES = new RegExp(["\\b\\w+\\.write\\(", "\\s*[\\w.]+\\s*,\\s*", "(?:Buffer|chunk|data|bytes)"].join(""));
 
 const ENGINE = new Set(["src/agents/input-cli.ts", "src/agents/typed-box-cli.ts"]);
 const PERSON_KEYS = new Set([
