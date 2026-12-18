@@ -1,3 +1,4 @@
+import type { Sender } from "../outbox/outbox.js";
 import type { JournalEntry } from "./hub-delivery-journal.js";
 import type {
   Delivery,
@@ -18,8 +19,14 @@ export interface DeliveryHub {
 
 export interface DeliveryAgents {
   state(agent: string): Promise<AgentState>;
-  type(agent: string, text: string): Promise<boolean>;
+  type(
+    agent: string,
+    text: string,
+    sender?: Sender,
+    deliveryId?: string,
+  ): Promise<boolean>;
   notAtPrompt?(agent: string): boolean;
+  busyReason?(agent: string): string | null;
   why?(agent: string): Promise<HeldCode | null>;
   hubTools?(agent: string): boolean | null;
   owns?(agent: string, project: string): Promise<boolean>;

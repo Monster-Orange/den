@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <script>
       // Mode before first paint: yours (the server fills it in below),
       // else the system's, else the theme's default, else dark.
@@ -291,36 +294,6 @@
           opacity: 1;
         }
       }
-      .agl .wsh .agord-t {
-        margin-right: 8px;
-        text-transform: none;
-        letter-spacing: 0;
-      }
-      .agord-sb {
-        display: flex;
-        justify-content: flex-end;
-        padding: 4px 8px;
-      }
-      .agord {
-        display: flex;
-        align-items: center;
-      }
-      .agord-r {
-        flex: 1;
-        min-width: 0;
-      }
-      .agord-b {
-        display: flex;
-        gap: 4px;
-        padding: 0 8px;
-      }
-      .agord-b .den-btn {
-        min-width: 44px;
-        min-height: 44px;
-      }
-      .agord-b .den-btn[aria-disabled="true"] {
-        opacity: 0.4;
-      }
       .ag-live {
         position: absolute;
         width: 1px;
@@ -451,6 +424,13 @@
         gap: 4px;
         align-items: center;
         margin-top: 2px;
+        min-width: 0;
+      }
+      .agr .agtags .tagx {
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       /* D62: line 2 with the helpers chip: the chip, then the meta. */
       .agr .agl2 {
@@ -1427,6 +1407,20 @@
         .tmrow > .agacts .den-btn {
           min-height: 44px;
         }
+        #den-content > .ph {
+          align-items: flex-start;
+          flex-wrap: nowrap;
+        }
+        #den-content > .ph .act {
+          margin-top: -1px;
+        }
+        #ag-start,
+        #ag-start-more {
+          min-height: 28px;
+          min-width: 28px;
+          padding-block: 0;
+          font-size: 13px;
+        }
       }
       dialog.ag-dlg.dk-panel {
         width: min(638px, calc(100vw - 32px));
@@ -1493,6 +1487,20 @@
         color: var(--faint);
         text-transform: uppercase;
         letter-spacing: 0.07em;
+      }
+      .ag-dlg .seg.pmode {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        width: 100%;
+      }
+      .ag-dlg .seg.pmode button {
+        margin: 0 -1px -1px 0;
+        border-left: 0;
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       .ag-dlg label.chk {
         display: flex;
@@ -1588,6 +1596,214 @@
         html[data-agents-full] body:has(#den-shell) .agx {
           min-height: calc(100dvh - 7rem);
         }
+      }
+      /* Issue 302: a phone (a touch screen 480px wide or less) sees two
+         screens: the list, then the agent on its own, with one bar (Back,
+         the name and state, and the more menu), the terminal and the
+         message box. A narrow desktop window keeps the list above. */
+      .pane .bar2 .agback {
+        display: none;
+      }
+      .pane .agkeys {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 3px;
+        padding: 4px 2px 0;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        min-width: 0;
+      }
+      #agr .pane .agkeys > button {
+        min-height: 28px;
+        min-width: 0;
+        padding: 0;
+        font: 11px var(--mono);
+        letter-spacing: -0.02em;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .pane .agc.agc-phone {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        column-gap: 8px;
+        padding: 2px 2px max(2px, env(safe-area-inset-bottom));
+      }
+      .pane .agc.agc-phone > .agc-chips {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
+      .pane .agc.agc-phone > .agc-msg {
+        grid-column: 1 / -1;
+        grid-row: 3;
+      }
+      .pane .agc.agc-phone > .agc-hint {
+        display: none;
+      }
+      .pane .agc.agc-phone > .agc-in {
+        grid-column: 1;
+        grid-row: 2;
+        font-size: 16px;
+        line-height: 22px;
+        padding: 7px 10px;
+        min-height: 36px;
+        max-height: calc(var(--vv-h, 100dvh) * 0.25);
+        border-radius: 12px;
+        resize: none;
+      }
+      .pane .agc.agc-phone > .agc-acts {
+        grid-column: 2;
+        grid-row: 2;
+        flex-wrap: nowrap;
+      }
+      :is(#agr, body) .pane .agc.agc-phone .agc-send {
+        min-height: 32px;
+        min-width: 32px;
+        padding-inline: 10px;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      @media (pointer: coarse) {
+        .pane .xterm-helper-textarea {
+          font-size: 16px !important;
+        }
+      }
+      .pane .bar2 .phst {
+        display: none;
+      }
+      @media (pointer: coarse) and (max-width: 480px) {
+        html body.den-has-shell[data-phone-agent] {
+          --den-top-h: 0px;
+          --den-rail-w: 0px;
+          --den-rail-cw: 0px;
+          padding-left: 0;
+          padding-top: 0;
+        }
+        body[data-phone-agent] :is(#den-shell header, #den-shell nav) {
+          display: none;
+        }
+        body[data-phone-agent] #den-dock,
+        body[data-phone-agent] #den-content > .ph,
+        body[data-phone-agent] #agl,
+        body[data-phone-agent] #aglc,
+        body[data-phone-agent] #agr > .agtabs {
+          display: none !important;
+        }
+        html body.den-has-shell[data-phone-agent] > #den-content {
+          padding: 0;
+          overflow: hidden;
+        }
+        body[data-phone-agent] .agx,
+        body[data-phone-agent] #agr.agp {
+          grid-template-rows: minmax(0, 1fr) !important;
+          gap: 0;
+        }
+        body[data-phone-agent] #agr .pane {
+          min-height: 0;
+          border-width: 0;
+          border-radius: 0;
+        }
+        body[data-phone-agent] .pane .bar2 {
+          min-height: 44px;
+          padding-inline: 2px;
+          column-gap: 4px;
+          display: grid;
+          grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+          grid-template-rows: auto auto;
+          align-items: center;
+        }
+        body[data-phone-agent] .pane .bar2 .phst {
+          display: inline;
+          flex: none;
+        }
+        body[data-phone-agent] .pane .bar2 .where .rt {
+          display: flex;
+        }
+        body[data-phone-agent] .pane .bar2 .where .rtx {
+          flex: 0 1 auto;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        body[data-phone-agent] #agr .pane .bar2 .agback {
+          display: inline-grid;
+          place-items: center;
+          min-width: 32px;
+          min-height: 32px;
+          padding: 0;
+          border-color: transparent;
+          background: none;
+          font-size: 26px;
+          line-height: 1;
+        }
+        body[data-phone-agent] #agr .pane .bar2 [data-act="more"] {
+          min-width: 32px;
+          min-height: 32px;
+        }
+        body[data-phone-agent] .pane .term {
+          padding: 2px;
+        }
+        body[data-phone-agent] .pane .bar2 .x > :not([data-act="more"]),
+        body[data-phone-agent] .pane .bar2 .agtags,
+        body[data-phone-agent] .pane .bar2 .agrot,
+        body[data-phone-agent] .pane .bar2 .agctx,
+        body[data-phone-agent] .pane .bar2 .sep,
+        body[data-phone-agent] .pane .bar2 .why {
+          display: none;
+        }
+        body[data-phone-agent] .pane .bar2 > b {
+          grid-column: 4;
+          grid-row: 1;
+          max-width: none;
+          font-size: 15px;
+          align-self: end;
+        }
+        body[data-phone-agent] .pane .bar2 .where {
+          grid-column: 4;
+          grid-row: 2;
+          align-self: start;
+          min-width: 0;
+          font-size: 13px;
+        }
+        body[data-phone-agent] .pane .bar2 > :is(.agback, .den-dot, .agtile, .x) {
+          grid-row: 1 / 3;
+          align-self: center;
+        }
+        body[data-phone-agent] .pane .bar2 > .agback {
+          grid-column: 1;
+        }
+        body[data-phone-agent] .pane .bar2 > .den-dot {
+          grid-column: 2;
+        }
+        body[data-phone-agent] .pane .bar2 > .agtile {
+          grid-column: 3;
+        }
+        body[data-phone-agent] .pane .bar2 > .x {
+          grid-column: 5;
+        }
+        body[data-phone-agent] .pane > .agto {
+          display: none;
+        }
+        body[data-phone-list] #agr {
+          display: none;
+        }
+        body[data-phone-list] .agl {
+          max-height: none;
+        }
+      }
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--vv-h, 100dvh);
+        min-height: 0;
+        z-index: 30;
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within > .agkeys,
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within > .bar2,
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within > .agto {
+        display: none;
       }
     </style>
   </head>

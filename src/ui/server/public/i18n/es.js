@@ -2027,6 +2027,11 @@
     "set.agents.hub_skills": "Habilidades desde Hub",
     "set.agents.hub_skills.d":
       "Activado, Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código se retiene. Desactivado, Den no descarga ni entrega ninguna.",
+    "set.agents.hub_new_text_versions": "Versiones nuevas del texto",
+    "set.agents.hub_new_text_versions.d":
+      "Qué hace Den con una versión aprobada más nueva del texto de una persona compartida. Usarlas cuando se aprueban: un agente la toma en su próximo inicio. Preguntarme primero: Den mantiene al agente en la versión que tiene hasta que permitas la nueva. Una versión que pide más permisos siempre espera a que tú decidas. __DEN_CLI__ config hub.new_text_versions=auto",
+    "set.agents.hub_new_text_versions.o.auto": "Usarlas cuando se aprueban",
+    "set.agents.hub_new_text_versions.o.ask": "Preguntarme primero",
     "set.agents.hub_delivery_max_queue_days":
       "Elementos de Hub guardados durante",
     "set.agents.hub_delivery_max_queue_days.d":
@@ -2188,6 +2193,23 @@
     "ag.state.exited": "salió",
     "ag.state.exitedCode": "salió ({code})",
     "ag.stop": "Detener",
+    "ag.back": "Volver",
+    "ag.stopAsk.title": "¿Detener {id}?",
+    "ag.stopAsk.message": "Sigue detenido hasta que lo reanudes.",
+    "ag.keys.show": "Teclas del terminal",
+    "ag.keys.hide": "Ocultar teclas del terminal",
+    "ag.keys.esc": "Escape",
+    "ag.keys.escKey": "Esc",
+    "ag.keys.ctrlc": "Control C",
+    "ag.keys.ctrlcKey": "Ctrl-C",
+    "ag.keys.tab": "Tabulador",
+    "ag.keys.tabKey": "Tab",
+    "ag.keys.enter": "Intro",
+    "ag.keys.enterKey": "Intro",
+    "ag.keys.up": "Flecha arriba",
+    "ag.keys.down": "Flecha abajo",
+    "ag.keys.left": "Flecha izquierda",
+    "ag.keys.right": "Flecha derecha",
     "ag.closeShell": "Cerrar shell",
     "ag.closeShellTip": "Termina este shell y lo que se ejecuta en él",
     "ag.newShell": "Nueva terminal",
@@ -3334,6 +3356,18 @@
     "pe.editB": "Editar",
     "ap.do.persona_hub_allow":
       "Dejar que la persona de Hub {name} (v{version}) use su propio modo y sus órdenes",
+    "ap.do.persona_hub_allow.text":
+      "{name} v{version} tiene instrucciones nuevas",
+    "ap.det.persona_text_allow.added":
+      "«{text}»",
+    "ap.det.persona_text_allow.only":
+      "Solo cambia el texto. No pide ningún permiso nuevo.",
+    "ap.det.persona_text_allow.until":
+      "Hasta que lo permitas, {agents} arrancan con la v{on}.",
+    "ap.det.persona_text_allow.here":
+      "Se pregunta solo en este Den",
+    "pe.hub.what.text":
+      "instrucciones nuevas en la v{version}",
     "crit.k.persona_hub_allow":
       "Permitir el modo y las órdenes de una persona de Hub",
     "ap.det.persona_hub_allow.persona":
@@ -3659,6 +3693,8 @@
     "bell.m.heldAllow": "{name} espera tu permiso: {what}",
     "bell.m.heldWithdrawn":
       "{name} retiró su solicitud: {what}. Retirada: {reason}",
+    "bell.m.personaUnapproved":
+      "{name} no tiene ninguna versión aprobada en tu empresa ahora mismo. Los agentes que la usan conservan la versión que tienen.",
     "bell.m.trainStopped": "El tren de versiones se detuvo en {step} ({code}).",
     "bell.m.trainStoppedAgent":
       "{name}: El tren de versiones se detuvo en {step} ({code}).",
@@ -4390,12 +4426,6 @@
     "ag.ord.up": "Subir",
     "ag.ord.down": "Bajar",
     "ag.ord.top": "Mover al principio",
-    "ag.ord.upOne": "Subir {id}",
-    "ag.ord.downOne": "Bajar {id}",
-    "ag.ord.reorder": "Reordenar",
-    "ag.ord.reorderBand": "Reordenar los agentes en {band}",
-    "ag.ord.reorderStopped": "Reordenar los agentes detenidos",
-    "ag.ord.done": "Listo",
     "ag.ord.lands": "irá aquí: {n} de {of}",
     "ag.ord.grip": "Arrastra para cambiar su orden en el proyecto",
     "ag.ord.gripOne": "Arrastra para mover {id}",

@@ -83,3 +83,49 @@ describe("2947: the Tests settings pane is a React pane", () => {
     await p.context().close();
   });
 });
+
+describe("2947: two React panes in one Settings dialog", () => {
+  it("Agents, then Tests, then Agents, then Tests: both panes keep their own React rows, and both stay editable", async () => {
+    if (!browser) return;
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: "reduce",
+    });
+    await signIn(ctx, s!.stateDir, s!.base);
+    const p = await ctx.newPage();
+    await p.goto(`${s!.base}/?settings=agents`);
+    const A = "[data-react-row='agents.max_concurrent'] input";
+    const T = "[data-react-row='server.gate_cpu'] input[type='number']";
+    await p.waitForSelector(A);
+    const agentsRows = await p.locator("dialog[open] [data-react-row]").count();
+    for (const pane of ["tests", "agents", "tests"]) {
+      await p.locator(`dialog[open] a[data-pane="${pane}"]`).click();
+      await p.waitForSelector(
+        `dialog[open] section[data-pane="${pane}"]:not([hidden])`,
+      );
+      await p.waitForSelector(pane === "tests" ? T : A);
+    }
+    await p.locator(`dialog[open] a[data-pane="agents"]`).click();
+    await p.waitForSelector(A);
+    expect(
+      await p
+        .locator("dialog[open] section[data-pane='agents'] [data-react-row]")
+        .count(),
+    ).toBe(agentsRows);
+    await p.fill(A, "9");
+    await p.waitForSelector(
+      "dialog[open] [data-entry='agents.max_concurrent'][data-dn-changed]",
+    );
+    await p.click(`dialog[open] ${SAVE}`);
+    await p.waitForSelector(
+      "dialog[open] [data-entry='agents.max_concurrent']:not([data-dn-changed])",
+    );
+    await p.locator(`dialog[open] a[data-pane="tests"]`).click();
+    await p.waitForSelector(T);
+    await p.fill(T, String(Number(await p.inputValue(T)) + 1));
+    await p.waitForSelector(
+      "dialog[open] [data-entry='server.gate_cpu'][data-dn-changed]",
+    );
+    await ctx.close();
+  });
+});
