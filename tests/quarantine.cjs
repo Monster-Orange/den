@@ -168,7 +168,7 @@ function testNames(file) {
       : "";
   const printf = (t) =>
     t && [
-      t[0].replace(/%[sdifjop#]/g, ".+"),
+      t[0].replace(/%[sdifjop#]/g, "[^\u203a]+"),
       t[1].replace(/%[sdifjop#]/g, HOLE),
     ];
   const visit = (n, groups) => {

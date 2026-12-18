@@ -260,6 +260,48 @@ describe("the list stays short-lived (the weekly rule)", () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+  it("an entry spelled with \u203a between a describe.each title and its case names no test (the runtime joins names with a space)", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-q-arrow-"));
+    try {
+      const f = path.join(dir, "recent.browser.test.ts");
+      fs.writeFileSync(
+        f,
+        [
+          'describe.each(["chromium", "webkit"])("issue 448 in %s", () => {',
+          '  it("(b) only exited shells in the project: a new one starts", () => {});',
+          "});",
+          "",
+        ].join("\n"),
+      );
+      const at = (test: string) =>
+        q.quarantineProblems(
+          { entries: [entry({ file: f, test })] },
+          today,
+          {},
+        );
+      const names = /names no test in its file/;
+      expect(
+        at(
+          "issue 448 in chromium \u203a (b) only exited shells in the project: a new one starts",
+        ),
+      ).toEqual([expect.stringMatching(names)]);
+      expect(
+        at(
+          "issue 448 in chromium (b) only exited shells in the project: a new one starts",
+        ),
+      ).toEqual([]);
+      expect(
+        at(
+          "issue 448 in webkit (b) only exited shells in the project: a new one starts",
+        ),
+      ).toEqual([]);
+      expect(
+        at("(b) only exited shells in the project: a new one starts"),
+      ).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
   it("a title that is only ${...} parts leaves its file unknown; a regex entry aimed at a template title counts as naming it", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-q-names2-"));
     try {

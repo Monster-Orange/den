@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The quarantine check no longer passes an entry spelled with "›" between a `describe.each` title and its case name (issue 3105). Before, the check's `%s` hole matched "chromium ›" too, so an entry like "issue 448 in chromium › (b) ..." counted as naming a test while, at run time, names are joined with a space and it quarantined nothing. A `%s`-style hole now stops at "›", so such an entry fails the check as "names no test in its file".
 - On the Agents page, picking an agent's row right as the page restores its panes no longer leaves the keyboard on the row (issue 1992). Before, a restore's idle focus for the same pane, queued a frame earlier, could cancel the pick's own focus, so typing went nowhere until a click. Two flaky terminal tests that hid this are back in the suite.
 - A terminal pane no longer redials a session that has ended (issue 2224). Before, when a session ended, Den sent the page an exit message and then closed the socket, but the pane took that for a dropped link and dialled again every second or more: each try logged a 404 for the socket and a second 404 for its follow-up check, so the page's console filled with errors. Now a pane that has been told the session exited stays quiet after the close. A manual reconnect still dials again.
 - In Settings, a choice you make just after a Save, while the pane is redrawing, is no longer put back to the old value; it stays marked as not saved and Save stays on (issue 3084).
