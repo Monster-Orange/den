@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - An agent is now told at most once when Hub's tools change (issue 2977). The notice goes through the message queue and is never typed into the agent's input, so it can no longer pile up unsent. When the install's restart setting is off, the agent is not asked to have a person press Restart. When Den restarts an agent to load the new Hub tools and the restart fails, it tries again after 10 minutes, up to 3 times for one tool change.
+- Den no longer types a gate overrun notice for a slot that was already released (issue 2843). A notice held back while the agent was busy is now dropped once its slot is gone.
 - On a phone or tablet, a finger drag scrolls back through an agent's terminal, and your place stays while the agent writes; flick down to reach the newest line again. A finger tap opens a web link, with no key held; a mouse click on a link still needs ⌘ or Ctrl (issue 302).
 - On the Agents page, the Hub record link on a working agent's row now uses the kit's link colour in light and dark, visited or not, instead of the browser's default blue and purple (issue 3038).
 - The bell's Review button no longer loses the keyboard when the server agent's terminal connects late (issue 1332). The terminal takes the keyboard on connecting only when nothing else on the page has it.
@@ -30,6 +31,7 @@ config and manifest changes a distribution must make to move to it under
 - A pull request whose workflow runs finished is no longer left on "Den reads the checks next" when many watches share a repo (issue 1135). Den now reads the checks of a finished pull request before it takes its turn at the other lookups, so the notice with the passed, failed and skipped counts arrives.
 - On the Agents page, ⌘-click (Ctrl-click off a Mac) on a long web link in an agent's terminal opens the whole link again (issue 3057). An agent that draws its own screen breaks a link longer than the row over several rows itself, and only the first row was a link, cut at the row's end, so the page it opened lost its end or its #anchor, and a click on the next rows did nothing. Such a link is now one link from any of its rows; a short link at a row's end is never joined to the next row's first word.
 - A notice Den types into an agent after it waited (a GitHub watch notice held while the agent's session was being replaced, for one) now says how long ago it was sent, as "[Sent 47 min ago.]", when that is two minutes or more; a notice typed at once reads as before. Before, several old notices arrived together with nothing to tell a stale result from a fresh one (issue 3034).
+- Deleting a project: the check for work that exists only on this computer now also finds a repo inside a folder git ignores and Den leaves out, such as `build/`, and counts the commits of a bare repo that has no remote (issue 2908). A bare repo that has a remote still shows as "Den couldn't check it". Submodules that are not checked out are still not shown.
 
 ### Changed
 
