@@ -9,6 +9,7 @@ export async function tellHeldAsker(
   agent: string,
   text: string,
   held: () => Set<string>,
+  hooks: { held?: () => void; cleared?: () => void; waitMs?: number } = {},
 ): Promise<string> {
   const ops = await import("../../agents/agent-ops.js");
   const { webDeps } = await import("../../agents/agent-routes.js");
@@ -26,6 +27,8 @@ export async function tellHeldAsker(
       server
         ? ops.serverAgentDialogOpen(d)
         : ops.agentDialogKind(d, agent).then((k) => k !== null),
-    waitMs: uiRestartWaitSeconds() * 1000,
+    held: hooks.held,
+    cleared: hooks.cleared,
+    waitMs: hooks.waitMs ?? uiRestartWaitSeconds() * 1000,
   });
 }
