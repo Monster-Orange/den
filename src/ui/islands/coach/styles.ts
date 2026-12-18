@@ -3,7 +3,8 @@ export const COACH_CSS = `
 .cp-sub{margin:0 0 12px;color:var(--muted);font-size:13.5px}
 .cp ul{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
 .cp-run{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);margin-bottom:16px;position:relative;overflow:hidden}
-.cp-run p{margin:0;flex:1;min-width:200px}
+.cp-run p{margin:0;flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.cp-run .den-btn{flex:none}
 .cp-bad{color:var(--bad)}
 .cp-bar{flex-basis:100%;height:4px;background:var(--sunken);margin:0 -14px -10px}
 .cp-bar i{display:block;height:100%;background:var(--accent-fill,var(--accent))}

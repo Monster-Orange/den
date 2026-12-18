@@ -151,7 +151,7 @@ function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
     }
   };
   const r = d.run;
-  const primary = d.state === "first" || d.state === "failed";
+  const primary = d.state === "first";
   const runBtn = (label: string, disabled = false) => (
     <button
       type="button"
