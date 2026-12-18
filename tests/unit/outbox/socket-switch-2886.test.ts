@@ -14,10 +14,11 @@ describe("the socket route switch (config key, no settings row)", () => {
     expect(configKeyNames()).toContain(SOCKET_KEY);
   });
 
-  it("is off when nothing is set, and for anything but true", () => {
-    expect(socketRouteOn(null)).toBe(false);
-    expect(socketRouteOn({})).toBe(false);
-    expect(socketRouteOn({ outbox: { socket_route: "yes" } })).toBe(false);
+  it("is on when nothing is set, and off only for false", () => {
+    expect(socketRouteOn(null)).toBe(true);
+    expect(socketRouteOn({})).toBe(true);
+    expect(socketRouteOn({ outbox: { socket_route: "yes" } })).toBe(true);
+    expect(socketRouteOn({ outbox: { socket_route: false } })).toBe(false);
     expect(socketRouteOn({ outbox: { socket_route: true } })).toBe(true);
   });
 
