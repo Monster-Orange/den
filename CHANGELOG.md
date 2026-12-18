@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Den's notices now reach every agent without a "Held message from another session" prompt (issue 2886): Den writes `crossSessionInbound: "accept"` into each agent's own settings file, so an agent in any permission mode, auto-approve all included, takes Den's messages at once.
 - A busy agent that is due to rotate gets one rotation notice at a time (issue 2886): while one is waiting for it to reach its prompt, Den no longer queues a second copy, and a waiting notice is not counted as asked.
 
 ## [0.4.119] - unreleased
@@ -23,7 +24,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- Den's notices now reach every agent without a "Held message from another session" prompt (issue 2886): Den writes `crossSessionInbound: "accept"` into each agent's own settings file, so an agent in any permission mode, auto-approve all included, takes Den's messages at once.
 - Messages to agents, including Den's own notices, go by the direct route; typing is only the fallback.
 - On the Agents page, picking an agent's row right as the page restores its panes no longer leaves the keyboard on the row (issue 1992). Before, a restore's idle focus for the same pane, queued a frame earlier, could cancel the pick's own focus, so typing went nowhere until a click. Two flaky terminal tests that hid this are back in the suite.
 - A terminal pane no longer redials a session that has ended (issue 2224). Before, when a session ended, Den sent the page an exit message and then closed the socket, but the pane took that for a dropped link and dialled again every second or more: each try logged a 404 for the socket and a second 404 for its follow-up check, so the page's console filled with errors. Now a pane that has been told the session exited stays quiet after the close. A manual reconnect still dials again.
