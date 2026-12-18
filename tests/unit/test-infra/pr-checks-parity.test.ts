@@ -55,6 +55,7 @@ const NO_CODE_LINES = [
   /^bash scripts\/ci-prepull-images\.sh$/,
   /^echo "[^`]*"$/,
   /^exit 1$/,
+  /^sleep \d+$/,
   /^cat [\w.-]+$/,
   /^\w+="[^"`]*"$/,
   /^printf '[^']*' .* > [\w.-]+\.json$/,

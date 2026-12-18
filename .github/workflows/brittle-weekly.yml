@@ -14,7 +14,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
