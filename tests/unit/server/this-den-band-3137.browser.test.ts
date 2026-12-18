@@ -91,6 +91,9 @@ describe("3137 Agents list: This Den band is first in every view", () => {
       await p
         .locator(`[data-by-switch] button[data-by="${by}"][aria-pressed="true"]`)
         .waitFor();
+      await p
+        .locator('#agl [data-band="this-den"] a[data-coach-line]')
+        .waitFor();
       expect((await bandsInOrder(p))[0]).toBe("this-den");
       expect(
         await p.locator('#agl [data-band="this-den"] [data-id]').count(),

@@ -44,6 +44,7 @@ export const UI_MODULES: readonly string[] = [
   "/agent-helpers.js",
   "/agent-order.js",
   "/agent-bands.js",
+  "/agent-this-den.js",
   "/agent-groups.js",
   "/agent-hub-work.js",
   "/agents-keep.js",

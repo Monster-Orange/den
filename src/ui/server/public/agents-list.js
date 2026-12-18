@@ -151,10 +151,9 @@ function paintList() {
   const inViewAll = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
   );
-  const { den, rest: inView } =
-    PAGE === "terminal"
-      ? { den: null, rest: inViewAll }
-      : splitThisDen(inViewAll);
+  const den = PAGE === "terminal" ? null : splitThisDen(visibleRows()).den;
+  const inView =
+    PAGE === "terminal" ? inViewAll : splitThisDen(inViewAll).rest;
   const { pinned, unpinned } = viewSplit(inView);
   const stopped = unpinned.filter(inStopped);
   if (PAGE !== "terminal") {

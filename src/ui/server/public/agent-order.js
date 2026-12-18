@@ -8,6 +8,7 @@ export function pinnable(r) {
 }
 
 export function listOrderable(r, serverWs, mine) {
+  if (r?.workspace === serverWs || r?.server) return false;
   return orderable(r, serverWs) || (pinnable(r) && (!!r.pinned || mine));
 }
 
