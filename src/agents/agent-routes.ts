@@ -680,7 +680,7 @@ export async function handleAgentRoutes(
           d,
           id,
           instruction,
-          { sender: { kind: "den" } },
+          { sender: { kind: "person" } },
         ).then((sent) =>
           recordAction(
             actor,
