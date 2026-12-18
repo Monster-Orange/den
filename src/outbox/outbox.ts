@@ -56,6 +56,7 @@ export type Route = {
   blocked?(agent: string): Promise<string | undefined>;
   handOver(agent: string, id: string, text: string, incarnation?: string): Promise<HandOver>;
   seen(agent: string, id: string): Promise<boolean>;
+  seenText?(agent: string, text: string, afterMs: number, nth: number): Promise<boolean>;
   copies?(agent: string, id: string): Promise<number>;
   queued?(agent: string, id: string): Promise<boolean>;
   held?(agent: string, id: string): Promise<boolean>;
@@ -95,6 +96,11 @@ const settled = (m: OutboxMsg): boolean =>
 
 export const AGAIN_RULE =
   "This repeats an earlier message with the same id. If you already did it, say so and do nothing.";
+
+const CONFIRM_SLACK_MS = 1000;
+
+const bare = (m: OutboxMsg): boolean => m.sender?.kind === "person";
+const isCommand = (m: OutboxMsg): boolean => bare(m) && m.text.startsWith("/");
 
 export const wrapWithId = (id: string, text: string, again = false): string =>
   again ? `[den:${id} again] ${AGAIN_RULE}\n${text}` : `[den:${id}] ${text}`;
@@ -182,7 +188,7 @@ const attempt = async (
   again = false,
 ): Promise<HandOver | "unknown"> => {
   try {
-    return await route.handOver(agent, msg.id, wrapWithId(msg.id, msg.text, again), msg.incarnation);
+    return await route.handOver(agent, msg.id, bare(msg) ? msg.text : wrapWithId(msg.id, msg.text, again), msg.incarnation);
   } catch {
     return "unknown";
   }
@@ -212,6 +218,8 @@ const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> =>
   let lastReason: string | undefined;
   for (const route of c.routes) {
     if (broken.for(agent).has(route.id)) continue;
+    const first = book.read(agent, id);
+    if (first && isCommand(first) && route.canConfirm) continue;
     if (route.available && !(await route.available(agent))) continue;
     if (!(await route.ready(agent))) {
       await noteBlocked(c, agent, id, route);
@@ -231,7 +239,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> =>
     if (res.ok) {
       book.patch(agent, id, (m) => {
         m.handedAt = c.now();
-        m.state = route.canConfirm ? "handed" : "sent-not-confirmed";
+        m.state = route.canConfirm ? "handed" : isCommand(m) ? "delivered" : "sent-not-confirmed";
       });
       return;
     }
@@ -310,10 +318,40 @@ const checkDeclined = async (c: Ctx, agent: string, id: string): Promise<void> =
   if (c.now() - msg.heldAt >= c.heldGraceMs) c.book.fail(agent, id, "declined");
 };
 
+const checkBare = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): Promise<void> => {
+  if (!route.canConfirm) {
+    c.book.patch(agent, msg.id, (m) => void (m.state = isCommand(m) ? "delivered" : "sent-not-confirmed"));
+    return;
+  }
+  const since = (msg.handedAt ?? msg.createdAt) - CONFIRM_SLACK_MS;
+  const ahead = c.book
+    .status(agent)
+    .filter(
+      (o) =>
+        o.id !== msg.id &&
+        bare(o) &&
+        o.text === msg.text &&
+        o.state !== "failed" &&
+        o.state !== "waiting" &&
+        o.route === route.id &&
+        (o.handedAt ?? 0) >= since &&
+        ((o.handedAt ?? 0) < (msg.handedAt ?? 0) || ((o.handedAt ?? 0) === (msg.handedAt ?? 0) && o.createdAt <= msg.createdAt && o.id < msg.id)),
+    ).length;
+  if (route.seenText && (await route.seenText(agent, msg.text, since, ahead))) {
+    c.book.patch(agent, msg.id, (m) => {
+      m.state = "delivered";
+      delete m.detail;
+    });
+    return;
+  }
+  if (c.now() - (msg.handedAt ?? 0) >= c.confirmMs) c.book.patch(agent, msg.id, (m) => void (m.state = "sent-not-confirmed"));
+};
+
 const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => {
   const msg = c.book.read(agent, id);
   if (!msg) return;
   const route = c.routes.find((r) => r.id === msg.route);
+  if (route && bare(msg)) return checkBare(c, agent, msg, route);
   if (route && (await route.seen(agent, id))) {
     c.book.patch(agent, id, (m) => {
       m.state = "delivered";
