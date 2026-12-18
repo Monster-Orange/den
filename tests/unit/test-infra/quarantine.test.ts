@@ -298,6 +298,33 @@ describe("the list stays short-lived (the weekly rule)", () => {
       expect(
         at("(b) only exited shells in the project: a new one starts"),
       ).toEqual([]);
+      const g = path.join(dir, "loop.browser.test.ts");
+      fs.writeFileSync(
+        g,
+        [
+          'for (const name of ["chromium", "webkit"])',
+          "  describe(`issue 448 in ${name}`, () => {",
+          '    it("(b) only exited shells in the project: a new one starts", () => {});',
+          "  });",
+          "",
+        ].join("\n"),
+      );
+      const inLoop = (test: string) =>
+        q.quarantineProblems(
+          { entries: [entry({ file: g, test })] },
+          today,
+          {},
+        );
+      expect(
+        inLoop(
+          "issue 448 in chromium \u203a (b) only exited shells in the project: a new one starts",
+        ),
+      ).toEqual([expect.stringMatching(names)]);
+      expect(
+        inLoop(
+          "issue 448 in chromium (b) only exited shells in the project: a new one starts",
+        ),
+      ).toEqual([]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
