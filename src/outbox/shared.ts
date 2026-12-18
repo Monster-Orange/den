@@ -10,7 +10,7 @@ import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
 import { recordCountId, recordHasId, recordHeldId, recordQueuedId, recordTakenBackId } from "./record-reader.js";
 import { outboxRoutes } from "./routes.js";
 import { locateSessionById } from "./session-files.js";
-import { readSwitch } from "./socket-switch.js";
+import { socketRouteEnabled } from "./socket-switch.js";
 import { typingRoute } from "./typing-route.js";
 import { noticeSender } from "./notice.js";
 import { typingDeps } from "./typing-deps.js";
@@ -46,7 +46,7 @@ const build = (d: AgentsResolved, home: string) => {
     onFailed: noticeSender((agent, text) => typeRaw(d, agent, text, { onDraft: "refuse" })),
     incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
     routes: outboxRoutes({
-      socketOn: () => readSwitch(readUserConfig),
+      socketOn: () => socketRouteEnabled(readUserConfig),
       typing: typingRoute(typingDeps(d)),
       socket: {
         locate: (agent) => locateSessionById(home, token(agent)),

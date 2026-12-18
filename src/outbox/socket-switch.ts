@@ -12,6 +12,9 @@ export const readSwitch = (read: () => unknown): boolean => {
   }
 };
 
+export const socketRouteEnabled = (read: () => unknown): boolean =>
+  process.env.DEN_OUTBOX_SOCKET_ROUTE === "off" ? false : readSwitch(read);
+
 export function patchSocketRoute(
   user: Record<string, unknown>,
   v: unknown,

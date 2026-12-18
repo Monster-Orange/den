@@ -70,6 +70,22 @@ describe("Den's own notices go over the session socket (issue 3109)", () => {
     expect(readSwitch(() => ({}))).toBe(true);
   });
 
+  it("DEN_OUTBOX_SOCKET_ROUTE=off turns the route off whatever the config says; unset it follows the config", () => {
+    const was = process.env.DEN_OUTBOX_SOCKET_ROUTE;
+    try {
+      process.env.DEN_OUTBOX_SOCKET_ROUTE = "off";
+      expect(socketRouteEnabled(() => ({}))).toBe(false);
+      delete process.env.DEN_OUTBOX_SOCKET_ROUTE;
+      expect(socketRouteEnabled(() => ({}))).toBe(true);
+      expect(
+        socketRouteEnabled(() => ({ outbox: { socket_route: false } })),
+      ).toBe(false);
+    } finally {
+      if (was === undefined) delete process.env.DEN_OUTBOX_SOCKET_ROUTE;
+      else process.env.DEN_OUTBOX_SOCKET_ROUTE = was;
+    }
+  });
+
   it("a rotation notice to a busy agent that has a socket goes over the socket and is never typed", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "n3109-"));
     tmps.push(dir);
