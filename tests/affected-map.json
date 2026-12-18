@@ -132,7 +132,10 @@
     "tests/unit/server/start-skills-2763.browser.test.ts": [
       "src/ui/server/public/agents-skills.js",
       "src/ui/server/public/agents-skills.css",
-      "src/ui/server/public/agents-page.js"
+      "src/ui/server/public/agents-page.js",
+      "src/projects/skill-packs/converters.ts",
+      "src/agents/skills-at-launch.ts",
+      "src/shared/agents/catalog-runtime.ts"
     ],
     "tests/unit/server/coach-apply-now-2757.integration.test.ts": [
       "src/coach/web.ts",
@@ -6847,6 +6850,9 @@
     },
     {
       "when": [
+        "src/agents/skills-at-launch.ts",
+        "src/projects/skill-packs/converters.ts",
+        "src/shared/agents/catalog-runtime.ts",
         "src/ui/server/public/agents-page.js",
         "src/ui/server/public/agents-skills.css",
         "src/ui/server/public/agents-skills.js"
