@@ -10,6 +10,10 @@ config and manifest changes a distribution must make to move to it under
 
 - Every message Den types to an agent now goes through the outbox (issue 2886): a person's Say message and an app's message, the first instruction after a start, and the note after a host restart no longer write to the terminal on their own. A Say message to a busy agent with a session socket goes over the socket and is never typed. A test fails on any new direct terminal write outside `src/outbox`. A person's own words (a Say message, the first instruction, a shared page) arrive exactly as typed, with no `[den:<id>]` in front, so `/help` still runs; a line that starts with `/` goes by typing only, once. The server agent's "Server is back" note now goes over its session socket.
 
+### Fixed
+
+- A busy agent that is due to rotate gets one rotation notice at a time (issue 2886): while one is waiting for it to reach its prompt, Den no longer queues a second copy, and a waiting notice is not counted as asked.
+
 ## [0.4.119] - unreleased
 
 ### Added
@@ -48,6 +52,7 @@ config and manifest changes a distribution must make to move to it under
 - A gate slot notice is dropped when it stopped being true before it was typed (issues 2845 and 2841): a grant for a slot that was released or already claimed, a "passed to the next in line" for an ask that is gone, an overrun warning for a slot a finished gate run released. A notice that was held back and is still true now says how old it is.
 - Deleting a project: the check for work that exists only on this computer now also finds a repo inside a folder git ignores and Den leaves out, such as `build/`, and counts the commits of a bare repo that has no remote (issue 2908). A bare repo that has a remote still shows as "Den couldn't check it". Submodules that are not checked out are still not shown.
 - After you sign in to switch Hubs, the open Settings dialog's Hub row now shows the new company. A redraw asked for while another was running used to join it, so the row could stay on the old company (issue 3078).
+- A Homebrew Node upgrade no longer breaks a running Den (issue 2984). Den's launch paths now name Homebrew's stable `opt/node` link, never a `Cellar/<version>` path. The terminal host reports its node, restarts onto one that is there, and rewrites its login item when it does. `den doctor` has a node row for the server, the session host and the login items.
 
 ### Changed
 
