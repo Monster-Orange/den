@@ -4,7 +4,7 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.119] - unreleased
+## [0.4.121] - unreleased
 
 ### Added
 
@@ -23,7 +23,6 @@ config and manifest changes a distribution must make to move to it under
 - A Hub comment held for an agent that is asking for permission now says so (issue 3037). The held status sent to Hub and the line on the agent's row read "asking for permission" and link to that agent in Den, where the Allow is, instead of "not at its prompt". Den still types nothing into the question.
 - A merged pull request no longer ends a worker whose GitHub issue is still open (issue 2619). Den reads the issue from the worker's branch name (`w/<issue>-<slug>`); the list says "issue still open", and if GitHub can't be read the worker stays, as it does for any saved work Den can't check.
 - An agent is now told at most once when Hub's tools change (issue 2977). The notice goes through the message queue and is never typed into the agent's input, so it can no longer pile up unsent. When the install's restart setting is off, the agent is not asked to have a person press Restart. When Den restarts an agent to load the new Hub tools and the restart fails, it tries again after 10 minutes, up to 3 times for one tool change.
-- Den no longer types a notice after words a person has typed but not sent (issue 2849). It reads the box before it types: if the box holds words Den didn't type itself, the notice waits until they are sent or deleted, however the words got there (the web page, `den sessions attach`, or before a Den restart). An empty box that shows grey hint text still gets its notice at once.
 - Den no longer types a gate overrun notice for a slot that was already released (issue 2843). A notice held back while the agent was busy is now dropped once its slot is gone.
 - On a phone or tablet, a finger drag scrolls back through an agent's terminal, and your place stays while the agent writes; flick down to reach the newest line again. A finger tap opens a web link, with no key held; a mouse click on a link still needs ⌘ or Ctrl (issue 302).
 - On the Agents page, the Hub record link on a working agent's row now uses the kit's link colour in light and dark, visited or not, instead of the browser's default blue and purple (issue 3038).
@@ -42,6 +41,7 @@ config and manifest changes a distribution must make to move to it under
 - Deleting a project: the check for work that exists only on this computer now also finds a repo inside a folder git ignores and Den leaves out, such as `build/`, and counts the commits of a bare repo that has no remote (issue 2908). A bare repo that has a remote still shows as "Den couldn't check it". Submodules that are not checked out are still not shown.
 - After you sign in to switch Hubs, the open Settings dialog's Hub row now shows the new company. A redraw asked for while another was running used to join it, so the row could stay on the old company (issue 3078).
 - The Change persona and Bring in pop-ups now show the Skills field, as Start agent does (issue 2838). In Change persona it shows the skills the agent already had turned off, and the choice is saved with the agent; it is kept on resume and restart. Bring in sends the choice with the new agent. A skill that carries code stays held and can't be ticked.
+- A Homebrew Node upgrade no longer breaks a running Den (issue 2984). Den's launch paths now name Homebrew's stable `opt/node` link, never a `Cellar/<version>` path. The terminal host reports its node, restarts onto one that is there, and rewrites its login item when it does. `den doctor` has a node row for the server, the session host and the login items.
 
 ### Changed
 
@@ -50,6 +50,25 @@ config and manifest changes a distribution must make to move to it under
 - The Settings dialog's Agents pane now draws its plain rows (on/off switches, numbers, text and pickers) from a React island that reads through one shared query client (issue 2947, step 1). The rows look and act exactly as before, one footer Save still saves them, and a value saved in one place shows in every other place with no reload. den-ui gains React row components (`SettingRow`, `RowMeta`, `SettingRowView`) that match the classic rows tag for tag, checked by a parity test. The build adds `npm run build:islands` and a size check (the shared client stays under 10 KB gzipped, the Settings island under 75 KB), and a check that no page fetches outside the client.
 - On a phone (a touch screen 480 px wide or less), tapping an agent opens it on its own full screen (issue 302): a bar with Back, the name and a ⋯ menu, the terminal, and an always-present message box. Back returns to the list where it was. The ⋯ menu has Stop (it asks first), Terminal keys (Esc, Ctrl-C, Tab, Enter and the four arrows, in one small row) and Attach. With the on-screen keyboard up the bar and keys step aside and the last lines stay in view. The reading area has 2 px margins on all four sides, and the buttons on a phone are much smaller: 32 px on the agent screen, and 28 px for Start agent on the list. On the list, reordering is one way only, dragging the handle: the Reorder button and Up, Down and Done are gone on a phone. Desktop is unchanged.
 - On a phone, the approval question (an agent asks to do something) is a sheet at the bottom of the screen: Allow and Deny are full width, one under the other, 32 px high, with Later as a plain line under them (issue 302). On a desktop nothing changes.
+
+## [0.4.120] - unreleased
+
+### Added
+
+- Every message Den types to an agent now goes through the outbox (issue 2886): a person's Say message and an app's message, the first instruction after a start, and the note after a host restart no longer write to the terminal on their own. A Say message to a busy agent with a session socket goes over the socket and is never typed. A test fails on any new direct terminal write outside `src/outbox`. A person's own words (a Say message, the first instruction, a shared page) arrive exactly as typed, with no `[den:<id>]` in front, so `/help` still runs; a line that starts with `/` goes by typing only, once. The server agent's "Server is back" note now goes over its session socket.
+
+### Fixed
+
+- After a restart or update, Den tells its own agent that it is back every time, and also tells the project agent that asked for it (issue 2886). Before, a restart a project agent asked for told nobody. Each outbox row now records whether its receiver was idle or busy when it was handed over.
+- Den's notices now reach every agent without a "Held message from another session" prompt (issue 2886): Den writes `crossSessionInbound: "accept"` into each agent's own settings file, so an agent in any permission mode, auto-approve all included, takes Den's messages at once.
+- A busy agent that is due to rotate gets one rotation notice at a time (issue 2886): while one is waiting for it to reach its prompt, Den no longer queues a second copy, and a waiting notice is not counted as asked.
+
+## [0.4.119] - 2026-12-18
+
+### Fixed
+
+- Messages to agents, including Den's own notices, go by the direct route; typing is only the fallback.
+- Den no longer types a notice after words a person has typed but not sent (issue 2849). It reads the box before it types: if the box holds words Den didn't type itself, the notice waits until they are sent or deleted, however the words got there (the web page, `den sessions attach`, or before a Den restart). An empty box that shows grey hint text still gets its notice at once.
 
 ## [0.4.118] - 2026-12-17
 

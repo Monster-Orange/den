@@ -1,19 +1,19 @@
 import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentsResolved } from "../agents/deps-cli.js";
-import { agentInputState, typeIntoAgent as typeRaw } from "../agents/input-cli.js";
+import { typeIntoAgent as typeRaw } from "../agents/input-cli.js";
 import { transcriptFile } from "../shared/agents/den-claude.js";
 import { readRecord } from "../shared/agents/records.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { fileLedger, fileStore } from "./outbox-file-store.js";
 import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
-import { recordCountId, recordHasId, recordHeldId, recordQueuedId, recordTakenBackId } from "./record-reader.js";
+import { recordCountId, recordCountText, recordHasId, recordHeldId, recordQueuedId, recordTakenBackId } from "./record-reader.js";
 import { outboxRoutes } from "./routes.js";
 import { locateSessionById } from "./session-files.js";
-import { readSwitch } from "./socket-switch.js";
+import { socketRouteEnabled } from "./socket-switch.js";
 import { typingRoute } from "./typing-route.js";
 import { noticeSender } from "./notice.js";
-import { typingDeps } from "./typing-deps.js";
+import { inputStateOf, typingDeps } from "./typing-deps.js";
 
 export const outboxFiles = (stateDir: string): { messages: string; ledger: string } => ({
   messages: path.join(stateDir, "outbox.json"),
@@ -40,14 +40,21 @@ const build = (d: AgentsResolved, home: string) => {
   const files = outboxFiles(d.stateDir());
   const store = fileStore(files.messages);
   const token = (agent: string): string => readRecord(d.stateDir(), agent)?.resumeToken ?? "";
+  const lastState = new Map<string, string>();
+  const stateOf = async (agent: string) => {
+    const state = await inputStateOf(d, agent);
+    lastState.set(agent, state);
+    return state;
+  };
   const outbox = createOutbox({
     store,
     ledger: fileLedger(files.ledger),
     onFailed: noticeSender((agent, text) => typeRaw(d, agent, text, { onDraft: "refuse" })),
     incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
+    receiverState: (agent) => lastState.get(agent),
     routes: outboxRoutes({
-      socketOn: () => readSwitch(readUserConfig),
-      typing: typingRoute(typingDeps(d)),
+      socketOn: () => socketRouteEnabled(readUserConfig),
+      typing: typingRoute({ ...typingDeps(d), state: stateOf }),
       socket: {
         locate: (agent) => locateSessionById(home, token(agent)),
         hasId: async (agent, id) => {
@@ -70,8 +77,12 @@ const build = (d: AgentsResolved, home: string) => {
           const file = transcriptFile(token(agent));
           return file ? recordCountId(file, id) : 0;
         },
+        countText: async (agent, text, afterMs) => {
+          const file = transcriptFile(token(agent));
+          return file ? recordCountText(file, text, afterMs) : 0;
+        },
         running: async (agent) => {
-          const state = await agentInputState(d, agent);
+          const state = await stateOf(agent);
           return state === "idle" || state === "busy";
         },
       },
