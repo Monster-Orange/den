@@ -634,6 +634,15 @@ async function saveThroughClient(id, value) {
 async function mountReactPane(pane, body) {
   if (reactMounted.has(body)) return;
   reactMounted.set(body, null);
+  body.setAttribute("data-react-pending", "");
+  try {
+    await mountReactPaneNow(pane, body);
+  } finally {
+    if (!reactMounted.get(body)) body.removeAttribute("data-react-pending");
+  }
+}
+
+async function mountReactPaneNow(pane, body) {
   const cat = categoriesAt("den").find((c) => paneIdOf(c.id, "den") === pane);
   if (!cat) return;
   const [{ mountOverlay, reactable }, made, conv] = await Promise.all([
