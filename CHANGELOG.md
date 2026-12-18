@@ -14,6 +14,7 @@ config and manifest changes a distribution must make to move to it under
 - Grok agents now get the Den skill packs (issue 2974): Den passes each verified pack folder to Grok with --plugin-dir, only when that Grok's own --help lists the flag (otherwise it starts as before, with a warning).
 - Skills from Den Hub now reach Codex, Gemini and Grok agents too (issue 2974): the Hub skills an agent is offered go in the same way as its skill packs (linked into the per-agent home for Codex and Gemini, passed as plugin folders for Grok), a skill held back is named at launch, and a Claude plugin of the same name no longer holds a Hub skill back from a runtime that does not read Claude plugins.
 - Every release now has to pass the core journey: start a set of services, restart one and stop them all, from Den's pages, Den's CLI and an agent. The check can't be quarantined or waived. (issue 2451)
+
 ### Fixed
 
 - On the Agents page, picking an agent's row right as the page restores its panes no longer leaves the keyboard on the row (issue 1992). Before, a restore's idle focus for the same pane, queued a frame earlier, could cancel the pick's own focus, so typing went nowhere until a click. Two flaky terminal tests that hid this are back in the suite.
@@ -51,8 +52,13 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.120] - unreleased
 
+### Added
+
+- Every message Den types to an agent now goes through the outbox (issue 2886): a person's Say message and an app's message, the first instruction after a start, and the note after a host restart no longer write to the terminal on their own. A Say message to a busy agent with a session socket goes over the socket and is never typed. A test fails on any new direct terminal write outside `src/outbox`. A person's own words (a Say message, the first instruction, a shared page) arrive exactly as typed, with no `[den:<id>]` in front, so `/help` still runs; a line that starts with `/` goes by typing only, once. The server agent's "Server is back" note now goes over its session socket.
+
 ### Fixed
 
+- Den's notices now reach every agent without a "Held message from another session" prompt (issue 2886): Den writes `crossSessionInbound: "accept"` into each agent's own settings file, so an agent in any permission mode, auto-approve all included, takes Den's messages at once.
 - A busy agent that is due to rotate gets one rotation notice at a time (issue 2886): while one is waiting for it to reach its prompt, Den no longer queues a second copy, and a waiting notice is not counted as asked.
 
 ## [0.4.119] - 2026-12-18
