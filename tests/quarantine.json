@@ -74,20 +74,6 @@
       }
     },
     {
-      "file": "tests/unit/server/server-agent-links-1811.browser.test.ts",
-      "test": "issue 1811: links to the server agent open its page the bell row opens the server agent, its question on screen",
-      "issue": 2455,
-      "guards": "none",
-      "added": "2026-12-09",
-      "evidence": {
-        "failed_run": 48405657629,
-        "failed_job": 148667983169,
-        "job": "pr-shards (24.13.0, 6)",
-        "sha": "83c43d558fc17cb3219a29b7258acd5f4ca8e71a",
-        "note": "The bell row's link was not visible after 15 s. The file passed 6 of 6 through the browser gate, one worker, on this sha and on next/queue 5fa741d2f. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-16."
-      }
-    },
-    {
       "file": "tests/unit/test-infra/gate-459-runner.test.ts",
       "test": "redeliver: clause 2 fails, the others pass, and the file is put back (the same id is delivered again)",
       "issue": 2406,
