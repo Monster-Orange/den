@@ -1,4 +1,5 @@
 import type { OnboardCheck } from "./doctor-onboard.js";
+import { placeUrl } from "../edge/web-url.js";
 import type { Throwaway } from "../gate/ephemeral.js";
 
 export function throwawayLines(
@@ -57,7 +58,7 @@ export function throwawayLines(
         detail: `${off}${left.length} left over from ended gate runs${keptNote}`,
         fix: sweep
           ? "start Den (it removes left-over ones and stops idle kept ones within minutes), or docker rm -f the left-over ids and docker stop the kept ones"
-          : "turn the sweep on (gate settings --throwaway-sweep 1, or gate.throwaway_sweep in Settings), or docker rm -f the left-over ids and docker stop the kept ones",
+          : `turn the sweep on (gate settings --throwaway-sweep 1, or gate.throwaway_sweep in Settings, ${placeUrl("/settings#server.gate_throwaway_sweep")}), or docker rm -f the left-over ids and docker stop the kept ones`,
       },
     };
   return {

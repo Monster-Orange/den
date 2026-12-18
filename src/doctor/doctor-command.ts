@@ -7,7 +7,7 @@ import { readFixtureMadeBy } from "../test-installs/fixture-setup-secret.js";
 import { parseProjectMcpServers } from "../shared/agents/project-mcp.js";
 import * as fs from "fs";
 import * as path from "path";
-import { rankFindings, readWebUrl } from "../edge/web-url.js";
+import { placeUrl, rankFindings, readWebUrl } from "../edge/web-url.js";
 import { loopbackRefusal } from "../edge/web-url-check.js";
 import { pushContactLines } from "./doctor-push-contact.js";
 import { signInLines } from "./doctor-local-reads.js";
@@ -770,11 +770,11 @@ export function hubLines(
     .join(", ");
   const fix =
     st.state === "no_token" || st.state === "rejected"
-      ? ` (Settings › Hub: ${st.state === "rejected" ? "Reconnect" : "Connect"})`
+      ? ` (Settings › Hub: ${st.state === "rejected" ? "Reconnect" : "Connect"}, ${placeUrl("/settings#agents.hub")})`
       : "";
   const legacy =
     st.connected && st.legacy
-      ? "; on an older Hub token kept where Den can't replace it (Settings › Hub: Reconnect)"
+      ? `; on an older Hub token kept where Den can't replace it (Settings › Hub: Reconnect, ${placeUrl("/settings#agents.hub")})`
       : "";
   const detail = st.connected
     ? `${st.url}: connected${who ? ` (${who})` : ""}${legacy}`
@@ -791,7 +791,7 @@ export function hubLines(
         : []),
     ],
     problem: false,
-    check: { id: "hub", status: good ? "ok" : "warn", detail },
+    check: { id: "hub", status: good ? "ok" : "warn", detail, ...(good ? {} : { settings: "/settings#agents.hub" }) },
   };
 }
 
@@ -912,7 +912,7 @@ export function hubAgentTokenLines(
     const reconnect =
       p.code === "agents_not_covered" || p.code === "agents_manage_missing";
     const fix = reconnect
-      ? "Settings › Hub: Reconnect"
+      ? `Settings › Hub: Reconnect, ${placeUrl("/settings#agents.hub")}`
       : p.what === "mint"
         ? "Den asks Hub again after hub.agent_token_retry_seconds; the agent uses the install's token meanwhile"
         : undefined;
@@ -922,7 +922,8 @@ export function hubAgentTokenLines(
       id: `hub:agent-token:${p.agentId}`,
       status: "fail",
       detail,
-      ...(reconnect ? { ask: "Reconnect to Hub in Settings › Hub" } : {}),
+      ...(reconnect ? { settings: "/settings#agents.hub" } : {}),
+      ...(reconnect ? { ask: `Reconnect to Hub in Settings › Hub, ${placeUrl("/settings#agents.hub")}` } : {}),
     });
   }
   return { lines, checks };
@@ -949,7 +950,7 @@ export function hubProjectLines(
   for (const { ws, link, elsewhere: e } of projects) {
     if (link || !e) continue;
     const where = `${e.origin.replace(/^https?:\/\//, "")}${e.company ? ` (company ${e.company})` : ""}`;
-    const detail = `${ws}: linked to Hub project ${e.name} on ${where}, not the connected Hub, so Den sends Hub no project for it. Link it again: Settings › Hub, Connect's project review`;
+    const detail = `${ws}: linked to Hub project ${e.name} on ${where}, not the connected Hub, so Den sends Hub no project for it. Link it again: Settings › Hub, Connect's project review (${placeUrl("/settings#agents.hub_link_all")})`;
     lines.push(`  hub project  ✗  ${detail}`);
     checks.push({ id: `hub:project:${ws}`, status: "fail", detail });
   }
@@ -1532,7 +1533,7 @@ export function sharedUserLines(
   const folderDetail =
     folderIgnored ??
     (folderShared
-      ? `another copy of ${title} on this computer uses this state folder too; Settings › Hub's Connect offers to give this one its own`
+      ? `another copy of ${title} on this computer uses this state folder too; Settings › Hub's Connect offers to give this one its own (${placeUrl("/settings#agents.hub")})`
       : "this install's state folder is its own");
   const reg = o.registry ?? registryDir();
   const home = o.home ?? process.env.HOME;

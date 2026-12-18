@@ -1,4 +1,4 @@
-import { fullLink, peopleWebUrl } from "./agent-links.js";
+import { placeUrl } from "../edge/web-url.js";
 import type { UserConfig } from "./den-config.js";
 
 export const PLACES = {
@@ -24,10 +24,7 @@ export const PLACES = {
   projects: "/local-dev",
 } as const;
 
-export function placeUrl(path: string, read?: () => UserConfig): string {
-  const at = peopleWebUrl(read);
-  return at ? fullLink(at, path) : path;
-}
+export { placeUrl };
 
 export function atPlace(
   words: string,

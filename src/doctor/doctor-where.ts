@@ -8,6 +8,7 @@ import {
   sessionWarning,
 } from "../shared/launchd-session.js";
 import { localDate } from "../shared/local-time.js";
+import { placeUrl } from "../edge/web-url.js";
 import type { AlwaysOnGap } from "../shared/agents/always-on-check.js";
 import type { SignInPick } from "../shared/agents/signin-accounts.js";
 import {
@@ -118,7 +119,7 @@ export function webOnlyHostDetail(
 export function keepRunningOffer(cli: string): string {
   return (
     `Keep agents running after logout is not set, and agents stop when you log out. ` +
-    `Turn it on: Settings › Agents › Keep agents running after logout › Apply, ` +
+    `Turn it on: Settings › Agents › Keep agents running after logout › Apply (${placeUrl("/settings#agents.keep_running")}), ` +
     `or ${cli} config agents.keep_running_after_logout=true, then ${cli} service install (one sudo). ` +
     `Then ${cli} agents token set, so agents can sign in after logout.`
   );
@@ -323,8 +324,7 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
   return rows;
 }
 
-const APPLY_PATH =
-  "Needs you › Keep agents running after logout › Apply, or Settings › Agents › Keep agents running after logout › Apply (one admin password; running agents come back on their own)";
+const APPLY_PATH = `Needs you › Keep agents running after logout › Apply, or Settings › Agents › Keep agents running after logout › Apply (${placeUrl("/settings#agents.keep_running")}; one admin password; running agents come back on their own)`;
 
 export function logoutRow(d: {
   svc: ServiceJob | null;
@@ -358,7 +358,7 @@ export function logoutRow(d: {
     if (keep === false)
       return no(
         "turned off",
-        "Keep agents running after logout is off (Settings › Agents), so this install stops its agents at logout, as chosen.",
+        `Keep agents running after logout is off (Settings › Agents, ${placeUrl("/settings#agents.keep_running")}), so this install stops its agents at logout, as chosen.`,
         "info",
       );
     return no(
