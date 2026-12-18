@@ -16,6 +16,7 @@ import {
 import { createOutbox, type OutboxState } from "../../../src/outbox/outbox.js";
 import { outboxRoutes } from "../../../src/outbox/routes.js";
 import { lastRoute, throughOutbox } from "../../../src/outbox/send.js";
+import { typingRoute } from "../../../src/outbox/typing-route.js";
 
 let dir = "";
 beforeEach(() => {
@@ -173,5 +174,40 @@ describe("the outbox says which route took a message (issue 2886)", () => {
     );
     await send({} as AgentsResolved, "agent-3", "hello");
     expect(lastRoute("agent-3")).toBe("typing");
+  });
+
+  it("a message still waiting has no route, never the route of the agent's earlier message", async () => {
+    const first = build(true);
+    const sendFirst = throughOutbox(
+      (async () => true) as never,
+      () => true,
+      (async () => first) as never,
+    );
+    await sendFirst({} as AgentsResolved, "agent-4", "hello");
+    expect(lastRoute("agent-4")).toBe("socket");
+    const waiting = createOutbox({
+      store: mem(),
+      routes: outboxRoutes({
+        socketOn: () => false,
+        socket: {
+          locate: () => null,
+          hasId: async () => false,
+          running: async () => true,
+        },
+        typing: typingRoute({
+          state: async () => "busy",
+          hasDraft: () => false,
+          type: async () => true,
+        }),
+      }),
+    });
+    const sendSecond = throughOutbox(
+      (async () => true) as never,
+      () => true,
+      (async () => waiting) as never,
+    );
+    await sendSecond({} as AgentsResolved, "agent-4", "again");
+    expect(waiting.status("agent-4")[0]).toMatchObject({ state: "waiting" });
+    expect(lastRoute("agent-4")).toBeUndefined();
   });
 });
