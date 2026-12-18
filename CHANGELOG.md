@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use the button on the Personas page, `agents personas copy-to-hub` (add `--dry-run` to only list), or the MCP tool `persona_copy_all`. Personas kept from an earlier Den are now labelled "kept from an earlier Den", not "builtin". An agent can ask for it; only your Allow runs it.
 - A project's lead agent can read `delivery_journal` for the agents of its own project, and the Den's own agent for any project (issue 3043): give `agent`. Anyone else asking for another agent's rows is refused, and the refusal is recorded. The rows hold no message text, links or thread ids, as before.
 - Codex agents now get the Den skill packs (issue 2974): each agent has its own Codex home that links your own Codex folder and adds the pack's skills, and your own skills win a clash. With no Codex folder of yours, Codex launches as before.
 - Gemini agents now get the Den skill packs (issue 2974), the same way as Codex: each agent has its own Gemini home that links your own .gemini folder and adds the pack's skills.
@@ -43,10 +44,6 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - `make setup` from a fresh clone no longer stops at a missing scripts/setup-deps.ts; the package ships the setup scripts the make targets call (issue 3058).
-
-### Added
-
-- "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use the button on the Personas page, `agents personas copy-to-hub` (add `--dry-run` to only list), or the MCP tool `persona_copy_all`. Personas kept from an earlier Den are now labelled "kept from an earlier Den", not "builtin". An agent can ask for it; only your Allow runs it.
 
 ## [0.4.117] - 2026-12-17
 
