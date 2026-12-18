@@ -152,6 +152,38 @@ describe("2344: the Personas pane's Hub routes", () => {
     });
   });
 
+  it("Copy to Hub finds a persona that only a project has", async () => {
+    const a = await api();
+    const repo = path.join(a.r.dir, "repos", "web");
+    fs.mkdirSync(path.join(repo, ".den", "personas"), { recursive: true });
+    fs.writeFileSync(
+      path.join(repo, ".den", "personas", "den-worker.md"),
+      "---\nname: den-worker\nrole: reviewer\ndescription: d\n---\n\nWork.\n",
+    );
+    a.r.deps.workspaceServices = (ws) =>
+      ws === "north" ? [{ address: "web/app", path: repo }] : [];
+    expect(
+      await a.call("POST", "/api/personas/den-worker/copy-to-hub", {}),
+    ).toMatchObject({
+      status: 409,
+      json: { ok: false, code: "hub_unlinked" },
+    });
+    expect(
+      await a.call("POST", "/api/personas/nobody/copy-to-hub", {}),
+    ).toMatchObject({ status: 404, json: { code: "no_persona" } });
+  });
+
+  it("a Den with no Hub link lists no persona and says to connect a Hub", async () => {
+    const a = await api();
+    fs.rmSync(path.join(a.r.stateDir, "personas"), {
+      recursive: true,
+      force: true,
+    });
+    const { json } = await a.call("GET", "/api/personas");
+    expect(json.personas).toEqual([]);
+    expect(json.personasNote).toBe("personas_connect_hub");
+  });
+
   it("neither Copy to Hub nor Read now is for an agent", async () => {
     const a = await api();
     await start(a, "north", { persona: "planner" });
