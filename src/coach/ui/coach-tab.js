@@ -762,12 +762,11 @@ export async function mountCoachTab(root) {
   }
   await import("/islands/query.js");
   const { mountCoach } = await import("/islands/coach.js");
-  const q = globalThis.window.denQuery;
   mountCoach(body, {
     t,
     lang: lang() ?? "en",
     when,
-    load: () => q.get(PAGE_KEY, () => sh().api("GET", "/api/coach/page")),
+    load: () => sh().api("GET", "/api/coach/page"),
     refresh: refreshPage,
     run: () => runNow(null),
     turnOn: () =>
