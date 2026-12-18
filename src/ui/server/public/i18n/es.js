@@ -1796,6 +1796,10 @@
       "Los agentes escriben issues en repositorios públicos",
     "set.agents.issue_writes_public.d":
       "Activado, los agentes pueden crear issues y comentarios en repositorios públicos. Su texto se revisa primero en busca de nombres de la lista, y el pie no nombra a ningún agente ni instalación. Desactivado, se rechaza la escritura en un repositorio público. Activarlo necesita tu permiso. __DEN_CLI__ config agents.issue_writes_public=false",
+    "set.agents.accept_den_asks":
+      "Otros Den pueden pedir a mis agentes que actúen",
+    "set.agents.accept_den_asks.d":
+      "Activado, un agente de otro Den en esta máquina puede pedir al líder de un proyecto de aquí que actúe. El líder actúa bajo la política de aprobación de este Den, y una petición no aprueba nada. Desactivado, esas peticiones se rechazan. __DEN_CLI__ config agents.accept_den_asks=false",
     "ap.do.agent_import":
       'Traer la conversación {session} como agente {persona} del proyecto "{project}"',
     "ap.do.approval_policy":

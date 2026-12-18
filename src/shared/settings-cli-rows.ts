@@ -81,6 +81,7 @@ export const PERSON_ONLY_SETTINGS = [
   "server_agent_pin_commit",
   "server_agent_team_version",
   "keep_running_after_logout",
+  "accept_den_asks",
   "restore_services_on_boot",
   "command_login_env",
   "command_login_env_skip",
@@ -541,6 +542,21 @@ export function patchCliRows(
       const a = isObj(user.agents) ? { ...user.agents } : {};
       if (keep === null) delete a.keep_running_after_logout;
       else a.keep_running_after_logout = keep;
+      if (Object.keys(a).length) user.agents = a;
+      else delete user.agents;
+    });
+  }
+  const accept = body.accept_den_asks;
+  if (accept !== undefined) {
+    if (accept !== null && typeof accept !== "boolean")
+      return {
+        ok: false,
+        error: "accept_den_asks is true, false or null",
+      };
+    apply.push(() => {
+      const a = isObj(user.agents) ? { ...user.agents } : {};
+      if (accept === null) delete a.accept_den_asks;
+      else a.accept_den_asks = accept;
       if (Object.keys(a).length) user.agents = a;
       else delete user.agents;
     });

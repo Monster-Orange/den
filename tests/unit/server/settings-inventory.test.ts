@@ -213,6 +213,7 @@ describe("the settings inventory (R21)", () => {
   it("reads every key POST /api/settings accepts from the handler", () => {
     expect(accepted.sort()).toEqual(
       [
+        "accept_den_asks",
         "agents_default_mode",
         "agents_git_email",
         "agents_git_name",

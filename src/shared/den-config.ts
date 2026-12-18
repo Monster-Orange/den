@@ -312,6 +312,7 @@ export interface UserConfig {
     issue_writes_per_hour?: unknown;
     issue_writes_visibility_minutes?: unknown;
     issue_writes_public?: unknown;
+    accept_den_asks?: unknown;
     layout?: unknown;
     helpers_shown?: unknown;
     order?: unknown;
@@ -1413,6 +1414,7 @@ export const AGENTS_RESERVED_KEYS = [
   "issue_writes_per_hour",
   "issue_writes_visibility_minutes",
   "issue_writes_public",
+  "accept_den_asks",
   "env_hold",
   "env_allow",
   "env_allow_agents",
