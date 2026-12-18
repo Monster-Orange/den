@@ -41,6 +41,7 @@ config and manifest changes a distribution must make to move to it under
 - A gate slot notice is dropped when it stopped being true before it was typed (issues 2845 and 2841): a grant for a slot that was released or already claimed, a "passed to the next in line" for an ask that is gone, an overrun warning for a slot a finished gate run released. A notice that was held back and is still true now says how old it is.
 - Deleting a project: the check for work that exists only on this computer now also finds a repo inside a folder git ignores and Den leaves out, such as `build/`, and counts the commits of a bare repo that has no remote (issue 2908). A bare repo that has a remote still shows as "Den couldn't check it". Submodules that are not checked out are still not shown.
 - After you sign in to switch Hubs, the open Settings dialog's Hub row now shows the new company. A redraw asked for while another was running used to join it, so the row could stay on the old company (issue 3078).
+- A Homebrew Node upgrade no longer breaks a running Den (issue 2984). Den's launch paths now name Homebrew's stable `opt/node` link, never a `Cellar/<version>` path. The terminal host reports its node, restarts onto one that is there, and rewrites its login item when it does. `den doctor` has a node row for the server, the session host and the login items.
 
 ### Changed
 
@@ -55,10 +56,6 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - `make setup` from a fresh clone no longer stops at a missing scripts/setup-deps.ts; the package ships the setup scripts the make targets call (issue 3058).
-
-### Fixed
-
-- A Homebrew Node upgrade no longer breaks a running Den (issue 2984). Den's launch paths now name Homebrew's stable `opt/node` link, never a `Cellar/<version>` path. The terminal host reports its node, restarts onto one that is there, and rewrites its login item when it does. `den doctor` has a node row for the server, the session host and the login items.
 
 ## [0.4.117] - 2026-12-17
 
