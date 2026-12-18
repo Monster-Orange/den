@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- An agent can ask the lead of a project in another Den on this machine to act, with `den_ask` (issue 2978), when that project has no Hub group. The lead acts under its own Den's approval policy, and the ask approves nothing. It answers with `den_ask_reply`, and the answer comes back to the asking agent; after 30 minutes with no answer the asker is told. Refusals name a code (no_such_project, no_lead, lead_not_running and others). A Den can refuse all such asks with the setting `agents.accept_den_asks` (on by default). Dens on other machines are not covered.
 - Every message Den types to an agent now goes through the outbox (issue 2886): a person's Say message and an app's message, the first instruction after a start, and the note after a host restart no longer write to the terminal on their own. A Say message to a busy agent with a session socket goes over the socket and is never typed. A test fails on any new direct terminal write outside `src/outbox`. A person's own words (a Say message, the first instruction, a shared page) arrive exactly as typed, with no `[den:<id>]` in front, so `/help` still runs; a line that starts with `/` goes by typing only, once. The server agent's "Server is back" note now goes over its session socket.
 
 ### Fixed
