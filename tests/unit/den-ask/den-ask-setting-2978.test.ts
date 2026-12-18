@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
-  ACCEPT_DEN_ASKS_LINK,
+  DEN_ASK_DOCS_LINK,
   acceptDenAsks,
 } from "../../../src/shared/den-ask/accept.js";
 import { patchCliRows } from "../../../src/shared/settings-cli-rows.js";
@@ -17,21 +17,16 @@ describe("issue 2978: agents.accept_den_asks", () => {
     expect(acceptDenAsks({ agents: { accept_den_asks: false } })).toBe(false);
   });
 
-  it("links to its own row in Settings", () => {
-    expect(ACCEPT_DEN_ASKS_LINK).toBe("/settings?q=agents.accept_den_asks");
+  it("is documented at a link on the project's docs", () => {
+    expect(DEN_ASK_DOCS_LINK).toMatch(/\/docs\/den-ask\.md$/);
   });
 
-  it("is a toggle row a person sets; it saves to user.yml and clears with null", () => {
+  it("is a config setting only: no Settings row, and it saves to user.yml and clears with null", () => {
     expect(
-      (DEN_SETTINGS as { keys?: string[] }[]).find((r) =>
+      (DEN_SETTINGS as { keys?: string[] }[]).filter((r) =>
         r.keys?.includes("accept_den_asks"),
       ),
-    ).toMatchObject({
-      id: "agents.accept_den_asks",
-      category: "agents",
-      scope: "user",
-      control: { type: "toggle" },
-    });
+    ).toEqual([]);
     const user: Record<string, unknown> = {};
     expect(patchCliRows(user, { accept_den_asks: false })).toEqual({
       ok: true,

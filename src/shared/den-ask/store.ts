@@ -1,3 +1,4 @@
+import * as crypto from "crypto";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -58,6 +59,19 @@ function token(v: string, what: string): string {
   if (!TOKEN.test(v) || v.includes(".."))
     throw new Error(`den-ask: ${what} is not a plain token`);
   return v;
+}
+
+export function denIdOf(cli: string, stateDir: string): string {
+  const h = crypto
+    .createHash("sha1")
+    .update(path.resolve(stateDir))
+    .digest("hex")
+    .slice(0, 6);
+  const name = cli
+    .replace(/[^A-Za-z0-9._-]/g, "-")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^[^A-Za-z0-9]+/, "");
+  return `${name.slice(0, 40) || "den"}-${h}`;
 }
 
 export function askDir(env: NodeJS.ProcessEnv = process.env): string {

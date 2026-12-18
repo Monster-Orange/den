@@ -71,12 +71,6 @@
     "scope": "user",
     "keys": []
   },
-  "agents.accept_den_asks": {
-    "scope": "user",
-    "keys": [
-      "accept_den_asks"
-    ]
-  },
   "agents.approvals_critical": {
     "scope": "user",
     "keys": [

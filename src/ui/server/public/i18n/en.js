@@ -2809,9 +2809,6 @@
     "set.agents.issue_writes_public": "Agents write issues in public repos",
     "set.agents.issue_writes_public.d":
       "On, agents may create issues and comments in public repos. Their text is first checked for listed names, and the footer names no agent or install. Off, a write to a public repo is refused. Turning it on needs your Allow. __DEN_CLI__ config agents.issue_writes_public=false",
-    "set.agents.accept_den_asks": "Other Dens may ask my agents to act",
-    "set.agents.accept_den_asks.d":
-      "On, an agent in another Den on this machine may ask a project's lead here to act. The lead acts under this Den's own approval policy, and an ask approves nothing. Off, such asks are refused. __DEN_CLI__ config agents.accept_den_asks=false",
     "ap.do.agent_import":
       'Bring in conversation {session} as a {persona} agent of project "{project}"',
     "ap.do.approval_policy":

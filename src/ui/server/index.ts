@@ -93,7 +93,6 @@ import {
 } from "../../test-installs/test-person-held.js";
 import { auditConfig } from "../../logs-audit/config-audit.js";
 import { userConfigPath } from "../../shared/den-config.js";
-import { acceptDenAsks } from "../../shared/den-ask/accept.js";
 import { readFeatures } from "../../shared/read-features.js";
 import { agentsLimitsData } from "../../shared/agents-limits-data.js";
 import {
@@ -9153,7 +9152,6 @@ async function handleRequest(
         })(),
         gate_slots: gates().settings(),
         service_mode: installedServiceMode(),
-        accept_den_asks: acceptDenAsks(user),
         ...(() => {
           let keep: boolean | undefined;
           try {
@@ -9229,7 +9227,6 @@ async function handleRequest(
           command_login_env_skip?: unknown;
           restore_services_on_boot?: unknown;
           agent_issue_writes?: unknown;
-          accept_den_asks?: unknown;
           coach?: unknown;
           agent_context?: unknown;
           reports?: unknown;
@@ -9300,7 +9297,6 @@ async function handleRequest(
             agents_resume: body.agents_resume,
             restore_services_on_boot: body.restore_services_on_boot,
             agent_issue_writes: body.agent_issue_writes,
-            accept_den_asks: body.accept_den_asks,
             agent_context: body.agent_context,
             reports: body.reports,
             server_log: body.server_log,

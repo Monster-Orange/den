@@ -5,6 +5,7 @@ import * as path from "path";
 import {
   STALE_MS,
   askDir,
+  denIdOf,
   liveDens,
   publishDen,
   resolveLead,
@@ -168,5 +169,22 @@ describe("issue 2978: asks and answers travel as files", () => {
     expect(() =>
       sendAsk(d, { ...ask, to: { ...ask.to, den: "../x" } }),
     ).toThrow();
+  });
+});
+
+describe("issue 2978: each install has its own Den id", () => {
+  it("two installs of one product get different ids, and one install keeps its id", () => {
+    const a = denIdOf("den", "/state/one");
+    expect(denIdOf("den", "/state/one")).toBe(a);
+    expect(denIdOf("den", "/state/two")).not.toBe(a);
+    expect(a.startsWith("den-")).toBe(true);
+  });
+
+  it("an id is always a plain token, whatever the command is called", () => {
+    for (const cli of ["warren", "My Den!", "../x", "", "-x"]) {
+      const id = denIdOf(cli, "/state/one");
+      expect(id).toMatch(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/);
+      expect(id).not.toContain("..");
+    }
   });
 });

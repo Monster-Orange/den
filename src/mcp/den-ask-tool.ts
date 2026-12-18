@@ -2,10 +2,12 @@ import * as crypto from "crypto";
 import { z } from "zod";
 import { Refusal } from "../ui/mcp/guards.js";
 import { ScopeRefusal } from "../ui/mcp/scope.js";
+import { getStateDir } from "../shared/paths.js";
 import {
   ASK_TEXT_MAX,
   appendLog,
   askDir,
+  denIdOf,
   liveDens,
   resolveLead,
   sendAsk,
@@ -32,7 +34,7 @@ function me(ctx: ToolContext, tool: string): string {
 
 const where = (ctx: ToolContext) => ({
   dir: ctx.ask?.dir ?? askDir(),
-  den: ctx.ask?.den ?? ctx.cli,
+  den: ctx.ask?.den ?? denIdOf(ctx.cli, ctx.install ?? getStateDir()),
   now: ctx.ask?.now ?? Date.now,
 });
 

@@ -1729,10 +1729,6 @@
       "公開リポジトリにエージェントが issue を書く",
     "set.agents.issue_writes_public.d":
       "オンの場合、エージェントは公開リポジトリに issue とコメントを作成できます。テキストは先にリストの名前がないか確認され、フッターにはエージェント名もインストール名も入りません。オフの場合、公開リポジトリへの書き込みは拒否されます。オンにするにはあなたの許可が必要です。__DEN_CLI__ config agents.issue_writes_public=false",
-    "set.agents.accept_den_asks":
-      "ほかの Den が私のエージェントに依頼できる",
-    "set.agents.accept_den_asks.d":
-      "オンの場合、このマシン上の別の Den のエージェントが、ここのプロジェクトのリードに行動を依頼できます。リードはこの Den 自身の承認ポリシーに従って動き、依頼自体は何も承認しません。オフの場合、そうした依頼は拒否されます。__DEN_CLI__ config agents.accept_den_asks=false",
     "ap.do.agent_import":
       "会話 {session} をプロジェクト「{project}」の {persona} エージェントとして取り込む",
     "ap.do.approval_policy": "すべてのプロジェクトの承認ポリシーを {to} に変更",

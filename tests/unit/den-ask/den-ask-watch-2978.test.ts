@@ -50,7 +50,7 @@ function rig(den: string, opts: { accepts?: boolean; running?: boolean } = {}) {
       },
     ],
     accepts: () => opts.accepts ?? true,
-    settingLink: "https://den.example.test/settings?q=den_ask",
+    docsLink: "https://den.example.test/docs/den-ask.md",
     type: async (agent, text) => {
       typed.push({ agent, text });
       return true;
@@ -109,7 +109,7 @@ describe("issue 2978: the receiving Den", () => {
     expect(asker.typed[0]!.agent).toBe("w1");
     expect(asker.typed[0]!.text).toContain("refused_by_setting");
     expect(asker.typed[0]!.text).toContain(
-      "https://den.example.test/settings?q=den_ask",
+      "https://den.example.test/docs/den-ask.md",
     );
   });
 

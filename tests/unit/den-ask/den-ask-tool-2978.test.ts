@@ -179,7 +179,7 @@ describe("den_ask_reply (issue 2978)", () => {
       now: () => NOW,
       facts: () => [{ project: "checker", lead: "lead-1", running: true }],
       accepts: () => true,
-      settingLink: "https://den.example.test/settings",
+      docsLink: "https://den.example.test/docs",
       type: async () => true,
       log: () => {},
     });
@@ -213,7 +213,7 @@ describe("den_ask_reply (issue 2978)", () => {
       now: () => NOW,
       facts: () => [{ project: "checker", lead: "lead-1", running: true }],
       accepts: () => true,
-      settingLink: "x",
+      docsLink: "x",
       type: async () => true,
       log: () => {},
     }).tick();

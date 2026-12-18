@@ -169,7 +169,6 @@
     ["agents.pane_reconnect", "agents"],
     ["agents.pane_reconnect_window", "agents"],
     ["agents.pane_reconnect_wait", "agents"],
-    ["agents.accept_den_asks", "agents"],
     ["agents.max_concurrent", "agents"],
     ["agents.max_per_project", "defaults"],
     ["agents.max_subagents", "agents"],

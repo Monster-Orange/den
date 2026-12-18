@@ -1,16 +1,13 @@
 import { listRecords } from "../shared/agents/records.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
-import { fullLink, peopleWebUrl } from "../shared/agent-links.js";
 import { JOURNAL_LEAD_ROLES } from "../hub-link/journal-reach.js";
 import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
-import {
-  ACCEPT_DEN_ASKS_LINK,
-  acceptDenAsks,
-} from "../shared/den-ask/accept.js";
+import { DEN_ASK_DOCS_LINK, acceptDenAsks } from "../shared/den-ask/accept.js";
 import {
   appendLog,
   askDir,
+  denIdOf,
   type ProjectFact,
 } from "../shared/den-ask/store.js";
 import { DenAskWatch } from "../shared/den-ask/watch.js";
@@ -60,22 +57,18 @@ export function startDenAsk(o: {
         const { typeIntoAgent } = await import("../outbox/send.js");
         const d = o.deps();
         const dir = askDir();
+        const den = denIdOf(o.cli, getStateDir());
         w = new DenAskWatch({
           dir,
-          den: o.cli,
+          den,
           now: Date.now,
           facts: () => factsOf(d),
           accepts: () => acceptDenAsks(readUserConfig()),
-          settingLink: (() => {
-            const at = peopleWebUrl();
-            return at
-              ? fullLink(at, ACCEPT_DEN_ASKS_LINK)
-              : ACCEPT_DEN_ASKS_LINK;
-          })(),
+          docsLink: DEN_ASK_DOCS_LINK,
           type: async (agent, text) =>
             typeIntoAgent(d, agent, text, { sender: { kind: "den" } }),
           log: (l) => {
-            appendLog(dir, o.cli, { at: Date.now(), ...l });
+            appendLog(dir, den, { at: Date.now(), ...l });
             o.log(`den-ask ${l.code} ${l.id} ${l.agent}`);
           },
         });
