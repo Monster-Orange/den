@@ -261,7 +261,7 @@ if curl -fsS "http://localhost:$PORT/health-rollup.js" -o "$WORK/rollup.js" &&
   cmp -s "$WORK/rollup.js" "$ENGINE/src/shared/health/rollup-rule.js"; then
   ok "GET /health-rollup.js is src/shared/health/rollup-rule.js, byte for byte"
 else bad "GET /health-rollup.js is not src/shared/health/rollup-rule.js"; fi
-for m in agents agents-page.js agents-core.js agents-url.js agents-rows.js agents-list.js agents-data.js agents-layout.js agents-bar.js agents-term.js agents-panes.js agents-reorder.js agents-actions.js agents-start-dialog.js agent-start.js vendor/xterm.mjs vendor/xterm.css vendor/addon-fit.mjs vendor/addon-web-links.mjs term-input.js term-drop.js; do
+for m in agents agents-page.js agents-core.js agents-url.js agents-rows.js agents-list.js agents-data.js agents-layout.js agents-bar.js agents-term.js agents-panes.js agents-actions.js agents-start-dialog.js agent-start.js vendor/xterm.mjs vendor/xterm.css vendor/addon-fit.mjs vendor/addon-web-links.mjs term-input.js term-drop.js; do
   curl -fsS "http://localhost:$PORT/$m" -o /dev/null && ok "GET /$m" || bad "GET /$m failed"
 done
 if curl -fsS "http://localhost:$PORT/api/sessions" -o "$WORK/sessions.json"; then

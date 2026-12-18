@@ -50,8 +50,7 @@ export function wireDrag(agl) {
       const rows = itemsIn(list);
       return t("ag.ord.lands", { n: rows.indexOf(item) + 1, of: rows.length });
     },
-    canDrag: (item) =>
-      !item.closest(".agord") && Boolean(item.querySelector("[data-grip]")),
+    canDrag: (item) => Boolean(item.querySelector("[data-grip]")),
     allow: (item, list) => {
       const name = list.dataset.sortList;
       if (name === "pinned" || name === st.drag.from) return true;

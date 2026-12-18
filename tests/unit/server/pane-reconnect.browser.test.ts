@@ -274,6 +274,13 @@ describe("0.4.46: the __DEN_TITLE__ agent's page reconnects on its own too", () 
     p.on("pageerror", (e) => errors.push(e.message));
     await signInPage(p, f!.stateDir, f!.base, "/");
     await p.waitForSelector(".sa-term .xterm", { timeout: 20_000 });
+    await p.waitForSelector('[data-term="screen"]');
+    expect(
+      await p.$eval(
+        '[data-term="screen"]',
+        (e) => getComputedStyle(e).touchAction,
+      ),
+    ).toBe("pinch-zoom");
     const agent = () => f!.made[0]!;
     agent().emit("agent ready\r\n");
     const shows = (text: string) =>
