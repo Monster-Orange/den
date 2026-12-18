@@ -1,4 +1,8 @@
-import { agentPagePath } from "../shared/agent-links.js";
+import {
+  agentLinks,
+  agentPagePath,
+  peopleWebUrl,
+} from "../shared/agent-links.js";
 import { setLineRelay } from "./queued-line.js";
 import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
@@ -89,6 +93,25 @@ function queueMaxAgeMs(): number {
   }
 }
 
+const heldOps = (
+  ops: Pick<typeof AgentOps, "heldNotAtPrompt" | "busyReasonOf">,
+) => ({
+  notAtPrompt: (id: string) => ops.heldNotAtPrompt(id),
+  busyReason: (id: string) => ops.busyReasonOf(id),
+});
+
+async function ownsAgent(id: string, project: string): Promise<boolean> {
+  const rec = readRecord(getStateDir(), id);
+  return !!rec && (rec.workspace === project || rec.project === project);
+}
+
+function agentDenLink(id: string): string | null {
+  const rec = readRecord(getStateDir(), id);
+  return rec
+    ? (agentLinks(peopleWebUrl(), rec.workspace, id)?.agent ?? null)
+    : null;
+}
+
 export async function heldWhyOf(
   ops: Pick<
     typeof AgentOps,
@@ -164,7 +187,10 @@ async function* chunks(res: Response): AsyncIterable<string> {
 }
 
 export function agentHubWork(agent: string): AgentHubWork | null {
-  return loop?.work(agent) ?? null;
+  const w = loop?.work(agent);
+  if (!w) return null;
+  const rec = readRecord(getStateDir(), agent);
+  return { ...w, link: agentPagePath(rec?.workspace, agent) };
 }
 
 export function stopDeliveries(): void {
@@ -436,9 +462,11 @@ export const typeFor =
     ops: Pick<typeof import("../agents/agent-ops.js"), "typeIntoAgent">,
     d: Parameters<typeof ops.typeIntoAgent>[0],
   ) =>
-  (id: string, text: string, sender?: Sender) =>
+  (id: string, text: string, sender?: Sender, deliveryId?: string) =>
     ops.typeIntoAgent(d, id, text, {
       onDraft: "refuse",
+      ...(deliveryId ? { deliveryId } : {}),
+      ...(lastOpts?.log ? { log: lastOpts.log } : {}),
       ...(sender ? { sender } : {}),
     });
 
@@ -492,13 +520,11 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     agents: {
       state: (id) => ops.agentInputState(d, id, o.waiting()),
       type: typeFor(ops, d),
-      notAtPrompt: (id) => ops.heldNotAtPrompt(id),
+      ...heldOps(ops),
       instance: agentInstance,
-      owns: async (id, project) => {
-        const rec = readRecord(getStateDir(), id);
-        return !!rec && (rec.workspace === project || rec.project === project);
-      },
+      owns: ownsAgent,
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
+      agentLink: agentDenLink,
       hubTools: (id) => {
         const rec = readRecord(getStateDir(), id);
         return rec && hubToolsFailed(getStateDir(), rec) ? false : null;

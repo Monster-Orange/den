@@ -19,15 +19,22 @@ export interface DeliveryHub {
 
 export interface DeliveryAgents {
   state(agent: string): Promise<AgentState>;
-  type(agent: string, text: string, sender?: Sender): Promise<boolean>;
+  type(
+    agent: string,
+    text: string,
+    sender?: Sender,
+    deliveryId?: string,
+  ): Promise<boolean>;
   notAtPrompt?(agent: string): boolean;
+  busyReason?(agent: string): string | null;
   why?(agent: string): Promise<HeldCode | null>;
   hubTools?(agent: string): boolean | null;
   owns?(agent: string, project: string): Promise<boolean>;
   instance?(agent: string): string | null;
+  agentLink?(agent: string): string | null;
 }
 
-export type HeldWhy = "not_at_prompt";
+export type HeldWhy = "not_at_prompt" | "permission";
 
 export const HELD_CODES = [
   "busy",
@@ -57,6 +64,8 @@ export const HELD_WORDS: Record<HeldCode, string> = {
     "its person is typing a message to it; typed once they send or clear it",
   hub_tools: "its Hub tools didn't load; typed once it restarts",
 };
+
+export const HELD_PERMISSION_ACK = "the agent is asking for permission";
 
 export const ACK_WORDS = {
   agent_removed: "the agent was removed before it got this",
@@ -117,4 +126,29 @@ export interface AgentHubWork {
   artifact?: string;
   url?: string;
   held?: HeldWhy;
+  link?: string;
+}
+
+export function heldKindOf(
+  code: HeldCode | undefined,
+  notAtPrompt: boolean,
+): HeldWhy | undefined {
+  if (code === "permission") return "permission";
+  return notAtPrompt || code === "not_at_prompt" ? "not_at_prompt" : undefined;
+}
+
+export function heldQueuedAck(
+  code: HeldCode,
+  agent: string | undefined,
+  agents: Pick<DeliveryAgents, "agentLink">,
+): { state: "queued"; reason: string } {
+  if (code !== "permission")
+    return { state: "queued", reason: HELD_WORDS[code] };
+  const link = agent && agents.agentLink?.(agent);
+  return {
+    state: "queued",
+    reason: link
+      ? `${HELD_PERMISSION_ACK}; Allow it at ${link}`
+      : HELD_PERMISSION_ACK,
+  };
 }
