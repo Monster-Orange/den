@@ -48,12 +48,17 @@ async function open(
       globalThis.localStorage?.setItem(k, v);
   }, latest);
   const p = await ctx.newPage();
+  let unseen = worth;
   await p.route("**/api/coach/worth", (r) =>
     r.fulfill({
       contentType: "application/json",
-      json: { ok: true, on: true, ranAt: "x", worth },
+      json: { ok: true, on: true, ranAt: "x", worth, unseen },
     }),
   );
+  await p.route("**/api/coach/seen", (r) => {
+    unseen = [];
+    return r.fulfill({ contentType: "application/json", json: { ok: true } });
+  });
   await p.route("**/api/coach", (r) =>
     r.request().method() !== "GET"
       ? r.fallback()

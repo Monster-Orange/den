@@ -575,7 +575,7 @@ async function load() {
     return;
   }
   paint();
-  markCoachSeen((data?.findings ?? []).filter((f) => f.apply).map((f) => f.id));
+  void markCoachSeen();
   const said = applyLiveText(
     before,
     data?.findings ?? [],

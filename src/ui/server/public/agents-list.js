@@ -1,4 +1,5 @@
 import { attnSub, bandsOf, byNeed } from "/agent-bands.js";
+import { splitThisDen, thisDenHtml } from "/agent-this-den.js";
 import { groupsLineHtml, groupsOffered, groupsViewHtml, viewSwitchHtml } from "/agent-groups.js";
 import { toolsBarHtml } from "/agents-bar.js";
 import { CLI, SERVER_WS, TITLE, esc, rowOf, st, t } from "/agents-core.js";
@@ -91,7 +92,7 @@ function paintList() {
   );
   const shown = [
     ...new Set([
-      ...(visibleRows().some((r) => r.server)
+      ...(PAGE === "terminal" && visibleRows().some((r) => r.server)
         ? [SERVER_WS]
         : []),
       ...viewWorkspaces(),
@@ -147,9 +148,13 @@ function paintList() {
         ` · <button type="button" class="lnk" data-act="review">${esc(t("ag.review"))}</button></div>`,
     );
   if (PAGE !== "terminal") notes.push(movedNote());
-  const inView = shown.flatMap((ws) =>
+  const inViewAll = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
   );
+  const { den, rest: inView } =
+    PAGE === "terminal"
+      ? { den: null, rest: inViewAll }
+      : splitThisDen(inViewAll);
   const { pinned, unpinned } = viewSplit(inView);
   const stopped = unpinned.filter(inStopped);
   if (PAGE !== "terminal") {
@@ -195,6 +200,16 @@ function paintList() {
         : none;
   }
   if (pinned.length) body = pinnedBandHtml(pinned) + (body === none ? "" : body);
+  if (PAGE !== "terminal")
+    body =
+      thisDenHtml({
+        den,
+        status: st.thisDen,
+        worth: st.coachWorth,
+        t,
+        esc,
+        rowHtml,
+      }) + (body === none && den ? "" : body);
   setList(
     el,
     notes.join("") +

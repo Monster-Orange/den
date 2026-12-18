@@ -1,7 +1,33 @@
+const SERVER_WS = "den-server";
+const COACH_HREF = "/server-agent?tab=coach";
+
+const isDen = (r) => !!r && (r.server === true || r.workspace === SERVER_WS);
+
 export function splitThisDen(rows) {
-  return { den: null, rest: rows ?? [] };
+  const list = rows ?? [];
+  return {
+    den: list.find(isDen) ?? null,
+    rest: list.filter((r) => !isDen(r)),
+  };
 }
 
-export function thisDenHtml() {
-  return "";
+export function thisDenHtml({ den, status, worth, t, esc, rowHtml }) {
+  const coach =
+    worth > 0
+      ? `<a class="lnk agcoach" data-coach-line href="${COACH_HREF}">${esc(t("ag.thisDen.coach", { n: worth }))}</a>`
+      : "";
+  let inner = "";
+  if (den) inner = rowHtml(den) + coach;
+  else if (status?.state === "none")
+    inner =
+      `<div class="agnote" data-state="never" role="status">${esc(t("ag.thisDen.never", { name: status.name ?? "" }))} ` +
+      `<button type="button" class="den-btn primary sm" data-act="start-this-den">${esc(t("ag.thisDen.start"))}</button></div>` +
+      coach;
+  if (!inner) return "";
+  return (
+    `<div class="wsg agband" data-band="this-den" role="group" aria-labelledby="agb-this-den">` +
+    `<div class="wsh"><span id="agb-this-den">${esc(t("ag.band.thisDen"))}</span></div>` +
+    inner +
+    `</div>`
+  );
 }

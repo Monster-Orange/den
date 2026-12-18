@@ -17,6 +17,21 @@ function repaintNames() {
   if (strip) paintTabs(strip);
 }
 
+const THIS_DEN_EVERY_MS = 30_000;
+
+async function loadThisDen() {
+  st.thisDenAt = Date.now();
+  const api = window.denShell?.api;
+  if (!api) return;
+  const [status, worth] = await Promise.all([
+    api("GET", "/api/server-agent").catch(() => null),
+    api("GET", "/api/coach/worth").catch(() => null),
+  ]);
+  st.thisDen = status ? { state: status.state, name: status.name } : null;
+  st.coachWorth = worth?.on && worth?.ranAt ? (worth.worth?.length ?? 0) : 0;
+  if (st.data) paintList();
+}
+
 async function refresh() {
   clearTimeout(st.timer);
   let listed = false;
@@ -75,6 +90,8 @@ async function refreshOnce() {
           if (changed) repaintNames();
         });
     }
+    if (!st.thisDenAt || Date.now() - st.thisDenAt > THIS_DEN_EVERY_MS)
+      void loadThisDen();
     if (!st.groupsAt || Date.now() - st.groupsAt > GROUPS_EVERY_MS)
       void loadGroups();
     if (r.status === 401) {
