@@ -4514,6 +4514,8 @@
       "Its instruction files are {size}: more than {share}% of its context. The largest is {path} ({big}).",
     "ag.hub.queued": "{n} Hub comments wait for it",
     "ag.hub.notAtPrompt": "Waiting: the agent isn't at its prompt",
+    "ag.hub.permission": "Waiting: the agent is asking for permission",
+    "ag.hub.allow": "Allow it",
     "ag.draftWaiting": "{n} messages waiting: sent after your draft",
     "ag.draftWaiting.one": "{n} message waiting: sent after your draft",
     "ag.draftWaitingTip":
@@ -5756,6 +5758,7 @@
     "ag.keep.why.question": "a question to you",
     "ag.keep.why.watch": "a watch not finished",
     "ag.keep.why.work": "changes not merged",
+    "ag.keep.why.issue": "issue still open",
     "ag.keep.why.unreadable": "Den can't check for saved work",
     "bell.resume": "Resume",
     "bell.m.workerEnded":

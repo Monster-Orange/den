@@ -2429,6 +2429,7 @@
     "ag.keep.why.question": "あなたへの質問",
     "ag.keep.why.watch": "未完了の監視",
     "ag.keep.why.work": "未マージの変更",
+    "ag.keep.why.issue": "Issue が未完了",
     "ag.keep.why.unreadable": "保存された作業を確認できません",
     "ag.grp.noHub": "グループは Den Hub の機能です。",
     "ag.grp.connect": "Den Hub に接続",
@@ -3836,6 +3837,8 @@
       "指示ファイルが {size} あり、コンテキストの {share}% を超えています。最も大きいのは {path} ({big}) です。",
     "ag.hub.queued": "Hub のコメント {n} 件が待っています",
     "ag.hub.notAtPrompt": "待機中: エージェントが入力プロンプトにいません",
+    "ag.hub.permission": "待機中: エージェントが許可を求めています",
+    "ag.hub.allow": "許可する",
     "ag.draftWaiting":
       "{n} 件のメッセージが待機中: あなたの下書きの後に送られます",
     "ag.draftWaitingTip":

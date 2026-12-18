@@ -2515,6 +2515,7 @@
     "ag.keep.why.question": "una pregunta para ti",
     "ag.keep.why.watch": "una vigilancia sin terminar",
     "ag.keep.why.work": "cambios sin fusionar",
+    "ag.keep.why.issue": "incidencia aún abierta",
     "ag.keep.why.unreadable": "Den no puede comprobar el trabajo guardado",
     "ag.grp.noHub": "Los grupos vienen con Den Hub.",
     "ag.grp.connect": "Conectar Den Hub",
@@ -3977,6 +3978,8 @@
     "ag.hub.queued": "{n} comentarios de Hub lo esperan",
     "ag.hub.notAtPrompt":
       "En espera: el agente no está en su indicador de entrada",
+    "ag.hub.permission": "En espera: el agente pide permiso",
+    "ag.hub.allow": "Permitir",
     "ag.draftWaiting":
       "{n} mensajes en espera: se envían después de tu borrador",
     "ag.draftWaiting.one":

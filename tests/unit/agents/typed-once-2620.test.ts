@@ -1,9 +1,9 @@
+import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { UNSENT_MS } from "../../../src/agents/typed-box-cli.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   resolveAgentsDeps,
-  sendFirstInstruction,
 } from "../../../src/agents/agent-ops.js";
 import { getRuntime } from "../../../src/shared/agents/runtimes.js";
 import * as fs from "fs";
