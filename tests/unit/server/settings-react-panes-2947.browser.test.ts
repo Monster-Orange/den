@@ -7,6 +7,7 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { settledPane } from "./helpers/settings-popup.js";
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
@@ -175,4 +176,39 @@ describe("2947: moving between React panes in one Settings dialog", () => {
     await p.waitForSelector(`[data-entry='${last.row}'][data-dn-changed]`);
     await p.context().close();
   });
+});
+
+describe("3081: a drawn Settings pane has already swapped in its React rows", () => {
+  it.each(["server", "general", "agents"])(
+    "%s: when the pane counts as drawn, its rows are already the React rows, even when the island is slow",
+    async (pane) => {
+      if (!browser) return;
+      const ctx = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+        reducedMotion: "reduce",
+      });
+      await signIn(ctx, s!.stateDir, s!.base);
+      const p = await ctx.newPage();
+      await p.route(
+        (u) => u.pathname === "/islands/settings.js",
+        async (r) => {
+          await new Promise((done) => setTimeout(done, 1500));
+          await r.fallback();
+        },
+      );
+      await p.goto(`${s!.base}/?settings=${pane}`);
+      await settledPane(p);
+      const now = await p.evaluate((name) => {
+        const sec = `dialog[open] section[data-pane="${name}"]`;
+        return {
+          react: document.querySelectorAll(`${sec} [data-react-row]`).length,
+          pending: document.querySelectorAll("[data-react-pending]").length,
+        };
+      }, pane);
+      expect(now.pending).toBe(0);
+      expect(now.react).toBeGreaterThan(0);
+      await p.unrouteAll({ behavior: "wait" });
+      await ctx.close();
+    },
+  );
 });

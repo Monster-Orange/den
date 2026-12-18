@@ -3,7 +3,7 @@ import type { Locator, Page } from "playwright";
 const PANE_DRAWN = `(() => {
   const pane = document.querySelector("dialog[open] section[data-pane]:not([hidden])");
   const b = pane && pane.lastElementChild;
-  return !!b && !b.hasAttribute("data-dn-load") && !b.hasAttribute("data-dn-lazy") && b.children.length > 0;
+  return !!b && !b.hasAttribute("data-dn-load") && !b.hasAttribute("data-dn-lazy") && !b.hasAttribute("data-react-pending") && b.children.length > 0;
 })()`;
 
 export async function settledPane(p: Page, timeout = 20_000): Promise<void> {
