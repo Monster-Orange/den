@@ -6829,6 +6829,9 @@
     },
     {
       "when": [
+        "src/agents/skills-at-launch.ts",
+        "src/projects/skill-packs/converters.ts",
+        "src/shared/agents/catalog-runtime.ts",
         "src/ui/server/public/agents-page.js",
         "src/ui/server/public/agents-skills.css",
         "src/ui/server/public/agents-skills.js"
