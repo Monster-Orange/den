@@ -100,11 +100,13 @@ const PROMPT_CHARS = "❯>›│";
 const BORDER_CHARS = "─━═╭╮╰╯┌┐└┘│";
 
 function faintAfter(params: string, was: boolean): boolean {
-  const n =
-    params === "" ? [0] : params.split(";").map((p) => parseInt(p, 10) || 0);
+  const parts = params === "" ? [""] : params.split(";");
+  const n = parts.map((p) => parseInt(p, 10) || 0);
   let faint = was;
   for (let k = 0; k < n.length; k++) {
-    if (n[k] === 0 || n[k] === 22) faint = false;
+    if (parts[k].includes(":")) {
+      if (n[k] === 0) faint = false;
+    } else if (n[k] === 0 || n[k] === 22) faint = false;
     else if (n[k] === 2) faint = true;
     else if (n[k] === 38 || n[k] === 48) k += n[k + 1] === 5 ? 2 : 4;
   }

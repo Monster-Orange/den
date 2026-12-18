@@ -297,13 +297,14 @@ describe("the list says what each test guards", () => {
         q.quarantineProblems({ entries: [full(ok)] }, new Date(), {}),
       ).toEqual([]);
   });
-  it("the read-only cases on the list today are marked", () => {
+  it("the approval and security cases are off the list once fixed", () => {
     const guards = (issue: number) =>
       q
         .loadQuarantine({})
         .entries.filter((e) => e.issue === issue)
         .map((e) => e.guards);
-    expect(new Set(guards(2301))).toEqual(new Set(["security"]));
+    expect(guards(2224)).toEqual([]);
+    expect(guards(2301)).toEqual([]);
   });
 });
 
