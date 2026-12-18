@@ -188,3 +188,23 @@ describe("issue 2978: each install has its own Den id", () => {
     }
   });
 });
+
+describe("issue 2978: an entry left by the first build, named by the plain command", () => {
+  it("is an ordinary Den until it goes stale, then it is gone and the project has one Den again", () => {
+    const d = dir();
+    publishDen(d, entry({ den: "den", at: 1_000 }));
+    publishDen(d, entry({ den: denIdOf("den", "/state/one"), at: 50_000 }));
+    expect(resolveLead(liveDens(d, 50_000), "checker", "mine")).toEqual({
+      ok: false,
+      code: "ambiguous_project",
+    });
+    expect(
+      resolveLead(liveDens(d, 1_000 + STALE_MS + 1), "checker", "mine"),
+    ).toEqual({
+      ok: true,
+      den: denIdOf("den", "/state/one"),
+      lead: "lead-1",
+    });
+    expect(fs.existsSync(path.join(d, "dens", "den.json"))).toBe(false);
+  });
+});

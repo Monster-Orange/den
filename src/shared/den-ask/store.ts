@@ -2,6 +2,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { writeFileAtomic } from "../atomic-write.js";
 
 export const STALE_MS = 60_000;
 export const ASK_NO_ANSWER_MS = 30 * 60_000;
@@ -86,9 +87,7 @@ export function askDir(env: NodeJS.ProcessEnv = process.env): string {
 
 function writeAtomic(file: string, value: unknown): void {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(value), { mode: 0o600 });
-  fs.renameSync(tmp, file);
+  writeFileAtomic(file, JSON.stringify(value), { mode: 0o600 });
 }
 
 function readJson(file: string): unknown {
