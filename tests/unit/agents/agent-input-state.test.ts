@@ -1,6 +1,8 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
+import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
+import { readRecord } from "../../../src/shared/agents/records.js";
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -9,7 +11,6 @@ import {
   agentInputState,
   busyAgentIds,
   resolveAgentsDeps,
-  sendFirstInstruction,
   typeIntoAgent,
 } from "../../../src/agents/agent-ops.js";
 import { typeMessage } from "../../../src/ui/server/agent-say.js";
@@ -17,6 +18,12 @@ import type { SessionInfo } from "../../../src/sessions/types.js";
 import { getRuntime, runtimeIds } from "../../../src/shared/agents/runtime.js";
 import "../../../src/shared/agents/runtimes.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
+
+const rawFirst = (quietMs: number, maxMs: number) =>
+  (async (d, id, text) => {
+    const rec = readRecord(d.stateDir(), id)!;
+    return sendFirstInstruction(d, rec.session.id, rec.runtime, text, { quietMs, maxMs });
+  }) as typeof typeIntoAgent;
 
 afterEach(cleanupRigs);
 
@@ -545,7 +552,7 @@ describe("a dialog waiting for the person: Den never types into it", () => {
       const p = new URL(req.url ?? "/", "http://localhost").pathname;
       void handleAgentRoutes(req, res, p, {
         agents: r.deps,
-        instruction: { quietMs: 300, maxMs: 4000 },
+        firstInstruction: rawFirst(300, 4000),
       });
     });
     await new Promise<void>((res) => server.listen(0, "localhost", res));
