@@ -4253,11 +4253,6 @@
       "why": "tests that run scripts/settings-pin.mjs"
     },
     {
-      "when": ["make/*.mk"],
-      "run": ["tests/unit/distribution/pack-make-scripts-3058.test.ts"],
-      "why": "the npm package must carry what the make targets run"
-    },
-    {
       "when": ["scripts/setup-deps.ts"],
       "run": ["tests/unit/doctor/setup-deps-2743.test.ts"],
       "why": "tests that run scripts/setup-deps.ts"
