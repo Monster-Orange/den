@@ -128,6 +128,24 @@ interface Held {
   answer(): void;
 }
 
+async function settingsWith(
+  p: Page,
+  extra: () => Record<string, unknown>,
+): Promise<void> {
+  await p.route(
+    (u) => u.pathname === "/api/settings",
+    async (r: Route) => {
+      if (r.request().method() !== "GET") return r.fallback();
+      const res = await r.fetch().catch(() => null);
+      const body = res
+        ? await (res.json() as Promise<object>).catch(() => null)
+        : null;
+      if (!body) return r.fallback().catch(() => undefined);
+      await r.fulfill({ json: { ...body, ...extra() } }).catch(() => undefined);
+    },
+  );
+}
+
 async function hold(p: Page, method: string, pathname: string): Promise<Held> {
   let release: () => void = () => {};
   const go = new Promise<void>((r) => (release = r));
@@ -600,7 +618,10 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       async (r) => {
         if (r.request().method() === "POST") {
           refused = true;
-          return r.fulfill({ status: 500, json: { ok: false, error: "E_PROBE" } });
+          return r.fulfill({
+            status: 500,
+            json: { ok: false, error: "E_PROBE" },
+          });
         }
         if (!refused) return r.fallback();
         arrive();
@@ -713,20 +734,10 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       },
     ];
     const p = await page("/local-dev?ws=north");
-    await p.route(
-      (u) => u.pathname === "/api/settings",
-      async (r) => {
-        if (r.request().method() !== "GET") return r.fallback();
-        const res = await r.fetch();
-        await r.fulfill({
-          json: {
-            ...((await res.json()) as object),
-            keep_running_after_logout: true,
-            agent_accounts: accounts,
-          },
-        });
-      },
-    );
+    await settingsWith(p, () => ({
+      keep_running_after_logout: true,
+      agent_accounts: accounts,
+    }));
     await failFirst(p, "/api/agents/accounts/order", { ok: true, accounts });
     await openSettingRow(p, s!.base, "agents.keep_running");
     await openMore(p);
@@ -737,6 +748,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     await move("down|den-codex|a").click();
     await p.locator(UNDO).waitFor({ timeout: 20_000 });
     expect(await p.locator(FAILED).count()).toBe(0);
+    await p.unrouteAll({ behavior: "wait" });
     await p.context().close();
   }, 90_000);
 
@@ -767,20 +779,10 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     ];
     const p = await page("/local-dev?ws=north");
     let order = ["a", "b"];
-    await p.route(
-      (u) => u.pathname === "/api/settings",
-      async (r) => {
-        if (r.request().method() !== "GET") return r.fallback();
-        const res = await r.fetch();
-        await r.fulfill({
-          json: {
-            ...((await res.json()) as object),
-            keep_running_after_logout: true,
-            agent_accounts: list(order),
-          },
-        });
-      },
-    );
+    await settingsWith(p, () => ({
+      keep_running_after_logout: true,
+      agent_accounts: list(order),
+    }));
     let go: () => void = () => {};
     let wait = new Promise<void>((r) => (go = r));
     const seen: [string, unknown][] = [];
@@ -820,6 +822,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       ],
     ]);
     expect(await others(p)).toEqual([]);
+    await p.unrouteAll({ behavior: "wait" });
     await p.context().close();
   }, 90_000);
 
