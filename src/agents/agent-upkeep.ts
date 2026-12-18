@@ -56,7 +56,7 @@ import { recordAction } from "../logs-audit/audit.js";
 import { webDeps } from "./agent-route-base.js";
 import type { AgentRouteDeps } from "./agent-route-base.js";
 import { hubAnswers } from "./agent-route-helpers.js";
-import { reconcileAgentPersonas } from "./persona-reconcile.js";
+import { startPersonaReconcile } from "./persona-reconcile.js";
 
 export function noteStartedWithoutHub(
   store: Pick<
@@ -521,15 +521,7 @@ export function startAgentUpkeep(
   deps: AgentRouteDeps & { delayMs?: number } = {},
 ): void {
   const d = webDeps(deps.agents);
-  const reconcilePersonas = () => {
-    try {
-      reconcileAgentPersonas(d);
-    } catch (e) {
-      log(`  ⚠ personas: ${(e as Error).message}`);
-    }
-  };
-  setTimeout(reconcilePersonas, 2_000).unref();
-  setInterval(reconcilePersonas, 60_000).unref();
+  startPersonaReconcile(d, log);
   const restart = async () => {
     try {
       const m = await migrateAgentLinksPaced(d);

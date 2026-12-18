@@ -143,3 +143,18 @@ export function reconcileAgentPersonas(
     });
   return out;
 }
+
+export function startPersonaReconcile(
+  d: AgentsResolved,
+  log: (line: string) => void,
+): void {
+  const run = () => {
+    try {
+      reconcileAgentPersonas(d);
+    } catch (e) {
+      log(`  ⚠ personas: ${(e as Error).message}`);
+    }
+  };
+  setTimeout(run, 2_000).unref();
+  setInterval(run, 60_000).unref();
+}
