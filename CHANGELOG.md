@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A Hub comment held for an agent that is asking for permission now says so (issue 3037). The held status sent to Hub and the line on the agent's row read "asking for permission" and link to that agent in Den, where the Allow is, instead of "not at its prompt". Den still types nothing into the question.
 - A merged pull request no longer ends a worker whose GitHub issue is still open (issue 2619). Den reads the issue from the worker's branch name (`w/<issue>-<slug>`); the list says "issue still open", and if GitHub can't be read the worker stays, as it does for any saved work Den can't check.
 - An agent is now told at most once when Hub's tools change (issue 2977). The notice goes through the message queue and is never typed into the agent's input, so it can no longer pile up unsent. When the install's restart setting is off, the agent is not asked to have a person press Restart. When Den restarts an agent to load the new Hub tools and the restart fails, it tries again after 10 minutes, up to 3 times for one tool change.
 - Den no longer types a notice after words a person has typed but not sent (issue 2849). It reads the box before it types: if the box holds words Den didn't type itself, the notice waits until they are sent or deleted, however the words got there (the web page, `den sessions attach`, or before a Den restart). An empty box that shows grey hint text still gets its notice at once.
