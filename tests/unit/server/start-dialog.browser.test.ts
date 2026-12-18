@@ -11,6 +11,7 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { hubOffers } from "../agents/helpers/hub-offers.js";
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
@@ -45,7 +46,9 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer();
+  s = await startAgentsPageServer({
+    userYml: "hub:\n  url: http://127.0.0.1:9\n",
+  });
   latest =
     (
       (await (await fetch(`${s.base}/api/changelog`)).json()) as {
@@ -375,6 +378,7 @@ describe("the Start dialog (AG-10.1)", () => {
     ).toMatch(/^skill_packs: off$/m);
     await p.context().close();
 
+    await hubOffers(s!, ["scribe"], [], "tester");
     const st = await page("/settings#agents");
     const more = (pid: string) =>
       `[data-pid="${pid}"] button[aria-haspopup="menu"]`;
@@ -392,7 +396,10 @@ describe("the Start dialog (AG-10.1)", () => {
     };
     await st.waitForSelector(more("rita"), { timeout: 20_000 });
     expect(await menuFor("rita")).toContain("edit");
-    expect(await menuFor("planner")).toContain("edit");
+    expect(await menuFor("hub.scribe")).toEqual(
+      expect.arrayContaining(["view"]),
+    );
+    expect(await menuFor("hub.scribe")).not.toContain("edit");
     await st.locator('[data-pid="rita"]').scrollIntoViewIfNeeded();
     await shot(st, "settings-personas-1440");
     await st.setViewportSize({ width: 390, height: 844 });
