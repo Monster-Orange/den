@@ -522,7 +522,7 @@ describe("a dialog waiting for the person: Den never types into it", () => {
     expect(t.wrote().filter((w) => ENTER.test(w))).toEqual([]);
   }, 30_000);
 
-  it("a message from the page (typeMessage) with a dialog mid-type: 409 dialog_open, no Enter", async () => {
+  it("a message from the page (typeMessage) with a dialog mid-type: no Enter, the outbox keeps it", async () => {
     const t = await midType(DIALOG, async (d, _sid, _rt, _f, r) => {
       const rec = JSON.parse(
         fs.readFileSync(
