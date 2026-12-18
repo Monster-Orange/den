@@ -142,7 +142,10 @@ describe("issue 1811: links to the server agent open its page", () => {
       '#den-bell-pop [data-bell="updates"][aria-expanded="false"]',
     );
     const a = p.locator(`#den-bell-pop [data-id="${id}"] a[data-bell="open"]`);
-    await a.or(updates).first().waitFor({ timeout: 15_000 });
+    await Promise.race([
+      a.waitFor({ timeout: 15_000 }),
+      updates.waitFor({ timeout: 15_000 }),
+    ]);
     if (kind === "bell" && (await updates.count())) await updates.click();
     await a.waitFor({ timeout: 15_000 });
     expect(await a.getAttribute("href")).toBe("/server-agent");
