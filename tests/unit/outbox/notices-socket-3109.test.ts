@@ -9,6 +9,7 @@ import { outboxRoutes } from "../../../src/outbox/routes.js";
 import { throughOutbox } from "../../../src/outbox/send.js";
 import {
   readSwitch,
+  socketRouteEnabled,
   socketRouteOn,
 } from "../../../src/outbox/socket-switch.js";
 import {
