@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as http from "http";
+import { currentHubPane } from "../hub-link/hub-persona-pane.js";
 import {
   AgentError,
   FRESH_NOTE,
@@ -270,7 +271,8 @@ export async function handleAgentRoutes(
       ? null
       : (deps.hubConnect ?? defaultConnect)?.lastResult();
     const { hubEditions } = await import("../hub-link/hub-editions.js");
-    const { readDenConfig, readUserConfig } = await import("../shared/den-config.js");
+    const { readDenConfig, readUserConfig } =
+      await import("../shared/den-config.js");
     let editions = null;
     try {
       editions = hubEditions(readDenConfig().hub_editions);
@@ -346,7 +348,13 @@ export async function handleAgentRoutes(
       const runtimes = await listRuntimes(d, ws);
       sendJson(res, {
         ...(pathname === "/api/personas"
-          ? { personas: listPersonas(d, ws), ...registries(d) }
+          ? {
+              personas: listPersonas(d, ws),
+              ...registries(d),
+              ...(currentHubPane(d.stateDir()).state === "unlinked"
+                ? { personasNote: "personas_connect_hub" }
+                : {}),
+            }
           : {}),
         ...(pathname === "/api/personas" && ws
           ? {

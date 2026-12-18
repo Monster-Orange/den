@@ -68,7 +68,7 @@ beforeAll(async () => {
     text: "Quiet finished its turn",
     msg: { key: "bell.m.turn", vars: { name: "Quiet" } },
   });
-  s.seed({ id: "asker", workspace: "north" });
+  s.seed({ id: "asker", workspace: "north", persona: "planner" });
   st.add({
     kind: "waiting",
     subject: "agent:asker",

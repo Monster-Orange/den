@@ -259,7 +259,7 @@ async function resumable(d: AgentsResolved, rec: AgentRecord): Promise<void> {
   const persona = personaFor(
     d,
     rec,
-    personas(d, cfg, rec.workspace),
+    personas(d, rec.workspace),
     rec.persona,
     cfg,
   );
@@ -296,7 +296,7 @@ export async function resumeAgent(
     const persona = personaFor(
       d,
       rec,
-      personas(d, cfg, rec.workspace),
+      personas(d, rec.workspace),
       rec.persona,
       cfg,
     );
@@ -774,8 +774,7 @@ export async function changePersona(
 ): Promise<PersonaChanged> {
   const where = "agents persona";
   const rec = agentRecord(d, id, ws);
-  const cfg = agentsConfig(d);
-  const all = personas(d, cfg, rec.workspace);
+  const all = personas(d, rec.workspace);
   if (!all.get(req.persona))
     throw usage(
       `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,
@@ -1181,7 +1180,7 @@ async function switchPersona(
     personaHubTag: _tag,
     ...base
   } = stopped.rec;
-  const to = personas(d, agentsConfig(d), rec.workspace).get(req.persona);
+  const to = personas(d, rec.workspace).get(req.persona);
   const keptOverrides = (rec.overrides ?? []).filter(
     (o) => o === "runtime" || o === "model" || o === "version",
   );

@@ -71,6 +71,7 @@ describe("2152: nothing Hub does touches a persona the install already has", () 
       workspaceServices: () => [],
     });
     const local = path.join(r.stateDir, "personas");
+    fs.rmSync(local, { recursive: true });
     const files = new Map<string, string>([
       [path.join(local, "reviewer.md"), own("reviewer", "my edited copy")],
       [path.join(local, "helper.md"), own("helper", "my own")],

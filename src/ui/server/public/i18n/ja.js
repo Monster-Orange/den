@@ -3223,6 +3223,7 @@
       "ディストリビューションに含まれています。ここでは読み取り専用です。複製してカスタマイズしてください。",
     "pe.src.local.p": "このマシン上のあなたのものです。",
     "pe.noHub": "Den Hub のペルソナはありません。",
+    "pe.connectHub": "ペルソナを使うには Hub に接続してください。",
     "pe.noneYet": "ペルソナはまだありません。",
     "pe.src.hub.p": "Den Hub で共有されています。ここでは読み取り専用です。",
     "pe.src.project.p":
@@ -3595,6 +3596,8 @@
       "{name} が依頼を取り下げました: {what}。理由: {reason}",
     "bell.m.personaUnapproved":
       "{name} には現在、会社で承認されたバージョンがありません。使用中のエージェントは今のバージョンのままになります。",
+    "bell.m.personaGone":
+      "{name} は Den Hub にもこのマシンにもありません。使っているエージェントは、持っているテキストのまま動き続けます。",
     "bell.m.trainStopped":
       "リリーストレインは {step} で停止しました（{code}）。",
     "bell.m.trainStoppedAgent":

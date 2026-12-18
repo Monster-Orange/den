@@ -51,13 +51,12 @@ const record = (r: Rig, id: string) =>
 
 async function withAgent(): Promise<Rig> {
   const r = await rig();
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "peer.md"),
     "---\nname: peer\n---\nYou help.\n",
   );
-  r.config.personaPacks = ["personas"];
   const started = await agents(
     r,
     async () => null,

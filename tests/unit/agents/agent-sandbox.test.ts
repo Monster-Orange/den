@@ -785,13 +785,12 @@ describe("an agent in bypass mode, in its sandbox (issue 936)", () => {
 describe("agents start runs the agent in its sandbox (issue 936)", () => {
   async function plannerRig() {
     const r = await rig();
-    const packs = path.join(r.dir, "personas");
+    const packs = path.join(r.stateDir, "personas");
     fs.mkdirSync(packs, { recursive: true });
     fs.writeFileSync(
       path.join(packs, "planner.md"),
       "---\nname: planner\n---\nYou plan.\n",
     );
-    r.config.personaPacks = ["personas"];
     delete r.deps.agentSandbox;
     return r;
   }

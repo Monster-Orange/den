@@ -3994,6 +3994,7 @@
       "Ships with your distribution. Read-only here; duplicate it to customize.",
     "pe.src.local.p": "Yours, on this machine.",
     "pe.noHub": "No personas from Den Hub.",
+    "pe.connectHub": "Connect a Hub to get personas.",
     "pe.noneYet": "You have no personas yet.",
     "pe.src.hub.p": "Shared through Den Hub. Read-only here.",
     "pe.src.project.p":
@@ -5736,6 +5737,8 @@
       "Hub couldn't be reached, so nothing was copied. Try again.",
     "bell.m.personaUnapproved":
       "{name} has no approved version in your company right now. Agents using it keep the version they have.",
+    "bell.m.personaGone":
+      "{name} is not in Den Hub or on this machine any more. Agents using it keep running with the text they have.",
     "bell.m.trainStopped": "The release train stopped at {step} ({code}).",
     "bell.m.trainStoppedAgent":
       "{name}: The release train stopped at {step} ({code}).",
