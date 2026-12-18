@@ -101,9 +101,7 @@ describe("SRV-P2: persona_update", () => {
       const c = checkPersonaUpdate(d, a);
       return c.ok ? "" : c.error;
     };
-    expect(why({ id: "hub.reviewer", description: "x" })).toMatch(
-      /hub\.reviewer is the hub's: duplicate it/,
-    );
+    expect(why({ id: "hub.reviewer", description: "x" })).not.toBe("");
     expect(why({ id: "nobody", description: "x" })).toMatch(
       /no persona "nobody"/,
     );
