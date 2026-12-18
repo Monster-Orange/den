@@ -3,10 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
-import {
-  connectHost,
-  type HostClient,
-} from "../../../src/sessions/client.js";
+import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
@@ -169,7 +166,7 @@ async function moved(p: Page, act: () => Promise<unknown>): Promise<void> {
   );
 }
 
-async function touchDrag(p: Page, from: string, to: string): Promise<void> {
+async function touchDragSel(p: Page, grip: string, to: string): Promise<void> {
   await p.evaluate(
     ([g, r]) => {
       const el = document.querySelector(g) as HTMLElement;
@@ -195,9 +192,12 @@ async function touchDrag(p: Page, from: string, to: string): Promise<void> {
       at("pointermove", b.left + 40, b.top + b.height / 4);
       at("pointerup", b.left + 40, b.top + b.height / 4);
     },
-    [`${row(from)} [data-grip]`, row(to)],
+    [grip, to],
   );
 }
+
+const touchDrag = (p: Page, from: string, to: string) =>
+  touchDragSel(p, `${row(from)} [data-grip]`, row(to));
 
 describe.each(ENGINES)(
   "Issue 96 in %s: a project's agents in your order",
@@ -209,9 +209,13 @@ describe.each(ENGINES)(
       resetOrder();
       const p = await open(engine);
       await until(p, ["ada", "bo", "cy"]);
-      expect(await p.locator("#agl div[data-band] [data-grip]").count()).toBe(3);
+      expect(await p.locator("#agl div[data-band] [data-grip]").count()).toBe(
+        3,
+      );
       expect(
-        await p.locator(`${row(sid.cy)} [data-grip]`).getAttribute("aria-label"),
+        await p
+          .locator(`${row(sid.cy)} [data-grip]`)
+          .getAttribute("aria-label"),
       ).toBeTruthy();
       await moved(p, () => mouseDrag(p, sid.cy, sid.ada));
       await until(p, ["cy", "ada", "bo"]);
@@ -366,7 +370,7 @@ describe.each(ENGINES)(
       await p.context().close();
     }, 60_000);
 
-    it("issue 96, at 375: a touch drag moves a row; Alt+↓ is announced; Idle's Reorder gives 44 px Up and Down; no sideways scroll", async () => {
+    it("issue 96, at 375: a touch drag moves a row; Alt+↓ is announced; there is no Reorder button, Up or Down; no sideways scroll", async () => {
       if (skip()) return;
       resetOrder();
       const p = await open(engine, 375, true);
@@ -376,23 +380,8 @@ describe.each(ENGINES)(
       await p.locator(row(sid.bo)).focus();
       await moved(p, () => p.keyboard.press("Alt+ArrowDown"));
       await until(p, ["ada", "bo", "cy"]);
-      const band = '#agl [data-band="idle"]';
-      const reorder = p.locator(`${band} [data-act="reorder"]`);
-      await reorder.click();
-      expect(await reorder.getAttribute("aria-pressed")).toBe("true");
-      const up = p.locator(`${band} [data-agent="cy"] [data-act="ord-up"]`);
-      const down = p.locator(`${band} [data-agent="cy"] [data-act="ord-down"]`);
-      await up.waitFor();
-      for (const b of [up, down]) {
-        const box = (await b.boundingBox())!;
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
-      }
-      expect(await down.getAttribute("aria-disabled")).toBe("true");
-      await moved(p, () => up.click());
-      await until(p, ["ada", "cy", "bo"]);
-      await reorder.click();
-      expect(await p.locator(`${band} [data-act="ord-up"]`).count()).toBe(0);
+      expect(await p.locator('#agl [data-act="reorder"]').count()).toBe(0);
+      expect(await p.locator('#agl [data-act^="ord-"]').count()).toBe(0);
       expect(
         await p.evaluate(
           () =>
@@ -404,7 +393,7 @@ describe.each(ENGINES)(
       await p.context().close();
     }, 60_000);
 
-    it("issue 226, at 375: a stopped agent gets Reorder's Up and Down too, and its move holds", async () => {
+    it("issue 226, at 375: a stopped agent moves by a touch drag too, and its move holds", async () => {
       if (skip()) return;
       resetOrder();
       const p = await open(engine, 375, true);
@@ -425,30 +414,21 @@ describe.each(ENGINES)(
         if (d) d.open = true;
       }, stopped);
       await untilStopped(["dee", "eve"]);
-      const reorder = p.locator(`${stopped} [data-act="reorder"]`);
-      await reorder.click();
-      expect(await reorder.getAttribute("aria-pressed")).toBe("true");
-      const up = p.locator(
-        `${stopped} .agord[data-agent="eve"] [data-act="ord-up"]`,
+      expect(await p.locator(`${stopped} [data-act="reorder"]`).count()).toBe(
+        0,
       );
-      const down = p.locator(
-        `${stopped} .agord[data-agent="eve"] [data-act="ord-down"]`,
+      await moved(p, () =>
+        touchDragSel(
+          p,
+          `${stopped} .agst[data-agent="eve"] [data-grip]`,
+          `${stopped} .agst[data-agent="dee"]`,
+        ),
       );
-      await up.waitFor();
-      for (const b of [up, down]) {
-        const box = (await b.boundingBox())!;
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
-      }
-      expect(await down.getAttribute("aria-disabled")).toBe("true");
-      await moved(p, () => up.click());
       await untilStopped(["eve", "dee"]);
       const north = userYml().agents?.order?.north ?? [];
       expect(north).toContain("eve");
       expect(north.indexOf("eve")).toBeLessThan(north.indexOf("dee"));
       expect(await order(p)).toEqual(["ada", "bo", "cy"]);
-      await reorder.click();
-      expect(await p.locator(`${stopped} .agord`).count()).toBe(0);
       expect(
         await p.evaluate(
           () =>

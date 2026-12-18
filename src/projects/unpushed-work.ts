@@ -105,7 +105,8 @@ async function walkGuarded(dir: string): Promise<string[] | null> {
       if (++seen > WALK_LIMIT) return false;
       const sub = path.posix.join(rel, e.name);
       if (e.isDirectory()) {
-        if (!(await walk(sub))) return false;
+        if (fs.existsSync(path.join(dir, sub, ".git"))) found.push(`${sub}/`);
+        else if (!(await walk(sub))) return false;
       } else if (IGNORED_GUARDED.some((re) => re.test(e.name))) found.push(sub);
     }
     return true;
@@ -380,6 +381,7 @@ export async function repoScan(
 
 export interface Found {
   repos: string[];
+  bare: string[];
   unreadable: string[];
   loose: string[];
 }
@@ -402,7 +404,7 @@ function generatedByDen(dir: string, name: string): boolean {
 }
 
 export function reposUnder(dir: string, depth = 0): Found {
-  const out: Found = { repos: [], unreadable: [], loose: [] };
+  const out: Found = { repos: [], bare: [], unreadable: [], loose: [] };
   let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -418,12 +420,13 @@ export function reposUnder(dir: string, depth = 0): Found {
     }
     const sub = path.join(dir, e.name);
     if (fs.existsSync(path.join(sub, ".git"))) out.repos.push(sub);
-    else if (looksBare(sub)) out.unreadable.push(sub);
+    else if (looksBare(sub)) out.bare.push(sub);
     else if (depth + 1 < MAX_DEPTH) {
       const inner = reposUnder(sub, depth + 1);
       out.repos.push(...inner.repos);
+      out.bare.push(...inner.bare);
       out.unreadable.push(...inner.unreadable);
-      if (inner.repos.length || inner.unreadable.length)
+      if (inner.repos.length || inner.bare.length || inner.unreadable.length)
         out.loose.push(...inner.loose.map((f) => `${e.name}/${f}`));
       else if (inner.loose.length) out.loose.push(`${e.name}/`);
     } else out.unreadable.push(sub);
@@ -431,6 +434,31 @@ export function reposUnder(dir: string, depth = 0): Found {
   out.repos.sort();
   out.loose.sort();
   return out;
+}
+
+async function bareWork(dir: string, label: string): Promise<RepoWork | null> {
+  const remotes = await run(dir, ["remote"]);
+  if (remotes === null || lines(remotes).length > 0)
+    return unreadableRow(label);
+  const heads = await run(dir, [
+    "for-each-ref",
+    "--format=%(refname)",
+    "refs/heads",
+  ]);
+  const total = await run(dir, ["rev-list", "--count", "--branches", "--tags"]);
+  if (heads === null || total === null) return unreadableRow(label);
+  const branches: BranchWork[] = [];
+  for (const ref of lines(heads)) {
+    const n = await run(dir, ["rev-list", "--count", ref]);
+    if (n === null) return unreadableRow(label);
+    branches.push({
+      branch: ref.replace(/^refs\/heads\//, ""),
+      commits: parseInt(n, 10),
+      pushed: false,
+    });
+  }
+  const commits = parseInt(total, 10);
+  return commits > 0 ? row(label, { commits, branches }) : null;
 }
 
 export interface Scan {
@@ -446,6 +474,10 @@ export async function unpushedScan(dir: string): Promise<Scan> {
   const work: RepoWork[] = found.unreadable.map((p) =>
     unreadableRow(path.relative(dir, p) || self),
   );
+  for (const b of found.bare) {
+    const w = await bareWork(b, path.relative(dir, b));
+    if (w) work.push(w);
+  }
   if (found.loose.length && !isRepo)
     work.push(row(self, { loose: found.loose }));
   let oldest: number | null = null;
