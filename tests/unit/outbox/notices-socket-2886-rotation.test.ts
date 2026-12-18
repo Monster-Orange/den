@@ -63,12 +63,20 @@ const busyTyping = (typed: string[]): TypingDeps => ({
   type: async (_a, text) => (typed.push(text), true),
 });
 
-describe("Den's own notices go over the session socket (issue 3109)", () => {
+describe("Den's own notices go over the session socket (issue 2886)", () => {
   it("the socket route is on when nothing is set, and off only when the person turned it off", () => {
     expect(socketRouteOn(null)).toBe(true);
     expect(socketRouteOn({})).toBe(true);
     expect(socketRouteOn({ outbox: { socket_route: false } })).toBe(false);
     expect(readSwitch(() => ({}))).toBe(true);
+  });
+
+  it("a config with no outbox block uses the socket route", () => {
+    expect(socketRouteEnabled(() => ({ agents: {} }))).toBe(
+      process.env.DEN_OUTBOX_SOCKET_ROUTE === "off" ? false : true,
+    );
+    expect(readSwitch(() => ({ agents: {} }))).toBe(true);
+    expect(readSwitch(() => ({ outbox: {} }))).toBe(true);
   });
 
   it("DEN_OUTBOX_SOCKET_ROUTE=off turns the route off whatever the config says; unset it follows the config", () => {
@@ -88,7 +96,7 @@ describe("Den's own notices go over the session socket (issue 3109)", () => {
   });
 
   it("a rotation notice to a busy agent that has a socket goes over the socket and is never typed", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "n3109-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "n2886-"));
     tmps.push(dir);
     const sock = path.join(dir, "a.sock");
     const srv = await listen(sock);

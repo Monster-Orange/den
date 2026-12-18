@@ -20,9 +20,9 @@ const entry = (text: string) => ({
   footer: 0,
 });
 
-describe("old entries in typed-unsent.json on upgrade (issue 3109)", () => {
+describe("old entries in typed-unsent.json on upgrade (issue 2886)", () => {
   it("drops the entries of sessions that are no longer live and keeps the live one, typing nothing", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "prune3109-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "prune2886-"));
     dirs.push(dir);
     const file = path.join(dir, "typed-unsent.json");
     fs.writeFileSync(
@@ -42,7 +42,7 @@ describe("old entries in typed-unsent.json on upgrade (issue 3109)", () => {
   });
 
   it("changes nothing and writes nothing when every entry is live or the file is absent", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "prune3109-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "prune2886-"));
     dirs.push(dir);
     expect(dropDeadTyped(dir, new Set())).toBe(0);
     expect(fs.existsSync(path.join(dir, "typed-unsent.json"))).toBe(false);

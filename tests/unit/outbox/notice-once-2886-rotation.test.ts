@@ -13,7 +13,7 @@ const mem = () => {
   };
 };
 
-describe("a busy agent with no socket gets the notice once, after it reaches its prompt (issue 3109)", () => {
+describe("a busy agent with no socket gets the notice once, after it reaches its prompt (issue 2886)", () => {
   it("nothing is typed while it is busy; one typing when it goes idle; none after", async () => {
     let state: "busy" | "idle" = "busy";
     const typed: string[] = [];
