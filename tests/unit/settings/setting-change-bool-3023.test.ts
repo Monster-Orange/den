@@ -4,6 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
 import {
+  checkSettingChange,
   runSettingChange,
   type SettingChangeDeps,
 } from "../../../src/ui/cli/setting-change.js";
@@ -38,19 +39,22 @@ describe("setting_change takes a boolean however the client sends it (issue 3023
     expect(user.outbox.socket_route).toBe(true);
   });
 
-  it.each([false, "false"])("outbox.socket_route = %p turns it off", (value) => {
-    fs.writeFileSync(file(), "outbox:\n  socket_route: true\n");
-    const r = runSettingChange(deps(), {
-      key: "outbox.socket_route",
-      value,
-      reason: "turn off",
-    });
-    if (!r.ok) throw new Error(r.error);
-    const user = yaml.parse(fs.readFileSync(file(), "utf-8"));
-    expect(user.outbox?.socket_route).not.toBe(true);
-  });
+  it.each([false, "false"])(
+    "outbox.socket_route = %p turns it off",
+    (value) => {
+      fs.writeFileSync(file(), "outbox:\n  socket_route: true\n");
+      const r = runSettingChange(deps(), {
+        key: "outbox.socket_route",
+        value,
+        reason: "turn off",
+      });
+      if (!r.ok) throw new Error(r.error);
+      const user = yaml.parse(fs.readFileSync(file(), "utf-8"));
+      expect(user.outbox?.socket_route).not.toBe(true);
+    },
+  );
 
-  it("another boolean key (web.agent_view) takes \"true\" too", () => {
+  it('another boolean key (web.agent_view) takes "true" too', () => {
     fs.writeFileSync(file(), "web:\n  agent_view: false\n");
     const r = runSettingChange(deps(), {
       key: "web.agent_view",
@@ -62,4 +66,21 @@ describe("setting_change takes a boolean however the client sends it (issue 3023
       true,
     );
   });
+
+  it.each([false, "false"])(
+    "in strict mode, switching agents.subagents_respect_load_hold off as %p waits for the person",
+    (value) => {
+      fs.writeFileSync(
+        file(),
+        "install_mode: strict\nagents:\n  subagents_respect_load_hold: true\n",
+      );
+      const c = checkSettingChange(deps(), {
+        key: "agents.subagents_respect_load_hold",
+        value,
+        reason: "let sub-agents start",
+      });
+      if (!c.ok) throw new Error(c.error);
+      expect(c.personOnly).toBe(true);
+    },
+  );
 });

@@ -42,6 +42,7 @@ export class HostClient extends EventEmitter {
   hostLaunchd: string | null = null;
   hostDen: string | null | undefined = undefined;
   hostCode: string | null | undefined = undefined;
+  hostNode: string | null = null;
   hostPty: { path: string; version: string | null; id: string | null } | null =
     null;
 
@@ -184,6 +185,7 @@ export class HostClient extends EventEmitter {
       "den" in r ? (typeof r.den === "string" ? r.den : null) : undefined;
     this.hostCode =
       "code" in r ? (typeof r.code === "string" ? r.code : null) : undefined;
+    this.hostNode = typeof r.node === "string" ? r.node : null;
     const p = r.pty as { path?: unknown; version?: unknown; id?: unknown };
     this.hostPty =
       p && typeof p === "object" && typeof p.path === "string"

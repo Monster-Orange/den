@@ -347,6 +347,7 @@ export async function skillPackDrift(
       launchedPackDirs(agentFilesDir(d.stateDir(), rec.id));
     const p = find(rec);
     if (!p || !SKILL_PACK_RUNTIMES.includes(rec.runtime)) continue;
+    if (!getRuntime(rec.runtime)?.resume) continue;
     let want: string[];
     try {
       want = (skillPacksFor(d, cfg, p, rec.id, rec.runtime).skillPacks ?? [])

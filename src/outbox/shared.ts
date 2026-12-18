@@ -1,7 +1,7 @@
 import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentsResolved } from "../agents/deps-cli.js";
-import { agentInputState, typeIntoAgent as typeRaw } from "../agents/input-cli.js";
+import { typeIntoAgent as typeRaw } from "../agents/input-cli.js";
 import { transcriptFile } from "../shared/agents/den-claude.js";
 import { readRecord } from "../shared/agents/records.js";
 import { readUserConfig } from "../shared/den-config.js";
@@ -10,10 +10,10 @@ import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
 import { recordCountId, recordHasId, recordHeldId, recordQueuedId, recordTakenBackId } from "./record-reader.js";
 import { outboxRoutes } from "./routes.js";
 import { locateSessionById } from "./session-files.js";
-import { readSwitch } from "./socket-switch.js";
+import { socketRouteEnabled } from "./socket-switch.js";
 import { typingRoute } from "./typing-route.js";
 import { noticeSender } from "./notice.js";
-import { typingDeps } from "./typing-deps.js";
+import { inputStateOf, typingDeps } from "./typing-deps.js";
 
 export const outboxFiles = (stateDir: string): { messages: string; ledger: string } => ({
   messages: path.join(stateDir, "outbox.json"),
@@ -46,7 +46,7 @@ const build = (d: AgentsResolved, home: string) => {
     onFailed: noticeSender((agent, text) => typeRaw(d, agent, text, { onDraft: "refuse" })),
     incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
     routes: outboxRoutes({
-      socketOn: () => readSwitch(readUserConfig),
+      socketOn: () => socketRouteEnabled(readUserConfig),
       typing: typingRoute(typingDeps(d)),
       socket: {
         locate: (agent) => locateSessionById(home, token(agent)),
@@ -71,7 +71,7 @@ const build = (d: AgentsResolved, home: string) => {
           return file ? recordCountId(file, id) : 0;
         },
         running: async (agent) => {
-          const state = await agentInputState(d, agent);
+          const state = await inputStateOf(d, agent);
           return state === "idle" || state === "busy";
         },
       },

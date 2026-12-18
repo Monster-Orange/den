@@ -8,6 +8,7 @@ import {
   resolveAgentsDeps,
   type AgentsResolved,
 } from "../../../src/agents/agent-ops.js";
+import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
 import { queuedHandoff } from "../../../src/agents/handoff-queue.js";
 import { unsent } from "../../../src/agents/typed-box-cli.js";
 import {
@@ -82,7 +83,9 @@ describe("issue 2647: Hand off never fails on a box that isn't free", () => {
     );
     await settle();
     const before = t.pty.writes.length;
-    expect(await askForHandoff(t.d, "planner", "north")).toMatchObject({
+    expect(
+      await askForHandoff(t.d, "planner", "north", sendFirstInstruction),
+    ).toMatchObject({
       queued: true,
     });
     expect(t.pty.writes.length).toBe(before);
@@ -112,7 +115,9 @@ describe("issue 2647: Hand off never fails on a box that isn't free", () => {
     };
     draw();
     await settle();
-    expect(await askForHandoff(t.d, "planner", "north")).toMatchObject({
+    expect(
+      await askForHandoff(t.d, "planner", "north", sendFirstInstruction),
+    ).toMatchObject({
       queued: true,
     });
     expect([box, enters]).toEqual(["", []]);
