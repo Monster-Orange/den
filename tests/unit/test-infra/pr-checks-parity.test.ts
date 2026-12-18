@@ -87,6 +87,11 @@ const unreported = (job: Step[]): string[] =>
     .map((s) => key(s));
 
 const checksNoCode = (s: Step, job: Step[] = [s]): boolean => {
+  if (
+    s.uses?.startsWith("actions/checkout@") &&
+    s.id?.startsWith("checkout-try-")
+  )
+    return true;
   if (s["continue-on-error"] === true)
     return (
       !!s.id &&
