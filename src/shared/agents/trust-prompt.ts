@@ -95,8 +95,28 @@ const ANY_DIALOG = [
   /\bEsc to cancel\b/i,
 ];
 
-export function screenText(output: string): string {
+const TRY_HINT = /^Try"[^"]*"$/u;
+const PROMPT_CHARS = "❯>›│";
+const BORDER_CHARS = "─━═╭╮╰╯┌┐└┘│";
+
+function faintAfter(params: string, was: boolean): boolean {
+  const n =
+    params === "" ? [0] : params.split(";").map((p) => parseInt(p, 10) || 0);
+  let faint = was;
+  for (let k = 0; k < n.length; k++) {
+    if (n[k] === 0 || n[k] === 22) faint = false;
+    else if (n[k] === 2) faint = true;
+    else if (n[k] === 38 || n[k] === 48) k += n[k + 1] === 5 ? 2 : 4;
+  }
+  return faint;
+}
+
+export function screenText(
+  output: string,
+  o: { skipHint?: boolean } = {},
+): string {
   let raw = output.slice(-DRAW_MAX);
+  let faint = false;
   let last = -1;
   for (const m of raw.matchAll(CLEARS)) last = m.index + m[0].length;
   if (last >= 0) raw = raw.slice(last);
@@ -152,6 +172,9 @@ export function screenText(output: string): string {
             row = Math.max(0, lines.length - SCREEN_ROWS) + n - 1;
             col = (nums[1] > 0 ? nums[1] : 1) - 1;
             break;
+          case "m":
+            faint = faintAfter(params, faint);
+            break;
           case "K": {
             const l = line();
             if (arg0 === 2) l.length = 0;
@@ -190,7 +213,11 @@ export function screenText(output: string): string {
     else if (ch >= " " && ch !== "\x7f") {
       const l = line();
       while (l.length < col) l.push(" ");
-      l[col++] = ch;
+      const mark =
+        PROMPT_CHARS.includes(ch) &&
+        l.every((c) => c === " " || PROMPT_CHARS.includes(c));
+      l[col++] =
+        o.skipHint && faint && !mark && !BORDER_CHARS.includes(ch) ? " " : ch;
     }
   }
   const out = lines.map((l) => l.join("").replace(/\s+$/u, ""));
@@ -276,22 +303,31 @@ export function typedCheck(
     : "not_at_prompt";
 }
 
-export function inputLineEmpty(
+export function inputLineWords(
   output: string,
   rt: TypingScreen | undefined,
-): boolean {
+  skipHint = false,
+): string | null {
   const ip = rt?.inputPrompt;
-  if (!ip) return false;
-  const screen = screenText(output);
+  if (!ip) return null;
+  const screen = screenText(output, { skipHint });
   const re = new RegExp(ip.match.source, ip.match.flags.replace("g", "") + "g");
   let m: RegExpExecArray | null = null;
   for (let x = re.exec(screen); x; x = re.exec(screen)) {
     m = x;
     if (x[0] === "") re.lastIndex++;
   }
-  if (!m) return false;
+  if (!m) return null;
   const text = m[0].replace(/^[\s│]*[>❯]/u, "").replace(/│\s*$/u, "");
-  return text.replace(/[\s\p{Zs}]/gu, "") === "";
+  const words = text.replace(/[\s\p{Zs}]/gu, "");
+  return skipHint && TRY_HINT.test(words) ? "" : words;
+}
+
+export function inputLineEmpty(
+  output: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  return inputLineWords(output, rt) === "";
 }
 
 const RULE_LINE = /^[ \t]*[╭┌]?[─━═]{3}/u;

@@ -218,7 +218,7 @@ describe("0.4.40: Hub comments reach the agent", () => {
       artifact: "Pricing page",
     });
 
-    const spin = setInterval(() => pty.emit("."), 200);
+    const spin = setInterval(() => pty.emit("\r\nworking\r\n> "), 200);
     try {
       await until(
         () => states("d-1").filter((x) => x === "working").length >= 2,
