@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.119] - unreleased
 
+### Migrations
+
+- The outbox socket route (`outbox.socket_route`) is now on unless set to `false`, so Den sends its own notices to an agent over the agent's session socket whenever it has one. To keep the old behaviour of typing every notice, set it to `false`: `den config outbox.socket_route=false`. A distribution that set it to `true` needs no change.
+
 ### Added
 
 - A project's lead agent can read `delivery_journal` for the agents of its own project, and the Den's own agent for any project (issue 3043): give `agent`. Anyone else asking for another agent's rows is refused, and the refusal is recorded. The rows hold no message text, links or thread ids, as before.

@@ -1,5 +1,6 @@
 import { type AgentsResolved, refused, usage } from "./deps-cli.js";
 import { sendNotice } from "../outbox/notice-send.js";
+import { dropDeadTyped } from "./typed-box-cli.js";
 import { sendFirstInstruction, takeBackUnsent } from "./input-cli.js";
 import { draftPending } from "../shared/agents/draft-input.js";
 import type { SessionInfo } from "../sessions/types.js";
@@ -222,6 +223,10 @@ export async function rotationTick(
   } catch {
     return events;
   }
+  dropDeadTyped(
+    d.stateDir(),
+    new Set(sessions.filter((x) => !x.exited).map((x) => x.ref.id)),
+  );
   await refreshHubStanding(d.stateDir(), () => d.hub(), o.groups);
   const policyOf = policyResolver(d);
   const gap = o.askGapMs ?? ROTATION_ASK_GAP_MS;
