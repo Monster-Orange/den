@@ -43,15 +43,11 @@ import {
 } from "../gate/browser-container.js";
 import * as path from "path";
 import { getStateDir } from "../shared/paths.js";
-import {
-  JOURNAL_PAGE_DEFAULT,
-  JOURNAL_PAGE_MAX,
-  journalPage,
-} from "../hub-link/hub-delivery-journal.js";
 import { GatePriorityRefused, GateYieldRefused } from "../gate/store.js";
 import { askUnlessOverrun } from "../gate/own-overrun.js";
 import { getApproval } from "./approval-ask.js";
 import { GITHUB_WATCH_TOOLS } from "./github-watch-tools.js";
+import { DELIVERY_JOURNAL_TOOLS } from "./delivery-journal-tool.js";
 import {
   statusView,
   graphInScope,
@@ -414,6 +410,7 @@ export const READ_TOOLS: DenTool[] = [
     },
   ),
   ...GITHUB_WATCH_TOOLS,
+  ...DELIVERY_JOURNAL_TOOLS,
   read(
     "gate_slot_release",
     "Give a gate slot back",
@@ -631,51 +628,6 @@ export const READ_TOOLS: DenTool[] = [
     "The environment names this org enables (names only, never their values).",
     {},
     (_a, { api }) => api.get("/api/environments"),
-  ),
-  read(
-    "delivery_journal",
-    "Your Hub deliveries' journal",
-    "Issue 2956: what Den did with your Hub deliveries, from its delivery journal. Give a delivery id (the id of a delivery you got) to see only that delivery's events, for example whether Den typed it once (`counts.typed` 1) and whether a `repeat` came from Hub; leave it out for all of yours. Each event has its time (`at`) and `outcome` (received, held, typed, repeat, done, failed, no-answer, refused, replaced, passed), with `kind`, `version` and a `why` code where there is one. Newest first, `limit` per page (default 50, at most 200); when `next` is there, pass it as `cursor` for the next older page. `counts` are per outcome over every matching event, not just the page. Only your own deliveries; no message text, links or thread ids. Read-only.",
-    {
-      delivery_id: z
-        .string()
-        .min(1)
-        .max(200)
-        .optional()
-        .describe("Only this delivery's events"),
-      limit: z
-        .number()
-        .int()
-        .min(1)
-        .max(JOURNAL_PAGE_MAX)
-        .optional()
-        .describe(`Events per page (default ${JOURNAL_PAGE_DEFAULT})`),
-      cursor: z.string().optional().describe("The `next` of the previous page"),
-    },
-    async (a, ctx) => {
-      const actor = ctx.scope?.actor ?? "";
-      if (!actor.startsWith("agent:"))
-        throw new Refusal(
-          "delivery_journal: this MCP server isn't an agent's (no --actor agent:<id>), so there are no deliveries of its own to show.",
-        );
-      const cursor = str(a.cursor);
-      if (cursor !== undefined && !/^[1-9][0-9]{0,9}$/.test(cursor))
-        throw new Refusal(
-          "delivery_journal: cursor is the `next` of a previous page; leave it out for the newest.",
-        );
-      const id = str(a.delivery_id);
-      const dir = ctx.install ?? path.resolve(getStateDir());
-      const page = await journalPage(
-        path.join(dir, "hub", "deliveries.jsonl"),
-        {
-          agent: actor.slice("agent:".length),
-          ...(id !== undefined ? { id } : {}),
-          ...(typeof a.limit === "number" ? { limit: a.limit } : {}),
-          ...(cursor !== undefined ? { before: Number(cursor) } : {}),
-        },
-      );
-      return { ...(id !== undefined ? { delivery_id: id } : {}), ...page };
-    },
   ),
   read(
     "logs_search",

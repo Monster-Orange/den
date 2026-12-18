@@ -8,6 +8,7 @@ type Opts = {
   ready?: () => Promise<boolean>;
   onDraft?: "wait" | "refuse";
   recordId?: string;
+  deliveryId?: string;
   sender?: Sender;
 };
 type Typing = (d: AgentsResolved, id: string, text: string, opts?: Opts) => Promise<boolean | "not-ready">;

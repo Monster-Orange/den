@@ -4,12 +4,14 @@ import { knowAgent, refresh } from "/agents-data.js";
 import { csrf, cssVar, focusTerm, loadXterm, paintLayout, termTheme } from "/agents-layout.js";
 import { paintList, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { isStopped, markOpened, paneName } from "/agents-rows.js";
-import { claimSize, connect, linkHint, openWeb, outOfStep, personTyped, providePathLinks, refit, remeasure, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb } from "/agents-term.js";
+import { claimSize, connect, linkHint, openWeb, outOfStep, personTyped, loadWebLinks, providePathLinks, refit, remeasure, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb } from "/agents-term.js";
 import { markShellUsed, shellUsed, urlWorkspace, writeUrl } from "/agents-url.js";
 import { terminalFailText } from "/pty-refusal.js";
 import { latestShell } from "/shell-pick.js";
 import { wireDrop } from "/term-drop.js";
 import { imeOnce, softNewlineKey } from "/term-input.js";
+import { touchScroll } from "/term-touch.js";
+import { phoneTermInput } from "/agents-phone.js";
 import { lastUsedProject } from "/terminals-list.js";
 
 async function openPane(id, { front = true } = {}) {
@@ -29,7 +31,7 @@ async function openPane(id, { front = true } = {}) {
   const el = document.createElement("section");
   el.className = "pane";
   el.dataset.id = id;
-  el.innerHTML = `<div class="bar2"></div><div class="term"><div class="tbox"></div></div><div class="agto" data-to data-toast-clear></div>`;
+  el.innerHTML = `<div class="bar2" data-pane-bar></div><div class="term" data-term><div class="tbox"></div></div><div class="agto" data-to data-toast-clear></div>`;
   const p = {
     id,
     el,
@@ -73,15 +75,10 @@ async function openPane(id, { front = true } = {}) {
   });
   const fit = new lib.FitAddon();
   term.loadAddon(fit);
-  term.loadAddon(
-    new lib.WebLinksAddon((e, uri) => void openWeb(e, uri), {
-      hover: () => linkHint(p, true),
-      leave: () => linkHint(p, false),
-    }),
-  );
+  loadWebLinks(p, term, lib);
   for (const ev of ["mousedown", "click"]) el.querySelector(".term").addEventListener(ev, ev === "click" ? takePendingWeb : dropPendingWeb, true);
   term.open(el.querySelector(".term .tbox"));
-  p.term = term;
+  p.term = touchScroll(phoneTermInput(term));
   p.fit = fit;
   const enc = new TextEncoder();
   const typeIn = (d) => {

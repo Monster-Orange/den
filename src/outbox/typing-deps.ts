@@ -31,8 +31,12 @@ export const typingDeps = (d: AgentsResolved): TypingDeps => ({
     const screen = rec ? await agentScreenText(d, rec) : "";
     return rec ? waitingOnPersonKind(rec.runtime, screen) : null;
   },
-  type: (agent, text, recordId) =>
-    typeIntoAgent(d, agent, text, { onDraft: "refuse", ...(recordId ? { recordId } : {}) }),
+  type: (agent, text, recordId, deliveryId) =>
+    typeIntoAgent(d, agent, text, {
+      onDraft: "refuse",
+      ...(recordId ? { recordId } : {}),
+      ...(deliveryId ? { deliveryId } : {}),
+    }),
   resumable: (agent) => {
     const rec = readRecord(d.stateDir(), agent);
     return rec ? resumeRefusal(rec) === null : false;
