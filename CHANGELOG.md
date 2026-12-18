@@ -16,6 +16,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- An agent is now told at most once when Hub's tools change (issue 2977). The notice goes through the message queue and is never typed into the agent's input, so it can no longer pile up unsent. When the install's restart setting is off, the agent is not asked to have a person press Restart. When Den restarts an agent to load the new Hub tools and the restart fails, it tries again after 10 minutes, up to 3 times for one tool change.
 - On a phone or tablet, a finger drag scrolls back through an agent's terminal, and your place stays while the agent writes; flick down to reach the newest line again. A finger tap opens a web link, with no key held; a mouse click on a link still needs ⌘ or Ctrl (issue 302).
 - On the Agents page, the Hub record link on a working agent's row now uses the kit's link colour in light and dark, visited or not, instead of the browser's default blue and purple (issue 3038).
 - The bell's Review button no longer loses the keyboard when the server agent's terminal connects late (issue 1332). The terminal takes the keyboard on connecting only when nothing else on the page has it.
@@ -43,10 +44,6 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - `make setup` from a fresh clone no longer stops at a missing scripts/setup-deps.ts; the package ships the setup scripts the make targets call (issue 3058).
-
-### Fixed
-
-- An agent is now told at most once when Hub's tools change (issue 2977). The notice goes through the message queue and is never typed into the agent's input, so it can no longer pile up unsent. When the install's restart setting is off, the agent is not asked to have a person press Restart. When Den restarts an agent to load the new Hub tools and the restart fails, it tries again after 10 minutes, up to 3 times for one tool change.
 
 ## [0.4.117] - 2026-12-17
 
