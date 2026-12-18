@@ -119,10 +119,10 @@ export function personHereRefusal(d: PersonHereDeps): string | null {
   if (!roots) return NOT_CHECKED();
   const line = (d.line ?? (() => parentLine(process.pid)))();
   if (!line || line.length === 0) return NOT_CHECKED();
-  if (line.some((p) => roots.includes(p))) return IN_A_SESSION;
+  if (line.some((p) => roots.includes(p))) return IN_A_SESSION();
   const den = (d.den ?? (() => denProcessPids(d.stateDir)))();
   if (!den) return NOT_CHECKED();
-  if (line.some((p) => den.includes(p))) return IN_DEN;
+  if (line.some((p) => den.includes(p))) return IN_DEN();
   return null;
 }
 
