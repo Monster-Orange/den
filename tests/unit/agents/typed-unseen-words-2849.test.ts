@@ -4,8 +4,8 @@ import {
   agentInputState,
   heldNotAtPrompt,
   resolveAgentsDeps,
-  typeIntoAgent,
 } from "../../../src/agents/agent-ops.js";
+import { typeIntoAgent } from "../../../src/agents/input-cli.js";
 import { unsent } from "../../../src/agents/typed-box-cli.js";
 import {
   clearDraft,
