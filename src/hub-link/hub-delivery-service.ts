@@ -1,4 +1,8 @@
-import { agentPagePath } from "../shared/agent-links.js";
+import {
+  agentLinks,
+  agentPagePath,
+  peopleWebUrl,
+} from "../shared/agent-links.js";
 import { setLineRelay } from "./queued-line.js";
 import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
@@ -96,6 +100,18 @@ const heldOps = (
   busyReason: (id: string) => ops.busyReasonOf(id),
 });
 
+async function ownsAgent(id: string, project: string): Promise<boolean> {
+  const rec = readRecord(getStateDir(), id);
+  return !!rec && (rec.workspace === project || rec.project === project);
+}
+
+function agentDenLink(id: string): string | null {
+  const rec = readRecord(getStateDir(), id);
+  return rec
+    ? (agentLinks(peopleWebUrl(), rec.workspace, id)?.agent ?? null)
+    : null;
+}
+
 export async function heldWhyOf(
   ops: Pick<
     typeof AgentOps,
@@ -171,7 +187,10 @@ async function* chunks(res: Response): AsyncIterable<string> {
 }
 
 export function agentHubWork(agent: string): AgentHubWork | null {
-  return loop?.work(agent) ?? null;
+  const w = loop?.work(agent);
+  if (!w) return null;
+  const rec = readRecord(getStateDir(), agent);
+  return { ...w, link: agentPagePath(rec?.workspace, agent) };
 }
 
 export function stopDeliveries(): void {
@@ -503,11 +522,9 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       type: typeFor(ops, d),
       ...heldOps(ops),
       instance: agentInstance,
-      owns: async (id, project) => {
-        const rec = readRecord(getStateDir(), id);
-        return !!rec && (rec.workspace === project || rec.project === project);
-      },
+      owns: ownsAgent,
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
+      agentLink: agentDenLink,
       hubTools: (id) => {
         const rec = readRecord(getStateDir(), id);
         return rec && hubToolsFailed(getStateDir(), rec) ? false : null;
