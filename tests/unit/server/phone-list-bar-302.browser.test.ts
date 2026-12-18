@@ -203,7 +203,11 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       ).toBe("need");
       await p.locator("[data-phone-title]").tap();
       const items = p.locator('[role="menuitemradio"]');
-      await items.first().waitFor();
+      await p.waitForFunction(() =>
+        document.querySelector(
+          '[role="menuitemradio"], [role="menuitem"][data-menu-key]',
+        ),
+      );
       expect(
         await items.evaluateAll((els) =>
           els.map((e) => (e as HTMLElement).dataset.menuKey),
@@ -239,7 +243,11 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       if (!browsers.size) return;
       await p.locator("[data-phone-add]").tap();
       const items = p.locator('[role="menuitem"][data-menu-key]');
-      await items.first().waitFor();
+      await p.waitForFunction(() =>
+        document.querySelector(
+          '[role="menuitemradio"], [role="menuitem"][data-menu-key]',
+        ),
+      );
       expect(
         await items.evaluateAll((els) =>
           els.map((e) => (e as HTMLElement).dataset.menuKey),
@@ -259,7 +267,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(await menuKeys(p)).toEqual(PHONE_MENU);
       const rail = await p.evaluate(() => {
         const g = document.querySelector("[data-phone-menu]")!;
-        const page = document.querySelector(".den-rail .den-ni")!;
+        const page = document.querySelector("#den-rail a[href]")!;
         return g.getBoundingClientRect().top < page.getBoundingClientRect().top;
       });
       expect(rail).toBe(true);
@@ -302,7 +310,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         };
         return {
           item: pick(document.querySelector('[data-phone-item="search"]')!),
-          link: pick(document.querySelector(".den-rail .den-ni")!),
+          link: pick(document.querySelector("#den-rail a[href]")!),
           tap: getComputedStyle(
             document.querySelector("[data-phone-add]")!,
           ).getPropertyValue("-webkit-tap-highlight-color"),
@@ -336,7 +344,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           Math.round(el.getBoundingClientRect().left);
         const icon = (el: Element) => left(el.querySelector("svg")!);
         const item = document.querySelector('[data-phone-item="search"]')!;
-        const link = document.querySelector(".den-rail .den-ni")!;
+        const link = document.querySelector("#den-rail a[href]")!;
         return {
           item: [left(item), icon(item)],
           link: [left(link), icon(link)],
@@ -344,14 +352,17 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       });
       expect(x.item).toEqual(x.link);
       const last = await p.evaluate(() => {
-        const nav = document.querySelector(".den-rail")!;
+        const nav = document.getElementById("den-rail")!;
         nav.scrollTop = nav.scrollHeight;
-        const links = [...nav.querySelectorAll(".den-rail-group .den-ni")];
+        const links = [
+          ...nav.querySelectorAll('[data-nav-role="rail-group"] a[href]'),
+        ];
         const end = links[links.length - 1]!.getBoundingClientRect();
-        const foot = nav
-          .querySelector(".den-rail-foot")!
-          .getBoundingClientRect();
-        return end.bottom <= foot.top + 1;
+        const at = document.elementFromPoint(
+          end.left + end.width / 2,
+          end.top + end.height / 2,
+        );
+        return !!at && links[links.length - 1]!.contains(at);
       });
       await p.keyboard.press("Escape");
       expect(last).toBe(true);
@@ -370,6 +381,11 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await p.waitForFunction(
         () => (window as unknown as { __search: number }).__search === 1,
       );
+      expect(
+        await p.evaluate(
+          () => (window as unknown as { __search: number }).__search,
+        ),
+      ).toBe(1);
       await p.keyboard.press("Escape");
     });
 
@@ -468,7 +484,11 @@ Promise.all([import(U("agents-core.js")), import(U("phone-bar.js"))]).then(([cor
         })`);
         await p.locator("[data-phone-title]").tap();
         const items = p.locator('[role="menuitemradio"]');
-        await items.first().waitFor();
+        await p.waitForFunction(() =>
+          document.querySelector(
+            '[role="menuitemradio"], [role="menuitem"][data-menu-key]',
+          ),
+        );
         const out = {
           keys: await items.evaluateAll((els) =>
             els.map((e) => (e as HTMLElement).dataset.menuKey),

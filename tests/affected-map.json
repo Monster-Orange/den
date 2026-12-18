@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/phone-list-bar-302.browser.test.ts": [
+      "src/ui/server/public/phone-bar.js",
+      "src/page-frame/ui/phone-menu.js"
+    ],
     "tests/unit/server/agents-keep-issue-2619.browser.test.ts": [
       "src/ui/server/public/agents-rows.js",
       "src/agents/rows-facts.ts"
@@ -1662,8 +1666,7 @@
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
-        "tests/unit/server/workspaces-agents.browser.test.ts",
-        "tests/unit/server/zz-shots-302.browser.test.ts"
+        "tests/unit/server/workspaces-agents.browser.test.ts"
       ],
       "why": "agents.html"
     },
@@ -1907,6 +1910,7 @@
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -2308,8 +2312,7 @@
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
-        "tests/unit/server/workspaces-agents.browser.test.ts",
-        "tests/unit/server/zz-shots-302.browser.test.ts"
+        "tests/unit/server/workspaces-agents.browser.test.ts"
       ],
       "why": "agents.html, embed.html"
     },
@@ -2562,7 +2565,6 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
-        "tests/unit/server/zz-shots-302.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "agents.html, local-dev.html"
@@ -2881,7 +2883,6 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
-        "tests/unit/server/zz-shots-302.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "loaded by 11 pages"
@@ -3223,7 +3224,6 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
-        "tests/unit/server/zz-shots-302.browser.test.ts",
         "tests/unit/sign-in/session-cookie-lax.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
@@ -3278,6 +3278,7 @@
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
@@ -3810,7 +3811,6 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
-        "tests/unit/server/zz-shots-302.browser.test.ts",
         "tests/unit/sign-in/session-cookie-lax.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts",
         "tests/unit/cli/cli-page-controls.test.ts",
@@ -6243,6 +6243,14 @@
         "src/ui/server/public/persona-ui.js"
       ],
       "run": ["tests/unit/server/persona-pane-2344.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/page-frame/ui/phone-menu.js",
+        "src/ui/server/public/phone-bar.js"
+      ],
+      "run": ["tests/unit/server/phone-list-bar-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
