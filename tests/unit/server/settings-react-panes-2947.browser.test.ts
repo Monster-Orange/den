@@ -136,3 +136,43 @@ describe("2947: each plain-row settings pane is a React pane", () => {
     },
   );
 });
+
+describe("2947: moving between React panes in one Settings dialog", () => {
+  it("every React pane keeps its own React rows, forward and back, and its field still takes an edit", async () => {
+    if (!browser) return;
+    const stops = [
+      ...CASES.map((c) => ({ pane: c.pane, row: c.row })),
+      { pane: "agents", row: "agents.max_concurrent" },
+      { pane: "tests", row: "server.gate_cpu" },
+    ];
+    const p = await open(stops[0]!.pane);
+    const counts = new Map<string, number>();
+    const visit = async (pane: string, row: string) => {
+      await p.locator(`dialog[open] a[data-pane="${pane}"]`).click();
+      await p.waitForSelector(
+        `dialog[open] section[data-pane="${pane}"]:not([hidden])`,
+      );
+      await p.waitForSelector(`[data-react-row='${row}']`, {
+        state: "attached",
+      });
+      return p
+        .locator(`dialog[open] section[data-pane="${pane}"] [data-react-row]`)
+        .count();
+    };
+    for (const { pane, row } of stops) counts.set(pane, await visit(pane, row));
+    for (const { pane, row } of [...stops].reverse())
+      expect({ pane, rows: await visit(pane, row) }).toEqual({
+        pane,
+        rows: counts.get(pane),
+      });
+    const last = stops[0]!;
+    expect(await visit(last.pane, last.row)).toBe(counts.get(last.pane));
+    if (!(await p.isVisible(`[data-react-row='${last.row}']`)))
+      await p.click(`[data-pane='${last.pane}'] [aria-controls^='dn-more-']`);
+    const field = `[data-entry='${last.row}'] input`;
+    const edited = String(Number(await p.inputValue(field)) + 1);
+    await p.fill(field, edited);
+    await p.waitForSelector(`[data-entry='${last.row}'][data-dn-changed]`);
+    await p.context().close();
+  });
+});
