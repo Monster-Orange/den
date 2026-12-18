@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.120] - unreleased
 
+### Added
+
+- Every message Den types to an agent now goes through the outbox (issue 2886): a person's Say message and an app's message, the first instruction after a start, and the note after a host restart no longer write to the terminal on their own. A Say message to a busy agent with a session socket goes over the socket and is never typed. A test fails on any new direct terminal write outside `src/outbox`. A person's own words (a Say message, the first instruction, a shared page) arrive exactly as typed, with no `[den:<id>]` in front, so `/help` still runs; a line that starts with `/` goes by typing only, once. The server agent's "Server is back" note now goes over its session socket.
+
 ### Fixed
 
 - After a restart or update, Den tells its own agent that it is back every time, and also tells the project agent that asked for it (issue 2886). Before, a restart a project agent asked for told nobody. Each outbox row now records whether its receiver was idle or busy when it was handed over.

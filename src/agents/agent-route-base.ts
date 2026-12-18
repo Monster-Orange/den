@@ -24,7 +24,7 @@ import { readBody, sendJson } from "../ui/server/http-helpers.js";
 
 export interface AgentRouteDeps {
   agents?: AgentsDeps;
-  instruction?: { quietMs?: number; maxMs?: number };
+  firstInstruction?: typeof import("../outbox/send.js").typeIntoAgent;
   personaWait?: { pollMs?: number; maxMs?: number };
   hubStatus?: () => Promise<import("../hub-link/hub.js").HubStatus>;
   hubGithub?: () => Promise<

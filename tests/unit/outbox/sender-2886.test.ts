@@ -43,8 +43,17 @@ describe("every message keeps who sent it (issue 2886, plan version 10: an id, t
     const handed: string[] = [];
     const r: Route = { ...route, handOver: async (_a, _i, text) => (handed.push(text), { ok: true }) };
     const o = createOutbox({ store: mem(), routes: [r], newId: () => "m1" });
-    o.send(A, "hello", { kind: "person" });
+    o.send(A, "hello", { kind: "hub" });
     await o.tick(A);
     expect(handed).toEqual(["[den:m1] hello"]);
+  });
+
+  it("a person's words are handed over exactly as typed, with no id", async () => {
+    const handed: string[] = [];
+    const r: Route = { ...route, handOver: async (_a, _i, text) => (handed.push(text), { ok: true }) };
+    const o = createOutbox({ store: mem(), routes: [r], newId: () => "m1" });
+    o.send(A, "hello", { kind: "person" });
+    await o.tick(A);
+    expect(handed).toEqual(["hello"]);
   });
 });
