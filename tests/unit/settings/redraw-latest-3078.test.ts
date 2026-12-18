@@ -28,6 +28,26 @@ describe("issue 3078: a redraw asked for during a redraw runs after it", () => {
     expect(seen).toEqual(["start1", "end1", "start2", "end2"]);
   });
 
+  it("the exact order of the bug: a redraw reads the state, the state changes, a second request comes in; the drawn row ends on the new state", async () => {
+    let state = "old";
+    let drawn = "";
+    const readDone = gate();
+    let n = 0;
+    const run = latestRun(async () => {
+      const read = state;
+      if (++n === 1) await readDone.wait;
+      drawn = read;
+    });
+    const first = run();
+    await Promise.resolve();
+    state = "new";
+    const second = run();
+    readDone.open();
+    await Promise.all([first, second]);
+    expect(drawn).toBe("new");
+    expect(n).toBe(2);
+  });
+
   it("with no run going, a request runs at once, and again later runs again", async () => {
     let n = 0;
     const run = latestRun(async () => void n++);
