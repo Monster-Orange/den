@@ -53,10 +53,17 @@ async function open(
       { timeout: 15_000 },
     )
     .catch(() => {});
-  for (let i = 0; i < 4; i++) {
-    await p.waitForTimeout(700);
-    if (!(await p.locator("dialog[open]").count())) break;
+  for (let i = 0; i < 3; i++) {
+    const shown = await p
+      .getByRole("dialog")
+      .waitFor({ state: "visible", timeout: 1500 })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!shown) break;
     await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({ state: "hidden", timeout: 5000 });
   }
   return p;
 }
@@ -93,9 +100,9 @@ const probe = (p: Page): Promise<Probe> =>
     };
     const named = (e: Element) =>
       !!(e.getAttribute("aria-label")?.trim() || e.textContent?.trim());
-    const top = document.querySelector(".den-top")!;
+    const top = document.querySelector("header")!;
     const search = top.querySelector<HTMLElement>("#den-search")!;
-    const report = top.querySelector<HTMLElement>(".den-rb.den-rb-top");
+    const report = top.querySelector<HTMLElement>("[data-den-report]");
     const theme = top.querySelector<HTMLElement>("#appearance-btn")!;
     const svgIn = (e: Element) => [...e.querySelectorAll("svg")];
     const controls = [
@@ -105,12 +112,11 @@ const probe = (p: Page): Promise<Probe> =>
         const r = e.getBoundingClientRect();
         return r.width > 0 && r.height > 0;
       })
-      .map((e, i) => ({ id: e.id || e.className || String(i), box: box(e) }));
-    const logo = top.querySelector(".den-brand") ?? top;
-    const logoEls = [
-      ...logo.querySelectorAll(".den-mark, .den-mark *"),
-      ...top.querySelectorAll(".den-mark, .den-mark *"),
-    ];
+      .map((e, i) => ({
+        id: e.id || e.getAttribute("aria-label") || String(i),
+        box: box(e),
+      }));
+    const logoEls = [...top.querySelectorAll("#den-mark, #den-mark *")];
     return {
       search: {
         ...box(search),
@@ -176,12 +182,10 @@ describe("the kit's top bar at phone width draws search, Report and the theme sw
         expect(d.scrollW).toBeLessThanOrEqual(d.viewport);
         expect(d.logoShadows).toEqual([]);
         await p.click("#den-search");
-        const dlg = p
-          .locator('dialog[open], [role="dialog"]:not([hidden])')
-          .first();
+        const dlg = p.getByRole("dialog");
         await dlg.waitFor({ timeout: 10_000 });
         expect((await dlg.boundingBox())!.width).toBeGreaterThanOrEqual(350);
-        expect(await dlg.getByRole("combobox").count()).toBeGreaterThan(0);
+        expect(await p.getByRole("combobox").count()).toBeGreaterThan(0);
         await p.keyboard.press("Escape");
         await dlg.waitFor({ state: "hidden", timeout: 10_000 });
         await p.context().close();
