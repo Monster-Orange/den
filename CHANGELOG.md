@@ -4,6 +4,16 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.120] - unreleased
+
+### Added
+
+- Every message Den types to an agent now goes through the outbox (issue 2886): a person's Say message and an app's message, the first instruction after a start, and the note after a host restart no longer write to the terminal on their own. A Say message to a busy agent with a session socket goes over the socket and is never typed. A test fails on any new direct terminal write outside `src/outbox`. A person's own words (a Say message, the first instruction, a shared page) arrive exactly as typed, with no `[den:<id>]` in front, so `/help` still runs; a line that starts with `/` goes by typing only, once.
+
+### Fixed
+
+- A busy agent that is due to rotate gets one rotation notice at a time (issue 2886): while one is waiting for it to reach its prompt, Den no longer queues a second copy, and a waiting notice is not counted as asked.
+
 ## [0.4.119] - 2026-12-18
 
 ### Fixed
