@@ -120,7 +120,10 @@ const probe = (p: Page): Promise<Probe> =>
     return {
       search: {
         ...box(search),
-        svgW: svgIn(search)[0]?.getBoundingClientRect().width ?? 0,
+        svgW: svgIn(search).reduce(
+          (w, e) => w + e.getBoundingClientRect().width,
+          0,
+        ),
         svgs: svgIn(search).length,
         named: named(search),
         popup: search.getAttribute("aria-haspopup") ?? "",
