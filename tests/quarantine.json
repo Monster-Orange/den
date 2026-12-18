@@ -17,20 +17,6 @@
       }
     },
     {
-      "file": "tests/unit/server/page-height-283.browser.test.ts",
-      "test": "issue 283: no page is taller than the window webkit: the document's scroll height is the window's",
-      "issue": 2273,
-      "guards": "none",
-      "added": "2026-12-11",
-      "evidence": {
-        "failed_run": 47420520747,
-        "failed_job": 145348506784,
-        "job": "pr-shards (24.13.0, 6)",
-        "sha": "e09accae4959fe653c7e05e013468c1aa72e8d8c",
-        "note": "The WebKit case timed out waiting for #den-dock to be visible (30 s), on both tries, in a pull request that changes no product code. The 0.4.99 opener's full run on 24f18c1c9 passed this test, per the Den Builder. Kept 7 more days on 2026-12-17 so the 0.4.118 patch (issue 3058) can be cut; the fix PR deletes this entry."
-      }
-    },
-    {
       "file": "tests/unit/test-infra/gate-459-runner.test.ts",
       "test": "the bed had no workspaces.yml: it has none after",
       "issue": 2406,
