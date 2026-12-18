@@ -90,7 +90,6 @@ export class DeliveryLoop {
     dv?: Delivery,
     why?: string,
     count?: number,
-    route?: string,
   ): void {
     if (!this.d.journal) return;
     this.heldJournal.see(id, outcome);
@@ -111,7 +110,7 @@ export class DeliveryLoop {
         outcome,
         ...m,
         ...(why ? { why } : {}),
-        ...(route ? { route } : {}),
+        ...(outcome === "typed" ? this.age.routeOf(id) : {}),
         ...(count && count > 1 ? { count } : {}),
       });
     } catch {
@@ -928,13 +927,11 @@ export class DeliveryLoop {
       );
       return;
     }
-    this.waitSaid.delete(agent);
-    this.busySaid.delete(agent);
-    this.heldCode.delete(agent);
+    for (const m of [this.waitSaid, this.busySaid, this.heldCode])
+      m.delete(agent);
     this.d.log?.(
       `hub delivery: typed ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent} (oldest waited ${waitedSeconds(batch, now)}s)`,
     );
-    const route = this.d.agents.route?.(agent);
     this.active.set(agent, {
       ids: batch.map((dv) => dv.id),
       artifact: batch[0].thread.artifact,
@@ -946,7 +943,7 @@ export class DeliveryLoop {
     for (const dv of batch) {
       this.waits.typed(dv.id, agent, now, this.d.log);
       this.heldReason.delete(dv.id);
-      this.note(dv.id, "typed", dv, undefined, undefined, route);
+      this.note(dv.id, "typed", dv);
       await this.ack(dv.id, "delivered");
       await this.ack(dv.id, "working");
     }

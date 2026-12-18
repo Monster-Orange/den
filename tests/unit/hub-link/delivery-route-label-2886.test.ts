@@ -103,17 +103,12 @@ describe("the delivery journal says which route carried a delivery (issue 2886)"
       ...base,
       id: "d2",
       outcome: "typed",
-      route: "not a code!",
+      route: "Bad-Code",
     } as JournalEntry);
     const page = await journalPage(f, { agent: "ag-1" });
-    const byId = (id: string) =>
-      page.events.find(
-        (_e, i) => page.events[i] && i >= 0 && JSON.stringify(_e).includes(id),
-      );
-    void byId;
     const routes = page.events.map((e) => (e as { route?: string }).route);
     expect(routes).toContain("socket");
-    expect(routes).not.toContain("not a code!");
+    expect(routes).not.toContain("Bad-Code");
   });
 });
 
