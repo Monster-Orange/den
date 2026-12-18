@@ -24,6 +24,7 @@ export const lastRoute = (agent: string): string | undefined => routes.get(agent
 
 const noteRoute = (agent: string, route: string | undefined): void => {
   if (route) routes.set(agent, route);
+  else routes.delete(agent);
 };
 
 export const throughOutbox =
