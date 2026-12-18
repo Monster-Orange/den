@@ -329,6 +329,17 @@ export function buildRules(map = readMap()) {
     },
     {
       when: [
+        "src/settings/ui/settings-popup.js",
+        "src/ui/islands/settings/**",
+        "packages/den-ui/src/settings-shell.js",
+        "packages/den-ui/src/react/**",
+      ],
+      run: ["tests/unit/server/confirm-busy.browser.test.ts"],
+      importers: ["tests/unit/server/helpers/settings-popup.ts"],
+      why: "the Settings pop-up and its React rows: every test that opens a Settings pane (issue 3081)",
+    },
+    {
+      when: [
         `${PUB}/settings-registry.js`,
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-common.js",
