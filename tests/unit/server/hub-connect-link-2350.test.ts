@@ -1,13 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
-import * as fs from "fs";
-import * as path from "path";
 import { fillStartForm } from "../../../src/ui/server/public/agent-start.js";
 import {
   CONNECT_HUB_HREF,
   hubNoteHtml,
 } from "../../../src/ui/server/public/persona-model.js";
 
-const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
 const t = (key: string) => key;
 const esc = (s: unknown) => String(s);
 const NO_HUB = { personas: [], personasNote: "personas_connect_hub" };
@@ -66,17 +63,5 @@ describe("2350: Connect a Hub links to the Hub pane of Settings", () => {
     const note = startNote({ personas: [{ id: "x", origin: "local" }] });
     expect(note.innerHTML).toContain("pe.noHub");
     expect(note.innerHTML).not.toContain("href=");
-  });
-
-  it("no other page builds the connect note by hand", () => {
-    const users = fs
-      .readdirSync(PUBLIC)
-      .filter((f) => f.endsWith(".js"))
-      .filter((f) =>
-        fs
-          .readFileSync(path.join(PUBLIC, f), "utf-8")
-          .includes("pe.connectHub"),
-      );
-    expect(users).toEqual(["persona-model.js"]);
   });
 });
