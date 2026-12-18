@@ -2,6 +2,8 @@ import { esc, rowOf, st, t } from "/agents-core.js";
 import { TERM_KEYS, termKeySeq } from "/term-input.js";
 import { TWO_SCREENS, twoScreens, watchKeyboard } from "/phone-screen.js";
 import { refit } from "/agents-term.js";
+import { paintPhoneBar } from "/phone-bar.js";
+import { PAGE } from "/agents-url.js";
 
 export const phoneHooks = { composer: null };
 
@@ -12,6 +14,7 @@ export function paintPhoneScreen() {
   const list = two && !agent;
   document.body.toggleAttribute("data-phone-agent", agent);
   document.body.toggleAttribute("data-phone-list", list);
+  paintPhoneBar(list && PAGE !== "terminal");
   if (!two) return;
   for (const id of st.open) {
     const r = rowOf(id);

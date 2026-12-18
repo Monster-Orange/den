@@ -5936,6 +5936,17 @@
     "ag.fullExit": "全画面を終了",
     "ag.fullExitTip": "全画面を終了 (Esc)",
     "ag.startMore": "エージェントを開始するその他の方法",
+    "ag.bar.by.need": "必要度順",
+    "ag.bar.by.project": "プロジェクト別",
+    "ag.bar.by.mine": "自分の順",
+    "ag.bar.by.group": "グループ別",
+    "ag.bar.addLabel": "エージェントを開始または取り込む",
+    "ag.bar.start": "エージェントを開始",
+    "ag.bar.import": "取り込む",
+    "phm.search": "検索",
+    "phm.appearance": "ライトまたはダーク",
+    "phm.health": "Denの状態",
+    "phm.healthBad": "Denの状態 · {text}",
   };
 })((window.denMessages = window.denMessages || {}));
 

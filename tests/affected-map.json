@@ -1540,6 +1540,7 @@
         "src/ui/server/public/agents-term.js",
         "src/ui/server/public/agents-url.js",
         "src/ui/server/public/agents.html",
+        "src/ui/server/public/phone-bar.js",
         "src/ui/server/public/phone-screen.js",
         "src/ui/server/public/pty-refusal.js",
         "src/ui/server/public/term-drop.js",
@@ -1624,6 +1625,7 @@
         "tests/unit/server/pane-ime.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
@@ -1660,7 +1662,8 @@
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
-        "tests/unit/server/workspaces-agents.browser.test.ts"
+        "tests/unit/server/workspaces-agents.browser.test.ts",
+        "tests/unit/server/zz-shots-302.browser.test.ts"
       ],
       "why": "agents.html"
     },
@@ -2268,6 +2271,7 @@
         "tests/unit/server/pane-ime.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
@@ -2304,7 +2308,8 @@
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
-        "tests/unit/server/workspaces-agents.browser.test.ts"
+        "tests/unit/server/workspaces-agents.browser.test.ts",
+        "tests/unit/server/zz-shots-302.browser.test.ts"
       ],
       "why": "agents.html, embed.html"
     },
@@ -2479,6 +2484,7 @@
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
@@ -2556,6 +2562,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-302.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "agents.html, local-dev.html"
@@ -2588,6 +2595,7 @@
     {
       "when": [
         "src/page-frame/ui/header.js",
+        "src/page-frame/ui/phone-menu.js",
         "src/page-kit/ui/den-kit.js",
         "src/page-kit/ui/popover.js",
         "src/shared/health/rollup-rule.js",
@@ -2782,6 +2790,7 @@
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -2872,6 +2881,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-302.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "loaded by 11 pages"
@@ -3121,6 +3131,7 @@
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -3212,6 +3223,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-302.browser.test.ts",
         "tests/unit/sign-in/session-cookie-lax.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
@@ -3705,6 +3717,7 @@
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -3797,6 +3810,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-302.browser.test.ts",
         "tests/unit/sign-in/session-cookie-lax.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts",
         "tests/unit/cli/cli-page-controls.test.ts",
