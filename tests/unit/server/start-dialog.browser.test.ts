@@ -259,6 +259,8 @@ describe("the Start dialog (AG-10.1)", () => {
     expect(await pids(p)).toEqual(["ux-designer", ":plain"]);
     await shot(p, "start-filtered-1440");
     await p.click('[data-pf="src"][data-v="local"]');
+    expect(await pids(p)).toEqual(["ux-designer", ":plain"]);
+    await p.fill("#ag-q", "no-such-persona");
     expect(await p.textContent("#ag-persona .pempty")).toMatch(
       /No persona matches/,
     );
@@ -390,8 +392,7 @@ describe("the Start dialog (AG-10.1)", () => {
     };
     await st.waitForSelector(more("rita"), { timeout: 20_000 });
     expect(await menuFor("rita")).toContain("edit");
-    expect(await menuFor("planner")).toEqual(expect.arrayContaining(["view"]));
-    expect(await menuFor("planner")).not.toContain("edit");
+    expect(await menuFor("planner")).toContain("edit");
     await st.locator('[data-pid="rita"]').scrollIntoViewIfNeeded();
     await shot(st, "settings-personas-1440");
     await st.setViewportSize({ width: 390, height: 844 });

@@ -68,7 +68,8 @@ describe("2350: the npm package carries no persona", () => {
       ["pack", "--dry-run", "--json", "--ignore-scripts"],
       { cwd: ROOT, encoding: "utf-8", timeout: 120_000 },
     );
-    const files: string[] = JSON.parse(out.stdout)[0].files.map(
+    const json = out.stdout.slice(out.stdout.search(/^\[$/m));
+    const files: string[] = JSON.parse(json)[0].files.map(
       (f: { path: string }) => f.path,
     );
     expect(
