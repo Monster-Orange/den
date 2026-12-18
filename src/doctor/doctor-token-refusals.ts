@@ -8,6 +8,7 @@ import {
 import { readTailLines } from "../logs-audit/dev-metrics/polling.js";
 import { redactSecrets } from "../secrets/redact.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
+import { placeUrl } from "../edge/web-url.js";
 
 export interface RefusalEntry {
   ts: string;
@@ -50,7 +51,7 @@ export function tokenRefusalLines(
   const ranked = [...counts].sort((a, b) => b[1] - a[1]);
   const per = ranked.map(([a, n]) => `${noToken(a)}: ${n}`).join(", ");
   const lastLine = noToken(last.detail);
-  const fix = `a call refused at a busy moment can be tried again; if one agent keeps being refused, restart it from Agents (it keeps its conversation)`;
+  const fix = `a call refused at a busy moment can be tried again; if one agent keeps being refused, restart it from Agents, ${placeUrl("/agents")} (it keeps its conversation)`;
   return {
     lines: [
       ...heading,

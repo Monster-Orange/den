@@ -7,6 +7,7 @@ import { withSessionPath } from "../shared/agents/runtimes.js";
 import { readUserConfig, type UserConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
+import { placeUrl } from "../edge/web-url.js";
 
 export const GITHUB_ACCESS_SETTINGS_LINK = "/settings?q=github";
 const WHOAMI_TIMEOUT_MS = 15_000;
@@ -181,7 +182,9 @@ export async function githubIdentityRows(
   return {
     checks,
     lines: checks.map((c) =>
-      c.settings ? `${c.detail} (Settings › Secrets: ${c.settings})` : c.detail,
+      c.settings
+        ? `${c.detail} (Settings › Secrets: ${placeUrl(c.settings)})`
+        : c.detail,
     ),
   };
 }

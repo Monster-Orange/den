@@ -32,7 +32,7 @@ import {
   readWebSecret,
   rotateWebSecret,
 } from "../sign-in/web-secret.js";
-import { newConfirmCode } from "../sign-in/confirm-code.js";
+import { newConfirmCode, panes } from "../sign-in/confirm-code.js";
 import {
   checkLoginCode,
   ignoredConfigWarning,
@@ -1276,7 +1276,7 @@ export function displayWebHelp(): void {
     "  owner link         Link your GitHub account as this Den's owner (Sign in with GitHub)",
   );
   console.log(
-    "  approve --list     List the computers waiting; approve them in a signed-in browser (Settings › Access)",
+    `  approve --list     List the computers waiting; approve them in a signed-in browser (${panes.access()})`,
   );
   console.log(
     "  claim-link         Print a one-time setup link (30 min) that signs this machine's browser in",
@@ -1934,7 +1934,7 @@ const LOGIN_HELP = () =>
   "  Prints a one-time sign-in link (open it within web.login_link_ttl, 5 minutes\n" +
   "  unless set) for one browser, then waits until it is used. Before anyone has\n" +
   "  signed in here, the link signs that browser in. After that it shows a code,\n" +
-  "  and a browser that is already signed in approves it (Settings › Access).\n" +
+  `  and a browser that is already signed in approves it (${panes.access()}).\n` +
   '  "Signed in: <browser> (<address>) at <time>", or "Expired: nobody used the\n' +
   '  link" (exit 1). On this machine `web up` opens such a link by itself.\n' +
   "  From another machine, pass the edge hostname as --host, or a LAN address\n" +
@@ -1980,7 +1980,7 @@ export async function cmdWebLogin(
     ));
   const link = freshLoginLink(a.port, a.next, origin, stateDir, io.person);
   io.err(
-    `${product().cli}: open this link within ${ttlText(loginLinkTtl())}, in one browser, once. ${APPROVE_IN_BROWSER}\n`,
+    `${product().cli}: open this link within ${ttlText(loginLinkTtl())}, in one browser, once. ${APPROVE_IN_BROWSER()}\n`,
   );
   io.out(`${link}\n`);
   return 0;
@@ -2029,8 +2029,8 @@ async function registerLoginLink(
   return reg?.status === 200;
 }
 
-const APPROVE_IN_BROWSER =
-  "Once someone has signed in here, it shows a code: approve it in a browser that is signed in (Settings › Access).";
+const APPROVE_IN_BROWSER = () =>
+  `Once someone has signed in here, it shows a code: approve it in a browser that is signed in (${panes.access()}).`;
 
 export async function cmdWebLoginWait(
   args: string[],
@@ -2090,7 +2090,7 @@ export async function cmdWebLoginWait(
     io.err(
       `${product().cli}: no ${product().title} web server answers on port ${a.port}, so this ` +
         "doesn't wait (as --no-wait). Start it " +
-        `(\`${product().cli} web up\`), then open this link within ${ttlText(ttl)}. ${APPROVE_IN_BROWSER}\n`,
+        `(\`${product().cli} web up\`), then open this link within ${ttlText(ttl)}. ${APPROVE_IN_BROWSER()}\n`,
     );
     io.out(`${link}\n`);
     return 0;
@@ -2105,7 +2105,7 @@ export async function cmdWebLoginWait(
     regJson.firstRun === true
       ? `${product().cli}: open this link within ${ttlText(ttl)}, in the browser to sign in. ` +
           `Opened on another computer, it asks for this code: ${confirm}\n`
-      : `${product().cli}: open this link within ${ttlText(ttl)}, in the browser to sign in. ${APPROVE_IN_BROWSER}\n`,
+      : `${product().cli}: open this link within ${ttlText(ttl)}, in the browser to sign in. ${APPROVE_IN_BROWSER()}\n`,
   );
   io.out(`${link}\n`);
   const tty = opts.countdown ?? (io === stdIo && !!process.stderr.isTTY);
@@ -2146,7 +2146,7 @@ export async function cmdWebLoginWait(
       if (tty) io.err("\n");
       io.err(
         `${product().cli}: opened in ${j.device ?? "a browser"}${j.client ? ` (${j.client})` : ""}. ` +
-          "Read the code on that device's screen, and type it in a browser that is signed in, at Settings › Access.\n",
+          `Read the code on that device's screen, and type it in a browser that is signed in, at ${panes.access()}.\n`,
       );
     }
     if (r && j.state === "used") {
@@ -2438,8 +2438,8 @@ export async function cmdWebLogout(
   return 0;
 }
 
-export const APPROVE_ONLY_IN_BROWSER =
-  "A device is approved only from a browser that is signed in: open Settings › Access there and type the code that device's screen shows. `web approve --list` shows the ones waiting.";
+export const APPROVE_ONLY_IN_BROWSER = () =>
+  `A device is approved only from a browser that is signed in: open ${panes.access()} there and type the code that device's screen shows. \`web approve --list\` shows the ones waiting.`;
 
 interface WaitingRow {
   ref?: string;
@@ -2474,7 +2474,7 @@ export async function cmdWebApprove(
     io.out(
       usage +
         "  Lists the computers whose signed-out page shows a code, waiting to be let in.\n" +
-        "  Approve one in a browser that is signed in: Settings › Access. A code lasts\n" +
+        `  Approve one in a browser that is signed in: ${panes.access()}. A code lasts\n` +
         "  10 minutes and works once.\n" +
         "  --list   the computers waiting: browser, address, age, and whether a\n" +
         "           web login link asked (a code is typed off that computer's screen)\n" +
@@ -2493,7 +2493,7 @@ export async function cmdWebApprove(
     return 2;
   }
   if (!list) {
-    io.err(`${product().cli}: ${APPROVE_ONLY_IN_BROWSER}\n`);
+    io.err(`${product().cli}: ${APPROVE_ONLY_IN_BROWSER()}\n`);
     return 1;
   }
   const stateDir = io.stateDir ?? getStateDir();
@@ -2767,7 +2767,7 @@ function testInstallNow(io: FixtureIo): boolean {
 const FIXTURE_PERSON_HELP = () =>
   `Usage: ${product().cli} web fixture-person [${FROM_SETUP_SECRET_FLAG} [--port <port>]]\n` +
   "  Setting up the fixture person live checks sign in as is a button: on a test\n" +
-  "  install, sign in and press Settings › Access › Set up test person in your\n" +
+  `  install, sign in and press ${panes.test()} in your\n` +
   "  browser.\n" +
   `  ${FROM_SETUP_SECRET_FLAG}: on a test install started with the\n` +
   `  launcher's one-time setup value (${setupSecretEnvName()}), sends this\n` +
@@ -2844,7 +2844,7 @@ export function cmdWebFixturePerson(
     return fixturePersonFromSetupSecret(args.slice(1), io);
   io.err(
     `${product().cli}: setting up the ${FIXTURE_LABEL} is a button, not a command: ` +
-      "on a test install, sign in and press Settings › Access › Set up test person in your browser.\n",
+      `on a test install, sign in and press ${panes.test()} in your browser.\n`,
   );
   return Promise.resolve(1);
 }

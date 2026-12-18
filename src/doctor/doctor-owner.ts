@@ -1,4 +1,5 @@
 import { readWebOwner } from "../sign-in/web-owner.js";
+import { placeUrl } from "../edge/web-url.js";
 import {
   readWebAuthConfig,
   type WebAuthConfig,
@@ -21,7 +22,7 @@ export interface OwnerCheckDeps {
 
 export function ownerGithubHint(login: string | null, cli: string): string {
   return login
-    ? `gh is signed in as @${login}: run \`${cli} web restart\` to record it as this Den's owner (web.owner_github), then connect your GitHub account from any browser.`
+    ? `gh is signed in as @${login}: run \`${cli} web restart\` to record it as this Den's owner (web.owner_github), then connect GitHub from any browser (Settings › Access, ${placeUrl("/settings#access.owner")}).`
     : ghNotSignedInHint(cli);
 }
 
@@ -76,7 +77,7 @@ export async function ownerCheck(
     return {
       id: "web:owner",
       status: "ok",
-      detail: `no owner yet; who may connect GitHub to claim it: ${who.join(", or ")}`,
+      detail: `no owner yet; who may connect GitHub to claim it: ${who.join(", or ")} (Settings › Access, ${placeUrl("/settings#access.owner")})`,
       ...ghHint,
     };
   const exposed = await (deps.exposed ?? defaultExposed)();
@@ -84,7 +85,7 @@ export async function ownerCheck(
     id: "web:owner",
     status: exposed ? "fail" : "ok",
     detail:
-      `no owner, and nothing says who may claim it, so nobody can connect GitHub from the browser` +
+      `no owner, and nothing says who may claim it, so nobody can connect GitHub from the browser (Settings › Access, ${placeUrl("/settings#access.owner")})` +
       (exposed
         ? `; the edge is reachable from other machines (${exposed})`
         : ""),

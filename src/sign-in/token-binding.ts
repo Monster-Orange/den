@@ -270,11 +270,11 @@ export function personCallerRefusal(o: {
   roots: number[] | null;
   den?: number[] | null;
 }): string | null {
-  if (!o.loopback || o.forwarded) return NOT_LOOPBACK;
-  if (!o.line || o.line.length === 0 || !o.roots) return NOT_CHECKED;
-  if (o.line.some((p) => o.roots!.includes(p))) return IN_A_SESSION;
-  if (o.den === null) return NOT_CHECKED;
-  return o.line.some((p) => (o.den ?? []).includes(p)) ? IN_DEN : null;
+  if (!o.loopback || o.forwarded) return NOT_LOOPBACK();
+  if (!o.line || o.line.length === 0 || !o.roots) return NOT_CHECKED();
+  if (o.line.some((p) => o.roots!.includes(p))) return IN_A_SESSION();
+  if (o.den === null) return NOT_CHECKED();
+  return o.line.some((p) => (o.den ?? []).includes(p)) ? IN_DEN() : null;
 }
 
 const FORWARD_HEADERS = [

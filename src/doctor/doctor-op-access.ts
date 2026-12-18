@@ -9,6 +9,7 @@ import {
 } from "../secrets/stores/op-token.js";
 import type { RawManifest } from "../shared/types/index.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
+import { placeUrl } from "../edge/web-url.js";
 
 export const OP_ACCESS_SETTINGS_LINK = "/settings?q=1password";
 
@@ -99,7 +100,9 @@ export async function opAccessRow(
   );
   const checks = [check, ...manifestOpRows(env)];
   const lines = checks.map((c) =>
-    c.settings ? `${c.detail} (Settings › Secrets: ${c.settings})` : c.detail,
+    c.settings
+      ? `${c.detail} (Settings › Secrets: ${placeUrl(c.settings)})`
+      : c.detail,
   );
   const gh = await githubIdentityRows(env);
   return { checks: [...checks, ...gh.checks], lines: [...lines, ...gh.lines] };

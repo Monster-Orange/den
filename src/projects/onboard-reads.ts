@@ -318,6 +318,7 @@ export interface StatusCheck {
   fix?: string;
   ask?: string;
   url?: string;
+  settings?: string;
 }
 
 export interface McpRegistrationEnv {
@@ -426,6 +427,7 @@ const fromDoctor = (c: OnboardCheck): StatusCheck => ({
   ...(c.fix ? { fix: c.fix } : {}),
   ...(c.ask ? { ask: c.ask } : {}),
   ...(c.url ? { url: c.url } : {}),
+  ...(c.settings ? { settings: c.settings } : {}),
 });
 
 const STEPS: Record<string, string> = {

@@ -1,3 +1,4 @@
+import { panes } from "./access-words.js";
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -59,12 +60,12 @@ export function claimLink(origin: string, code: string): string {
 
 export function personGrantRefusal(env: NodeJS.ProcessEnv): string | null {
   if (env[AGENT_ACTOR_ENV] !== undefined || isAgentTokenEnv(env))
-    return AGENT_REFUSAL;
+    return AGENT_REFUSAL();
   return null;
 }
 
-export const AGENT_REFUSAL =
-  "This command can't let a browser in from here. Run it in your own terminal. Already signed in in a browser? Open Settings › Access there to add another device.";
+export const AGENT_REFUSAL = () =>
+  `This command can't let a browser in from here. Run it in your own terminal. Already signed in in a browser? Open ${panes.pair()} there to add another device.`;
 
 export function claimRefusalForAgent(env: NodeJS.ProcessEnv): string | null {
   return personGrantRefusal(env)

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "crypto";
 import { FIXTURE_READ_DENY } from "../test-installs/fixture-person.js";
+import { panes } from "../sign-in/access-words.js";
 import {
   AGENT_VIEW_MINUTES,
   AGENT_VIEW_RANGE,
@@ -76,7 +77,7 @@ export function agentViewRefusedText(agent: string): string {
 }
 
 export function agentViewOffText(cli: string): string {
-  return `Agents' read-only page views are off on this install (Settings › Access, or \`${cli} config web.agent_view=true\` to turn them on). Ask your person to look at the page, or to turn views on.`;
+  return `Agents' read-only page views are off on this install (${panes.agentView()}, or \`${cli} config web.agent_view=true\` to turn them on). Ask your person to look at the page, or to turn views on.`;
 }
 
 const VIEW_SIGNIN_DENY: readonly RegExp[] = [

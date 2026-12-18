@@ -178,6 +178,13 @@ export function publicLink(path = "/", w = readWebUrl()): string | null {
   return `${w.url}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+export function placeUrl(path: string, read?: () => UserConfig): string {
+  const w = readWebUrl(read);
+  return w && !isLoopbackUrl(w.url)
+    ? `${w.url.replace(/\/+$/, "")}${path}`
+    : path;
+}
+
 export function requireWebUrl(cli: string, w = readWebUrl()): string {
   if (!w) throw new Error(notSetLine(cli));
   return w.url;

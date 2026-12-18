@@ -392,9 +392,7 @@ describe("survives logout", () => {
       keepSetting: () => false,
     });
     expect(row).toMatchObject({ session: "no (turned off)", status: "info" });
-    expect(row!.detail).toContain(
-      "Keep agents running after logout is off (Settings › Agents)",
-    );
+    expect(row!.detail).toContain("/settings#agents.keep_running");
   });
 
   it("always, but the host serving now runs in the desktop login: no", async () => {

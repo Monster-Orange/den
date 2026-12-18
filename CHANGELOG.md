@@ -42,6 +42,7 @@ config and manifest changes a distribution must make to move to it under
 - A gate slot notice is dropped when it stopped being true before it was typed (issues 2845 and 2841): a grant for a slot that was released or already claimed, a "passed to the next in line" for an ask that is gone, an overrun warning for a slot a finished gate run released. A notice that was held back and is still true now says how old it is.
 - Deleting a project: the check for work that exists only on this computer now also finds a repo inside a folder git ignores and Den leaves out, such as `build/`, and counts the commits of a bare repo that has no remote (issue 2908). A bare repo that has a remote still shows as "Den couldn't check it". Submodules that are not checked out are still not shown.
 - After you sign in to switch Hubs, the open Settings dialog's Hub row now shows the new company. A redraw asked for while another was running used to join it, so the row could stay on the old company (issue 3078).
+- A message that sends a person to a Settings pane now links to that exact pane (issue 3117), not just names it. This first part covers the Access pane: the device-approval refusals, the sign-in page lines, the `web` commands' hints, and the test-person and agent-view texts. They show the Den's own full address as a link when one is set. A guard test fails on a new line that names a place without a link.
 
 ### Changed
 

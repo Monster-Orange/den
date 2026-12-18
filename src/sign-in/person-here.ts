@@ -1,3 +1,4 @@
+import { panes } from "./access-words.js";
 import * as fs from "fs";
 import * as path from "path";
 import { personGrantRefusal } from "./claim-code.js";
@@ -6,16 +7,20 @@ import { sessionPaths } from "../sessions/paths.js";
 import { agentsDir } from "../shared/agents/records.js";
 import { denProcessPids } from "./den-procs.js";
 
-const ACCESS_HINT =
-  "Already signed in in a browser? Open Settings › Access there to add another device.";
+const ACCESS_HINT = () =>
+  `Already signed in in a browser? Open ${panes.pair()} there to add another device.`;
 
-export const NOT_CHECKED = `This command can't let a browser in from here. Run it in your own terminal on this machine. ${ACCESS_HINT}`;
+export const NOT_CHECKED = () =>
+  `This command can't let a browser in from here. Run it in your own terminal on this machine. ${ACCESS_HINT()}`;
 
-export const IN_A_SESSION = `This command can't let a browser in from inside an agent, or from a shell on the Terminals page. Run it in your own terminal instead. ${ACCESS_HINT}`;
+export const IN_A_SESSION = () =>
+  `This command can't let a browser in from inside an agent, or from a shell on the Terminals page. Run it in your own terminal instead. ${ACCESS_HINT()}`;
 
-export const IN_DEN = `This command can't let a browser in from a process started by this install. Run it in your own terminal instead. ${ACCESS_HINT}`;
+export const IN_DEN = () =>
+  `This command can't let a browser in from a process started by this install. Run it in your own terminal instead. ${ACCESS_HINT()}`;
 
-export const NOT_LOOPBACK = `This works only from a terminal on this machine, over localhost. On an install that listens only on its LAN address, use \`web login --no-wait\` instead. ${ACCESS_HINT}`;
+export const NOT_LOOPBACK = () =>
+  `This works only from a terminal on this machine, over localhost. On an install that listens only on its LAN address, use \`web login --no-wait\` instead. ${ACCESS_HINT()}`;
 
 export const NOT_A_TERMINAL =
   "A sign-in link is printed only in a terminal. Run it yourself in a terminal window on this machine, with its output on the screen (not sent to a file or another program).";
@@ -111,13 +116,13 @@ export function personHereRefusal(d: PersonHereDeps): string | null {
   const byEnv = personGrantRefusal(d.env ?? process.env);
   if (byEnv) return byEnv;
   const roots = (d.roots ?? (() => sessionRootPids(d.stateDir)))();
-  if (!roots) return NOT_CHECKED;
+  if (!roots) return NOT_CHECKED();
   const line = (d.line ?? (() => parentLine(process.pid)))();
-  if (!line || line.length === 0) return NOT_CHECKED;
-  if (line.some((p) => roots.includes(p))) return IN_A_SESSION;
+  if (!line || line.length === 0) return NOT_CHECKED();
+  if (line.some((p) => roots.includes(p))) return IN_A_SESSION();
   const den = (d.den ?? (() => denProcessPids(d.stateDir)))();
-  if (!den) return NOT_CHECKED;
-  if (line.some((p) => den.includes(p))) return IN_DEN;
+  if (!den) return NOT_CHECKED();
+  if (line.some((p) => den.includes(p))) return IN_DEN();
   return null;
 }
 
