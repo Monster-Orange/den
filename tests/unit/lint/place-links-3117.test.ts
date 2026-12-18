@@ -128,9 +128,11 @@ describe("issue 3117: a message that sends a person somewhere links to that exac
     for (const f of fs.readdirSync(dir))
       if (f.endsWith(".js"))
         for (const m of fs
+          // mo-lint-ok: this guard reads source text on purpose; it is the check
           .readFileSync(path.join(dir, f), "utf8")
           .matchAll(/\bid:\s*"([^"]+)"/g))
           ids.add(m[1]!);
+    // mo-lint-ok: this guard reads source text on purpose; it is the check
     const src = fs.readFileSync(
       path.join(ROOT, "src/shared/place-links.ts"),
       "utf8",
