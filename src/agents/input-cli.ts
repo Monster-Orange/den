@@ -36,6 +36,7 @@ import {
   typedCheck,
   footerLength,
   inputLineEmpty,
+  inputLineWords,
   trustPromptIn,
   plainTerminalText,
   trustAnswerKey,
@@ -136,6 +137,46 @@ export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
+type PressCtx = {
+  rt: ReturnType<typeof getRuntime>;
+  runtime: string;
+  text: string;
+  now: string;
+  enter: Parameters<typeof pressEnter>[2];
+  held?: () => boolean;
+  forget: () => void;
+  mine: ReturnType<typeof recallTyped>;
+  dir: string;
+};
+
+async function pressTyped(
+  c: HostClient,
+  sessionId: string,
+  x: PressCtx,
+): Promise<boolean> {
+  const { rt, runtime, text, now, dir } = x;
+  const before = underPrompt(now);
+  if (x.mine)
+    keepTyped(dir, sessionId, {
+      ...x.mine,
+      seen: true,
+      pressed: before,
+      pressedBox: boxAsPressed(now),
+      pressedUnder: underAsPressed(now),
+      echoed: echoes(now, text),
+    });
+  if (x.held?.()) return false;
+  const gone = (y: string) =>
+    !rt?.inputPrompt ||
+    agentScreenCheck(runtime, y) === "dialog" ||
+    !sameBox(y, text, before);
+  if (await pressEnter(c, sessionId, x.enter, gone, rt)) {
+    x.forget();
+    return true;
+  }
+  return false;
+}
+
 export async function sendFirstInstruction(
   d: AgentsResolved,
   sessionId: string,
@@ -214,6 +255,10 @@ export async function sendFirstInstruction(
     }
     if (under !== undefined && underAsPressed(said) !== left!.pressedUnder)
       return false;
+    if (!resume && inputLineWords(said, rt, true)) {
+      o.onNotAtPrompt?.();
+      return false;
+    }
     const soft = softNewlineSeq(rt?.catalog);
     const b = instructionBytes(text, said, soft);
     const footer = resume ? left!.footer : footerLength(said);
@@ -240,25 +285,20 @@ export async function sendFirstInstruction(
       o.onNotAtPrompt?.();
       return false;
     }
-    const before = underPrompt(now);
-    if (mine)
-      keepTyped(dir, sessionId, {
-        ...mine,
-        seen: true,
-        pressed: before,
-        pressedBox: boxAsPressed(now),
-        pressedUnder: underAsPressed(now),
-        echoed: echoes(now, text),
-      });
-    if (o.held?.()) return false;
-    const gone = (x: string) =>
-      !rt?.inputPrompt ||
-      agentScreenCheck(runtime, x) === "dialog" ||
-      !sameBox(x, text, before);
-    if (await pressEnter(c, sessionId, b.enter, gone, rt)) {
-      forget();
+    if (
+      await pressTyped(c, sessionId, {
+        rt,
+        runtime,
+        text,
+        now,
+        enter: b.enter,
+        held: o.held,
+        forget,
+        mine,
+        dir,
+      })
+    )
       return true;
-    }
     o.onNotAtPrompt?.();
     return false;
   } catch {
@@ -394,6 +434,14 @@ export async function inputState(
     if (screen !== "ok" && o.promptCheck !== false && !ours) {
       notAtPrompt.add(id);
       if (promptMissedLong(id) && turn === false) return fallBackToIdle(id);
+      return busy(id, "not_at_prompt");
+    }
+    if (
+      o.promptCheck !== false &&
+      !ours &&
+      inputLineWords(out, getRuntime(rec.runtime), true)
+    ) {
+      notAtPrompt.add(id);
       return busy(id, "not_at_prompt");
     }
     return idle(id);
