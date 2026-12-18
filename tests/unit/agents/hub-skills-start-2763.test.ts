@@ -214,7 +214,10 @@ describe("2763: the list the Skills field shows", () => {
 
   it("a runtime that doesn't get skills says so; the switch off lists none", async () => {
     const r = await rigWith(false);
-    const got = await asked(r, "workspace=north&persona=planner&runtime=codex");
+    const got = await asked(
+      r,
+      "workspace=north&persona=planner&runtime=antigravity",
+    );
     expect(got.body).toMatchObject({
       on: false,
       runtimeGets: false,

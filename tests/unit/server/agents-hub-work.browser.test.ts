@@ -151,6 +151,44 @@ describe("0.4.40: Hub comments on the agent's card", () => {
     await p.context().close();
   }, 60_000);
 
+  it("issue 3038: the Hub record link uses the kit's link colour, light and dark, visited too", async () => {
+    if (skip()) return;
+    const p = await open({
+      working: 1,
+      queued: 0,
+      artifact: "Pricing page",
+      url: "https://hub.example.test/a/doc#th_1",
+    });
+    await p.waitForSelector(`${line} a`);
+    for (const scheme of ["light", "dark"] as const) {
+      await p.emulateMedia({ colorScheme: scheme });
+      const got = await p.evaluate((sel) => {
+        const a = document.querySelector(sel) as HTMLElement;
+        const probe = document.createElement("span");
+        probe.style.color = "var(--accent-text)";
+        a.parentElement!.append(probe);
+        const want = getComputedStyle(probe).color;
+        probe.remove();
+        return { link: getComputedStyle(a).color, want };
+      }, `${line} a`);
+      expect(got.link).toBe(got.want);
+    }
+    const visited = await p.evaluate(() => {
+      const found: string[] = [];
+      for (const sheet of Array.from(document.styleSheets))
+        for (const rule of Array.from(sheet.cssRules))
+          if (
+            rule instanceof CSSStyleRule &&
+            rule.selectorText.includes(".aghub a") &&
+            rule.selectorText.includes(":visited")
+          )
+            found.push(rule.style.getPropertyValue("color"));
+      return found;
+    });
+    expect(visited).toContain("var(--accent-text)");
+    await p.context().close();
+  }, 60_000);
+
   it("nothing: no line", async () => {
     if (skip()) return;
     const p = await open({ working: 0, queued: 0 });
