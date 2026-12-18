@@ -16,8 +16,9 @@ const CATALOGS = [
 
 interface Baseline {
   files: Record<string, number>;
-  catalogLinked: string[];
+  catalogLinked: Record<string, string>;
   catalogGaps: string[];
+  catalogMentions: string[];
 }
 
 function sources(dir: string, out: string[] = []): string[] {
@@ -56,7 +57,7 @@ function placeKeys(): string[] {
 function load(): Baseline {
   return fs.existsSync(BASELINE)
     ? (JSON.parse(fs.readFileSync(BASELINE, "utf8")) as Baseline)
-    : { files: {}, catalogLinked: [], catalogGaps: [] };
+    : { files: {}, catalogLinked: {}, catalogGaps: [], catalogMentions: [] };
 }
 
 describe("issue 3117: a message that sends a person somewhere links to that exact pane", () => {
@@ -86,14 +87,58 @@ describe("issue 3117: a message that sends a person somewhere links to that exac
     expect(shrank).toEqual([]);
   });
 
-  it("catalog: every key that names a place is declared linked or a known gap, and a fixed gap moves to linked", () => {
+  it("catalog: every key that names a place is declared linked (with the file that links it), a mention, or a known gap", () => {
     const base = load();
     const keys = placeKeys();
-    const declared = new Set([...base.catalogLinked, ...base.catalogGaps]);
+    const declared = new Set([
+      ...Object.keys(base.catalogLinked),
+      ...base.catalogGaps,
+      ...base.catalogMentions,
+    ]);
     if (process.env.UPDATE_PLACE_BASELINE === "1") return;
     expect(keys.filter((k) => !declared.has(k))).toEqual([]);
     expect(
-      base.catalogLinked.filter((k) => base.catalogGaps.includes(k)),
+      Object.keys(base.catalogLinked).filter((k) =>
+        base.catalogGaps.includes(k),
+      ),
     ).toEqual([]);
+  });
+
+  it("catalog: a key declared linked is used in its file next to a link", () => {
+    const base = load();
+    const bad: string[] = [];
+    for (const [key, rel] of Object.entries(base.catalogLinked)) {
+      const file = path.join(ROOT, rel);
+      const lines = fs.existsSync(file)
+        ? fs.readFileSync(file, "utf8").split("\n")
+        : [];
+      const stem = key.split(".").slice(0, -1).join(".") + ".";
+      const exact = lines.findIndex((l) => l.includes(key));
+      const at = exact >= 0 ? exact : lines.findIndex((l) => l.includes(stem));
+      const near =
+        at < 0 ? "" : lines.slice(Math.max(0, at - 30), at + 31).join("\n");
+      if (!LINK_RE.test(near)) bad.push(`${key} in ${rel}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("every settings place the helper names is a real row or pane id", () => {
+    const ids = new Set<string>();
+    const dir = path.join(ROOT, "src/settings/ui");
+    for (const f of fs.readdirSync(dir))
+      if (f.endsWith(".js"))
+        for (const m of fs
+          .readFileSync(path.join(dir, f), "utf8")
+          .matchAll(/\bid:\s*"([^"]+)"/g))
+          ids.add(m[1]!);
+    const src = fs.readFileSync(
+      path.join(ROOT, "src/shared/place-links.ts"),
+      "utf8",
+    );
+    const hashes = [...src.matchAll(/"\/settings#([\w.]+)"/g)].map(
+      (m) => m[1]!,
+    );
+    expect(hashes.length).toBeGreaterThan(10);
+    expect(hashes.filter((h) => !ids.has(h))).toEqual([]);
   });
 });

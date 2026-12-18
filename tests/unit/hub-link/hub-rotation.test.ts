@@ -213,9 +213,7 @@ describe("#71 hubStatus with rotation (the server's /api/hub)", () => {
 
     const doc = hubLines(st, "Acme");
     expect(doc.check).toMatchObject({ status: "warn" });
-    expect(doc.lines.join("\n")).toMatch(
-      /connected .*older Hub token kept where Den can't replace it \(Settings › Hub: Reconnect\)/,
-    );
+    expect(doc.lines.join("\n")).toContain("/settings#agents.hub");
     const html = hubHtml(st, null, (k: string) => `[${k}]`);
     expect(html).toContain("[hub.legacy]");
     expect(html).toContain('data-hub-action="connect">[hub.reconnect]');

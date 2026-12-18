@@ -110,15 +110,14 @@
     "packages/den-ui/src/popups.js": 1,
     "packages/den-ui/src/strings-en.js": 2
   },
-  "catalogLinked": [
-    "ag.rt.openRuntimes",
-    "bell.m.hubCommentsRejected",
-    "bell.m.hubSwitchFailed",
-    "hubp.connect",
-    "kit.off.connect",
-    "kit.off.reconnect",
-    "set.server.gate_overrun.d"
-  ],
+  "catalogLinked": {
+    "ag.rt.openRuntimes": "src/ui/server/public/agent-start.js",
+    "bell.m.hubCommentsRejected": "src/hub-link/hub-comments-bell.ts",
+    "bell.m.hubSwitchFailed": "src/hub-link/hub-switch.ts",
+    "hubp.connect": "src/settings/ui/settings-ui-hub-project.js",
+    "kit.off.connect": "packages/den-ui/src/shell-html.js",
+    "kit.off.reconnect": "packages/den-ui/src/shell-html.js"
+  },
   "catalogGaps": [
     "ag.where.logoutTip",
     "ap.det.embed_key_create.revoke",
@@ -149,5 +148,8 @@
     "set.cli.signin.d",
     "ws.hubAwayTip",
     "ws.hubTip"
+  ],
+  "catalogMentions": [
+    "set.server.gate_overrun.d"
   ]
 }

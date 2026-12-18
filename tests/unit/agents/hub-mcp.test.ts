@@ -412,7 +412,7 @@ describe("Settings › Hub and doctor", () => {
       },
       "Acme",
     );
-    expect(revoked.check?.detail).toMatch(/Settings › Hub: Reconnect\)$/);
+    expect(revoked.check?.detail).toContain("/settings#agents.hub");
   });
 });
 

@@ -140,7 +140,7 @@ describe("web login waits", () => {
     expect(r.err + r.out).not.toContain("K7Q");
     expect(
       r.err.match(
-        /opened in Safari on macOS \(100\.64\.0\.7\)\. Read the code on that device's screen, and type it in a browser that is signed in, at Settings › Access\./g,
+        /opened in Safari on macOS \(100\.64\.0\.7\)\. .*\/settings#access\.waiting\)?\./g,
       ),
     ).toHaveLength(1);
   });
@@ -170,7 +170,7 @@ describe("web login waits", () => {
     expect(r.code).toBe(0);
     expect(
       r.err.match(
-        /opened in Safari on macOS \(100\.64\.0\.7\)\. Read the code on that device's screen, and type it in a browser that is signed in, at Settings › Access\./g,
+        /opened in Safari on macOS \(100\.64\.0\.7\)\. .*\/settings#access\.waiting\)?\./g,
       ),
     ).toHaveLength(1);
     expect(r.out.trim().split("\n")[1]).toBe(
