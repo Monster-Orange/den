@@ -40,14 +40,21 @@ const build = (d: AgentsResolved, home: string) => {
   const files = outboxFiles(d.stateDir());
   const store = fileStore(files.messages);
   const token = (agent: string): string => readRecord(d.stateDir(), agent)?.resumeToken ?? "";
+  const lastState = new Map<string, string>();
+  const stateOf = async (agent: string) => {
+    const state = await inputStateOf(d, agent);
+    lastState.set(agent, state);
+    return state;
+  };
   const outbox = createOutbox({
     store,
     ledger: fileLedger(files.ledger),
     onFailed: noticeSender((agent, text) => typeRaw(d, agent, text, { onDraft: "refuse" })),
     incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
+    receiverState: (agent) => lastState.get(agent),
     routes: outboxRoutes({
       socketOn: () => socketRouteEnabled(readUserConfig),
-      typing: typingRoute(typingDeps(d)),
+      typing: typingRoute({ ...typingDeps(d), state: stateOf }),
       socket: {
         locate: (agent) => locateSessionById(home, token(agent)),
         hasId: async (agent, id) => {
@@ -71,7 +78,7 @@ const build = (d: AgentsResolved, home: string) => {
           return file ? recordCountId(file, id) : 0;
         },
         running: async (agent) => {
-          const state = await inputStateOf(d, agent);
+          const state = await stateOf(agent);
           return state === "idle" || state === "busy";
         },
       },

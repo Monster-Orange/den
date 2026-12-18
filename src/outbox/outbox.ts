@@ -15,6 +15,7 @@ export type OutboxMsg = {
   detail?: string;
   route?: string;
   incarnation?: string;
+  receiver?: string;
   handovers: number;
   copies?: number;
   heldAt?: number;
@@ -32,6 +33,7 @@ export type LedgerLine = {
   handovers?: number;
   copies?: number;
   route?: string;
+  receiver?: string;
 };
 
 export type LedgerStore = {
@@ -78,6 +80,7 @@ export type OutboxOptions = {
   heldGraceMs?: number;
   onFailed?: (agent: string, msg: OutboxMsg) => void;
   incarnation?: (agent: string) => string | undefined;
+  receiverState?: (agent: string) => string | undefined;
 };
 
 const MAX_HANDOVERS = 2;
@@ -173,6 +176,7 @@ type Ctx = {
   unconfirmedBrokenMs: number;
   heldGraceMs: number;
   book: ReturnType<typeof messageBook>;
+  receiverState?: (agent: string) => string | undefined;
 };
 
 const attempt = async (
@@ -229,9 +233,11 @@ const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> =>
     const res = await attempt(route, agent, msg);
     if (res === "unknown") return;
     if (res.ok) {
+      const receiver = c.receiverState?.(agent);
       book.patch(agent, id, (m) => {
         m.handedAt = c.now();
         m.state = route.canConfirm ? "handed" : "sent-not-confirmed";
+        if (receiver) m.receiver = receiver;
       });
       return;
     }
@@ -387,6 +393,7 @@ const ledgerLine = (m: OutboxMsg): LedgerLine => ({
   handovers: m.handovers,
   ...(m.copies === undefined ? {} : { copies: m.copies }),
   ...(m.route === undefined ? {} : { route: m.route }),
+  ...(m.receiver === undefined ? {} : { receiver: m.receiver }),
 });
 
 export type Counts = {
@@ -470,6 +477,7 @@ export const createOutbox = (opts: OutboxOptions) => {
     unconfirmedBrokenMs: opts.unconfirmedBrokenMs ?? DEFAULT_UNCONFIRMED_BROKEN_MS,
     heldGraceMs: opts.heldGraceMs ?? DEFAULT_HELD_GRACE_MS,
     book,
+    receiverState: opts.receiverState,
   };
   const running = new Map<string, Promise<void>>();
   const keep = archive(opts, now);
