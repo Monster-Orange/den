@@ -169,17 +169,31 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       ).toBe(true);
     });
 
-    it("every control in the bar is at least 44 px", async () => {
+    it("☰, the bell and + draw 32 px with a 44 px tap area; the title is 44 px tall", async () => {
       if (!browsers.size) return;
-      for (const sel of [
-        "#den-menu-btn",
-        "[data-phone-title]",
-        "[data-phone-add]",
-      ]) {
+      for (const sel of ["#den-menu-btn", "#den-bell", "[data-phone-add]"]) {
         const r = await rect(p, sel);
-        expect(r!.height).toBeGreaterThanOrEqual(44);
-        expect(r!.width).toBeGreaterThanOrEqual(44);
+        expect([r!.width, r!.height]).toEqual([32, 32]);
+        const hit = await p.evaluate((sel) => {
+          const el = document.querySelector(sel)!;
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          return [
+            [-21, -21],
+            [21, -21],
+            [-21, 21],
+            [21, 21],
+          ].map(([dx, dy]) => {
+            const at = document.elementFromPoint(cx + dx!, cy + dy!);
+            return !!at && el.contains(at);
+          });
+        }, sel);
+        expect(hit).toEqual([true, true, true, true]);
       }
+      expect(
+        (await rect(p, "[data-phone-title]"))!.height,
+      ).toBeGreaterThanOrEqual(44);
     });
 
     it("the title names the view, and its menu switches it: need, project, my order, group", async () => {
@@ -300,9 +314,47 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(look.item).toEqual(look.link);
       expect(look.tap).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
       expect(look.label).toBe(
-        await p.evaluate(() => window.denShell!.t("ag.bar.addLabel")),
+        await p.evaluate(() =>
+          (
+            window as unknown as {
+              denShell: { t: (k: string, v?: unknown) => string };
+            }
+          ).denShell.t("ag.bar.addLabel"),
+        ),
       );
       await p.keyboard.press("Escape");
+    });
+
+    it("the drawer's top rows line up with the page links, and the drawer scrolls to its last link", async () => {
+      if (!browsers.size) return;
+      await p.locator("#den-menu-btn").tap();
+      await p.waitForFunction(() =>
+        document.body.classList.contains("den-rail-open"),
+      );
+      const x = await p.evaluate(() => {
+        const left = (el: Element) =>
+          Math.round(el.getBoundingClientRect().left);
+        const icon = (el: Element) => left(el.querySelector("svg")!);
+        const item = document.querySelector('[data-phone-item="search"]')!;
+        const link = document.querySelector(".den-rail .den-ni")!;
+        return {
+          item: [left(item), icon(item)],
+          link: [left(link), icon(link)],
+        };
+      });
+      expect(x.item).toEqual(x.link);
+      const last = await p.evaluate(() => {
+        const nav = document.querySelector(".den-rail")!;
+        nav.scrollTop = nav.scrollHeight;
+        const links = [...nav.querySelectorAll(".den-rail-group .den-ni")];
+        const end = links[links.length - 1]!.getBoundingClientRect();
+        const foot = nav
+          .querySelector(".den-rail-foot")!
+          .getBoundingClientRect();
+        return end.bottom <= foot.top + 1;
+      });
+      await p.keyboard.press("Escape");
+      expect(last).toBe(true);
     });
 
     it("Search from the menu asks for the search, as the search box does", async () => {
@@ -324,10 +376,15 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
     it("a problem with Den puts a ! on the menu button, renames it, and the drawer counts the problems", async () => {
       if (!browsers.size) return;
       const tr = (k: string, v?: Record<string, unknown>) =>
-        p.evaluate(([k, v]) => window.denShell!.t(k as string, v as never), [
-          k,
-          v,
-        ] as const);
+        p.evaluate(
+          ([k, v]) =>
+            (
+              window as unknown as {
+                denShell: { t: (k: string, v?: unknown) => string };
+              }
+            ).denShell.t(k as string, v as never),
+          [k, v] as const,
+        );
       const menu = () => p.locator("#den-menu-btn");
       const before = await menu().getAttribute("aria-label");
       expect(await shown(p, "#den-menu-btn [data-health-mark]")).toBe(false);

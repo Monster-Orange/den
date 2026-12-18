@@ -1860,14 +1860,26 @@
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          min-width: 44px;
-          min-height: 44px;
           font-size: 26px;
           line-height: 1;
         }
-        body[data-phone-bar] .den-phone-kitbtn {
-          min-width: 44px;
-          min-height: 44px;
+        body[data-phone-bar] .den-phone-kitbtn,
+        body[data-phone-bar] .den-phone-add {
+          position: relative;
+          box-sizing: border-box;
+          width: 32px;
+          height: 32px;
+          min-width: 32px;
+          min-height: 32px;
+          margin: 0 6px;
+          padding: 0;
+          justify-content: center;
+        }
+        body[data-phone-bar] .den-phone-kitbtn::after,
+        body[data-phone-bar] .den-phone-add::after {
+          content: "";
+          position: absolute;
+          inset: -6px;
         }
         body[data-phone-list] .agl {
           max-height: none;
