@@ -85,7 +85,6 @@ import type { RestartQueue } from "../shared/agents/restart-queue.js";
 import { readActivity } from "../shared/agents/activity.js";
 import { redactSecrets } from "../secrets/redact.js";
 import { inputState, type sendFirstInstruction } from "./input-cli.js";
-import { sendNotice } from "../outbox/notice-send.js";
 
 export function permissionNow(
   d: AgentsResolved,
@@ -953,7 +952,7 @@ export async function resumeAfterHostRestart(
   d: AgentsResolved,
   id: string,
   note: string | null = null,
-  send: typeof sendFirstInstruction = sendNotice,
+  send?: typeof sendFirstInstruction,
 ): Promise<void> {
   const rec = readRecord(d.stateDir(), id);
   if (!rec) throw new Error(`no agent "${id}"`);
@@ -967,8 +966,10 @@ export async function resumeAfterHostRestart(
     const last = r.early.tail[r.early.tail.length - 1];
     throw new Error(`exited at once${code}${last ? `: ${last}` : ""}`);
   }
-  if (note && !rotated)
-    void send(d, r.info.ref.id, r.rec.runtime, note).catch(() => false);
+  if (note && !rotated) {
+    const tell = send ?? (await import("../outbox/notice-send.js")).sendNotice;
+    void tell(d, r.info.ref.id, r.rec.runtime, note).catch(() => false);
+  }
 }
 
 export async function resumeInterrupted(
