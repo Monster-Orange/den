@@ -394,6 +394,7 @@ export interface ListedSession extends BlockedRow {
   modeRunning?: string;
   modeOwn?: boolean;
   skillPacks?: "off" | "on" | string[];
+  skillsOff?: string[];
   modeFollowed?: string;
   allow?: string[];
   overrides?: Override[];
@@ -640,6 +641,7 @@ export function listedSessions(
           : {};
       })(),
       ...skillPacksOf(ownPacks[rec.id]?.skillPacks),
+      ...(rec.skillsOff?.length ? { skillsOff: [...rec.skillsOff] } : {}),
       ...(rec.allow?.length ? { allow: [...rec.allow] } : {}),
       ...(rec.overrides?.length ? { overrides: [...rec.overrides] } : {}),
       ...(rec.resumeOnRestart !== undefined
