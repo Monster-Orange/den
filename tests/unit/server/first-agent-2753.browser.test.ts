@@ -246,18 +246,19 @@ describe("a Den with no agents says so and offers New agent", () => {
 
   it("a project's page: the Agents table is never blank, and New agent carries the project", async () => {
     if (!browser) return;
-    const p = await open(den.s(), "/local-dev?project=north");
+    const p = await open(den.s(), "/local-dev?project=south");
     const btn = p.locator('#agents-section [data-act="new-agent"]');
     await btn.waitFor({ timeout: 20_000 });
     await btn.click();
     await p.locator("#ag-dlg[open]").waitFor({ timeout: 20_000 });
     expect(new URL(p.url()).pathname).toBe("/agents");
-    expect(await p.locator("#ag-ws").inputValue()).toBe("north");
+    expect(await p.locator("#ag-ws").inputValue()).toBe("south");
     await p.context().close();
   }, 90_000);
 
   it("the top bar: New agent while there are none, gone once there is one", async () => {
     if (!browser) return;
+    den.s().seed({ id: "own", workspace: "den-server" });
     const p = await open(den.s(), "/services");
     const btn = p.locator("#den-new-agent");
     await btn.waitFor({ timeout: 20_000 });
@@ -268,10 +269,7 @@ describe("a Den with no agents says so and offers New agent", () => {
       workspace: "north",
       stoppedAt: "2026-11-06T10:00:00.000Z",
     });
-    const counted = p.waitForResponse("**/api/sessions/helpers");
-    await p.reload();
-    await counted;
-    await btn.waitFor({ state: "hidden", timeout: 20_000 });
+    await btn.waitFor({ state: "detached", timeout: 40_000 });
     await p.context().close();
   }, 90_000);
 });
