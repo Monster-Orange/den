@@ -38,6 +38,9 @@ export const socketRoute = (deps: SocketDeps): Route => ({
   async available(agent: string): Promise<boolean> {
     return deps.locate(agent) !== null && (await deps.running(agent));
   },
+  async restarted(agent: string, sinceMs: number): Promise<boolean> {
+    return (deps.locate(agent)?.startedAt ?? 0) > sinceMs;
+  },
   async ready(): Promise<boolean> {
     return true;
   },
