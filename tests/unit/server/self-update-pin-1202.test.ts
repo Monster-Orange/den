@@ -21,7 +21,7 @@ const git = (cwd: string, ...args: string[]) =>
   execFileSync(
     "git",
     ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", ...args],
-    { cwd, env, encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd, env, encoding: "utf8" },
   ).replace(/\n+$/, "");
 
 const pkgJson = (v: string) =>
@@ -76,6 +76,8 @@ const deps = (extra: Record<string, unknown> = {}) => ({
         resolve({
           code: 0,
           out: execFileSync(argv[0], argv.slice(1), {
+            timeout: 90_000,
+            killSignal: "SIGKILL",
             cwd,
             env,
             encoding: "utf8",

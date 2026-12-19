@@ -3,6 +3,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "@jest/globals";
 import { atInputPrompt } from "../../../src/agents/screen-dialog.js";
+import { getRuntime } from "../../../src/shared/agents/runtimes.js";
+import {
+  registerRuntime,
+  unregisterRuntime,
+} from "../../../src/shared/agents/runtime.js";
 import { claudePane } from "../../../src/sessions/replay-end.js";
 import {
   writeRecord,
@@ -38,11 +43,23 @@ describe("where kept keys may go: Claude's own input box", () => {
     expect(atInputPrompt(raw, "den-claude")).toBe(true);
   });
 
-  it("is not another runtime's screen", () => {
-    expect(at(boxed("> "))).toBe(true);
-    expect(atInputPrompt(`\x1b[2J\x1b[H${boxed("> ")}`, "den-gemini")).toBe(
-      false,
-    );
+  it("needs a line both above and below the mark", () => {
+    for (const screen of [
+      `done\r\n${RULE}\r\n> `,
+      `done\r\n> \r\n${RULE}\r\n  ? for shortcuts`,
+    ])
+      expect([screen, at(screen)]).toEqual([screen, false]);
+  });
+
+  it("is not another runtime's screen, even one that reads prompts as Claude does", () => {
+    const screen = `\x1b[2J\x1b[H${boxed("> ")}`;
+    registerRuntime({ ...getRuntime("den-claude")!, id: "like-claude" });
+    try {
+      expect(atInputPrompt(screen, "den-claude")).toBe(true);
+      expect(atInputPrompt(screen, "like-claude")).toBe(false);
+    } finally {
+      unregisterRuntime("like-claude");
+    }
   });
 
   it("is not a question that only looks like a prompt", () => {

@@ -21,6 +21,8 @@ function masker(q: {
   check?: string[];
 }): { out: string | null; names: boolean[] } {
   const r = spawnSync(process.execPath, [RUN], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: JSON.stringify(q),
     encoding: "utf-8",
   });
@@ -41,6 +43,8 @@ const FLAGS = ["--no-guardrails", ...args];
 
 function hook(command: string, flags: string[] = FLAGS) {
   const r = spawnSync(process.execPath, [HOOK, ...flags], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: JSON.stringify({
       tool_name: "Bash",
       tool_input: { command },
@@ -67,6 +71,8 @@ function run(
   extra: Record<string, string> = {},
 ) {
   const r = spawnSync(shell, ["-c", command], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     encoding: "utf-8",
     env: {

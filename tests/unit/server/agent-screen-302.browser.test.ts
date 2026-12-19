@@ -16,7 +16,9 @@ import {
   clickedPaneWire,
   clickKeyOnClosedSocket,
   markPaneWire,
+  closePaneSocket,
   paneSocketOpen,
+  paneCaughtUp,
   paneWire,
   watchPaneWire,
 } from "./helpers/pane-wire.js";
@@ -81,6 +83,7 @@ const pageLook =
             `dialogs=${document.querySelectorAll("dialog[open]").length}`,
             `menu=${document.querySelectorAll("[data-menu-key]").length}`,
             `keys=${document.querySelectorAll("[data-key]").length}`,
+            `taps=${[...document.querySelectorAll<HTMLElement>("[data-tap]")].map((b) => `${b.dataset.key}:${b.dataset.tap}`).join(";")}`,
             `active=${document.activeElement?.tagName ?? ""}`,
           ].join(" "),
         ),
@@ -284,6 +287,9 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         p.locator("[data-menu-key='keys']").tap(),
       );
       const keys = p.locator(`[data-id="${sid}"] [data-key]`);
+      await step("see the row of keys", () =>
+        p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor(),
+      );
       expect(await step("count the keys", () => keys.count())).toBe(8);
       const tops = new Set<number>();
       for (const k of await step("list the keys", () => keys.all())) {
@@ -475,7 +481,52 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
 );
 
 describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
-  it("the menu offers the terminal keys before the terminal has loaded, and they work once it has", async () => {
+  const askForKeys = async (p: Page) => {
+    await openAgent(p);
+    await p
+      .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
+      .tap();
+    await p.locator("[data-menu-key='keys']").tap();
+    return p.locator(`[data-id="${sid}"] [data-key]`);
+  };
+
+  const escThenUpArriveOnce = async (p: Page) => {
+    const from = pty.writes.length;
+    const got = () => Buffer.concat(pty.writes.slice(from)).toString("utf8");
+    const arrived = new Promise<void>((done) => {
+      const write = pty.write.bind(pty);
+      pty.write = (d: Buffer) => {
+        write(d);
+        if (got().length >= 4) done();
+      };
+    });
+    await markPaneWire(p);
+    await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
+    await p.locator(`[data-id="${sid}"] [data-key="up"]`).tap();
+    await arrived;
+    expect(got()).toBe("\x1b\x1b[A");
+    expect(await paneWire(p)).toMatch(/sends=2 clicks=esc,up$/);
+  };
+
+  const holdSocket = async (p: Page, replay: "sent" | "empty" = "sent") => {
+    let open = () => {};
+    let held = Promise.resolve();
+    const hold = () => {
+      held = new Promise<void>((done) => (open = done));
+    };
+    if (replay === "sent") hold();
+    await p.routeWebSocket(/\/io(\?|$)/, async (ws) => {
+      await held;
+      const server = ws.connectToServer();
+      if (replay === "empty")
+        server.onMessage((m) => {
+          if (typeof m === "string") ws.send(m);
+        });
+    });
+    return { open: () => open(), hold };
+  };
+
+  it("keys asked for before the terminal has loaded open by themselves, and each tap arrives once", async () => {
     if (!browsers.size) return;
     const p = await openList(engine, 430);
     let release = () => {};
@@ -485,29 +536,92 @@ describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
         await held;
         await route.continue();
       });
-      await openAgent(p);
-      expect(
-        await p.locator(`[data-id="${sid}"] [data-term] textarea`).count(),
-      ).toBe(0);
-      await p
-        .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
-        .tap();
-      expect(await p.locator("[data-menu-key='keys']").count()).toBe(1);
-      await p.locator("[data-menu-key='keys']").tap();
-      const keys = p.locator(`[data-id="${sid}"] [data-key]`);
-      expect(await keys.count()).toBe(8);
+      const keys = await askForKeys(p);
+      expect(await keys.count()).toBe(0);
       release();
-      await p
-        .locator(`[data-id="${sid}"] [data-term] textarea`)
-        .waitFor({ state: "attached" });
-      await paneSocketOpen(p);
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor();
       expect(await keys.count()).toBe(8);
-      await markPaneWire(p);
-      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
-      await clickedPaneWire(p, "esc");
-      expect(await paneWire(p)).toMatch(/sock=open .*sends=1 clicks=esc$/);
+      await escThenUpArriveOnce(p);
     } finally {
       release();
+      await p.context().close();
+    }
+  });
+
+  it("keys asked for before the connection is open wait for it", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    try {
+      const socket = await holdSocket(p);
+      await p.reload();
+      const keys = await askForKeys(p);
+      await p.locator(`[data-id="${sid}"] [data-term] textarea`).waitFor({
+        state: "attached",
+      });
+      expect(await keys.count()).toBe(0);
+      socket.open();
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor();
+      await escThenUpArriveOnce(p);
+    } finally {
+      await p.context().close();
+    }
+  });
+
+  it("a second choice before the row appears takes the first one back", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    try {
+      const socket = await holdSocket(p);
+      await p.reload();
+      await openAgent(p);
+      const keys = p.locator(`[data-id="${sid}"] [data-key]`);
+      const more = p.locator(
+        `[data-id="${sid}"] [data-pane-bar] [data-act="more"]`,
+      );
+      const item = p.locator("[data-menu-key='keys']");
+      await more.tap();
+      const show = await item.innerText();
+      await item.tap();
+      await more.tap();
+      expect(await item.innerText()).not.toBe(show);
+      await item.tap();
+      await more.tap();
+      expect(await item.innerText()).toBe(show);
+      await p.keyboard.press("Escape");
+      socket.open();
+      await paneSocketOpen(p);
+      await paneCaughtUp(p, 1);
+      expect(await keys.count()).toBe(0);
+      await more.tap();
+      await item.tap();
+      expect(await keys.count()).toBe(8);
+    } finally {
+      await p.context().close();
+    }
+  });
+
+  it("an empty first replay still gets its keys, and a reconnect keeps them", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    try {
+      const socket = await holdSocket(p, "empty");
+      await p.reload();
+      const keys = await askForKeys(p);
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor();
+      socket.hold();
+      await closePaneSocket(p);
+      expect(await keys.count()).toBe(8);
+      for (const count of [0, 8]) {
+        await p
+          .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
+          .tap();
+        await p.locator("[data-menu-key='keys']").tap();
+        expect(await keys.count()).toBe(count);
+      }
+      socket.open();
+      await paneSocketOpen(p);
+      expect(await keys.count()).toBe(8);
+    } finally {
       await p.context().close();
     }
   });
