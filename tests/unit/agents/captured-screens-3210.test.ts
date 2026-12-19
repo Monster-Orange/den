@@ -151,3 +151,34 @@ describe("issue 3210: Gemini's YOLO and shell input marks", () => {
     expect(typingCheck(drawn(screen), getRuntime("gemini"))).toBe("dialog");
   });
 });
+
+describe("issue 3210: Gemini's other input boxes", () => {
+  const answer = [
+    "  ( ) Write the tests",
+    "  (x) Read the code",
+    ...Array.from({ length: 6 }, (_, i) => `  detail ${i}`),
+  ].join("\r\n");
+  const gemini = (line: string, top: string, own = "") =>
+    typingCheck(
+      drawn(`${answer}\r\n${top}\r\n${line}\r\n  ~/repo  YOLO`),
+      getRuntime("gemini"),
+      own,
+    );
+
+  it.each(["\u2584", "\u2580"])("a half-line edge %s is an edge", (edge) => {
+    for (const mark of ["*", "!"])
+      expect(gemini(`${mark}   hello`, edge.repeat(60))).toBe("ok");
+  });
+
+  it.each(["message", "shell command"])(
+    "with no edge, the placeholder marks the box (%s)",
+    (kind) => {
+      for (const mark of ["*", "!"])
+        expect(gemini(`${mark}   Type your ${kind}`, "")).toBe("ok");
+    },
+  );
+
+  it("with no edge, Den's own typed text marks the box", () => {
+    expect(gemini(`*   ${TEXT}`, "", TEXT)).toBe("ok");
+  });
+});
