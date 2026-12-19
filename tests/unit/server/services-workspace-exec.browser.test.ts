@@ -202,7 +202,7 @@ describe("starting a service that keeps running (issue 2451)", () => {
           ).denShell.runs
             .text()
             .includes(said),
-        enText("svc.failed").split("{time}")[0],
+        enText("svc.failed").replace("{time}", "").trim(),
         { timeout: 15_000 },
       );
       expect(await button(p, "broken", "up").isEnabled()).toBe(true);

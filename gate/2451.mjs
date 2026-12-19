@@ -127,7 +127,7 @@ const containers = () =>
 function inspected(id) {
   const r = spawnSync("docker", ["inspect", id], { encoding: "utf8" });
   if (r.status === 0) return JSON.parse(r.stdout);
-  if (/no such (object|container)/i.test(r.stderr ?? "")) return [];
+  if (!containers().includes(id)) return [];
   throw new Error(
     `docker inspect: ${r.stderr || r.error?.message || r.status}`,
   );
