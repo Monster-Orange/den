@@ -291,6 +291,7 @@ describe("the server agent page, where the reconnect line takes a row", () => {
       await watchPaneWire(ctx);
       const p = await ctx.newPage();
       await p.goto(`${own.base}/server-agent`);
+      await p.locator('#sa-body [data-act="start"]').click();
       await p.locator('#sa-pane [data-term="screen"]').waitFor();
       await paneSocketOpen(p);
       const pty = own.made[0]!;

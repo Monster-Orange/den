@@ -107,6 +107,7 @@ beforeAll(async () => {
 async function bellAt(
   width: number,
   before?: (ctx: BrowserContext) => Promise<void>,
+  at = "/",
 ): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width, height: width < 600 ? 844 : 900 },
@@ -115,7 +116,7 @@ async function bellAt(
   });
   await before?.(ctx);
   const p = await ctx.newPage();
-  await signInPage(p, stateDir, base(), "/");
+  await signInPage(p, stateDir, base(), at);
   const later = p.locator("#den-ap-later");
   await later.waitFor({ timeout: 20_000 });
   await later.click();
@@ -361,14 +362,22 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
         }),
     );
 
+  const reread = (p: Page) =>
+    p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
   it("a terminal that connects late never takes the keyboard from Review", async () => {
     if (skip()) return;
     let t!: Awaited<ReturnType<typeof lateTerminal>>;
-    const p = await bellAt(1440, async (ctx) => {
-      t = await lateTerminal(ctx);
-    });
+    const p = await bellAt(
+      1440,
+      async (ctx) => {
+        t = await lateTerminal(ctx);
+      },
+      "/server-agent",
+    );
     await focusReview(p);
     t.late = true;
+    await reread(p);
     await t.connected;
     await flush(p);
     await reviewHasKeyboard(p, 1_000, "after the terminal connected");
@@ -383,9 +392,10 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
     });
     const t = await lateTerminal(ctx);
     const p = await ctx.newPage();
-    await signInPage(p, stateDir, base(), "/");
+    await signInPage(p, stateDir, base(), "/server-agent");
     await p.locator("#den-ap-later").click();
     t.late = true;
+    await reread(p);
     await t.connected;
     await flush(p);
     await p.waitForFunction(
