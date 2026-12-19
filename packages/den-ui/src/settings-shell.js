@@ -1010,6 +1010,9 @@ function wireShell(o) {
     const ctl = lastKey ? [...d.querySelectorAll(FIELDS)].find((c) => fieldKey(c) === lastKey && !c.disabled) : null;
     (ctl ?? footBtn("cancel"))?.focus();
   };
+  const settleSaved = (row, sent) => {
+    if (!editedSince(row, sent).length) settleFields(row, true);
+  };
   async function commit() {
     if (committing) return false;
     const d = dlgEl();
@@ -1030,8 +1033,12 @@ function wireShell(o) {
       for (const [k, c] of [...pending]) {
         await saveNow(c.row, c.id, c.value, c.el, () => void commit());
         pending.delete(k);
+        if (![...pending.values()].some((x) => x.row === c.row)) settleSaved(c.row, sent);
       }
-      for (const f of formsChanged()) await submitForm(f, null, f.closest(".dn-pane-body"));
+      for (const f of formsChanged()) {
+        await submitForm(f, null, f.closest(".dn-pane-body"));
+        settleSaved(f, sent);
+      }
     } catch {
       ok = false;
     } finally {
