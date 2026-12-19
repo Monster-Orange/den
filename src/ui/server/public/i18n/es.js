@@ -2704,10 +2704,10 @@
     "ap.do.host_login_agent_install": "Instalar el agente de inicio {label} de {repo}",
     "ap.do.host_login_agent_uninstall": "Quitar el agente de inicio {label} de {repo}",
     "ap.det.login_agent.repo": "Repositorio: {repo}",
-    "ap.det.login_agent.command": "Ejecuta: {command}",
+    "ap.det.login_agent.command": "Comando: {command}",
     "ap.det.login_agent.label": "LaunchAgent: {label}",
     "ap.det.login_agent.plist": "Plist: {plist}",
-    "ap.det.login_agent.commit": "Desde el commit {commit}",
+    "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart":
       "Reiniciar el host de terminales cuando los agentes estén libres",
     "ap.det.host_restart.wait":

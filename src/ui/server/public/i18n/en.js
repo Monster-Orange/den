@@ -3404,10 +3404,10 @@
     "ap.do.host_login_agent_install": "Install the login agent {label} from {repo}",
     "ap.do.host_login_agent_uninstall": "Remove the login agent {label} from {repo}",
     "ap.det.login_agent.repo": "Repo: {repo}",
-    "ap.det.login_agent.command": "Runs: {command}",
+    "ap.det.login_agent.command": "Command: {command}",
     "ap.det.login_agent.label": "LaunchAgent: {label}",
     "ap.det.login_agent.plist": "Plist: {plist}",
-    "ap.det.login_agent.commit": "From commit {commit}",
+    "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart": "Restart the terminal host when agents are idle",
     "ap.det.host_restart.wait":
       "Waits until no agent is mid-turn (at most {min} min), then restarts the terminal host on the installed Den.",

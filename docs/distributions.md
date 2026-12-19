@@ -344,7 +344,8 @@ or **strict** (a company's install or a shared machine): `install_mode`.
   `HELD_WRITE_RISK`: `agent_sandbox_set`, `approval_policy`,
   `project_mcp_add`, `project_mcp_update`, `hub_connect`,
   `verify_run`, `embed_key_create`, `embed_key_revoke`, `web_url_set`,
-  `test_person_setup`, `report` and `setting_change`'s widening keys. A
+  `test_person_setup`, `report`, `host_login_agent_install`,
+  `host_login_agent_uninstall` and `setting_change`'s widening keys. A
   write touching secrets, deletes or money asks on both. A write no one
   placed still asks. A write's name counts too (`delete`, `token`,
   `pay`, …); a placed write leaves its name's area only by declaring it
@@ -386,6 +387,7 @@ agent's held write into one of two groups.
   | `repo_add`                                                   | always: the project's agents get a repo they couldn't reach            |
   | `verify_run`                                                 | always: it runs checks against a shared environment                    |
   | `approval_policy`                                            | always: only a person changes the policy without an Allow (0.4.65)     |
+  | `host_login_agent_install`, `host_login_agent_uninstall`     | always: a repo's script runs on the Mac, outside any agent             |
   | any write that touches secrets, deletes data or spends money | always (0.4.65), whatever its placement                                |
   | any write not on the list                                    | always, until someone places it                                        |
 
@@ -2305,12 +2307,12 @@ compose:
   run in a one-off container with no dependencies and the entrypoint replaced
   by `run`, so a migrating entrypoint can't run.
 
-| Den finds | It does |
-|---|---|
-| a stamp the checkout doesn't know | does not start, on any branch |
-| a stamp or a revision list it can't read | does not start |
-| a non-default branch with new migrations | warns, then starts |
-| a fresh database | starts |
+| Den finds                                | It does                       |
+| ---------------------------------------- | ----------------------------- |
+| a stamp the checkout doesn't know        | does not start, on any branch |
+| a stamp or a revision list it can't read | does not start                |
+| a non-default branch with new migrations | warns, then starts            |
+| a fresh database                         | starts                        |
 
 A warned branch can still change the database. To get back from a refused
 start: check out the branch that has the revision, repair the database with
