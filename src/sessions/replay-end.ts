@@ -1,6 +1,6 @@
 import { atInputPrompt } from "../agents/screen-dialog.js";
 import { listRecords } from "../shared/agents/records.js";
-import { WS_CLOSE, type WsConn } from "../ui/server/ws.js";
+import { WS_CLOSE, type acceptWebSocket } from "../shared/http/websocket.js";
 import type { HostClient } from "./client.js";
 
 async function promptNow(
@@ -28,7 +28,7 @@ const isSync = (data: Buffer): boolean => {
 
 export function answerReplay(
   ready: Promise<unknown>,
-  ws: WsConn,
+  ws: ReturnType<typeof acceptWebSocket>,
   client: HostClient,
   id: string,
   stateDir: () => string,
