@@ -559,7 +559,7 @@ An agent asks with `host_login_agent_install` or
 always the person's own Allow: no approval policy and no setting lets it
 run by itself. The card shows the repo, the command, the label, the plist
 and the commit. On Allow Den runs `<script> --install` (or
-`--uninstall`) in the repo, outside any agent session, with only `HOME`,
+`--uninstall`) in the repo, with only `HOME`,
 `USER`, `LOGNAME`, `PATH`, `SHELL`, `TMPDIR`, `LANG` and `LC_ALL` in its
 environment, and answers the agent with the exit code and the last 30
 lines, secrets masked. It refuses, with a code that says why, unless the

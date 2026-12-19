@@ -901,7 +901,7 @@ export const APPROVAL_TOOLS: DenTool[] = [
         verb === "install"
           ? "Install a repo's macOS login agent"
           : "Remove a repo's macOS login agent",
-      description: `Issue 3077: ${verb} the macOS login agent (LaunchAgent) a repo names in the login_agent entry of its manifest (label, script, plist). On the person's Allow Den runs exactly <script> --${verb} on this Mac, outside any agent session, and answers with the exit code and the last lines of its output. The script and the plist must be committed with no local changes. The Allow is for the entry, the files and the commit the card shows: anything changed since runs nothing, so ask again. It takes no command and no arguments. Always the person's own Allow.${HELD}`,
+      description: `Issue 3077: ${verb} the macOS login agent (LaunchAgent) a repo names in the login_agent entry of its manifest (label, script, plist). On the person's Allow Den runs exactly <script> --${verb} on this Mac, with no agent markers in its environment, and answers with the exit code and the last lines of its output. The script and the plist must be committed with no local changes. The Allow is for the entry, the files and the commit the card shows: anything changed since runs nothing, so ask again. It takes no command and no arguments. Always the person's own Allow.${HELD}`,
       action: true,
       shape: {
         project: z
