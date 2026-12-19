@@ -14,6 +14,9 @@ import { tlsStrategyIds } from "./tls.js";
 import { readAccessLogConfig } from "./access-log.js";
 import { parseEdgeArgs } from "./edge-args.js";
 import { parsePublishAddresses } from "./publish-addresses.js";
+import type { DenRequest } from "./server-client.js";
+import { serverLease } from "./server-lease.js";
+import { edgeServerMode } from "./server-mode.js";
 import type { EdgeConfig, EdgeTls } from "./types.js";
 
 import { product } from "../shared/product.js";
@@ -293,12 +296,45 @@ function port(v: unknown, name: string): number {
 }
 
 export function readWebPort(root: string = getDistRoot()): number {
+  return serverLease(root)?.port ?? configuredWebPort(root);
+}
+
+export function explicitWebPort(root: string = getDistRoot()): number | null {
   const { team, user } = layers(root);
   const v =
     (user.web as { port?: number } | undefined)?.port ??
-    (team.web as { port?: number } | undefined)?.port ??
-    DEFAULT_PORT;
-  return port(v, "web.port");
+    (team.web as { port?: number } | undefined)?.port;
+  return v === undefined ? null : port(v, "web.port");
+}
+
+export function configuredWebPort(root: string = getDistRoot()): number {
+  return explicitWebPort(root) ?? port(DEFAULT_PORT, "web.port");
+}
+
+export function edgeServerRequest(root: string): DenRequest | null {
+  if (edgeServerMode(root) === "off") return null;
+  const { team: t, user: u } = layers(root);
+  const team = (t.edge ?? {}) as RawEdge;
+  const user = (u.edge ?? {}) as RawEdge;
+  if (!team.domain) return null;
+  const aliases = user.aliases ?? team.aliases ?? [];
+  [team.domain, ...aliases].forEach(assertDomain);
+  const { tls } = readTls(team, user, root);
+  const source =
+    tls.strategy === "none"
+      ? { strategy: "none" as const }
+      : tls.strategy === "mkcert"
+        ? { strategy: "mkcert" as const, ...(tls.ca ? { ca: tls.ca } : {}) }
+        : undefined;
+  const name = webRouteName(t);
+  return {
+    label: name,
+    root,
+    names: [name],
+    domains: [
+      { name: team.domain, aliases, ...(source ? { tls: source } : {}) },
+    ],
+  };
 }
 
 function manifestStackNames(): string[] {
