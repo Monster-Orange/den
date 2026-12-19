@@ -9,6 +9,7 @@ import {
 import { getDistRoot } from "../../shared/paths.js";
 import { readStacks } from "./config.js";
 import { stackWorkspace } from "./render.js";
+import { noteListed } from "./seen-together.js";
 
 export interface Listed {
   slugs: Set<string>;
@@ -18,22 +19,51 @@ export interface Listed {
   holders: Map<string, Set<string>[]>;
 }
 
+type Entries = Record<string, { stack_namespace?: unknown }>;
+
+function readEntries(root: string): Entries | null {
+  const file = yaml.parse(
+    fs.readFileSync(
+      path.join(root, "config", "local", "workspaces.yml"),
+      "utf-8",
+    ),
+  ) as { workspaces?: Entries } | null;
+  const entries = file?.workspaces;
+  return entries && typeof entries === "object" && !Array.isArray(entries)
+    ? entries
+    : null;
+}
+
+function ownNames(entries: Entries) {
+  const config = readDenConfig();
+  const blueprint = config ? readBlueprintStackNamespaces(config) : {};
+  return Object.entries(entries).map(([slug, entry]) => ({
+    slug,
+    own: [
+      slug,
+      stackWorkspace(slug),
+      checkStackNamespace(slug, entry?.stack_namespace),
+      blueprint[slug],
+    ].filter((n): n is string => !!n),
+  }));
+}
+
+export function noteProjects(root: string = getDistRoot()): void {
+  try {
+    const entries = readEntries(root);
+    if (entries) noteListed(ownNames(entries).map((p) => p.own));
+  } catch {
+    return;
+  }
+}
+
 export function listedProjects(
   root: string = getDistRoot(),
   env: NodeJS.ProcessEnv = process.env,
 ): Listed | null {
   try {
-    const file = yaml.parse(
-      fs.readFileSync(
-        path.join(root, "config", "local", "workspaces.yml"),
-        "utf-8",
-      ),
-    ) as { workspaces?: Record<string, { stack_namespace?: unknown }> } | null;
-    const entries = file?.workspaces;
-    if (!entries || typeof entries !== "object" || Array.isArray(entries))
-      return null;
-    const config = readDenConfig();
-    const blueprint = config ? readBlueprintStackNamespaces(config) : {};
+    const entries = readEntries(root);
+    if (!entries) return null;
     const listed: Listed = {
       slugs: new Set(Object.keys(entries)),
       namespaces: new Set(),
@@ -41,13 +71,9 @@ export function listedProjects(
       stacks: new Set(),
       holders: new Map(),
     };
-    for (const [slug, entry] of Object.entries(entries)) {
-      const own = [
-        slug,
-        stackWorkspace(slug),
-        checkStackNamespace(slug, entry?.stack_namespace),
-        blueprint[slug],
-      ].filter((n): n is string => !!n);
+    const projects = ownNames(entries);
+    noteListed(projects.map((p) => p.own));
+    for (const { slug, own } of projects) {
       const names = env.DEN_STACK_WORKSPACE
         ? [...own, env.DEN_STACK_WORKSPACE]
         : own;

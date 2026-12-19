@@ -13,6 +13,7 @@ import { releaseClaim, routeFiles, thisDen } from "./claims.js";
 import { routerHosts } from "./edge-names.js";
 import { listedProjects, type Listed } from "./old-projects.js";
 import { DEN_OWNER_LABEL } from "./render.js";
+import { seenTogether } from "./seen-together.js";
 import type { ResolvedProject } from "./types.js";
 
 export interface TakeoverTarget {
@@ -69,6 +70,10 @@ interface Released {
 interface Old {
   name: string;
   namespace: string;
+}
+
+interface Offered extends Old {
+  from: string[];
 }
 
 export interface Takeover {
@@ -365,7 +370,7 @@ interface Picking {
   saved: Saved;
   choice?: string;
   chosenVolumes: Volumes;
-  offered: Map<string, Old[]>;
+  offered: Map<string, Offered[]>;
 }
 
 function created(t: TakeoverTarget, name: string) {
@@ -374,6 +379,9 @@ function created(t: TakeoverTarget, name: string) {
     created: docker(t, ["volume", "inspect", "-f", "{{.CreatedAt}}", name]),
   };
 }
+
+const upWith = (t: TakeoverTarget, namespace: string) =>
+  `\`${product().cli} stack up ${t.stack} -w ${t.workspace} --use-volumes-of ${namespace}\``;
 
 function refuseBoth(p: Picking, both: [string, Old][]): never {
   const { t, project } = p;
@@ -392,7 +400,7 @@ function refuseBoth(p: Picking, both: [string, Old][]): never {
           `"${f.key}" is in ${f.old.name} (created ${f.old.created}) and in ${f.new.name} (created ${f.new.created})`,
       )
       .join("; ")}. ` +
-      `A person decides which data to keep, so an agent asks first. Then run \`${product().cli} stack up ${t.stack} --use-volumes-of ${namespaces.join("|")}\` for the old data, or \`--use-volumes-of ${t.workspace}\` for the new. The other set stays on disk`,
+      `A person decides which data to keep, so an agent asks first. Then run ${namespaces.map((n) => upWith(t, n)).join(" or ")} for the old data, or ${upWith(t, t.workspace)} for the new. Neither deletes anything`,
     { volumes: facts },
   );
 }
@@ -413,11 +421,18 @@ function onlyCandidate(t: TakeoverTarget, listed: Listed): boolean {
   return holders.length === 1 && holders[0].has(t.workspace);
 }
 
-function handedOver(p: Picking, key: string, offered: Old[]): Old | undefined {
+function handedOver(
+  p: Picking,
+  key: string,
+  offered: Offered[],
+): Old | undefined {
   if (!offered.length) return undefined;
   const listed = readListed(p.t);
   const gone = offered.filter((o) => !listed.namespaces.has(o.namespace));
   if (!gone.length) return undefined;
+  const seen = gone.map((o) => seenTogether(o.from, p.t.workspace));
+  const hasOwn = exists(p.t, `${p.project}_${key}`);
+  if (hasOwn && seen.every((s) => s === "together")) return undefined;
   if (gone.length > 1)
     throw new StackTakeoverError(
       "stack_takeover.two_old_volumes",
@@ -426,11 +441,14 @@ function handedOver(p: Picking, key: string, offered: Old[]): Old | undefined {
       { key, volumes: gone.map((o) => o.name) },
     );
   const [old] = gone;
-  if (onlyCandidate(p.t, listed) && !takenByAnother(p, old.name)) return old;
+  const sole = onlyCandidate(p.t, listed) && !takenByAnother(p, old.name);
+  if (sole && (seen[0] === "apart" || (seen[0] === "unknown" && hasOwn)))
+    return old;
+  const own = hasOwn ? "this project's own data" : "new, empty data";
   throw new StackTakeoverError(
     "stack_takeover.choice_needed",
     p.t.stack,
-    `the data of ${old.namespace} (volume ${old.name}) could belong to more than one project, so a person decides. Run \`${product().cli} stack up ${p.t.stack} --use-volumes-of ${old.namespace}\` to use it here, or \`--use-volumes-of ${p.t.workspace}\` for this project's own`,
+    `the data of ${old.namespace} (volume ${old.name}) may not be ${p.t.workspace}'s, so a person decides. To use that data: ${upWith(p.t, old.namespace)}. To start with ${own}: ${upWith(p.t, p.t.workspace)}. Neither deletes anything`,
     { key, volume: old.name, namespace: old.namespace },
   );
 }
@@ -472,12 +490,14 @@ function namedChoice(t: TakeoverTarget): string | undefined {
   return namespace;
 }
 
-function offeredVolumes(records: Released[]): Map<string, Old[]> {
-  const by = new Map<string, Old[]>();
+function offeredVolumes(records: Released[]): Map<string, Offered[]> {
+  const by = new Map<string, Offered[]>();
   for (const { namespace, volumes } of records)
     for (const [key, name] of Object.entries(volumes)) {
       const have = by.get(key) ?? [];
-      if (!have.some((o) => o.name === name)) have.push({ name, namespace });
+      const same = have.find((o) => o.name === name);
+      if (same) same.from.push(namespace);
+      else have.push({ name, namespace, from: [namespace] });
       by.set(key, have);
     }
   return by;

@@ -708,3 +708,116 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(boxes.has("a-b-c-web-1")).toBe(true);
   });
 });
+
+describe("a deleted project's data goes nowhere without a question (#3258)", () => {
+  const ran = (make: (w: string) => StackContext) => {
+    projects("shop-a", "shop-b");
+    up(make("shop-a"));
+    volumes.get("shop-shop-a_data")!.data = "row-a";
+  };
+
+  const refused = (fn: () => unknown) => {
+    const before = snapshot();
+    mockSpawnSync.mockClear();
+    let error: { code?: string; message?: string } = {};
+    try {
+      fn();
+    } catch (e) {
+      error = e as typeof error;
+    }
+    expect(error.code).toBe("stack_takeover.choice_needed");
+    expect(error.message).toContain("--use-volumes-of shop-a");
+    expect(error.message).toContain("--use-volumes-of shop-b");
+    expect(changes()).toEqual([]);
+    expect(snapshot()).toBe(before);
+    expect(volumes.get("shop-shop-a_data")!.data).toBe("row-a");
+    expect(volumes.has("shop-shop-b_data")).toBe(false);
+  };
+
+  it.each([
+    [
+      "delete, then down",
+      bare,
+      () => {
+        projects("shop-b");
+        downOld("shop-a");
+      },
+    ],
+    [
+      "down, delete, then down again",
+      bare,
+      () => {
+        down(bare("shop-a"));
+        projects("shop-b");
+        downOld("shop-a");
+      },
+    ],
+    [
+      "delete while it runs, with routes",
+      context,
+      () => {
+        projects("shop-b");
+        downOld("shop-a");
+      },
+    ],
+  ])("asks: %s", (_, make, order) => {
+    ran(make);
+    order();
+    refused(() => up(make("shop-b")));
+    up(make("shop-b"), "shop", "shop-a");
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-a_data");
+  });
+
+  it("asks when the second project was added after the first one ran", () => {
+    projects("shop-a");
+    up(bare("shop-a"));
+    volumes.get("shop-shop-a_data")!.data = "row-a";
+    projects("shop-a", "shop-b");
+    up(bare("shop-b", "other"), "other");
+    projects("shop-b");
+    downOld("shop-a");
+    refused(() => up(bare("shop-b")));
+  });
+
+  it("asks when Den's own writer added the second project", () => {
+    projects("shop-a");
+    up(bare("shop-a"));
+    volumes.get("shop-shop-a_data")!.data = "row-a";
+    jest.isolateModules(() => {
+      const ws = jest.requireActual<
+        typeof import("../../../src/projects/environment-manager/workspaces.js")
+      >("../../../src/projects/environment-manager/workspaces.js");
+      const file = ws.readWorkspacesFile();
+      file.workspaces["shop-b"] = { services: {} };
+      ws.writeWorkspacesFile(file, "test");
+    });
+    projects("shop-b");
+    downOld("shop-a");
+    refused(() => up(bare("shop-b")));
+  });
+
+  it("asks when Den has no record of the two", () => {
+    projects("shop-a");
+    up(bare("shop-a"));
+    volumes.get("shop-shop-a_data")!.data = "row-a";
+    fs.rmSync(path.join(tmp, "home", "stack-projects-seen.json"), {
+      force: true,
+    });
+    projects("shop-b");
+    downOld("shop-a");
+    refused(() => up(bare("shop-b")));
+  });
+
+  it("keeps the second project on its own data when it has some", () => {
+    projects("shop-a", "shop-b");
+    up(bare("shop-b"));
+    down(bare("shop-b"));
+    up(bare("shop-a"));
+    projects("shop-b");
+    downOld("shop-a");
+    const lines: string[] = [];
+    up(bare("shop-b"), "shop", undefined, lines);
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-b_data");
+    expect(lines.join("\n")).toContain("--use-volumes-of shop-a");
+  });
+});

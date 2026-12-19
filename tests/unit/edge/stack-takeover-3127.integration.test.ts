@@ -45,13 +45,11 @@ function docker(...args: string[]): string {
   return r.stdout.trim();
 }
 
-const projects = (name: string) =>
+const projects = (...names: string[]) =>
   fs.writeFileSync(
     path.join(dir, "root", "config", "local", "workspaces.yml"),
     yaml.stringify({
-      workspaces: {
-        [name]: { services: {} },
-      },
+      workspaces: Object.fromEntries(names.map((n) => [n, { services: {} }])),
     }),
   );
 
@@ -249,6 +247,128 @@ describe("a renamed project keeps its data, on real Docker (#3127)", () => {
           .split("\n")
           .sort(),
       ).toEqual([VOLUME, `${NEIGHBOUR}-${NEIGHBOUR_WS}_data`].sort());
+    },
+    300_000,
+  );
+});
+
+const forget = () =>
+  fs.rmSync(path.join(dir, "home", "stack-projects-seen.json"), {
+    force: true,
+  });
+
+function reset(): void {
+  for (const ws of [OLD, NEW]) {
+    for (const name of [web(ws), db(ws)])
+      spawnSync("docker", ["rm", "-f", name], BOUND);
+    spawnSync("docker", ["network", "rm", `${STACK}-${ws}_default`], BOUND);
+    spawnSync("docker", ["volume", "rm", `${STACK}-${ws}_data`], BOUND);
+  }
+  fs.rmSync(path.join(dir, "home"), { recursive: true, force: true });
+  fs.rmSync(path.join(dir, "edge"), { recursive: true, force: true });
+  fs.mkdirSync(path.join(dir, "edge", "dynamic"), { recursive: true });
+}
+
+function fill(): void {
+  sql(OLD, "create table kept (id int primary key, note text)");
+  sql(OLD, "insert into kept values (1,'alpha'),(2,'beta'),(3,'gamma')");
+}
+
+const made = () =>
+  [
+    docker("ps", "-a", "-q", "--filter", `name=${STACK}-${NEW}-`),
+    docker("volume", "ls", "-q", "--filter", `name=${STACK}-${NEW}_`),
+  ].join("");
+
+const kept = () => docker("volume", "ls", "-q", "--filter", `name=${VOLUME}`);
+
+const up = (workspace: string, useVolumesOf?: string) => {
+  const ctx = context(workspace);
+  stackUp(ctx, ctx.stacks[STACK], { useVolumesOf });
+};
+
+function refusal(fn: () => unknown): { code?: string; message: string } {
+  try {
+    fn();
+  } catch (e) {
+    const { code, message } = e as Error & { code?: string };
+    process.stdout.write(`[3258] refused: ${message}\n`);
+    return { code, message };
+  }
+  return { message: "" };
+}
+
+const command = (of: string) =>
+  `stack up ${STACK} -w ${NEW} --use-volumes-of ${of}`;
+
+describe("a deleted project's data is not handed on, on real Docker (#3258)", () => {
+  maybe(
+    "refuses a project that was listed beside the deleted one, before and after its down",
+    () => {
+      jest.spyOn(console, "log").mockImplementation(() => undefined);
+      reset();
+      projects(OLD, NEW);
+      up(OLD);
+      fill();
+      expect(readRows(OLD, "A, before it is deleted")).toBe(ROWS);
+
+      projects(NEW);
+      expect(refusal(() => up(NEW)).code).toBe("stack_takeover.route_held");
+      expect(made()).toBe("");
+      expect(readRows(OLD, "A, after B was refused")).toBe(ROWS);
+
+      downOldProject(
+        takeoverTarget(context(OLD), context(OLD).stacks[STACK]),
+        OLD,
+      );
+      const asked = refusal(() => up(NEW));
+      expect(asked.code).toBe("stack_takeover.choice_needed");
+      expect(asked.message).toContain(command(OLD));
+      expect(asked.message).toContain(command(NEW));
+      expect(made()).toBe("");
+      expect(kept()).toBe(VOLUME);
+
+      up(NEW, NEW);
+      expect(sql(NEW, "select to_regclass('kept') is null")).toBe("t");
+      process.stdout.write("[3258] B on new data: no table, A's volume kept\n");
+      expect(kept()).toBe(VOLUME);
+      up(NEW, OLD);
+      expect(readRows(NEW, "B, told to use A's data")).toBe(ROWS);
+    },
+    300_000,
+  );
+
+  maybe(
+    "asks once about a rename it has no record of, and not again after a takeover",
+    () => {
+      jest.spyOn(console, "log").mockImplementation(() => undefined);
+      reset();
+      projects(OLD);
+      up(OLD);
+      fill();
+      expect(readRows(OLD, "before the rename on an older Den")).toBe(ROWS);
+
+      projects(NEW);
+      downOldProject(
+        takeoverTarget(context(OLD), context(OLD).stacks[STACK]),
+        OLD,
+      );
+      forget();
+      const asked = refusal(() => up(NEW));
+      expect(asked.code).toBe("stack_takeover.choice_needed");
+      expect(asked.message).toContain(command(OLD));
+      expect(asked.message).toContain(command(NEW));
+      expect(made()).toBe("");
+
+      up(NEW, OLD);
+      expect(readRows(NEW, "renamed, told to use the old data")).toBe(ROWS);
+      stackDown(context(NEW), context(NEW).stacks[STACK]);
+      up(NEW);
+      expect(readRows(NEW, "next plain up")).toBe(ROWS);
+      stackDown(context(NEW), context(NEW).stacks[STACK]);
+      forget();
+      up(NEW);
+      expect(readRows(NEW, "already taken over, no record")).toBe(ROWS);
     },
     300_000,
   );
