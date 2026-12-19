@@ -27,6 +27,8 @@ function put(dir: string, id: string, body: string): string {
   return file;
 }
 
+const hubText = (slug: string) => [slug, "from", "Hub"].join(" ");
+
 const PACK_TEXT = "BODY-pack-51aa\n\nRULES-appended-c07d";
 
 function packRig2(r: Rig, id = "reviewer"): string {
@@ -112,7 +114,7 @@ describe("2350: a pack persona that Hub also offers", () => {
       expect(l.matchers).toContain("Bash|Read");
       expect(l.text).toContain("BODY-pack-51aa");
       expect(l.text).toContain("RULES-appended-c07d");
-      expect(l.text).not.toContain("reviewer from Hub");
+      expect(l.text).not.toContain(hubText("reviewer"));
     }
   });
 });
@@ -196,7 +198,7 @@ describe("2350: a project persona in one of the project's two repos", () => {
     await settle();
     expect(await agents(r, "resume", "a1")).toBe(0);
     expect(launched(r.made[1]!.args).text).toContain("BODY-pack-51aa");
-    expect(launched(r.made[1]!.args).text).not.toContain("den-worker from Hub");
+    expect(launched(r.made[1]!.args).text).not.toContain(hubText("den-worker"));
   });
 });
 
