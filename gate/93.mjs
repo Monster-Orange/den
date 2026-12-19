@@ -94,6 +94,15 @@ export async function setup(ctx) {
     finishedWasOn: settings?.bell_kinds?.finished === true,
     language: settings?.language ?? null,
   };
+  try {
+    return await prepare(ctx, state);
+  } catch (e) {
+    await teardown(ctx, state).catch((left) => ctx.log?.(left.message));
+    throw e;
+  }
+}
+
+async function prepare(ctx, state) {
   if (!state.finishedWasOn)
     await post(ctx, "/api/settings", { bell_kinds: { finished: true } });
   const long = await stub(ctx, state, "long");
@@ -426,6 +435,7 @@ export async function teardown(ctx, state) {
     }
   }
   if (!state) return;
+  const left = state.made.filter((a) => a.ctl.state?.()).map((a) => a.name);
   await post(ctx, "/api/settings", { language: state.language }).catch(
     () => {},
   );
@@ -433,6 +443,7 @@ export async function teardown(ctx, state) {
     await post(ctx, "/api/settings", { bell_kinds: { finished: null } }).catch(
       () => {},
     );
+  if (left.length) throw new Error(`teardown: still there: ${left.join(", ")}`);
 }
 
 function rows(s, cell) {
