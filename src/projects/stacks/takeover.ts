@@ -112,18 +112,26 @@ function readSaved(t: TakeoverTarget, project: string): Saved {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return { volumes: {} };
     text = "";
   }
-  try {
-    const saved = JSON.parse(text) as Saved;
-    if (Object.values(saved.volumes).every((v) => typeof v === "string"))
-      return saved;
-  } catch {
-    /* empty */
-  }
+  const saved = quietly<Saved | null>(() => {
+    const parsed = JSON.parse(text) as Saved;
+    return Object.values(parsed.volumes).every((v) => typeof v === "string")
+      ? parsed
+      : null;
+  }, null);
+  if (saved) return saved;
   throw new StackTakeoverError(
     "stack_takeover.map_unreadable",
     t.stack,
     `the saved list of kept volumes ${mapFile(project)} can't be read`,
   );
+}
+
+function quietly<T>(read: () => T, otherwise: T): T {
+  try {
+    return read();
+  } catch {
+    return otherwise;
+  }
 }
 
 function ownsRouteFile(t: TakeoverTarget, text: string, header: unknown) {
@@ -160,25 +168,19 @@ function namespacesLeftBehind(t: TakeoverTarget): Map<string, string[]> {
     const ns = project.slice(prefix.length);
     found.set(ns, [...(found.get(ns) ?? []), file]);
   }
-  let dirs: string[] = [];
-  try {
-    dirs = fs.readdirSync(path.join(t.edge.stateDir, "stacks"));
-  } catch {
-    /* empty */
-  }
+  const dirs = quietly(
+    () => fs.readdirSync(path.join(t.edge.stateDir, "stacks")),
+    [],
+  );
   for (const project of dirs) {
     if (!project.startsWith(prefix)) continue;
     const ns = project.slice(prefix.length);
-    try {
-      if (
-        fs
-          .readFileSync(overridePath(t, project), "utf-8")
-          .includes(`"${DEN_OWNER_LABEL}": "${t.ownerOf(ns)}"`)
-      )
-        found.set(ns, found.get(ns) ?? []);
-    } catch {
-      /* empty */
-    }
+    const override = quietly(
+      () => fs.readFileSync(overridePath(t, project), "utf-8"),
+      "",
+    );
+    if (override.includes(`"${DEN_OWNER_LABEL}": "${t.ownerOf(ns)}"`))
+      found.set(ns, found.get(ns) ?? []);
   }
   found.delete(t.workspace);
   return found;
@@ -260,22 +262,14 @@ function goneProjects(t: TakeoverTarget): OldProject[] {
       `${[...found.keys()].map((n) => `${t.stack}-${n}`).join(", ")} may be left over, but the projects file can't be read`,
     );
   return [...found]
-    .filter(
-      ([ns]) => !live.has(ns) && !stillOwned(t, live, `${t.stack}-${ns}`),
-    )
+    .filter(([ns]) => !live.has(ns) && !stillOwned(t, live, `${t.stack}-${ns}`))
     .map(([ns, files]) => inspectOld(t, ns, files));
 }
 
 function created(t: TakeoverTarget, name: string) {
   return {
     name,
-    created: docker(t, [
-      "volume",
-      "inspect",
-      "-f",
-      "{{.CreatedAt}}",
-      name,
-    ]),
+    created: docker(t, ["volume", "inspect", "-f", "{{.CreatedAt}}", name]),
   };
 }
 
@@ -293,10 +287,7 @@ function exists(t: TakeoverTarget, name: string): boolean {
 
 type Old = { name: string; namespace: string };
 
-function oldVolumes(
-  t: TakeoverTarget,
-  olds: OldProject[],
-): Map<string, Old[]> {
+function oldVolumes(olds: OldProject[]): Map<string, Old[]> {
   const by = new Map<string, Old[]>();
   for (const old of olds)
     for (const [key, name] of Object.entries(old.volumes)) {
@@ -402,7 +393,7 @@ export function planTakeover(
   const olds = goneProjects(t);
   const choice = chosenNamespace(t, olds);
   const chosen = choice ?? saved.chosen;
-  const found = oldVolumes(t, olds);
+  const found = oldVolumes(olds);
   const own = ownKeys(resolved, project);
   const volumes: Record<string, string> = {};
   const plan: Takeover = {
@@ -496,11 +487,8 @@ export function removeOldContainers(
     if (running.length) docker(t, ["stop", ...running]);
     writeFileAtomic(
       mapFile(project),
-      JSON.stringify(
-        { volumes: plan.volumes, chosen: plan.chosen },
-        null,
-        2,
-      ) + "\n",
+      JSON.stringify({ volumes: plan.volumes, chosen: plan.chosen }, null, 2) +
+        "\n",
     );
   }
   for (const k of plan.kept)

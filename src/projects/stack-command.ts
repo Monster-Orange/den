@@ -193,7 +193,6 @@ export async function cmdStack(argv: string[]): Promise<void> {
   };
 
   if (sub === "down" && downOldProjectStacks(ctx, pick())) return;
-
   switch (sub) {
     case "ls":
       for (const s of stackStatuses(ctx)) {
