@@ -4,6 +4,7 @@ import {
   viewerReadOnly,
   withLines,
 } from "/settings/ui/setting-lines.js";
+import { latestRun } from "/settings/ui/redraw-latest.js";
 import { useDenDialog } from "/page-kit/ui/dialog-den.js";
 import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
@@ -572,11 +573,7 @@ async function refreshRow(id) {
   return null;
 }
 
-let redrawing = null;
-function redrawPane() {
-  redrawing ??= redrawNow().finally(() => (redrawing = null));
-  return redrawing;
-}
+const redrawPane = latestRun(() => redrawNow());
 
 async function redrawNow() {
   const dlg = nav?.dialog?.();
@@ -634,6 +631,15 @@ async function saveThroughClient(id, value) {
 async function mountReactPane(pane, body) {
   if (reactMounted.has(body)) return;
   reactMounted.set(body, null);
+  body.setAttribute("data-react-pending", "");
+  try {
+    await mountReactPaneNow(pane, body);
+  } finally {
+    if (!reactMounted.get(body)) body.removeAttribute("data-react-pending");
+  }
+}
+
+async function mountReactPaneNow(pane, body) {
   const cat = categoriesAt("den").find((c) => paneIdOf(c.id, "den") === pane);
   if (!cat) return;
   const [{ mountOverlay, reactable }, made, conv] = await Promise.all([
@@ -702,7 +708,13 @@ function settingsNav() {
       const drawn = el?.closest?.(
         '[data-dn-row="multipicker"], [data-dn-row="toggles"]',
       );
-      if ((await actOf(r)(id, ctx, el, value)) !== false && !drawn)
+      const row = el?.closest?.("[data-dn-row]");
+      const footerRedraws = row && !row.hasAttribute("data-dn-apply");
+      if (
+        (await actOf(r)(id, ctx, el, value)) !== false &&
+        !drawn &&
+        !footerRedraws
+      )
         void redrawPane();
     },
     onSubmit: async (_rowId, form, submitter) => {

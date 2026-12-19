@@ -1,3 +1,12 @@
+import { loginAccount } from "../shared/agents/login-account.js";
+import { restartReasons, type McpStale } from "./restart-reasons.js";
+export {
+  restartReasons,
+  withAccount,
+  withDenTools,
+  type McpStale,
+} from "./restart-reasons.js";
+export { loginAccount };
 import { type SubagentModelFrom, INHERIT } from "../shared/agents/subagents.js";
 import { standingFields } from "./standing-row.js";
 import type { PermissionIntent } from "../shared/agents/permissions.js";
@@ -63,10 +72,7 @@ import {
 import { agentRecord } from "./import-create-cli.js";
 import { type Persona, serverPersona } from "../shared/agents/personas.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import {
-  type DenToolsOld,
-  denToolsOld,
-} from "../shared/agents/den-tools-version.js";
+import {} from "../shared/agents/den-tools-version.js";
 import * as fs from "fs";
 import * as path from "path";
 import { HUB_SERVER } from "../hub-link/hub.js";
@@ -158,7 +164,7 @@ export function rowState(
       : "running";
   if (rec?.stoppedAt) return "stopped";
   if (rec?.restartFailed) return "interrupted";
-  if (rec?.endedAt)
+  if (rec?.endedAt || rec?.trustDeclined)
     return rec.exitCode === undefined ? "exited" : `exited (${rec.exitCode})`;
   if (s && s.exitCode !== undefined) return sessionsCli.state(s);
   return "interrupted";
@@ -403,20 +409,6 @@ export function resumesOnRestart(rec: AgentRecord, p?: Persona): boolean {
   return rec.resumeOnRestart ?? Boolean(p && (p.standing || p.resumeOnRestart));
 }
 
-export interface McpStale {
-  adds: string[];
-  drops: string[];
-  den?: DenToolsOld;
-}
-
-export function withDenTools(
-  st: McpStale | undefined,
-  den: DenToolsOld | undefined,
-): McpStale | undefined {
-  if (!den) return st;
-  return { ...(st ?? { adds: [], drops: [] }), den };
-}
-
 export const HUB_NOW_TTL_MS = 30_000;
 const hubNowCache = new WeakMap<
   AgentsResolved["hub"],
@@ -469,14 +461,15 @@ async function addMcpStale(d: AgentsResolved, rows: AgentRow[]): Promise<void> {
   if (!running.length) return;
   const url = await hubNow(d);
   const waiting = d.hubProblem() !== null;
+  const account = loginAccount(d.env);
   for (const r of running) {
-    const st = withDenTools(
-      mcpStaleOf(agentFilesDir(d.stateDir(), r.agent), url, { waiting }),
-      (() => {
-        const rec = readRecord(d.stateDir(), r.agent);
-        return rec ? denToolsOld(rec, r.startedAt, d.stateDir()) : undefined;
-      })(),
-    );
+    const own = readRecord(d.stateDir(), r.agent);
+    const hub = mcpStaleOf(agentFilesDir(d.stateDir(), r.agent), url, {
+      waiting,
+    });
+    const st = own
+      ? restartReasons(hub, own, r.startedAt, d.stateDir(), account)
+      : hub;
     if (st) r.mcpStale = st;
     const rec = r.startedAt ? { id: r.agent, startedAt: r.startedAt } : null;
     const failed = rec ? mcpLoadFailures(d.stateDir(), rec) : [];
@@ -497,14 +490,18 @@ export async function staleAgents(
     c?.close();
   }
   const out: { id: string; workspace: string; stale: McpStale }[] = [];
+  const account = loginAccount(d.env);
   for (const rec of listRecords(d.stateDir())) {
     const s = sessionOf(live, rec);
     if (!s) continue;
-    const st = withDenTools(
+    const st = restartReasons(
       mcpStaleOf(agentFilesDir(d.stateDir(), rec.id), url, {
         waiting: d.hubProblem() !== null,
       }),
-      denToolsOld(rec, s.startedAt ?? rec.startedAt, d.stateDir()),
+      rec,
+      s.startedAt ?? rec.startedAt,
+      d.stateDir(),
+      account,
     );
     if (st) out.push({ id: rec.id, workspace: rec.workspace, stale: st });
   }

@@ -1,13 +1,17 @@
 import { EMBED_PREFIX, type Delivery } from "./hub-delivery.js";
 import type { Sender } from "../outbox/outbox.js";
-import type { AgentHubWork, DeliveryAgents } from "./hub-delivery-types.js";
+import type {
+  AgentHubWork,
+  DeliveryAgents,
+  HeldWhy,
+} from "./hub-delivery-types.js";
 
 const QUEUE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
 export function hubWorkOf(
   active: { ids: string[]; artifact?: string; url?: string } | undefined,
   queue: Delivery[] | undefined,
-  notAtPrompt: boolean,
+  held: HeldWhy | undefined,
 ): AgentHubWork | null {
   const q = queue?.length ?? 0;
   if (!active && !q) return null;
@@ -17,7 +21,7 @@ export function hubWorkOf(
   return {
     working: active?.ids.length ?? 0,
     queued: q,
-    ...(q && notAtPrompt ? { held: "not_at_prompt" as const } : {}),
+    ...(q && held ? { held } : {}),
     ...(artifact ? { artifact } : {}),
     ...(url ? { url } : {}),
   };
@@ -26,6 +30,7 @@ export function hubWorkOf(
 export class QueueAge {
   private at = new Map<string, number>();
   private born = new Map<string, string>();
+  private routes = new Map<string, string>();
 
   constructor(
     private readonly now: () => number,
@@ -53,7 +58,7 @@ export class QueueAge {
   private typingNow = new Set<string>();
 
   async type(
-    agents: Pick<DeliveryAgents, "type">,
+    agents: Pick<DeliveryAgents, "type" | "route">,
     agent: string,
     items: Delivery[],
     text: string,
@@ -64,15 +69,23 @@ export class QueueAge {
       const sender: Sender = items.some((dv) => !dv.id.startsWith(EMBED_PREFIX))
         ? { kind: "hub" }
         : { kind: "den" };
-      return await agents.type(
+      const typed = await agents.type(
         agent,
         text,
         sender,
         items.map((dv) => dv.id).join("|"),
       );
+      const route = typed ? agents.route?.(agent) : undefined;
+      if (route) for (const dv of items) this.routes.set(dv.id, route);
+      return typed;
     } finally {
       for (const dv of items) this.typingNow.delete(dv.id);
     }
+  }
+
+  routeOf(id: string): { route?: string } {
+    const route = this.routes.get(id);
+    return route ? { route } : {};
   }
 
   inFlight(id: string): boolean {

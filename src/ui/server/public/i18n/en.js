@@ -1380,7 +1380,7 @@
     "set.cli.log_window_lines.d":
       "How many lines a Logs pane keeps loaded; full-history search is unaffected. __DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts.", // words-ok: the Settings row's text, moved word for word
+      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts. While the shared edge holds a lease, the lease decides the port.", // words-ok: the Settings row's text, moved word for word
     "set.cli.signin.d":
       "Every browser signs in once, on this machine too, and stays signed in. Here, opening Den from this machine gives a one-time sign-in link; a browser that isn't signed in can look but change nothing. From another machine: Sign in with GitHub, or a one-time link. Settings › Access lists the signed-in browsers.",
     "set.cli.sudo.d":
@@ -2545,7 +2545,7 @@
       "On, Den removes throwaway test containers whose gate run has ended, and stops idle kept ones. Off, Den never runs docker for them: they stay until you remove them, and Doctor says the sweep is off. __DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "Programs sent through the gate",
     "set.server.gate_route_commands.d":
-      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint*, and node --test (Node’s own test runner). __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "Runs outside the gate today",
     "set.server.gate_outside.d":
       "Agents' test, typecheck and browser runs that didn't take a gate slot today: a command with more than one part, or routing off. The program and the agent are recorded, never the arguments.",
@@ -3219,6 +3219,9 @@
     "ag.mcp.failed": "Hub's tools didn't load",
     "ag.mcp.failedTip":
       "This agent couldn't load Hub's tools when it started ({error}), so it can't be reached on Hub. Restart keeps its conversation and waits for its turn to end.",
+    "ag.mcp.account": "started on another Claude account",
+    "ag.mcp.accountTip":
+      "This agent started on a different Claude account from the one signed in now.",
     "ag.mcp.den": "Den {to}'s tools arrive on restart",
     "ag.mcp.denTip":
       "Den was updated to {to} after this agent started, so its Den tools still run {from}'s code. Restart loads {to}'s, at its next idle, on the same conversation.",
@@ -3398,6 +3401,27 @@
       "Box runners start only for a private repo: if {repo} is public, none starts unless a person allows public repos for this project.",
     "ap.det.gate_runner_entry_set.remove":
       "You can remove it any time in Settings, under CI runner entries.",
+    "ap.do.host_login_agent_install": "Install the login agent {label} from {repo}",
+    "ap.do.host_login_agent_uninstall": "Remove the login agent {label} from {repo}",
+    "ap.det.login_agent.repo": "Repo: {repo}",
+    "ap.det.login_agent.command": "Command: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.starts": "The plist starts: {program}",
+    "ap.det.login_agent.folder": "In the folder {folder}",
+    "ap.det.login_agent.env": "With the variables {variables}",
+    "ap.det.login_agent.login": "At every login.",
+    "ap.det.login_agent.every": "Every {seconds} seconds.",
+    "ap.det.login_agent.calendar": "On the calendar times the plist sets.",
+    "ap.det.login_agent.kept": "macOS starts it again if it stops.",
+    "ap.det.login_agent.other": "Also when {keys} says so.",
+    "ap.det.login_agent.later": "Later changes to what it runs take effect without asking you again.",
+    "ap.det.login_agent.checkout": "Checkout: {path}",
+    "ap.det.login_agent.stdout": "Appends its output to {file}",
+    "ap.det.login_agent.stderr": "Appends its errors to {file}",
+    "ap.det.login_agent.session": "Loads only for these macOS login types: {types}.",
+    "ap.det.login_agent.unmerged": "This commit is not on the remote's main branch, so nobody may have reviewed it.",
+    "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart": "Restart the terminal host when agents are idle",
     "ap.det.host_restart.wait":
       "Waits until no agent is mid-turn (at most {min} min), then restarts the terminal host on the installed Den.",
@@ -3912,6 +3936,8 @@
     "crit.k.approval_policy": "Change what needs your Allow",
     "crit.k.den_update": "Update Den",
     "crit.k.den_restart": "Restart Den",
+    "crit.k.host_login_agent_install": "Install a login agent",
+    "crit.k.host_login_agent_uninstall": "Remove a login agent",
     "crit.k.host_restart": "Restart the terminal host",
     "crit.k.den_pin_commit": "Pin Den to a version",
     "crit.k.den_sandbox_on": "Turn on Den's sandbox",
@@ -4312,6 +4338,8 @@
     "bell.go.h": "Test slots past their estimate",
     "bell.go.row": "{who} holds the {kind} test slot: {label}",
     "bell.go.sub": "Since {time} · estimate {est} min · {over} min over",
+    "bell.go.subUsual":
+      "Since {time} · asked for {est} min, usually {usual} min · {over} min over",
     "bell.go.end": "End",
     "bell.go.ended": "Ended the test slot. The next in line starts.",
     "bell.ap.h": "Waiting for your Allow",
@@ -4331,7 +4359,7 @@
     "rs.nowBtn": "Restart now",
     "rs.all": "Restart all {n} now",
     "rs.none": "No agents need a restart.",
-    "rs.bar": "{n} agents need a restart to load their tools.",
+    "rs.bar": "{n} agents need a restart.",
     "rs.barBtn": "Restart all {n} at their next idle",
     "rs.barBusy": "Restarting {done} of {total}…",
     "rs.barJob": "Restarting {done} of {total} ({n} waiting on a job)…",
@@ -4514,6 +4542,8 @@
       "Its instruction files are {size}: more than {share}% of its context. The largest is {path} ({big}).",
     "ag.hub.queued": "{n} Hub comments wait for it",
     "ag.hub.notAtPrompt": "Waiting: the agent isn't at its prompt",
+    "ag.hub.permission": "Waiting: the agent is asking for permission",
+    "ag.hub.allow": "Allow it",
     "ag.draftWaiting": "{n} messages waiting: sent after your draft",
     "ag.draftWaiting.one": "{n} message waiting: sent after your draft",
     "ag.draftWaitingTip":
@@ -5756,6 +5786,7 @@
     "ag.keep.why.question": "a question to you",
     "ag.keep.why.watch": "a watch not finished",
     "ag.keep.why.work": "changes not merged",
+    "ag.keep.why.issue": "issue still open",
     "ag.keep.why.unreadable": "Den can't check for saved work",
     "bell.resume": "Resume",
     "bell.m.workerEnded":
@@ -5865,6 +5896,19 @@
     "ag.fullExit": "Exit full window",
     "ag.fullExitTip": "Exit full window (Esc)",
     "ag.startMore": "More ways to start an agent",
+    "ag.bar.by.need": "by need",
+    "ag.bar.by.project": "by project",
+    "ag.bar.by.mine": "my order",
+    "ag.bar.by.group": "by group",
+    "ag.bar.addLabel": "Start agent or import",
+    "ag.bar.start": "Start agent",
+    "phm.search": "Search",
+    "phm.appearance": "Light or dark",
+    "phm.health": "Den’s health",
+    "phm.menu": "Menu",
+    "phm.menuBad": "Menu. Den has a problem",
+    "phm.healthBadOne": "Den’s health · 1 problem",
+    "phm.healthBadMany": "Den’s health · {n} problems",
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
       "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",

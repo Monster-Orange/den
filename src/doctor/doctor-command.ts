@@ -1,4 +1,5 @@
 import { pendingCopyWarnings } from "../edge/live-sync.js";
+import { readPlistNode } from "./doctor-node-path.js";
 import { readEdgeWatchState } from "../edge/watch.js";
 import { featureProblems } from "../shared/features.js";
 import { MEMORY_NOT_MEASURED_WORDS } from "../gate/rules.js";
@@ -54,6 +55,8 @@ import {
 } from "../shared/agents/git-signing.js";
 import { approvalsState } from "../mcp/tools.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
+import { edgeModeProblem, leasedProofDir } from "../edge/server-peer.js";
+import { sharedEdgeProofLines } from "./doctor-edge-shared.js";
 import {
   ownStateDirProblem,
   stateDirShared,
@@ -599,14 +602,18 @@ export async function defaultWhereDeps(): Promise<WhereDeps> {
         signal: AbortSignal.timeout(1500),
       });
       if (!res.ok) return null;
-      const body = (await res.json()) as { launchd?: string | null };
-      return { launchd: body.launchd ?? null };
+      const body = (await res.json()) as {
+        launchd?: string | null;
+        node?: string | null;
+      };
+      return { launchd: body.launchd ?? null, node: body.node ?? null };
     },
     host: async () => {
       const c = await connectHost(sessionPaths(getStateDir()).socket);
       try {
         return {
           launchd: c.hostLaunchd,
+          node: c.hostNode,
           pid: c.hostPid,
           startedAt: c.hostStartedAt || undefined,
           access: await c.access().catch(() => null),
@@ -660,6 +667,25 @@ export async function defaultWhereDeps(): Promise<WhereDeps> {
         return !!job && job.state !== "not-loaded";
       } catch {
         return true;
+      }
+    },
+    jobNodes: () => {
+      try {
+        const { label } = readWebServiceConfig(
+          cfg(),
+          getDistRoot(),
+          os.homedir(),
+        );
+        const uid = process.getuid?.() ?? 0;
+        return [
+          { name: "web job", label },
+          { name: "host job", label: hostLabel(label) },
+        ].map((j) => {
+          const job = serviceJobState(j.label, os.homedir(), uid);
+          return { name: j.name, node: job ? readPlistNode(job.plist) : null };
+        });
+      } catch {
+        return [];
       }
     },
     signIn: async () => {
@@ -1868,7 +1894,11 @@ export function edgeProofLines(
       return null;
     }
   },
+  leased: () => string | null = leasedProofDir,
+  badMode: () => string | null = edgeModeProblem,
 ): { lines: string[]; check?: OnboardCheck } {
+  const shared = sharedEdgeProofLines(title, cli, leased, badMode);
+  if (shared) return shared;
   const dir = edgeDir();
   if (!dir) return { lines: [] };
   const yml = readEdgeDynamic(dir);

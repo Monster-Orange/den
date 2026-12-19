@@ -278,9 +278,10 @@ function overrunRowHtml(w) {
   });
   const sub =
     typeof w.since === "string"
-      ? tr("bell.go.sub", {
+      ? tr(w.askedMin ? "bell.go.subUsual" : "bell.go.sub", {
           time: formatTime(w.since),
-          est: Number(w.estimateMin) || 0,
+          est: Number(w.askedMin) || Number(w.estimateMin) || 0,
+          usual: Number(w.estimateMin) || 0,
           over: Number(w.overMin) || 0,
         })
       : "";

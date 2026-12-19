@@ -6,6 +6,13 @@ Browser and cpu runs wait in separate lines, first come, first served within
 each: a cpu run never waits behind a browser run, and a browser run never
 waits behind a cpu run. A run is never stopped by another.
 
+## Which of an agent's commands go through the gate
+
+Den sends these through `gate run` by default: `jest`, `vitest`, `tsc`,
+`playwright`, `npm test`, `npm run test*`, `node --test`, `eslint`,
+`npm run typecheck` and `npm run lint*` (`*` matches any end). Set your own
+list with `gate.route_commands`; a list you set stays as you set it.
+
 ## cpu runs beside a browser run
 
 Up to `cpu_slots_beside_browser` cpu runs (default 2, never more than

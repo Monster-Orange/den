@@ -35,6 +35,8 @@ function openMasters(pid: number): number {
     return n;
   }
   const out = execFileSync("lsof", ["-n", "-P", "-a", "-p", String(pid)], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf8",
   });
   return out.split("\n").filter((l) => /\/dev\/ptmx\s*$/.test(l)).length;

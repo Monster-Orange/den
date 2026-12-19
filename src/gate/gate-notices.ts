@@ -2,11 +2,7 @@ import { PASS_NOTICE_AFTER } from "./mcp-wait.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import { ThrowawaySweeper, type Docker } from "./ephemeral.js";
 import { embedDelivery, type Delivery } from "../hub-link/hub-delivery.js";
-import {
-  gateLocked,
-  type GateStore,
-  type GateEventRow,
-} from "./store.js";
+import { gateLocked, type GateStore, type GateEventRow } from "./store.js";
 import { gateOverrunWaiting } from "./gate-overrun-bell.js";
 import { installOf } from "./rules.js";
 import {
@@ -37,6 +33,7 @@ export interface GateNoticeDeps {
 }
 
 export const GATE_NOTICE_MS = 10_000;
+const LATE_MS = 60_000;
 
 const agentOf = (actor: string | undefined) =>
   actor?.startsWith("agent:") ? actor.slice("agent:".length) : null;
@@ -50,6 +47,15 @@ const ENDS = new Set<string>([
 ]);
 
 const mins = (n: number) => `${Math.max(1, Math.round(n))} min`;
+
+function overrunBasis(
+  w: { estimateMin: number; askedMin?: number },
+  against = false,
+): string {
+  if (w.askedMin === undefined)
+    return `${against ? "a " : "its "}${mins(w.estimateMin)} estimate`;
+  return `the ${mins(w.estimateMin)} it usually takes (${against ? "asked for" : "you asked for"} ${mins(w.askedMin)})`;
+}
 
 const passNotice = (
   r: GateEventRow,
@@ -69,6 +75,14 @@ export class GateNotices {
   private from = 0;
   private pending: Delivery[] = [];
   private toldOverrun = new Set<string>();
+  private truth = new Map<
+    string,
+    {
+      slot: string;
+      kind: "overrun" | "granted" | "waiting" | "passes";
+      claimBy?: string;
+    }
+  >();
 
   private readonly sweeper?: ThrowawaySweeper;
   sweeping: Promise<unknown> = Promise.resolve();
@@ -105,30 +119,86 @@ export class GateNotices {
         continue;
       }
       if (r.event === "passed-unclaimed" && r.passes === PASS_NOTICE_AFTER)
-        out.push(passNotice(r, agent, project));
+        out.push(this.about(passNotice(r, agent, project), r.id, "passes"));
       const text = await gateLocked(() => this.textOf(store, r));
       if (text)
         out.push(
-          embedDelivery({
-            id: `gate-${r.id}-${r.event}-${Date.parse(r.at)}`,
-            agent,
-            project,
-            origin: "Den gate slots",
-            text,
-            at: Date.parse(r.at),
-          }),
+          this.about(
+            embedDelivery({
+              id: `gate-${r.id}-${r.event}-${Date.parse(r.at)}`,
+              agent,
+              project,
+              origin: "Den gate slots",
+              text,
+              at: Date.parse(r.at),
+            }),
+            r.id,
+            r.event === "granted" ? "granted" : "waiting",
+            r.claimBy,
+          ),
         );
     }
     out.push(...(await this.overrunLines(store)));
+    const live = new Set(store.peekAll().map((e) => e.id));
+    const now = this.nowOf(store);
+    const newest = new Map<string, string>();
     for (const dv of out) {
+      const t = this.truth.get(dv.id);
+      if (t && (t.kind === "granted" || t.kind === "waiting"))
+        newest.set(`${t.slot}:${dv.agent}`, dv.id);
+    }
+    for (const dv of out) {
+      const t = this.truth.get(dv.id);
+      if (
+        t &&
+        (t.kind === "granted" || t.kind === "waiting") &&
+        newest.get(`${t.slot}:${dv.agent}`) !== dv.id
+      ) {
+        this.truth.delete(dv.id);
+        continue;
+      }
+      if (this.stale(store, live, dv)) {
+        this.truth.delete(dv.id);
+        continue;
+      }
       let held = false;
       try {
-        held = await this.d.relay(dv);
+        held = await this.d.relay(this.aged(dv, now));
       } catch {
         held = false;
       }
-      if (!held) this.pending.push(dv);
+      if (held) this.truth.delete(dv.id);
+      else this.pending.push(dv);
     }
+  }
+
+  private about(
+    dv: Delivery,
+    slot: string,
+    kind: "overrun" | "granted" | "waiting" | "passes",
+    claimBy?: string,
+  ): Delivery {
+    this.truth.set(dv.id, { slot, kind, claimBy });
+    return dv;
+  }
+
+  private stale(store: GateStore, live: Set<string>, dv: Delivery): boolean {
+    const t = this.truth.get(dv.id);
+    if (!t) return false;
+    if (!live.has(t.slot)) return true;
+    return (
+      t.kind === "granted" && store.peek(t.slot)?.mcp?.claimBy !== t.claimBy
+    );
+  }
+
+  private aged(dv: Delivery, now: number): Delivery {
+    const age = now - Date.parse(dv.createdAt);
+    return age > LATE_MS
+      ? {
+          ...dv,
+          text: `${dv.text} (Den wrote this ${mins(age / 60_000)} ago.)`,
+        }
+      : dv;
   }
 
   private async holdForPrompt(store: GateStore): Promise<void> {
@@ -232,28 +302,31 @@ export class GateNotices {
       const project = this.d.projectOf(w.agent);
       if (!project) continue;
       this.toldOverrun.add(w.id);
+      const note = (dv: Delivery): Delivery => this.about(dv, w.id, "overrun");
       const slot = `${w.slot} gate slot ${w.id} ("${w.label}"${e?.cmd ? `, ${e.cmd}` : ""})`;
       const ran = `has run ${mins((now - Date.parse(w.since)) / 60_000)}`;
       out.push(
-        this.line(
-          `gate-overrun-${w.id}`,
-          w.agent,
-          project,
-          `Den: your ${slot} ${ran}, ${mins(w.overMin)} past its ${mins(w.estimateMin)} estimate. Release it with gate_slot_release, or let its command finish.`,
-          now,
+        note(
+          this.line(
+            `gate-overrun-${w.id}`,
+            w.agent,
+            project,
+            `Den: your ${slot} ${ran}, ${mins(w.overMin)} past ${overrunBasis(w)}. Release it with gate_slot_release, or let its command finish.`,
+            now,
+          ),
         ),
       );
-      const lead = await this.d
-        .leadOf?.(project, w.agent)
-        .catch(() => null);
+      const lead = await this.d.leadOf?.(project, w.agent).catch(() => null);
       if (lead && lead !== w.agent)
         out.push(
-          this.line(
-            `gate-overrun-lead-${w.id}`,
-            lead,
-            project,
-            `Den: ${w.agent}'s ${slot} ${ran} against a ${mins(w.estimateMin)} estimate. You are this project's lead.`,
-            now,
+          note(
+            this.line(
+              `gate-overrun-lead-${w.id}`,
+              lead,
+              project,
+              `Den: ${w.agent}'s ${slot} ${ran} against ${overrunBasis(w, true)}. You are this project's lead.`,
+              now,
+            ),
           ),
         );
     }

@@ -125,32 +125,47 @@ describe("issue 1811: links to the server agent open its page", () => {
     expect(links).toEqual(["/server-agent", "/server-agent"]);
   });
 
+  const openFromBell = async (kind: string, lateMs: number) => {
+    if (!browser) return;
+    const id = rows.find((r) => r.kind === kind)!.id;
+    const p = await page("/services");
+    if (lateMs)
+      await p.route("**/api/notifications", async (route) => {
+        await new Promise((r) => setTimeout(r, lateMs));
+        await route.continue();
+      });
+    await p.reload();
+    await p.waitForSelector("#den-bell");
+    await p.click("#den-bell");
+    await p.locator("#den-bell-pop").waitFor();
+    const updates = p.locator(
+      '#den-bell-pop [data-bell="updates"][aria-expanded="false"]',
+    );
+    const a = p.locator(`#den-bell-pop [data-id="${id}"] a[data-bell="open"]`);
+    await Promise.race([
+      a.waitFor({ timeout: 15_000 }),
+      updates.waitFor({ timeout: 15_000 }),
+    ]);
+    if (kind === "bell" && (await updates.count())) await updates.click();
+    await a.waitFor({ timeout: 15_000 });
+    expect(await a.getAttribute("href")).toBe("/server-agent");
+    const peeks = (await a.getAttribute("data-peek")) !== null;
+    expect(peeks).toBe(kind === "question");
+    const go = peeks
+      ? p.locator(`#den-bell-pop [data-id="${id}"] a[data-bell="page"]`)
+      : a;
+    expect(await go.getAttribute("href")).toBe("/server-agent");
+    await go.click();
+    await onServerAgentWithQuestion(p);
+    await p.context().close();
+  };
+
   for (const kind of ["bell", "question"]) {
     it(`the ${kind} row opens the server agent, its question on screen`, async () => {
-      if (!browser) return;
-      const id = rows.find((r) => r.kind === kind)!.id;
-      const p = await page("/services");
-      await p.waitForSelector("#den-bell");
-      await p.click("#den-bell");
-      await p.locator("#den-bell-pop").waitFor();
-      const updates = p.locator(
-        '#den-bell-pop [data-bell="updates"][aria-expanded="false"]',
-      );
-      if (kind === "bell" && (await updates.count())) await updates.click();
-      const a = p.locator(
-        `#den-bell-pop [data-id="${id}"] a[data-bell="open"]`,
-      );
-      await a.waitFor({ timeout: 15_000 });
-      expect(await a.getAttribute("href")).toBe("/server-agent");
-      const peeks = (await a.getAttribute("data-peek")) !== null;
-      expect(peeks).toBe(kind === "question");
-      const go = peeks
-        ? p.locator(`#den-bell-pop [data-id="${id}"] a[data-bell="page"]`)
-        : a;
-      expect(await go.getAttribute("href")).toBe("/server-agent");
-      await go.click();
-      await onServerAgentWithQuestion(p);
-      await p.context().close();
+      await openFromBell(kind, 0);
+    }, 90_000);
+    it(`the ${kind} row opens the server agent when the bell's list arrives late`, async () => {
+      await openFromBell(kind, 1500);
     }, 90_000);
   }
 

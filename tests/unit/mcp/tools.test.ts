@@ -124,7 +124,7 @@ describe("tool registration", () => {
       ...APPROVAL_TOOL_NAMES,
     ]);
     expect(HUB_FILE_TOOL_NAMES).toEqual(["hub_put", "hub_pull"]);
-    expect(DIRECT_WRITE_TOOL_NAMES).toEqual(["issue_write"]);
+    expect(DIRECT_WRITE_TOOL_NAMES).toEqual(["issue_write", "review_ok"]);
     expect(names).toEqual(
       expect.arrayContaining(["stacks", "edge_status", "logs_tail", "status"]),
     );
@@ -164,7 +164,7 @@ describe("tool registration", () => {
 
   it("approvalsState says which state is in effect", () => {
     expect(approvalsState(cfg())).toMatch(
-      /^held writes on: workspace_create, repo_add, hub_connect, den_restart_server, den_update, agent_create, persona_create, persona_update, repo_clone, project_mode, project_agent_cap, hub_project_create, hub_link, project_mcp_add, project_mcp_remove, project_mcp_update, project_event_feed_add, project_event_feed_remove, agent_folder, agent_mode, agent_sandbox_set, setting_change, gate_settings_set, gate_runner_token_create, gate_box_set, gate_box_remove, host_restart, web_url_set, gate_runner_entry_set, service_try, verify_run, agent_import, approval_policy, pr_close, report, agent_stop follow the approval policy: one that widens what an agent may do runs only after the person's Allow/,
+      /^held writes on: workspace_create, repo_add, hub_connect, den_restart_server, den_update, agent_create, persona_create, persona_update, repo_clone, project_mode, project_agent_cap, hub_project_create, hub_link, project_mcp_add, project_mcp_remove, project_mcp_update, project_event_feed_add, project_event_feed_remove, agent_folder, agent_mode, agent_sandbox_set, setting_change, gate_settings_set, gate_runner_token_create, gate_box_set, gate_box_remove, host_login_agent_install, host_login_agent_uninstall, host_restart, web_url_set, gate_runner_entry_set, service_try, verify_run, agent_import, approval_policy, pr_close, report, agent_stop follow the approval policy: one that widens what an agent may do runs only after the person's Allow/,
     );
     expect(approvalsState(cfg({ approvals: false }))).toMatch(
       /^held writes off \(mcp\.approvals: false\)/,

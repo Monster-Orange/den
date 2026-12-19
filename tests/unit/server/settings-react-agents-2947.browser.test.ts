@@ -56,6 +56,18 @@ const stored = (p: Page) =>
     return (await r.json()) as { agents_resume?: { batch?: number } };
   });
 
+async function saveAnswered(p: Page): Promise<void> {
+  const [res] = await Promise.all([
+    p.waitForResponse(
+      (r) =>
+        r.url().includes("/api/settings") && r.request().method() !== "GET",
+      { timeout: 15_000 },
+    ),
+    p.click(SAVE),
+  ]);
+  expect(res.status()).toBe(200);
+}
+
 describe("2947: the agents settings pane is the React pane", () => {
   it("shows the pane's plain rows as React rows inside the one shell footer", async () => {
     if (!browser) return;
@@ -80,17 +92,7 @@ describe("2947: the agents settings pane is the React pane", () => {
     );
     expect((await stored(p)).agents_resume?.batch).not.toBe(7);
     expect(await p.isDisabled(SAVE)).toBe(false);
-    await p.click(SAVE);
-    await p.waitForFunction(
-      async () =>
-        (
-          (await (await fetch("/api/settings")).json()) as {
-            agents_resume?: { batch?: number };
-          }
-        ).agents_resume?.batch === 7,
-      null,
-      { timeout: 15_000 },
-    );
+    await saveAnswered(p);
     expect((await stored(p)).agents_resume?.batch).toBe(7);
     await p.context().close();
   });
@@ -118,17 +120,8 @@ describe("2947: the agents settings pane is the React pane", () => {
         };
       });
     const before = await probe();
-    await p.click(SAVE);
-    await p.waitForFunction(
-      async () =>
-        (
-          (await (await fetch("/api/settings")).json()) as {
-            agents_resume?: { batch?: number };
-          }
-        ).agents_resume?.batch === 6,
-      null,
-      { timeout: 15_000 },
-    );
+    await saveAnswered(p);
+    expect((await stored(p)).agents_resume?.batch).toBe(6);
     await p.waitForFunction(
       (n) => {
         const all = (

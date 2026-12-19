@@ -1503,7 +1503,7 @@
       "Activado, Den quita los contenedores de prueba desechables cuya ejecución en la cola ha terminado, y detiene los conservados que están inactivos. Desactivado, Den nunca ejecuta docker para ellos: se quedan hasta que los quites, y Doctor dice que la limpieza está desactivada. __DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "Programas que pasan por la cola",
     "set.server.gate_route_commands.d":
-      'Nombres de programas separados por comas, o npm test y npm run test* (* vale por cualquier final). Vacío: jest, vitest, tsc, playwright, npm test, npm run test*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Nombres de programas separados por comas, o npm test y npm run test* (* vale por cualquier final). Vacío: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint* y node --test (el ejecutor de pruebas de Node). __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "Ejecuciones fuera de la cola hoy",
     "set.server.gate_outside.d":
       "Pruebas, comprobaciones de tipos y pruebas de navegador de los agentes que hoy no tomaron un turno: un comando de varias partes, o el envío a la cola desactivado. Se guardan el programa y el agente, nunca los argumentos.",
@@ -2495,6 +2495,9 @@
     "ag.mcp.failed": "Las herramientas de Hub no cargaron",
     "ag.mcp.failedTip":
       "Este agente no pudo cargar al iniciar las herramientas de Hub ({error}), así que no se le puede contactar por Hub. Reiniciar conserva su conversación y espera a que termine su turno.",
+    "ag.mcp.account": "iniciado con otra cuenta de Claude",
+    "ag.mcp.accountTip":
+      "Este agente empezó con una cuenta de Claude distinta de la que está en uso ahora.",
     "ag.mcp.den": "Las herramientas de Den {to} llegan al reiniciar",
     "ag.mcp.denTip":
       "Den se actualizó a {to} después de que este agente empezara, así que sus herramientas de Den siguen con el código de {from}. Reiniciar carga las de {to}, en su próxima pausa, en la misma conversación.",
@@ -2515,6 +2518,7 @@
     "ag.keep.why.question": "una pregunta para ti",
     "ag.keep.why.watch": "una vigilancia sin terminar",
     "ag.keep.why.work": "cambios sin fusionar",
+    "ag.keep.why.issue": "incidencia aún abierta",
     "ag.keep.why.unreadable": "Den no puede comprobar el trabajo guardado",
     "ag.grp.noHub": "Los grupos vienen con Den Hub.",
     "ag.grp.connect": "Conectar Den Hub",
@@ -2697,6 +2701,27 @@
       "Los runners de la máquina solo arrancan en un repositorio privado: si {repo} es público, no arranca ninguno salvo que una persona permita los repositorios públicos en este proyecto.",
     "ap.det.gate_runner_entry_set.remove":
       "Puedes quitarla cuando quieras en Ajustes, en Entradas de runners de CI.",
+    "ap.do.host_login_agent_install": "Instalar el agente de inicio {label} de {repo}",
+    "ap.do.host_login_agent_uninstall": "Quitar el agente de inicio {label} de {repo}",
+    "ap.det.login_agent.repo": "Repositorio: {repo}",
+    "ap.det.login_agent.command": "Comando: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.starts": "El plist inicia: {program}",
+    "ap.det.login_agent.folder": "En la carpeta {folder}",
+    "ap.det.login_agent.env": "Con las variables {variables}",
+    "ap.det.login_agent.login": "En cada inicio de sesión de tu Mac.",
+    "ap.det.login_agent.every": "Cada {seconds} segundos.",
+    "ap.det.login_agent.calendar": "En las fechas que fija el plist.",
+    "ap.det.login_agent.kept": "macOS lo vuelve a iniciar si se detiene.",
+    "ap.det.login_agent.other": "También cuando lo indica {keys}.",
+    "ap.det.login_agent.later": "Los cambios posteriores en lo que ejecuta se aplican sin volver a preguntarte.",
+    "ap.det.login_agent.checkout": "Copia local: {path}",
+    "ap.det.login_agent.stdout": "Añade su salida a {file}",
+    "ap.det.login_agent.stderr": "Añade sus errores a {file}",
+    "ap.det.login_agent.session": "Solo se carga en estos tipos de inicio de macOS: {types}.",
+    "ap.det.login_agent.unmerged": "Este commit no está en la rama principal del remoto, así que quizá nadie lo ha revisado.",
+    "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart":
       "Reiniciar el host de terminales cuando los agentes estén libres",
     "ap.det.host_restart.wait":
@@ -3232,6 +3257,8 @@
     "crit.k.approval_policy": "Cambiar qué necesita tu permiso",
     "crit.k.den_update": "Actualizar Den",
     "crit.k.den_restart": "Reiniciar Den",
+    "crit.k.host_login_agent_install": "Instalar un agente de inicio",
+    "crit.k.host_login_agent_uninstall": "Quitar un agente de inicio",
     "crit.k.host_restart": "Reiniciar el host de terminales",
     "crit.k.den_pin_commit": "Fijar Den en una versión",
     "crit.k.den_sandbox_on": "Activar el aislamiento de Den",
@@ -3757,6 +3784,8 @@
     "bell.go.h": "Turnos de prueba pasados de su estimación",
     "bell.go.row": "{who} tiene el turno de prueba {kind}: {label}",
     "bell.go.sub": "Desde {time} · estimación {est} min · {over} min de más",
+    "bell.go.subUsual":
+      "Desde {time} · pedidos {est} min, suele tardar {usual} min · {over} min de más",
     "bell.go.end": "Terminar",
     "bell.go.ended":
       "Turno de prueba terminado. Empieza el siguiente en la fila.",
@@ -3779,7 +3808,7 @@
     "rs.nowBtn": "Reiniciar ahora",
     "rs.all": "Reiniciar los {n} ahora",
     "rs.none": "Ningún agente necesita reiniciarse.",
-    "rs.bar": "{n} agentes necesitan reiniciarse para cargar sus herramientas.",
+    "rs.bar": "{n} agentes necesitan reiniciarse.",
     "rs.barBtn": "Reiniciar los {n} en su próxima pausa",
     "rs.barBusy": "Reiniciando {done} de {total}…",
     "rs.barJob": "Reiniciando {done} de {total} ({n} esperando un trabajo)…",
@@ -3977,6 +4006,8 @@
     "ag.hub.queued": "{n} comentarios de Hub lo esperan",
     "ag.hub.notAtPrompt":
       "En espera: el agente no está en su indicador de entrada",
+    "ag.hub.permission": "En espera: el agente pide permiso",
+    "ag.hub.allow": "Permitir",
     "ag.draftWaiting":
       "{n} mensajes en espera: se envían después de tu borrador",
     "ag.draftWaiting.one":
@@ -5471,7 +5502,7 @@
     "set.cli.log_window_lines.d":
       "Cuántas líneas mantiene cargadas un panel de Registros; la búsqueda en todo el historial no se ve afectada. __DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web.", // words-ok: the en string's own word, translated
+      "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web. Mientras el edge compartido tenga una concesión, la concesión decide el puerto.", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
       "Cada navegador inicia sesión una vez, también en esta máquina, y la sesión se mantiene. Aquí, al abrir Den desde esta máquina se obtiene un enlace de acceso de un solo uso; un navegador que no ha iniciado sesión puede mirar pero no cambiar nada. Desde otra máquina: Iniciar sesión con GitHub o un enlace de un solo uso. Ajustes › Acceso muestra los navegadores con sesión iniciada.", // words-ok: "iniciar sesión" is how Spanish says sign in
     "set.cli.sudo.d":
@@ -6115,6 +6146,19 @@
     "ag.fullExit": "Salir de ventana completa",
     "ag.fullExitTip": "Salir de ventana completa (Esc)",
     "ag.startMore": "Más formas de iniciar un agente",
+    "ag.bar.by.need": "por necesidad",
+    "ag.bar.by.project": "por proyecto",
+    "ag.bar.by.mine": "mi orden",
+    "ag.bar.by.group": "por grupo",
+    "ag.bar.addLabel": "Iniciar agente o importar",
+    "ag.bar.start": "Iniciar agente",
+    "phm.search": "Buscar",
+    "phm.appearance": "Claro u oscuro",
+    "phm.health": "Estado de Den",
+    "phm.menu": "Menú",
+    "phm.menuBad": "Menú. Den tiene un problema",
+    "phm.healthBadOne": "Estado de Den · 1 problema",
+    "phm.healthBadMany": "Estado de Den · {n} problemas",
   };
 })((window.denMessages = window.denMessages || {}));
 

@@ -29,11 +29,18 @@ const formOpen = (f, extra = "") =>
 const errId = (id) => `${id}-err`;
 const errHtml = (id, error) =>
   error ? `<p class="dn-k-err" id="${esc(errId(id))}" role="alert">${esc(error)}</p>` : "";
-const invalid = (id, error) => (error ? ` aria-invalid="true" aria-describedby="${esc(errId(id))}"` : "");
 const counted = (r) => r.maxLength != null && r.type !== "number" && !r.readOnly && r.counter !== false;
 const countId = (id) => `${id}-n`;
+const helpId = (id) => `${id}-h`;
+const DESCRIBED = ["aria-describedby", "aria-invalid"];
+const copyDescribed = (from, to) => {
+  for (const a of DESCRIBED) {
+    if (from.hasAttribute(a)) to.setAttribute(a, from.getAttribute(a));
+    else to.removeAttribute(a);
+  }
+};
 const described = (r) => {
-  const ids = [r.error ? errId(r.id) : null, counted(r) ? countId(r.id) : null].filter(Boolean);
+  const ids = [r.helpId, r.error ? errId(r.id) : null, counted(r) ? countId(r.id) : null].filter(Boolean);
   return (r.error ? ' aria-invalid="true"' : "") + (ids.length ? ` aria-describedby="${esc(ids.join(" "))}"` : "");
 };
 const countText = (lang, n, max) => kitT(lang, "kit.form.count", { n, max });
@@ -64,7 +71,7 @@ function inputHtml(r) {
     const style = r.style ?? (opts.length <= 4 && opts.every((o) => !o.hint && String(o.label).length <= 12) ? "seg" : opts.length <= SHOWN_RADIOS ? "radio" : "select");
     if (style !== "select")
       return (
-        `<span class="dn-k-opts${style === "seg" ? " dn-k-seg" : ""}" role="radiogroup" aria-labelledby="${esc(r.id)}-l"${invalid(r.id, r.error)}>` +
+        `<span class="dn-k-opts${style === "seg" ? " dn-k-seg" : ""}" role="radiogroup" aria-labelledby="${esc(r.id)}-l"${described(r)}>` +
         opts
           .map(
             (o) =>
@@ -74,7 +81,7 @@ function inputHtml(r) {
         `</span>`
       );
     return (
-      `<select name="${name}" id="${esc(r.id)}-i" aria-labelledby="${esc(r.id)}-l"${r.required ? " required" : ""}${invalid(r.id, r.error)}${ro}>` +
+      `<select name="${name}" id="${esc(r.id)}-i" aria-labelledby="${esc(r.id)}-l"${r.required ? " required" : ""}${described(r)}${ro}>` +
       opts.map((o) => `<option value="${esc(o.value)}"${o.value === r.value ? " selected" : ""}${o.disabled ? " disabled" : ""}>${esc(o.label)}${o.hint ? ` (${esc(o.hint)})` : ""}</option>`).join("") +
       `</select>`
     );
@@ -131,6 +138,7 @@ function fieldHtml(r) {
       (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") +
       `</div>`
     );
+  const help = r.help && !r.code ? helpId(r.id) : null;
   const line = r.inForm ? "" : lineHtml(r, r.lang ?? "en", "span");
   const req = r.required ? ` <span class="dn-k-req">${esc(kitT(r.lang ?? "en", "kit.form.required"))}</span>` : "";
   const lab =
@@ -139,9 +147,9 @@ function fieldHtml(r) {
       : `<label class="dn-k-l" for="${esc(r.id)}-i">${esc(r.label)}${req}</label>`;
   return (
     `<div class="dn-k-f dn-k-f-${r.kind}"${r.inForm ? ` data-entry="${esc(r.id)}"` : ""}>${lab}` +
-    (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") +
+    (r.help ? `<span class="dn-k-h" data-dk="help"${help ? ` id="${esc(help)}"` : ""}>${esc(r.help)}</span>` : "") +
     (r.kind === "picker" ? line : "") +
-    inputHtml(r) +
+    inputHtml({ ...r, helpId: help }) +
     countHtml(r) +
     (r.source ? `<span class="dn-k-src">${esc(r.source)}</span>` : "") +
     (r.preview ? `<div class="dn-k-preview" data-dn-preview="${esc(r.id)}">${r.preview}</div>` : "") +
@@ -645,6 +653,7 @@ export function updateField(root, id, patch = {}) {
     const old = radios ?? select;
     if (old.nextElementSibling?.matches(".dn-k-seg-sel")) old.nextElementSibling.remove();
     old.insertAdjacentHTML("afterend", html);
+    copyDescribed(old, old.nextElementSibling);
     old.remove();
     window.dispatchEvent(new Event("resize"));
   } else if (patch.value !== undefined) {
@@ -663,12 +672,13 @@ export function updateField(root, id, patch = {}) {
     const ids = (ctl?.getAttribute("aria-describedby") ?? "").split(" ").filter((x) => x && x !== errId(id));
     if (patch.error) {
       box.insertAdjacentHTML("beforeend", errHtml(id, patch.error));
-      ids.unshift(errId(id));
+      ids.splice(ids.findIndex((x) => x === helpId(id) || x === `${id}-help`) + 1, 0, errId(id));
     }
     ctl?.toggleAttribute("aria-invalid", !!patch.error);
     if (patch.error) ctl?.setAttribute("aria-invalid", "true");
     if (ids.length) ctl?.setAttribute("aria-describedby", ids.join(" "));
     else ctl?.removeAttribute("aria-describedby");
+    if (ctl?.nextElementSibling?.matches(".dn-k-seg-sel")) copyDescribed(ctl, ctl.nextElementSibling);
   }
   if (patch.ask !== undefined) {
     box.querySelector(":scope > .dn-k-ask")?.remove();
@@ -1000,6 +1010,9 @@ function wireShell(o) {
     const ctl = lastKey ? [...d.querySelectorAll(FIELDS)].find((c) => fieldKey(c) === lastKey && !c.disabled) : null;
     (ctl ?? footBtn("cancel"))?.focus();
   };
+  const settleSaved = (row, sent) => {
+    if (!editedSince(row, sent).length) settleFields(row, true);
+  };
   async function commit() {
     if (committing) return false;
     const d = dlgEl();
@@ -1020,8 +1033,12 @@ function wireShell(o) {
       for (const [k, c] of [...pending]) {
         await saveNow(c.row, c.id, c.value, c.el, () => void commit());
         pending.delete(k);
+        if (![...pending.values()].some((x) => x.row === c.row)) settleSaved(c.row, sent);
       }
-      for (const f of formsChanged()) await submitForm(f, null, f.closest(".dn-pane-body"));
+      for (const f of formsChanged()) {
+        await submitForm(f, null, f.closest(".dn-pane-body"));
+        settleSaved(f, sent);
+      }
     } catch {
       ok = false;
     } finally {
@@ -1031,13 +1048,12 @@ function wireShell(o) {
       const edited = editedSince(d, sent);
       window.dispatchEvent(new CustomEvent("den:settings-committed"));
       settleFields(d, true);
-      await redrawPane();
-      restoreEdits(dlgEl(), edited);
+      await redrawPane(fieldSnapshot(d), edited);
       if (dlgEl()) backToWork(dlgEl());
       lastKey = "";
       window.dispatchEvent(new CustomEvent("den:setting-saved"));
-      said = "saved";
-      setStatus(kitT(pageLang(), "kit.dn.savedNow"));
+      said = rowsChanged().length ? "" : "saved";
+      if (said) setStatus(kitT(pageLang(), "kit.dn.savedNow"));
     } else {
       const left = rowsChanged();
       if (left.length) refuse(left);
@@ -1329,7 +1345,7 @@ function wireShell(o) {
     }
     await answer(r, body);
   }
-  async function redrawPane() {
+  async function redrawPane(base, before = []) {
     const body = currentBody();
     const pane = currentPane();
     if (!body || !o.src) return;
@@ -1347,7 +1363,9 @@ function wireShell(o) {
     }
     const scroller = scrollerOf(body);
     const at = scroller ? scroller.scrollTop : 0;
+    const late = base && dlgEl() ? editedSince(dlgEl(), base) : [];
     await swapInto(body, html, pane);
+    restoreEdits(dlgEl(), [...before, ...late]);
     after(body);
     if (scroller && scroller.scrollTop !== at) scroller.scrollTop = at;
   }
@@ -1753,6 +1771,7 @@ function wireShell(o) {
       sel2.className = "dn-k-seg-sel";
       const lab = seg.getAttribute("aria-labelledby");
       if (lab) sel2.setAttribute("aria-labelledby", lab);
+      copyDescribed(seg, sel2);
       for (const o of opts) {
         const i = o.querySelector("input");
         const op = new Option(o.textContent.trim().replace(/\s+/g, " "), i.value, false, i.checked);
