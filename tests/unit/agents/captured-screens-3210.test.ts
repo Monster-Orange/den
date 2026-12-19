@@ -142,7 +142,7 @@ describe("issue 3210: Gemini's YOLO and shell input marks", () => {
   ].join("\r\n");
 
   it.each(["*", "!"])("a %s box ends the answer above it", (mark) => {
-    const screen = boxed(`${mark}  Type your message`, answer);
+    const screen = boxed(`${mark}   hello`, answer);
     expect(typingCheck(drawn(screen), getRuntime("gemini"))).toBe("ok");
   });
 
