@@ -4,7 +4,22 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.122] - unreleased
+## [0.4.123] - unreleased
+
+### Changed
+
+- A link to `/local-dev?project=<name>&edit=poc` opens the project page with the point of contact picker open and the focus in it (issue 3117). It saves nothing until you pick.
+- Tests: when the phone terminal-keys test stops, its failure line now shows the terminal's connection, what was sent and which keys were tapped.
+
+### Fixed
+
+- The delivery journal now says which route carried a Hub delivery (issue 2886): a `typed` event carries `route` `socket` or `typing`, and `delivery_journal` shows it. Before, `typed` was written whenever the handover succeeded, so a delivery that went over the agent's session socket looked like keystrokes.
+- The failure notice the outbox sends back to an agent whose message could not be delivered (issue 3111) now goes through the outbox like every other notice, so it is no longer typed into the sender's input while the sender is busy.
+- CI: after a re-run, the summary check reads each test shard's newest results, not its first.
+
+## [0.4.122] - 2026-12-18
+
+This release includes 0.4.121, which was not published.
 
 ### Changed
 
@@ -13,6 +28,10 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A message that was sent once more after a restart and then lost without a trace no longer holds back the messages behind it (issue 2886). An old "queued" or "held" mark from before that send no longer counts.
+
+### Known issues
+
+- On a phone, the row of terminal keys (Esc, Ctrl-C, the arrows) may stop answering in Safari. One automated test of it, in Safari's engine, sometimes hangs, and the cause is not known yet. If it happens to you, reload the page. (issue 3096)
 
 ## [0.4.121] - unreleased
 
