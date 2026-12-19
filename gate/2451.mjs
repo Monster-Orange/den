@@ -379,6 +379,9 @@ export async function setup(ctx) {
   const s = { d };
   const name = d.o.productName;
   distribution(d.o.bed, name);
+  const freed = d.cli(["stack", "release", SHOP], { timeout: 120000 });
+  if (freed.code !== 0)
+    throw new Error(`stack release ${SHOP}: ${String(freed.all).slice(-300)}`);
   const urls = sample(path.join(d.o.bed, "remotes"), `.${name}.yml`);
   s.added = {};
   for (const [key, url] of Object.entries(urls)) {
