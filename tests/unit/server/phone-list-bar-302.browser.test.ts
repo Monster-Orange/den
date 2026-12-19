@@ -184,11 +184,14 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(order).toEqual([...(order as number[])].sort((a, b) => a! - b!));
     });
 
-    it("the first agent starts within 90 px of the top, and nothing scrolls sideways", async () => {
+    it("This Den starts within 90 px of the top and the next agent follows it, and nothing scrolls sideways", async () => {
       if (!browsers.size) return;
-      const first = await rect(p, "#agl .agr");
+      const first = await rect(p, '#agl [data-band="this-den"]');
       expect(first?.shown).toBe(true);
       expect(first!.top).toBeLessThan(90);
+      const agent = await rect(p, `#agl .agr[data-id="${sid}"]`);
+      expect(agent?.shown).toBe(true);
+      expect(agent!.top - first!.bottom).toBeLessThan(90);
       expect(
         await p.evaluate(
           () => document.scrollingElement!.scrollWidth <= window.innerWidth,
