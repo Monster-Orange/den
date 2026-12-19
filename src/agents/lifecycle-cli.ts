@@ -509,6 +509,7 @@ export interface PersonaRequest {
   model?: string;
   version?: string;
   when?: "now" | "after-turn";
+  skillsOff?: string[];
   by?: string;
 }
 
@@ -765,6 +766,12 @@ export function personaChangeRefusal(rec: AgentRecord): string | null {
   return resumeRefusal(rec);
 }
 
+const sameSkills = (a: string[] = [], b: string[] = []) =>
+  a.length === b.length && a.every((x) => b.includes(x));
+
+const skillsOffChanges = (rec: AgentRecord, req: PersonaRequest) =>
+  req.skillsOff !== undefined && !sameSkills(rec.skillsOff, req.skillsOff);
+
 export async function changePersona(
   d: AgentsResolved,
   id: string,
@@ -780,7 +787,11 @@ export async function changePersona(
     throw usage(
       `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,
     );
-  if (req.persona === rec.persona && req.model === undefined)
+  if (
+    req.persona === rec.persona &&
+    req.model === undefined &&
+    !skillsOffChanges(rec, req)
+  )
     throw usage(`${where}: agent ${rec.id} is already ${rec.persona}`);
   const why = personaChangeRefusal(rec);
   if (why) throw refused(why, [], 422);
@@ -1178,9 +1189,11 @@ async function switchPersona(
     pendingPersona: _pp,
     personaHash: _ph,
     personaPin: _pin,
+    skillsOff: _so,
     personaHubTag: _tag,
     ...base
   } = stopped.rec;
+  const skillsOff = req.skillsOff ?? _so;
   const to = personas(d, agentsConfig(d), rec.workspace).get(req.persona);
   const keptOverrides = (rec.overrides ?? []).filter(
     (o) => o === "runtime" || o === "model" || o === "version",
@@ -1188,6 +1201,7 @@ async function switchPersona(
   const next: AgentRecord = {
     ...base,
     persona: req.persona,
+    ...(skillsOff?.length ? { skillsOff } : {}),
     ...(to ? recordedPersonaFields(to) : {}),
     ...(req.model !== undefined
       ? { model: req.model, version: req.version ?? "latest" }
