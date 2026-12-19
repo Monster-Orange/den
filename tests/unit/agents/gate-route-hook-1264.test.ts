@@ -19,6 +19,8 @@ function run(
   args: string[] = ["--gate", GATE, "--gate-settings", settings],
 ): { code: number | null; stdout: string; stderr: string } {
   const r = spawnSync(process.execPath, [HOOK, ...args], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: JSON.stringify({ tool_name: "Bash", tool_input, cwd: dir }),
     encoding: "utf-8",
     env: { PATH: process.env.PATH ?? "", HOME: dir },

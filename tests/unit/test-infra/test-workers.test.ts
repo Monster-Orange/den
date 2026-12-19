@@ -23,7 +23,13 @@ function workersWith(env: Record<string, string | undefined>): unknown {
       "-e",
       "const c = (await import('./jest.config.js')).default; console.log(JSON.stringify({ w: c.maxWorkers ?? null }));",
     ],
-    { cwd: ROOT, env: merged(env), encoding: "utf-8" },
+    {
+      timeout: 300_000,
+      killSignal: "SIGKILL",
+      cwd: ROOT,
+      env: merged(env),
+      encoding: "utf-8",
+    },
   );
   return (JSON.parse(out.trim()) as { w: unknown }).w;
 }

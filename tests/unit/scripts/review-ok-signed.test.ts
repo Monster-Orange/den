@@ -20,13 +20,14 @@ interface Key {
 
 function key(name: string): Key {
   const file = path.join(dir, name);
-  const r = spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", file]);
+  const r = spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", file], { timeout: 90_000, killSignal: "SIGKILL" });
   if (r.status !== 0) throw new Error(String(r.stderr));
   return { file, pub: fs.readFileSync(`${file}.pub`, "utf-8").trim().split(" ").slice(0, 2).join(" ") };
 }
 
 function sign(k: Key, namespace: string, text: string): string {
   const r = spawnSync("ssh-keygen", ["-Y", "sign", "-q", "-f", k.file, "-n", namespace], {
+    timeout: 90_000, killSignal: "SIGKILL",
     input: text,
     encoding: "utf-8",
   });
@@ -48,7 +49,7 @@ function call(fn: string, args: unknown): any {
       "-e",
       `const m = await import(${JSON.stringify(SCRIPT)}); process.stdout.write(JSON.stringify(m[process.env.FN](...JSON.parse(process.env.ARGS))));`,
     ],
-    { encoding: "utf-8", env: { ...process.env, FN: fn, ARGS: JSON.stringify(args) } },
+    { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8", env: { ...process.env, FN: fn, ARGS: JSON.stringify(args) } },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout);
@@ -134,7 +135,7 @@ describe("review-ok: a signed OK", () => {
     const r = spawnSync(
       "ssh-keygen",
       ["-Y", "verify", "-f", signers, "-I", "den-reviewer-b", "-n", "den-review-ok", "-s", sig],
-      { input: text(), encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", input: text(), encoding: "utf-8" },
     );
     expect(r.status).toBe(0);
   });
@@ -293,6 +294,7 @@ describe("review-ok: where the signers file is read", () => {
       process.stdout.write(JSON.stringify({ got, asked }));
     `;
     const r = spawnSync("node", ["--input-type=module", "-e", script], {
+      timeout: 90_000, killSignal: "SIGKILL",
       encoding: "utf-8",
       env: {
         ...process.env,
