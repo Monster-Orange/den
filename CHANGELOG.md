@@ -6,11 +6,16 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.124] - unreleased
 
+### Migrations
+
+- After the update, restart agents that are already running, or their heavy commands don't go through the test gate.
+
 ### Changed
 
 ### Fixed
 
-- When Den can't read the owner's public name from GitHub at start, the log now says why (issue 1555): the cause's code and message, never headers or tokens. A connection that was refused or reset, or a name lookup that failed for now, is tried once more before giving up.
+- Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
+- Den no longer reroutes a command that a deny or ask rule could match.
 
 ## [0.4.123] - unreleased
 

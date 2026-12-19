@@ -20,6 +20,8 @@ describe("issue 1631: a subagent's heavy run goes through the gate too", () => {
         "/opt/den/bin/den",
         "--gate-settings",
         path.join(dir, "settings.json"),
+        "--launch-settings",
+        path.resolve("tests/fixtures/no-rules-settings.json"),
       ],
       {
         timeout: 300_000,
