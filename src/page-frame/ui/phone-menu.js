@@ -16,7 +16,7 @@ const CSS = `
 .den-phone-menu{padding:0 0 4px;border-bottom:1px solid var(--border);margin-bottom:6px}
 .den-phone-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;box-sizing:border-box;text-align:left;background:none;border:0;padding:6px 10px;border-radius:var(--radius-button);cursor:pointer;color:var(--muted);font:inherit;-webkit-tap-highlight-color:transparent}
 .den-phone-item:hover,.den-phone-item:active,.den-phone-item:focus-visible{background:var(--sunken);color:var(--text)}
-.den-phone-item svg{width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.den-phone-item svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .den-phone-item kbd{display:none}
 .den-phone-wrap{display:block;padding:0;margin:0;border:0;background:none}
 .den-phone-menubtn{position:relative}
