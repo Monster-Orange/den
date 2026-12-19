@@ -17,6 +17,7 @@ import {
   holdsOurs,
   echoes,
   settledScreen,
+  screenOf,
   tookItLate,
   onlyOurs,
   ownTextShown,
@@ -118,8 +119,12 @@ export function personDialogOnScreen(runtime: string, screen: string): boolean {
   );
 }
 
-export function agentScreenCheck(runtime: string, screen: string): TypingCheck {
-  return typingCheck(screen, getRuntime(runtime));
+export function agentScreenCheck(
+  runtime: string,
+  screen: string,
+  own?: string,
+): TypingCheck {
+  return typingCheck(screen, getRuntime(runtime), own);
 }
 
 const notAtPrompt = new Set<string>();
@@ -171,7 +176,7 @@ async function pressTyped(
     !rt?.inputPrompt ||
     agentScreenCheck(runtime, y) === "dialog" ||
     !sameBox(y, text, before);
-  if (await pressEnter(c, sessionId, x.enter, gone, rt)) {
+  if (await pressEnter(c, sessionId, x.enter, gone, rt, text)) {
     x.forget();
     return true;
   }
@@ -212,14 +217,14 @@ export async function sendFirstInstruction(
       lax(
         resume
           ? typedCheck(s, rt, text, left?.footer)
-          : agentScreenCheck(runtime, s),
+          : agentScreenCheck(runtime, s, text),
       );
     const seen = await settledScreen(c, sessionId, { quiet, max }, look);
     if (!seen) return false;
     let { said, check } = seen;
     if (resume && check === "not_at_prompt") {
       resume = false;
-      check = agentScreenCheck(runtime, said);
+      check = agentScreenCheck(runtime, said, text);
     }
     if (check === "dialog") {
       if (left) keepTyped(dir, sessionId, { ...left, covered: true });
@@ -265,6 +270,11 @@ export async function sendFirstInstruction(
     const b = instructionBytes(text, said, soft);
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
+      const last = await screenOf(c, sessionId);
+      if (agentScreenCheck(runtime, last, text) === "dialog") {
+        o.onDialog?.();
+        return false;
+      }
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
       keepTyped(dir, sessionId, {
         text,

@@ -255,6 +255,11 @@ const YES_NO = /(?:\[y\/n\]|\(y\/n\))[ \t]*[?:]?[ \t]*$/iu;
 const SECRET = /(?:password|passphrase)\b[^\n]{0,80}:[ \t]*$/iu;
 const MARKED = /^[ \t]*(?:│[ \t]*)?[>❯›](?:[\t\p{Zs}]|│|$)/u;
 const CHOSEN = /^[\s│]*❯[\t\p{Zs}]+[^\s│]/u;
+const RADIO =
+  /^[ \t]*(?:[│┃|][ \t]*)?(?:[❯›>][ \t]*)?(?:\d+[ \t]*)?(?:\([●○◉ x]\)|[◉○])/u;
+const RADIO_NUMBERED = /^[ \t]*(?:[│┃|][ \t]*)?●[ \t]*\d+[.)]/u;
+const CHOICE_BELOW = /^[ \t]*❯[\t\p{Zs}]+\S/u;
+const UNBOXED_REACH = 4;
 const OWN_LINE_MIN = 8;
 
 const isQuestion = (line: string): boolean =>
@@ -276,14 +281,23 @@ function endsInQuestion(screen: string, own: string): boolean {
 function questionAroundPrompt(screen: string, m: RegExpExecArray): boolean {
   const at = m.index + (m[0].startsWith("\n") ? 1 : 0);
   const end = m.index + m[0].length;
-  if (end < screen.length)
+  const above = screen.slice(0, at).trimEnd().split("\n").pop() ?? "";
+  if (end < screen.length) {
+    if (CHOSEN.test(m[0]) && !RULE_LINE.test(above)) return true;
     return screen
       .slice(end + 1)
       .split("\n")
       .slice(1)
-      .some(isQuestion);
-  const above = screen.slice(0, at).trimEnd().split("\n").pop() ?? "";
-  return isQuestion(above) || CHOSEN.test(m[0]);
+      .some((l) => isQuestion(l) || RADIO.test(l) || CHOICE_BELOW.test(l));
+  }
+  return (
+    isQuestion(above) ||
+    CHOSEN.test(m[0]) ||
+    screen
+      .split("\n")
+      .slice(-UNBOXED_REACH)
+      .some((l) => RADIO.test(l))
+  );
 }
 
 export function typingCheck(
@@ -305,7 +319,10 @@ export function typingCheck(
       return "dialog";
   const ip = rt?.inputPrompt;
   if (!ip) {
-    if (endsInQuestion(screen, own)) return "dialog";
+    const menu = screen
+      .split("\n")
+      .some((l) => RADIO.test(l) || RADIO_NUMBERED.test(l));
+    if (menu || endsInQuestion(screen, own)) return "dialog";
     return rt ? "ok" : "not_at_prompt";
   }
   const re = new RegExp(ip.match.source, ip.match.flags.replace("g", "") + "g");
@@ -314,7 +331,14 @@ export function typingCheck(
     m = x;
     if (x[0] === "") re.lastIndex++;
   }
-  if (!m) return endsInQuestion(screen, own) ? "dialog" : "not_at_prompt";
+  if (dialogLine(output, rt) !== null) return "dialog";
+  if (!m) {
+    const radios = screen
+      .split("\n")
+      .slice(-UNBOXED_REACH)
+      .some((l) => RADIO.test(l));
+    return radios || endsInQuestion(screen, own) ? "dialog" : "not_at_prompt";
+  }
   if (questionAroundPrompt(screen, m)) return "dialog";
   const after = screen.slice(m.index + m[0].length);
   return after.replace(/[^\p{L}\p{N}]/gu, "").length <=

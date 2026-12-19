@@ -148,7 +148,8 @@ export function frameComplete(
     if (x[0] === "") re.lastIndex++;
   }
   if (!m) return true;
-  if (!/(?:^|\n)[ \t]*[─━╭][^\n]*$/u.test(screen.slice(0, m.index))) return true;
+  if (!/(?:^|\n)[ \t]*[─━╭][^\n]*$/u.test(screen.slice(0, m.index)))
+    return true;
   return BOX_END.test(screen.slice(m.index + m[0].length));
 }
 
@@ -171,7 +172,10 @@ export async function pressEnter(
   enter: string,
   gone: (screen: string) => boolean,
   rt?: TypingScreen,
+  own?: string,
 ): Promise<boolean> {
+  const last = await screenOf(c, sessionId);
+  if (typingCheck(last, rt, own) === "dialog") return false;
   c.write(sessionId, Buffer.from(enter, "utf-8"));
   await new Promise((r) => setTimeout(r, LOOK_MS));
   if (!gone(await lookUntil(c, sessionId, LANDED_MS, gone))) return false;
@@ -376,9 +380,7 @@ export async function settleOwnText(
     return { ...found, check: "not_at_prompt" };
   let now = found;
   if (left.seen) {
-    const back = await anyLook(c, sessionId, (x) =>
-      ownTextShown(left, x, rt),
-    );
+    const back = await anyLook(c, sessionId, (x) => ownTextShown(left, x, rt));
     if (back) return { said: back, check: "not_at_prompt" };
     const again = await lookUntil(c, sessionId, FRAME_MS, (x) =>
       frameComplete(x, rt),
