@@ -32,9 +32,18 @@
     "tests/unit/server/server-smoke.test.ts",
     "tests/unit/server/report-every-page.browser.test.ts",
     "tests/unit/server/ui-assets.test.ts",
-    "tests/unit/sign-in/route-classes.test.ts"
+    "tests/unit/sign-in/route-classes.test.ts",
+    "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/account-pairs-2592.browser.test.ts": [
+      "src/ui/server/public/bell-row-acts.js",
+      "src/ui/server/public/bell-links.js",
+      "src/settings/ui/settings-ui-account-pairs.js"
+    ],
+    "tests/unit/server/account-pairs-web-2592.integration.test.ts": [
+      "src/agents/account-pairs.ts"
+    ],
     "tests/unit/den-ui/menu-highlight-3228.browser.test.ts": [
       "packages/den-ui/src/shell.css",
       "src/page-frame/ui/shell.js"
@@ -1576,6 +1585,7 @@
         "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -1878,11 +1888,13 @@
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -2150,6 +2162,7 @@
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -2229,6 +2242,7 @@
         "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -2411,11 +2425,13 @@
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -2713,11 +2729,13 @@
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -2957,6 +2975,7 @@
         "src/settings/ui/settings-rows-server.js",
         "src/settings/ui/settings-rows-signin.js",
         "src/settings/ui/settings-ui-access.js",
+        "src/settings/ui/settings-ui-account-pairs.js",
         "src/settings/ui/settings-ui-address.js",
         "src/settings/ui/settings-ui-agents-kept.js",
         "src/settings/ui/settings-ui-devices.js",
@@ -3056,11 +3075,13 @@
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -3649,12 +3670,14 @@
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/scripts/doc-shots-guard.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -4020,6 +4043,11 @@
       "why": "tests that read tests/fixtures/claude-helpers/"
     },
     {
+      "when": ["tests/fixtures/codex-screens/**"],
+      "run": ["tests/unit/agents/captured-screens-3210.test.ts"],
+      "why": "tests that read tests/fixtures/codex-screens/"
+    },
+    {
       "when": ["tests/fixtures/edge/**"],
       "run": [
         "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts",
@@ -4047,6 +4075,11 @@
         "tests/unit/hub-link/hub-project-sync.test.ts"
       ],
       "why": "tests that read tests/fixtures/hub-coverage/"
+    },
+    {
+      "when": ["tests/fixtures/outbox/**"],
+      "run": ["tests/unit/outbox/wrapped-text-3203.test.ts"],
+      "why": "tests that read tests/fixtures/outbox/"
     },
     {
       "when": ["tests/fixtures/plugins/**"],
@@ -5204,6 +5237,20 @@
         "src/sign-in/signin-methods.ts"
       ],
       "run": ["tests/unit/server/account-entry-parity.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/settings-ui-account-pairs.js",
+        "src/ui/server/public/bell-links.js",
+        "src/ui/server/public/bell-row-acts.js"
+      ],
+      "run": ["tests/unit/server/account-pairs-2592.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/agents/account-pairs.ts"],
+      "run": ["tests/unit/server/account-pairs-web-2592.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

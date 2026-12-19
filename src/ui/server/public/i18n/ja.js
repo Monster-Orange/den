@@ -739,7 +739,8 @@
     "dlg.wStashes": "スタッシュ {n} 件",
     "dlg.wUnreadable":
       "Den が確認できなかったため、未プッシュの作業がある可能性があります",
-    "dlg.wNever": "ブランチ {branch} は一度もプッシュされていません（{n} コミット）",
+    "dlg.wNever":
+      "ブランチ {branch} は一度もプッシュされていません（{n} コミット）",
     "dlg.wTick": "この作業も削除する: {names}",
     "dlg.wLoose": "どのリポジトリにも入っていないファイル: {names}",
     "dlg.wNeedTick":
@@ -748,7 +749,8 @@
       "今確認しました: このフォルダーの作業はすべて、このコンピューターが最後にフェッチした {age}の時点でプッシュ済みです。",
     "dlg.wCleanRepos":
       "今確認しました: これらのリポジトリーの作業はすべて、このコンピューターが最後にフェッチした {age}の時点でプッシュ済みです。",
-    "dlg.wNoRepos": "今確認しました: このフォルダーに Git リポジトリーはありません。",
+    "dlg.wNoRepos":
+      "今確認しました: このフォルダーに Git リポジトリーはありません。",
     "dlg.wIgnored": "Git が無視しているファイル: {names}",
     "dlg.wMore": "ほか {n} 件",
     "dlg.wTrees": "未保存の作業がある連携ワークツリー {n} 件",
@@ -2617,6 +2619,27 @@
       "マシンのランナーは非公開リポジトリでのみ起動します。{repo} が公開リポジトリなら、人がこのプロジェクトで公開リポジトリを許可しない限り起動しません。",
     "ap.det.gate_runner_entry_set.remove":
       "設定の「CI ランナーのエントリ」でいつでも削除できます。",
+    "ap.do.host_login_agent_install": "{repo} のログインエージェント {label} をインストール",
+    "ap.do.host_login_agent_uninstall": "{repo} のログインエージェント {label} を削除",
+    "ap.det.login_agent.repo": "リポジトリ: {repo}",
+    "ap.det.login_agent.command": "コマンド: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.starts": "plist が起動するもの: {program}",
+    "ap.det.login_agent.folder": "実行フォルダー: {folder}",
+    "ap.det.login_agent.env": "設定する環境変数: {variables}",
+    "ap.det.login_agent.login": "ログインのたびに実行します。",
+    "ap.det.login_agent.every": "{seconds} 秒ごとに実行します。",
+    "ap.det.login_agent.calendar": "plist が指定する日時に実行します。",
+    "ap.det.login_agent.kept": "停止すると macOS が再び起動します。",
+    "ap.det.login_agent.other": "{keys} の条件でも実行します。",
+    "ap.det.login_agent.later": "実行されるファイルを後で変更しても、再び確認は求められません。",
+    "ap.det.login_agent.checkout": "チェックアウト: {path}",
+    "ap.det.login_agent.stdout": "出力を {file} に追記します",
+    "ap.det.login_agent.stderr": "エラー出力を {file} に追記します",
+    "ap.det.login_agent.session": "macOS のログイン種別が {types} のときだけ読み込みます。",
+    "ap.det.login_agent.unmerged": "このコミットはリモートのメインブランチにないため、誰もレビューしていない可能性があります。",
+    "ap.det.login_agent.commit": "コミット: {commit}",
     "ap.do.host_restart": "エージェントの手が空いたらターミナルホストを再起動",
     "ap.det.host_restart.wait":
       "ターンの途中のエージェントがいなくなるまで待ち（最大 {min} 分）、インストール済みの Den でターミナルホストを再起動します。",
@@ -3146,6 +3169,8 @@
     "crit.k.approval_policy": "許可が必要なものを変更",
     "crit.k.den_update": "Den を更新",
     "crit.k.den_restart": "Den を再起動",
+    "crit.k.host_login_agent_install": "ログインエージェントをインストール",
+    "crit.k.host_login_agent_uninstall": "ログインエージェントを削除",
     "crit.k.host_restart": "ターミナルホストを再起動",
     "crit.k.den_pin_commit": "Den をあるバージョンに固定",
     "crit.k.den_sandbox_on": "Den のサンドボックスをオンにする",
@@ -3261,18 +3286,14 @@
     "pe.editB": "編集",
     "ap.do.persona_hub_allow":
       "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
-    "ap.do.persona_hub_allow.text":
-      "{name} v{version} に新しい指示があります",
-    "ap.det.persona_text_allow.added":
-      "「{text}」",
+    "ap.do.persona_hub_allow.text": "{name} v{version} に新しい指示があります",
+    "ap.det.persona_text_allow.added": "「{text}」",
     "ap.det.persona_text_allow.only":
       "変わるのは本文だけです。新しい権限は求めません。",
     "ap.det.persona_text_allow.until":
       "許可するまで、{agents} は v{on} で起動します。",
-    "ap.det.persona_text_allow.here":
-      "この Den だけで確認します",
-    "pe.hub.what.text":
-      "v{version} の新しい指示",
+    "ap.det.persona_text_allow.here": "この Den だけで確認します",
+    "pe.hub.what.text": "v{version} の新しい指示",
     "crit.k.persona_hub_allow": "Hub のペルソナのモードとコマンドを許可",
     "ap.det.persona_hub_allow.persona":
       "ペルソナ: {name}、バージョン {version}（Hub）",
@@ -3589,6 +3610,23 @@
     "bell.m.unaskedExit":
       "{name} は Den が求めていないのに終了しました (終了コード {code}): {why}",
     "bell.m.trust": "{name}: 待機中: このフォルダを信頼しますか?",
+    "set.agents.account_pairs": "エージェントが続行してよいログイン",
+    "set.agents.account_pairs.d":
+      "このコンピュータのログインが別のログインに移ると、最初のログインで会話を始めたエージェントは停止して待ちます。Den が確認した組み合わせごとに、待っている各エージェントを同じ会話で再起動して続行させてよいかを選びます。ログインの質問に Den が代わりに答えることはありません。再起動するのはログインの通知を表示していて作業中でないエージェントだけで、ログインの移行ごとに最大 1 回です。組み合わせは Den が初めて確認した後にここに表示されます。",
+    "set.agents.account_pairs.none": "まだ組み合わせはありません。",
+    "set.agents.account_pairs.login": "ログイン {n}",
+    "set.agents.account_pairs.o.allow": "許可",
+    "set.agents.account_pairs.o.ask": "毎回確認",
+    "set.agents.account_pairs.o.deny": "許可しない",
+    "bell.m.accountPair":
+      "{n} 件のエージェントが停止中です。会話はログイン {from} で始まり、このコンピュータは現在ログイン {to} です。",
+    "bell.m.accountStill":
+      "{n} 件のエージェントは Den が再起動した後も停止中です。",
+    "bell.accountPairBody":
+      "許可: Den は待っている各エージェントを同じ会話で再起動し、続行するよう伝えます。ログインの質問に Den が代わりに答えることはありません。再起動するのはログインの通知を表示していて作業中でないエージェントだけで、ログインの移行ごとに最大 1 回です。許可しない場合は停止したままになります。後で設定で変更できます。",
+    "bell.accountStillBody":
+      "再起動しても解除されませんでした。このログインの移行では、Den はもう再起動しません。エージェントでログインの質問に答えてください。",
+    "bell.accountPairSettings": "設定 › エージェント",
     "bell.m.accountWaiting": "{n}件のエージェントが別ログインの会話で停止中",
     "bell.m.trustDeclined":
       "{name}: 開始しませんでした: このフォルダは信頼されていません。再開して Yes を選んでください。",
@@ -3683,8 +3721,7 @@
     "rs.barJob": "{total} 件中 {done} 件を再起動中 ({n} 件はジョブを待機中)…",
     "rs.load":
       "Den はこのコンピューターの負荷が下がるのを待っています。再起動待ち: {n} 件。",
-    "rs.idle":
-      "{id}: 再起動の順番を待っています。同じ会話のまま再起動します。",
+    "rs.idle": "{id}: 再起動の順番を待っています。同じ会話のまま再起動します。",
     "rs.allName": "エージェント",
     "rs.done": "{id}: 同じ会話のまま再起動しました。",
     "rs.timedOut":
@@ -4362,6 +4399,9 @@
     "gate.removedH": "実行の終了後に削除した使い捨てコンテナ",
     "gate.removed": "{label} のコンテナ {n} 個 ({images})",
     "gate.removedBare": "{label} のコンテナ {n} 個",
+    "busy.pairW": "回答を保存しています…",
+    "busy.pairS": "回答を保存しました。",
+    "busy.pairF": "回答を保存できませんでした。",
     "busy.setUndoW": "設定を元に戻しています…",
     "busy.setUndoS": "設定を元に戻しました。",
     "busy.setUndoF": "設定を元に戻せませんでした。",
