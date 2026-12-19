@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   ACTION_TOOL_NAMES,
   APPROVAL_TOOL_NAMES,
+  DEN_ASK_TOOL_NAMES,
   DIRECT_WRITE_TOOL_NAMES,
   HUB_FILE_TOOL_NAMES,
   READ_TOOL_NAMES,
@@ -121,6 +122,7 @@ describe("tool registration", () => {
       ...READ_TOOL_NAMES,
       ...HUB_FILE_TOOL_NAMES,
       ...DIRECT_WRITE_TOOL_NAMES,
+      ...DEN_ASK_TOOL_NAMES,
       ...APPROVAL_TOOL_NAMES,
     ]);
     expect(HUB_FILE_TOOL_NAMES).toEqual(["hub_put", "hub_pull"]);
@@ -140,6 +142,7 @@ describe("tool registration", () => {
       ...READ_TOOL_NAMES,
       ...HUB_FILE_TOOL_NAMES,
       ...DIRECT_WRITE_TOOL_NAMES,
+      ...DEN_ASK_TOOL_NAMES,
       ...APPROVAL_TOOL_NAMES,
       "service_up",
       "run_tests",
@@ -159,6 +162,7 @@ describe("tool registration", () => {
       ...READ_TOOL_NAMES,
       ...HUB_FILE_TOOL_NAMES,
       ...DIRECT_WRITE_TOOL_NAMES,
+      ...DEN_ASK_TOOL_NAMES,
     ]);
   });
 

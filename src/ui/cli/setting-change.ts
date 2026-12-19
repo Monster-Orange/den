@@ -220,6 +220,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "agents.issue_writes_per_hour",
   "agents.issue_writes_visibility_minutes",
   "agents.issue_writes_public",
+  "agents.accept_den_asks",
   "agents.keep_running_after_logout",
   "services.restore_on_boot",
   "services.login_env",
@@ -260,6 +261,7 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
       "agents.issue_writes",
       "agents.issue_writes_per_hour",
       "agents.issue_writes_public",
+      "agents.accept_den_asks",
       "agents.keep_running_after_logout",
       "services.restore_on_boot",
       "services.login_env",
@@ -367,17 +369,17 @@ const programs = (v: unknown): string[] | null =>
         .filter(Boolean)
     : null;
 
+const ON = (v: unknown): boolean => onOff(v) !== false;
+const PS: readonly InstallMode[] = ["personal", "strict"];
+
 const WIDENS_AT: readonly [
   key: string,
   widens: (v: unknown, before?: unknown, key?: string) => boolean,
   modes: readonly InstallMode[],
 ][] = [
   [PUBLISH_ADDRESSES_KEY, widensPublishAddresses, ["personal", "strict"]],
-  [
-    "agents.issue_writes_public",
-    (v) => onOff(v) !== false,
-    ["personal", "strict"],
-  ],
+  ["agents.issue_writes_public", ON, PS],
+  ["agents.accept_den_asks", ON, PS],
   [
     "gate.browser_requires_container",
     (v, before) => {
