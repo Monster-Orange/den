@@ -743,7 +743,7 @@ export function stackRestartService(
   const secrets = secretComposeEnv(s, opts.secretEnv);
   if (service !== s.database?.service) {
     const env = { ...composeEnv(ctx, s), ...secrets };
-    checkDatabase(ctx, s, resolve(ctx, s, env), secrets, opts);
+    checkDatabase(ctx, s, resolve(ctx, s, env), secrets, {});
   }
   must("docker", [...composeArgs(ctx, s), "restart", service], {
     cwd: repoDir(s),
