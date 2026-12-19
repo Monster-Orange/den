@@ -4,6 +4,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { listRecords } from "../../../src/shared/agents/records";
+import { tempDirs } from "../../temp-dirs";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
@@ -366,8 +367,11 @@ describe("gate/1668 seed files", () => {
     const D = ${JSON.stringify(dir)};
     ${body}`);
 
+  const tmp = tempDirs();
+
   function fakeDen(): string {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), "g1668-"));
+    const d = path.join(tmp("g1668-"), "in", "den");
+    fs.mkdirSync(d, { recursive: true });
     for (const [n, tok] of [
       ["abc123", "t-mine"],
       ["def456", "t-other"],
@@ -390,12 +394,15 @@ describe("gate/1668 seed files", () => {
 
   it("finds only the home whose template holds the token, and none for another token", () => {
     const d = fakeDen();
-    const got = JSON.parse(
+    const [listed, ...got] = JSON.parse(
       seedJs(
         d,
-        `console.log(JSON.stringify([f.findHome(fs, path, D + "/cwd", "t-mine"), f.findHome(fs, path, D + "/cwd", "t-none"), f.findHome(fs, path, D + "/cwd/abc123/proj-gate", "t-mine")]));`,
+        `const seen = []; const spy = { ...fs, readdirSync: (p, o) => { seen.push(p); return fs.readdirSync(p, o); } };
+    console.log(JSON.stringify([seen, f.findHome(spy, path, D + "/cwd", "t-mine"), f.findHome(spy, path, D + "/cwd", "t-none"), f.findHome(spy, path, D + "/cwd/abc123/proj-gate", "t-mine")]));`,
       ),
     );
+    expect(listed.length).toBeGreaterThan(0);
+    expect(listed).not.toContain(path.resolve(os.tmpdir()));
     expect(got[0].home).toBe(path.join(d, "cwd", "abc123", "h"));
     expect(got[1].error).toMatch(/found 0 Den homes/);
     expect(got[2].home).toBe(path.join(d, "cwd", "abc123", "h"));

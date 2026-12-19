@@ -149,4 +149,29 @@ describe("gate/2451: a slow or cut-off run shows where it stopped and leaves not
     expect(detail.startsWith('{"failed":["restart"]')).toBe(true);
     expect(out.rows?.[2]?.ok).toBe(false);
   });
+
+  it("counts the claim as gone only when the release worked and freed nothing", () => {
+    const step = {
+      code: 0,
+      waitedMs: 1,
+      api: true,
+      worker: true,
+      cache: true,
+      workerStarted: "a",
+      cacheStarted: "c",
+    };
+    const tools = {
+      steps: {
+        up: step,
+        restart: { ...step, workerStarted: "b" },
+        down: { code: 0, waitedMs: 1, api: false, worker: false, cache: false },
+      },
+    };
+    const clause = (claimAfter: { code: number; held: boolean }) =>
+      bed(`
+        out.rows = g.expect(${JSON.stringify({ cli: tools, tools, claimAfter, agentStart: 0 })});
+      `).rows?.[2]?.ok;
+    expect(clause({ code: 0, held: false })).toBe(true);
+    expect(clause({ code: 1, held: false })).toBe(false);
+  });
 });

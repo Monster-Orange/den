@@ -526,13 +526,17 @@ export function expect(result) {
   return [
     row(clauses[0], r.fetched?.api && r.fetched?.shop, r.fetched),
     row(clauses[1], passed(r.cli), { failed: failed(r.cli), ...r.cli }),
-    row(clauses[2], passed(r.tools) && r.claimAfter?.held === false, {
-      failed: failed(r.tools),
-      claimAfter: r.claimAfter,
-      start: r.agentStart,
-      said: r.agentSaid,
-      ...r.tools,
-    }),
+    row(
+      clauses[2],
+      passed(r.tools) && r.claimAfter?.code === 0 && !r.claimAfter.held,
+      {
+        failed: failed(r.tools),
+        claimAfter: r.claimAfter,
+        start: r.agentStart,
+        said: r.agentSaid,
+        ...r.tools,
+      },
+    ),
     row(clauses[3], r.sayStatus === 200 && r.sayTypedMs !== null, {
       start: r.agentStart,
       said: r.agentSaid,
