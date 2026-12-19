@@ -85,6 +85,9 @@ describe("the shared edge's marker file (#2744, items 1 and 15)", () => {
     }
     expect(err).toBeInstanceOf(EdgeAdoptedError);
     expect((err as EdgeAdoptedError).code).toBe("edge_adopted.stopped");
+    expect((err as EdgeAdoptedError).message).toContain(
+      "den-edge adopt --undo",
+    );
   });
 
   it("assertNotAdopted passes when there is no marker", () => {

@@ -11,8 +11,8 @@ export interface AdoptedMark {
 export class EdgeAdoptedError extends Error {
   constructor(readonly code = "edge_adopted.stopped") {
     super(
-      "This edge now belongs to the shared edge, so Den changes nothing in it. " +
-        "Undo the takeover in the shared edge to give it back to Den.",
+      "den-edge runs this edge now, so Den won't change it. " +
+        "To give it back to Den, run: den-edge adopt --undo",
     );
   }
 }
