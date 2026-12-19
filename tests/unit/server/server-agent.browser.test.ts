@@ -212,7 +212,7 @@ describe("after setup", () => {
     if (!browser) return;
     const p = await open(s!, "/local-dev");
     await p.locator('.den-rail [data-nav="agents"]').waitFor();
-    await p.locator('.den-rail [data-nav="server-agent"]').waitFor();
+    await p.locator('#den-rail [data-nav="server-agent"]').waitFor();
     await p.goto(`${s!.base}/server-agent`);
     await p.waitForSelector('[data-note="never"]', { timeout: 20_000 });
     expect(s!.made).toHaveLength(0);

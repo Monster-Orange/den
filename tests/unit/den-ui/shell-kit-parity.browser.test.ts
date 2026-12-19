@@ -202,7 +202,6 @@ const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {
   "update-390 .den-upd .upd-pill": [0, 22, 0, 0],
 };
 
-// Issue 3137 (approved mock): the rail gained Den agent and Coach.
 const ADDED_COUNTS: Record<string, number> = { ".den-rail .den-ni": 2 };
 
 function allowCounts(want: Measure[]): Measure[] {
