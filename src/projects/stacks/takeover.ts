@@ -34,6 +34,7 @@ export type TakeoverCode =
   | "stack_takeover.ambiguous_name"
   | "stack_takeover.foreign_containers"
   | "stack_takeover.both_volumes"
+  | "stack_takeover.choice_needed"
   | "stack_takeover.unknown_choice"
   | "stack_takeover.two_old_volumes"
   | "stack_takeover.volume_in_use"
@@ -63,7 +64,6 @@ interface Released {
   file: string;
   namespace: string;
   volumes: Volumes;
-  usedBy?: string;
 }
 
 interface Old {
@@ -75,7 +75,6 @@ export interface Takeover {
   volumes: Volumes;
   chosen?: string;
   changed: boolean;
-  used: Released[];
   lines: string[];
 }
 
@@ -375,6 +374,44 @@ function refuseBoth(p: Picking, both: [string, Old][]): never {
   );
 }
 
+function takenByAnother(p: Picking, name: string): boolean {
+  const dir = path.dirname(mapFile(p.project));
+  return quietly(() => fs.readdirSync(dir), [])
+    .filter((f) => f.startsWith(`${p.t.stack}-`) && f.endsWith(".json"))
+    .map((f) => f.slice(0, -".json".length))
+    .some(
+      (other) =>
+        other !== p.project && quietly(() => keeps(p.t, other, name), true),
+    );
+}
+
+function onlyCandidate(t: TakeoverTarget, listed: Listed): boolean {
+  const holders = listed.holders.get(t.stack) ?? [];
+  return holders.length === 1 && holders[0].has(t.workspace);
+}
+
+function handedOver(p: Picking, key: string, offered: Old[]): Old | undefined {
+  if (!offered.length) return undefined;
+  const listed = readListed(p.t);
+  const gone = offered.filter((o) => !listed.namespaces.has(o.namespace));
+  if (!gone.length) return undefined;
+  if (gone.length > 1)
+    throw new StackTakeoverError(
+      "stack_takeover.two_old_volumes",
+      p.t.stack,
+      `two old projects each have a volume for "${key}": ${gone.map((o) => o.name).join(" and ")}. Name one with --use-volumes-of`,
+      { key, volumes: gone.map((o) => o.name) },
+    );
+  const [old] = gone;
+  if (onlyCandidate(p.t, listed) && !takenByAnother(p, old.name)) return old;
+  throw new StackTakeoverError(
+    "stack_takeover.choice_needed",
+    p.t.stack,
+    `the data of ${old.namespace} (volume ${old.name}) could belong to more than one project, so a person decides. Run \`${product().cli} stack up ${p.t.stack} --use-volumes-of ${old.namespace}\` to use it here, or \`--use-volumes-of ${p.t.workspace}\` for this project's own`,
+    { key, volume: old.name, namespace: old.namespace },
+  );
+}
+
 function pick(p: Picking, key: string): Old | undefined {
   const own = `${p.project}_${key}`;
   const offered = p.offered.get(key) ?? [];
@@ -384,14 +421,7 @@ function pick(p: Picking, key: string): Old | undefined {
   if (kept) return { name: kept, namespace: "" };
   if (p.saved.chosen === p.t.workspace) return undefined;
   if (offered.some((o) => o.name === own)) return undefined;
-  if (offered.length > 1)
-    throw new StackTakeoverError(
-      "stack_takeover.two_old_volumes",
-      p.t.stack,
-      `two old projects each have a volume for "${key}": ${offered.map((o) => o.name).join(" and ")}. Name one with --use-volumes-of`,
-      { key, volumes: offered.map((o) => o.name) },
-    );
-  return offered[0];
+  return handedOver(p, key, offered);
 }
 
 function namedChoice(t: TakeoverTarget): string | undefined {
@@ -432,16 +462,6 @@ function offeredVolumes(
       by.set(key, have);
     }
   return by;
-}
-
-function usableRecords(t: TakeoverTarget): Released[] {
-  const open = releasedRecords(t.stack).filter(
-    (r) =>
-      r.namespace !== t.workspace && (!r.usedBy || r.usedBy === t.workspace),
-  );
-  if (!open.length) return [];
-  const listed = readListed(t);
-  return open.filter((r) => !listed.namespaces.has(r.namespace));
 }
 
 function overrideVolumes(t: TakeoverTarget, project: string) {
@@ -487,21 +507,29 @@ function assertFreeToMount(
       "--filter",
       `volume=${name}`,
       "--format",
-      `{{.Names}}\t{{.Label "${PROJECT}"}}`,
+      `{{.Names}}\t{{.Label "${PROJECT}"}}\t{{.State}}`,
     ]),
   )
     .map((row) => row.split("\t"))
     .filter(
-      ([, other = ""]) => other !== project && (kept || keeps(t, other, name)),
-    )
-    .map(([container]) => container);
-  if (others.length)
-    throw new StackTakeoverError(
-      "stack_takeover.volume_in_use",
-      t.stack,
-      `volume ${name} is in use by ${others.join(", ")}, and two stacks never write one volume. Stop that stack first`,
-      { volume: name, containers: others },
+      ([, other = "", state = ""]) =>
+        other !== project &&
+        (!!other || state === "running") &&
+        (kept || keeps(t, other, name)),
     );
+  if (!others.length) return;
+  const containers = others.map(([container]) => container);
+  const prefix = `${t.stack}-`;
+  const old = others.find(([, other = ""]) => other.startsWith(prefix))?.[1];
+  const free = old
+    ? `Run \`${product().cli} stack down ${t.stack} -w ${old.slice(prefix.length)}\` first`
+    : "Remove that container first";
+  throw new StackTakeoverError(
+    "stack_takeover.volume_in_use",
+    t.stack,
+    `volume ${name} is in use by ${containers.join(", ")}, and two stacks never write one volume. ${free}`,
+    { volume: name, containers },
+  );
 }
 
 function oldDataLines(
@@ -538,7 +566,9 @@ export function planTakeover(
   const project = `${t.stack}-${t.workspace}`;
   const saved = readSaved(t, project);
   const choice = namedChoice(t);
-  const records = usableRecords(t);
+  const records = releasedRecords(t.stack).filter(
+    (r) => r.namespace !== t.workspace,
+  );
   const offered = offeredVolumes(t, choice, records);
   const picking = { t, project, saved, choice, offered };
   const own = ownKeys(resolved, project);
@@ -580,10 +610,7 @@ export function planTakeover(
     changed:
       JSON.stringify(volumes) !== JSON.stringify(saved.volumes) ||
       chosen !== saved.chosen,
-    used: records.filter(
-      (r) => !r.usedBy && keys.some((key) => key in r.volumes),
-    ),
-    lines: [...lines, ...oldDataLines(t, own, volumes)],
+    lines: [...lines, ...quietly(() => oldDataLines(t, own, volumes), [])],
   };
 }
 
@@ -606,8 +633,6 @@ export function applyTakeover(
       chosen: plan.chosen,
     });
   }
-  for (const { file, ...record } of plan.used)
-    writeJson(file, { ...record, usedBy: t.workspace });
   for (const line of plan.lines) log(line);
 }
 
@@ -684,8 +709,10 @@ export function downOldProject(
       { file: `stack-${project}.yml` },
     );
   const containers = ownContainers(t, namespace);
-  if (!named.length && !containers.length && !startedByThisDen(t, namespace))
+  if (!named.length && !containers.length && !startedByThisDen(t, namespace)) {
+    log(`  nothing of ${project} was found`);
     return;
+  }
   const volumes = volumesOf(t, namespace);
   if (Object.keys(volumes).length) {
     const file = path.join(releasedDir(t.stack), `${namespace}.json`);

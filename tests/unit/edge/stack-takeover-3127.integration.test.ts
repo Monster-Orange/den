@@ -50,7 +50,6 @@ const projects = (name: string) =>
     yaml.stringify({
       workspaces: {
         [name]: { services: {} },
-        [NEIGHBOUR_WS]: { services: {} },
       },
     }),
   );

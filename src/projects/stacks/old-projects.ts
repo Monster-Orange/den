@@ -15,6 +15,7 @@ export interface Listed {
   namespaces: Set<string>;
   projects: Set<string>;
   stacks: Set<string>;
+  holders: Map<string, Set<string>[]>;
 }
 
 export function listedProjects(
@@ -38,17 +39,24 @@ export function listedProjects(
       namespaces: new Set(),
       projects: new Set(),
       stacks: new Set(),
+      holders: new Map(),
     };
     for (const [slug, entry] of Object.entries(entries)) {
-      const names = [
+      const own = [
         slug,
         stackWorkspace(slug),
         checkStackNamespace(slug, entry?.stack_namespace),
         blueprint[slug],
-        env.DEN_STACK_WORKSPACE,
       ].filter((n): n is string => !!n);
+      const names = env.DEN_STACK_WORKSPACE
+        ? [...own, env.DEN_STACK_WORKSPACE]
+        : own;
       const stacks = Object.keys(readStacks(root, { workspace: slug }));
-      for (const stack of stacks) listed.stacks.add(stack);
+      for (const stack of stacks) {
+        listed.stacks.add(stack);
+        const holders = listed.holders.get(stack) ?? [];
+        listed.holders.set(stack, [...holders, new Set(own)]);
+      }
       for (const ns of names) {
         listed.namespaces.add(ns);
         for (const stack of stacks) listed.projects.add(`${stack}-${ns}`);

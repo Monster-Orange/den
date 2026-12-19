@@ -205,6 +205,8 @@ export async function cmdStack(argv: string[]): Promise<void> {
       );
     return names;
   };
+  if (useVolumesOf && sub !== "up")
+    throw new Error("--use-volumes-of goes with stack up");
   if (sub === "down" && downOldProjectStacks(ctx, pick())) return;
   switch (sub) {
     case "ls":
@@ -228,7 +230,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
         stackUp(ctx, stacks[n], {
           build: args.includes("--build"),
           secretEnv: secrets.get(n),
-          useVolumesOf,
+          useVolumesOf: names.includes(n) ? useVolumesOf : undefined,
         });
         if (stackRefcounted(ctx))
           recordStackOwner(ctx, stacks[n], ctx.denWorkspace);

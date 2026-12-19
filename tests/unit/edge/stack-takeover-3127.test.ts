@@ -24,6 +24,7 @@ import {
   takeoverTarget,
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
+import { cmdStack } from "../../../src/projects/stack-command.js";
 import { downOldProject } from "../../../src/projects/stacks/takeover.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
@@ -119,7 +120,8 @@ function docker(args: string[]) {
           if (format.includes(".Networks")) return b.network;
           if (format.includes("config_files"))
             return `${name}\t${b.owner}\t${b.files}`;
-          if (format.startsWith("{{.Names}}")) return `${name}\t${b.project}`;
+          if (format.startsWith("{{.Names}}"))
+            return `${name}\t${b.project}\t${b.running ? "running" : "exited"}`;
           return b.project;
         })
         .join("\n"),
@@ -236,7 +238,7 @@ beforeEach(() => {
   fs.mkdirSync(path.join(tmp, "repo"));
   fs.mkdirSync(path.join(tmp, "root", "config", "local"), { recursive: true });
   fs.writeFileSync(path.join(tmp, "root", "den.yml"), "{}\n");
-  fs.writeFileSync(path.join(tmp, "root", "config", "den.yml"), "{}\n");
+  declare("shop");
   process.env.DEN_HOME = path.join(tmp, "home");
   process.env.DEN_ROOT = path.join(tmp, "root");
   boxes = new Map();
@@ -267,6 +269,15 @@ const bare = (workspace: string, name = "shop") => {
   ctx.stacks[name].routes = {};
   return ctx;
 };
+
+function declare(...names: string[]): void {
+  fs.writeFileSync(
+    path.join(tmp, "root", "config", "den.yml"),
+    yaml.stringify({
+      stacks: Object.fromEntries(names.map((n) => [n, { repo: n }])),
+    }),
+  );
+}
 
 function renamed(make: (w: string) => StackContext = context): void {
   projects("shop-old");
@@ -407,14 +418,73 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
   });
 
-  it("gives the old volumes to one project only", () => {
+  it("asks when more than one listed project could own the old data", () => {
+    renamed(bare);
+    downOld("shop-old");
+    projects("shop-new", "other");
+    const before = snapshot();
+    expect(code(() => up(bare("other")))).toBe("stack_takeover.choice_needed");
+    expect(snapshot()).toBe(before);
+    up(bare("other"), "shop", "other");
+    expect(volumeOf("shop-other")).toBe("shop-other_data");
+    down(bare("other"));
+    expect(code(() => up(bare("shop-new")))).toBe(
+      "stack_takeover.choice_needed",
+    );
+    up(bare("shop-new"), "shop", "shop-old");
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+  });
+
+  it("asks when another project uses the old data, also after down ran twice", () => {
     renamed(bare);
     downOld("shop-old");
     up(bare("shop-new"));
     down(bare("shop-new"));
-    projects("shop-new", "other");
-    up(bare("other"));
-    expect(volumeOf("shop-other")).toBe("shop-other_data");
+    downOld("shop-old");
+    projects("other");
+    expect(code(() => up(bare("other")))).toBe("stack_takeover.choice_needed");
+  });
+
+  it("needs no projects list again once a project has its data", () => {
+    renamed(bare);
+    downOld("shop-old");
+    up(bare("shop-new"));
+    fs.writeFileSync(
+      path.join(tmp, "root", "config", "local", "workspaces.yml"),
+      "",
+    );
+    up(bare("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+  });
+
+  it("starts despite a damaged saved list of an unrelated old project", () => {
+    renamed(bare);
+    const map = path.join(tmp, "home", "stack-volumes", "shop-shop-old.json");
+    fs.mkdirSync(path.dirname(map), { recursive: true });
+    fs.writeFileSync(map, "{");
+    up(bare("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-new_data");
+  });
+
+  it("starts beside an exited helper on the kept volume", () => {
+    renamed(bare);
+    downOld("shop-old");
+    boxes.set("pg-backup", {
+      project: "",
+      owner: "",
+      files: "",
+      network: "bridge",
+      volume: "shop-shop-old_data",
+      running: false,
+    });
+    up(bare("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+  });
+
+  it("takes --use-volumes-of on up only", async () => {
+    await expect(
+      cmdStack(["restart", "shop", "--use-volumes-of", "shop-old"]),
+    ).rejects.toThrow();
   });
 
   it("asks when both have data after down, and saves the choice", () => {
@@ -564,10 +634,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
   );
 
   it("never touches a live a-b, and refuses a name that reads two ways", () => {
-    fs.writeFileSync(
-      path.join(tmp, "root", "config", "den.yml"),
-      yaml.stringify({ stacks: { a: { repo: "a" }, "a-b": { repo: "a-b" } } }),
-    );
+    declare("a", "a-b");
     declared = [];
     projects("c");
     up(context("c", "a-b"), "a-b");
