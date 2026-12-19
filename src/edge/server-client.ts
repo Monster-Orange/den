@@ -1,3 +1,4 @@
+import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
@@ -29,6 +30,27 @@ export interface Lease {
   urls: string[];
   proof: string;
   token?: string;
+}
+
+export type RouteTarget =
+  | { port: number }
+  | { container: string; port: number; network: string };
+
+export interface Route {
+  host: string;
+  to: RouteTarget;
+}
+
+export interface OwnedRoute extends Route {
+  owner: string;
+  set: string | null;
+}
+
+export type RouteState = "applied" | "pending";
+
+export interface Claim {
+  host: string;
+  owner: string;
 }
 
 export interface EdgeStatus {
@@ -77,9 +99,23 @@ export class EdgeError extends Error {
   }
 }
 
+function edgeFolder(home: string): string {
+  const base = path.join(home, ".local", "share", "den-edge");
+  try {
+    const pointer = JSON.parse(
+      fs.readFileSync(path.join(base, "adopted.json"), "utf-8"),
+    ) as { root?: unknown };
+    if (typeof pointer.root === "string" && path.isAbsolute(pointer.root))
+      return pointer.root;
+  } catch {
+    return base;
+  }
+  return base;
+}
+
 export const edgeSocket = (env: NodeJS.ProcessEnv = process.env): string =>
   env.DEN_EDGE_SOCKET ||
-  path.join(os.homedir(), ".local", "share", "den-edge", "api.sock");
+  path.join(edgeFolder(env.HOME || os.homedir()), "api.sock");
 
 export interface EdgeClientOptions {
   socket?: string;
@@ -182,6 +218,29 @@ export function connectEdge(options: EdgeClientOptions = {}) {
         }
       }
     },
+    putRoutes: (owner: string, set: string, routes: Route[], token?: string) =>
+      request<{ urls: string[]; token?: string }>(
+        "PUT",
+        `/v1/routes/${seg(owner)}/${seg(set)}`,
+        { routes },
+        token,
+      ),
+    deleteRoutes: (owner: string, set: string, token: string) =>
+      request<Applied>(
+        "DELETE",
+        `/v1/routes/${seg(owner)}/${seg(set)}`,
+        undefined,
+        token,
+      ),
+    routes: async () =>
+      (
+        await request<{ routes: (OwnedRoute & { state: RouteState })[] }>(
+          "GET",
+          "/v1/routes",
+        )
+      ).routes,
+    claims: async () =>
+      (await request<{ claims: Claim[] }>("GET", "/v1/claims")).claims,
     newPort: (id: string, reason: string, token: string) =>
       request<{ port: number } & Applied>(
         "POST",
