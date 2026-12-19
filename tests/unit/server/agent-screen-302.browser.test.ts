@@ -18,6 +18,7 @@ import {
   markPaneWire,
   closePaneSocket,
   paneSocketOpen,
+  paneCaughtUp,
   paneWire,
   watchPaneWire,
 } from "./helpers/pane-wire.js";
@@ -561,6 +562,39 @@ describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
       socket.open();
       await p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor();
       await escThenUpArriveOnce(p);
+    } finally {
+      await p.context().close();
+    }
+  });
+
+  it("a second choice before the row appears takes the first one back", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    try {
+      const socket = await holdSocket(p);
+      await p.reload();
+      await openAgent(p);
+      const keys = p.locator(`[data-id="${sid}"] [data-key]`);
+      const more = p.locator(
+        `[data-id="${sid}"] [data-pane-bar] [data-act="more"]`,
+      );
+      const item = p.locator("[data-menu-key='keys']");
+      await more.tap();
+      const show = await item.innerText();
+      await item.tap();
+      await more.tap();
+      expect(await item.innerText()).not.toBe(show);
+      await item.tap();
+      await more.tap();
+      expect(await item.innerText()).toBe(show);
+      await p.keyboard.press("Escape");
+      socket.open();
+      await paneSocketOpen(p);
+      await paneCaughtUp(p, 1);
+      expect(await keys.count()).toBe(0);
+      await more.tap();
+      await item.tap();
+      expect(await keys.count()).toBe(8);
     } finally {
       await p.context().close();
     }
