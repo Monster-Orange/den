@@ -6,6 +6,7 @@ import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
 import { typingCheck } from "../../../src/shared/agents/trust-prompt.js";
 import { getRuntime } from "../../../src/shared/agents/runtimes.js";
 
+const TEXT = "hello agent";
 const RULE = "\u2500".repeat(60);
 const drawn = (screen: string) => `\x1b[2J\x1b[H${screen}`;
 const boxed = (line: string, below = "  ? for shortcuts", top = RULE) =>
@@ -57,7 +58,7 @@ async function typedInto(
       } as unknown as Parameters<typeof sendFirstInstruction>[0],
       id,
       "den-claude",
-      "hello agent",
+      TEXT,
       { quietMs: 5, maxMs: 40, lenient },
     );
   } finally {
@@ -174,7 +175,7 @@ describe("issue 3182: a question that appears after the check", () => {
         drawn(question),
       );
       expect(written).toHaveLength(1);
-      expect(written[0]).toContain("hello agent");
+      expect(written[0]).toContain(TEXT);
     }
   });
 });
@@ -205,7 +206,7 @@ describe("issue 3182: a question that appears just before a write", () => {
   }
 
   it("the last look before the text holds it back", async () => {
-    const reads = await readsUntil("hello agent", idle);
+    const reads = await readsUntil(TEXT, idle);
     expect(
       await typedInto(idle, false, idle, {
         reads: reads - 1,
@@ -259,7 +260,7 @@ describe("issue 3182: the fallback for a missed prompt refuses any mark", () => 
 
   it("still types at a screen with no mark at all", async () => {
     const written = await typedInto(drawn("some other screen"), true);
-    expect(written[0]).toContain("hello agent");
+    expect(written[0]).toContain(TEXT);
   });
 });
 
@@ -310,7 +311,7 @@ describe("issue 3182: the last looks pass only on the input prompt", () => {
     "%s gets neither the text nor Enter",
     async (_name, screen) => {
       const late = drawn(screen);
-      const before = await readsUntil("hello agent", idle);
+      const before = await readsUntil(TEXT, idle);
       expect(
         await typedInto(idle, false, idle, { reads: before - 1, into: late }),
       ).toEqual([]);
@@ -356,7 +357,7 @@ describe("issue 3182: a menu under Den's own typed text gets no Enter", () => {
     ["yes_no", "\u276f Yes   No"],
   ])("%s", async (_name, menu) => {
     const under = drawn(`${echoed}\r\n${menu}`);
-    expect(typingCheck(under, claude(), "hello agent")).toBe("dialog");
+    expect(typingCheck(under, claude(), TEXT)).toBe("dialog");
     for (const lenient of [false, true]) {
       const written = await typedInto(drawn(boxed("> ")), lenient, under);
       expect(written).not.toContain("\r");

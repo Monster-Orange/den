@@ -11,11 +11,9 @@ import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
   lookUntil,
-  boxAsPressed,
   underAsPressed,
   keepTyped,
   holdsOurs,
-  echoes,
   settledScreen,
   screenOf,
   tookItLate,
@@ -26,11 +24,10 @@ import {
   settleOwnText,
   takeBackTyped,
   UNSENT_MS,
-  pressEnter,
   sameBox,
   SEEN_MS,
-  underPrompt,
 } from "./typed-box-cli.js";
+import { heldBeforeText, pressTyped } from "./last-look-cli.js";
 import {
   promptOnScreen,
   type TypingCheck,
@@ -144,56 +141,6 @@ export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
-type PressCtx = {
-  rt: ReturnType<typeof getRuntime>;
-  runtime: string;
-  text: string;
-  now: string;
-  enter: Parameters<typeof pressEnter>[2];
-  held?: () => boolean;
-  forget: () => void;
-  footer: number;
-  lenient?: boolean;
-  mine: ReturnType<typeof recallTyped>;
-  dir: string;
-};
-
-async function pressTyped(
-  c: HostClient,
-  sessionId: string,
-  x: PressCtx,
-): Promise<boolean> {
-  const { rt, runtime, text, now, dir } = x;
-  const before = underPrompt(now);
-  const last = await screenOf(c, sessionId);
-  const at = typedCheck(last, rt, text, x.footer);
-  const unmarked = x.lenient && at === "not_at_prompt" && !markOnScreen(last);
-  const inBox = !sameBox(now, text, before) || sameBox(last, text, before);
-  if (!unmarked && (at !== "ok" || !inBox)) {
-    if (x.mine) keepTyped(dir, sessionId, { ...x.mine, seen: true });
-    return false;
-  }
-  if (x.mine)
-    keepTyped(dir, sessionId, {
-      ...x.mine,
-      seen: true,
-      pressed: before,
-      pressedBox: boxAsPressed(now),
-      pressedUnder: underAsPressed(now),
-      echoed: echoes(now, text),
-    });
-  if (x.held?.()) return false;
-  const gone = (y: string) =>
-    !rt?.inputPrompt ||
-    agentScreenCheck(runtime, y) === "dialog" ||
-    !sameBox(y, text, before);
-  if (await pressEnter(c, sessionId, x.enter, gone, rt)) {
-    x.forget();
-    return true;
-  }
-  return false;
-}
-
 export async function sendFirstInstruction(
   d: AgentsResolved,
   sessionId: string,
@@ -281,15 +228,7 @@ export async function sendFirstInstruction(
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
       const last = await screenOf(c, sessionId);
-      const seenLast = look(last);
-      if (seenLast === "dialog") {
-        o.onDialog?.();
-        return false;
-      }
-      if (seenLast !== "ok" || inputLineWords(last, rt, true)) {
-        o.onNotAtPrompt?.();
-        return false;
-      }
+      if (heldBeforeText(last, look(last), rt, o)) return false;
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
       keepTyped(dir, sessionId, {
         text,
