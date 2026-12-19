@@ -41,6 +41,15 @@ import {
   type SecretEnvResolution,
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
+import {
+  applyTakeover,
+  claimedBy,
+  planTakeover,
+  type Takeover,
+  type TakeoverTarget,
+} from "./takeover.js";
+import { assertRoutesFree } from "./route-write.js";
+import { judgeStackRows } from "./stack-rows.js";
 import { upServiceNames } from "./targets.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
@@ -519,6 +528,23 @@ function checkDatabase(
   });
 }
 
+export function takeoverTarget(
+  ctx: StackContext,
+  s: StackConfig,
+  choice?: string,
+): TakeoverTarget {
+  return {
+    edge: ctx.edge,
+    stack: s.name,
+    routes: Object.keys(s.routes),
+    workspace: ctx.workspace,
+    stacks: Object.keys(ctx.stacks),
+    ownerOf: (workspace) => stackOwner({ ...ctx, workspace }, s),
+    claimedBefore: claimedBy(ctx.edge, s.name),
+    choice,
+  };
+}
+
 export function stackUp(
   ctx: StackContext,
   s: StackConfig,
@@ -528,16 +554,20 @@ export function stackUp(
     service?: string;
     onLine?: (line: string) => void;
     checked?: boolean;
+    useVolumesOf?: string;
   } = {},
 ) {
   assertStackStartable(ctx, s);
   assertStackOwned(ctx, s, "up");
+  const target = takeoverTarget(ctx, s, opts.useVolumesOf);
   const claimed = claimStack(ctx.edge, s.name, Object.keys(s.routes));
   let secrets: Record<string, string>;
-  let resolved: ReturnType<typeof resolve>;
+  let resolved: ReturnType<typeof resolve>, takeover: Takeover;
   try {
     secrets = secretComposeEnv(s, opts.secretEnv);
     resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
+    takeover = planTakeover(target, resolved);
+    assertRoutesFree(ctx, s, resolved);
     const needs = providerServices(s);
     for (const p of s.uses) {
       const net = linkNetwork(s.name, p, ctx.workspace);
@@ -555,8 +585,15 @@ export function stackUp(
     fs.mkdirSync(dir, { recursive: true });
     writeFileAtomic(
       path.join(dir, "override.yml"),
-      renderOverride(s, resolved, ctx.workspace, stackOwner(ctx, s)),
+      renderOverride(
+        s,
+        resolved,
+        ctx.workspace,
+        stackOwner(ctx, s),
+        takeover.volumes,
+      ),
     );
+    applyTakeover(target, takeover, opts.onLine);
     if (
       !opts.checked &&
       (!opts.service || opts.service !== s.database?.service)
@@ -681,19 +718,25 @@ export function stackRestart(
   how: { build?: boolean; secretEnv?: Record<string, string> },
 ): void {
   assertStackStartable(ctx, s);
-  checkStackBeforeRestart(ctx, s, how);
+  const checked = checkStackBeforeRestart(ctx, s, how);
   stackDownForRestart(ctx, s);
-  stackUp(ctx, s, { ...how, checked: true });
+  stackUp(ctx, s, { ...how, checked });
 }
 
 export function checkStackBeforeRestart(
   ctx: StackContext,
   s: StackConfig,
   opts: { secretEnv?: Record<string, string>; build?: boolean } = {},
-): void {
+): boolean {
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const env = { ...composeEnv(ctx, s), ...secrets };
-  checkDatabase(ctx, s, resolve(ctx, s, env), secrets, opts);
+  const resolved = resolve(ctx, s, env);
+  const plan = planTakeover(takeoverTarget(ctx, s), resolved);
+  assertRoutesFree(ctx, s, resolved);
+  const started = fs.existsSync(path.join(stackDir(ctx, s), "override.yml"));
+  if (plan.changed || !started) return false;
+  checkDatabase(ctx, s, resolved, secrets, opts);
+  return true;
 }
 
 export function stackRestartService(
@@ -802,41 +845,4 @@ export function stackHealth(
     service,
     service ? [] : upServiceNames(s),
   );
-}
-
-export interface ComposeRow {
-  project: string;
-  service: string;
-  state: string;
-  status: string;
-  name?: string;
-}
-
-export function judgeStackRows(
-  rows: ComposeRow[],
-  project: string,
-  service?: string,
-  expected: readonly string[] = [],
-): { ok: boolean; detail: string } {
-  const mine = rows.filter(
-    (r) => r.project === project && (!service || r.service === service),
-  );
-  if (!mine.length)
-    return {
-      ok: false,
-      detail: `${project}${service ? `/${service}` : ""}: not running`,
-    };
-  const bad = mine.filter(
-    (r) =>
-      r.state !== "running" ||
-      /\((unhealthy|health: starting)\)/.test(r.status),
-  );
-  const have = new Set(mine.map((r) => r.service));
-  const wrong = [
-    ...bad.map((r) => `${r.service}\t${r.state}\t${r.status}`),
-    ...expected.filter((n) => !have.has(n)).map((n) => `${n}\tno container`),
-  ];
-  return wrong.length
-    ? { ok: false, detail: wrong.join("; ") }
-    : { ok: true, detail: `${mine.length} container(s) running` };
 }

@@ -119,6 +119,7 @@ export function renderOverride(
   resolved: ResolvedProject,
   ws: string,
   owner?: string,
+  volumes: Record<string, string> = {},
 ): string {
   const links = stack.uses.map((p) => ({
     net: linkNetwork(stack.name, p, ws),
@@ -174,6 +175,16 @@ export function renderOverride(
       lines.push(
         `  ${JSON.stringify(n)}:`,
         `    name: ${JSON.stringify(n)}`,
+        "    external: true",
+      );
+  }
+  const kept = Object.entries(volumes).sort();
+  if (kept.length) {
+    lines.push("volumes:");
+    for (const [key, name] of kept)
+      lines.push(
+        `  ${JSON.stringify(key)}: !override`,
+        `    name: ${JSON.stringify(name)}`,
         "    external: true",
       );
   }

@@ -1,0 +1,584 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import * as yaml from "yaml";
+
+const mockSpawnSync = jest.fn();
+jest.mock("child_process", () => ({
+  ...(jest.requireActual("child_process") as object),
+  spawnSync: (...a: unknown[]) => mockSpawnSync(...a),
+}));
+
+import {
+  stackDown,
+  stackRestart,
+  stackUp,
+  takeoverTarget,
+  type StackContext,
+} from "../../../src/projects/stacks/runtime.js";
+import { downOldProject } from "../../../src/projects/stacks/takeover.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
+import type { StackConfig } from "../../../src/projects/stacks/types.js";
+
+interface Box {
+  project: string;
+  owner: string;
+  files: string;
+  network: string;
+  volume: string;
+  running: boolean;
+}
+
+const P = "com.docker.compose.project";
+let tmp: string;
+let stateDir: string;
+let boxes: Map<string, Box>;
+let networks: Map<string, string>;
+let volumes: Map<string, { project: string; key: string; data: string }>;
+let declared: string[];
+const saved = { home: process.env.DEN_HOME, root: process.env.DEN_ROOT };
+
+const ok = (stdout = "") => ({ status: 0, stdout, stderr: "" });
+const fail = (stderr: string) => ({ status: 1, stdout: "", stderr });
+
+function compose(args: string[]) {
+  const project = args[args.indexOf("-p") + 1];
+  if (args.includes("config"))
+    return ok(
+      JSON.stringify({
+        name: project,
+        services: { web: {} },
+        networks: { default: { name: `${project}_default` } },
+        volumes: Object.fromEntries(
+          declared.map((k) => [k, { name: `${project}_${k}` }]),
+        ),
+      }),
+    );
+  if (args.includes("up")) {
+    const files = args.filter((_, i) => args[i - 1] === "-f");
+    const override = files.find((f) => f.endsWith("override.yml"))!;
+    const doc = yaml.parse(fs.readFileSync(override, "utf-8"), {
+      logLevel: "error",
+    });
+    let used = "";
+    for (const key of declared) {
+      const def = doc.volumes?.[key];
+      const name = def?.name ?? `${project}_${key}`;
+      if (!volumes.has(name)) {
+        if (def?.external) return fail(`external volume ${name} not found`);
+        volumes.set(name, { project, key, data: "" });
+      }
+      used = name;
+    }
+    networks.set(`${project}_default`, project);
+    boxes.set(`${project}-web-1`, {
+      project,
+      owner: doc.services.web.labels["den.stack.owner"],
+      files: files.join(","),
+      network: `${project}_default`,
+      volume: used,
+      running: true,
+    });
+  }
+  if (args.includes("down")) {
+    for (const [n, b] of boxes) if (b.project === project) boxes.delete(n);
+    networks.delete(`${project}_default`);
+  }
+  return ok();
+}
+
+function docker(args: string[]) {
+  const filter = args.find((a) => /^(label|volume|network)=/.test(a)) ?? "";
+  const [kind, ...rest] = filter.split("=");
+  const value = rest.join("=").replace(`${P}=`, "");
+  const format = args[args.indexOf("--format") + 1] ?? "";
+  if (args[0] === "compose") return compose(args);
+  if (args[0] === "ps") {
+    const all = args.includes("-a");
+    const hits = [...boxes].filter(
+      ([, b]) =>
+        (all || b.running) &&
+        (kind === "label"
+          ? b.project === value
+          : kind === "volume"
+            ? b.volume === value
+            : b.network === value),
+    );
+    return ok(
+      hits
+        .map(([name, b]) => {
+          if (args.includes("-q")) return name;
+          if (format.includes(".Networks")) return b.network;
+          if (format.includes("config_files"))
+            return `${name}\t${b.owner}\t${b.files}`;
+          if (format.startsWith("{{.Names}}")) return `${name}\t${b.project}`;
+          return b.project;
+        })
+        .join("\n"),
+    );
+  }
+  if (args[0] === "rm") for (const n of args.slice(2)) boxes.delete(n);
+  if (args[0] === "stop")
+    for (const n of args.slice(1)) boxes.get(n)!.running = false;
+  if (args[0] === "network" && args[1] === "ls")
+    return ok(
+      [...networks]
+        .filter(([, p]) => p === value)
+        .map(([n]) => n)
+        .join("\n"),
+    );
+  if (args[0] === "network" && args[1] === "rm") networks.delete(args[2]);
+  if (args[0] === "network" && args[1] === "inspect")
+    return networks.has(args[2]) ? ok() : fail("no such network");
+  if (args[0] === "volume" && args[1] === "ls")
+    return ok(
+      [...volumes]
+        .filter(([, v]) => v.project === value)
+        .map(([n, v]) => `${n}\t${v.key}`)
+        .join("\n"),
+    );
+  if (args[0] === "volume" && args[1] === "inspect")
+    return volumes.has(args.at(-1)!)
+      ? ok("2026-01-01T00:00:00Z")
+      : fail("Error: no such volume");
+  if (args[0] === "inspect") {
+    if (args.includes("{{.State.Running}}")) return ok("true");
+    return ok("{}");
+  }
+  return ok();
+}
+
+function stack(name: string, routes = { app: "web:80" }): StackConfig {
+  return {
+    name,
+    repo: name,
+    repoPath: path.join(tmp, "repo"),
+    files: ["docker-compose.yml"],
+    routes,
+    generate: [],
+    uses: [],
+    env: {},
+    profiles: [],
+  };
+}
+
+function context(
+  workspace: string,
+  name = "shop",
+  extra: Partial<EdgeConfig> = {},
+): StackContext {
+  return {
+    edge: {
+      org: "acme",
+      domain: "acme.test",
+      aliases: [],
+      stateDir,
+      routes: {},
+      workspaces: [],
+      ports: null,
+      networks: [],
+      dockerLabels: null,
+      tls: { strategy: "none" },
+      ...extra,
+    } as unknown as EdgeConfig,
+    stacks: { [name]: stack(name) },
+    workspace,
+  };
+}
+
+const up = (
+  ctx: StackContext,
+  name = "shop",
+  useVolumesOf?: string,
+  lines: string[] = [],
+) =>
+  stackUp(ctx, ctx.stacks[name], {
+    useVolumesOf,
+    onLine: (l) => lines.push(l),
+  });
+
+const projects = (...names: string[]) =>
+  fs.writeFileSync(
+    path.join(tmp, "root", "config", "local", "workspaces.yml"),
+    yaml.stringify({
+      workspaces: Object.fromEntries(names.map((n) => [n, { services: {} }])),
+    }),
+  );
+
+const routes = () => fs.readdirSync(path.join(stateDir, "dynamic")).sort();
+
+const snapshot = () =>
+  JSON.stringify([[...boxes], [...networks], [...volumes], routes()]);
+
+const code = (fn: () => unknown) => {
+  try {
+    fn();
+  } catch (e) {
+    return (e as { code?: string }).code;
+  }
+  return null;
+};
+
+const volumeOf = (project: string) => boxes.get(`${project}-web-1`)?.volume;
+
+beforeEach(() => {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-takeover-"));
+  stateDir = path.join(tmp, "edge");
+  fs.mkdirSync(path.join(stateDir, "dynamic"), { recursive: true });
+  fs.mkdirSync(path.join(tmp, "repo"));
+  fs.mkdirSync(path.join(tmp, "root", "config", "local"), { recursive: true });
+  fs.writeFileSync(path.join(tmp, "root", "den.yml"), "{}\n");
+  fs.writeFileSync(path.join(tmp, "root", "config", "den.yml"), "{}\n");
+  process.env.DEN_HOME = path.join(tmp, "home");
+  process.env.DEN_ROOT = path.join(tmp, "root");
+  boxes = new Map();
+  networks = new Map();
+  volumes = new Map();
+  declared = ["data"];
+  mockSpawnSync.mockReset();
+  mockSpawnSync.mockImplementation((...a: unknown[]) =>
+    docker(a[1] as string[]),
+  );
+  jest.spyOn(console, "log").mockImplementation(() => undefined);
+  jest.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  for (const [key, value] of [
+    ["DEN_HOME", saved.home],
+    ["DEN_ROOT", saved.root],
+  ] as const)
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+const bare = (workspace: string, name = "shop") => {
+  const ctx = context(workspace, name);
+  ctx.stacks[name].routes = {};
+  return ctx;
+};
+
+function renamed(make: (w: string) => StackContext = context): void {
+  projects("shop-old");
+  up(make("shop-old"));
+  volumes.get("shop-shop-old_data")!.data = "row-1";
+  projects("shop-new");
+}
+
+const vol = (project: string, key = "data") =>
+  volumes.set(`${project}_${key}`, { project, key, data: project });
+
+const downOld = (old: string, name = "shop") =>
+  downOldProject(
+    takeoverTarget(context(old, name), stack(name)),
+    old,
+    () => undefined,
+  );
+
+const down = (ctx: StackContext, name = "shop") =>
+  stackDown(ctx, ctx.stacks[name]);
+
+const env = <T>(namespace: string, fn: () => T): T => {
+  process.env.DEN_STACK_WORKSPACE = namespace;
+  try {
+    return fn();
+  } finally {
+    delete process.env.DEN_STACK_WORKSPACE;
+  }
+};
+
+const withDatabase = (ctx: StackContext) => {
+  ctx.stacks.shop.database = {
+    service: "web",
+    stamp: ["s"],
+    known: { service: "web", run: ["k"] },
+    heads: { service: "web", run: ["h"] },
+  };
+  return ctx;
+};
+
+const changes = () =>
+  mockSpawnSync.mock.calls
+    .map((c) => c[1] as string[])
+    .filter(
+      ([verb, sub, ...rest]) =>
+        verb === "stop" ||
+        verb === "rm" ||
+        (verb === "network" && ["rm", "disconnect"].includes(sub)) ||
+        (verb === "compose" && rest.includes("up")),
+    )
+    .map((args) => args.join(" "));
+
+describe("a renamed or deleted project's leftovers (#3127)", () => {
+  it("refuses up and restart before anything changes, naming the old project", () => {
+    renamed();
+    const before = snapshot();
+    mockSpawnSync.mockClear();
+    let refused: { code?: string; facts?: any; message?: string } = {};
+    try {
+      up(context("shop-new"));
+    } catch (e) {
+      refused = e as typeof refused;
+    }
+    expect(refused.code).toBe("stack_takeover.route_held");
+    expect(refused.facts.namespace).toBe("shop-old");
+    expect(refused.message).toContain("shop-old");
+    expect(
+      code(() =>
+        stackRestart(
+          withDatabase(context("shop-new")),
+          withDatabase(context("shop-new")).stacks.shop,
+          {},
+        ),
+      ),
+    ).toBe("stack_takeover.route_held");
+    expect(changes()).toEqual([]);
+    expect(snapshot()).toBe(before);
+  });
+
+  it("after down of the old name, keeps the old data through up, restart, down and up", () => {
+    renamed();
+    downOld("shop-old");
+    expect(routes()).toEqual([]);
+    expect(boxes.size).toBe(0);
+    expect(networks.size).toBe(0);
+    const lines: string[] = [];
+    up(context("shop-new"), "shop", undefined, lines);
+    expect(lines.join("\n")).toContain("shop-shop-old_data");
+    const used = () => volumeOf("shop-shop-new");
+    expect(used()).toBe("shop-shop-old_data");
+    stackRestart(context("shop-new"), stack("shop"), {});
+    expect(used()).toBe("shop-shop-old_data");
+    down(context("shop-new"));
+    up(context("shop-new"));
+    expect(used()).toBe("shop-shop-old_data");
+    expect(volumes.has("shop-shop-new_data")).toBe(false);
+  });
+
+  it("frees the reported state: only the old route file, claim and volume are left", () => {
+    renamed();
+    boxes.clear();
+    networks.clear();
+    const claim = path.join(stateDir, "claims", "shop.json");
+    expect(fs.existsSync(claim)).toBe(true);
+    const before = snapshot();
+    expect(code(() => up(context("shop-new")))).toBe(
+      "stack_takeover.route_held",
+    );
+    expect(snapshot()).toBe(before);
+    downOld("shop-old");
+    expect(routes()).toEqual([]);
+    expect(fs.existsSync(claim)).toBe(false);
+    up(context("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+    expect(volumes.get("shop-shop-old_data")!.data).toBe("row-1");
+  });
+
+  it("detaches the edge from the old network and removes it", () => {
+    renamed();
+    boxes.clear();
+    mockSpawnSync.mockClear();
+    downOld("shop-old");
+    expect(changes()).toEqual([
+      "network disconnect shop-shop-old_default acme-edge",
+      "network rm shop-shop-old_default",
+    ]);
+    expect(networks.size).toBe(0);
+  });
+
+  it("runs down twice, and again when only the network is left", () => {
+    renamed();
+    downOld("shop-old");
+    downOld("shop-old");
+    networks.set("shop-shop-old_default", "shop-shop-old");
+    downOld("shop-old");
+    expect(networks.size).toBe(0);
+    up(context("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+  });
+
+  it("gives the old volumes to one project only", () => {
+    renamed(bare);
+    downOld("shop-old");
+    up(bare("shop-new"));
+    down(bare("shop-new"));
+    projects("shop-new", "other");
+    up(bare("other"));
+    expect(volumeOf("shop-other")).toBe("shop-other_data");
+  });
+
+  it("asks when both have data after down, and saves the choice", () => {
+    renamed();
+    vol("shop-shop-new");
+    downOld("shop-old");
+    const before = snapshot();
+    expect(code(() => up(context("shop-new")))).toBe(
+      "stack_takeover.both_volumes",
+    );
+    expect(snapshot()).toBe(before);
+    up(context("shop-new"), "shop", "shop-old");
+    up(context("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+    up(context("shop-new"), "shop", "shop-new");
+    up(context("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-new_data");
+    expect(code(() => up(context("shop-new"), "shop", "other"))).toBe(
+      "stack_takeover.unknown_choice",
+    );
+  });
+
+  it("starts on its own data and names the old volume when nothing clashes", () => {
+    renamed(bare);
+    const lines: string[] = [];
+    up(bare("shop-new"), "shop", undefined, lines);
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-new_data");
+    expect(lines.join("\n")).toContain("--use-volumes-of shop-old");
+    expect(boxes.has("shop-shop-old-web-1")).toBe(true);
+  });
+
+  it("never opens one volume from two containers, database check included", () => {
+    renamed(bare);
+    mockSpawnSync.mockClear();
+    expect(
+      code(() => up(withDatabase(bare("shop-new")), "shop", "shop-old")),
+    ).toBe("stack_takeover.volume_in_use");
+    expect(changes()).toEqual([]);
+  });
+
+  it("runs the database check on the kept volume on a first restart", () => {
+    renamed(bare);
+    downOld("shop-old");
+    mockSpawnSync.mockClear();
+    const ctx = withDatabase(bare("shop-new"));
+    code(() => stackRestart(ctx, ctx.stacks.shop, {}));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+    expect(volumes.has("shop-shop-new_data")).toBe(false);
+  });
+
+  it.each([
+    [
+      "a running pr-12 beside a running project",
+      () => {
+        up(bare("shop-new"));
+        env("pr-12", () => up(bare("pr-12")));
+      },
+    ],
+    ["a running pr-12", () => env("pr-12", () => up(bare("pr-12")))],
+    [
+      "a pr-12 that was put down",
+      () =>
+        env("pr-12", () => {
+          up(context("pr-12"));
+          down(context("pr-12"));
+        }),
+    ],
+    [
+      "a main stack after the project was put down",
+      () => {
+        up(context("shop-new"));
+        down(context("shop-new"));
+        up(context("main"));
+        down(context("main"));
+      },
+    ],
+    ["a running main stack", () => up(bare("main"))],
+  ])("starts on its own data beside %s", (_, before) => {
+    projects("shop-new");
+    before();
+    const others = [...boxes.keys()].filter((n) => n !== "shop-shop-new-web-1");
+    up(bare("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-new_data");
+    for (const other of others) expect(boxes.get(other)?.running).toBe(true);
+  });
+
+  it("starts while another stack that never kept its volume mounts it", () => {
+    projects("shop-new");
+    up(context("shop-new"));
+    boxes.set("backup-shop-web-1", {
+      project: "backup-shop",
+      owner: "abcd",
+      files: "",
+      network: "bridge",
+      volume: "shop-shop-new_data",
+      running: true,
+    });
+    expect(code(() => up(context("shop-new")))).toBeNull();
+  });
+
+  it("refuses the own name while another project runs on its volume", () => {
+    renamed(bare);
+    downOld("shop-old");
+    up(bare("shop-new"));
+    projects("shop-new", "shop-old");
+    expect(code(() => up(bare("shop-old")))).toBe(
+      "stack_takeover.volume_in_use",
+    );
+  });
+
+  it("refuses down for a listed project, foreign containers and another Den's file", () => {
+    renamed();
+    expect(code(() => downOld("shop-new"))).toBe(
+      "stack_takeover.project_listed",
+    );
+    const file = path.join(stateDir, "dynamic", "stack-shop-shop-old.yml");
+    const box = boxes.get("shop-shop-old-web-1")!;
+    const owner = box.owner;
+    Object.assign(box, { owner: "0000", files: "/elsewhere/compose.yml" });
+    expect(code(() => downOld("shop-old"))).toBe(
+      "stack_takeover.foreign_containers",
+    );
+    box.owner = owner;
+    fs.writeFileSync(
+      file,
+      `# den-claim: {"id":"0000","stack":"shop"}\n${fs.readFileSync(file, "utf-8")}`,
+    );
+    const before = snapshot();
+    expect(code(() => downOld("shop-old"))).toBe("stack_takeover.not_ours");
+    expect(snapshot()).toBe(before);
+  });
+
+  it.each(["", "workspaces:\n  - x\n"])(
+    "removes nothing when the projects file reads as %j",
+    (text) => {
+      renamed();
+      fs.writeFileSync(
+        path.join(tmp, "root", "config", "local", "workspaces.yml"),
+        text,
+      );
+      const before = snapshot();
+      expect(code(() => downOld("shop-old"))).toBe(
+        "stack_takeover.unknown_projects",
+      );
+      expect(snapshot()).toBe(before);
+    },
+  );
+
+  it("never touches a live a-b, and refuses a name that reads two ways", () => {
+    fs.writeFileSync(
+      path.join(tmp, "root", "config", "den.yml"),
+      yaml.stringify({ stacks: { a: { repo: "a" }, "a-b": { repo: "a-b" } } }),
+    );
+    declared = [];
+    projects("c");
+    up(context("c", "a-b"), "a-b");
+    expect(code(() => downOld("b-c", "a"))).toBe(
+      "stack_takeover.project_listed",
+    );
+    expect(boxes.has("a-b-c-web-1")).toBe(true);
+    projects("x");
+    expect(code(() => downOld("b-c", "a"))).toBe(
+      "stack_takeover.ambiguous_name",
+    );
+    expect(boxes.has("a-b-c-web-1")).toBe(true);
+  });
+});
