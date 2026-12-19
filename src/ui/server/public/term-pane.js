@@ -100,6 +100,26 @@ const endsSession = (m) =>
   m?.type === "exit" || (m?.type === "session" && !!m.exited);
 
 export function termPane(o) {
+  let pane = null;
+  const keys = paneKeys({
+    term: () => o.term(),
+    send: (text) => {
+      if (pane?.sock?.readyState === WebSocket.OPEN)
+        pane.sock.send(new TextEncoder().encode(text));
+    },
+  });
+  pane = socketPane(keys.watch(o));
+  const stop = pane.stop;
+  pane.stop = () => {
+    keys.drop();
+    stop();
+  };
+  pane.keep = (data) =>
+    keys.keep(data, pane.sock?.readyState === WebSocket.OPEN);
+  return pane;
+}
+
+function socketPane(o) {
   let sock = null;
   let stopped = false;
   let suspended = false;
@@ -108,13 +128,6 @@ export function termPane(o) {
   let timer = null;
   const settings = o.settings ?? reconnectOptions(undefined);
   const connectMs = settings.connectMs ?? 10_000;
-  const keys = paneKeys({
-    term: () => o.term(),
-    send: (text) => {
-      if (sock?.readyState === WebSocket.OPEN)
-        sock.send(new TextEncoder().encode(text));
-    },
-  });
   const rc = paneReconnect({
     connect: () => void open(),
     paint: (s) => o.paint?.(s),
@@ -197,12 +210,7 @@ export function termPane(o) {
       if (typeof e.data === "string") {
         const got = parseText(e.data);
         if (!got) return;
-        if (got.msg?.type === "session") keys.session(got.msg);
-        if (got.msg?.type === "caught-up") keys.caughtUp();
-        if (endsSession(got.msg)) {
-          ended = true;
-          keys.ended();
-        }
+        if (endsSession(got.msg)) ended = true;
         o.onText?.(got.msg);
         return;
       }
@@ -211,7 +219,6 @@ export function termPane(o) {
     s.onclose = async (e) => {
       if (sock !== s) return;
       sock = null;
-      keys.down();
       clearTimeout(timer);
       if (stopped || suspended) return;
       let why = e.reason || String(e.code);
@@ -220,7 +227,6 @@ export function termPane(o) {
         ({ why, refused } = await refusalOf(o.id, o.words, connectMs));
         if (stopped || sock) return;
       }
-      if (refused) keys.ended();
       o.onClose?.({ opened, refused, why });
       if (!ended) rc.closed({ opened, refused, why });
     };
@@ -239,7 +245,6 @@ export function termPane(o) {
     },
     stop() {
       stopped = true;
-      keys.drop();
       clearTimeout(timer);
       rc.stop();
       panes.delete(c);
@@ -266,8 +271,6 @@ export function termPane(o) {
     get sock() {
       return sock;
     },
-    keep: (data) =>
-      !stopped && keys.keep(data, sock?.readyState === WebSocket.OPEN),
     get state() {
       return rc.state;
     },

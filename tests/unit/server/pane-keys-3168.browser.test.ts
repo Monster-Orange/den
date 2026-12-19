@@ -86,7 +86,7 @@ async function onThePane(
     await paneSocketOpen(p);
     a.pty.emit("ready> ");
     await shows(p, a.sid, "ready>");
-    await p.locator(`[data-id="${a.sid}"] .xterm-screen`).click();
+    await p.locator(`[data-id="${a.sid}"] [data-term="screen"]`).click();
     await markPaneWire(p);
     await run(p, a);
   } finally {
@@ -95,7 +95,10 @@ async function onThePane(
 }
 
 const shows = (p: Page, sid: string, text: string) =>
-  p.locator(`[data-id="${sid}"] .xterm-rows`).getByText(text).first().waitFor();
+  p
+    .locator(`[data-id="${sid}"] [data-term="screen"]`)
+    .filter({ hasText: text })
+    .waitFor();
 
 const reopened = async (p: Page) => {
   await p.waitForFunction("window.__wire.opens >= 2");
@@ -159,15 +162,14 @@ describe("keys typed while a pane reconnects", () => {
       await p.click("#den-bell");
     await p
       .locator(`#den-bell-pop a[data-bell="open"][data-peek="planner"]`)
-      .first()
       .click();
-    await p.locator("dialog#den-peek[open] .xterm-screen").waitFor();
+    await p.locator('dialog#den-peek[open] [data-term="screen"]').waitFor();
     await paneSocketOpen(p);
     await p
-      .locator("dialog#den-peek .xterm-rows")
-      .getByText("ready>")
+      .locator('dialog#den-peek [data-term="screen"]')
+      .filter({ hasText: "ready>" })
       .waitFor();
-    await p.locator("dialog#den-peek .xterm-screen").click();
+    await p.locator('dialog#den-peek [data-term="screen"]').click();
   };
 
   async function onThePeek(
@@ -176,14 +178,16 @@ describe("keys typed while a pane reconnects", () => {
     const a = (planner ??= await agent("planner"));
     const from = a.pty.writes.length;
     a.pty.emit("ready> ");
-    new NotificationStore(s.stateDir).add({
-      kind: "waiting",
-      subject: "agent:planner",
-      scope: "workspace/north",
-      text: "planner needs your permission",
-      link: "/agents?project=north&agent=planner",
-      source: "hub",
-    });
+    const notices = new NotificationStore(s.stateDir);
+    if (!notices.list().some((n) => n.subject === "agent:planner"))
+      notices.add({
+        kind: "waiting",
+        subject: "agent:planner",
+        scope: "workspace/north",
+        text: "planner needs your permission",
+        link: "/agents?project=north&agent=planner",
+        source: "hub",
+      });
     const ctx = await browser!.newContext({
       viewport: { width: 1280, height: 900 },
     });
@@ -242,16 +246,19 @@ describe("the server agent page, where the reconnect line takes a row", () => {
       await watchPaneWire(ctx);
       const p = await ctx.newPage();
       await p.goto(`${own.base}/server-agent`);
-      await p.locator(".sa-term .xterm-screen").waitFor();
+      await p.locator('#sa-pane [data-term="screen"]').waitFor();
       await paneSocketOpen(p);
       const pty = own.made[0]!;
       pty.emit("ready> ");
-      await p.locator(".sa-term .xterm-rows").getByText("ready>").waitFor();
-      await p.locator(".sa-term .xterm-screen").click();
+      await p
+        .locator('#sa-pane [data-term="screen"]')
+        .filter({ hasText: "ready>" })
+        .waitFor();
+      await p.locator('#sa-pane [data-term="screen"]').click();
       const from = pty.writes.length;
       await closePaneSocket(p);
       await p.waitForFunction(
-        `document.querySelector(".sa-recon")?.textContent !== ""`,
+        `document.querySelector('#sa-pane [role="status"]')?.textContent !== ""`,
       );
       await p.keyboard.type("hi");
       await reopened(p);

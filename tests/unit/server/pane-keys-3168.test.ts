@@ -1,6 +1,4 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   KEEP_BYTES,
   KEEP_MS,
@@ -152,13 +150,34 @@ describe("keys kept while a pane reconnects", () => {
     expect(keys.keep("a", false)).toBe(false);
   });
 
-  it("are asked for by all three terminals before they look at the socket", () => {
-    for (const file of ["agents-panes", "server-agent-page", "peek"])
-      expect(
-        readFileSync(
-          join(process.cwd(), `src/ui/server/public/${file}.js`),
-          "utf8",
-        ),
-      ).toMatch(/\?\.keep\((d|data)\)\) return;/);
+  it("hears the session, the replay's end, an exit and a drop from the pane", () => {
+    const term = screen();
+    const sent: string[] = [];
+    const keys = paneKeys({
+      term: () => term,
+      send: (t: string) => sent.push(t),
+    });
+    const heard: string[] = [];
+    const pane = keys.watch({
+      onText: (m: { type: string }) => heard.push(m.type),
+      onClose: () => heard.push("closed"),
+    });
+    pane.onText({ type: "session", id: "s1", name: "watched" });
+    pane.onText({ type: "caught-up" });
+    pane.onClose({ refused: false });
+    keys.keep("a", false);
+    pane.onText({ type: "exit" });
+    pane.onText({ type: "caught-up" });
+    expect(heard).toEqual([
+      "session",
+      "caught-up",
+      "closed",
+      "exit",
+      "caught-up",
+    ]);
+    expect(sent).toEqual([]);
+    expect(
+      unsentKeys("watched").map((e: { reason: string }) => e.reason),
+    ).toEqual(["stopped"]);
   });
 });

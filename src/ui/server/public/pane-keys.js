@@ -70,7 +70,7 @@ export function paneKeys({ term, send }) {
     if (reason) setAside(k, reason, k.text);
     else send(k.text);
   };
-  return {
+  const api = {
     keep(data, open) {
       if ((open && !kept) || !session || !term()) return false;
       if (TERMINAL_REPORT.test(data)) return false;
@@ -117,5 +117,22 @@ export function paneKeys({ term, send }) {
       kept = null;
       session = null;
     },
+    watch(o) {
+      return {
+        ...o,
+        onText: (msg) => {
+          if (msg?.type === "session") api.session(msg);
+          if (msg?.type === "caught-up") api.caughtUp();
+          if (msg?.type === "exit") api.ended();
+          o.onText?.(msg);
+        },
+        onClose: (closed) => {
+          api.down();
+          if (closed.refused) api.ended();
+          o.onClose?.(closed);
+        },
+      };
+    },
   };
+  return api;
 }
