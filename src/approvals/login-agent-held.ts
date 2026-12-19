@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from "child_process";
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import { loadManifest } from "../projects/manifest/read-manifest.js";
 import { loginAgentSchema } from "../projects/manifest/schema.js";
@@ -10,6 +11,11 @@ import { clearReadCache } from "../shared/read-cache.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import type { HeldOp } from "./held-op.js";
 import { line, reviewLines } from "./review-lines.js";
+import {
+  launchPlist,
+  PlistRefused,
+  type LaunchPlist,
+} from "./launch-plist.js";
 
 export const LOGIN_AGENT_INSTALL = "host_login_agent_install";
 export const LOGIN_AGENT_UNINSTALL = "host_login_agent_uninstall";
@@ -51,7 +57,7 @@ interface Asked {
 }
 
 type Seen =
-  | { ok: true; dir: string; asked: Asked }
+  | { ok: true; dir: string; asked: Asked; starts: LaunchPlist }
   | { ok: false; code: string; why: string };
 
 const no = (code: string, why: string) => ({ ok: false as const, code, why });
@@ -155,10 +161,14 @@ function look(
   if (!s.ok) return s;
   const p = committed(dir, commit, plist);
   if (!p.ok) return p;
-  const named = /<key>\s*Label\s*<\/key>\s*<string>([^<]*)<\/string>/.exec(
-    p.text,
-  )?.[1];
-  if (named !== label)
+  let starts: LaunchPlist;
+  try {
+    starts = launchPlist(p.text);
+  } catch (e) {
+    if (!(e instanceof PlistRefused)) throw e;
+    return no("login_agent_invalid", `${plist}: ${e.message}`);
+  }
+  if (starts.label !== label)
     return no(
       "login_agent_label",
       `${plist} does not carry the Label ${label}`,
@@ -166,6 +176,7 @@ function look(
   return {
     ok: true,
     dir,
+    starts,
     asked: {
       project,
       repo,
@@ -178,6 +189,41 @@ function look(
       plistBlob: p.blob,
     },
   };
+}
+
+function startLines(dir: string, s: LaunchPlist) {
+  const home = os.homedir();
+  const from = dir.startsWith(`${home}/`) ? `~${dir.slice(home.length)}` : dir;
+  const names = s.env.join(", ");
+  const keys = s.other.join(", ");
+  const seconds = String(s.every);
+  return [
+    line(
+      `The plist in ${from} starts: ${s.command}`,
+      "ap.det.login_agent.starts",
+      { path: from, program: s.command },
+    ),
+    s.folder &&
+      line(`In the folder ${s.folder}`, "ap.det.login_agent.folder", {
+        folder: s.folder,
+      }),
+    names &&
+      line(`With the variables ${names}`, "ap.det.login_agent.env", { names }),
+    s.atLogin && line("At every login.", "ap.det.login_agent.login"),
+    s.every !== undefined &&
+      line(`Every ${seconds} seconds.`, "ap.det.login_agent.every", {
+        seconds,
+      }),
+    s.calendar &&
+      line("On the calendar times the plist sets.", "ap.det.login_agent.calendar"),
+    s.kept && line("macOS starts it again if it stops.", "ap.det.login_agent.kept"),
+    keys &&
+      line(`Also when ${keys} says so.`, "ap.det.login_agent.other", { keys }),
+    line(
+      "Later changes to what it runs take effect without asking you again.",
+      "ap.det.login_agent.later",
+    ),
+  ].filter((l) => !!l);
 }
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -278,6 +324,7 @@ function op(d: LoginAgentDeps, verb: "install" | "uninstall"): HeldOp {
           line(`Plist: ${a.plist}`, "ap.det.login_agent.plist", {
             plist: a.plist,
           }),
+          ...(verb === "install" ? startLines(seen.dir, seen.starts) : []),
           line(`Commit: ${a.commit}`, "ap.det.login_agent.commit", {
             commit: a.commit,
           }),

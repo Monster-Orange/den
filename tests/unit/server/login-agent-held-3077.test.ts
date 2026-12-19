@@ -67,8 +67,12 @@ function write(rel: string, text: string, mode = 0o644): void {
   fs.chmodSync(file, mode);
 }
 
-const plist = (label: string) =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>${label}</string></dict></plist>\n`;
+const plistOf = (body: string) =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>${body}</dict></plist>\n`;
+const PROGRAM =
+  "<key>ProgramArguments</key><array><string>/bin/sh</string><string>bin/serve</string></array>";
+const labelled = (label: string) => `<key>Label</key><string>${label}</string>`;
+const plist = (label: string) => plistOf(`${labelled(label)}${PROGRAM}`);
 
 const script = (tail = "exit 0") =>
   `#!/bin/sh\nprintf '%s\\n' "$@" >> "${log}"\nenv >> "${log}"\necho stand-in-launchctl "$1"\n${tail}\n`;
@@ -182,6 +186,11 @@ describe("issue 3077: the card for a login agent install", () => {
       ["ap.det.login_agent.command", { command: `${SCRIPT} --install` }],
       ["ap.det.login_agent.label", { label: LABEL }],
       ["ap.det.login_agent.plist", { plist: PLIST }],
+      [
+        "ap.det.login_agent.starts",
+        { path: expect.any(String), program: "/bin/sh bin/serve" },
+      ],
+      ["ap.det.login_agent.later", undefined],
       ["ap.det.login_agent.commit", { commit: head }],
     ]);
   });
@@ -440,6 +449,62 @@ describe("issue 3077: no policy and no remembered Allow runs it", () => {
       expect(ran()).toBe("");
     },
   );
+});
+
+describe("issue 3077: the card says what the plist starts", () => {
+  const put = (body: string) => {
+    write(PLIST, plistOf(body));
+    commitAll();
+  };
+  const vars = async (key: string) =>
+    (await asked()).detailKeys?.find(
+      (k) => k?.key === `ap.det.login_agent.${key}`,
+    )?.vars;
+
+  it("lets Program win over the first argument", async () => {
+    put(
+      `${labelled(LABEL)}<key>Program</key><string>/usr/bin/node</string>${PROGRAM}`,
+    );
+    expect((await vars("starts"))?.program).toBe("/usr/bin/node bin/serve");
+  });
+
+  it("says how often, and what it sets", async () => {
+    put(
+      `${labelled(LABEL)}${PROGRAM}<key>StartInterval</key><integer>60</integer><key>EnvironmentVariables</key><dict><key>BASH_ENV</key><string>x</string></dict>`,
+    );
+    expect(await vars("every")).toEqual({ seconds: "60" });
+    expect(await vars("env")).toEqual({ names: "BASH_ENV" });
+  });
+
+  it("ignores a commented-out program", async () => {
+    put(
+      `${labelled(LABEL)}<!-- <key>Program</key><string>/bin/true</string> -->${PROGRAM}`,
+    );
+    expect((await vars("starts"))?.program).toBe("/bin/sh bin/serve");
+  });
+
+  it("is not fooled by a commented-out Label", async () => {
+    put(
+      `<!-- ${labelled(LABEL)} -->${labelled("com.example.other")}${PROGRAM}`,
+    );
+    await refusedWith("login_agent_label");
+  });
+
+  it.each([
+    ["a duplicate key", `${PROGRAM}${PROGRAM}`],
+    ["a duplicate Label", `${labelled("com.example.other")}${PROGRAM}`],
+    ["CDATA", "<key>Program</key><string><![CDATA[/bin/true]]></string>"],
+    ["an unknown entity", "<key>Program</key><string>/bin/&#116;rue</string>"],
+    ["no program", ""],
+    ["a control character", "<key>Program</key><string>/bin/a\nb</string>"],
+    [
+      "an absurd length",
+      `<key>Program</key><string>/${"a".repeat(600)}</string>`,
+    ],
+  ])("refuses a plist with %s", async (_what, body) => {
+    put(`${labelled(LABEL)}${body}`);
+    await refusedWith("login_agent_invalid");
+  });
 });
 
 describe("issue 3077: the ask through the approval route", () => {
