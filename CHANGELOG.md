@@ -12,6 +12,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A message that was sent once more after a restart and then lost without a trace no longer holds back the messages behind it (issue 2886). An old "queued" or "held" mark from before that send no longer counts.
+
 ## [0.4.121] - unreleased
 
 ### Added
