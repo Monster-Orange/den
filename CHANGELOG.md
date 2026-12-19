@@ -10,9 +10,6 @@ config and manifest changes a distribution must make to move to it under
 
 - After the update, restart agents that are already running, or their heavy commands don't go through the test gate.
 
-### Added
-
-
 ### Changed
 
 - The gate now takes `node --test`, `eslint`, `npm run typecheck` and `npm run lint*` runs too, by default. A list you set stays as you set it.
