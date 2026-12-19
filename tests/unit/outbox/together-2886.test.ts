@@ -1,3 +1,7 @@
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { recordCountText } from "../../../src/outbox/record-reader.js";
 import { describe, expect, it } from "@jest/globals";
 import {
   createOutbox,
@@ -21,7 +25,7 @@ const memoryStore = (): OutboxStore => {
   };
 };
 
-const rig = () => {
+const rig = (countText?: (text: string, after: number) => number) => {
   const clock = { t: 1_000_000 };
   const world = {
     started: 0,
@@ -40,7 +44,8 @@ const rig = () => {
       running: async () => true,
       hasId: async (_a, id) => world.read.has(id),
       queued: async (_a, id) => world.queued.has(id),
-      countText: async (_a, text) =>
+      countText: async (_a, text, after) =>
+        countText?.(text, after) ??
         world.lines.filter((l) => l === text).length,
     }),
     handOver: async (_a, id, text) => {
@@ -95,6 +100,13 @@ const rig = () => {
 
 const five = (r: ReturnType<typeof rig>) =>
   ["one", "two", "three", "four", "five"].map((t) => r.send(t));
+
+const later = async (r: ReturnType<typeof rig>, n: number) => {
+  for (let i = 0; i < n; i++) {
+    r.clock.t += CONFIRM_MS + 1000;
+    await r.tick();
+  }
+};
 
 describe("issue 2886: a busy agent is handed every waiting message", () => {
   it("in one pass, in order, each its own message with its own id", async () => {
@@ -250,5 +262,35 @@ describe("issue 2886: a busy agent is handed every waiting message", () => {
     all.forEach(r.readIt);
     await r.tick();
     expect(all.map(r.stateOf)).toEqual(Array(5).fill("delivered"));
+  });
+
+  it("never resends a person's message the agent read in a wrapped record, over two restarts", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2886-"));
+    const file = path.join(dir, "t.jsonl");
+    const r = rig((text, after) => recordCountText(file, text, after));
+    const p = r.send("please stop", PERSON);
+    await r.tick();
+    r.world.queued.delete(p);
+    fs.writeFileSync(
+      file,
+      `${JSON.stringify({
+        type: "user",
+        timestamp: new Date(r.clock.t).toISOString(),
+        message: {
+          role: "user",
+          content:
+            "Another Claude session sent a message:\nplease stop\n\nnote",
+        },
+      })}\n`,
+    );
+    for (let i = 0; i < 2; i++) {
+      r.restartAgent();
+      r.clock.t += CONFIRM_MS + 1000;
+      await r.tick();
+    }
+    await later(r, 3);
+    expect(r.world.all).toEqual([p]);
+    expect(r.stateOf(p)).toBe("sent-not-confirmed");
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });
