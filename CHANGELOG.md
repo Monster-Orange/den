@@ -8,6 +8,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- Tests: when the phone terminal-keys test stops, its failure line now shows the terminal's connection, what was sent and which keys were tapped.
+
 ### Fixed
 
 - Keys typed into a terminal while it reconnects are no longer lost: they are sent once it is back, but only to the same session showing the same screen.
