@@ -394,7 +394,7 @@ export function typingCheck(
     if (x[0] === "") re.lastIndex++;
   }
   const below = underOwnBox(screen, own);
-  if (below) return asksBelow(below, own) ? "dialog" : "ok";
+  if (below) return asksBelow(below, "") ? "dialog" : "ok";
   if (dialogLine(output, rt) !== null) return "dialog";
   if (!m) {
     const radios = screen

@@ -451,3 +451,14 @@ describe("issue 3182: text held before Enter is never joined to the next one", (
     }
   }, 60_000);
 });
+
+describe("issue 3182: a question under the box is real, even if Den's text quotes it", () => {
+  it("gets no answer from typingCheck", () => {
+    const line = "Username for 'https://github.com':";
+    const own = `git says\n${line}`;
+    const screen = drawn(
+      `${boxed("> git says\r\n  Username for 'https://github.com':")}\r\n${line}`,
+    );
+    expect(typingCheck(screen, claude(), own)).toBe("dialog");
+  });
+});
