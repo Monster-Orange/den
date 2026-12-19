@@ -176,7 +176,7 @@ describe("the shared helpers that open a page (issue 2273)", () => {
       const run = openLoaded(
         page as unknown as Page,
         base,
-        "the page under test",
+        "page-under-test",
         () => page.goto(`${base}x`),
       );
       return { run, gotos };
@@ -186,7 +186,7 @@ describe("the shared helpers that open a page (issue 2273)", () => {
       await up.run;
       expect(up.gotos.length).toBe(2);
       expect(said).toHaveBeenCalledTimes(1);
-      expect(said.mock.calls[0]![0]).toContain("the page under test");
+      expect(said.mock.calls[0]![0]).toContain("page-under-test");
       await new Promise((done) => server.close(done));
       const gone = open();
       await expect(gone.run).rejects.toMatchObject({ name: "ServerGone" });
