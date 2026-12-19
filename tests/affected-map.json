@@ -1521,6 +1521,10 @@
     "tests/unit/server/ask-sheet-302.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "src/ui/server/public/persona-ui.css"
+    ],
+    "tests/unit/server/phone-list-bar-302.browser.test.ts": [
+      "src/ui/server/public/phone-bar.js",
+      "src/page-frame/ui/phone-menu.js"
     ]
   },
   "subjectless": [],
@@ -1556,6 +1560,7 @@
         "src/ui/server/public/agents-term.js",
         "src/ui/server/public/agents-url.js",
         "src/ui/server/public/agents.html",
+        "src/ui/server/public/phone-bar.js",
         "src/ui/server/public/phone-screen.js",
         "src/ui/server/public/pty-refusal.js",
         "src/ui/server/public/term-drop.js",
@@ -1642,6 +1647,7 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
@@ -1923,6 +1929,7 @@
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
@@ -2292,6 +2299,7 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
@@ -2506,6 +2514,7 @@
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
@@ -2616,6 +2625,7 @@
     {
       "when": [
         "src/page-frame/ui/header.js",
+        "src/page-frame/ui/phone-menu.js",
         "src/page-kit/ui/den-kit.js",
         "src/page-kit/ui/popover.js",
         "src/shared/health/rollup-rule.js",
@@ -2814,6 +2824,7 @@
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -3157,6 +3168,7 @@
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -3303,6 +3315,7 @@
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
@@ -3748,6 +3761,7 @@
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -3952,6 +3966,7 @@
         "tests/unit/test-infra/gate-746-ask-inside.test.ts",
         "tests/unit/test-infra/gate-746-teardown-1293.test.ts",
         "tests/unit/test-infra/gate-828.test.ts",
+        "tests/unit/test-infra/gate-93-1631-teardown.test.ts",
         "tests/unit/test-infra/gate-93-bell-state-1905.test.ts",
         "tests/unit/test-infra/gate-93-pointer.test.ts",
         "tests/unit/test-infra/gate-974-probes.test.ts",
@@ -4103,6 +4118,11 @@
         "tests/unit/scripts/changelog-line-placed-1769.test.ts"
       ],
       "why": "tests that run scripts/changelog-line.mjs"
+    },
+    {
+      "when": ["scripts/check-dev-tag-items.mjs"],
+      "run": ["tests/unit/scripts/check-dev-tag-items.test.ts"],
+      "why": "tests that run scripts/check-dev-tag-items.mjs"
     },
     {
       "when": ["scripts/check-islands-size.mjs"],
@@ -4514,6 +4534,11 @@
       "why": "tests that load gate/143.mjs"
     },
     {
+      "when": ["gate/1631.mjs"],
+      "run": ["tests/unit/test-infra/gate-93-1631-teardown.test.ts"],
+      "why": "tests that load gate/1631.mjs"
+    },
+    {
       "when": ["gate/1668.mjs"],
       "run": ["tests/unit/test-infra/gate-1668-clauses.test.ts"],
       "why": "tests that load gate/1668.mjs"
@@ -4691,6 +4716,7 @@
       "when": ["gate/93.mjs"],
       "run": [
         "tests/unit/test-infra/gate-142-stubs.test.ts",
+        "tests/unit/test-infra/gate-93-1631-teardown.test.ts",
         "tests/unit/test-infra/gate-93-bell-state-1905.test.ts",
         "tests/unit/test-infra/gate-93-pointer.test.ts"
       ],
@@ -6314,6 +6340,14 @@
         "src/ui/server/public/persona-ui.js"
       ],
       "run": ["tests/unit/server/persona-pane-2344.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/page-frame/ui/phone-menu.js",
+        "src/ui/server/public/phone-bar.js"
+      ],
+      "run": ["tests/unit/server/phone-list-bar-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

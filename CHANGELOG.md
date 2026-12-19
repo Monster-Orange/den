@@ -12,8 +12,11 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- The gate now takes `node --test`, `eslint`, `npm run typecheck` and `npm run lint*` runs too, by default. A list you set stays as you set it.
+
 ### Fixed
 
+- Den no longer brings an agent back after you answer No to the folder trust question; it waits until you start it.
 - Settings no longer draw a pane twice after Save, which could close a list you had just opened.
 - Agents page: removing an agent or closing a terminal while its pane is still connecting no longer asks for the session that was just removed, so the page logs no 404 (issue 2224).
 - Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
