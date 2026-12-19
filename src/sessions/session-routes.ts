@@ -1,4 +1,3 @@
-import { denToolsOld } from "../shared/agents/den-tools-version.js";
 import { apiOnlyNames } from "../shared/agents/api-only.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
@@ -71,7 +70,8 @@ import {
   defaultHubNow,
   isStoppedState,
   mcpStaleOf,
-  withDenTools,
+  restartReasons,
+  loginAccount,
   newerOf,
   noteEnded,
   rowHelpers,
@@ -526,10 +526,12 @@ export function listedSessions(
         id: string,
       ) => import("../hub-link/hub-delivery-loop.js").AgentHubWork | null;
       helpersOf?: HelpersOf;
+      env?: NodeJS.ProcessEnv;
     },
   also?: string,
   hubUrl?: string | null,
 ): ListedSession[] {
+  const account = loginAccount(d.env ?? process.env);
   const dist = d.dist();
   const active = new Set(d.activeWorkspaces());
   if (also) active.add(also);
@@ -700,10 +702,7 @@ export function listedSessions(
             : mcpStaleOf(agentFilesDir(d.stateDir(), rec.id), hubUrl, {
                 waiting: hubUrl === null && hubTokenProblem() !== null,
               });
-        const st = withDenTools(
-          hub,
-          denToolsOld(rec, r.startedAt, d.stateDir()),
-        );
+        const st = restartReasons(hub, rec, r.startedAt, d.stateDir(), account);
         return st ? { mcpStale: st } : {};
       })(),
       ...(() => {

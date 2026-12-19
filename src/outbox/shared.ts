@@ -65,13 +65,13 @@ const build = (d: AgentsResolved, home: string) => {
           const file = transcriptFile(token(agent));
           return file ? recordTakenBackId(file, id) : false;
         },
-        held: async (agent, id) => {
+        held: async (agent, id, sinceMs) => {
           const file = transcriptFile(token(agent));
-          return file ? recordHeldId(file, id) : false;
+          return file ? recordHeldId(file, id, sinceMs) : false;
         },
-        queued: async (agent, id) => {
+        queued: async (agent, id, sinceMs) => {
           const file = transcriptFile(token(agent));
-          return file ? recordQueuedId(file, id) : false;
+          return file ? recordQueuedId(file, id, sinceMs) : false;
         },
         copies: async (agent, id) => {
           const file = transcriptFile(token(agent));
