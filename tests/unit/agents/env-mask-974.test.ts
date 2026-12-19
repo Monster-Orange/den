@@ -215,6 +215,8 @@ describe("a command that prints the environment runs, its secret-looking values 
       "/opt/den/bin/den",
       "--gate-settings",
       path.join(gates, "settings.json"),
+      "--launch-settings",
+      path.resolve("tests/fixtures/no-rules-settings.json"),
     ];
     const h = hook("printenv HOME; npx jest a.test.ts", gate);
     expect(h.rewritten).toContain("env-mask.mjs");
