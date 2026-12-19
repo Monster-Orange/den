@@ -10,6 +10,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Tests: a WebKit page that never finished loading is loaded once more, and the failure says the page did not load.
+
 ## [0.4.122] - unreleased
 
 ### Changed
