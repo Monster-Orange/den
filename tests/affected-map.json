@@ -1522,6 +1522,10 @@
       "src/ui/server/public/agent-this-den.js",
       "src/ui/server/public/agents-list.js",
       "src/ui/server/public/agents-data.js"
+    ],
+    "tests/unit/server/this-den-never-3137.browser.test.ts": [
+      "src/ui/server/public/agent-this-den.js",
+      "src/ui/server/public/server-agent-page.js"
     ]
   },
   "subjectless": [],
@@ -7167,6 +7171,14 @@
         "src/ui/server/public/agents-list.js"
       ],
       "run": ["tests/unit/server/this-den-band-3137.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agent-this-den.js",
+        "src/ui/server/public/server-agent-page.js"
+      ],
+      "run": ["tests/unit/server/this-den-never-3137.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
