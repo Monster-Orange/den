@@ -443,6 +443,22 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     );
   });
 
+  it("stops nothing when the shared edge holds the old project's routes", () => {
+    renamed();
+    startedBy("shop-old");
+    fs.rmSync(path.join(stateDir, "dynamic", "stack-shop-shop-old.yml"));
+    const ctx = context("shop-new");
+    ctx.server = {
+      container: "den-edge",
+      pending: new Map(),
+      flush: async () => [],
+      remove: async () => [],
+    };
+    up(ctx);
+    expect(boxes.has("shop-shop-old-web-1")).toBe(true);
+    expect([...ctx.server.pending.keys()]).toEqual(["shop-shop-new"]);
+  });
+
   it("says which project's stack it is stopping", () => {
     renamed();
     startedBy("shop-old");

@@ -184,13 +184,17 @@ function releaseClaims(stateDir: string, names: string[]): void {
     );
 }
 
-function downOldProjectStacks(ctx: StackContext, names: string[]): boolean {
+async function downOldProjectStacks(
+  ctx: StackContext,
+  names: string[],
+): Promise<boolean> {
   const slug = ctx.denWorkspace;
   if (!slug || getWorkspaceByName(slug)) return false;
   for (const n of names) {
     console.log(chalk.cyan(`▼ ${n} of project ${slug}`));
     const s = ctx.stacks[n] ?? { name: n, routes: {} };
     downOldProject(takeoverTarget(ctx, s as StackConfig), slug);
+    await removeRoutes({ ...ctx, workspace: slug }, s as StackConfig);
   }
   return true;
 }
@@ -237,7 +241,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
   };
   if (useVolumesOf && (sub !== "up" || service))
     throw new Error("--use-volumes-of goes with a whole stack up");
-  if (sub === "down" && downOldProjectStacks(ctx, pick())) return;
+  if (sub === "down" && (await downOldProjectStacks(ctx, pick()))) return;
   switch (sub) {
     case "ls":
       printStacks(ctx);

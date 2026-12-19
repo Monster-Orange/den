@@ -20,6 +20,8 @@ const mockStackDown = jest.fn();
 const mockStackUp = jest.fn();
 const mockEdgeUp = jest.fn();
 const mockContext: { current: unknown } = { current: null };
+const mockDownOld = jest.fn();
+let asked: string[] = [];
 
 jest.mock("../../../src/projects/stacks/runtime.js", () => ({
   ...(jest.requireActual("../../../src/projects/stacks/runtime.js") as object),
@@ -34,6 +36,11 @@ jest.mock("../../../src/projects/stacks/status.js", () => ({
   ...(jest.requireActual("../../../src/projects/stacks/status.js") as object),
   loadStackContext: () => mockContext.current,
   rejoinRunningStacks: () => undefined,
+}));
+
+jest.mock("../../../src/projects/stacks/takeover.js", () => ({
+  ...(jest.requireActual("../../../src/projects/stacks/takeover.js") as object),
+  downOldProject: (...a: unknown[]) => mockDownOld(...a),
 }));
 
 import { cmdStack } from "../../../src/projects/stack-command.js";
@@ -80,6 +87,8 @@ beforeEach(async () => {
   mockStackUp.mockReset();
   mockEdgeUp.mockReset();
   refuse = false;
+  asked = [];
+  mockDownOld.mockReset();
   process.env[homeKey] = path.join(dir, "home");
   process.env.DEN_EDGE_SOCKET = path.join(dir, "a.sock");
   server = http.createServer((req, res) => {
@@ -94,6 +103,7 @@ beforeEach(async () => {
         res.end(JSON.stringify({ error: { code: "token_mismatch" } }));
         return;
       }
+      asked.push(`${req.method} ${req.url}`);
       res.end(JSON.stringify({ urls: [] }));
     });
   });
@@ -129,6 +139,15 @@ describe("stack commands with a shared edge (#2744)", () => {
       .map((c) => String(c[0]))
       .join("\n");
     expect(printed).toContain("token_mismatch");
+  });
+
+  it("stack down of a gone project removes its routes from the shared edge", async () => {
+    Object.assign(mockContext.current as object, { denWorkspace: "gone" });
+    await cmdStack(["down", "webapp"]);
+    expect(mockDownOld).toHaveBeenCalledTimes(1);
+    expect(
+      asked.filter((a) => /^DELETE .*\/webapp-gone$/.test(a)),
+    ).toHaveLength(1);
   });
 
   it("stack up with a saved lease and no answering edge throws, starts no edge of its own and writes no route file", async () => {
