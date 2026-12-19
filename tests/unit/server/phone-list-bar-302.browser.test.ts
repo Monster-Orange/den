@@ -17,9 +17,11 @@ type Engine = (typeof ENGINES)[number];
 const WIDTHS = [390, 430] as const;
 const HEIGHT_OF: Record<number, number> = { 390: 664, 430: 739 };
 
+const BAND_MAX_PX = 180;
 const browsers = new Map<Engine, Browser>();
 let s: AgentsPageServer;
 let sid = "";
+let seededServer = false;
 
 beforeAll(async () => {
   try {
@@ -85,6 +87,7 @@ async function openPage(
   width: number,
   touch: boolean,
   path = "/agents",
+  worth?: string[],
 ) {
   const ctx = await browsers.get(engine)!.newContext({
     viewport: {
@@ -97,6 +100,12 @@ async function openPage(
   });
   await signIn(ctx, s.stateDir, s.base);
   await seeWhatsNew(ctx, s.base);
+  if (worth)
+    await ctx.route("**/api/coach/worth", (r) =>
+      r.fulfill({
+        json: { ok: true, on: true, ranAt: "x", worth, unseen: [] },
+      }),
+    );
   const p = await ctx.newPage();
   await p.goto(`${s.base}${path}`);
   if (path === "/agents") await p.locator(`#agl [data-id="${sid}"]`).waitFor();
@@ -105,6 +114,19 @@ async function openPage(
     (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
   );
   return p;
+}
+
+async function expectAgentOnFirstScreen(p: Page) {
+  const band = await rect(p, '#agl [data-band="this-den"]');
+  expect(band?.shown).toBe(true);
+  expect(band!.top).toBeLessThan(90);
+  expect(band!.height).toBeLessThan(BAND_MAX_PX);
+  const agent = await rect(p, `#agl .agr[data-id="${sid}"]`);
+  expect(agent?.shown).toBe(true);
+  expect(agent!.top - band!.bottom).toBeLessThan(90);
+  const dock = await rect(p, ".den-dock");
+  expect(dock?.shown).toBe(true);
+  expect(agent!.bottom).toBeLessThanOrEqual(dock!.top);
 }
 
 const URL_OF = `const U = (n) => performance.getEntriesByType("resource").map((e) => e.name).find((u) => new URL(u).pathname === "/" + n) ?? "/" + n;`;
@@ -184,14 +206,9 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(order).toEqual([...(order as number[])].sort((a, b) => a! - b!));
     });
 
-    it("This Den starts within 90 px of the top and the next agent follows it, and nothing scrolls sideways", async () => {
+    it("never started: This Den is short, the next agent is on the first screen, and nothing scrolls sideways", async () => {
       if (!browsers.size) return;
-      const first = await rect(p, '#agl [data-band="this-den"]');
-      expect(first?.shown).toBe(true);
-      expect(first!.top).toBeLessThan(90);
-      const agent = await rect(p, `#agl .agr[data-id="${sid}"]`);
-      expect(agent?.shown).toBe(true);
-      expect(agent!.top - first!.bottom).toBeLessThan(90);
+      await expectAgentOnFirstScreen(p);
       expect(
         await p.evaluate(
           () => document.scrollingElement!.scrollWidth <= window.innerWidth,
@@ -662,6 +679,45 @@ describe.each(ENGINES.map((e) => [e] as const))(
           document.body.classList.contains("den-rail-open"),
         );
         expect(await menuKeys(p)).toEqual(PHONE_MENU);
+      } finally {
+        await closeBrowserSuite({ contexts: [p.context()] });
+      }
+    });
+  },
+);
+
+describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
+  "the phone list bar with the Den agent running: %s at %i",
+  (engine, width) => {
+    beforeAll(async () => {
+      if (!browsers.size || seededServer) return;
+      seededServer = true;
+      const host = await connectHost(sessionPaths(s.stateDir).socket);
+      const info = await host.start({
+        name: "acme-den-server:server",
+        cwd: s.tmp,
+        argv: ["sh"],
+        env: {},
+        cols: 80,
+        rows: 24,
+      });
+      host.close();
+      s.seed({
+        id: "server",
+        persona: "server",
+        runtime: "den-claude",
+        workspace: "den-server",
+        session: { backend: "den-pty", id: info.ref.id },
+        sessionName: "acme-den-server:server",
+      });
+    }, 90_000);
+
+    it("with the Coach line: This Den is short, the next agent is on the first screen", async () => {
+      if (!browsers.size) return;
+      const p = await openPage(engine, width, true, "/agents", ["a", "b"]);
+      try {
+        await p.locator("#agl [data-coach-line]").waitFor();
+        await expectAgentOnFirstScreen(p);
       } finally {
         await closeBrowserSuite({ contexts: [p.context()] });
       }
