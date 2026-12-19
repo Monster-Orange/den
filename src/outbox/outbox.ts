@@ -59,6 +59,7 @@ export type Route = {
   handOver(agent: string, id: string, text: string, incarnation?: string): Promise<HandOver>;
   seen(agent: string, id: string): Promise<boolean>;
   seenText?(agent: string, text: string, afterMs: number, nth: number): Promise<boolean>;
+  queuedText?(agent: string, text: string, sinceMs: number, nth: number): Promise<boolean>;
   copies?(agent: string, id: string): Promise<number>;
   queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
@@ -351,6 +352,8 @@ const checkBare = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): P
     });
     return;
   }
+  const gone = (await route.restarted?.(agent, msg.handedAt ?? 0)) ?? false;
+  if (!gone && (await route.queuedText?.(agent, msg.text, msg.handedAt ?? 0, ahead))) return;
   if (c.now() - (msg.handedAt ?? 0) >= c.confirmMs) c.book.patch(agent, msg.id, (m) => void (m.state = "sent-not-confirmed"));
 };
 

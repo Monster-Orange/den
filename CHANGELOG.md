@@ -14,6 +14,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Your own message to a Claude agent now shows delivered once the agent has read it, instead of "sent, not confirmed", including one that arrives while it is busy. One the agent has queued stays waiting until the agent takes it, however long that is (issue 3203).
 - Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
 - Den no longer reroutes a command that a deny or ask rule could match.
 
