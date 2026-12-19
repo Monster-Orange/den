@@ -12,6 +12,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- The gate now takes `node --test`, `eslint`, `npm run typecheck` and `npm run lint*` runs too, by default. A list you set stays as you set it.
+
 ### Fixed
 
 - Den no longer reroutes a command that a deny or ask rule could match.
