@@ -55,6 +55,7 @@ const NO_CODE_LINES = [
   /^bash scripts\/ci-prepull-images\.sh$/,
   /^echo "[^`]*"$/,
   /^exit 1$/,
+  /^sleep \d+$/,
   /^cat [\w.-]+$/,
   /^\w+="[^"`]*"$/,
   /^printf '[^']*' .* > [\w.-]+\.json$/,
@@ -86,6 +87,11 @@ const unreported = (job: Step[]): string[] =>
     .map((s) => key(s));
 
 const checksNoCode = (s: Step, job: Step[] = [s]): boolean => {
+  if (
+    s.uses?.startsWith("actions/checkout@") &&
+    s.id?.startsWith("checkout-try-")
+  )
+    return true;
   if (s["continue-on-error"] === true)
     return (
       !!s.id &&

@@ -36,7 +36,7 @@ concurrency:
 jobs:
   plan:
     runs-on: ${{ (vars.DEN_RELEASE_SELF_HOSTED == 'on' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-dev.') && vars.DEN_RELEASE_RUNNER_LABELS) && fromJSON(vars.DEN_RELEASE_RUNNER_LABELS) || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       den: ${{ steps.plan.outputs.den }}
       kit: ${{ steps.plan.outputs.kit }}
@@ -47,7 +47,22 @@ jobs:
         run: |
           echo "::error::DEN_RELEASE_SELF_HOSTED is on but DEN_RELEASE_RUNNER_LABELS is not set. Set it to the runners' labels as a JSON array, such as [\"self-hosted\",\"linux\"], or turn DEN_RELEASE_SELF_HOSTED off. No job was sent to a self-hosted runner."
           exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the kit's history since the commit npm's copy was built from
+          fetch-depth: 0
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # the kit's history since the commit npm's copy was built from
           fetch-depth: 0
@@ -76,12 +91,28 @@ jobs:
   box-watch:
     if: vars.DEN_RELEASE_SELF_HOSTED == 'on' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-dev.') && vars.DEN_RELEASE_RUNNER_LABELS
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 125
     permissions:
       actions: write # read this run's jobs; start the hosted run
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release-box-watch.mjs
+          sparse-checkout-cone-mode: false
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: scripts/release-box-watch.mjs

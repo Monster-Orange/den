@@ -708,7 +708,13 @@ function settingsNav() {
       const drawn = el?.closest?.(
         '[data-dn-row="multipicker"], [data-dn-row="toggles"]',
       );
-      if ((await actOf(r)(id, ctx, el, value)) !== false && !drawn)
+      const row = el?.closest?.("[data-dn-row]");
+      const footerRedraws = row && !row.hasAttribute("data-dn-apply");
+      if (
+        (await actOf(r)(id, ctx, el, value)) !== false &&
+        !drawn &&
+        !footerRedraws
+      )
         void redrawPane();
     },
     onSubmit: async (_rowId, form, submitter) => {

@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-remove-dial-2224.browser.test.ts": [
+      "src/ui/server/public/agents-page.js",
+      "src/ui/server/public/agents-term.js"
+    ],
     "tests/unit/server/page-load-2273.test.ts": [
       "tests/unit/server/helpers/page-load.ts",
       "tests/unit/server/helpers/signed-in.ts",
@@ -1596,6 +1600,7 @@
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2245,6 +2250,7 @@
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2433,6 +2439,7 @@
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2731,6 +2738,7 @@
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -3071,6 +3079,7 @@
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -3661,6 +3670,7 @@
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -5514,6 +5524,14 @@
         "src/ui/server/public/agents.html"
       ],
       "run": ["tests/unit/server/agents-remove-all-1086.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-term.js"
+      ],
+      "run": ["tests/unit/server/agents-remove-dial-2224.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
