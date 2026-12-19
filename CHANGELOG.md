@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.124] - unreleased
 
+### Added
+
+- An agent can ask to install or remove a repo's macOS login agent (issue 3077): `host_login_agent_install` and `host_login_agent_uninstall` run the script the repo's manifest names under `login_agent`, only after your own Allow, and only for the entry, files and commit the card shows.
+
 ### Changed
 
 ### Fixed
@@ -15,7 +19,6 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
-- An agent can ask to install or remove a repo's macOS login agent (issue 3077): `host_login_agent_install` and `host_login_agent_uninstall` run the script the repo's manifest names under `login_agent`, only after your own Allow, and only for the entry, files and commit the card shows.
 
 ### Changed
 
