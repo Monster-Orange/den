@@ -334,6 +334,26 @@ function turnRecordBusy(r: Record<string, unknown>): TurnVerdict {
   return !userText(r).startsWith("[Request interrupted");
 }
 
+export function lastTurnFailed(
+  file: string | null,
+  bytes = ENDS_BYTES,
+  maxBytes = TURN_READ_MAX_BYTES,
+): boolean {
+  if (!file) return false;
+  for (let want = Math.max(1, Math.min(bytes, maxBytes)); ; want *= 4) {
+    const { lines, whole } = readTail(file, Math.min(want, maxBytes));
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (!lines[i].includes('"assistant"') && !lines[i].includes('"user"'))
+        continue;
+      const r = parse(lines[i]);
+      if (!r || r.isSidechain === true || notATurn(r)) continue;
+      if (r.type !== "user" && r.type !== "assistant") continue;
+      return r.isApiErrorMessage === true;
+    }
+    if (whole || want >= maxBytes) return false;
+  }
+}
+
 export function lastAnswerQuestion(
   file: string | null,
   bytes = ENDS_BYTES,

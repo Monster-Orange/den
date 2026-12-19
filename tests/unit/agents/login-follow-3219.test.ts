@@ -11,6 +11,11 @@ import { ACCOUNT_CARRY_ON } from "../../../src/agents/account-restart.js";
 import { RestartQueue } from "../../../src/shared/agents/restart-queue.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { loginAccount } from "../../../src/shared/agents/login-account.js";
+import { pairKey } from "../../../src/shared/agents/account-dialog.js";
+import {
+  clearDraft,
+  noteInput,
+} from "../../../src/shared/agents/draft-input.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(async () => {
@@ -31,13 +36,16 @@ const login = (r: Rig, name: string) => {
 const hash = (r: Rig) => loginAccount(r.deps.env!)!;
 const rec = (r: Rig) => readRecord(r.stateDir, "be-dev")!;
 
-const turn = (r: Rig, stop: string) => {
+const turn = (r: Rig, stop: string, more: object = {}) => {
   const dir = path.join(cfg(r), "projects", "p");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
     path.join(dir, `${rec(r).resumeToken}.jsonl`),
-    JSON.stringify({ type: "assistant", message: { stop_reason: stop } }) +
-      "\n",
+    JSON.stringify({
+      type: "assistant",
+      message: { stop_reason: stop },
+      ...more,
+    }) + "\n",
   );
 };
 
@@ -61,7 +69,14 @@ async function running(r: Rig) {
 
 const said: string[] = [];
 let clock = 0;
+let declined: string[] = [];
+const carried = (r: Rig) => {
+  const file = path.join(r.stateDir, "outbox.json");
+  if (!fs.existsSync(file)) return 0;
+  return fs.readFileSync(file, "utf-8").split(ACCOUNT_CARRY_ON).length - 1;
+};
 const control = () => ({
+  declined: () => declined,
   queue: new RestartQueue({
     config: () => ({ batch: 0, gapMs: 0, loadCeiling: 0 }),
     load: () => 0,
@@ -101,11 +116,7 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     expect(rec(r).resumeToken).toBe(token);
     expect(said).toHaveLength(1);
     expect(said[0]).toContain("be-dev");
-    const outbox = fs.readFileSync(
-      path.join(r.stateDir, "outbox.json"),
-      "utf-8",
-    );
-    expect(outbox.split(ACCOUNT_CARRY_ON)).toHaveLength(2);
+    expect(carried(r)).toBe(0);
     await tick(d, 2000);
     expect(r.made).toHaveLength(before + 1);
   }, 60_000);
@@ -200,5 +211,117 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     await tick(d, 2000);
     expect(r.made).toHaveLength(before);
     expect(said).toEqual([]);
+  }, 60_000);
+
+  it("tells an agent to carry on only when its last turn was cut off", async () => {
+    const r = await rig();
+    const d = await running(r);
+    turn(r, "stop_sequence", { isApiErrorMessage: true, error: "rate_limit" });
+    const before = r.made.length;
+    await changed(r, d);
+    await tick(d, 2000);
+    expect(r.made).toHaveLength(before + 1);
+    expect(carried(r)).toBe(1);
+  }, 60_000);
+
+  it("leaves an agent on a pair the person declined", async () => {
+    const r = await rig();
+    const d = await running(r);
+    const from = hash(r);
+    const before = r.made.length;
+    said.length = 0;
+    clock = Date.now();
+    await tick(d);
+    login(r, "second");
+    declined = [pairKey(from, hash(r))];
+    try {
+      await tick(d);
+      await tick(d, 2000);
+      expect(r.made).toHaveLength(before);
+    } finally {
+      declined = [];
+    }
+    await tick(d, 2000);
+    expect(r.made).toHaveLength(before + 1);
+  }, 60_000);
+
+  it("tries a failed restart again, and gives up after three", async () => {
+    const r = await rig();
+    const d = await running(r);
+    let broken = true;
+    let failures = 0;
+    const flaky: typeof d = {
+      ...d,
+      connectExisting: async () => {
+        if (broken && rec(r).loginMoved) {
+          failures++;
+          throw new Error("host gone");
+        }
+        return d.connectExisting();
+      },
+    };
+    const before = r.made.length;
+    await changed(r, flaky);
+    await tick(flaky, 2000);
+    expect(failures).toBe(1);
+    expect(rec(r).loginMoved).toBeUndefined();
+    await tick(flaky, 2000);
+    await tick(flaky, 2000);
+    await tick(flaky, 2000);
+    expect(failures).toBe(3);
+    broken = false;
+    await tick(flaky, 2000);
+    expect(r.made).toHaveLength(before);
+    login(r, "third");
+    await tick(flaky);
+    await tick(flaky, 2000);
+    expect(r.made).toHaveLength(before + 1);
+  }, 60_000);
+
+  it("a Stop that lands while the restart is queued stays a Stop", async () => {
+    const r = await rig();
+    const d = await running(r);
+    const stoppedAt = new Date().toISOString();
+    let inJob = false;
+    const stopping: typeof d = {
+      ...d,
+      connectExisting: async () => {
+        if (inJob) patch(r, { stoppedAt });
+        return d.connectExisting();
+      },
+    };
+    const before = r.made.length;
+    await changed(r, d);
+    clock += 2000;
+    await followLogin(stopping, {
+      ...control(),
+      queue: {
+        add: async (job) => {
+          inJob = true;
+          return job.run();
+        },
+      } as Pick<RestartQueue, "add">,
+    });
+    await loginFollowSettled();
+    expect(rec(r).stoppedAt).toBe(stoppedAt);
+    expect(rec(r).loginMoved).toBeUndefined();
+    expect(r.made).toHaveLength(before);
+  }, 60_000);
+
+  it("waits while a person has half-typed text in the terminal", async () => {
+    const r = await rig();
+    const d = await running(r);
+    const sid = rec(r).session.id;
+    noteInput(sid, Buffer.from("half a thought"));
+    const before = r.made.length;
+    try {
+      await changed(r, d);
+      await tick(d, 2000);
+      expect(r.made).toHaveLength(before);
+    } finally {
+      clearDraft(sid);
+    }
+    await tick(d, 2000);
+    expect(r.made).toHaveLength(before + 1);
   }, 60_000);
 });
