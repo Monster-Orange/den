@@ -20,12 +20,17 @@ jest.mock("child_process", () => ({
 import {
   stackDown,
   stackRestart,
+  stackRestartService,
   stackUp,
   takeoverTarget,
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
 import { cmdStack } from "../../../src/projects/stack-command.js";
 import { downOldProject } from "../../../src/projects/stacks/takeover.js";
+import { recordStackOwner } from "../../../src/projects/stacks/owners.js";
+import * as denConfig from "../../../src/shared/den-config.js";
+import * as workspaces from "../../../src/projects/environment-manager/workspaces.js";
+import * as manifests from "../../../src/projects/manifest/read-manifest.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
 
@@ -363,6 +368,152 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(snapshot()).toBe(before);
   });
 
+  const startedBy = (slug: string) =>
+    recordStackOwner(context("shop-old"), stack("shop"), slug);
+
+  it("takes over by itself when the project that started the stack is gone", () => {
+    renamed();
+    startedBy("shop-old");
+    expect(code(() => up(context("shop-new")))).toBeNull();
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+    expect(boxes.has("shop-shop-old-web-1")).toBe(false);
+    expect(routes()).toEqual(["stack-shop-shop-new.yml"]);
+  });
+
+  it.each([
+    ["a starter is still listed", ["shop-new"], ["shop-new"]],
+    ["two listed projects have the stack", ["shop-old"], ["shop-new", "b"]],
+  ])("does not take over when %s", (_, starters, listed) => {
+    renamed();
+    for (const slug of starters) startedBy(slug);
+    projects(...listed);
+    const before = snapshot();
+    expect(code(() => up(context("shop-new")))).toBe(
+      "stack_takeover.route_held",
+    );
+    expect(snapshot()).toBe(before);
+  });
+
+  it.each([
+    ["stack_takeover.both_volumes", undefined, true],
+    ["stack_takeover.unknown_choice", "shop-odl", false],
+  ])("leaves the old stack running on %s", (expected, choice, both) => {
+    renamed();
+    startedBy("shop-old");
+    if (both) vol("shop-shop-new");
+    const before = snapshot();
+    expect(code(() => up(context("shop-new"), "shop", choice))).toBe(expected);
+    expect(snapshot()).toBe(before);
+  });
+
+  it("leaves the old stack running when the compose file can't be read", () => {
+    renamed();
+    startedBy("shop-old");
+    const before = snapshot();
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      return args.includes("config") ? fail("bad file") : docker(args);
+    });
+    expect(() => up(context("shop-new"))).toThrow();
+    expect(snapshot()).toBe(before);
+  });
+
+  it("does not take over for a single service's start", () => {
+    renamed();
+    startedBy("shop-old");
+    const before = snapshot();
+    const ctx = context("shop-new");
+    expect(code(() => stackUp(ctx, ctx.stacks.shop, { service: "web" }))).toBe(
+      "stack_takeover.route_held",
+    );
+    expect(snapshot()).toBe(before);
+  });
+
+  it("restarts no service on a mounted volume when the saved list is gone", () => {
+    renamed(bare);
+    downOld("shop-old");
+    up(bare("shop-new"));
+    down(bare("shop-new"));
+    projects("shop-old", "shop-new");
+    up(bare("shop-old"));
+    fs.rmSync(path.join(tmp, "home", "stack-volumes"), { recursive: true });
+    const ctx = bare("shop-new");
+    expect(code(() => stackRestartService(ctx, ctx.stacks.shop, "web"))).toBe(
+      "stack_takeover.volume_in_use",
+    );
+  });
+
+  it("says which project's stack it is stopping", () => {
+    renamed();
+    startedBy("shop-old");
+    const lines: string[] = [];
+    up(context("shop-new"), "shop", undefined, lines);
+    expect(lines.join("\n")).toContain('"shop-old"');
+  });
+
+  it("restarts no service on a volume another stack runs on", () => {
+    renamed(bare);
+    downOld("shop-old");
+    up(bare("shop-new"));
+    down(bare("shop-new"));
+    projects("shop-old", "shop-new");
+    up(bare("shop-old"));
+    mockSpawnSync.mockClear();
+    const ctx = bare("shop-new");
+    expect(code(() => stackRestartService(ctx, ctx.stacks.shop, "web"))).toBe(
+      "stack_takeover.volume_in_use",
+    );
+    expect(
+      mockSpawnSync.mock.calls.filter((c) =>
+        (c[1] as string[]).includes("restart"),
+      ),
+    ).toEqual([]);
+  });
+
+  const refusesToTakeOver = () => {
+    renamed();
+    startedBy("shop-old");
+    const before = snapshot();
+    expect(code(() => up(context("shop-new")))).toBe(
+      "stack_takeover.route_held",
+    );
+    expect(snapshot()).toBe(before);
+  };
+
+  it("does not take over a project the configuration still declares", () => {
+    jest.spyOn(denConfig, "readWorkspaceBlueprints").mockReturnValue({
+      shape: "multi",
+      workspaces: [{ name: "shop-old" }],
+    } as ReturnType<typeof denConfig.readWorkspaceBlueprints>);
+    refusesToTakeOver();
+  });
+
+  it("does not take over while the configuration can't be read", () => {
+    jest.spyOn(denConfig, "readWorkspaceBlueprints").mockImplementation(() => {
+      throw new Error("unreadable");
+    });
+    refusesToTakeOver();
+  });
+
+  it("does not take over while a project's manifest can't be read", () => {
+    jest
+      .spyOn(workspaces, "getWorkspaceByName")
+      .mockReturnValue({ name: "shop-new", config: {} } as ReturnType<
+        typeof workspaces.getWorkspaceByName
+      >);
+    jest
+      .spyOn(workspaces, "listWorkspaceServices")
+      .mockReturnValue([{ repoPath: "/x" }] as ReturnType<
+        typeof workspaces.listWorkspaceServices
+      >);
+    jest
+      .spyOn(manifests, "loadManifest")
+      .mockReturnValue({ manifest: null, error: "unreadable" } as ReturnType<
+        typeof manifests.loadManifest
+      >);
+    refusesToTakeOver();
+  });
+
   it("after down of the old name, keeps the old data through up, restart, down and up", () => {
     renamed();
     downOld("shop-old");
@@ -527,6 +678,24 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(code(() => up(context("shop-new"), "shop", "other"))).toBe(
       "stack_takeover.unknown_choice",
     );
+  });
+
+  it("restarts one service without asking which data to keep", () => {
+    renamed(bare);
+    downOld("shop-old");
+    vol("shop-shop-new");
+    expect(code(() => up(bare("shop-new")))).toBe(
+      "stack_takeover.both_volumes",
+    );
+    expect(
+      code(() =>
+        stackRestartService(
+          bare("shop-new"),
+          bare("shop-new").stacks.shop,
+          "web",
+        ),
+      ),
+    ).toBeNull();
   });
 
   it("starts on its own data and names the old volume when nothing clashes", () => {
@@ -706,5 +875,71 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
       "stack_takeover.ambiguous_name",
     );
     expect(boxes.has("a-b-c-web-1")).toBe(true);
+  });
+});
+
+describe("a kept volume after a rename (#3127)", () => {
+  const map = () =>
+    path.join(tmp, "home", "stack-volumes", "shop-shop-new.json");
+  const kept = () => {
+    renamed(bare);
+    downOld("shop-old");
+    up(bare("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+    expect(fs.existsSync(map())).toBe(true);
+  };
+  it("changes nothing when the saved list is gone", () => {
+    kept();
+    fs.rmSync(path.join(tmp, "home", "stack-volumes"), { recursive: true });
+    const b = snapshot();
+    expect(code(() => up(bare("shop-new")))).toBe(
+      "stack_takeover.map_unreadable",
+    );
+    expect(snapshot()).toBe(b);
+  });
+  it("changes nothing when the saved list is damaged", () => {
+    kept();
+    fs.writeFileSync(map(), "{");
+    const b = snapshot();
+    expect(code(() => up(bare("shop-new")))).toBe(
+      "stack_takeover.map_unreadable",
+    );
+    expect(
+      code(() =>
+        stackRestart(bare("shop-new"), bare("shop-new").stacks.shop, {}),
+      ),
+    ).toBe("stack_takeover.map_unreadable");
+    expect(snapshot()).toBe(b);
+  });
+  it("takes an explicit choice over the kept volume", () => {
+    projects("shop-two");
+    up(bare("shop-two"));
+    kept();
+    downOld("shop-two");
+    up(bare("shop-new"), "shop", "shop-two");
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-two_data");
+    up(bare("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-two_data");
+  });
+  it("changes nothing when the kept volume is gone", () => {
+    kept();
+    volumes.delete("shop-shop-old_data");
+    const b = snapshot();
+    expect(code(() => up(bare("shop-new")))).toBe(
+      "stack_takeover.volume_missing",
+    );
+    expect(
+      code(() =>
+        stackRestart(bare("shop-new"), bare("shop-new").stacks.shop, {}),
+      ),
+    ).toBe("stack_takeover.volume_missing");
+    expect(snapshot()).toBe(b);
+  });
+  it("leaves the data of a project that is listed again", () => {
+    renamed(bare);
+    downOld("shop-old");
+    projects("shop-old", "shop-new");
+    up(bare("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-new_data");
   });
 });
