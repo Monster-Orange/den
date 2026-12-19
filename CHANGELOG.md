@@ -14,7 +14,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- The quarantine check no longer passes an entry spelled with "›" between a `describe.each` title and its case name (issue 3105). Before, the check's `%s` hole matched "chromium ›" too, so an entry like "issue 448 in chromium › (b) ..." counted as naming a test while, at run time, names are joined with a space and it quarantined nothing. A `%s`-style hole now stops at "›", so such an entry fails the check as "names no test in its file".
+- Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
 - Den no longer reroutes a command that a deny or ask rule could match.
 
 ## [0.4.123] - unreleased
