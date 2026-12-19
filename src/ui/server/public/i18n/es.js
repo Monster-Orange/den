@@ -1503,7 +1503,7 @@
       "Activado, Den quita los contenedores de prueba desechables cuya ejecución en la cola ha terminado, y detiene los conservados que están inactivos. Desactivado, Den nunca ejecuta docker para ellos: se quedan hasta que los quites, y Doctor dice que la limpieza está desactivada. __DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "Programas que pasan por la cola",
     "set.server.gate_route_commands.d":
-      'Nombres de programas separados por comas, o npm test y npm run test* (* vale por cualquier final). Vacío: jest, vitest, tsc, playwright, npm test, npm run test*, node --test, eslint, npm run typecheck, npm run lint*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Nombres de programas separados por comas, o npm test y npm run test* (* vale por cualquier final). Vacío: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint* y el ejecutor de pruebas de Node. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "Ejecuciones fuera de la cola hoy",
     "set.server.gate_outside.d":
       "Pruebas, comprobaciones de tipos y pruebas de navegador de los agentes que hoy no tomaron un turno: un comando de varias partes, o el envío a la cola desactivado. Se guardan el programa y el agente, nunca los argumentos.",

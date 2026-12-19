@@ -2545,7 +2545,7 @@
       "On, Den removes throwaway test containers whose gate run has ended, and stops idle kept ones. Off, Den never runs docker for them: they stay until you remove them, and Doctor says the sweep is off. __DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "Programs sent through the gate",
     "set.server.gate_route_commands.d":
-      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*, node --test, eslint, npm run typecheck, npm run lint*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint*, and Node’s own test runner. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "Runs outside the gate today",
     "set.server.gate_outside.d":
       "Agents' test, typecheck and browser runs that didn't take a gate slot today: a command with more than one part, or routing off. The program and the agent are recorded, never the arguments.",
