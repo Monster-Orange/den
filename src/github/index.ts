@@ -15,4 +15,6 @@ export * from "./github-watch-service.js";
 export * from "./github-routes.js";
 export * from "./github-watch-routes.js";
 export * from "./issue-write-routes.js";
+export * from "./review-ok.js";
+export * from "./review-ok-routes.js";
 export * from "./github-command.js";

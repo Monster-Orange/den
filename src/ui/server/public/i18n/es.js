@@ -2193,6 +2193,23 @@
     "ag.state.exited": "salió",
     "ag.state.exitedCode": "salió ({code})",
     "ag.stop": "Detener",
+    "ag.back": "Volver",
+    "ag.stopAsk.title": "¿Detener {id}?",
+    "ag.stopAsk.message": "Sigue detenido hasta que lo reanudes.",
+    "ag.keys.show": "Teclas del terminal",
+    "ag.keys.hide": "Ocultar teclas del terminal",
+    "ag.keys.esc": "Escape",
+    "ag.keys.escKey": "Esc",
+    "ag.keys.ctrlc": "Control C",
+    "ag.keys.ctrlcKey": "Ctrl-C",
+    "ag.keys.tab": "Tabulador",
+    "ag.keys.tabKey": "Tab",
+    "ag.keys.enter": "Intro",
+    "ag.keys.enterKey": "Intro",
+    "ag.keys.up": "Flecha arriba",
+    "ag.keys.down": "Flecha abajo",
+    "ag.keys.left": "Flecha izquierda",
+    "ag.keys.right": "Flecha derecha",
     "ag.closeShell": "Cerrar shell",
     "ag.closeShellTip": "Termina este shell y lo que se ejecuta en él",
     "ag.newShell": "Nueva terminal",
@@ -2478,6 +2495,9 @@
     "ag.mcp.failed": "Las herramientas de Hub no cargaron",
     "ag.mcp.failedTip":
       "Este agente no pudo cargar al iniciar las herramientas de Hub ({error}), así que no se le puede contactar por Hub. Reiniciar conserva su conversación y espera a que termine su turno.",
+    "ag.mcp.account": "iniciado con otra cuenta de Claude",
+    "ag.mcp.accountTip":
+      "Este agente empezó con una cuenta de Claude distinta de la que está en uso ahora.",
     "ag.mcp.den": "Las herramientas de Den {to} llegan al reiniciar",
     "ag.mcp.denTip":
       "Den se actualizó a {to} después de que este agente empezara, así que sus herramientas de Den siguen con el código de {from}. Reiniciar carga las de {to}, en su próxima pausa, en la misma conversación.",
@@ -2498,6 +2518,7 @@
     "ag.keep.why.question": "una pregunta para ti",
     "ag.keep.why.watch": "una vigilancia sin terminar",
     "ag.keep.why.work": "cambios sin fusionar",
+    "ag.keep.why.issue": "incidencia aún abierta",
     "ag.keep.why.unreadable": "Den no puede comprobar el trabajo guardado",
     "ag.grp.noHub": "Los grupos vienen con Den Hub.",
     "ag.grp.connect": "Conectar Den Hub",
@@ -3764,7 +3785,7 @@
     "rs.nowBtn": "Reiniciar ahora",
     "rs.all": "Reiniciar los {n} ahora",
     "rs.none": "Ningún agente necesita reiniciarse.",
-    "rs.bar": "{n} agentes necesitan reiniciarse para cargar sus herramientas.",
+    "rs.bar": "{n} agentes necesitan reiniciarse.",
     "rs.barBtn": "Reiniciar los {n} en su próxima pausa",
     "rs.barBusy": "Reiniciando {done} de {total}…",
     "rs.barJob": "Reiniciando {done} de {total} ({n} esperando un trabajo)…",
@@ -3962,6 +3983,8 @@
     "ag.hub.queued": "{n} comentarios de Hub lo esperan",
     "ag.hub.notAtPrompt":
       "En espera: el agente no está en su indicador de entrada",
+    "ag.hub.permission": "En espera: el agente pide permiso",
+    "ag.hub.allow": "Permitir",
     "ag.draftWaiting":
       "{n} mensajes en espera: se envían después de tu borrador",
     "ag.draftWaiting.one":
@@ -4411,12 +4434,6 @@
     "ag.ord.up": "Subir",
     "ag.ord.down": "Bajar",
     "ag.ord.top": "Mover al principio",
-    "ag.ord.upOne": "Subir {id}",
-    "ag.ord.downOne": "Bajar {id}",
-    "ag.ord.reorder": "Reordenar",
-    "ag.ord.reorderBand": "Reordenar los agentes en {band}",
-    "ag.ord.reorderStopped": "Reordenar los agentes detenidos",
-    "ag.ord.done": "Listo",
     "ag.ord.lands": "irá aquí: {n} de {of}",
     "ag.ord.grip": "Arrastra para cambiar su orden en el proyecto",
     "ag.ord.gripOne": "Arrastra para mover {id}",
@@ -5462,7 +5479,7 @@
     "set.cli.log_window_lines.d":
       "Cuántas líneas mantiene cargadas un panel de Registros; la búsqueda en todo el historial no se ve afectada. __DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web.", // words-ok: the en string's own word, translated
+      "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web. Mientras el edge compartido tenga una concesión, la concesión decide el puerto.", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
       "Cada navegador inicia sesión una vez, también en esta máquina, y la sesión se mantiene. Aquí, al abrir Den desde esta máquina se obtiene un enlace de acceso de un solo uso; un navegador que no ha iniciado sesión puede mirar pero no cambiar nada. Desde otra máquina: Iniciar sesión con GitHub o un enlace de un solo uso. Ajustes › Acceso muestra los navegadores con sesión iniciada.", // words-ok: "iniciar sesión" is how Spanish says sign in
     "set.cli.sudo.d":

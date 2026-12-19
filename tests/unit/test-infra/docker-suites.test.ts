@@ -14,7 +14,7 @@ const DOCKER_SUITES = JSON.parse(
       "-e",
       "console.log(JSON.stringify((await import('./tests/docker-suites.mjs')).DOCKER_SUITES));",
     ],
-    { cwd: ROOT, encoding: "utf-8" },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf-8" },
   ),
 ) as string[];
 

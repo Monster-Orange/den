@@ -1380,7 +1380,7 @@
     "set.cli.log_window_lines.d":
       "How many lines a Logs pane keeps loaded; full-history search is unaffected. __DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts.", // words-ok: the Settings row's text, moved word for word
+      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts. While the shared edge holds a lease, the lease decides the port.", // words-ok: the Settings row's text, moved word for word
     "set.cli.signin.d":
       "Every browser signs in once, on this machine too, and stays signed in. Here, opening Den from this machine gives a one-time sign-in link; a browser that isn't signed in can look but change nothing. From another machine: Sign in with GitHub, or a one-time link. Settings › Access lists the signed-in browsers.",
     "set.cli.sudo.d":
@@ -2929,6 +2929,23 @@
     "ag.state.exited": "exited",
     "ag.state.exitedCode": "exited ({code})",
     "ag.stop": "Stop",
+    "ag.back": "Back",
+    "ag.stopAsk.title": "Stop {id}?",
+    "ag.stopAsk.message": "It stays stopped until you resume it.",
+    "ag.keys.show": "Terminal keys",
+    "ag.keys.hide": "Hide terminal keys",
+    "ag.keys.esc": "Escape",
+    "ag.keys.escKey": "Esc",
+    "ag.keys.ctrlc": "Control C",
+    "ag.keys.ctrlcKey": "Ctrl-C",
+    "ag.keys.tab": "Tab",
+    "ag.keys.tabKey": "Tab",
+    "ag.keys.enter": "Enter",
+    "ag.keys.enterKey": "Enter",
+    "ag.keys.up": "Up arrow",
+    "ag.keys.down": "Down arrow",
+    "ag.keys.left": "Left arrow",
+    "ag.keys.right": "Right arrow",
     "ag.closeShell": "Close shell",
     "ag.closeShellTip": "End this shell and anything running in it",
     "ag.newShell": "New terminal",
@@ -3202,6 +3219,9 @@
     "ag.mcp.failed": "Hub's tools didn't load",
     "ag.mcp.failedTip":
       "This agent couldn't load Hub's tools when it started ({error}), so it can't be reached on Hub. Restart keeps its conversation and waits for its turn to end.",
+    "ag.mcp.account": "started on another Claude account",
+    "ag.mcp.accountTip":
+      "This agent started on a different Claude account from the one signed in now.",
     "ag.mcp.den": "Den {to}'s tools arrive on restart",
     "ag.mcp.denTip":
       "Den was updated to {to} after this agent started, so its Den tools still run {from}'s code. Restart loads {to}'s, at its next idle, on the same conversation.",
@@ -4316,7 +4336,7 @@
     "rs.nowBtn": "Restart now",
     "rs.all": "Restart all {n} now",
     "rs.none": "No agents need a restart.",
-    "rs.bar": "{n} agents need a restart to load their tools.",
+    "rs.bar": "{n} agents need a restart.",
     "rs.barBtn": "Restart all {n} at their next idle",
     "rs.barBusy": "Restarting {done} of {total}…",
     "rs.barJob": "Restarting {done} of {total} ({n} waiting on a job)…",
@@ -4499,6 +4519,8 @@
       "Its instruction files are {size}: more than {share}% of its context. The largest is {path} ({big}).",
     "ag.hub.queued": "{n} Hub comments wait for it",
     "ag.hub.notAtPrompt": "Waiting: the agent isn't at its prompt",
+    "ag.hub.permission": "Waiting: the agent is asking for permission",
+    "ag.hub.allow": "Allow it",
     "ag.draftWaiting": "{n} messages waiting: sent after your draft",
     "ag.draftWaiting.one": "{n} message waiting: sent after your draft",
     "ag.draftWaitingTip":
@@ -4932,12 +4954,6 @@
     "ag.ord.up": "Move up",
     "ag.ord.down": "Move down",
     "ag.ord.top": "Move to top",
-    "ag.ord.upOne": "Move {id} up",
-    "ag.ord.downOne": "Move {id} down",
-    "ag.ord.reorder": "Reorder",
-    "ag.ord.reorderBand": "Reorder the {band} agents",
-    "ag.ord.reorderStopped": "Reorder the stopped agents",
-    "ag.ord.done": "Done",
     "ag.ord.lands": "lands here: {n} of {of}",
     "ag.ord.grip": "Drag to move it in its project's order",
     "ag.ord.gripOne": "Drag to move {id}",
@@ -5747,6 +5763,7 @@
     "ag.keep.why.question": "a question to you",
     "ag.keep.why.watch": "a watch not finished",
     "ag.keep.why.work": "changes not merged",
+    "ag.keep.why.issue": "issue still open",
     "ag.keep.why.unreadable": "Den can't check for saved work",
     "bell.resume": "Resume",
     "bell.m.workerEnded":

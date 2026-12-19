@@ -26,6 +26,40 @@ export interface JournalEntry {
   url?: string;
   held?: string[];
   why?: string;
+  route?: string;
+  count?: number;
+}
+
+const ENDS = new Set([
+  "done",
+  "failed",
+  "no-answer",
+  "refused",
+  "passed",
+  "replaced",
+]);
+
+function idOf(line: string): string {
+  try {
+    return String((JSON.parse(line) as { id?: unknown }).id);
+  } catch {
+    return "";
+  }
+}
+
+function unfinishedIds(lines: string[]): Set<string> {
+  const open = new Set<string>();
+  for (const l of lines) {
+    try {
+      const e = JSON.parse(l) as { id?: unknown; outcome?: unknown };
+      if (typeof e.id !== "string") continue;
+      if (ENDS.has(String(e.outcome))) open.delete(e.id);
+      else open.add(e.id);
+    } catch {
+      continue;
+    }
+  }
+  return open;
 }
 
 export const JOURNAL_MAX_BYTES = 1 << 20;
@@ -48,9 +82,14 @@ export function appendJournal(
     const n = bytes(line);
     if (size + n > maxBytes) {
       const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
-      const kept = lines.slice(Math.ceil(lines.length / 2));
+      const open = unfinishedIds(lines);
+      const cut = Math.floor(lines.length / 2);
+      const kept = lines.filter((l, i) => i >= cut || open.has(idOf(l)));
       const text = () => kept.join("\n") + (kept.length ? "\n" : "");
-      while (kept.length && bytes(text()) + n > maxBytes / 2) kept.shift();
+      while (kept.length && bytes(text()) + n > maxBytes / 2) {
+        const at = kept.findIndex((l) => !open.has(idOf(l)));
+        kept.splice(at < 0 ? 0 : at, 1);
+      }
       writeFileAtomic(file, text() + line, { mode: 0o600 });
     } else fs.appendFileSync(file, line, { mode: 0o600 });
     fs.chmodSync(file, 0o600);
@@ -100,6 +139,8 @@ export interface JournalEvent {
   kind?: string;
   version?: number;
   why?: string;
+  route?: string;
+  count?: number;
 }
 
 const WHY_CODE = /^[a-z0-9_]{1,40}$/;
@@ -121,7 +162,7 @@ export async function journalPage(
     Math.max(1, Math.floor(q.limit ?? JOURNAL_PAGE_DEFAULT)),
   );
   const counts: JournalPage["counts"] = {};
-  const window: { n: number; e: JournalEvent }[] = [];
+  const window: { n: number; id: string; e: JournalEvent }[] = [];
   let more = false;
   let n = 0;
   const lines = readline.createInterface({
@@ -140,18 +181,34 @@ export async function journalPage(
       if (e.agent !== q.agent || (q.id !== undefined && e.id !== q.id))
         continue;
       if (typeof e.at !== "string" || typeof e.outcome !== "string") continue;
-      counts[e.outcome] = (counts[e.outcome] ?? 0) + 1;
+      const times =
+        e.outcome === "held" && Number.isInteger(e.count) && e.count! > 1
+          ? e.count!
+          : 1;
+      counts[e.outcome] = (counts[e.outcome] ?? 0) + times;
       if (q.before !== undefined && n >= q.before) continue;
+      const why =
+        typeof e.why === "string" && WHY_CODE.test(e.why) ? e.why : undefined;
+      let folded = times;
+      if (e.outcome === "held") {
+        const at = window.findIndex(
+          (w) => w.id === e.id && w.e.outcome === "held" && w.e.why === why,
+        );
+        if (at >= 0) folded += window.splice(at, 1)[0]!.e.count ?? 1;
+      }
       window.push({
         n,
+        id: String(e.id),
         e: {
           at: e.at,
           outcome: e.outcome,
           ...(typeof e.kind === "string" ? { kind: e.kind } : {}),
           ...(typeof e.version === "number" ? { version: e.version } : {}),
-          ...(typeof e.why === "string" && WHY_CODE.test(e.why)
-            ? { why: e.why }
+          ...(why ? { why } : {}),
+          ...(typeof e.route === "string" && WHY_CODE.test(e.route)
+            ? { route: e.route }
             : {}),
+          ...(folded > 1 ? { count: folded } : {}),
         },
       });
       if (window.length > limit) {

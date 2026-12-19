@@ -1,4 +1,5 @@
 import { execFile, spawn } from "child_process";
+import { stableNode } from "../shared/stable-node.js";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
@@ -502,7 +503,7 @@ export function spawnWatch(
   fs.mkdirSync(path.dirname(log), { recursive: true });
   const fd = fs.openSync(log, "a");
   try {
-    const c = spawn(process.execPath, [script, plan], {
+    const c = spawn(stableNode(), [script, plan], {
       cwd,
       env,
       detached: true,

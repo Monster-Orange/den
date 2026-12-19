@@ -65,6 +65,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/settings.html",
     "/health-rollup.js",
     "/:domain/ui/:file",
+    "/islands/:file",
     "/favicon.ico",
     "/favicon.svg",
     "/apple-touch-icon.png",
@@ -848,6 +849,11 @@ export const ROUTES: readonly RouteEntry[] = [
     ["POST"],
     "/api/agents/self/issue-write",
     "issue_write: an agent (its own token only) writes a GitHub issue in its own project's repos; audited",
+  ),
+  M(
+    ["POST"],
+    "/api/agents/self/review-ok",
+    "review_ok: an agent (its own token only) signs and posts its OK on a pull request's head in its own project's repos; audited",
   ),
   R(
     "/api/agents/self/github-watches",
