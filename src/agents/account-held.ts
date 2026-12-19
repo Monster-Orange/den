@@ -12,7 +12,8 @@ import {
   loginAccount,
   usesLoginAccount,
 } from "../shared/agents/login-account.js";
-import { loginNumbers, seeLogins } from "./account-pairs.js";
+import { askedNotes, loginNumbers, seeLogins } from "./account-pairs.js";
+import { onOldLogin, readSeenLogin } from "./login-move.js";
 import type { HostClient } from "../sessions/client.js";
 import {
   listRecords,
@@ -109,7 +110,28 @@ function wanted(
   });
 }
 
-function reconcile(store: NotificationStore, notes: readonly Wanted[]): void {
+function runningUndecided(
+  d: AgentsResolved,
+  account: string | null,
+  live: (rec: AgentRecord) => boolean,
+  control: AccountRestartControl,
+): AgentRecord[] {
+  const seen = readSeenLogin(d.stateDir());
+  if (!account || seen?.account !== account || !seen.settled) return [];
+  const allowed = (control.pairs ?? allowedAccountPairs)();
+  const declined = (control.declined ?? declinedAccountPairs)();
+  const undecided = (pair: string) =>
+    !allowed.includes(pair) && !declined.includes(pair);
+  return listRecords(d.stateDir()).filter(
+    (r) => onOldLogin(r, account, undecided) && live(r),
+  );
+}
+
+function reconcile(
+  store: NotificationStore,
+  notes: readonly Wanted[],
+  asked: ReturnType<typeof askedNotes> | null,
+): void {
   const mine = (x: { subject: string }) =>
     x.subject.startsWith(ACCOUNT_SUBJECT);
   const there = store.list().filter(mine);
@@ -119,6 +141,7 @@ function reconcile(store: NotificationStore, notes: readonly Wanted[]): void {
   for (const w of notes) {
     const links = linksOf(w.held);
     const old = there.find((x) => x.subject === w.subject);
+    if (!old && w.pair && asked?.has(w.subject)) continue;
     const has = new Set(old?.links?.map((l) => l.href));
     const news = links.some((l) => !has.has(l.href));
     const same = !news && has.size === links.length;
@@ -134,7 +157,9 @@ function reconcile(store: NotificationStore, notes: readonly Wanted[]): void {
       link: links[0]!.href,
       links,
     });
+    if (w.pair) asked?.add(w.subject);
   }
+  asked?.keep(keep);
 }
 
 export async function accountTick(
@@ -194,9 +219,19 @@ export async function accountTick(
       }
       mine.push(cur);
     }
+    const running = runningUndecided(
+      d,
+      account,
+      (rec) => {
+        const s = sessionOf(sessions, rec);
+        return Boolean(s && !s.exited);
+      },
+      control,
+    );
     reconcile(
       new NotificationStore(d.stateDir()),
-      wanted(d, mine, account, control),
+      wanted(d, [...mine, ...running], account, control),
+      account ? askedNotes(d.stateDir()) : null,
     );
     return held.map((r) => r.id).sort();
   } finally {

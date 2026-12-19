@@ -1,8 +1,12 @@
-import * as fs from "fs";
 import * as path from "path";
 import type { AgentsResolved } from "./deps-cli.js";
 import { accountTick } from "./account-held.js";
-import { accountRestarting, carryOnFor } from "./account-restart.js";
+import {
+  accountRestarting,
+  allowedAccountPairs,
+  carryOnFor,
+  declinedAccountPairs,
+} from "./account-restart.js";
 import { agentScreenCheck } from "./input-cli.js";
 import { agentBusy, restartAgent } from "./lifecycle-cli.js";
 import { restartStateOf } from "./restart-many.js";
@@ -10,18 +14,17 @@ import { sessionOf } from "./start-cli.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { sharedOutbox } from "../outbox/shared.js";
-import {
-  accountDialogOnScreen,
-  pairKey,
-} from "../shared/agents/account-dialog.js";
+import { accountDialogOnScreen } from "../shared/agents/account-dialog.js";
 import { lastTurnFailed } from "../shared/agents/conversations.js";
 import { transcriptFile } from "../shared/agents/den-claude.js";
 import { draftPending } from "../shared/agents/draft-input.js";
-import { readUserConfig } from "../shared/den-config.js";
+import { loginAccount } from "../shared/agents/login-account.js";
 import {
-  loginAccount,
-  usesLoginAccount,
-} from "../shared/agents/login-account.js";
+  LOGIN_SEEN_FILE,
+  onOldLogin,
+  readSeenLogin,
+  type SeenLogin,
+} from "./login-move.js";
 import type { RestartQueue } from "../shared/agents/restart-queue.js";
 import {
   listRecords,
@@ -30,18 +33,11 @@ import {
   type AgentRecord,
 } from "../shared/agents/records.js";
 
-export const LOGIN_SEEN_FILE = "claude-login.json";
 const SETTLE_MS = 30_000;
-const TRIES_MAX = 3;
-
-interface Login {
-  account: string;
-  since: number;
-}
-type Seen = Login & { prev?: Login };
 
 export interface LoginFollowControl {
   queue?: Pick<RestartQueue, "add">;
+  pairs?: () => readonly string[];
   declined?: () => readonly string[];
   audit?: (detail: string) => void;
   now?: () => number;
@@ -59,52 +55,17 @@ function seenLogin(
   account: string,
   now: number,
   settleMs: number,
-): Seen {
-  const file = path.join(d.stateDir(), LOGIN_SEEN_FILE);
-  let was: Seen | null = null;
-  try {
-    was = JSON.parse(fs.readFileSync(file, "utf-8")) as Seen;
-  } catch {
-    was = null;
-  }
-  if (was?.account === account) return was;
-  const back =
-    was?.prev?.account === account && now - was.since < settleMs
-      ? was.prev
-      : null;
-  const next: Seen = back ?? {
-    account,
-    since: was ? now : 0,
-    ...(was ? { prev: { account: was.account, since: was.since } } : {}),
-  };
-  writeFileAtomic(file, JSON.stringify(next));
-  return next;
-}
-
-function declinedPairs(): readonly string[] {
-  try {
-    const agents = readUserConfig().agents as Record<string, unknown>;
-    const list = agents?.account_pairs_declined;
-    return Array.isArray(list) ? (list as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function onOldLogin(
-  rec: AgentRecord,
-  login: Seen,
-  declined: readonly string[],
 ): boolean {
-  if (rec.stoppedAt || rec.endedAt || rec.accountHeld) return false;
-  if (!usesLoginAccount(rec) || rec.loginMoved === login.account) return false;
-  if (rec.accountRestart?.to === login.account) return false;
-  if (rec.loginTries?.to === login.account && rec.loginTries.n >= TRIES_MAX)
-    return false;
-  const from = rec.account ?? login.prev?.account;
-  if (from && declined.includes(pairKey(from, login.account))) return false;
-  if (rec.account) return rec.account !== login.account;
-  return Date.parse(rec.resumedAt ?? rec.startedAt) < login.since;
+  const was = readSeenLogin(d.stateDir());
+  const next: SeenLogin =
+    was?.account === account ? was : { account, since: was ? now : 0 };
+  const settled = now - next.since >= settleMs;
+  if (next !== was || (settled && !next.settled))
+    writeFileAtomic(
+      path.join(d.stateDir(), LOGIN_SEEN_FILE),
+      JSON.stringify(settled ? { ...next, settled: true } : next),
+    );
+  return settled;
 }
 
 async function idleNow(d: AgentsResolved, rec: AgentRecord): Promise<boolean> {
@@ -165,13 +126,14 @@ export async function followLogin(
   if (!account) return;
   const now = (o.now ?? Date.now)();
   const settleMs = o.settleMs ?? SETTLE_MS;
-  const login = seenLogin(d, account, now, settleMs);
-  if (now - login.since < settleMs) return;
+  if (!seenLogin(d, account, now, settleMs)) return;
   const audit =
     o.audit ??
     ((detail: string) => recordAction(null, { verb: "agents", detail }));
-  const declined = o.declined ?? declinedPairs;
-  const old = (r: AgentRecord) => onOldLogin(r, login, declined());
+  const allowed = (pair: string): boolean =>
+    (o.pairs ?? allowedAccountPairs)().includes(pair) &&
+    !(o.declined ?? declinedAccountPairs)().includes(pair);
+  const old = (r: AgentRecord) => onOldLogin(r, account, allowed);
   for (const rec of listRecords(d.stateDir())) {
     const key = `${d.stateDir()}/${rec.id}`;
     if (!old(rec) || inFlight.has(key)) continue;

@@ -16,6 +16,7 @@ export interface SeenPair {
 interface Seen {
   logins: string[];
   pairs: string[];
+  asked?: string[];
 }
 
 const PAIR_NOTE = /^record:agents-account-dialog-\d+-\d+$/;
@@ -32,6 +33,25 @@ function load(stateDir: string): Seen {
   }
 }
 
+function save(stateDir: string, s: Seen): void {
+  writeFileAtomic(fileOf(stateDir), JSON.stringify(s), { mode: 0o600 });
+}
+
+export function askedNotes(stateDir: string) {
+  const list = () => load(stateDir).asked ?? [];
+  const put = (asked: string[]) => save(stateDir, { ...load(stateDir), asked });
+  return {
+    has: (subject: string) => list().includes(subject),
+    add: (subject: string) => {
+      if (!list().includes(subject)) put([...list(), subject]);
+    },
+    keep: (subjects: ReadonlySet<string>) => {
+      const kept = list().filter((x) => subjects.has(x));
+      if (kept.length !== list().length) put(kept);
+    },
+  };
+}
+
 export function seeLogins(stateDir: string, from: string, to: string): void {
   const s = load(stateDir);
   if (!s.logins.length)
@@ -41,8 +61,7 @@ export function seeLogins(stateDir: string, from: string, to: string): void {
   for (const login of [from, to])
     if (!s.logins.includes(login)) s.logins.push(login);
   s.pairs.push(pair);
-  const file = fileOf(stateDir);
-  writeFileAtomic(file, JSON.stringify(s), { mode: 0o600 });
+  save(stateDir, s);
 }
 
 export function seenPairs(stateDir: string): SeenPair[] {

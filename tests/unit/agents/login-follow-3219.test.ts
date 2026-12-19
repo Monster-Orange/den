@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
+import {
+  listRecords,
+  readRecord,
+  writeRecord,
+} from "../../../src/shared/agents/records.js";
 import * as ops from "../../../src/agents/agent-ops.js";
 import {
   followLogin,
@@ -11,7 +15,9 @@ import { ACCOUNT_CARRY_ON } from "../../../src/agents/account-restart.js";
 import { RestartQueue } from "../../../src/shared/agents/restart-queue.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { loginAccount } from "../../../src/shared/agents/login-account.js";
+import { ACCOUNT_SUBJECT } from "../../../src/agents/account-held.js";
 import { pairKey } from "../../../src/shared/agents/account-dialog.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   clearDraft,
   noteInput,
@@ -51,7 +57,13 @@ const turn = (r: Rig, stop: string, more: object = {}) => {
 
 async function running(r: Rig) {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: cfg(r) };
-  login(r, "first");
+  const hashes = ["second", "third", "first"].map((name) => {
+    login(r, name);
+    return hash(r);
+  });
+  const [second, third, first] = hashes as [string, string, string];
+  allowed = [pairKey(first, second), pairKey(first, third)];
+  declined = [];
   expect(
     await cmdAgents(["start", "-w", "north", "--persona", "be-dev"], r.deps),
   ).toBe(0);
@@ -69,13 +81,20 @@ async function running(r: Rig) {
 
 const said: string[] = [];
 let clock = 0;
+let allowed: string[] = [];
 let declined: string[] = [];
 const carried = (r: Rig) => {
   const file = path.join(r.stateDir, "outbox.json");
   if (!fs.existsSync(file)) return 0;
   return fs.readFileSync(file, "utf-8").split(ACCOUNT_CARRY_ON).length - 1;
 };
+const PAIR_NOTE = `${ACCOUNT_SUBJECT}-`;
+const pairNotes = (r: Rig) =>
+  new NotificationStore(r.stateDir)
+    .list()
+    .filter((n) => n.subject.startsWith(PAIR_NOTE));
 const control = () => ({
+  pairs: () => allowed,
   declined: () => declined,
   queue: new RestartQueue({
     config: () => ({ batch: 0, gapMs: 0, loadCeiling: 0 }),
@@ -182,26 +201,20 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     expect(r.made).toHaveLength(before);
   }, 60_000);
 
-  it("an agent with no stamp counts as old only if it started before the change", async () => {
+  it("an agent with no login stamp stays", async () => {
     const r = await rig();
     const d = await running(r);
     const { account: _a, ...bare } = rec(r);
     writeRecord(r.stateDir, bare);
     const before = r.made.length;
     await changed(r, d);
-    patch(r, { resumedAt: new Date(clock + 500).toISOString() });
     await tick(d, 2000);
     expect(r.made).toHaveLength(before);
-    patch(r, { resumedAt: new Date(clock - 60_000).toISOString() });
-    await tick(d, 2000);
-    expect(r.made).toHaveLength(before + 1);
   }, 60_000);
 
   it("a login that switches back right away, or can't be read, changes nothing", async () => {
     const r = await rig();
     const d = await running(r);
-    const { account: _a, ...bare } = rec(r);
-    writeRecord(r.stateDir, bare);
     const before = r.made.length;
     await changed(r, d);
     login(r, "first");
@@ -224,25 +237,76 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     expect(carried(r)).toBe(1);
   }, 60_000);
 
-  it("leaves an agent on a pair the person declined", async () => {
+  it("an undecided pair: agents stay, one note counts them, Allow moves them", async () => {
     const r = await rig();
     const d = await running(r);
-    const from = hash(r);
+    const pair = allowed[0]!;
+    allowed = [];
     const before = r.made.length;
-    said.length = 0;
-    clock = Date.now();
-    await tick(d);
-    login(r, "second");
-    declined = [pairKey(from, hash(r))];
-    try {
-      await tick(d);
+    await changed(r, d);
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toEqual([]);
+    await tick(d, 2000);
+    await ops.accountTick(d, control());
+    await ops.accountTick(d, control());
+    expect(r.made).toHaveLength(before);
+    expect(pairNotes(r)).toHaveLength(1);
+    expect(pairNotes(r)[0]!.msg?.vars?.n).toBe(1);
+    allowed = [pair];
+    await tick(d, 2000);
+    await ops.accountTick(d, control());
+    expect(r.made).toHaveLength(before + 1);
+    expect(pairNotes(r)).toEqual([]);
+  }, 60_000);
+
+  it("a note the person cleared is not asked again", async () => {
+    const r = await rig();
+    const d = await running(r);
+    allowed = [];
+    await changed(r, d);
+    await tick(d, 2000);
+    await ops.accountTick(d, control());
+    const store = new NotificationStore(r.stateDir);
+    expect(store.remove((n) => n.subject.startsWith(PAIR_NOTE))).toBe(1);
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toEqual([]);
+  }, 60_000);
+
+  it.each([
+    ["declined", false],
+    ["both allowed and declined", true],
+  ])(
+    "leaves an agent on a pair that is %s",
+    async (_name, both) => {
+      const r = await rig();
+      const d = await running(r);
+      declined = [...allowed];
+      if (!both) allowed = [];
+      const before = r.made.length;
+      await changed(r, d);
       await tick(d, 2000);
       expect(r.made).toHaveLength(before);
-    } finally {
-      declined = [];
-    }
-    await tick(d, 2000);
-    expect(r.made).toHaveLength(before + 1);
+    },
+    60_000,
+  );
+
+  it("a pair declined while the restart is queued stays", async () => {
+    const r = await rig();
+    const d = await running(r);
+    const before = r.made.length;
+    await changed(r, d);
+    clock += 2000;
+    await followLogin(d, {
+      ...control(),
+      queue: {
+        add: async (job) => {
+          declined = [...allowed];
+          return job.run();
+        },
+      } as Pick<RestartQueue, "add">,
+    });
+    await loginFollowSettled();
+    expect(r.made).toHaveLength(before);
   }, 60_000);
 
   it("tries a failed restart again, and gives up after three", async () => {
@@ -252,12 +316,12 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     let failures = 0;
     const flaky: typeof d = {
       ...d,
-      connectExisting: async () => {
+      connect: async () => {
         if (broken && rec(r).loginMoved) {
           failures++;
           throw new Error("host gone");
         }
-        return d.connectExisting();
+        return d.connect();
       },
     };
     const before = r.made.length;
@@ -323,5 +387,76 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     }
     await tick(d, 2000);
     expect(r.made).toHaveLength(before + 1);
+  }, 60_000);
+
+  async function mixed(r: Rig) {
+    const d = await running(r);
+    expect(
+      await cmdAgents(["start", "-w", "south", "--persona", "be-dev"], r.deps),
+    ).toBe(0);
+    await settle();
+    const other = listRecords(r.stateDir).find((x) => x.id !== "be-dev")!;
+    const pty = r.made.at(-1)!;
+    const kill = pty.kill.bind(pty);
+    pty.kill = (sig: string) => {
+      kill(sig);
+      setTimeout(() => pty.exit(0), 10);
+    };
+    fs.writeFileSync(
+      path.join(cfg(r), "projects", "p", `${other.resumeToken}.jsonl`),
+      JSON.stringify({
+        type: "assistant",
+        message: { stop_reason: "end_turn" },
+      }) + "\n",
+    );
+    const pair = allowed[0]!;
+    allowed = [];
+    said.length = 0;
+    clock = Date.now();
+    await tick(d);
+    login(r, "second");
+    r.made
+      .at(-2)!
+      .emit(
+        "\x1b[2J\x1b[HThis session belongs to another account, so nothing was sent.\r\nSend a message to choose which account to use.\r\n> ",
+      );
+    await settle();
+    await tick(d);
+    await tick(d, 2000);
+    return { d, pair, other: other.id };
+  }
+  const linked = (r: Rig) =>
+    new NotificationStore(r.stateDir)
+      .list()
+      .filter((n) => n.subject.startsWith(ACCOUNT_SUBJECT))
+      .map((n) => (n.links ?? []).map((l) => l.href));
+
+  it("one note counts a stopped and a running agent, and one Allow moves each once", async () => {
+    const r = await rig();
+    const { d, pair } = await mixed(r);
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toHaveLength(1);
+    expect(pairNotes(r)[0]!.msg?.vars?.n).toBe(2);
+    expect(new Set(linked(r).flat()).size).toBe(2);
+    const before = r.made.length;
+    allowed = [pair];
+    await ops.accountTick(d, control());
+    await ops.accountRestartsSettled();
+    await tick(d, 2000);
+    await ops.accountTick(d, control());
+    await ops.accountRestartsSettled();
+    await tick(d, 2000);
+    expect(r.made).toHaveLength(before + 2);
+  }, 60_000);
+
+  it("no agent is named in two notes", async () => {
+    const r = await rig();
+    const { d } = await mixed(r);
+    await ops.accountTick(d, control());
+    patch(r, { accountRestart: { to: hash(r), told: true } });
+    await ops.accountTick(d, control());
+    const all = linked(r);
+    expect(all).toHaveLength(2);
+    expect(new Set(all.flat()).size).toBe(all.flat().length);
   }, 60_000);
 });
