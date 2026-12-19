@@ -47,7 +47,13 @@ export function git(cwd: string, ...args: string[]): string {
       "init.defaultBranch=main",
       ...args,
     ],
-    { cwd, env: cleanEnv(), encoding: "utf-8" },
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      cwd,
+      env: cleanEnv(),
+      encoding: "utf-8",
+    },
   );
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
   return r.stdout.trim();
