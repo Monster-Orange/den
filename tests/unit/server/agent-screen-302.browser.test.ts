@@ -11,6 +11,17 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
+import { stepsWithin } from "./helpers/named-step.js";
+import {
+  clickedPaneWire,
+  clickKeyOnClosedSocket,
+  markPaneWire,
+  closePaneSocket,
+  paneSocketOpen,
+  paneCaughtUp,
+  paneWire,
+  watchPaneWire,
+} from "./helpers/pane-wire.js";
 
 const ENGINES = ["chromium", "webkit"] as const;
 type Engine = (typeof ENGINES)[number];
@@ -61,6 +72,28 @@ afterAll(async () => {
 const phoneScreen = (p: Page) =>
   p.evaluate(() => document.body.hasAttribute("data-phone-agent"));
 
+const pageLook =
+  (p: Page, extra: () => string = () => "") =>
+  () =>
+    Promise.race([
+      Promise.all([
+        p.evaluate(() =>
+          [
+            `phone=${document.body.hasAttribute("data-phone-agent")}`,
+            `dialogs=${document.querySelectorAll("dialog[open]").length}`,
+            `menu=${document.querySelectorAll("[data-menu-key]").length}`,
+            `keys=${document.querySelectorAll("[data-key]").length}`,
+            `taps=${[...document.querySelectorAll<HTMLElement>("[data-tap]")].map((b) => `${b.dataset.key}:${b.dataset.tap}`).join(";")}`,
+            `active=${document.activeElement?.tagName ?? ""}`,
+          ].join(" "),
+        ),
+        paneWire(p),
+      ]).then(([seen, wire]) => `${seen} ${wire} ${extra()}`.trim()),
+      new Promise<string>((done) =>
+        setTimeout(() => done("the page did not answer"), 2000),
+      ),
+    ]);
+
 const rect = (p: Page, sel: string) =>
   p.evaluate((sel) => {
     const el = document.querySelector(sel);
@@ -88,6 +121,7 @@ async function openList(engine: Engine, width: number, touch = true) {
   });
   await signIn(ctx, s.stateDir, s.base);
   await seeWhatsNew(ctx, s.base);
+  await watchPaneWire(ctx);
   const p = await ctx.newPage();
   await p.goto(`${s.base}/agents`);
   await p.locator(`#agl [data-id="${sid}"]`).waitFor();
@@ -240,16 +274,26 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
 
     it("Terminal keys send Esc and the arrows, and no key takes the focus", async () => {
       if (!browsers.size) return;
-      if (!(await phoneScreen(p))) await openAgent(p);
-      await p
-        .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
-        .tap();
-      await p.locator("[data-menu-key='keys']").tap();
+      const began = pty.writes.length;
+      const step = stepsWithin(55_000, {
+        look: pageLook(p, () => `writes=${pty.writes.length - began}`),
+      });
+      if (!(await step("see the phone screen", () => phoneScreen(p))))
+        await step("open the agent", () => openAgent(p));
+      await step("tap the more button", () =>
+        p.locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`).tap(),
+      );
+      await step("tap the keys menu item", () =>
+        p.locator("[data-menu-key='keys']").tap(),
+      );
       const keys = p.locator(`[data-id="${sid}"] [data-key]`);
-      expect(await keys.count()).toBe(8);
+      await step("see the row of keys", () =>
+        p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor(),
+      );
+      expect(await step("count the keys", () => keys.count())).toBe(8);
       const tops = new Set<number>();
-      for (const k of await keys.all()) {
-        const b = (await k.boundingBox())!;
+      for (const k of await step("list the keys", () => keys.all())) {
+        const b = (await step("measure a key", () => k.boundingBox()))!;
         expect(b.height).toBeLessThanOrEqual(30);
         tops.add(Math.round(b.y));
       }
@@ -271,8 +315,10 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           }),
         );
       for (const w of [width, 375]) {
-        await p.setViewportSize({ width: w, height: HEIGHT });
-        expect(await fit()).toEqual(
+        await step(`set the viewport to ${w}`, () =>
+          p.setViewportSize({ width: w, height: HEIGHT }),
+        );
+        expect(await step(`measure the keys at ${w}`, fit)).toEqual(
           Array.from({ length: 8 }, () => ({
             inside: true,
             room: true,
@@ -280,9 +326,13 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           })),
         );
       }
-      await p.setViewportSize({ width, height: HEIGHT });
+      await step("set the viewport", () =>
+        p.setViewportSize({ width, height: HEIGHT }),
+      );
       const from = pty.writes.length;
-      await p.locator(`[data-id="${sid}"] form textarea`).focus();
+      await step("focus the message box", () =>
+        p.locator(`[data-id="${sid}"] form textarea`).focus(),
+      );
       const written = () =>
         Buffer.concat(pty.writes.slice(from)).toString("utf8");
       const arrived = new Promise<void>((done) => {
@@ -292,9 +342,14 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           if (written().length >= 4) done();
         };
       });
-      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
-      await p.locator(`[data-id="${sid}"] [data-key="up"]`).tap();
-      await arrived;
+      await step("mark the wire", () => markPaneWire(p));
+      await step("tap the Esc key", () =>
+        p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap(),
+      );
+      await step("tap the Up key", () =>
+        p.locator(`[data-id="${sid}"] [data-key="up"]`).tap(),
+      );
+      await step("wait for the keys to reach the terminal", () => arrived);
       expect(
         await p.evaluate(
           () => document.activeElement?.matches("form textarea") ?? false,
@@ -424,6 +479,177 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
     });
   },
 );
+
+describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
+  const askForKeys = async (p: Page) => {
+    await openAgent(p);
+    await p
+      .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
+      .tap();
+    await p.locator("[data-menu-key='keys']").tap();
+    return p.locator(`[data-id="${sid}"] [data-key]`);
+  };
+
+  const escThenUpArriveOnce = async (p: Page) => {
+    const from = pty.writes.length;
+    const got = () => Buffer.concat(pty.writes.slice(from)).toString("utf8");
+    const arrived = new Promise<void>((done) => {
+      const write = pty.write.bind(pty);
+      pty.write = (d: Buffer) => {
+        write(d);
+        if (got().length >= 4) done();
+      };
+    });
+    await markPaneWire(p);
+    await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
+    await p.locator(`[data-id="${sid}"] [data-key="up"]`).tap();
+    await arrived;
+    expect(got()).toBe("\x1b\x1b[A");
+    expect(await paneWire(p)).toMatch(/sends=2 clicks=esc,up$/);
+  };
+
+  const holdSocket = async (p: Page, replay: "sent" | "empty" = "sent") => {
+    let open = () => {};
+    let held = Promise.resolve();
+    const hold = () => {
+      held = new Promise<void>((done) => (open = done));
+    };
+    if (replay === "sent") hold();
+    await p.routeWebSocket(/\/io(\?|$)/, async (ws) => {
+      await held;
+      const server = ws.connectToServer();
+      if (replay === "empty")
+        server.onMessage((m) => {
+          if (typeof m === "string") ws.send(m);
+        });
+    });
+    return { open: () => open(), hold };
+  };
+
+  it("keys asked for before the terminal has loaded open by themselves, and each tap arrives once", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    try {
+      await p.route("**/vendor/xterm.mjs*", async (route) => {
+        await held;
+        await route.continue();
+      });
+      const keys = await askForKeys(p);
+      expect(await keys.count()).toBe(0);
+      release();
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor();
+      expect(await keys.count()).toBe(8);
+      await escThenUpArriveOnce(p);
+    } finally {
+      release();
+      await p.context().close();
+    }
+  });
+
+  it("keys asked for before the connection is open wait for it", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    try {
+      const socket = await holdSocket(p);
+      await p.reload();
+      const keys = await askForKeys(p);
+      await p.locator(`[data-id="${sid}"] [data-term] textarea`).waitFor({
+        state: "attached",
+      });
+      expect(await keys.count()).toBe(0);
+      socket.open();
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor();
+      await escThenUpArriveOnce(p);
+    } finally {
+      await p.context().close();
+    }
+  });
+
+  it("a second choice before the row appears takes the first one back", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    try {
+      const socket = await holdSocket(p);
+      await p.reload();
+      await openAgent(p);
+      const keys = p.locator(`[data-id="${sid}"] [data-key]`);
+      const more = p.locator(
+        `[data-id="${sid}"] [data-pane-bar] [data-act="more"]`,
+      );
+      const item = p.locator("[data-menu-key='keys']");
+      await more.tap();
+      const show = await item.innerText();
+      await item.tap();
+      await more.tap();
+      expect(await item.innerText()).not.toBe(show);
+      await item.tap();
+      await more.tap();
+      expect(await item.innerText()).toBe(show);
+      await p.keyboard.press("Escape");
+      socket.open();
+      await paneSocketOpen(p);
+      await paneCaughtUp(p, 1);
+      expect(await keys.count()).toBe(0);
+      await more.tap();
+      await item.tap();
+      expect(await keys.count()).toBe(8);
+    } finally {
+      await p.context().close();
+    }
+  });
+
+  it("an empty first replay still gets its keys, and a reconnect keeps them", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    try {
+      const socket = await holdSocket(p, "empty");
+      await p.reload();
+      const keys = await askForKeys(p);
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor();
+      socket.hold();
+      await closePaneSocket(p);
+      expect(await keys.count()).toBe(8);
+      for (const count of [0, 8]) {
+        await p
+          .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
+          .tap();
+        await p.locator("[data-menu-key='keys']").tap();
+        expect(await keys.count()).toBe(count);
+      }
+      socket.open();
+      await paneSocketOpen(p);
+      expect(await keys.count()).toBe(8);
+    } finally {
+      await p.context().close();
+    }
+  });
+
+  it("a failure line tells a key lost on a closed socket from a tap that missed", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    try {
+      await openAgent(p);
+      await p
+        .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
+        .tap();
+      await p.locator("[data-menu-key='keys']").tap();
+      const esc = p.locator(`[data-id="${sid}"] [data-key="esc"]`);
+      await esc.waitFor();
+      await paneSocketOpen(p);
+      await markPaneWire(p);
+      await esc.tap();
+      await clickedPaneWire(p, "esc");
+      expect(await paneWire(p)).toMatch(/sock=open .*sends=1 clicks=esc$/);
+      expect(
+        await clickKeyOnClosedSocket(p, `[data-id="${sid}"] [data-key="esc"]`),
+      ).toMatch(/sock=(closing|closed) .*sends=0 clicks=esc$/);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
 
 describe("nothing changes on a desktop", () => {
   it("an open agent keeps the list, the tabs and its Stop button", async () => {

@@ -15,6 +15,7 @@ import {
 import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -397,10 +398,12 @@ describe("bell v6: a quieter bell", () => {
         expect(box.toast.l).toBeGreaterThanOrEqual(15);
         expect(box.toast.r).toBeLessThanOrEqual(390 - 15);
         await toast.locator("button").click();
-        await p.waitForFunction(() =>
-          fetch("/api/notifications")
-            .then((r) => r.json())
-            .then((b) => b.updates?.count === 3),
+        await until("the update count to be 3", () =>
+          p.evaluate(() =>
+            fetch("/api/notifications")
+              .then((r) => r.json())
+              .then((b) => b.updates?.count === 3),
+          ),
         );
         await p.context().close();
       } finally {

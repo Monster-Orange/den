@@ -13,3 +13,6 @@ tests/unit/agents/trust-prompt-capture.test.ts.
 - `3-tool-dialog.raw`: a dialog for a Bash command.
 - `3b-tool-dialog-redraw.raw`: the same dialog 4 s later (byte-identical).
 - `4-after-no.raw`: after Esc on that dialog, then the input prompt.
+- `5-input-prompt-named.raw`: the input prompt of a Claude Code 2.1.353 started
+  with `--name`, which prints the name in the box's top line. Raw terminal
+  bytes, not a `tmux` capture; the folder and the plan were replaced.

@@ -10,6 +10,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { enText } from "./helpers/en-catalog.js";
+import { until } from "../helpers/find.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -495,10 +496,10 @@ describe("the runs dock (R16)", () => {
     expect(
       await p.$eval("#den-dock-out", (e) => getComputedStyle(e).height),
     ).toBe("400px");
-    await p.waitForFunction(async (u) => {
-      const s = await (await fetch(u)).json();
-      return s.shell.dock === true && s.shell.dockHeight === 400;
-    }, `http://localhost:${port}/api/settings`);
+    await until("the open dock and its height to be saved", async () => {
+      const s = await shellPrefs();
+      return s.dock === true && s.dockHeight === 400;
+    });
     expect(await shellPrefs()).toMatchObject({ dock: true, dockHeight: 400 });
     await p.reload();
     await p.waitForSelector("#den-dock-out");
@@ -512,9 +513,9 @@ describe("the runs dock (R16)", () => {
       await q.$eval("#den-dock-out", (e) => getComputedStyle(e).height),
     ).toBe("400px");
     await q.click('#den-dock [data-act="dock"]');
-    await q.waitForFunction(
-      async (u) => (await (await fetch(u)).json()).shell.dock === false,
-      `http://localhost:${port}/api/settings`,
+    await until(
+      "the closed dock to be saved",
+      async () => (await shellPrefs()).dock === false,
     );
     await q.context().close();
     const r = await open("/logs", 1280, { keep: true });

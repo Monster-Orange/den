@@ -20,6 +20,8 @@ const git = (...args: string[]) => {
     "git",
     ["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", ...args],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: repo,
       env,
       encoding: "utf8",
@@ -65,7 +67,13 @@ const commitAll = (msg: string) => {
   return git("rev-parse", "HEAD");
 };
 const check = (version: string, sha: string) =>
-  spawnSync("sh", [SCRIPT, version, sha], { cwd: repo, env, encoding: "utf8" });
+  spawnSync("sh", [SCRIPT, version, sha], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: repo,
+    env,
+    encoding: "utf8",
+  });
 const out = (r: ReturnType<typeof check>) => r.stdout + r.stderr;
 
 beforeEach(() => {

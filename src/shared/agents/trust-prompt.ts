@@ -251,9 +251,124 @@ export function dialogKindOnScreen(
   return null;
 }
 
+const YES_NO =
+  /(?:\[y\/n\]|\(y\/n\)|\(yes\/no[^)\n]{0,40}\))[ \t]*[?:]?[ \t]*$/iu;
+const SECRET = /(?:password|passphrase)\b[^\n]{0,80}:[ \t]*$/iu;
+const MARKED = /^[ \t]*(?:│[ \t]*)?[>❯›](?:[\t\p{Zs}]|│|$)/u;
+const CHOSEN = /^[\s│]*❯[\t\p{Zs}]+[^\s│]/u;
+const RADIO =
+  /^[ \t]*(?:[│┃|][ \t]*)?(?:[❯›>][ \t]*)?(?:\d+[ \t]*)?(?:\([●○◉ x]\)|[◉○])/u;
+const RADIO_NUMBERED = /^[ \t]*(?:[│┃|][ \t]*)?●[ \t]*\d+[.)]/u;
+const CHOICE_BELOW = /^[ \t]*❯[\t\p{Zs}]+\S/u;
+const UNBOXED_REACH = 4;
+const OPTION_ABOVE = /^[ \t]{2,}[^\s⏺⎿]/u;
+const ENDS_ASKING = /[?:][ \t]*$/u;
+const BARE_MARK = /^[ \t│┃]*[>❯›][ \t│┃]*$/u;
+const INPUT_LINE = /^[ \t]*(?:[│┃|][ \t]*)?[>❯›](?:[\t\p{Zs}]|[│┃|]|$)/u;
+const MENU_REACH = 5;
+const OWN_EDGES = /^[\s│┃|>❯›]+|[\s│┃|]+$/gu;
+const OWN_LINE_MIN = 8;
+
+const isQuestion = (line: string): boolean =>
+  YES_NO.test(line) || SECRET.test(line);
+
+function isOurs(line: string, own: string): boolean {
+  const said = alnum(line);
+  if (said.length >= OWN_LINE_MIN && alnum(own).includes(said)) return true;
+  const bare = line.replace(OWN_EDGES, "");
+  return !!bare && own.split("\n").some((l) => l.trim() === bare);
+}
+
+function lastLineAsks(lines: readonly string[], own: string): boolean {
+  const full = lines.filter((l) => l.trim());
+  if (BARE_MARK.test(full.at(-1) ?? "")) full.pop();
+  const last = full.at(-1) ?? "";
+  return ENDS_ASKING.test(last) && !MARKED.test(last) && !isOurs(last, own);
+}
+
+function endsInQuestion(screen: string, own: string): boolean {
+  const lines = screen.split("\n");
+  return (
+    lastLineAsks(lines, own) ||
+    lines
+      .filter((l) => l.trim())
+      .slice(-2)
+      .some((l) => isQuestion(l) && !MARKED.test(l) && !isOurs(l, own))
+  );
+}
+
+function menuAtEnd(screen: string, own: string): boolean {
+  const full = screen.split("\n").filter((l) => l.trim());
+  let from = full.length;
+  while (
+    from > 0 &&
+    !(INPUT_LINE.test(full[from - 1]!) && !RADIO.test(full[from - 1]!))
+  )
+    from--;
+  return full
+    .slice(from)
+    .slice(-MENU_REACH)
+    .some((l) => (RADIO.test(l) || RADIO_NUMBERED.test(l)) && !isOurs(l, own));
+}
+
+function asksBelow(lines: readonly string[], own: string): boolean {
+  return (
+    lastLineAsks(lines, own) ||
+    lines.some((l) => isQuestion(l) || RADIO.test(l) || CHOICE_BELOW.test(l))
+  );
+}
+
+function underOwnBox(screen: string, own: string): string[] | null {
+  const typed = alnum(own);
+  if (!typed) return null;
+  const lines = screen.split("\n");
+  for (let top = lines.length - 2; top >= 0; top--) {
+    if (!RULE_LINE.test(lines[top]!) || !INPUT_LINE.test(lines[top + 1]!))
+      continue;
+    const end = lines.findIndex(
+      (l, i) => i > top + 1 && /^[ \t]*[─━╰]/u.test(l),
+    );
+    if (end < 0) continue;
+    const held = alnum(lines.slice(top + 1, end).join(""));
+    return held && typed.startsWith(held) ? lines.slice(end + 1) : null;
+  }
+  return null;
+}
+
+function questionAroundPrompt(
+  screen: string,
+  m: RegExpExecArray,
+  own: string,
+): boolean {
+  const at = m.index + (m[0].startsWith("\n") ? 1 : 0);
+  const end = m.index + m[0].length;
+  const above = screen.slice(0, at).trimEnd().split("\n").pop() ?? "";
+  if (end < screen.length) {
+    if (CHOSEN.test(m[0]) && OPTION_ABOVE.test(above)) return true;
+    return asksBelow(
+      screen
+        .slice(end + 1)
+        .split("\n")
+        .slice(1),
+      own,
+    );
+  }
+  const empty = BARE_MARK.test(m[0].replace(/^\n/u, ""));
+  return (
+    isQuestion(above) ||
+    (empty && ENDS_ASKING.test(above) && !isOurs(above, own)) ||
+    CHOSEN.test(m[0]) ||
+    screen
+      .split("\n")
+      .slice(-UNBOXED_REACH)
+      .some((l) => RADIO.test(l))
+  );
+}
+
 export function typingCheck(
   output: string,
   rt: TypingScreen | undefined,
+  own = "",
 ): TypingCheck {
   if (
     promptOnScreen(output, rt?.permissionPrompt) ||
@@ -268,19 +383,38 @@ export function typingCheck(
     if (new RegExp(re.source, re.flags.replace("g", "")).test(screen))
       return "dialog";
   const ip = rt?.inputPrompt;
-  if (!ip) return rt ? "ok" : "not_at_prompt";
+  if (!ip) {
+    if (menuAtEnd(screen, own) || endsInQuestion(screen, own)) return "dialog";
+    return rt ? "ok" : "not_at_prompt";
+  }
   const re = new RegExp(ip.match.source, ip.match.flags.replace("g", "") + "g");
   let m: RegExpExecArray | null = null;
   for (let x = re.exec(screen); x; x = re.exec(screen)) {
     m = x;
     if (x[0] === "") re.lastIndex++;
   }
-  if (!m) return "not_at_prompt";
+  const below = underOwnBox(screen, own);
+  if (below) return asksBelow(below, "") ? "dialog" : "ok";
+  if (dialogLine(output, rt) !== null) return "dialog";
+  if (!m) {
+    const radios = screen
+      .split("\n")
+      .slice(-UNBOXED_REACH)
+      .some((l) => RADIO.test(l));
+    return radios || endsInQuestion(screen, own) ? "dialog" : "not_at_prompt";
+  }
+  if (questionAroundPrompt(screen, m, own)) return "dialog";
   const after = screen.slice(m.index + m[0].length);
   return after.replace(/[^\p{L}\p{N}]/gu, "").length <=
     (ip.afterMax ?? INPUT_AFTER_MAX)
     ? "ok"
     : "not_at_prompt";
+}
+
+const ANY_MARK = /^[ \t]*(?:[│┃|][ \t]*)?[>❯›]/mu;
+
+export function markOnScreen(output: string): boolean {
+  return ANY_MARK.test(screenText(output));
 }
 
 const alnum = (s: string): string => s.replace(/[^\p{L}\p{N}]/gu, "");
@@ -300,7 +434,7 @@ export function typedCheck(
   text: string,
   footer = 0,
 ): TypingCheck {
-  const plain = typingCheck(output, rt);
+  const plain = typingCheck(output, rt, text);
   if (plain === "dialog") return "dialog";
   const screen = screenText(output);
   const tail = alnum(text).slice(-24);

@@ -2495,6 +2495,9 @@
     "ag.mcp.failed": "Las herramientas de Hub no cargaron",
     "ag.mcp.failedTip":
       "Este agente no pudo cargar al iniciar las herramientas de Hub ({error}), así que no se le puede contactar por Hub. Reiniciar conserva su conversación y espera a que termine su turno.",
+    "ag.mcp.account": "iniciado con otra cuenta de Claude",
+    "ag.mcp.accountTip":
+      "Este agente empezó con una cuenta de Claude distinta de la que está en uso ahora.",
     "ag.mcp.den": "Las herramientas de Den {to} llegan al reiniciar",
     "ag.mcp.denTip":
       "Den se actualizó a {to} después de que este agente empezara, así que sus herramientas de Den siguen con el código de {from}. Reiniciar carga las de {to}, en su próxima pausa, en la misma conversación.",
@@ -3780,7 +3783,7 @@
     "rs.nowBtn": "Reiniciar ahora",
     "rs.all": "Reiniciar los {n} ahora",
     "rs.none": "Ningún agente necesita reiniciarse.",
-    "rs.bar": "{n} agentes necesitan reiniciarse para cargar sus herramientas.",
+    "rs.bar": "{n} agentes necesitan reiniciarse.",
     "rs.barBtn": "Reiniciar los {n} en su próxima pausa",
     "rs.barBusy": "Reiniciando {done} de {total}…",
     "rs.barJob": "Reiniciando {done} de {total} ({n} esperando un trabajo)…",
@@ -5474,7 +5477,7 @@
     "set.cli.log_window_lines.d":
       "Cuántas líneas mantiene cargadas un panel de Registros; la búsqueda en todo el historial no se ve afectada. __DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web.", // words-ok: the en string's own word, translated
+      "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web. Mientras el edge compartido tenga una concesión, la concesión decide el puerto.", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
       "Cada navegador inicia sesión una vez, también en esta máquina, y la sesión se mantiene. Aquí, al abrir Den desde esta máquina se obtiene un enlace de acceso de un solo uso; un navegador que no ha iniciado sesión puede mirar pero no cambiar nada. Desde otra máquina: Iniciar sesión con GitHub o un enlace de un solo uso. Ajustes › Acceso muestra los navegadores con sesión iniciada.", // words-ok: "iniciar sesión" is how Spanish says sign in
     "set.cli.sudo.d":

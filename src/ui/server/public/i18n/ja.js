@@ -2409,6 +2409,9 @@
     "ag.mcp.failed": "Hub のツールを読み込めませんでした",
     "ag.mcp.failedTip":
       "このエージェントは起動時に Hub のツールを読み込めませんでした（{error}）。そのため Hub からは連絡できません。再起動しても会話は続き、ターンの終わりを待ちます。",
+    "ag.mcp.account": "別の Claude アカウントで開始",
+    "ag.mcp.accountTip":
+      "このエージェントは、現在の Claude ログインとは別のログインで開始されました。",
     "ag.mcp.den": "再起動で Den {to} のツールが入ります",
     "ag.mcp.denTip":
       "このエージェントの開始後に Den が {to} に更新されたため、Den のツールはまだ {from} のコードで動いています。再起動すると、次のアイドル時に同じ会話のまま {to} のツールを読み込みます。",
@@ -3672,7 +3675,7 @@
     "rs.nowBtn": "今すぐ再起動",
     "rs.all": "{n} 件すべてを今すぐ再起動",
     "rs.none": "再起動が必要なエージェントはありません。",
-    "rs.bar": "{n} 件のエージェントがツールを読み込むために再起動が必要です。",
+    "rs.bar": "{n} 件のエージェントは再起動が必要です。",
     "rs.barBtn": "{n} 件すべてを次の待機時に再起動",
     "rs.barBusy": "{total} 件中 {done} 件を再起動中…",
     "rs.barJob": "{total} 件中 {done} 件を再起動中 ({n} 件はジョブを待機中)…",
@@ -5314,7 +5317,7 @@
     "set.cli.log_window_lines.d":
       "ログ欄に読み込んでおく行数です。全履歴の検索には影響しません。__DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "config/local/user.yml の web.port はディストリビューションの値より優先されます。次に Web サーバーが起動したときに適用されます。", // words-ok: the en string's own word, translated
+      "config/local/user.yml の web.port はディストリビューションの値より優先されます。次に Web サーバーが起動したときに適用されます。共有 edge がリースを持つ間は、リースがポートを決めます。", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
       "どのブラウザーも、このマシンでも一度サインインすると、サインインが続きます。ここでは、このマシンから Den を開くと一度きりのサインインリンクが使えます。サインインしていないブラウザーは閲覧だけでき、変更はできません。ほかのマシンからは、GitHub でサインインするか、一度きりのリンクを使います。設定 › アクセス に、サインイン済みのブラウザーが一覧で表示されます。",
     "set.cli.sudo.d":

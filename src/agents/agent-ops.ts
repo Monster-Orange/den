@@ -42,6 +42,8 @@ export {
   defaultHubNow,
   mcpStaleOf,
   staleAgents,
+  restartReasons,
+  loginAccount,
   agentTools,
   ROW_HELPERS_SENT,
   rowHelpers,
@@ -277,6 +279,7 @@ export {
 } from "./input-cli.js";
 export { typeIntoAgent } from "../outbox/send.js";
 export { accountTick } from "./account-held.js";
+export { accountRestartsSettled } from "./account-restart.js";
 export type { TrustEvent, PlainStarted } from "./input-cli.js";
 export {
   ROTATION_TICK_MS,
