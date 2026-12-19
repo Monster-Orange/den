@@ -37,7 +37,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.promote.outputs.version || steps.version.outputs.version }}
       release: ${{ steps.promote.outputs.release == 'true' }}
@@ -52,7 +52,23 @@ jobs:
           if [ "$GITHUB_REF" != refs/heads/main ]; then
             echo "::error::a release starts from main only (this run is on $GITHUB_REF)"; exit 1
           fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the dev tags and the history, to find the candidate and diff against it
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # the dev tags and the history, to find the candidate and diff against it
           fetch-depth: 0
@@ -93,13 +109,30 @@ jobs:
     needs: check
     if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read # ci.yml's runs
       statuses: read # the bed's status
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Issue 922: the promoted release commit, so the check's HEAD is what publishes
+          ref: ${{ needs.check.outputs.ref }}
+          fetch-depth: 0 # the dev tags and their trees
+          fetch-tags: true
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Issue 922: the promoted release commit, so the check's HEAD is what publishes
           ref: ${{ needs.check.outputs.ref }}
@@ -107,6 +140,22 @@ jobs:
           fetch-tags: true
       # Issue 922: main's own scripts decide, never the promoted tree's, in a job that can write or publish.
       - name: Main's release scripts
+        id: checkout-try-2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .release-main
+          persist-credentials: false
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-2.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Main's release scripts, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-2.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -150,17 +199,49 @@ jobs:
     # Issue 922: behind the release environment too, so a release turned down there leaves no v<version> tag.
     environment: release
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: write # the tag (a tag pushed with GITHUB_TOKEN starts no workflow)
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.ref }}
+          fetch-depth: 0 # the history to place a tag in
+          fetch-tags: true
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.check.outputs.ref }}
           fetch-depth: 0 # the history to place a tag in
           fetch-tags: true
       # Issue 922: main's own scripts decide, never the promoted tree's, in a job that can write or publish.
       - name: Main's release scripts
+        id: checkout-try-2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .release-main
+          persist-credentials: false
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-2.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Main's release scripts, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-2.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -280,18 +361,50 @@ jobs:
     # Only main may deploy to the release environment; npm's trusted publisher can name it.
     environment: release
     runs-on: ubuntu-latest # trusted publishing takes GitHub-hosted runners only
-    timeout-minutes: 45
+    timeout-minutes: 55
     permissions:
       contents: read
       id-token: write # the OIDC token npm trusts, instead of any npm token
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.ref }}
+          # The commit npm's copy of the kit was built from must be in the history.
+          fetch-depth: 0
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.check.outputs.ref }}
           # The commit npm's copy of the kit was built from must be in the history.
           fetch-depth: 0
       # Issue 922: main's own scripts decide, never the promoted tree's, in a job that can write or publish.
       - name: Main's release scripts
+        id: checkout-try-2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .release-main
+          persist-credentials: false
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-2.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Main's release scripts, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-2.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
