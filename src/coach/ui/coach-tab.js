@@ -772,12 +772,8 @@ export async function mountCoachTab(root) {
   });
   el.addEventListener("click", onClick);
   el.addEventListener("keydown", onKey);
-  try {
-    const s = await sh().api("GET", "/api/settings");
-    view.perDay = s?.coach_counts === "per_day";
-  } catch {
-    /* empty */
-  }
+  const saved = await sh().api("GET", "/api/settings").catch(() => null);
+  view.perDay = saved?.coach_counts === "per_day";
   await import("/islands/query.js");
   const { mountCoach } = await import("/islands/coach.js");
   mountCoach(body, {

@@ -2932,6 +2932,7 @@
         "src/settings/ui/settings-rot-pick.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-coach.js",
         "src/settings/ui/settings-rows-gate-hold.js",
         "src/settings/ui/settings-rows-gate.js",
         "src/settings/ui/settings-rows-github.js",
@@ -3337,7 +3338,6 @@
         "tests/unit/agents/trust-prompt-wait.test.ts",
         "tests/unit/cli/config-keys-in-settings.test.ts",
         "tests/unit/coach/coach-on-by-default-801.test.ts",
-        "tests/unit/coach/coach-run-at-3137.test.ts",
         "tests/unit/gates/box-default-1033.test.ts",
         "tests/unit/gates/classes-803.test.ts",
         "tests/unit/gates/gate-cpu-hold-load-1009.test.ts",
@@ -3374,7 +3374,6 @@
         "tests/unit/server/settings-hub-words.test.ts",
         "tests/unit/server/settings-no-command-chores.test.ts",
         "tests/unit/server/terminals-482.test.ts",
-        "tests/unit/server/this-den-page-3137.test.ts",
         "tests/unit/server/update-restart-hold.test.ts",
         "tests/unit/server/update-security.test.ts",
         "tests/unit/server/verify-page.test.ts",
@@ -4106,10 +4105,7 @@
     },
     {
       "when": ["scripts/check-islands-size.mjs"],
-      "run": [
-        "tests/unit/islands/islands-build-2947.test.ts",
-        "tests/unit/server/coach-island-3137.test.ts"
-      ],
+      "run": ["tests/unit/islands/islands-build-2947.test.ts"],
       "why": "tests that run scripts/check-islands-size.mjs"
     },
     {

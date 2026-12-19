@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import * as fs from "fs";
-import * as path from "path";
+import { catalogOf } from "./helpers/en-catalog.js";
 import { serverAgentView } from "../../../src/ui/server/public/server-agent-page.js";
 
 const g = globalThis as unknown as { window?: unknown };
@@ -54,10 +53,7 @@ describe("3137: the words are keys in en, es and ja", () => {
   ];
   for (const l of ["en", "es", "ja"])
     it(`${l} has every key`, () => {
-      const text = fs.readFileSync(
-        path.resolve(__dirname, `../../../src/ui/server/public/i18n/${l}.js`),
-        "utf-8",
-      );
-      for (const k of KEYS) expect(text).toContain(`"${k}":`);
+      const cat = catalogOf(l);
+      expect(KEYS.filter((k) => cat[k] === undefined)).toEqual([]);
     });
 });

@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { catalogOf } from "../server/helpers/en-catalog.js";
 import * as yaml from "yaml";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import {
@@ -30,7 +31,16 @@ describe("issue 3137: agents.coach.run_at, the daily run's local time", () => {
   });
 
   it("refuses anything else", () => {
-    for (const v of ["7:30", "24:00", "06:60", "noon", "06:00:00", 600, null, true])
+    for (const v of [
+      "7:30",
+      "24:00",
+      "06:60",
+      "noon",
+      "06:00:00",
+      600,
+      null,
+      true,
+    ])
       expect(() => checkCoachConfig({ run_at: v })).toThrow();
   });
 
@@ -41,12 +51,20 @@ describe("issue 3137: agents.coach.run_at, the daily run's local time", () => {
   });
 
   it("saving coach.run_at writes agents.coach.run_at, keeps the rest, and null puts the default back", () => {
-    const u: Record<string, unknown> = { agents: { coach: { enabled: false } } };
-    expect(patchCoachPrefs(u as UserConfig, undefined, { run_at: "07:30" }).ok).toBe(true);
+    const u: Record<string, unknown> = {
+      agents: { coach: { enabled: false } },
+    };
+    expect(
+      patchCoachPrefs(u as UserConfig, undefined, { run_at: "07:30" }).ok,
+    ).toBe(true);
     expect(u.agents).toEqual({ coach: { enabled: false, run_at: "07:30" } });
-    expect(patchCoachPrefs(u as UserConfig, undefined, { run_at: null }).ok).toBe(true);
+    expect(
+      patchCoachPrefs(u as UserConfig, undefined, { run_at: null }).ok,
+    ).toBe(true);
     expect(u.agents).toEqual({ coach: { enabled: false } });
-    expect(patchCoachPrefs(u as UserConfig, undefined, { run_at: "7am" }).ok).toBe(false);
+    expect(
+      patchCoachPrefs(u as UserConfig, undefined, { run_at: "7am" }).ok,
+    ).toBe(false);
   });
 
   it("Settings › Agents has a Coach run time row", async () => {
@@ -62,7 +80,11 @@ describe("issue 3137: agents.coach.run_at, the daily run's local time", () => {
       write: (v: unknown, ctx: unknown) => unknown;
     };
     expect(row).toBeDefined();
-    expect([row.category, row.scope, row.keys]).toEqual(["agents", "user", ["coach.run_at"]]);
+    expect([row.category, row.scope, row.keys]).toEqual([
+      "agents",
+      "user",
+      ["coach.run_at"],
+    ]);
     expect(row.read({ data: {} })).toBe("06:00");
     expect(row.read({ data: { coach: { run_at: "07:30" } } })).toBe("07:30");
     await row.write("07:30", { post: (b: unknown) => posted.push(b) });
@@ -70,13 +92,10 @@ describe("issue 3137: agents.coach.run_at, the daily run's local time", () => {
   });
 
   it("its words are in English, Spanish and Japanese", () => {
-    for (const f of ["en", "es", "ja"]) {
-      const text = fs.readFileSync(
-        path.join(process.cwd(), `src/ui/server/public/i18n/${f}.js`),
-        "utf-8",
-      );
+    for (const lang of ["en", "es", "ja"]) {
+      const cat = catalogOf(lang);
       for (const k of ["set.agents.coach_run_at", "set.agents.coach_run_at.d"])
-        expect([f, k, text.includes(`"${k}":`)]).toEqual([f, k, true]);
+        expect([lang, k, cat[k] !== undefined]).toEqual([lang, k, true]);
     }
   });
 });
@@ -91,9 +110,16 @@ describe("issue 3137: setting_change takes agents.coach.run_at", () => {
     now: () => "2026-12-18T08:00:00.000Z",
   });
   const read = () =>
-    yaml.parse(fs.readFileSync(deps().userFile, "utf-8")) as Record<string, unknown>;
+    yaml.parse(fs.readFileSync(deps().userFile, "utf-8")) as Record<
+      string,
+      unknown
+    >;
   const change = (value: unknown) =>
-    runSettingChange(deps(), { key: "agents.coach.run_at", value, reason: "issue 3137" });
+    runSettingChange(deps(), {
+      key: "agents.coach.run_at",
+      value,
+      reason: "issue 3137",
+    });
   beforeEach(() => {
     dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-3137-")));
     fs.mkdirSync(path.dirname(deps().userFile), { recursive: true });
@@ -106,11 +132,14 @@ describe("issue 3137: setting_change takes agents.coach.run_at", () => {
     expect(read().agents).toEqual({ coach: { run_at: "07:30" } });
     expect(change(null).ok).toBe(true);
     expect(read()).toEqual({ editor: "code" });
-    for (const v of ["7:30", "25:00", 7, true]) expect([v, change(v).ok]).toEqual([v, false]);
+    for (const v of ["7:30", "25:00", 7, true])
+      expect([v, change(v).ok]).toEqual([v, false]);
   });
 
   it("changing it never widens what an agent may do", () => {
     for (const mode of ["personal", "strict"] as const)
-      expect(settingKind("agents.coach.run_at", mode, "07:30").widens).toBe(false);
+      expect(settingKind("agents.coach.run_at", mode, "07:30").widens).toBe(
+        false,
+      );
   });
 });

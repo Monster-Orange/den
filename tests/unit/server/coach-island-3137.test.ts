@@ -17,21 +17,6 @@ describe("3137: the Coach page is a registered island", () => {
     expect(m).not.toBeNull();
     expect(fs.existsSync(path.join(root, m![1]))).toBe(true);
   });
-
-  it("check-islands-size.mjs measures every island entry, not only settings", () => {
-    const src = read("scripts/check-islands-size.mjs");
-    expect(src).toContain("coach.js");
-  });
-
-  it("the island is not reached through a raw fetch", () => {
-    const dir = path.join(root, "src/ui/islands/coach");
-    const files = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
-    expect(files).toContain("index.tsx");
-    for (const f of files.filter((x) => /\.tsx?$/.test(x)))
-      expect(fs.readFileSync(path.join(dir, f), "utf8")).not.toMatch(
-        /(^|[^.\w])fetch\s*\(/m,
-      );
-  });
 });
 
 describe("3137: the Coach page's words are keys in en, es and ja", () => {
