@@ -21,6 +21,7 @@ export type OutboxMsg = {
   heldAt?: number;
   createdAt: number;
   handedAt?: number;
+  queuedAt?: number;
   settledAt?: number;
 };
 
@@ -353,8 +354,12 @@ const checkBare = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): P
     return;
   }
   const gone = (await route.restarted?.(agent, msg.handedAt ?? 0)) ?? false;
-  if (!gone && (await route.queuedText?.(agent, msg.text, msg.handedAt ?? 0, ahead))) return;
-  if (c.now() - (msg.handedAt ?? 0) >= c.confirmMs) c.book.patch(agent, msg.id, (m) => void (m.state = "sent-not-confirmed"));
+  const stillAhead = c.book.status(agent).filter((o) => o.id !== msg.id && o.state === "handed" && o.text === msg.text).length;
+  if (!gone && (await route.queuedText?.(agent, msg.text, msg.handedAt ?? 0, stillAhead))) {
+    if (c.now() - (msg.queuedAt ?? 0) >= c.confirmMs / 4) c.book.patch(agent, msg.id, (m) => void (m.queuedAt = c.now()));
+    return;
+  }
+  if (c.now() - Math.max(msg.handedAt ?? 0, msg.queuedAt ?? 0) >= c.confirmMs) c.book.patch(agent, msg.id, (m) => void (m.state = "sent-not-confirmed"));
 };
 
 const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => {

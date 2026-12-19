@@ -158,17 +158,21 @@ export const recordCountText = (file: string, text: string, afterMs: number): nu
 
 export const recordQueuedText = (file: string, text: string, sinceMs: number): number => {
   if (!text) return 0;
-  let n = 0;
+  const queue: { content: unknown; counts: boolean }[] = [];
   for (const line of (tail(file) ?? "").split("\n")) {
     if (!line.startsWith("{") || !line.includes('"queue-operation"')) continue;
     try {
       const o = JSON.parse(line) as { type?: unknown; operation?: unknown; content?: unknown; timestamp?: unknown };
-      if (o.type !== "queue-operation" || o.content !== text || beforeHandover(o.timestamp, sinceMs)) continue;
-      if (o.operation === "enqueue") n += 1;
-      else if (o.operation === "popAll") n -= 1;
+      if (o.type !== "queue-operation") continue;
+      if (o.operation === "enqueue") {
+        queue.push({ content: o.content, counts: o.content === text && !beforeHandover(o.timestamp, sinceMs) });
+        continue;
+      }
+      const taken = typeof o.content === "string" ? queue.findIndex((q) => q.content === o.content) : 0;
+      if (taken >= 0) queue.splice(taken, 1);
     } catch {
       continue;
     }
   }
-  return n;
+  return queue.filter((q) => q.counts).length;
 };

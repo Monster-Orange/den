@@ -140,13 +140,12 @@ describe("issue 3203: the message shows delivered only once the agent read it", 
   );
 });
 
-const queued = (operation: string, content: string) =>
-  JSON.stringify({
-    type: "queue-operation",
-    operation,
-    timestamp: "2026-12-18T10:00:05.000Z",
-    content,
-  });
+const queued = (
+  operation: string,
+  content?: string,
+  timestamp = "2026-12-18T10:00:05.000Z",
+) =>
+  JSON.stringify({ type: "queue-operation", operation, timestamp, content });
 
 describe("issue 3203: a line the record shows queued waits for the agent", () => {
   const MINUTES = 60_000;
@@ -219,5 +218,59 @@ describe("issue 3203: a line the record shows queued waits for the agent", () =>
     r.restart();
     await r.tick(3 * MINUTES);
     expect(r.states()).toEqual(["sent-not-confirmed"]);
+  });
+
+  it.each(["dequeue", "remove"])(
+    "lets go after a %s with no line Den knows, and sends the next message",
+    async (operation) => {
+      const r = rig();
+      r.send();
+      await r.tick();
+      r.write(queued("enqueue", SAID));
+      await r.tick(45 * MINUTES);
+      r.send();
+      r.write(queued(operation, operation === "remove" ? SAID : undefined));
+      await r.tick();
+      expect(r.states()).toEqual(["handed", "waiting"]);
+      await r.tick(3 * MINUTES);
+      await r.tick();
+      expect(r.states()).toEqual(["sent-not-confirmed", "handed"]);
+    },
+  );
+
+  it("takes a dequeue for the oldest queued line, not this one", async () => {
+    const r = rig();
+    r.send();
+    await r.tick();
+    r.write(queued("enqueue", "a task finished"));
+    r.write(queued("enqueue", SAID));
+    r.write(queued("dequeue"));
+    await r.tick(45 * MINUTES);
+    expect(r.states()).toEqual(["handed"]);
+  });
+
+  it("does not count the same words queued before the handover", async () => {
+    const r = rig();
+    r.write(queued("enqueue", SAID, "2026-12-18T09:00:00.000Z"));
+    r.send();
+    await r.tick();
+    await r.tick(3 * MINUTES);
+    expect(r.states()).toEqual(["sent-not-confirmed"]);
+  });
+
+  it("holds the second of the same words after the first was taken", async () => {
+    const r = rig();
+    r.send();
+    await r.tick();
+    r.write(queued("enqueue", SAID));
+    r.write(queued("dequeue"));
+    r.write(recorded("wrapped", SAID));
+    await r.tick();
+    await r.tick(5 * MINUTES);
+    r.send();
+    await r.tick();
+    r.write(queued("enqueue", SAID, "2026-12-18T10:05:30.000Z"));
+    await r.tick(45 * MINUTES);
+    expect(r.states()).toEqual(["delivered", "handed"]);
   });
 });
