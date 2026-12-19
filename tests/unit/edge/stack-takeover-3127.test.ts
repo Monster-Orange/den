@@ -236,7 +236,7 @@ beforeEach(() => {
   fs.mkdirSync(path.join(stateDir, "dynamic"), { recursive: true });
   fs.mkdirSync(path.join(tmp, "repo"));
   fs.mkdirSync(path.join(tmp, "root", "config", "local"), { recursive: true });
-  fs.writeFileSync(path.join(tmp, "root", "den.yml"), "{}\n");
+  fs.writeFileSync(path.join(tmp, "root", "config", "den.yml"), "{}\n");
   process.env.DEN_HOME = path.join(tmp, "home");
   process.env.DEN_ROOT = path.join(tmp, "root");
   boxes = new Map();
@@ -586,7 +586,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
 
   const declare = (...names: string[]) =>
     fs.writeFileSync(
-      path.join(tmp, "root", "den.yml"),
+      path.join(tmp, "root", "config", "den.yml"),
       yaml.stringify({
         stacks: Object.fromEntries(names.map((n) => [n, { repo: n }])),
       }),

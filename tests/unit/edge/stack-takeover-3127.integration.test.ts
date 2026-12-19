@@ -94,7 +94,7 @@ beforeAll(() => {
   fs.mkdirSync(path.join(dir, "edge", "dynamic"), { recursive: true });
   fs.mkdirSync(path.join(dir, "repo"));
   fs.writeFileSync(
-    path.join(dir, "root", "den.yml"),
+    path.join(dir, "root", "config", "den.yml"),
     yaml.stringify({
       stacks: { [STACK]: { repo: STACK }, [NEIGHBOUR]: { repo: NEIGHBOUR } },
     }),
