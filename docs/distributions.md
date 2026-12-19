@@ -5854,8 +5854,11 @@ log and the bell (a project persona in the log only,
 The starter ids map one to one: `be-dev`, `devops`, `fe-dev`, `orchestrator`,
 `planner`, `reviewer`, `tester` and `ux-designer` become `hub.<id>`. The
 `came-with-den` folder an older Den kept is no longer read: the first run
-renames it (and `came-with-den.json`) to `came-with-den.bak-<date>`, never
-deleting it. An agent's own tools (`whoami`) say its `persona` and
+first copies every file you changed or added there into your own personas
+(under a free id when the name is taken), points the agents that ran on it at
+that copy, and then renames the folder (and `came-with-den.json`) to
+`came-with-den.bak-<date>`, never deleting it. If a copy fails, nothing is
+renamed and Den tries again. An agent's own tools (`whoami`) say its `persona` and
 `personaOrigin`.
 
 A folder of personas is a directory of persona files. A pack with an `agents/` directory

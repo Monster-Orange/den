@@ -402,7 +402,9 @@ export async function resumeAgent(
           {
             rec: {
               ...base,
-              ...(rec.personaPin ? recordedPersonaFields(persona) : {}),
+              ...(rec.personaPin || persona.origin === "hub"
+                ? recordedPersonaFields(persona)
+                : {}),
               ...(permission ? { permission } : {}),
               ...subagentsField(rt, persona, cfg),
               skillPackDirs: (input.skillPacks ?? []).map((x) => x.dir),

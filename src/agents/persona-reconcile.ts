@@ -13,6 +13,7 @@ import { listRecords, writeRecord } from "../shared/agents/records.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentsResolved } from "./agent-ops.js";
+import { rescueCameWithDen, type Rescue } from "./came-with-den-rescue.js";
 import { personas } from "./personas-cli.js";
 
 export interface PersonaMoved {
@@ -59,10 +60,17 @@ function setAside(file: string, now: Date): void {
   fs.renameSync(file, to);
 }
 
-export function setCameWithDenAside(stateDir: string, now = new Date()): void {
+export function setCameWithDenAside(
+  d: AgentsResolved,
+  now = new Date(),
+): Rescue {
+  const stateDir = d.stateDir();
+  const none: Rescue = { ok: true, held: new Set() };
   try {
     const dir = path.join(stateDir, "came-with-den");
     if (fs.existsSync(dir) || fs.existsSync(`${dir}.json`)) {
+      const rescue = rescueCameWithDen(d);
+      if (!rescue.ok) return rescue;
       process.stderr.write("came_with_den_set_aside\n");
       setAside(dir, now);
       setAside(`${dir}.json`, now);
@@ -72,6 +80,7 @@ export function setCameWithDenAside(stateDir: string, now = new Date()): void {
       `came_with_den_not_set_aside: ${(e as Error).message}\n`,
     );
   }
+  return none;
 }
 
 const packsSaid = new Set<string>();
@@ -95,7 +104,7 @@ export function reconcileAgentPersonas(
 ): ReconcileOut {
   const stateDir = d.stateDir();
   sayPacksDeprecated(d);
-  setCameWithDenAside(stateDir);
+  const { held } = setCameWithDenAside(d);
   const out: ReconcileOut = { moved: [], flagged: [] };
   const answered = opts.hubAnswered ?? hubAnswered(stateDir);
   const byWs = new Map<string, Map<string, Persona>>();
@@ -116,6 +125,7 @@ export function reconcileAgentPersonas(
       byWs.set(rec.workspace, all);
     }
     if (all.has(rec.persona)) continue;
+    if (held.has(rec.persona) && followsToHub(rec.personaOrigin)) continue;
     const follows = followsToHub(rec.personaOrigin);
     const toHub = follows ? all.get(hubPersonaId(rec.persona)) : undefined;
     if (toHub?.origin === "hub") {
@@ -178,6 +188,11 @@ export function startPersonaReconcile(
       log(`  ⚠ personas: ${(e as Error).message}`);
     }
   };
+  try {
+    setCameWithDenAside(d);
+  } catch (e) {
+    log(`  ⚠ personas: ${(e as Error).message}`);
+  }
   setTimeout(run, 2_000).unref();
   setInterval(run, 60_000).unref();
 }

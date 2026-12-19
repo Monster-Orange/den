@@ -9,6 +9,7 @@ import { personaFor } from "../../../src/agents/persona-pin.js";
 import { personas } from "../../../src/agents/personas-cli.js";
 import { reconcileAgentPersonas } from "../../../src/agents/persona-reconcile.js";
 import { syncHubPersonas } from "../../../src/hub-link/hub-personas.js";
+import { personaUse } from "../../../src/hub-link/hub-persona-use.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   listRecords,
@@ -114,6 +115,23 @@ describe("2350: a starter id moves to hub.<id>", () => {
     const out = reconcileAgentPersonas(resolveAgentsDeps(r.deps));
     expect(out.moved).toEqual([
       { agent: "a1", from: "reviewer", to: "hub.reviewer" },
+    ]);
+  });
+
+  it("a moved agent is counted as using the Hub version once it resumes", async () => {
+    const r = await rig();
+    await runningOn(r, "reviewer", "a1");
+    dropLocal(r);
+    await sync(r, STARTERS);
+    const d = resolveAgentsDeps(r.deps);
+    reconcileAgentPersonas(d);
+    expect(personaUse(r.stateDir, HUB)).toEqual([]);
+    expect(await cmdAgents(["stop", "a1"], r.deps)).toBe(0);
+    const code = await cmdAgents(["resume", "a1"], r.deps);
+    expect([code, r.err]).toEqual([0, []]);
+    expect(readRecord(r.stateDir, "a1")).toMatchObject({ personaPin: 1 });
+    expect(personaUse(r.stateDir, HUB)).toEqual([
+      { slug: "reviewer", version: 1, agents: 1 },
     ]);
   });
 
