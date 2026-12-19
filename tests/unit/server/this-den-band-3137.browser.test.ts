@@ -142,4 +142,18 @@ describe("3137 Agents list: This Den band is first in every view", () => {
     expect(line.x - band.x).toBeGreaterThanOrEqual(12);
     await p.context().close();
   }, 60_000);
+
+  it("the Den agent's row says its name once", async () => {
+    if (!browser) return;
+    s!.seed({
+      id: "server",
+      persona: "server",
+      displayName: "Acme agent",
+      workspace: "den-server",
+    });
+    const p = await open("/agents");
+    const name = p.locator('#agl [data-band="this-den"] [data-name]');
+    expect((await name.textContent())!.trim()).toBe("Acme agent");
+    await p.context().close();
+  }, 60_000);
 });

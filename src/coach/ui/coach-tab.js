@@ -784,6 +784,8 @@ export async function mountCoachTab(root) {
     t,
     lang: lang() ?? "en",
     when,
+    day: (iso) => fmtDate(iso, "date"),
+    clock: (iso) => fmtDate(iso, "time"),
     load: () => sh().api("GET", "/api/coach/page"),
     refresh: load,
     run: () => runNow(null),
@@ -800,6 +802,13 @@ export async function mountCoachTab(root) {
     foot: () => findingsFoot(data, view),
     subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
     version: () => rev,
+    numbersHead: () => {
+      const r = data?.report;
+      if (!r) return "";
+      const { from, to } = r.window;
+      const n = r.agents?.length ?? 0;
+      return t("co.pg.numbers", { from: day(from), to: day(to), n });
+    },
     numbers: (slot) => {
       slot.innerHTML = numbersView(data, view);
     },

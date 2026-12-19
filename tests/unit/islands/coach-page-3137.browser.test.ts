@@ -58,6 +58,9 @@ window.mountOk = mountCoach(document.getElementById("root"), {
   subscribe: (fn) => { window.__bump = () => { window.__v = (window.__v || 0) + 1; fn(); }; return () => {}; },
   version: () => window.__v || 0,
   numbers: (el) => { el.innerHTML = '<p data-numbers-inside>numbers</p>'; },
+  numbersHead: () => 'numbers-head',
+  day: (iso) => new Date(iso).toDateString(),
+  clock: (iso) => new Date(iso).toTimeString(),
 });
 </script></body></html>`;
 
@@ -251,6 +254,15 @@ describe("3137: the page's order and each state's parts", () => {
       ),
     ).toBe(false);
     expect(await p.$("[data-numbers-inside]")).not.toBeNull();
+    expect((await p.textContent("[data-part=numbers] summary"))!.trim()).toBe(
+      "numbers-head",
+    );
+    expect(
+      await p.$eval(
+        "[data-part=numbers] summary",
+        (e) => getComputedStyle(e).display,
+      ),
+    ).toBe("list-item");
     await p.context().close();
   });
 
@@ -280,7 +292,9 @@ describe("3137: the page's order and each state's parts", () => {
     const early = (await p.textContent("[data-part=earlier]"))!;
     expect(early).toContain("co.pg.earlier.line");
     expect(early).toContain("co.pg.down.mb");
+    expect(early).toContain("co.pg.did.transcript_size");
     expect(early).not.toContain("co.pg.cost.");
+    expect(early).not.toContain("co.pg.title.");
     await p.context().close();
   });
 
@@ -385,12 +399,30 @@ describe("3137: the page's order and each state's parts", () => {
     if (!browser) return;
     const p = await open(STATES.none!);
     expect(await p.$("[data-note=none-worth]")).not.toBeNull();
+    expect(await p.$("[data-part=worth]")).toBeNull();
     expect(await p.$("[data-part=earlier]")).not.toBeNull();
     await p.context().close();
   });
 });
 
 describe("3137: a finding's buttons", () => {
+  it("the first run says when it runs each morning", async () => {
+    if (!browser) return;
+    const p = await open(STATES.first!);
+    expect(await p.textContent("[data-note=first]")).toContain('"time"');
+    await p.context().close();
+  });
+
+  it("on a phone Run now, Run again and Turn on are 44 px high", async () => {
+    if (!browser) return;
+    for (const state of ["first", "failed", "off"]) {
+      const p = await open(STATES[state]!, 390);
+      const box = (await p.locator("[data-part=run] button").boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await p.context().close();
+    }
+  });
+
   for (const width of [1280, 390])
     it(`at ${width} px: Dismiss, Tell, Improve on one line, Improve last`, async () => {
       if (!browser) return;

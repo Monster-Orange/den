@@ -20,11 +20,15 @@ export const COACH_CSS = `
 .cp-im{color:var(--ok)}
 .cp-fb{display:flex;gap:8px;flex:none;align-items:center}
 .cp-fb .den-btn{min-height:36px}
-.cp-none{margin:0;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius)}
-.cp-n summary{cursor:pointer;font:600 12px var(--mono,monospace);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-height:44px;display:flex;align-items:center}
+.cp-clear{margin:0 0 20px}
+.cp-early{padding:12px 14px;overflow-wrap:anywhere}
+.cp-early+.cp-early{border-top:1px solid var(--border)}
+.cp-n{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:0 14px}
+.cp-n summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:20px}
 @media (max-width:640px){
 .cp-f{flex-direction:column;align-items:stretch}
 .cp-fb{justify-content:flex-end}
 .cp-fb .den-btn{min-height:44px;min-width:44px}
+.cp-run .den-btn{min-height:44px}
 }
 `;

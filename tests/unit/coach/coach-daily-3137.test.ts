@@ -11,6 +11,10 @@ import {
 } from "../../../src/coach/daily.js";
 import type { CoachPage } from "../../../src/coach/page-shape.js";
 import { createRunTracker } from "../../../src/coach/run-state.js";
+import {
+  bellPrefs,
+  bellView,
+} from "../../../src/notifications/notifications.js";
 import { COACH_DEFAULTS } from "../../../src/coach/settings.js";
 
 const at = (d: number, h: number, m = 0) =>
@@ -31,13 +35,23 @@ const finding = (id: string, count: number) => ({
   canImprove: true,
 });
 
-function rig(o: { run_at?: string; enabled?: boolean; unseen?: string[]; worth?: ReturnType<typeof finding>[] } = {}) {
+function rig(
+  o: {
+    run_at?: string;
+    enabled?: boolean;
+    unseen?: string[];
+    worth?: ReturnType<typeof finding>[];
+  } = {},
+) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-3137-"));
   tmp.push(stateDir);
   let clock = at(18, 5, 0);
   const runs: number[] = [];
   const notes: Record<string, unknown>[] = [];
-  const worth = o.worth ?? [finding("polling:a", 287), finding("denials:b", 35)];
+  const worth = o.worth ?? [
+    finding("polling:a", 287),
+    finding("denials:b", 35),
+  ];
   const deps: DailyDeps = {
     stateDir,
     settings: () => ({
@@ -61,12 +75,13 @@ function rig(o: { run_at?: string; enabled?: boolean; unseen?: string[]; worth?:
         earlier: [],
         unseenWorth: o.unseen ?? worth.map((f) => f.id),
       }) as CoachPage,
-    bell: () => ({
-      add: (n: Record<string, unknown>) => {
-        notes.push(n);
-        return null;
-      },
-    }) as never,
+    bell: () =>
+      ({
+        add: (n: Record<string, unknown>) => {
+          notes.push(n);
+          return null;
+        },
+      }) as never,
   };
   return {
     deps,
@@ -160,10 +175,13 @@ describe("issue 3137: the daily Coach run, with no one on the page", () => {
     const r = rig();
     let release!: () => void;
     const gate = new Promise<void>((x) => (release = x));
-    const going = r.deps.tracker.start(async () => {
-      await gate;
-      return { version: 1 } as CoachReport;
-    }, () => 0);
+    const going = r.deps.tracker.start(
+      async () => {
+        await gate;
+        return { version: 1 } as CoachReport;
+      },
+      () => 0,
+    );
     r.set(at(18, 6, 0));
     expect((await r.tick()).ran).toBe(false);
     release();
@@ -207,13 +225,36 @@ describe("issue 3137: the Coach's bell note", () => {
     expect(r.notes).toHaveLength(1);
     const n = r.notes[0] as {
       msg: { key: string; vars: Record<string, unknown> };
-      links: { href: string }[];
+      link: string;
       text: string;
       subject: string;
     };
     expect(n.msg.vars).toMatchObject({ count: 2, id: "polling:a", agent: "a" });
-    expect(n.links.map((l) => l.href)).toEqual(["/server-agent?tab=coach"]);
+    expect(n.link).toBe("/server-agent?tab=coach");
     expect(n.msg.key).toBe("bell.m.coachWorth");
+  });
+
+  it("the note is in the bell of a person who never touched the bell settings, without agents' finished turns", async () => {
+    const r = rig();
+    r.set(at(18, 6, 0));
+    await r.tick();
+    const note = {
+      ...(r.notes[0] as object),
+      id: "n1",
+      at: new Date().toISOString(),
+      readBy: [],
+    } as never;
+    const turn = {
+      id: "n2",
+      kind: "finished",
+      subject: "agent:planner",
+      scope: "north",
+      text: "planner finished",
+      at: new Date().toISOString(),
+      readBy: [],
+    } as never;
+    const view = bellView([note, turn], bellPrefs({}));
+    expect(view.recent.map((n) => n.id)).toEqual(["n1"]);
   });
 
   it("at most one note a day, even after Run now", async () => {

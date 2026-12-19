@@ -53,6 +53,7 @@ const CHANGE_KEYS = [
   "co.pg.same",
   "co.pg.pending",
   "co.pg.cleared",
+  ...Object.keys(MEASURED_IN).map((k) => `co.pg.did.${k}`),
 ];
 
 export const FAIL_REASONS = [

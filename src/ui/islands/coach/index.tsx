@@ -17,6 +17,8 @@ export interface CoachMountOptions {
   t: (key: string, vars?: Vars) => string;
   lang: string;
   when: (iso: string) => string;
+  day: (iso: string) => string;
+  clock: (iso: string) => string;
   load: () => Promise<CoachPage>;
   refresh: () => Promise<void>;
   run: () => Promise<unknown>;
@@ -29,6 +31,7 @@ export interface CoachMountOptions {
   subscribe: (fn: () => void) => () => void;
   version: () => number;
   numbers: (el: HTMLElement) => void;
+  numbersHead: () => string;
 }
 
 const KEY = ["coach", "page"] as const;
@@ -40,7 +43,7 @@ function changeText(
   im: CoachImprovedShape,
   earlier?: boolean,
 ): string {
-  const when = o.when(im.at);
+  const when = o.day(im.at);
   const { before: was, after: now } = im;
   if (was === null) return o.t("co.pg.pending", { when });
   if (now === null) return o.t("co.pg.cleared", { when });
@@ -48,20 +51,17 @@ function changeText(
   const down = now < was;
   const unit = MEASURED_IN[kind as keyof typeof MEASURED_IN];
   const change = o.t(`co.pg.${down ? "down" : "up"}.${unit}`, { was, now });
-  if (earlier) return o.t("co.pg.earlier.line", { change, when });
   const better = down !== (kind === "ask_r12");
+  if (better && earlier)
+    return o.t("co.pg.earlier.line", {
+      what: o.t(`co.pg.did.${kind}`),
+      change,
+      when,
+    });
   return o.t(better ? "co.pg.improved" : "co.pg.worse", { change, when });
 }
 
-function Finding({
-  f,
-  o,
-  earlier,
-}: {
-  f: CoachPageFinding;
-  o: CoachMountOptions;
-  earlier?: boolean;
-}) {
+function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
   const { t } = o;
   const [busy, setBusy] = useState(false);
   const act =
@@ -75,7 +75,7 @@ function Finding({
         setBusy(false);
       }
     };
-  const applying = earlier ? null : o.extra(f.id);
+  const applying = o.extra(f.id);
   const state = applying?.state;
   const im = f.improved;
   return (
@@ -91,74 +91,68 @@ function Finding({
                 })
             : t(`co.pg.title.${f.kind}`, { agent: f.agent })}
         </b>
-        {!earlier && (
-          <p>
-            {t(`co.pg.cost.${f.cost.unit}`, {
-              n: f.cost.count,
-              ...(f.detail?.of === undefined ? {} : { of: f.detail.of }),
-              ...(f.detail?.limit === undefined
-                ? {}
-                : { limit: f.detail.limit }),
-            })}
-          </p>
-        )}
+        <p>
+          {t(`co.pg.cost.${f.cost.unit}`, {
+            n: f.cost.count,
+            ...(f.detail?.of === undefined ? {} : { of: f.detail.of }),
+            ...(f.detail?.limit === undefined ? {} : { limit: f.detail.limit }),
+          })}
+        </p>
         <small>
           {t("co.pg.where", { agent: f.agent, project: f.project })}
         </small>
         {im && (
           <p className="cp-im" data-improved="">
-            {changeText(o, f.kind, im, earlier)}
+            {changeText(o, f.kind, im)}
           </p>
         )}
         {applying && (
           <div dangerouslySetInnerHTML={{ __html: applying.html }} />
         )}
       </div>
-      {!earlier && (
-        <div className="cp-fb">
-          {state !== "waiting" && (
-            <button
-              type="button"
-              className={buttonClass("ghost")}
-              data-act="dismiss"
-              data-id={f.id}
-              disabled={busy}
-              onClick={act(o.dismiss)}
-            >
-              {t("co.f.dismiss")}
-            </button>
-          )}
+      <div className="cp-fb">
+        {state !== "waiting" && (
           <button
             type="button"
-            className={buttonClass()}
-            data-act="tell"
+            className={buttonClass("ghost")}
+            data-act="dismiss"
             data-id={f.id}
             disabled={busy}
-            aria-label={t("co.im.tell", { agent: f.agent })}
-            onClick={act(o.tell)}
+            onClick={act(o.dismiss)}
           >
-            {t("co.pg.tell")}
+            {t("co.f.dismiss")}
           </button>
-          {f.canImprove && state !== "waiting" && state !== "applied" && (
-            <button
-              type="button"
-              className={buttonClass("primary")}
-              data-act="improve"
-              data-id={f.id}
-              disabled={busy}
-              onClick={(e) => o.improve(e.currentTarget)}
-            >
-              {t(
-                state === "denied"
-                  ? "co.ap.again"
-                  : state === "failed"
-                    ? "co.ap.retry"
-                    : "co.im.improve",
-              )}
-            </button>
-          )}
-        </div>
-      )}
+        )}
+        <button
+          type="button"
+          className={buttonClass()}
+          data-act="tell"
+          data-id={f.id}
+          disabled={busy}
+          aria-label={t("co.im.tell", { agent: f.agent })}
+          onClick={act(o.tell)}
+        >
+          {t("co.pg.tell")}
+        </button>
+        {f.canImprove && state !== "waiting" && state !== "applied" && (
+          <button
+            type="button"
+            className={buttonClass("primary")}
+            data-act="improve"
+            data-id={f.id}
+            disabled={busy}
+            onClick={(e) => o.improve(e.currentTarget)}
+          >
+            {t(
+              state === "denied"
+                ? "co.ap.again"
+                : state === "failed"
+                  ? "co.ap.retry"
+                  : "co.im.improve",
+            )}
+          </button>
+        )}
+      </div>
     </li>
   );
 }
@@ -173,13 +167,13 @@ function Section({
   part: string;
   head: string;
   sub?: string;
-  n: number;
+  n?: number;
   children: React.ReactNode;
 }) {
   return (
     <section className="cp-s" data-part={part}>
       <h3>
-        {head} <span>{n}</span>
+        {head} {n !== undefined && <span>{n}</span>}
       </h3>
       {sub && <p className="cp-sub">{sub}</p>}
       {children}
@@ -194,30 +188,27 @@ function Numbers({ o }: { o: CoachMountOptions }) {
     },
     [o],
   );
+  const head = o.numbersHead();
+  if (!head) return null;
   return (
     <details className="cp-s cp-n" data-part="numbers">
-      <summary>{o.t("co.pg.numbers")}</summary>
+      <summary>{head}</summary>
       <div ref={slot} />
     </details>
   );
 }
 
 function dayTime(o: CoachMountOptions, iso: string): string {
-  const at = new Date(iso);
   const next = new Date();
   next.setDate(next.getDate() + 1);
+  const on = o.day(iso);
   const key =
-    at.toDateString() === new Date().toDateString()
+    on === o.day(new Date().toISOString())
       ? "co.pg.today"
-      : at.toDateString() === next.toDateString()
+      : on === o.day(next.toISOString())
         ? "co.pg.tomorrow"
         : null;
-  if (!key) return o.when(iso);
-  const clock = new Intl.DateTimeFormat(o.lang, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return o.t(key, { time: clock.format(at) });
+  return key ? o.t(key, { time: o.clock(iso) }) : o.when(iso);
 }
 
 function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
@@ -284,7 +275,7 @@ function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
   if (d.state === "first")
     return (
       <div className="cp-run" data-part="run" data-note="first">
-        <p>{t("co.pg.first")}</p>
+        <p>{t("co.pg.first", { time: r.nextAt ? o.clock(r.nextAt) : "" })}</p>
         {runBtn(t("co.run"))}
       </div>
     );
@@ -341,19 +332,19 @@ function CoachView({ o }: { o: CoachMountOptions }) {
       <RunLine d={d} o={o} />
       {list && (
         <>
-          <Section part="worth" head={t("co.pg.worth")} n={d.worth.length}>
-            {d.worth.length ? (
+          {d.worth.length ? (
+            <Section part="worth" head={t("co.pg.worth")} n={d.worth.length}>
               <ul>
                 {d.worth.map((f) => (
                   <Finding key={f.id} f={f} o={o} />
                 ))}
               </ul>
-            ) : (
-              <p className="cp-none" data-note="none-worth">
-                {t("co.pg.noworth")}
-              </p>
-            )}
-          </Section>
+            </Section>
+          ) : (
+            <p className="cp-clear" data-note="none-worth">
+              {t("co.pg.noworth")}
+            </p>
+          )}
           {d.also.length > 0 && (
             <Section
               part="also"
@@ -369,14 +360,12 @@ function CoachView({ o }: { o: CoachMountOptions }) {
             </Section>
           )}
           {d.earlier.length > 0 && (
-            <Section
-              part="earlier"
-              head={t("co.pg.earlier")}
-              n={d.earlier.length}
-            >
+            <Section part="earlier" head={t("co.pg.earlier")}>
               <ul>
                 {d.earlier.map((f) => (
-                  <Finding key={f.id} f={f} o={o} earlier />
+                  <li key={f.id} className="cp-early" data-finding={f.id}>
+                    <b>{f.agent}</b> {changeText(o, f.kind, f.improved, true)}
+                  </li>
                 ))}
               </ul>
             </Section>

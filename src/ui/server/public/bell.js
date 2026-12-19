@@ -149,7 +149,7 @@ function rowHtml(n, fold) {
       : "") +
     rowActsHtml(n, tr, esc) +
     `<time datetime="${esc(n.at)}" title="${esc(formatTitle(n.at))}">${esc(bellAgo(n.at))}</time>` +
-    (fold && !fold.rep && sw !== "waiting"
+    (fold && !fold.rep && sw !== "waiting" && n.subject !== "record:coach:worth"
       ? `<button type="button" class="den-ib" data-bell="stop" data-sw="${esc(sw)}" title="${esc(tr("bell.stop"))}" aria-label="${esc(tr("bell.stop"))}">⊘</button>`
       : "") +
     agentLinks(n, esc) +

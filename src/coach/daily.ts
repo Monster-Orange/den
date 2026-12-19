@@ -1,3 +1,4 @@
+import { COACH_NOTE_SUBJECT } from "../notifications/notifications.js";
 import * as fs from "fs";
 import * as path from "path";
 import { writePrivate } from "../shared/agents/records.js";
@@ -94,7 +95,7 @@ export function noteAfterRun(d: DailyDeps): boolean {
   writeState(d.stateDir, { notedDay: dayKey(now) });
   d.bell().add({
     kind: "finished",
-    subject: "record:coach:worth",
+    subject: COACH_NOTE_SUBJECT,
     scope: "den/coach",
     text: `The Coach found ${unseen.size} worth doing, the biggest on ${biggest.agent}.`,
     msg: {
@@ -105,7 +106,7 @@ export function noteAfterRun(d: DailyDeps): boolean {
         agent: biggest.agent,
       },
     },
-    links: [{ href: COACH_PAGE_LINK, label: "Open Coach" }],
+    link: COACH_PAGE_LINK,
   });
   return true;
 }
