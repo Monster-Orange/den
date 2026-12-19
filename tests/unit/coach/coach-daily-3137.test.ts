@@ -122,6 +122,17 @@ describe("issue 3137: the daily Coach run, with no one on the page", () => {
     expect(r.runs).toHaveLength(2);
   });
 
+  it("a Den that never ran has missed nothing: a start after run_at waits for the next one", async () => {
+    const r = rig();
+    r.set(at(18, 15, 0));
+    expect((await r.tick()).ran).toBe(false);
+    r.set(at(19, 5, 59));
+    expect((await r.tick()).ran).toBe(false);
+    r.set(at(19, 9, 0));
+    expect((await r.tick()).ran).toBe(true);
+    expect(r.runs).toHaveLength(1);
+  });
+
   it("a run that is not yet due is not a missed one", async () => {
     const r = rig();
     r.set(at(18, 6, 0));

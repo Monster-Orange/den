@@ -52,8 +52,7 @@ export function nextRunAt(now: number, runAt: string): number {
   return at(t, runAt);
 }
 
-const dailyFile = (stateDir: string) =>
-  path.join(stateDir, "coach", "daily.json");
+const dailyFile = (stateDir: string) => path.join(stateDir, "coach-daily.json");
 
 interface DailyState {
   ranFor?: number;
@@ -121,8 +120,11 @@ export async function dailyTick(
   const runAt = s.run_at ?? DEFAULT_RUN_AT;
   const prior = readState(d.stateDir).ranFor;
   const due = lastDue(now, runAt);
-  if (prior === undefined ? at(new Date(now), runAt) > now : prior >= due)
+  if (prior === undefined && now - due >= DAILY_TICK_MS) {
+    writeState(d.stateDir, { ranFor: due });
     return { ran: false, noted: false };
+  }
+  if (prior !== undefined && prior >= due) return { ran: false, noted: false };
   writeState(d.stateDir, { ranFor: due });
   const out = await d.tracker.start(d.run, d.now);
   return { ran: true, noted: out.ok ? noteAfterRun(d) : false };

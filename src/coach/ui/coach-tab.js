@@ -472,6 +472,15 @@ function findingsSection(data, rows, o) {
         })
         .join("") +
       `</ul>`;
+  html += findingsFoot(data, o);
+  return html + `</section>`;
+}
+
+export function findingsFoot(data, o = {}) {
+  const list = data?.findings ?? [];
+  const dismissed = data?.dismissed ?? [];
+  const th = data?.settings?.findings ?? {};
+  let html = "";
   if (o.applyFailed) {
     const f = list.find((x) => x.id === o.applyFailed) ?? {
       id: o.applyFailed,
@@ -506,7 +515,7 @@ function findingsSection(data, rows, o) {
           .join("") +
         `</ul>`;
   }
-  return html + `</section>`;
+  return html;
 }
 
 export function coachTabView(data, o = {}) {
@@ -563,6 +572,19 @@ const { improve, tellAgent, unapply } = improveActions({
   title: (f) => words(f, data?.settings?.findings ?? {}).title,
 });
 
+const listeners = new Set();
+let rev = 0;
+
+function applyExtra(id) {
+  const f = (data?.findings ?? []).find((x) => x.id === id);
+  if (!f?.applied?.state) return null;
+  const p = applyParts({ ...f, improved: undefined }, false);
+  return { state: f.applied.state, html: p.chip + p.line };
+}
+
+const rowFocus = (id) =>
+  `[data-finding="${CSS.escape(id)}"] [data-act="dismiss"]`;
+
 const anyWaiting = (d) =>
   (d?.findings ?? []).some((f) => f.applied?.state === "waiting");
 
@@ -574,6 +596,7 @@ async function load() {
     sh()?.errorToast?.(e);
     return;
   }
+  await globalThis.window?.denQuery?.invalidate(PAGE_KEY);
   paint();
   void markCoachSeen();
   const said = applyLiveText(
@@ -590,9 +613,11 @@ async function load() {
 function paint(focus) {
   if (!el || !data) return;
   paintNumbers();
+  rev++;
+  for (const fn of listeners) fn();
   el.setAttribute("aria-busy", "false");
   if (focus === "detail") el.querySelector(".co-det")?.focus();
-  else if (focus) el.querySelector(focus)?.focus();
+  else if (focus) requestAnimationFrame(() => el.querySelector(focus)?.focus());
 }
 
 async function runNow(button) {
@@ -647,15 +672,13 @@ async function dismiss(button) {
     return;
   }
   view.dismissFailed = id;
-  paint(`[data-act="coach-dismiss"][data-id="${CSS.escape(id)}"]`);
+  paint(rowFocus(id));
 }
 
 async function undo(id, button) {
   if (await write("coach-undismiss", "/api/coach/undismiss", { id }, button)) {
     await load();
-    el.querySelector(
-      `[data-act="coach-dismiss"][data-id="${CSS.escape(id)}"]`,
-    )?.focus();
+    paint(rowFocus(id));
     return;
   }
   sh()?.errorToast?.(t("co.undo.fail"));
@@ -733,11 +756,6 @@ function paintNumbers() {
   if (slot && data) slot.innerHTML = numbersView(data, view);
 }
 
-async function refreshPage() {
-  await globalThis.window.denQuery.invalidate(PAGE_KEY);
-  await load();
-}
-
 export async function mountCoachTab(root) {
   if (el) return load();
   el = root;
@@ -767,16 +785,20 @@ export async function mountCoachTab(root) {
     lang: lang() ?? "en",
     when,
     load: () => sh().api("GET", "/api/coach/page"),
-    refresh: refreshPage,
+    refresh: load,
     run: () => runNow(null),
     turnOn: () =>
       sh().api("POST", "/api/settings", { coach: { enabled: true } }),
-    dismiss: (id) => dismiss({ dataset: { id } }),
-    tell: (id) => tellAgent({ dataset: { id } }),
-    improve: (id, button) => {
-      button.dataset.id = id;
-      void improve(button);
+    dismiss: (button) => dismiss(button),
+    tell: (button) => tellAgent(button),
+    improve: (button) => void improve(button),
+    extra: applyExtra,
+    foot: () => findingsFoot(data, view),
+    subscribe: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
     },
+    version: () => rev,
     numbers: (slot) => {
       slot.innerHTML = numbersView(data, view);
     },

@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { denQuery } from "../query/entry.js";
 import { buttonClass } from "../../../../packages/den-ui/src/button.js";
 import type { CoachPage, CoachPageFinding } from "../../../coach/page-shape.js";
@@ -16,9 +16,13 @@ export interface CoachMountOptions {
   refresh: () => Promise<void>;
   run: () => Promise<unknown>;
   turnOn: () => Promise<unknown>;
-  dismiss: (id: string) => Promise<unknown>;
-  tell: (id: string) => Promise<unknown>;
-  improve: (id: string, button: HTMLElement) => void;
+  dismiss: (button: HTMLElement) => Promise<unknown>;
+  tell: (button: HTMLElement) => Promise<unknown>;
+  improve: (button: HTMLElement) => void;
+  extra: (id: string) => { state: string; html: string } | null;
+  foot: () => string;
+  subscribe: (fn: () => void) => () => void;
+  version: () => number;
   numbers: (el: HTMLElement) => void;
 }
 
@@ -36,14 +40,19 @@ function Finding({
 }) {
   const { t } = o;
   const [busy, setBusy] = useState(false);
-  const act = (fn: () => Promise<unknown>) => async () => {
-    setBusy(true);
-    try {
-      await fn();
-    } finally {
-      setBusy(false);
-    }
-  };
+  const act =
+    (fn: (button: HTMLElement) => Promise<unknown>) =>
+    async (e: React.MouseEvent<HTMLElement>) => {
+      const button = e.currentTarget;
+      setBusy(true);
+      try {
+        await fn(button);
+      } finally {
+        setBusy(false);
+      }
+    };
+  const applying = earlier ? null : o.extra(f.id);
+  const state = applying?.state;
   const im = f.improved;
   return (
     <li className="cp-f" data-finding={f.id}>
@@ -77,37 +86,51 @@ function Finding({
             })}
           </p>
         )}
+        {applying && (
+          <div dangerouslySetInnerHTML={{ __html: applying.html }} />
+        )}
       </div>
       {!earlier && (
         <div className="cp-fb">
-          <button
-            type="button"
-            className={buttonClass("ghost")}
-            data-act="dismiss"
-            disabled={busy}
-            onClick={act(() => o.dismiss(f.id))}
-          >
-            {t("co.f.dismiss")}
-          </button>
+          {state !== "waiting" && (
+            <button
+              type="button"
+              className={buttonClass("ghost")}
+              data-act="dismiss"
+              data-id={f.id}
+              disabled={busy}
+              onClick={act(o.dismiss)}
+            >
+              {t("co.f.dismiss")}
+            </button>
+          )}
           <button
             type="button"
             className={buttonClass()}
             data-act="tell"
+            data-id={f.id}
             disabled={busy}
             aria-label={t("co.im.tell", { agent: f.agent })}
-            onClick={act(() => o.tell(f.id))}
+            onClick={act(o.tell)}
           >
             {t("co.pg.tell")}
           </button>
-          {f.canImprove && (
+          {f.canImprove && state !== "waiting" && state !== "applied" && (
             <button
               type="button"
               className={buttonClass("primary")}
               data-act="improve"
+              data-id={f.id}
               disabled={busy}
-              onClick={(e) => o.improve(f.id, e.currentTarget)}
+              onClick={(e) => o.improve(e.currentTarget)}
             >
-              {t("co.im.improve")}
+              {t(
+                state === "denied"
+                  ? "co.ap.again"
+                  : state === "failed"
+                    ? "co.ap.retry"
+                    : "co.im.improve",
+              )}
             </button>
           )}
         </div>
@@ -258,6 +281,7 @@ function CoachView({ o }: { o: CoachMountOptions }) {
     refetchInterval: (query) =>
       query.state.data?.state === "running" ? RECHECK_MS : false,
   });
+  useSyncExternalStore(o.subscribe, o.version);
   const d = q.data;
   if (!d) return null;
   const list = d.state !== "off" && d.state !== "first";
@@ -308,6 +332,7 @@ function CoachView({ o }: { o: CoachMountOptions }) {
               </ul>
             </Section>
           )}
+          <div dangerouslySetInnerHTML={{ __html: o.foot() }} />
           <Numbers o={o} />
         </>
       )}

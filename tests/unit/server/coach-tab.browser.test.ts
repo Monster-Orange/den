@@ -94,6 +94,34 @@ function coachBody(dismissed: { id: string; at: string }[]) {
   };
 }
 
+function pageBody(dismissed: { id: string; at: string }[]) {
+  return {
+    ok: true,
+    state: "idle",
+    run: {
+      lastAt: "2026-11-22T17:14:00.000Z",
+      nextAt: null,
+      progress: null,
+      failed: null,
+    },
+    worth: [],
+    also: coachBody(dismissed).findings.map((f) => ({
+      id: f.id,
+      kind: f.kind,
+      agent: f.agent,
+      project: f.workspace,
+      cost: { count: 96, unit: "extra_calls" },
+      improved: null,
+      canImprove: false,
+    })),
+    earlier: [],
+    unseenWorth: [],
+  };
+}
+
+const FINDING = '[data-finding="polling:tester"]';
+const fold = (p: Page) => p.locator('[data-part="numbers"] summary').click();
+
 async function stub(p: Page) {
   const dismissed: { id: string; at: string }[] = [];
   const posts: string[] = [];
@@ -101,6 +129,9 @@ async function stub(p: Page) {
   const gate = new Promise<void>((ok) => (release = ok));
   await p.route("**/api/coach", (r: Route) =>
     r.fulfill({ json: coachBody(dismissed) }),
+  );
+  await p.route("**/api/coach/page", (r: Route) =>
+    r.fulfill({ json: pageBody(dismissed) }),
   );
   await p.route("**/api/coach/dismiss", async (r: Route) => {
     posts.push(`dismiss ${r.request().postData()}`);
@@ -137,6 +168,7 @@ describe("the Coach tab", () => {
       p.locator("#sa-tab-terminal").getAttribute("aria-selected"),
     ).resolves.toBe("true");
     await p.locator("#sa-tab-coach").click();
+    await fold(p);
     await p.locator('[data-note="coach-table"]').waitFor();
     expect(new URL(p.url()).searchParams.get("tab")).toBe("coach");
     expect(await p.locator("#sa-body").isHidden()).toBe(true);
@@ -164,9 +196,7 @@ describe("the Coach tab", () => {
       1440,
       true,
     );
-    const btn = p.locator(
-      '[data-note="coach-findings-table"] [data-act="coach-dismiss"]',
-    );
+    const btn = p.locator(`${FINDING} [data-act="dismiss"]`);
     await btn.click();
     await expect(btn.getAttribute("aria-busy")).resolves.toBe("true");
     expect(await btn.isDisabled()).toBe(true);
@@ -179,15 +209,14 @@ describe("the Coach tab", () => {
     await toast.hover();
     await p.clock.runFor(12_000);
     expect(await toast.isVisible()).toBe(true);
-    expect(await p.locator('[data-note="coach-no-findings"]').count()).toBe(1);
+    await p.locator(FINDING).waitFor({ state: "detached" });
+    await p.locator('[data-act="coach-dismissed-toggle"]').waitFor();
     expect(posts[0]).toBe('dismiss {"id":"polling:tester"}');
     await toast.locator("[data-toast-btn]").click();
-    await p.locator('[data-note="coach-findings-table"]').waitFor();
+    await p.locator(FINDING).waitFor();
     expect(posts[1]).toBe('undismiss {"id":"polling:tester"}');
     expect(await p.locator("[data-toast]").count()).toBe(0);
-    await p
-      .locator('[data-note="coach-findings-table"] [data-act="coach-dismiss"]')
-      .click();
+    await btn.click();
     await toast.waitFor();
     await p.mouse.move(0, 0);
     await p.clock.runFor(9_000);
@@ -198,12 +227,13 @@ describe("the Coach tab", () => {
   it("a phone shows cards, never the table, and a full-width Dismiss", async () => {
     if (!browser) return;
     const { p } = await open("/server-agent?tab=coach", 390);
+    await fold(p);
     await p.locator('[data-note="coach-cards"]').waitFor();
     expect(await p.locator('[data-note="coach-table"]').isVisible()).toBe(
       false,
     );
     const box = await p
-      .locator('[data-note="coach-finding-cards"] [data-act="coach-dismiss"]')
+      .locator(`${FINDING} [data-act="dismiss"]`)
       .boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
     const doc = await p.evaluate(() => ({

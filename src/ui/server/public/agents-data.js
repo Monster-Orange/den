@@ -18,6 +18,7 @@ function repaintNames() {
 }
 
 const THIS_DEN_EVERY_MS = 30_000;
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function loadThisDen() {
   st.thisDenAt = Date.now();
@@ -90,7 +91,8 @@ async function refreshOnce() {
           if (changed) repaintNames();
         });
     }
-    if (!st.thisDenAt || Date.now() - st.thisDenAt > THIS_DEN_EVERY_MS)
+    if (!st.thisDenAt) await Promise.race([loadThisDen(), pause(1500)]);
+    else if (Date.now() - st.thisDenAt > THIS_DEN_EVERY_MS)
       void loadThisDen();
     if (!st.groupsAt || Date.now() - st.groupsAt > GROUPS_EVERY_MS)
       void loadGroups();

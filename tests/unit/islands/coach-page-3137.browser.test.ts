@@ -50,9 +50,13 @@ window.mountOk = mountCoach(document.getElementById("root"), {
   refresh: () => window.denQuery.invalidate(["coach", "page"]),
   run: async () => { window.calls.push(["run"]); },
   turnOn: async () => { window.calls.push(["turnOn"]); },
-  dismiss: async (id) => { window.calls.push(["dismiss", id]); },
-  tell: async (id) => { window.calls.push(["tell", id]); },
-  improve: (id) => { window.calls.push(["improve", id]); },
+  dismiss: async (b) => { window.calls.push(["dismiss", b.dataset.id]); },
+  tell: async (b) => { window.calls.push(["tell", b.dataset.id]); },
+  improve: (b) => { window.calls.push(["improve", b.dataset.id]); },
+  extra: (id) => window.__extra?.[id] ?? null,
+  foot: () => "",
+  subscribe: (fn) => { window.__bump = () => { window.__v = (window.__v || 0) + 1; fn(); }; return () => {}; },
+  version: () => window.__v || 0,
   numbers: (el) => { el.innerHTML = '<p data-numbers-inside>numbers</p>'; },
 });
 </script></body></html>`;
@@ -386,6 +390,34 @@ describe("3137: a finding's buttons", () => {
     const label = await p.getAttribute(sel, "aria-label");
     expect(label).toContain("co.im.tell");
     expect(label).toContain('"agent":"planner"');
+    await p.context().close();
+  });
+
+  it("an Improve that is waiting, applied, denied or failed changes the finding's buttons", async () => {
+    if (!browser) return;
+    const p = await open(base);
+    const id = "polling:hub-worker-group-search-archives";
+    const acts = () =>
+      p.$$eval(`[data-finding='${id}'] [data-act]`, (els) =>
+        els.map((e) => (e as HTMLElement).dataset.act),
+      );
+    for (const [state, want] of [
+      ["waiting", ["tell"]],
+      ["applied", ["dismiss", "tell"]],
+      ["denied", ["dismiss", "tell", "improve"]],
+      ["failed", ["dismiss", "tell", "improve"]],
+    ] as const) {
+      await p.evaluate(
+        ([k, st]) => {
+          const w = window as any;
+          w.__extra = { [k!]: { state: st, html: `<i data-apply-state="${st}">x</i>` } };
+          w.__bump();
+        },
+        [id, state],
+      );
+      await p.waitForSelector(`[data-finding='${id}'] [data-apply-state=${state}]`);
+      expect(await acts()).toEqual(want);
+    }
     await p.context().close();
   });
 
