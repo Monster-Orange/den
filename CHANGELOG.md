@@ -22,7 +22,6 @@ config and manifest changes a distribution must make to move to it under
 - Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
 - Den no longer reroutes a command that a deny or ask rule could match.
 - A slot-overdue notice now names both figures when a run was given a longer estimate than it usually takes (issue 2789): a `gate run --estimate 20m` that usually takes 2 min reads "past the 2 min it usually takes (you asked for 20 min)", in the notice to the agent and in the bell, and no longer shows a bare 2 min estimate.
-- A busy agent no longer gets its messages one at a time (issue 2886). Over the session socket, Den now hands over every waiting message in order without waiting for the earlier one to be read; each stays its own message. Your own words still wait until nothing ahead of them is unread, and typed delivery still goes one at a time.
 
 ## [0.4.123] - unreleased
 
