@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.123] - unreleased
+
+### Changed
+
+### Fixed
+
 ## [0.4.122] - unreleased
 
 ### Changed
@@ -11,6 +17,8 @@ config and manifest changes a distribution must make to move to it under
 - The restart bar and an agent's row now include agents whose session started on a different Claude account from the one signed in now (issue 2592). The row says "started on another Claude account", and the bar says "{n} agents need a restart." Den records, at each session start, a short hash of the Claude account and organization ids; no token or email is stored. Nothing is pressed on any agent's screen.
 
 ### Fixed
+
+- A message that was sent once more after a restart and then lost without a trace no longer holds back the messages behind it (issue 2886). An old "queued" or "held" mark from before that send no longer counts.
 
 ## [0.4.121] - unreleased
 
@@ -27,6 +35,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- On the Services page and the Test runs page's services view, starting a service that keeps running no longer leaves every Start, Stop and Restart button disabled until you reload (issue 2451). The buttons come back as soon as the service has started, and a start that fails at once says so.
 - A message handed to an agent whose session then ended no longer sits as "handed" forever and holds back every message behind it (issue 2886). Claude had only queued it, so Den sends it once more after two minutes, unless the agent had read it. A person's "/" line is never sent again.
 - A reviewer's OK on a pull request now has to be signed (issue 2307). `scripts/review-ok.mjs` checks an SSH signature in the namespace `den-review-ok`, over `<owner/repo>#<pr> <head sha>`, against the reviewer keys in `.den/reviewers.allowed_signers` (as the base branch has it), and refuses a key that signed one of the pull request's commits. It refuses the whole signers file for a wildcard, a marker or a repeated id, and counts two OKs from one key as one. `EVENT=merge_check` makes the same check at merge time. A plain `Reviewer OK: <sha>` line no longer sets the `review-ok` status.
 - On the Agents page, picking an agent's row right as the page restores its panes no longer leaves the keyboard on the row (issue 1992). Before, a restore's idle focus for the same pane, queued a frame earlier, could cancel the pick's own focus, so typing went nowhere until a click. Two flaky terminal tests that hid this are back in the suite.
