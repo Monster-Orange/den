@@ -227,6 +227,29 @@ describe("keys kept while a pane reconnects", () => {
     expect(keys.keep("y", true)).toBe(true);
   });
 
+  it("send a key typed on a connected pane whose screen the replay ends with, prompt or not", () => {
+    const { keys, sent } = pane();
+    keys.caughtUp(true);
+    keys.down();
+    keys.opened();
+    keys.keep("\x1b[A", true);
+    keys.caughtUp(false);
+    expect(sent).toEqual(["\x1b[A"]);
+  });
+
+  it("set aside a key typed on a connected pane before its screen was drawn", () => {
+    const { keys, sent, term, unsent } = pane();
+    keys.caughtUp(true);
+    keys.down();
+    keys.opened();
+    term.text = "";
+    keys.keep("y", true);
+    term.text = "ready> ";
+    keys.caughtUp(true);
+    expect(sent).toEqual([]);
+    expect(unsent()).toEqual([["screen", "y"]]);
+  });
+
   it("keep only the last few unsent entries of an agent", () => {
     const { keys, unsent } = pane();
     for (let i = 0; i < UNSENT_MAX + 3; i++) {

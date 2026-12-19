@@ -79,33 +79,37 @@ export function paneKeys({ term, send }) {
             ? "time"
             : screenOf(term()) !== k.screen
               ? "screen"
-              : !prompt
-                ? "question"
-                : !onlyText(k.text)
-                  ? "keys"
-                  : null;
+              : k.live
+                ? null
+                : !prompt
+                  ? "question"
+                  : !onlyText(k.text)
+                    ? "keys"
+                    : null;
     if (reason) setAside(k, reason, k.text);
     else if (send(k.text)) unsure = k;
     else setAside(k, "unknown", k.text);
   };
   const api = {
     keep(data, open) {
-      if ((open && !kept && dropped === null) || !session || !term())
-        return false;
+      if ((open && !kept && !replaying) || !session || !term()) return false;
       if (TERMINAL_REPORT.test(data)) return false;
       if (!kept) {
         const k = {
           id: session.id,
           agent: session.agent,
-          screen: dropped ?? screenOf(term()),
+          live: open,
+          screen: open ? screenOf(term()) : (dropped ?? screenOf(term())),
           at: Date.now(),
           text: "",
           dead: false,
         };
-        if (replaying && screenOf(term()) !== k.screen) k.dead = "screen";
+        if (!open && replaying && screenOf(term()) !== k.screen)
+          k.dead = "screen";
         k.timer = setTimeout(() => giveUp(k, "time"), KEEP_MS);
         kept = k;
       }
+      if (!open) kept.live = false;
       if (kept.dead) setAside(kept, kept.dead, data);
       else {
         kept.text += data;
@@ -119,6 +123,7 @@ export function paneKeys({ term, send }) {
     down() {
       if (whole && term()) dropped = screenOf(term());
       whole = false;
+      if (kept) kept.live = false;
       if (unsure) setAside(unsure, "unknown", unsure.text);
       unsure = null;
     },
