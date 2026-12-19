@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import {
@@ -6,6 +6,7 @@ import {
   PageNotLoaded,
   retryUnloaded,
   serverAnswers,
+  openLoaded,
 } from "./helpers/page-load.js";
 import { openSettingsAt } from "./helpers/settings-popup.js";
 import { signInPage } from "./helpers/signed-in.js";
@@ -165,6 +166,38 @@ function fakePage(failFirst: string | null) {
 }
 
 describe("the shared helpers that open a page (issue 2273)", () => {
+  it("says it opens once more, and only while the server answers", async () => {
+    const said = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const server = http.createServer((_q, r) => r.writeHead(401).end());
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    const open = () => {
+      const { page, gotos } = fakePage(BROKE);
+      const run = openLoaded(
+        page as unknown as Page,
+        base,
+        "the page under test",
+        () => page.goto(`${base}x`),
+      );
+      return { run, gotos };
+    };
+    try {
+      const up = open();
+      await up.run;
+      expect(up.gotos.length).toBe(2);
+      expect(said).toHaveBeenCalledTimes(1);
+      expect(said.mock.calls[0]![0]).toContain("the page under test");
+      await new Promise((done) => server.close(done));
+      const gone = open();
+      await expect(gone.run).rejects.toMatchObject({ name: "ServerGone" });
+      expect(gone.gotos.length).toBe(1);
+      expect(said).toHaveBeenCalledTimes(1);
+    } finally {
+      said.mockRestore();
+      server.close();
+    }
+  });
+
   it.each([
     ["the browser's own load error", BROKE, 2],
     ["a cancelled request", "Load request cancelled", 1],
