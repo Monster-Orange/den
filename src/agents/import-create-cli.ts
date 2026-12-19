@@ -273,6 +273,7 @@ export interface ImportRequest {
   version?: string;
   repo?: string | null;
   outside?: string;
+  skillsOff?: string[];
 }
 
 function freeId(d: AgentsResolved, persona: string): string {
@@ -417,6 +418,7 @@ export async function importAgent(
         ? { version: req.version }
         : {}),
       ...(req.model !== undefined ? { strict: true } : {}),
+      ...(req.skillsOff?.length ? { skillsOff: req.skillsOff } : {}),
       ...(req.repo !== undefined
         ? { repo: req.repo }
         : was?.project !== undefined
