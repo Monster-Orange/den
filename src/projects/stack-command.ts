@@ -16,6 +16,7 @@ import {
   stackRestartService,
   stackStopService,
   stackUp,
+  takeoverTarget,
 } from "./stacks/runtime.js";
 import {
   loadStackContext,
@@ -30,18 +31,29 @@ import {
   stackRefcounted,
 } from "./stacks/owners.js";
 import { resolveStackNamespace } from "./stacks/namespace.js";
+import { downOldProject } from "./stacks/takeover.js";
+import { getWorkspaceByName } from "./environment-manager/workspaces.js";
 import type { StackConfig } from "./stacks/types.js";
 import { sharedEdgeSilent, stackServer } from "../edge/server-routes.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
 
-function serviceFlag(args: string[]): { service?: string; rest: string[] } {
+function serviceFlag(args: string[]): {
+  service?: string;
+  useVolumesOf?: string;
+  rest: string[];
+} {
   const rest: string[] = [];
   let service: string | undefined;
+  let useVolumesOf: string | undefined;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--service") service = args[++i];
-    else rest.push(args[i]);
+    else if (args[i] === "--use-volumes-of") {
+      useVolumesOf = args[++i];
+      if (!useVolumesOf)
+        throw new Error("--use-volumes-of takes a project name");
+    } else rest.push(args[i]);
   }
-  return { service, rest };
+  return { service, useVolumesOf, rest };
 }
 
 export async function resolveStacksSecretEnv(
@@ -100,20 +112,6 @@ async function ensureEdge(ctx: StackContext): Promise<void> {
       "the shared edge holds a lease for this Den but is not answering, so no stack is started (this Den's own edge would not serve it). Start the shared edge, or turn it off in Settings",
     );
   if (!ctx.server && ctx.edge.managed !== false) await edgeUp(ctx.edge);
-}
-
-function listStacks(ctx: StackContext): void {
-  for (const s of stackStatuses(ctx)) {
-    console.log(
-      chalk.bold(`${s.name}`) +
-        chalk.gray(
-          `  ${s.repo}${s.dir ? `/${s.dir}` : ""}  project ${s.project}`,
-        ),
-    );
-    for (const route of s.routes)
-      console.log(`  ${route.url}  → ${route.target}`);
-    if (s.uses.length) console.log(chalk.gray(`  uses ${s.uses.join(", ")}`));
-  }
 }
 
 async function removeRoutes(ctx: StackContext, s: StackConfig): Promise<void> {
@@ -186,8 +184,33 @@ function releaseClaims(stateDir: string, names: string[]): void {
     );
 }
 
+function downOldProjectStacks(ctx: StackContext, names: string[]): boolean {
+  const slug = ctx.denWorkspace;
+  if (!slug || getWorkspaceByName(slug)) return false;
+  for (const n of names) {
+    console.log(chalk.cyan(`▼ ${n} of project ${slug}`));
+    const s = ctx.stacks[n] ?? { name: n, routes: {} };
+    downOldProject(takeoverTarget(ctx, s as StackConfig), slug);
+  }
+  return true;
+}
+
+function printStacks(ctx: StackContext): void {
+  for (const s of stackStatuses(ctx)) {
+    console.log(
+      chalk.bold(`${s.name}`) +
+        chalk.gray(
+          `  ${s.repo}${s.dir ? `/${s.dir}` : ""}  project ${s.project}`,
+        ),
+    );
+    for (const route of s.routes)
+      console.log(`  ${route.url}  → ${route.target}`);
+    if (s.uses.length) console.log(chalk.gray(`  uses ${s.uses.join(", ")}`));
+  }
+}
+
 export async function cmdStack(argv: string[]): Promise<void> {
-  const { service, rest } = serviceFlag(argv);
+  const { service, useVolumesOf, rest } = serviceFlag(argv);
   const [sub = "ls", ...args] = rest;
   if (sub === "health") return stackHealthCommand(args, service);
   const ctx = loadStackContext();
@@ -212,10 +235,12 @@ export async function cmdStack(argv: string[]): Promise<void> {
       );
     return names;
   };
-
+  if (useVolumesOf && (sub !== "up" || service))
+    throw new Error("--use-volumes-of goes with a whole stack up");
+  if (sub === "down" && downOldProjectStacks(ctx, pick())) return;
   switch (sub) {
     case "ls":
-      listStacks(ctx);
+      printStacks(ctx);
       return;
     case "up": {
       if (service) return stackServiceCommand(ctx, "up", pick(), service);
@@ -235,6 +260,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
         stackUp(ctx, stacks[n], {
           build: args.includes("--build"),
           secretEnv: secrets.get(n),
+          useVolumesOf: names.includes(n) ? useVolumesOf : undefined,
         });
         await flushRoutes(ctx);
         if (stackRefcounted(ctx))

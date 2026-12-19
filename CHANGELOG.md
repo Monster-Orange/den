@@ -4,17 +4,41 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.124] - unreleased
+## [0.4.125] - unreleased
+
+### Migrations
+
+- `review_ok` now signs the pull request's base branch too: `<owner/repo>#<pr> <base branch> <head sha>` and a newline. For a repo that already lists reviewer keys: take the new `scripts/review-ok.mjs`, keep the same keys, and have the OKs on open pull requests signed again.
+- After the update, restart agents that are already running, or their heavy commands don't go through the test gate.
 
 ### Added
 
-- With a shared edge server on the machine, `stack up`, `stack down` and `edge status` go through the server's API instead of Den's own edge files (issue 2744). A route the server refuses to remove no longer blocks `stack down`, and a server that does not answer is reported, not replaced by Den's own edge.
+- On a phone, the Agents list shows one bar (issue 302): the menu button, the title with its view menu, the needs count and a + menu for Start agent and Import. The first agent row sits right under it. The menu button on every page on a phone now also holds Search, Report, Light or dark and Den's health.
 
 ### Changed
 
+- A reviewer's signed OK names the base branch it approves the change into.
+- The pre-push hook refuses a dev tag (`v<version>-dev.<n>`) whose annotation has no items line, with a one-line reason (issue 3140). The line is `items: 2886, 2307`: lowercase, at the start of the line, issue numbers only, the form the cut and the promotion read. A line `scope: full` says a full release bed run is on purpose. Other tags and branch pushes are left alone.
+- The gate now takes `node --test`, `eslint`, `npm run typecheck` and `npm run lint*` runs too, by default. A list you set stays as you set it.
+
 ### Fixed
 
-## [0.4.123] - unreleased
+- In dark, the highlighted row in Den's menus now stands out from the menu, so it can be seen (issue 3228).
+- When Den can't read the owner's public name from GitHub at start, the log now says why (issue 1555): the cause's code and message, never headers or tokens. A connection that was refused or reset, or a name lookup that failed for now, is tried once more before giving up.
+- Den no longer brings an agent back after you answer No to the folder trust question; it waits until you start it.
+- Settings no longer draw a pane twice after Save, which could close a list you had just opened.
+- Agents page: removing an agent or closing a terminal while its pane is still connecting no longer asks for the session that was just removed, so the page logs no 404 (issue 2224).
+- Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
+- Den no longer reroutes a command that a deny or ask rule could match.
+- A slot-overdue notice now names both figures when a run was given a longer estimate than it usually takes (issue 2789): a `gate run --estimate 20m` that usually takes 2 min reads "past the 2 min it usually takes (you asked for 20 min)", in the notice to the agent and in the bell, and no longer shows a bare 2 min estimate.
+
+## [0.4.124] - unreleased
+
+### Fixed
+
+- A stack blocked by a renamed or deleted project can be freed: `stack up` now refuses before it changes anything and says to run `stack down <stack> -w <old project>`, which works for a project Den no longer has and keeps its data. The next start uses that data. If both projects have data, or more than one project has the stack, Den changes nothing until you choose with `--use-volumes-of <project>` (issue 3127).
+
+## [0.4.123] - 2026-12-19
 
 ### Added
 
