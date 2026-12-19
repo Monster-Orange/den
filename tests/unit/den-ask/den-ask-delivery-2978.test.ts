@@ -185,6 +185,8 @@ describe("issue 2978: the refusal gives no command to run", () => {
     expect(asker.typed[0]).toContain(
       "https://den.example.test/docs/den-ask.md",
     );
-    expect(asker.typed[0]).not.toContain("release config");
+    expect(asker.typed[0]!.split('"release"').join("")).not.toContain(
+      "release",
+    );
   });
 });
