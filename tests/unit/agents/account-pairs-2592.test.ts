@@ -56,7 +56,7 @@ describe("issue 2592: the login pairs Den has seen", () => {
     const user: { agents?: Record<string, unknown> } = {};
     const set = (choice: string) =>
       patchPairChoices(user, dir, [{ from: 1, to: 2, choice }]);
-    expect(set("allow")).toEqual({ ok: true, changed: true });
+    expect(set("allow")).toMatchObject({ ok: true, changed: true });
     expect(user.agents).toEqual({ account_pairs: [PAIR] });
     expect(set("deny").ok).toBe(true);
     expect(user.agents).toEqual({ account_pairs_declined: [PAIR] });

@@ -44,14 +44,19 @@ import type { SecretsProvider } from "../../secrets/stores/types.js";
 import {
   applyTakeover,
   claimedBy,
-  ownEdgeNetworks,
   planTakeover,
-  startStopped,
+  assertVolumesFree,
   type Takeover,
   type TakeoverTarget,
 } from "./takeover.js";
 import { assertRoutesFree } from "./route-write.js";
-import { judgeStackRows } from "./stack-rows.js";
+import { deletedHolder, withStopped } from "./deleted-holder.js";
+import {
+  judgeStackRows,
+  ownEdgeNetworks,
+  startStopped,
+  usedByOthers,
+} from "./stack-rows.js";
 import { upServiceNames } from "./targets.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
@@ -554,14 +559,15 @@ export function stackUp(
   assertStackStartable(ctx, s);
   assertStackOwned(ctx, s, "up");
   const target = takeoverTarget(ctx, s, opts.useVolumesOf);
+  const leaving = opts.service === undefined ? deletedHolder(target) : null;
   const claimed = claimStack(ctx.edge, s.name, Object.keys(s.routes));
   let secrets: Record<string, string>;
   let resolved: ReturnType<typeof resolve>, takeover: Takeover;
   try {
     secrets = secretComposeEnv(s, opts.secretEnv);
     resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
-    takeover = planTakeover(target, resolved);
-    assertRoutesFree(ctx, s, resolved);
+    takeover = planTakeover(target, resolved, leaving);
+    assertRoutesFree(ctx, s, resolved, leaving?.file);
     const needs = providerServices(s);
     for (const p of s.uses) {
       const net = linkNetwork(s.name, p, ctx.workspace);
@@ -575,6 +581,7 @@ export function stackUp(
         connect(net, c);
       }
     }
+    leaving?.run(opts.onLine, true);
     const dir = stackDir(ctx, s);
     fs.mkdirSync(dir, { recursive: true });
     writeFileAtomic(
@@ -592,25 +599,29 @@ export function stackUp(
       !opts.checked &&
       (!opts.service || opts.service !== s.database?.service)
     )
-      checkDatabase(ctx, s, resolved, secrets, opts);
+      withStopped(leaving, s.name, () =>
+        checkDatabase(ctx, s, resolved, secrets, opts),
+      );
   } catch (e) {
     if (claimed) releaseClaim(ctx.edge, s.name);
     throw e;
   }
-  must(
-    "docker",
-    [
-      ...overrideArgs(ctx, s),
-      "up",
-      "-d",
-      ...(opts.build ? ["--build"] : []),
-      ...(opts.service === undefined ? ["--remove-orphans"] : [opts.service]),
-    ],
-    {
-      cwd: repoDir(s),
-      env: { ...composeEnv(ctx, s), ...secrets },
-      inherit: true,
-    },
+  withStopped(leaving, s.name, () =>
+    must(
+      "docker",
+      [
+        ...overrideArgs(ctx, s),
+        "up",
+        "-d",
+        ...(opts.build ? ["--build"] : []),
+        ...(opts.service === undefined ? ["--remove-orphans"] : [opts.service]),
+      ],
+      {
+        cwd: repoDir(s),
+        env: { ...composeEnv(ctx, s), ...secrets },
+        inherit: true,
+      },
+    ),
   );
   for (const c of Object.values(ctx.stacks)) {
     if (!c.uses.includes(s.name)) continue;
@@ -626,23 +637,6 @@ export function stackUp(
   const unjoined = [...new Set([...nets, ...own])].filter((n) => !on.has(n));
   joinEdge(ctx.edge, unjoined.sort(), edgeHostNames([ctx]), on);
   return { project: resolved.name, networks: nets };
-}
-
-function usedByOthers(
-  edge: EdgeConfig,
-  network: string,
-  project: string,
-): boolean {
-  const mine = new Set(["", project, edgeNames(edge.org).project]);
-  return run("docker", [
-    "ps",
-    "--filter",
-    `network=${network}`,
-    "--format",
-    '{{.Label "com.docker.compose.project"}}',
-  ])
-    .out.split("\n")
-    .some((p) => !mine.has(p.trim()));
 }
 
 function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
@@ -712,8 +706,7 @@ export function stackRestart(
   how: { build?: boolean; secretEnv?: Record<string, string> },
 ): void {
   assertStackStartable(ctx, s);
-  const before = { ...how, upChecks: true };
-  const checked = checkStackBeforeRestart(ctx, s, before);
+  const checked = checkStackBeforeRestart(ctx, s, how);
   stackDownForRestart(ctx, s);
   startStopped(s.name, checked, () => stackUp(ctx, s, { ...how, checked }));
 }
@@ -721,18 +714,14 @@ export function stackRestart(
 export function checkStackBeforeRestart(
   ctx: StackContext,
   s: StackConfig,
-  opts: {
-    secretEnv?: Record<string, string>;
-    build?: boolean;
-    upChecks?: boolean;
-  } = {},
+  opts: { secretEnv?: Record<string, string>; build?: boolean } = {},
 ): boolean {
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const env = { ...composeEnv(ctx, s), ...secrets };
   const resolved = resolve(ctx, s, env);
   const plan = planTakeover(takeoverTarget(ctx, s), resolved);
   assertRoutesFree(ctx, s, resolved);
-  if (plan.changed && opts.upChecks) return false;
+  if (plan.changed) return false;
   checkDatabase(ctx, s, resolved, secrets, opts);
   return true;
 }
@@ -746,7 +735,10 @@ export function stackRestartService(
   assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "restart");
   const secrets = secretComposeEnv(s, opts.secretEnv);
-  if (service !== s.database?.service) checkStackBeforeRestart(ctx, s, opts);
+  const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
+  assertVolumesFree(takeoverTarget(ctx, s), resolved);
+  if (service !== s.database?.service)
+    checkDatabase(ctx, s, resolved, secrets, {});
   must("docker", [...composeArgs(ctx, s), "restart", service], {
     cwd: repoDir(s),
     env: { ...composeEnv(ctx, s), ...secrets },

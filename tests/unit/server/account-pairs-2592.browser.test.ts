@@ -130,7 +130,8 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
         '[data-bell="account-pair"][data-choice="allow"]',
       );
       const seed = () => {
-        const st = new NotificationStore(s!.stateDir);
+        const at = new Date();
+        const st = new NotificationStore(s!.stateDir, () => at);
         st.remove(() => true);
         st.add({
           kind: "waiting",
@@ -171,17 +172,21 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
       const read = () =>
         p.evaluate((href: string) => {
           const all = (q: string) => [...document.querySelectorAll(q)];
-          const box = (q: string) =>
-            document.querySelector(q)?.getBoundingClientRect();
+          const note = document.querySelector(
+            `[data-bell="open"][href="${href}"]`,
+          );
+          const row = note?.closest("[data-read]");
+          const bottom = note?.getBoundingClientRect().bottom;
           return {
             named: all('[data-bell="open-one"]').map((x) =>
               x.getAttribute("href"),
             ),
-            note: box(`[data-bell="open"][href="${href}"]`)?.bottom,
-            under: all(`[data-bell="open-one"][href="${href}"]`).map(
-              (x) => x.getBoundingClientRect().y,
-            ),
-            button: box('[data-bell="account-pair"][data-choice="allow"]')?.y,
+            note: bottom,
+            under: [...(row?.querySelectorAll('[data-bell="open-one"]') ?? [])]
+              .filter((x) => x.getBoundingClientRect().y >= bottom! - 1)
+              .map((x) => x.getAttribute("href")),
+            answers: row?.querySelectorAll('[data-bell="account-pair"]').length,
+            pair: all('[data-bell="account-pair"][data-choice="allow"]').length,
           };
         }, bo.href);
       let seen = await read();
@@ -190,7 +195,7 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
         async () => {
           await bellRow();
           seen = await read();
-          return seen.note !== undefined && seen.button !== undefined;
+          return seen.note !== undefined && seen.pair === 1;
         },
         { timeout: 45_000, every: 100 },
       );
@@ -198,9 +203,8 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
         expect.arrayContaining(links.map((l) => l.href)),
       );
       expect(seen.named).toHaveLength(links.length + 1);
-      expect(
-        seen.under.filter((y) => y >= seen.note! - 1 && y < seen.button!),
-      ).toHaveLength(1);
+      expect(seen.under).toEqual([bo.href]);
+      expect(seen.answers).toBe(0);
       await until(
         "the settings link",
         async () => {

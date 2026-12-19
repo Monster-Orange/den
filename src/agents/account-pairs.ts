@@ -109,8 +109,13 @@ export function patchPairChoices(
   user: { agents?: object },
   stateDir: string,
   value: unknown,
-): { ok: true; changed: boolean } | { ok: false; error: string } {
-  if (value === undefined) return { ok: true, changed: false };
+):
+  | { ok: true; changed: boolean; audit: () => void }
+  | { ok: false; error: string } {
+  const rows: string[] = [];
+  const audit = () =>
+    rows.forEach((detail) => recordAction(null, { verb: "agents", detail }));
+  if (value === undefined) return { ok: true, changed: false, audit };
   const bad = {
     ok: false as const,
     error:
@@ -134,10 +139,7 @@ export function patchPairChoices(
     if (v.choice === "allow") allowed.push(hit.pair);
     if (v.choice === "deny") declined.push(hit.pair);
     if (v.choice !== choiceOf(user.agents as Lists | undefined, hit.pair))
-      recordAction(null, {
-        verb: "agents",
-        detail: `login pair Login ${hit.from} > Login ${hit.to}: ${v.choice}`,
-      });
+      rows.push(`login pair Login ${hit.from} > Login ${hit.to}: ${v.choice}`);
   }
   if (allowed.length) agents.account_pairs = allowed;
   else delete agents.account_pairs;
@@ -145,5 +147,5 @@ export function patchPairChoices(
   else delete agents.account_pairs_declined;
   if (Object.keys(agents).length) user.agents = agents;
   else delete user.agents;
-  return { ok: true, changed: true };
+  return { ok: true, changed: true, audit };
 }

@@ -56,6 +56,21 @@ describe("issue 2592: only a person allows a login pair on the web", () => {
     expect(await pairs()).toEqual([{ from: 1, to: 2, choice: "ask" }]);
   });
 
+  it("a refused save leaves no audit row", async () => {
+    const rows = () =>
+      fs.existsSync(path.join(s.stateDir, "audit.jsonl"))
+        ? trail().split("login pair Login").length - 1
+        : 0;
+    const before = rows();
+    expect(
+      await s.settings({
+        agents_account_pairs: [allow],
+        agents_default_mode: "nope",
+      }),
+    ).toBe(400);
+    expect(rows()).toBe(before);
+  });
+
   it("a person saves each choice; ids never reach the page", async () => {
     for (const choice of ["allow", "deny", "ask"]) {
       expect(
