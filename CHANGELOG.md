@@ -4,6 +4,14 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.123] - unreleased
+
+### Changed
+
+### Fixed
+
+- CI: after a re-run, the summary check reads each test shard's newest results, not its first.
+
 ## [0.4.122] - unreleased
 
 ### Changed
