@@ -1861,6 +1861,7 @@
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -2037,6 +2038,7 @@
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-terminal.browser.test.ts",
@@ -2392,6 +2394,7 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -2688,6 +2691,7 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -3027,6 +3031,7 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -3616,6 +3621,7 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/scripts/doc-shots-guard.browser.test.ts",
@@ -4065,7 +4071,10 @@
     },
     {
       "when": ["scripts/build-islands.mjs"],
-      "run": ["tests/unit/islands/islands-build-2947.test.ts"],
+      "run": [
+        "tests/unit/islands/islands-build-2947.test.ts",
+        "tests/unit/server/coach-island-3137.test.ts"
+      ],
       "why": "tests that run scripts/build-islands.mjs"
     },
     {
@@ -4088,7 +4097,10 @@
     },
     {
       "when": ["scripts/check-islands-size.mjs"],
-      "run": ["tests/unit/islands/islands-build-2947.test.ts"],
+      "run": [
+        "tests/unit/islands/islands-build-2947.test.ts",
+        "tests/unit/server/coach-island-3137.test.ts"
+      ],
       "why": "tests that run scripts/check-islands-size.mjs"
     },
     {
