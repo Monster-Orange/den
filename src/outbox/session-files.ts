@@ -6,12 +6,16 @@ export type SessionSocket = { path: string; key: string; startedAt?: number };
 type ReadText = (file: string) => string;
 const readText: ReadText = (file) => fs.readFileSync(file, "utf8");
 
+const sessionsDir = (home: string, env: NodeJS.ProcessEnv): string =>
+  path.join(env.CLAUDE_CONFIG_DIR || path.join(home, ".claude"), "sessions");
+
 export const locateSession = (
   home: string,
   pid: number,
   read: ReadText = readText,
+  env: NodeJS.ProcessEnv = {},
 ): SessionSocket | null => {
-  const dir = path.join(home, ".claude", "sessions");
+  const dir = sessionsDir(home, env);
   try {
     const info = JSON.parse(read(path.join(dir, `${pid}.json`))) as {
       messagingSocketPath?: unknown;
@@ -33,9 +37,10 @@ export const locateSessionById = (
   home: string,
   sessionId: string,
   read: ReadText = readText,
+  env: NodeJS.ProcessEnv = {},
 ): SessionSocket | null => {
   if (!sessionId) return null;
-  const dir = path.join(home, ".claude", "sessions");
+  const dir = sessionsDir(home, env);
   try {
     for (const f of fs.readdirSync(dir)) {
       if (!/^\d+\.json$/.test(f)) continue;
@@ -46,7 +51,7 @@ export const locateSessionById = (
         continue;
       }
       if (info.sessionId === sessionId && typeof info.pid === "number") {
-        return locateSession(home, info.pid, read);
+        return locateSession(home, info.pid, read, env);
       }
     }
   } catch {

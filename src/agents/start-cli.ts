@@ -435,26 +435,28 @@ export async function startSession(
     } catch (e) {
       throw usage(`agents start: ${(e as Error).message}`);
     }
+    const sessionEnv = agentSessionEnv(
+      d.env,
+      { envPassthrough: launch.passthrough, launchEnv: launch.launchEnv },
+      launch.env,
+      id,
+      tokenFile,
+      launch.binDir ? [launch.binDir] : [],
+      {
+        ...d.agentCommitEnv(signing, gh.pairs, id),
+        ...box.env,
+      },
+      signIn.env,
+      hold,
+    );
+    launch.rec.claudeConfigDir = sessionEnv.CLAUDE_CONFIG_DIR ?? "";
     info = await c
       .start(
         {
           name: launch.rec.sessionName,
           cwd: launch.rec.cwd,
           argv: box.argv,
-          env: agentSessionEnv(
-            d.env,
-            { envPassthrough: launch.passthrough, launchEnv: launch.launchEnv },
-            launch.env,
-            id,
-            tokenFile,
-            launch.binDir ? [launch.binDir] : [],
-            {
-              ...d.agentCommitEnv(signing, gh.pairs, id),
-              ...box.env,
-            },
-            signIn.env,
-            hold,
-          ),
+          env: sessionEnv,
           cols: (tty && d.stdout.columns) || 80,
           rows: (tty && d.stdout.rows) || 24,
         },
