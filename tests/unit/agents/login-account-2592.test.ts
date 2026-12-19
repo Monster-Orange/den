@@ -47,7 +47,30 @@ async function started(r: Rig) {
     await cmdAgents(["start", "-w", "north", "--persona", "be-dev"], r.deps),
   ).toBe(0);
   await settle();
+  for (const pty of r.made) {
+    const kill = pty.kill.bind(pty);
+    pty.kill = (sig: string) => {
+      kill(sig);
+      setTimeout(() => pty.exit(0), 10);
+    };
+  }
+  r.deps.stopWaitMs = 2000;
   return ops.resolveAgentsDeps(r.deps);
+}
+
+function idleTurn(r: Rig, stop = "end_turn"): void {
+  const dir = path.join(config(r), "projects", "p");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, `${rec(r).resumeToken}.jsonl`),
+    `${JSON.stringify({
+      type: "assistant",
+      message: {
+        stop_reason: stop,
+        content: [{ type: "text", text: "ok" }],
+      },
+    })}\n`,
+  );
 }
 
 const rec = (r: Rig) => readRecord(r.stateDir, "be-dev")!;
@@ -113,6 +136,7 @@ describe("issue 2592 stopgap: agents started on another Claude account count as 
     const r = await rig();
     login(r, UUID);
     const d = await started(r);
+    idleTurn(r);
     login(r, UUID_2);
     expect(await listed(d)).toHaveLength(1);
     expect(await cmdAgents(["stop", "be-dev"], r.deps)).toBe(0);
@@ -164,6 +188,7 @@ describe("issue 2592 stopgap: Restart all really restarts a held agent", () => {
     login(r, UUID);
     const d = await started(r);
     const before = rec(r).session!.id;
+    idleTurn(r, "stop_sequence");
     login(r, UUID_2);
     patch(r, { accountHeld: new Date().toISOString() });
     const done = new Promise<RestartOutcome>((resolve) => {
