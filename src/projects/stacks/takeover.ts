@@ -11,7 +11,7 @@ import { getStateDir } from "../../shared/paths.js";
 import { withoutAddedOp } from "../../secrets/command-op.js";
 import { releaseClaim, routeFiles, thisDen } from "./claims.js";
 import { routerHosts } from "./edge-names.js";
-import { listedProjects, type Listed } from "./old-projects.js";
+import { listedProjects, type Listed, goneEverywhere } from "./old-projects.js";
 import { DEN_OWNER_LABEL } from "./render.js";
 import type { ResolvedProject } from "./types.js";
 
@@ -358,8 +358,7 @@ export function takeOverDeleted(
   const held = heldBy(t);
   const listed = held && listedProjects();
   if (!held || !listed || !onlyCandidate(t, listed)) return;
-  const starters = startersOf(t, held.project);
-  if (!starters.length || starters.some((s) => listed.slugs.has(s))) return;
+  if (!goneEverywhere(startersOf(t, held.project), listed)) return;
   log(
     `  "${held.namespace}" was started by a project this Den no longer has: stopping it and keeping its data`,
   );

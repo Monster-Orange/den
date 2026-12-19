@@ -28,6 +28,9 @@ import {
 import { cmdStack } from "../../../src/projects/stack-command.js";
 import { downOldProject } from "../../../src/projects/stacks/takeover.js";
 import { recordStackOwner } from "../../../src/projects/stacks/owners.js";
+import * as denConfig from "../../../src/shared/den-config.js";
+import * as workspaces from "../../../src/projects/environment-manager/workspaces.js";
+import * as manifests from "../../../src/projects/manifest/read-manifest.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
 
@@ -389,6 +392,50 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
       "stack_takeover.route_held",
     );
     expect(snapshot()).toBe(before);
+  });
+
+  const refusesToTakeOver = () => {
+    renamed();
+    startedBy("shop-old");
+    const before = snapshot();
+    expect(code(() => up(context("shop-new")))).toBe(
+      "stack_takeover.route_held",
+    );
+    expect(snapshot()).toBe(before);
+  };
+
+  it("does not take over a project the configuration still declares", () => {
+    jest.spyOn(denConfig, "readWorkspaceBlueprints").mockReturnValue({
+      shape: "multi",
+      workspaces: [{ name: "shop-old" }],
+    } as ReturnType<typeof denConfig.readWorkspaceBlueprints>);
+    refusesToTakeOver();
+  });
+
+  it("does not take over while the configuration can't be read", () => {
+    jest.spyOn(denConfig, "readWorkspaceBlueprints").mockImplementation(() => {
+      throw new Error("unreadable");
+    });
+    refusesToTakeOver();
+  });
+
+  it("does not take over while a project's manifest can't be read", () => {
+    jest
+      .spyOn(workspaces, "getWorkspaceByName")
+      .mockReturnValue({ name: "shop-new", config: {} } as ReturnType<
+        typeof workspaces.getWorkspaceByName
+      >);
+    jest
+      .spyOn(workspaces, "listWorkspaceServices")
+      .mockReturnValue([{ repoPath: "/x" }] as ReturnType<
+        typeof workspaces.listWorkspaceServices
+      >);
+    jest
+      .spyOn(manifests, "loadManifest")
+      .mockReturnValue({ manifest: null, error: "unreadable" } as ReturnType<
+        typeof manifests.loadManifest
+      >);
+    refusesToTakeOver();
   });
 
   it("after down of the old name, keeps the old data through up, restart, down and up", () => {
