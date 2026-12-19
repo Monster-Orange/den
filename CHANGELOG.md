@@ -16,7 +16,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- Settings: when one Save covers two changes and one is refused, the one that saved is no longer marked "Not saved", and Cancel keeps it (den-ui 0.39.3).
 - Den no longer brings an agent back after you answer No to the folder trust question; it waits until you start it.
 - Settings no longer draw a pane twice after Save, which could close a list you had just opened.
 - Agents page: removing an agent or closing a terminal while its pane is still connecting no longer asks for the session that was just removed, so the page logs no 404 (issue 2224).
