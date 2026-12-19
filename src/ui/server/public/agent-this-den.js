@@ -20,7 +20,7 @@ export function thisDenHtml({ den, status, worth, t, esc, rowHtml }) {
   if (den) inner = rowHtml(den) + coach;
   else if (status?.state === "none")
     inner =
-      `<div class="agnote" data-state="never" role="status"><b>${esc(status.name ?? "")}</b>` +
+      `<div class="agnote" data-state="never" role="status"><b><span class="den-dot off hollow" data-ring aria-hidden="true"></span> <span translate="no">${esc(status.name ?? "")}</span></b>` +
       `<small>${esc(t("ag.thisDen.neverState"))}</small>` +
       `<span>${esc(t("ag.thisDen.what"))}</span>` +
       `<button type="button" class="den-btn primary sm" data-act="start-this-den">${esc(t("ag.thisDen.start"))}</button></div>` +

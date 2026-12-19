@@ -95,6 +95,12 @@
       "coach.enabled"
     ]
   },
+  "agents.coach_run_at": {
+    "scope": "user",
+    "keys": [
+      "coach.run_at"
+    ]
+  },
   "agents.coach_counts": {
     "scope": "user",
     "keys": [

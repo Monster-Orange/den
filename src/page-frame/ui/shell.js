@@ -4432,7 +4432,7 @@
     }
     setTimeout(poll, 1500);
   })();
-  import("/coach/ui/coach-count.js").then(function (m) { m.mountCoachCount(); }, function () {});
+  import("/coach/ui/coach-count.js").then(function (m) { m.mountCoachCount(configInvalid); }, function () {});
 
   (function () {
     if (typeof rawFetch !== "function") return;

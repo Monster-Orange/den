@@ -202,6 +202,16 @@ const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {
   "update-390 .den-upd .upd-pill": [0, 22, 0, 0],
 };
 
+// Issue 3137 (approved mock): the rail gained Den agent and Coach.
+const ADDED_COUNTS: Record<string, number> = { ".den-rail .den-ni": 2 };
+
+function allowCounts(want: Measure[]): Measure[] {
+  return want.map((m) => {
+    const n = ADDED_COUNTS[m.sel];
+    return n && m.count ? { ...m, count: m.count + n } : m;
+  });
+}
+
 function allowMoves(key: string, want: Measure[]): Measure[] {
   return want.map((m) => {
     const d = ALLOWED_MOVES[`${key} ${m.sel}`];
@@ -665,7 +675,9 @@ describe("issue 95: Den on the kit's shell looks as it did (the home page, /)", 
           expect(treeDiff(want.tree, shot.tree)).toEqual([]);
           const same =
             (fixture as unknown as Record<string, string>)[ENV_KEY] === env;
-          const wantM = allowMoves(key, allowStyles(want.measures));
+          const wantM = allowCounts(
+            allowMoves(key, allowStyles(want.measures)),
+          );
           if (same) expect(shot.measures).toEqual(wantM);
           else {
             const noRect = (m: Measure[]) =>

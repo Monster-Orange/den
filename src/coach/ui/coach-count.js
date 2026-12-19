@@ -30,7 +30,8 @@ export async function markCoachSeen() {
   }
 }
 
-async function poll() {
+async function poll(off) {
+  if (off?.()) return;
   if (!document.hidden) {
     try {
       await recount();
@@ -38,9 +39,9 @@ async function poll() {
       void e;
     }
   }
-  setTimeout(poll, EVERY_MS);
+  setTimeout(() => poll(off), EVERY_MS);
 }
 
-export function mountCoachCount() {
-  setTimeout(poll, 2500);
+export function mountCoachCount(off) {
+  setTimeout(() => poll(off), 2500);
 }

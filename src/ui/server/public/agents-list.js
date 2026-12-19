@@ -232,9 +232,12 @@ function fitListFloor() {
     agx.style.removeProperty("--agl-floor");
     return;
   }
-  const rows = Array.from(el.querySelectorAll(".agr")).filter(
+  const shownRows = Array.from(el.querySelectorAll(".agr")).filter(
     (r) => !r.closest("details:not([open])") && r.getClientRects().length > 0,
   );
+  const den = el.querySelector('[data-band="this-den"]');
+  const others = shownRows.filter((r) => !den?.contains(r));
+  const rows = others.length ? others : shownRows;
   if (!rows.length) {
     agx.style.removeProperty("--agl-floor");
     return;
@@ -245,7 +248,13 @@ function fitListFloor() {
   const above =
     el.getBoundingClientRect().top - card.getBoundingClientRect().top;
   const upTo = (r) =>
-    Math.ceil(r.getBoundingClientRect().bottom - top + above + border);
+    Math.ceil(
+      r.getBoundingClientRect().bottom -
+        top +
+        above +
+        border -
+        (den && !den.contains(r) ? den.offsetHeight : 0),
+    );
   let px = upTo(rows[Math.min(LIST_FLOOR_ROWS, rows.length) - 1]);
   const right = agx.querySelector("#agr");
   const pane = right?.querySelector(".pane:not([hidden])");

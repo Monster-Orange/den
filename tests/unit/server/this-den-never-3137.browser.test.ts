@@ -57,6 +57,16 @@ describe("3137: the Den agent never started", () => {
     await p.context().close();
   }, 60_000);
 
+  it("the Agents row has the empty state ring, and no menu with nothing in it", async () => {
+    if (!browser) return;
+    const p = await open("/agents", 1280);
+    const row = p.locator('#agl [data-state="never"]');
+    await row.waitFor();
+    expect(await row.locator("[data-ring]").count()).toBe(1);
+    expect(await row.locator('[data-act="row-more"]').count()).toBe(0);
+    await p.context().close();
+  }, 60_000);
+
   for (const [name, path, box] of CASES) {
     it(`${name}: Start is 44 px high on a phone`, async () => {
       if (!browser) return;

@@ -29,11 +29,13 @@ export function coachDot(b, counted) {
   const button = globalThis.document?.getElementById("den-bell");
   if (!button) return;
   let dot = button.querySelector("[data-coach-dot]");
-  if (!dot) {
-    dot = document.createElement("span");
-    dot.setAttribute("data-coach-dot", "");
-    dot.setAttribute("aria-hidden", "true");
-    button.append(dot);
+  if (!(b?.coach ?? []).some((n) => !n.read) || counted > 0) {
+    dot?.remove();
+    return;
   }
-  dot.hidden = !(b?.coach ?? []).some((n) => !n.read) || counted > 0;
+  if (dot) return;
+  dot = document.createElement("span");
+  dot.setAttribute("data-coach-dot", "");
+  dot.setAttribute("aria-hidden", "true");
+  button.append(dot);
 }
