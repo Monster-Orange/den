@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Den no longer takes a question on an agent's screen (a yes/no, a password or a choice marked with `❯`) for its input prompt, so it holds the message instead of typing it and Enter at the question (issue 3182).
 - Tests: a folder a running server deletes while a test lists it no longer fails the test.
 
 - The delivery journal now says which route carried a Hub delivery (issue 2886): a `typed` event carries `route` `socket` or `typing`, and `delivery_journal` shows it. Before, `typed` was written whenever the handover succeeded, so a delivery that went over the agent's session socket looked like keystrokes.

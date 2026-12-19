@@ -251,9 +251,45 @@ export function dialogKindOnScreen(
   return null;
 }
 
+const YES_NO = /(?:\[y\/n\]|\(y\/n\))[ \t]*[?:]?[ \t]*$/iu;
+const SECRET = /(?:password|passphrase)\b[^\n]{0,80}:[ \t]*$/iu;
+const MARKED = /^[ \t]*(?:│[ \t]*)?[>❯›](?:[\t\p{Zs}]|│|$)/u;
+const CHOSEN = /^[\s│]*❯[\t\p{Zs}]+[^\s│]/u;
+const OWN_LINE_MIN = 8;
+
+const isQuestion = (line: string): boolean =>
+  YES_NO.test(line) || SECRET.test(line);
+
+function endsInQuestion(screen: string, own: string): boolean {
+  const typed = alnum(own);
+  return screen
+    .split("\n")
+    .filter((l) => l.trim())
+    .slice(-2)
+    .some((l) => {
+      const said = alnum(l);
+      const ours = said.length >= OWN_LINE_MIN && typed.includes(said);
+      return !ours && !MARKED.test(l) && isQuestion(l);
+    });
+}
+
+function questionAroundPrompt(screen: string, m: RegExpExecArray): boolean {
+  const at = m.index + (m[0].startsWith("\n") ? 1 : 0);
+  const end = m.index + m[0].length;
+  if (end < screen.length)
+    return screen
+      .slice(end + 1)
+      .split("\n")
+      .slice(1)
+      .some(isQuestion);
+  const above = screen.slice(0, at).trimEnd().split("\n").pop() ?? "";
+  return isQuestion(above) || CHOSEN.test(m[0]);
+}
+
 export function typingCheck(
   output: string,
   rt: TypingScreen | undefined,
+  own = "",
 ): TypingCheck {
   if (
     promptOnScreen(output, rt?.permissionPrompt) ||
@@ -268,14 +304,18 @@ export function typingCheck(
     if (new RegExp(re.source, re.flags.replace("g", "")).test(screen))
       return "dialog";
   const ip = rt?.inputPrompt;
-  if (!ip) return rt ? "ok" : "not_at_prompt";
+  if (!ip) {
+    if (endsInQuestion(screen, own)) return "dialog";
+    return rt ? "ok" : "not_at_prompt";
+  }
   const re = new RegExp(ip.match.source, ip.match.flags.replace("g", "") + "g");
   let m: RegExpExecArray | null = null;
   for (let x = re.exec(screen); x; x = re.exec(screen)) {
     m = x;
     if (x[0] === "") re.lastIndex++;
   }
-  if (!m) return "not_at_prompt";
+  if (!m) return endsInQuestion(screen, own) ? "dialog" : "not_at_prompt";
+  if (questionAroundPrompt(screen, m)) return "dialog";
   const after = screen.slice(m.index + m[0].length);
   return after.replace(/[^\p{L}\p{N}]/gu, "").length <=
     (ip.afterMax ?? INPUT_AFTER_MAX)
@@ -300,7 +340,7 @@ export function typedCheck(
   text: string,
   footer = 0,
 ): TypingCheck {
-  const plain = typingCheck(output, rt);
+  const plain = typingCheck(output, rt, text);
   if (plain === "dialog") return "dialog";
   const screen = screenText(output);
   const tail = alnum(text).slice(-24);
