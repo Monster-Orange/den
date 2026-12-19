@@ -35,14 +35,8 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
-    "tests/unit/server/this-den-band-3137.browser.test.ts": [
-      "src/ui/server/public/agent-this-den.js",
-      "src/ui/server/public/agents-list.js",
-      "src/ui/server/public/agents-data.js"
-    ],
-    "tests/unit/server/coach-menu-v4a.browser.test.ts": [
-      "src/coach/ui/coach-count.js",
-      "src/page-frame/ui/shell.js"
+    "tests/unit/server/poc-link-3117.browser.test.ts": [
+      "src/ui/server/public/poc-card.js"
     ],
     "tests/unit/server/agents-keep-issue-2619.browser.test.ts": [
       "src/ui/server/public/agents-rows.js",
@@ -1917,6 +1911,7 @@
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -2504,6 +2499,7 @@
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -2812,6 +2808,7 @@
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -3154,6 +3151,7 @@
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -3745,6 +3743,7 @@
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -5803,11 +5802,6 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/coach/ui/coach-count.js", "src/page-frame/ui/shell.js"],
-      "run": ["tests/unit/server/coach-menu-v4a.browser.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
       "when": [
         "src/coach/coach-routes.ts",
         "src/coach/findings.ts",
@@ -6310,6 +6304,11 @@
     {
       "when": ["src/ui/server/shell-prefs.ts"],
       "run": ["tests/unit/server/pin-tuple.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/poc-card.js"],
+      "run": ["tests/unit/server/poc-link-3117.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -7108,15 +7107,6 @@
         "src/updates/update-check-state.ts"
       ],
       "run": ["tests/unit/server/theme-switch-isolation.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/ui/server/public/agent-this-den.js",
-        "src/ui/server/public/agents-data.js",
-        "src/ui/server/public/agents-list.js"
-      ],
-      "run": ["tests/unit/server/this-den-band-3137.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
