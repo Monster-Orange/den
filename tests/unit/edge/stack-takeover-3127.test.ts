@@ -429,6 +429,28 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(snapshot()).toBe(before);
   });
 
+  it("restarts no service on a mounted volume when the saved list is gone", () => {
+    renamed(bare);
+    downOld("shop-old");
+    up(bare("shop-new"));
+    down(bare("shop-new"));
+    projects("shop-old", "shop-new");
+    up(bare("shop-old"));
+    fs.rmSync(path.join(tmp, "home", "stack-volumes"), { recursive: true });
+    const ctx = bare("shop-new");
+    expect(code(() => stackRestartService(ctx, ctx.stacks.shop, "web"))).toBe(
+      "stack_takeover.volume_in_use",
+    );
+  });
+
+  it("says which project's stack it is stopping", () => {
+    renamed();
+    startedBy("shop-old");
+    const lines: string[] = [];
+    up(context("shop-new"), "shop", undefined, lines);
+    expect(lines.join("\n")).toContain('"shop-old"');
+  });
+
   it("restarts no service on a volume another stack runs on", () => {
     renamed(bare);
     downOld("shop-old");

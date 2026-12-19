@@ -589,14 +589,14 @@ export function assertVolumesFree(
 ): void {
   const project = `${t.stack}-${t.workspace}`;
   const saved = readSaved(t, project).volumes;
+  const mounted = new Map(
+    overrideVolumes(t, project).map(({ key, name }) => [key, name]),
+  );
   const keys = Object.keys(resolved.volumes ?? {});
-  for (const key of keys.filter(ownKeys(resolved, project)))
-    assertFreeToMount(
-      t,
-      project,
-      saved[key] ?? `${project}_${key}`,
-      !!saved[key],
-    );
+  for (const key of keys.filter(ownKeys(resolved, project))) {
+    const kept = mounted.get(key) ?? saved[key];
+    assertFreeToMount(t, project, kept ?? `${project}_${key}`, !!kept);
+  }
 }
 
 export function planTakeover(

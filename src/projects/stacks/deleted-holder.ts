@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { product } from "../../shared/product.js";
 import { goneEverywhere, listedProjects } from "./old-projects.js";
 import {
   heldBy,
@@ -26,7 +27,16 @@ export function deletedHolder(t: TakeoverTarget): Leaving | null {
   const listed = held && listedProjects();
   if (!held || !listed || !onlyCandidate(t, listed)) return null;
   if (!goneEverywhere(startersOf(t, held.project), listed)) return null;
-  return planDown(t, held.namespace);
+  const leaving = planDown(t, held.namespace);
+  return {
+    ...leaving,
+    run: (log = console.log, keepClaim) => {
+      log(
+        `  "${leaving.namespace}" was started by a project this Den no longer has: stopping its stack and keeping its data`,
+      );
+      leaving.run(log, keepClaim);
+    },
+  };
 }
 
 export function withStopped(
@@ -38,7 +48,7 @@ export function withStopped(
     rest();
   } catch (e) {
     if (leaving && e instanceof Error)
-      e.message += `\nThe old stack of "${leaving.namespace}" is stopped and its data is kept. Run \`stack up ${stack}\` again once this is fixed.`;
+      e.message += `\nThe old stack of "${leaving.namespace}" is stopped and its data is kept. Run \`${product().cli} stack up ${stack}\` again once this is fixed.`;
     throw e;
   }
 }
