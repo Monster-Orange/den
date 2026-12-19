@@ -258,10 +258,16 @@ describe("a renamed project keeps its data, on real Docker (#3127)", () => {
 function reset(): void {
   for (const ws of [OLD, NEW])
     for (const name of [web(ws), db(ws)])
-      spawnSync("docker", ["rm", "-f", name], BOUND);
+      spawnSync("docker", ["rm", "-f", name], { ...BOUND, timeout: 90_000 });
   for (const ws of [OLD, NEW]) {
-    spawnSync("docker", ["network", "rm", `${STACK}-${ws}_default`], BOUND);
-    spawnSync("docker", ["volume", "rm", `${STACK}-${ws}_data`], BOUND);
+    spawnSync("docker", ["network", "rm", `${STACK}-${ws}_default`], {
+      ...BOUND,
+      timeout: 90_000,
+    });
+    spawnSync("docker", ["volume", "rm", `${STACK}-${ws}_data`], {
+      ...BOUND,
+      timeout: 90_000,
+    });
   }
   fs.rmSync(path.join(dir, "home"), { recursive: true, force: true });
   fs.rmSync(path.join(dir, "edge"), { recursive: true, force: true });
