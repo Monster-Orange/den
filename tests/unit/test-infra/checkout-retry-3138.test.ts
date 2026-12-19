@@ -15,18 +15,22 @@ interface Step {
   with?: Record<string, unknown>;
 }
 interface Workflow {
-  jobs: Record<string, { steps?: Step[] }>;
+  jobs: Record<string, { "timeout-minutes"?: number; steps?: Step[] }>;
 }
 
 const files = fs.readdirSync(DIR).filter((f) => f.endsWith(".yml"));
 const FAILED = (id: string): string =>
   `steps.${id}.outcome == '${"fail" + "ure"}'`;
+const NO_LIMIT = 360;
+const WAIT_MIN = 0.75;
+const WORK_MIN = 2;
 const isCheckout = (s: Step): boolean =>
   String(s.uses ?? "").startsWith("actions/checkout@");
 
 function problems(doc: Workflow): string[] {
   const out: string[] = [];
-  for (const [job, { steps = [] }] of Object.entries(doc.jobs)) {
+  for (const [job, j] of Object.entries(doc.jobs)) {
+    const { steps = [] } = j;
     const ids = new Set<string>();
     steps.forEach((s, i) => {
       if (!isCheckout(s)) return;
@@ -56,7 +60,18 @@ function problems(doc: Workflow): string[] {
         out.push(`${at}: no wait after the first try`);
       if (!again || !isCheckout(again) || again.if !== FAILED(s.id))
         out.push(`${at}: no second try after the wait`);
+      else if (typeof again["timeout-minutes"] !== "number")
+        out.push(`${at}: no step timeout on the second try`);
     });
+    const tries = steps.reduce(
+      (sum, s) =>
+        isCheckout(s)
+          ? sum + (s["timeout-minutes"] ?? 0) + (s.if ? WAIT_MIN : 0)
+          : sum,
+      0,
+    );
+    if (tries && (j["timeout-minutes"] ?? NO_LIMIT) < tries + WORK_MIN)
+      out.push(`${job}: the job stops before the second try can finish`);
   }
   return out;
 }
@@ -89,6 +104,24 @@ describe("every checkout in the workflows retries once (issue 3138)", () => {
       "jobs:\n  a:\n    steps:\n      - uses: actions/checkout@abc\n        with:\n          fetch-depth: 0\n",
     ) as Workflow;
     expect(problems(doc)).toEqual(["a step 1: no id"]);
+  });
+
+  it("a job too short for both tries is reported", () => {
+    const tries = [
+      "      - id: co\n        continue-on-error: true\n        timeout-minutes: 2\n        uses: actions/checkout@abc\n",
+      "      - if: steps.co.outcome == 'failure'\n        run: sleep 45\n",
+      "      - if: steps.co.outcome == 'failure'\n        timeout-minutes: 2\n        uses: actions/checkout@abc\n",
+    ].join("");
+    const at = (limit: number) =>
+      problems(
+        yaml.parse(
+          `jobs:\n  a:\n    timeout-minutes: ${limit}\n    steps:\n${tries}`,
+        ) as Workflow,
+      );
+    expect(at(5)).toEqual([
+      "a: the job stops before the second try can finish",
+    ]);
+    expect(at(7)).toEqual([]);
   });
 
   it("a sparse checkout keeps its inputs on both tries", () => {

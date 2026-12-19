@@ -9,11 +9,11 @@ permissions:
 jobs:
   report:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - id: checkout-try-1
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -24,6 +24,7 @@ jobs:
           sleep 45
       - name: Check out, second try (the first one failed on the network to github.com)
         if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

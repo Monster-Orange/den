@@ -37,7 +37,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.promote.outputs.version || steps.version.outputs.version }}
       release: ${{ steps.promote.outputs.release == 'true' }}
@@ -54,7 +54,7 @@ jobs:
           fi
       - id: checkout-try-1
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # the dev tags and the history, to find the candidate and diff against it
@@ -67,6 +67,7 @@ jobs:
           sleep 45
       - name: Check out, second try (the first one failed on the network to github.com)
         if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # the dev tags and the history, to find the candidate and diff against it
@@ -108,7 +109,7 @@ jobs:
     needs: check
     if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read # ci.yml's runs
@@ -116,7 +117,7 @@ jobs:
     steps:
       - id: checkout-try-1
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Issue 922: the promoted release commit, so the check's HEAD is what publishes
@@ -130,6 +131,7 @@ jobs:
           sleep 45
       - name: Check out, second try (the first one failed on the network to github.com)
         if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Issue 922: the promoted release commit, so the check's HEAD is what publishes
@@ -140,7 +142,7 @@ jobs:
       - name: Main's release scripts
         id: checkout-try-2
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -153,6 +155,7 @@ jobs:
           sleep 45
       - name: Main's release scripts, second try (the first one failed on the network to github.com)
         if: steps.checkout-try-2.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -196,13 +199,13 @@ jobs:
     # Issue 922: behind the release environment too, so a release turned down there leaves no v<version> tag.
     environment: release
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: write # the tag (a tag pushed with GITHUB_TOKEN starts no workflow)
     steps:
       - id: checkout-try-1
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.check.outputs.ref }}
@@ -215,6 +218,7 @@ jobs:
           sleep 45
       - name: Check out, second try (the first one failed on the network to github.com)
         if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.check.outputs.ref }}
@@ -224,7 +228,7 @@ jobs:
       - name: Main's release scripts
         id: checkout-try-2
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -237,6 +241,7 @@ jobs:
           sleep 45
       - name: Main's release scripts, second try (the first one failed on the network to github.com)
         if: steps.checkout-try-2.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -356,14 +361,14 @@ jobs:
     # Only main may deploy to the release environment; npm's trusted publisher can name it.
     environment: release
     runs-on: ubuntu-latest # trusted publishing takes GitHub-hosted runners only
-    timeout-minutes: 45
+    timeout-minutes: 55
     permissions:
       contents: read
       id-token: write # the OIDC token npm trusts, instead of any npm token
     steps:
       - id: checkout-try-1
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.check.outputs.ref }}
@@ -376,6 +381,7 @@ jobs:
           sleep 45
       - name: Check out, second try (the first one failed on the network to github.com)
         if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.check.outputs.ref }}
@@ -385,7 +391,7 @@ jobs:
       - name: Main's release scripts
         id: checkout-try-2
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -398,6 +404,7 @@ jobs:
           sleep 45
       - name: Main's release scripts, second try (the first one failed on the network to github.com)
         if: steps.checkout-try-2.outcome == 'failure'
+        timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
