@@ -8,6 +8,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- Tests: when the phone terminal-keys test stops, its failure line now shows the terminal's connection, what was sent and which keys were tapped.
+
 ### Fixed
 
 - CI: after a re-run, the summary check reads each test shard's newest results, not its first.
