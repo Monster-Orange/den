@@ -82,6 +82,7 @@ async function openPane(id, { front = true } = {}) {
   p.fit = fit;
   const enc = new TextEncoder();
   const typeIn = (d) => {
+    if (p.conn?.keep(d)) return;
     if (p.sock?.readyState !== WebSocket.OPEN) return;
     if (personTyped(p) && (p.following || outOfStep(p))) claimSize(p, true);
     p.sock.send(enc.encode(d));

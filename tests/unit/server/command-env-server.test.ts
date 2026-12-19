@@ -8,6 +8,7 @@ import {
   mintActorToken,
 } from "../../../src/sign-in/actor-token.js";
 import { spawnServer, stopServer } from "../../child-servers.js";
+import { listLive } from "../../live-listing.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const PORT = 26900 + Math.floor(Math.random() * 1000);
@@ -21,9 +22,7 @@ const write = (file: string, text: string): void => {
 };
 
 const statusFile = (): string | undefined =>
-  (fs.readdirSync(tmp, { recursive: true }) as string[]).find(
-    (f) => path.basename(f) === "login-env.json",
-  );
+  listLive(tmp).find((f) => path.basename(f) === "login-env.json");
 
 const until = async (ready: () => Promise<boolean>): Promise<void> => {
   const end = Date.now() + 40_000;
