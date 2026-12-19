@@ -5,8 +5,15 @@ import {
   checkStackNamespace,
   readBlueprintStackNamespaces,
   readDenConfig,
+  readWorkspaceBlueprints,
 } from "../../shared/den-config.js";
 import { getDistRoot } from "../../shared/paths.js";
+import { readCatalog } from "../environment-manager/catalog.js";
+import {
+  getWorkspaceByName,
+  listWorkspaceServices,
+} from "../environment-manager/workspaces.js";
+import { loadManifest } from "../manifest/read-manifest.js";
 import { readStacks } from "./config.js";
 import { stackWorkspace } from "./render.js";
 
@@ -65,5 +72,24 @@ export function listedProjects(
     return listed;
   } catch {
     return null;
+  }
+}
+
+function manifestsRead(slug: string): boolean {
+  const ws = getWorkspaceByName(slug);
+  if (!ws) return true;
+  return listWorkspaceServices(ws.config, readCatalog(), ws.name).every(
+    (svc) => !loadManifest(svc.repoPath).error,
+  );
+}
+
+export function goneEverywhere(starters: string[], listed: Listed): boolean {
+  try {
+    const declared = readWorkspaceBlueprints().workspaces.map((w) => w.name);
+    const known = (s: string) => listed.slugs.has(s) || declared.includes(s);
+    if (!starters.length || starters.some(known)) return false;
+    return [...listed.slugs].every(manifestsRead);
+  } catch {
+    return false;
   }
 }

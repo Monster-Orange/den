@@ -277,6 +277,23 @@ describe("issue 2539: the database is checked before the app starts", () => {
     expect(has(/ restart( |$)/)).toBe(false);
   });
 
+  it("says how to start a stack a full restart left stopped", () => {
+    world.stamp = "b7\n";
+    jest
+      .spyOn(takeover, "planTakeover")
+      .mockReturnValue({ volumes: {}, changed: true, lines: [] });
+    let refused: { code?: string; message?: string } = {};
+    try {
+      stackRestart(ctx, s, {});
+    } catch (e) {
+      refused = e as typeof refused;
+    }
+    expect(refused.code).toBe("db_stamp_unknown");
+    expect(refused.message).toContain(`${product().cli} stack up shop`);
+    expect(has(/ down( |$)/)).toBe(true);
+    expect(has(/--remove-orphans/)).toBe(false);
+  });
+
   it("runs no docker command for a restart of another Den's stack", () => {
     const claims = path.join(tmp, "state", "claims");
     fs.mkdirSync(claims);

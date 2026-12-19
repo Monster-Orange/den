@@ -250,7 +250,7 @@ export function renderStackRoutes(
 export function assertStackRoutes(
   stack: string,
   text: string,
-  where?: { dir: string; file: string },
+  where?: { dir: string; file: string | readonly string[] },
 ): void {
   const problem =
     (yaml.parse(text) as { http?: unknown } | null)?.http === undefined

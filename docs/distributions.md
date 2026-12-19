@@ -2423,7 +2423,7 @@ service started by hand from its own checkout. Den acts only on its own:
 
 ### A renamed or deleted project
 
-`stack up` refuses when an old project's route file holds the stack's routes. Run `stack down <stack> -w <old project>` for the old name: it removes that stack's route file, containers and network, and keeps its volumes. The next `stack up` uses that data when only one project has the stack. Otherwise, or to switch, run `stack up <stack> --use-volumes-of <project>`; it applies to the named stack only, not the stacks it uses.
+`stack up` takes the old stack down by itself, keeping its volumes, when an old project's route file holds the stack's routes, Den recorded which project started it, that project is gone, and only one listed project has the stack. Otherwise it refuses. Run `stack down <stack> -w <old project>` for the old name: it removes that stack's route file, containers and network, and keeps its volumes. The next `stack up` uses that data when only one project has the stack. Otherwise, or to switch, run `stack up <stack> --use-volumes-of <project>`; it applies to the named stack only, not the stacks it uses.
 
 ## Verify and Releases switches
 

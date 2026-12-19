@@ -1619,7 +1619,7 @@ import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
 import { commandEnv } from "../../shared/process/login-env.js";
 import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
-import { patchDefaultMode } from "./default-mode-setting.js";
+import { agentData, patchDefaultMode } from "./default-mode-setting.js";
 import { inPersonRequest, readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
@@ -9065,7 +9065,7 @@ async function handleRequest(
         language: uiLanguage(user.language),
         ui_languages: UI_LANGUAGES,
         time_zone: timeZonePref(user.time_zone),
-        agents_default_mode: user.agents?.default_mode ?? null,
+        ...agentData(user),
         health_poll: healthPollSeconds(() => user),
         git_reads: { at_once: gitReadsAtOnce(() => user) },
         hub_groups: (() => {
@@ -9273,7 +9273,7 @@ async function handleRequest(
           if (!g.ok) return send400(res, g.error);
           gatePatch = g.patch;
         }
-        const mode = patchDefaultMode(user, body.agents_default_mode);
+        const mode = patchDefaultMode(user, body.agents_default_mode, body.agents_account_pairs);
         if (!mode.ok) return send400(res, mode.error);
         const modesChanged = mode.changed;
         const own = patchUpdatePrefs(
@@ -9509,7 +9509,7 @@ async function handleRequest(
           }
         }
         personSetCaps(readUserConfig(), user, denForCaps());
-        writeUserConfig(user, auditActorOf(req)?.agent);
+        writeUserConfig(user, auditActorOf(req)?.agent); mode.audit();
         if (hubSaved) {
           const saved = hubSaved;
           const m = await import("../../hub-link/hub-change.js");
@@ -9539,7 +9539,7 @@ async function handleRequest(
             }
           })(),
           gate_slots: gates().settings(),
-          agents_default_mode: user.agents?.default_mode ?? null,
+          ...agentData(user),
           ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
