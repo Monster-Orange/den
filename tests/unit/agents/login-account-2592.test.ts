@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import * as ops from "../../../src/agents/agent-ops.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import {
   restartMany,
@@ -114,6 +115,14 @@ describe("issue 2592 stopgap: agents started on another Claude account count as 
     expect(await listed(d)).toEqual([]);
     patch(r, { accountHeld: new Date().toISOString() });
     expect((await listed(d))[0]).toMatchObject({ account: true });
+  });
+
+  it("a session recorded on the current account is not counted, notice or not", async () => {
+    const r = await rig();
+    login(r, UUID);
+    const d = await started(r);
+    patch(r, { accountHeld: new Date().toISOString() });
+    expect(await listed(d)).toEqual([]);
   });
 
   it("nobody is counted when the current account can't be read", async () => {
@@ -232,5 +241,59 @@ describe("issue 2592 stopgap: a working agent is not cut off", () => {
       })}\n`,
     );
     expect((await restartStateOf(d, "be-dev", "north")).state).toBe("turn");
+  });
+});
+
+const HELD =
+  "\x1b[2J\x1b[HThis session belongs to another account, so nothing was sent.\r\n" +
+  "Send a message to choose which account to use.\r\n> ";
+
+const accountNotes = (r: Rig) => {
+  const f = path.join(r.stateDir, "notifications.json");
+  if (!fs.existsSync(f)) return [];
+  const { items } = JSON.parse(fs.readFileSync(f, "utf-8")) as {
+    items: { subject: string }[];
+  };
+  return items.filter((n) => n.subject === "record:agents-account-dialog");
+};
+
+describe("issue 2592 stopgap: the Agents page and the bell", () => {
+  it("the Agents page's list (/api/sessions) gives the account reason", async () => {
+    const r = await rig();
+    login(r, UUID);
+    await started(r);
+    login(r, UUID_2);
+    const c = await r.deps.connect!();
+    const sessions = await c.list();
+    c.close();
+    const d = {
+      stateDir: () => r.stateDir,
+      dist: () => "acme",
+      activeWorkspaces: () => ["north"],
+      env: r.deps.env!,
+    };
+    const row = listedSessions(sessions, d, undefined, null).find(
+      (x) => x.agent === "be-dev",
+    )!;
+    expect(toolsStale(row)).toBe("account");
+  });
+
+  it("the bell note about held agents goes once the restarted agent is free", async () => {
+    const r = await rig();
+    login(r, UUID);
+    const d = await started(r);
+    idleTurn(r, "stop_sequence");
+    r.made.at(-1)!.emit(HELD);
+    await settle();
+    await ops.accountTick(d);
+    expect(accountNotes(r)).toHaveLength(1);
+    login(r, UUID_2);
+    expect(await cmdAgents(["stop", "be-dev"], r.deps)).toBe(0);
+    await settle();
+    expect(await cmdAgents(["resume", "be-dev"], r.deps)).toBe(0);
+    await settle();
+    await ops.accountTick(d);
+    expect(accountNotes(r)).toEqual([]);
+    expect(await listed(d)).toEqual([]);
   });
 });

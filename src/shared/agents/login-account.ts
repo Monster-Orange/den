@@ -28,7 +28,6 @@ export function stampLogin(
 ): void {
   if (signIn) rec.signIn = { ...signIn };
   else delete rec.signIn;
-  delete rec.accountHeld;
   const account = signIn ? null : loginAccount(env);
   if (account) rec.account = account;
   else delete rec.account;
@@ -43,5 +42,5 @@ export function onOtherAccount(
   current: string | null,
 ): boolean {
   if (!current || !usesLoginAccount(rec)) return false;
-  return Boolean(rec.accountHeld || (rec.account && rec.account !== current));
+  return rec.account ? rec.account !== current : Boolean(rec.accountHeld);
 }
