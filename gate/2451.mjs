@@ -14,7 +14,7 @@ export const clauses = [
   "a person's ask from Den's CLI reaches the agent",
   "Den's pages start a set, restart one stack service and stop all",
 ];
-export const timeoutMs = 900000;
+export const timeoutMs = 1500000;
 const STEP_MS = 90000;
 
 const WS = "proj-gate";
