@@ -9,6 +9,7 @@ import {
 } from "../../../src/approvals/approval-routes.js";
 import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 import { toolsFor } from "../../../src/mcp/tools.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import { loginAgentOps } from "../../../src/approvals/login-agent-held.js";
 import {
   CRITICAL_HELD_ACTIONS,
@@ -99,7 +100,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
+  for (const d of dirs.splice(0))
+    fs.rmSync(d, { recursive: true, force: true });
 });
 
 const ops = (o: Partial<Parameters<typeof loginAgentOps>[0]> = {}) =>
@@ -217,7 +219,11 @@ describe("issue 3077: only the named entry, only the asker's project", () => {
   });
 
   it("refuses an unknown project", async () => {
-    await refusedWith("login_agent_project", { project: "nope", repo: "web" });
+    await refusedWith(
+      "login_agent_project",
+      { project: "nope", repo: "web" },
+      {} as typeof agent,
+    );
   });
 
   it("refuses a repo with no entry", async () => {
@@ -325,9 +331,10 @@ describe("issue 3077: the Allow is for exactly what the card showed", () => {
 
   it("runs nothing for stored arguments that name another label", async () => {
     const c = await asked();
-    expect(
-      await run({ ...c.args, label: "com.example.other" }),
-    ).toMatchObject({ ok: false, code: "login_agent_changed" });
+    expect(await run({ ...c.args, label: "com.example.other" })).toMatchObject({
+      ok: false,
+      code: "login_agent_changed",
+    });
     expect(ran()).toBe("");
   });
 });
@@ -438,6 +445,11 @@ describe("issue 3077: no policy and no remembered Allow runs it", () => {
 describe("issue 3077: the ask through the approval route", () => {
   const route = (enabled = true) => {
     const state = path.join(path.dirname(repo), "state");
+    mintActorToken(state, {
+      agentId: "a1",
+      workspace: "shop",
+      sessionName: "shop:a1",
+    });
     const held = actions();
     const queue = createApprovalQueue(held, () => state);
     const ask = async (action: string) => {
@@ -472,7 +484,11 @@ describe("issue 3077: the ask through the approval route", () => {
       const first = await ask(action);
       expect(first.body.state).toBe("pending");
       expect(ran()).toBe("");
-      const d = await queue.decide(String(first.body.id), "allow", "session:s1");
+      const d = await queue.decide(
+        String(first.body.id),
+        "allow",
+        "session:s1",
+      );
       expect(d.ok).toBe(true);
       const second = await ask(action);
       expect(second.body.state).toBe("pending");
@@ -489,7 +505,9 @@ describe("issue 3077: the ask through the approval route", () => {
 
 describe("issue 3077: the MCP tools", () => {
   const cfg = (approvals: boolean) =>
-    ({ actions: [], approvals, features: {} }) as unknown as Parameters<typeof toolsFor>[0];
+    ({ actions: [], approvals, features: {} }) as unknown as Parameters<
+      typeof toolsFor
+    >[0];
 
   it("take a project and a repo, nothing that names a command", () => {
     for (const name of [INSTALL, UNINSTALL]) {
@@ -582,9 +600,9 @@ describe("issue 3077: the repo manifest entry", () => {
     v1ManifestSchema.safeParse({ name: "web", login_agent });
 
   it("takes label, script and plist", () => {
-    expect(
-      parse({ label: LABEL, script: SCRIPT, plist: PLIST }).success,
-    ).toBe(true);
+    expect(parse({ label: LABEL, script: SCRIPT, plist: PLIST }).success).toBe(
+      true,
+    );
   });
 
   it("refuses a missing or unknown key", () => {

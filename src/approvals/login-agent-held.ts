@@ -159,7 +159,10 @@ function look(
     p.text,
   )?.[1];
   if (named !== label)
-    return no("login_agent_label", `${plist} does not carry the Label ${label}`);
+    return no(
+      "login_agent_label",
+      `${plist} does not carry the Label ${label}`,
+    );
   return {
     ok: true,
     dir,

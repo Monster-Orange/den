@@ -120,14 +120,20 @@ export const APPROVAL_TOOLS: DenTool[] = [
     action: true,
     shape: {
       url: z
-        .string().optional()
-        .describe("Hub's address (https://…), none to clear it, or left out for the default"),
+        .string()
+        .optional()
+        .describe(
+          "Hub's address (https://…), none to clear it, or left out for the default",
+        ),
       note: noteArg,
       ask: askArg,
     },
     async run(a, ctx) {
       refuseScoped("hub_connect", ctx.scope);
-      const url = (await import("../hub-link/hub-default.js")).hubUrlArg(a.url, ctx.hubDefault);
+      const url = (await import("../hub-link/hub-default.js")).hubUrlArg(
+        a.url,
+        ctx.hubDefault,
+      );
       return askPerson("hub_connect", "hub_connect", { url }, a, ctx);
     },
   },
