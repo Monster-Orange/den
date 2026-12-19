@@ -3,9 +3,55 @@ import type { SessionInfo } from "../sessions/types.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
   dialogKindOnScreen,
+  dialogLine,
+  screenText,
   typingCheck,
 } from "../shared/agents/trust-prompt.js";
 import { readRecord, type AgentRecord } from "../shared/agents/records.js";
+
+const RULE = /^[ \t]*[╭╰]?[─━═]{8,}[╮╯]?[ \t]*$/u;
+const TOP = /^[ \t]*╭?[─━═]{8,}(?: [^─━═]+ [─━═]+)?╮?[ \t]*$/u;
+const MARK = /^[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])(?:[\t\p{Zs}]|│|$)/u;
+const ASKS = /\[y\/n\]|\(y\/n\)|password|passphrase|[?:][ \t]*$/iu;
+const FOOTER_LINES = 3;
+
+function inTheInputBox(out: string): boolean {
+  const lines = screenText(out).split("\n");
+  let at = lines.length - 1;
+  while (
+    at >= 0 &&
+    !(
+      MARK.test(lines[at]!) &&
+      TOP.test(lines[at - 1] ?? "") &&
+      RULE.test(lines[at + 1] ?? "")
+    )
+  )
+    at--;
+  if (at < 0) return false;
+  const footer = lines.slice(at + 2).filter((l) => l.trim());
+  return (
+    footer.length <= FOOTER_LINES &&
+    !footer.some((l) => ASKS.test(l) || MARK.test(l))
+  );
+}
+
+export const isClaudeRuntime = (runtime: string | undefined): boolean =>
+  (runtime || "den-claude") === "den-claude";
+
+export function atInputPrompt(out: string, runtime: string): boolean {
+  try {
+    const rt = getRuntime(runtime);
+    return (
+      isClaudeRuntime(runtime) &&
+      !!rt?.inputPrompt &&
+      typingCheck(out, rt) === "ok" &&
+      dialogLine(out, rt) === null &&
+      inTheInputBox(out)
+    );
+  } catch {
+    return false;
+  }
+}
 
 type ScreenDeps = Pick<Resolved, "stateDir" | "connectExisting">;
 

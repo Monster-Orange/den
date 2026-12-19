@@ -579,6 +579,12 @@ describe("issue 791: the panel never resizes the agent's terminal for the full v
           ).length,
         open,
       );
+    const rule = "\u2500".repeat(20);
+    pty.emit(`\x1b[2J\x1b[Hredrawn-3168\r\n${rule}\r\n> \r\n${rule}\r\n`);
+    await p
+      .locator("#den-peek")
+      .getByText("redrawn-3168")
+      .waitFor({ timeout: 10_000 });
     expect(await ios(true)).toBe(1);
     await p.evaluate(() =>
       (
