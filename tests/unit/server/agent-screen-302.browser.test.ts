@@ -486,7 +486,9 @@ describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
         await route.continue();
       });
       await openAgent(p);
-      expect(await p.locator(`[data-id="${sid}"] .xterm`).count()).toBe(0);
+      expect(
+        await p.locator(`[data-id="${sid}"] [data-term] textarea`).count(),
+      ).toBe(0);
       await p
         .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
         .tap();
@@ -495,7 +497,9 @@ describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
       const keys = p.locator(`[data-id="${sid}"] [data-key]`);
       expect(await keys.count()).toBe(8);
       release();
-      await p.locator(`[data-id="${sid}"] .xterm`).waitFor();
+      await p
+        .locator(`[data-id="${sid}"] [data-term] textarea`)
+        .waitFor({ state: "attached" });
       await paneSocketOpen(p);
       expect(await keys.count()).toBe(8);
       await markPaneWire(p);
