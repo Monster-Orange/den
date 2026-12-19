@@ -3,22 +3,18 @@ import type { UserConfig } from "../../shared/den-config.js";
 import { choiceRows, patchPairChoices } from "../../agents/account-pairs.js";
 import { getStateDir } from "../../shared/paths.js";
 
-export const agentSettingsData = (user: UserConfig) => ({
+export const agentData = (user: UserConfig) => ({
   agents_default_mode: user.agents?.default_mode ?? null,
   agents_account_pairs: choiceRows(getStateDir(), user),
 });
 
 export function patchDefaultMode(
   user: UserConfig,
-  body: { agents_default_mode?: unknown; agents_account_pairs?: unknown },
+  value: unknown,
+  choices?: unknown,
 ): { ok: true; changed: boolean } | { ok: false; error: string } {
-  const pairs = patchPairChoices(
-    user,
-    getStateDir(),
-    body.agents_account_pairs,
-  );
+  const pairs = patchPairChoices(user, getStateDir(), choices);
   if (!pairs.ok) return pairs;
-  const value = body.agents_default_mode;
   if (value === undefined) return { ok: true, changed: false };
   const agents = { ...(user.agents ?? {}) };
   if (value === null || value === "") delete agents.default_mode;
