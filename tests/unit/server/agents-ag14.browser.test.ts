@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
@@ -75,6 +83,14 @@ beforeAll(async () => {
     resumeToken: TOKEN.dawn,
   });
 }, 60_000);
+
+beforeEach(() => {
+  errors.length = 0;
+});
+
+afterEach(() => {
+  expect(errors).toEqual([]);
+});
 
 afterAll(async () => {
   await closeBrowserSuite({
@@ -936,11 +952,10 @@ describe("Remove all stopped (AG-14.1b)", () => {
     await p.context().close();
   }, 60_000);
 
-  it("asked for no admin password, and the pages raised no errors", () => {
+  it("asked for no admin password", () => {
     if (skip()) return;
     expect(s!.log()).not.toMatch(/sudo/i);
     expect(fs.existsSync(s!.ran)).toBe(false);
-    expect(errors).toEqual([]);
   });
 });
 

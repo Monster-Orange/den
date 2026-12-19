@@ -12,10 +12,11 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- The pre-push hook refuses a dev tag (`v<version>-dev.<n>`) whose annotation has no items line, with a one-line reason (issue 3140). The line is `items: 2886, 2307`: lowercase, at the start of the line, issue numbers only, the form the cut and the promotion read. A line `scope: full` says a full release bed run is on purpose. Other tags and branch pushes are left alone.
-
 ### Fixed
 
+- Settings no longer draw a pane twice after Save, which could close a list you had just opened.
+- Agents page: removing an agent or closing a terminal while its pane is still connecting no longer asks for the session that was just removed, so the page logs no 404 (issue 2224).
+- Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
 - Den no longer reroutes a command that a deny or ask rule could match.
 
 ## [0.4.123] - unreleased
