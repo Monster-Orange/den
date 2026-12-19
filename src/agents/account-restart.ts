@@ -2,6 +2,7 @@ import type { AgentsResolved } from "./deps-cli.js";
 import { agentScreenCheck } from "./input-cli.js";
 import { agentBusy, restartAgent } from "./lifecycle-cli.js";
 import { restartStateOf } from "./restart-many.js";
+import { loginNumbers, seeLogins } from "./account-pairs.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sharedOutbox } from "../outbox/shared.js";
 import { sessionOf } from "./start-cli.js";
@@ -60,19 +61,24 @@ function patchAccountPairs(
   return { ok: true };
 }
 
-export function allowedAccountPairs(): readonly string[] {
+function configured(key: string): readonly string[] {
   try {
-    const a = readUserConfig().agents as
-      | { account_pairs?: unknown }
-      | undefined;
-    return Array.isArray(a?.account_pairs) ? (a.account_pairs as string[]) : [];
+    const list = (readUserConfig().agents as Record<string, unknown>)?.[key];
+    return Array.isArray(list) ? (list as string[]) : [];
   } catch {
     return [];
   }
 }
 
+export const allowedAccountPairs = (): readonly string[] =>
+  configured("account_pairs");
+
+export const declinedAccountPairs = (): readonly string[] =>
+  configured("account_pairs_declined");
+
 export interface AccountRestartControl {
   pairs?: () => readonly string[];
+  declined?: () => readonly string[];
   audit?: (detail: string) => void;
   queue?: Pick<RestartQueue, "add">;
 }
@@ -116,6 +122,17 @@ async function noticeScreen(
   }
 }
 
+const logins = (d: AgentsResolved, pair: string): string => {
+  const n = loginNumbers(d.stateDir(), pair);
+  return n ? `${n.from}>${n.to}` : "?";
+};
+
+async function carryOn(d: AgentsResolved, id: string, s: { fresh: boolean }) {
+  const outbox = sharedOutbox(d);
+  outbox.send(id, carryOnFor(s), { kind: "den" });
+  await outbox.tick(id);
+}
+
 function sayUnallowed(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -129,7 +146,7 @@ function sayUnallowed(
   const cur = readRecord(d.stateDir(), rec.id);
   if (!cur) return;
   writeRecord(d.stateDir(), { ...cur, accountPairNoted: pair });
-  if (!said) audit(`login pair not allowed ${pair} ${rec.id}`);
+  if (!said) audit(`login pair not allowed ${logins(d, pair)} ${rec.id}`);
 }
 
 export async function restartIfAllowed(
@@ -144,25 +161,34 @@ export async function restartIfAllowed(
   const key = keyOf(d, rec.id);
   if (inFlight.has(key)) return;
   const pair = pairKey(rec.account, account);
+  seeLogins(d.stateDir(), rec.account, account);
   const audit =
     o.audit ??
     ((detail: string) => recordAction(null, { verb: "agents", detail }));
-  const allowed = () => (o.pairs ?? allowedAccountPairs)().includes(pair);
+  const allowed = () =>
+    (o.pairs ?? allowedAccountPairs)().includes(pair) &&
+    !(o.declined ?? declinedAccountPairs)().includes(pair);
   if (!allowed()) return sayUnallowed(d, rec, pair, audit);
   if (!(await safeToRestart(d, rec, screen).catch(() => false))) return;
+  let ran = false;
   const restart = async (): Promise<boolean> => {
+    ran = true;
     const cur = readRecord(d.stateDir(), rec.id);
     if (!cur || cur.stoppedAt || loginAccount(d.env) !== account) return false;
     const seen = await noticeScreen(d, cur);
     if (!seen || !allowed() || !(await safeToRestart(d, cur, seen)))
       return false;
     running.add(key);
-    writeRecord(d.stateDir(), { ...cur, accountRestart: { to: account } });
-    audit(`login restart ${rec.id} ${pair}`);
+    if (!mark()) return false;
     const s = await restartAgent(d, rec.id, rec.workspace, "after-turn");
-    const outbox = sharedOutbox(d);
-    outbox.send(rec.id, carryOnFor(s), { kind: "den" });
-    await outbox.tick(rec.id);
+    await carryOn(d, rec.id, s);
+    return true;
+  };
+  const mark = (): boolean => {
+    const cur = readRecord(d.stateDir(), rec.id);
+    if (!cur || cur.stoppedAt) return false;
+    writeRecord(d.stateDir(), { ...cur, accountRestart: { to: account } });
+    audit(`login restart ${rec.id} ${logins(d, pair)}`);
     return true;
   };
   const queue =
@@ -170,9 +196,13 @@ export async function restartIfAllowed(
     (await import("../ui/server/restart-queue-service.js")).restartQueue();
   const run = queue
     .add({ id: rec.id, why: "resume", run: restart })
-    .then(() => undefined)
+    .then(async () => {
+      if (!ran && mark()) await carryOn(d, rec.id, { fresh: false });
+    })
     .catch((e: unknown) =>
-      audit(`login restart failed ${rec.id} ${pair}: ${(e as Error).message}`),
+      audit(
+        `login restart failed ${rec.id} ${logins(d, pair)}: ${(e as Error).message}`,
+      ),
     )
     .finally(() => {
       inFlight.delete(key);
