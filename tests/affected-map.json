@@ -36,6 +36,14 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/account-pairs-2592.browser.test.ts": [
+      "src/ui/server/public/bell-row-acts.js",
+      "src/ui/server/public/bell-links.js",
+      "src/settings/ui/settings-ui-account-pairs.js"
+    ],
+    "tests/unit/server/account-pairs-web-2592.integration.test.ts": [
+      "src/agents/account-pairs.ts"
+    ],
     "tests/unit/den-ui/menu-highlight-3228.browser.test.ts": [
       "packages/den-ui/src/shell.css",
       "src/page-frame/ui/shell.js"
@@ -1577,6 +1585,7 @@
         "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -1884,6 +1893,7 @@
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -2151,6 +2161,7 @@
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -2230,6 +2241,7 @@
         "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -2417,6 +2429,7 @@
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -2719,6 +2732,7 @@
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -2958,6 +2972,7 @@
         "src/settings/ui/settings-rows-server.js",
         "src/settings/ui/settings-rows-signin.js",
         "src/settings/ui/settings-ui-access.js",
+        "src/settings/ui/settings-ui-account-pairs.js",
         "src/settings/ui/settings-ui-address.js",
         "src/settings/ui/settings-ui-agents-kept.js",
         "src/settings/ui/settings-ui-devices.js",
@@ -3062,6 +3077,7 @@
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -3656,6 +3672,7 @@
         "tests/unit/scripts/doc-shots-guard.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -5205,6 +5222,20 @@
         "src/sign-in/signin-methods.ts"
       ],
       "run": ["tests/unit/server/account-entry-parity.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/settings-ui-account-pairs.js",
+        "src/ui/server/public/bell-links.js",
+        "src/ui/server/public/bell-row-acts.js"
+      ],
+      "run": ["tests/unit/server/account-pairs-2592.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/agents/account-pairs.ts"],
+      "run": ["tests/unit/server/account-pairs-web-2592.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

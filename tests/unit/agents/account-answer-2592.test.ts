@@ -104,6 +104,7 @@ const manual = () => {
 const control = (...pairs: string[]) => ({
   queue: now() as Pick<RestartQueue, "add">,
   pairs: () => pairs,
+  declined: (): string[] => [],
   audit: (s: string) => void audit.push(s),
 });
 const tick = async (
@@ -119,9 +120,14 @@ const notes = (r: Rig) => {
   const f = path.join(r.stateDir, "notifications.json");
   if (!fs.existsSync(f)) return [];
   const { items } = JSON.parse(fs.readFileSync(f, "utf-8")) as {
-    items: { subject: string }[];
+    items: {
+      subject: string;
+      msg?: { key: string; vars: Record<string, number> };
+      pair?: { from: number; to: number };
+      links?: unknown[];
+    }[];
   };
-  return items.filter((n) => n.subject === "record:agents-account-dialog");
+  return items.filter((n) => n.subject.startsWith("record:agents-account-"));
 };
 const queued = (r: Rig): { text: string }[] => {
   const f = path.join(r.stateDir, "outbox.json");
@@ -145,7 +151,7 @@ describe("issue 2592: an allowed account pair restarts a held agent", () => {
     expect(r.made).toHaveLength(before + 1);
     expect(pty.writes.length).toBe(typed);
     expect(carryOns(r)).toHaveLength(1);
-    expect(audit).toEqual([`login restart be-dev ${pair}`]);
+    expect(audit).toEqual(["login restart be-dev 1>2"]);
     await tick(d, control(pair));
     expect(notes(r)).toEqual([]);
     expect(carryOns(r)).toHaveLength(1);
@@ -212,8 +218,14 @@ describe("issue 2592: who is never restarted", () => {
   const none = async (r: Rig, d: never, pair: string) => {
     const before = r.made.length;
     await tick(d, control(pair));
+    await tick(d, control(pair));
     expect(r.made).toHaveLength(before);
     expect(carryOns(r)).toEqual([]);
+  };
+  const toldWithoutAllow = (r: Rig) => {
+    expect(notes(r).map((n) => n.msg?.key)).toEqual(["bell.m.accountWaiting"]);
+    expect(notes(r).map((n) => n.pair)).toEqual([undefined]);
+    expect(notes(r)[0]!.links).toHaveLength(1);
   };
 
   it("an agent that is working", async () => {
@@ -221,6 +233,7 @@ describe("issue 2592: who is never restarted", () => {
     const { d, pair } = await held(r);
     idle(r, "tool_use");
     await none(r, d as never, pair);
+    toldWithoutAllow(r);
   }, 60_000);
 
   it.each([
@@ -233,6 +246,7 @@ describe("issue 2592: who is never restarted", () => {
       const r = await rig();
       const { d, pair } = await held(r, dialog(title));
       await none(r, d as never, pair);
+      toldWithoutAllow(r);
     },
     60_000,
   );
@@ -262,12 +276,12 @@ describe("issue 2592: the setting", () => {
 describe("issue 2592: the pair to allow can be found", () => {
   it("records each unallowed pair once", async () => {
     const r = await rig();
-    const { d, pair } = await held(r);
+    const { d } = await held(r);
     audit.length = 0;
     await tick(d, control());
     await tick(d, control());
     await tick(ops.resolveAgentsDeps(r.deps), control());
-    expect(audit).toEqual([`login pair not allowed ${pair} be-dev`]);
+    expect(audit).toEqual(["login pair not allowed 1>2 be-dev"]);
   }, 60_000);
 });
 
@@ -281,7 +295,7 @@ describe("issue 2592: restarts wait their turn", () => {
     await ops.accountTick(d, { ...control(pair), queue });
     expect(queue.jobs.map((j) => j.id)).toEqual(["be-dev"]);
     expect(r.made).toHaveLength(before);
-    expect(notes(r)).toHaveLength(1);
+    expect(notes(r)).toEqual([]);
     await queue.jobs[0].run();
     expect(r.made).toHaveLength(before + 1);
     expect(carryOns(r)).toHaveLength(1);
@@ -350,9 +364,98 @@ describe("issue 2592: a restart that failed", () => {
     expect(r.made).toHaveLength(before);
     expect(readRecord(r.stateDir, "be-dev")!.stoppedAt).toBeUndefined();
     expect(audit).toEqual([
-      `login restart be-dev ${pair}`,
-      expect.stringContaining(`failed be-dev ${pair}`),
+      "login restart be-dev 1>2",
+      expect.stringContaining("failed be-dev 1>2"),
     ]);
     expect(notes(r)).toHaveLength(1);
+  }, 60_000);
+});
+
+describe("issue 2592: the bell asks once per pair", () => {
+  const raw = (r: Rig) =>
+    fs.readFileSync(path.join(r.stateDir, "notifications.json"), "utf-8");
+
+  it("carries both login numbers and the agents, never an id", async () => {
+    const r = await rig();
+    const { d, pair, from } = await held(r);
+    await tick(d, control());
+    await tick(d, control());
+    expect(notes(r)).toEqual([
+      expect.objectContaining({
+        msg: { key: "bell.m.accountPair", vars: { n: 1, from: 1, to: 2 } },
+        pair: { from: 1, to: 2 },
+      }),
+    ]);
+    expect(notes(r)[0]!.links).toHaveLength(1);
+    expect(raw(r)).not.toContain(from);
+    expect(raw(r)).not.toContain(pair);
+  }, 60_000);
+
+  it("says nothing for a pair that is not allowed by choice", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    await tick(d, { ...control(), declined: () => [pair] });
+    expect(notes(r)).toEqual([]);
+  }, 60_000);
+
+  it("says an agent is still stopped after Den restarted it", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    await tick(d, control(pair));
+    r.made.at(-1)!.emit(HELD);
+    await settle();
+    await tick(d, control(pair));
+    expect(notes(r).map((n) => n.msg)).toEqual([
+      { key: "bell.m.accountStill", vars: { n: 1 } },
+    ]);
+  }, 60_000);
+});
+
+describe("issue 2592: review follow-ups on the queued restart", () => {
+  it("claims nothing when the waiting job did not restart it", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    const queue = { add: async () => undefined };
+    await tick(d, { ...control(pair), queue });
+    expect(carryOns(r)).toEqual([]);
+    expect(readRecord(r.stateDir, "be-dev")!.accountRestart).toBeUndefined();
+  }, 60_000);
+
+  it("does not restart, or unstop, an agent stopped while it was checked", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    const queue = manual();
+    const before = r.made.length;
+    let stop = false;
+    const pairs = () => {
+      if (stop)
+        writeRecord(r.stateDir, {
+          ...readRecord(r.stateDir, "be-dev")!,
+          stoppedAt: "2026-12-19T00:00:00.000Z",
+        });
+      return [pair];
+    };
+    await ops.accountTick(d, { ...control(pair), pairs, queue });
+    stop = true;
+    await queue.jobs[0].run();
+    expect(r.made).toHaveLength(before);
+    expect(readRecord(r.stateDir, "be-dev")!.stoppedAt).toBeDefined();
+  }, 60_000);
+
+  it("still tells it to carry on when another restart was already waiting", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    const queue = {
+      add: async () => {
+        const rec = readRecord(r.stateDir, "be-dev")!;
+        writeRecord(r.stateDir, {
+          ...rec,
+          session: { ...rec.session, id: "another-restart" },
+        });
+      },
+    };
+    await tick(d, { ...control(pair), queue });
+    expect(carryOns(r)).toHaveLength(1);
+    expect(readRecord(r.stateDir, "be-dev")!.accountRestart?.to).toBe(hash(r));
   }, 60_000);
 });
