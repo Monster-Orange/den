@@ -14,11 +14,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
 - Den no longer reroutes a command that a deny or ask rule could match.
-
-### Added
-
-- On a phone, the Agents list shows one bar (issue 302): the menu button, the title with its view menu, the needs count and a + menu for Start agent and Bring in. The first agent row sits right under it. The menu button on every page on a phone now also holds Search, Report, Light or dark and Den's health.
 
 ## [0.4.123] - unreleased
 
