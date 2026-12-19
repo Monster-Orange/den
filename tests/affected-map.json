@@ -35,6 +35,9 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/poc-link-3117.browser.test.ts": [
+      "src/ui/server/public/poc-card.js"
+    ],
     "tests/unit/server/agents-keep-issue-2619.browser.test.ts": [
       "src/ui/server/public/agents-rows.js",
       "src/agents/rows-facts.ts"
@@ -1829,6 +1832,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
+        "tests/unit/den-ui/settings-help-3183.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -1904,6 +1908,7 @@
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -2351,6 +2356,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
+        "tests/unit/den-ui/settings-help-3183.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -2480,6 +2486,7 @@
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -2645,6 +2652,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
+        "tests/unit/den-ui/settings-help-3183.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -2785,6 +2793,7 @@
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -2982,6 +2991,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
+        "tests/unit/den-ui/settings-help-3183.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -3124,6 +3134,7 @@
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -3565,6 +3576,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
+        "tests/unit/den-ui/settings-help-3183.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-post-line-kit-chromium.browser.test.ts",
@@ -3710,6 +3722,7 @@
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -4081,6 +4094,7 @@
       "run": [
         "tests/unit/scripts/node22-tests.test.ts",
         "tests/unit/test-infra/ci-all-failures-2191.test.ts",
+        "tests/unit/test-infra/ci-ok-attempts-3153.test.ts",
         "tests/unit/test-infra/ci-ok.test.ts",
         "tests/unit/test-infra/pr-checks-parity.test.ts"
       ],
@@ -6263,6 +6277,11 @@
     {
       "when": ["src/ui/server/shell-prefs.ts"],
       "run": ["tests/unit/server/pin-tuple.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/poc-card.js"],
+      "run": ["tests/unit/server/poc-link-3117.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
