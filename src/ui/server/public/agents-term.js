@@ -203,15 +203,22 @@ const PANE_WORDS = {
   notAnswering: () => t("ag.notAnswering"),
 };
 
+const HOLD_DIAL_MS = 20_000;
+
 function holdDial(p) {
   if (!p) return () => {};
   p.leaving = true;
   p.conn?.suspend();
-  return () => {
+  let limit = 0;
+  const release = () => {
+    clearTimeout(limit);
+    if (p.closed || !p.leaving) return;
     p.leaving = false;
     p.conn?.resume();
     if (p.term) void connect(p);
   };
+  limit = setTimeout(release, HOLD_DIAL_MS);
+  return release;
 }
 
 function connect(p) {

@@ -30,8 +30,11 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
 });
 
+type Answer = "removed" | "refused" | "silent";
+const ENDS = { removed: "01", refused: "02", silent: "03" };
+
 describe("issue 2224: Remove with its pane's first dial still to come", () => {
-  async function removeBeforeDial(id: string, refused: boolean) {
+  async function removeBeforeDial(id: string, answer: Answer) {
     const before = s!.made.length;
     const host = await connectHost(sessionPaths(s!.stateDir).socket);
     const info = await host.start({
@@ -50,7 +53,7 @@ describe("issue 2224: Remove with its pane's first dial still to come", () => {
       workspace: "north",
       session: { backend: "den-pty", id: info.ref.id },
       sessionName: `acme-north:${id}`,
-      resumeToken: `88888888-8888-4888-8888-8888888888${refused ? "01" : "02"}`,
+      resumeToken: `88888888-8888-4888-8888-8888888888${ENDS[answer]}`,
     });
     const ctx = await browser!.newContext({
       viewport: { width: 1440, height: 900 },
@@ -64,6 +67,7 @@ describe("issue 2224: Remove with its pane's first dial still to come", () => {
         localStorage.setItem(k, v ?? "");
     }, newest?.version);
     const p = await ctx.newPage();
+    await p.clock.install();
     const errors: string[] = [];
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("console", (m) => {
@@ -90,18 +94,21 @@ describe("issue 2224: Remove with its pane's first dial still to come", () => {
     expect(dials).toEqual([]);
 
     await p.route(`**/agents/${id}/remove`, async (r) => {
-      const done = refused ? null : await r.fetch();
+      const done = answer === "removed" ? await r.fetch() : null;
       await p.unroute("**/api/session");
       const answered = p.waitForResponse("**/api/session");
       await session.continue();
       await answered;
       await p.evaluate(() => fetch("/api/session"));
       if (done) await r.fulfill({ response: done });
-      else await r.fulfill({ status: 500, json: { ok: false, error: "no" } });
+      else if (answer === "refused")
+        await r.fulfill({ status: 500, json: { ok: false, error: "no" } });
+      else await p.clock.fastForward(30_000);
     });
-    const redial = refused
-      ? p.waitForEvent("websocket", (w) => w.url().includes(info.ref.id))
-      : null;
+    const redial =
+      answer === "removed"
+        ? null
+        : p.waitForEvent("websocket", (w) => w.url().includes(info.ref.id));
     await row.locator('[data-act="row-more"]').click();
     await p.getByRole("menuitem", { name: "Remove" }).click();
     if (redial) await redial;
@@ -113,7 +120,7 @@ describe("issue 2224: Remove with its pane's first dial still to come", () => {
 
   it("dials no session the server has just removed", async () => {
     if (!browser || !PTY) return;
-    expect(await removeBeforeDial("ender", false)).toEqual({
+    expect(await removeBeforeDial("ender", "removed")).toEqual({
       dials: 0,
       errors: [],
     });
@@ -121,6 +128,11 @@ describe("issue 2224: Remove with its pane's first dial still to come", () => {
 
   it("dials again when the Remove is refused", async () => {
     if (!browser || !PTY) return;
-    expect((await removeBeforeDial("stayer", true)).dials).toBe(1);
+    expect((await removeBeforeDial("stayer", "refused")).dials).toBe(1);
+  }, 60_000);
+
+  it("dials again when the Remove never answers", async () => {
+    if (!browser || !PTY) return;
+    expect((await removeBeforeDial("waiter", "silent")).dials).toBe(1);
   }, 60_000);
 });
