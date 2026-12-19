@@ -148,8 +148,7 @@ export function frameComplete(
     if (x[0] === "") re.lastIndex++;
   }
   if (!m) return true;
-  if (!/(?:^|\n)[ \t]*[─━╭][^\n]*$/u.test(screen.slice(0, m.index)))
-    return true;
+  if (!/(?:^|\n)[ \t]*[─━╭][^\n]*$/u.test(screen.slice(0, m.index))) return true;
   return BOX_END.test(screen.slice(m.index + m[0].length));
 }
 
@@ -377,7 +376,9 @@ export async function settleOwnText(
     return { ...found, check: "not_at_prompt" };
   let now = found;
   if (left.seen) {
-    const back = await anyLook(c, sessionId, (x) => ownTextShown(left, x, rt));
+    const back = await anyLook(c, sessionId, (x) =>
+      ownTextShown(left, x, rt),
+    );
     if (back) return { said: back, check: "not_at_prompt" };
     const again = await lookUntil(c, sessionId, FRAME_MS, (x) =>
       frameComplete(x, rt),
