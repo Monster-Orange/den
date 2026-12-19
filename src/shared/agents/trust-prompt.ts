@@ -265,6 +265,7 @@ const OPTION_ABOVE = /^[ \t]{2,}[^\s⏺⎿]/u;
 const ENDS_ASKING = /[?:][ \t]*$/u;
 const BARE_MARK = /^[ \t│┃]*[>❯›][ \t│┃]*$/u;
 const INPUT_LINE = /^[ \t]*(?:[│┃|][ \t]*)?[>❯›](?:[\t\p{Zs}]|[│┃|]|$)/u;
+const MODE_MARK = /^[ \t]*(?:[│┃|][ \t]*)?[*!][\t\p{Zs}]/u;
 const OWN_EDGES = /^[\s│┃|>❯›]+|[\s│┃|]+$/gu;
 const OWN_LINE_MIN = 8;
 
@@ -296,14 +297,16 @@ function endsInQuestion(screen: string, own: string): boolean {
   );
 }
 
+function isInputLine(lines: readonly string[], at: number): boolean {
+  const l = lines[at]!;
+  if (INPUT_LINE.test(l)) return !RADIO.test(l);
+  return MODE_MARK.test(l) && RULE_LINE.test(lines[at - 1] ?? "");
+}
+
 function menuAtEnd(screen: string, own: string): boolean {
   const full = screen.split("\n").filter((l) => l.trim());
   let from = full.length;
-  while (
-    from > 0 &&
-    !(INPUT_LINE.test(full[from - 1]!) && !RADIO.test(full[from - 1]!))
-  )
-    from--;
+  while (from > 0 && !isInputLine(full, from - 1)) from--;
   return full
     .slice(from)
     .some((l) => (RADIO.test(l) || RADIO_NUMBERED.test(l)) && !isOurs(l, own));

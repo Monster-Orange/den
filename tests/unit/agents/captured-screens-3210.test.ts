@@ -133,3 +133,21 @@ describe("issue 3210: a held Enter is never counted as sent", () => {
     }
   }, 60_000);
 });
+
+describe("issue 3210: Gemini's YOLO and shell input marks", () => {
+  const answer = [
+    "  ( ) Write the tests",
+    "  (x) Read the code",
+    ...Array.from({ length: 6 }, (_, i) => `  detail ${i}`),
+  ].join("\r\n");
+
+  it.each(["*", "!"])("a %s box ends the answer above it", (mark) => {
+    const screen = boxed(`${mark}  Type your message`, answer);
+    expect(typingCheck(drawn(screen), getRuntime("gemini"))).toBe("ok");
+  });
+
+  it.each(["*", "!"])("a %s line outside a box does not", (mark) => {
+    const screen = `( ) Stay\r\n(x) Leave\r\n${mark}  a bullet`;
+    expect(typingCheck(drawn(screen), getRuntime("gemini"))).toBe("dialog");
+  });
+});
