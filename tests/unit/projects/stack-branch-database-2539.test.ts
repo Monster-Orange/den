@@ -27,6 +27,7 @@ import { readStacks } from "../../../src/projects/stacks/config.js";
 import { product } from "../../../src/shared/product.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
+import * as takeover from "../../../src/projects/stacks/takeover.js";
 
 const DATABASE = {
   service: "db",
@@ -137,7 +138,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+afterEach(() => {
+  jest.restoreAllMocks();
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
 
 describe("issue 2539: the database is checked before the app starts", () => {
   it("stops the default branch when the stamp is one it doesn't know", () => {
@@ -260,6 +264,17 @@ describe("issue 2539: the database is checked before the app starts", () => {
     );
     expect(codeOf(() => stackRestart(ctx, s, {}))).toBe("db_stamp_unknown");
     expect(has(/ (down|restart)( |$)/)).toBe(false);
+  });
+
+  it("checks a service restart even when the next up would change volumes", () => {
+    world.stamp = "b7\n";
+    jest
+      .spyOn(takeover, "planTakeover")
+      .mockReturnValue({ volumes: {}, changed: true, lines: [] });
+    expect(codeOf(() => stackRestartService(ctx, s, "app"))).toBe(
+      "db_stamp_unknown",
+    );
+    expect(has(/ restart( |$)/)).toBe(false);
   });
 
   it("runs no docker command for a restart of another Den's stack", () => {
