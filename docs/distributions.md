@@ -2276,12 +2276,12 @@ compose:
   run in a one-off container with no dependencies and the entrypoint replaced
   by `run`, so a migrating entrypoint can't run.
 
-| Den finds | It does |
-|---|---|
-| a stamp the checkout doesn't know | does not start, on any branch |
-| a stamp or a revision list it can't read | does not start |
-| a non-default branch with new migrations | warns, then starts |
-| a fresh database | starts |
+| Den finds                                | It does                       |
+| ---------------------------------------- | ----------------------------- |
+| a stamp the checkout doesn't know        | does not start, on any branch |
+| a stamp or a revision list it can't read | does not start                |
+| a non-default branch with new migrations | warns, then starts            |
+| a fresh database                         | starts                        |
 
 A warned branch can still change the database. To get back from a refused
 start: check out the branch that has the revision, repair the database with
@@ -2385,6 +2385,10 @@ service started by hand from its own checkout. Den acts only on its own:
   in `b-c` are both `a-b-c`), and on a project already running
   containers Den didn't start. Projects sharing a namespace on one
   checkout are one stack, not a clash.
+
+### A renamed or deleted project
+
+`stack up` refuses when an old project's route file holds the stack's routes. Run `stack down <stack> -w <old project>` for the old name: it removes that stack's route file, containers and network, and keeps its volumes. The next `stack up` uses that data when only one project has the stack. Otherwise, or to switch, run `stack up <stack> --use-volumes-of <project>`; it applies to the named stack only, not the stacks it uses.
 
 ## Verify and Releases switches
 

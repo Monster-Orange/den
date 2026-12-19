@@ -9,6 +9,7 @@ export { busyReasonOf, promptFallback } from "./busy-reason.js";
 export { agentDialogKind, agentScreenShowsDialog } from "./screen-dialog.js";
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
+import { endedOnNo } from "./trust-answer.js";
 import {
   lookUntil,
   underAsPressed,
@@ -37,7 +38,6 @@ import {
   inputLineEmpty,
   inputLineWords,
   trustPromptIn,
-  plainTerminalText,
   trustAnswerKey,
 } from "../shared/agents/trust-prompt.js";
 import { type HostClient, HostError } from "../sessions/client.js";
@@ -528,16 +528,7 @@ export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
         let declined = Boolean(rec.trustAsked);
         if (!declined && s && !trustLooked.has(s.ref.id)) {
           trustLooked.add(s.ref.id);
-          const written =
-            rt.conversationExists && rec.resumeToken
-              ? rt.conversationExists(rec.resumeToken, d.env)
-              : true;
-          if (!written && s.exitCode !== 0) {
-            const said = plainTerminalText(
-              (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8"),
-            );
-            declined = new RegExp(tp.match.source, tp.match.flags).test(said);
-          }
+          declined = await endedOnNo(c, rec, s, d.env);
         }
         if (!declined) continue;
         patch(rec.id, (r) => ({
