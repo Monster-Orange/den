@@ -42,7 +42,7 @@ beforeAll(async () => {
   });
   write(
     path.join(root, "config", "local", "service-catalog.yml"),
-    "shop:\n  gh: acme/shop\nbank:\n  gh: acme/bank\ncfg:\n  gh: acme/cfg\nbroken:\n  gh: acme/broken\nhandoff:\n  gh: acme/handoff\n",
+    "shop:\n  gh: acme/shop\nbank:\n  gh: acme/bank\ncfg:\n  gh: acme/cfg\nbroken:\n  gh: acme/broken\nhandoff:\n  gh: acme/handoff\nrelay:\n  gh: acme/relay\n",
   );
   write(
     path.join(root, "config", "local", "workspaces.yml"),
@@ -69,6 +69,9 @@ beforeAll(async () => {
       "      handoff:",
       "        mode: dev-managed",
       `        path: ${path.join(repos, "handoff")}`,
+      "      relay:",
+      "        mode: dev-managed",
+      `        path: ${path.join(repos, "relay")}`,
       "",
     ].join("\n"),
   );
@@ -79,10 +82,11 @@ beforeAll(async () => {
     path.join(repos, "broken", ".acme.yml"),
     manifest("broken").replace("up: sleep 90", "up: exit 3"),
   );
-  write(
-    path.join(repos, "handoff", ".acme.yml"),
-    manifest("handoff").replace("up: sleep 90", "up: exit 0"),
-  );
+  for (const name of ["handoff", "relay"])
+    write(
+      path.join(repos, name, ".acme.yml"),
+      manifest(name).replace("up: sleep 90", "up: exit 0"),
+    );
   const started = await startDenServer(
     path.join(ENGINE, "node_modules", ".bin", "tsx"),
     [path.join(ENGINE, "src", "ui", "server", "index.ts")],
@@ -176,8 +180,13 @@ describe("starting a service that keeps running (issue 2451)", () => {
   const button = (p: Page, repo: string, cmd: string) =>
     p.locator(`button[data-repo="${repo}"][data-cmd="${cmd}"]`);
   const pages = [
-    { url: "/services", kept: "bank", other: "shop" },
-    { url: "/test-runs#services", kept: "shop", other: "bank" },
+    { url: "/services", kept: "bank", other: "shop", handed: "handoff" },
+    {
+      url: "/test-runs#services",
+      kept: "shop",
+      other: "bank",
+      handed: "relay",
+    },
   ];
 
   for (const { url, kept, other } of pages)
@@ -217,9 +226,7 @@ describe("starting a service that keeps running (issue 2451)", () => {
     }, 60_000);
 
   const dot = (p: Page, url: string, repo: string) =>
-    p.locator(
-      `#${url === "/services" ? "dot" : "svc-dot"}-${repo}-${repo}`,
-    );
+    p.locator(`#${url === "/services" ? "dot" : "svc-dot"}-${repo}-${repo}`);
   const dotStates = async (p: Page, url: string, repo: string) =>
     ((await dot(p, url, repo).getAttribute("class")) ?? "")
       .split(/\s+/)
@@ -236,21 +243,23 @@ describe("starting a service that keeps running (issue 2451)", () => {
       { timeout: 15_000 },
     );
 
-  for (const { url } of pages)
+  for (const { url, handed } of pages)
     it(`${url}: a start command that exits 0 leaves the buttons usable and no failure (issue 3218)`, async () => {
       if (!browser) return;
       const { p } = await open(url);
-      await button(p, "handoff", "up").click();
+      await button(p, handed, "up").click();
       await noRunRunning(p);
-      expect(await button(p, "handoff", "up").isEnabled()).toBe(true);
+      expect(await button(p, handed, "up").isEnabled()).toBe(true);
       expect(await button(p, "bank", "setup").isEnabled()).toBe(true);
-      expect(await dotStates(p, url, "handoff")).toEqual([]);
+      expect(await dotStates(p, url, handed)).toEqual([]);
       const out = await p.evaluate(() =>
         (
           window as unknown as { denShell: { runs: { text: () => string } } }
         ).denShell.runs.text(),
       );
-      expect(out).not.toContain(enText("svc.failed").split("{time}")[0]!.trim());
+      expect(out).not.toContain(
+        enText("svc.failed").split("{time}")[0]!.trim(),
+      );
       await p.context().close();
     }, 60_000);
 
