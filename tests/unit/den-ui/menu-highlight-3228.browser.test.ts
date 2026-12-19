@@ -107,8 +107,12 @@ describe.each(ENGINES)("the highlighted menu row: %s", (engine) => {
             );
             await el[how]();
             const c = await colors(p, row);
-            if (mode.dark) expect(c.row).toBeGreaterThan(c.menu);
-            else expect(c.bg).toBe(c.sunkenBg);
+            if (mode.dark) {
+              expect(c.row).toBeGreaterThan(c.menu);
+              expect((c.row + 0.05) / (c.menu + 0.05)).toBeGreaterThanOrEqual(
+                1.35,
+              );
+            } else expect(c.bg).toBe(c.sunkenBg);
             expect(c.text).toBeGreaterThanOrEqual(4.5);
             if (row === "checked") expect(c.tick).toBeGreaterThanOrEqual(4.5);
           }
