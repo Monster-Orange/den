@@ -15,11 +15,15 @@ import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
 
-function messages(lang: string): Record<string, string> {
-  const window: { denMessages?: Record<string, Record<string, string>> } = {};
-  const file = `src/ui/server/public/i18n/${lang}.js`;
-  new Function("window", fs.readFileSync(file, "utf-8"))(window);
-  return window.denMessages![lang]!;
+type Messages = Record<string, Record<string, string>>;
+
+async function messages(lang: string): Promise<Record<string, string>> {
+  const g = globalThis as { window?: { denMessages?: Messages } };
+  g.window ??= {};
+  await import(`../../../src/ui/server/public/i18n/${lang}.js`);
+  const all = g.window.denMessages![lang]!;
+  delete g.window;
+  return all;
 }
 
 const UUID = "11111111-aaaa-bbbb-cccc-000000000001";
@@ -146,12 +150,12 @@ describe("issue 2592 stopgap: agents started on another Claude account count as 
     expect(await listed(d)).toEqual([]);
   });
 
-  it("the row and the bar: its own reason, in every language", () => {
+  it("the row and the bar: its own reason, in every language", async () => {
     const row = { kind: "agent", state: "running" };
     expect(toolsStale({ ...row, mcpStale: { account: true } })).toBe("account");
     expect(toolsStale(row)).toBeNull();
     for (const lang of ["en", "es", "ja"]) {
-      const dict = messages(lang);
+      const dict = await messages(lang);
       expect(dict["ag.mcp.account"]).toBeTruthy();
       expect(dict["ag.mcp.accountTip"]).toBeTruthy();
     }
