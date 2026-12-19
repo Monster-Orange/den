@@ -22,6 +22,8 @@ describe("issue 1631: a subagent's heavy run goes through the gate too", () => {
         path.join(dir, "settings.json"),
       ],
       {
+        timeout: 300_000,
+        killSignal: "SIGKILL",
         input: JSON.stringify({
           tool_name: "Bash",
           tool_input: { command: "npx jest a.test.ts" },

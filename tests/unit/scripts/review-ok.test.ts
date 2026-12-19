@@ -8,7 +8,10 @@ const SCRIPT = path.join(process.cwd(), "scripts", "review-ok.mjs");
 const HEAD = "a".repeat(40);
 const OLD = "b".repeat(40);
 
-function decide(body: string, head: string): { ok: boolean; sha: string | null } {
+function decide(
+  body: string,
+  head: string,
+): { ok: boolean; sha: string | null } {
   const r = spawnSync(
     "node",
     [
@@ -16,7 +19,12 @@ function decide(body: string, head: string): { ok: boolean; sha: string | null }
       "-e",
       `const m = await import(${JSON.stringify(SCRIPT)}); process.stdout.write(JSON.stringify({ ok: m.reviewOk(process.env.B, process.env.H), sha: m.okSha(process.env.B) }));`,
     ],
-    { encoding: "utf-8", env: { ...process.env, B: body, H: head } },
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      encoding: "utf-8",
+      env: { ...process.env, B: body, H: head },
+    },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout) as { ok: boolean; sha: string | null };
@@ -61,14 +69,23 @@ function versionOnly(entries: Entry[]): boolean {
       "-e",
       `const m = await import(${JSON.stringify(SCRIPT)}); process.stdout.write(JSON.stringify(m.versionOnlyDiff(JSON.parse(process.env.F))));`,
     ],
-    { encoding: "utf-8", env: { ...process.env, F: JSON.stringify(entries) } },
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      encoding: "utf-8",
+      env: { ...process.env, F: JSON.stringify(entries) },
+    },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout) as boolean;
 }
 
 const pkg = (version: string, extra: object = {}): string =>
-  JSON.stringify({ name: "den", version, scripts: { test: "jest" }, ...extra }, null, 2);
+  JSON.stringify(
+    { name: "den", version, scripts: { test: "jest" }, ...extra },
+    null,
+    2,
+  );
 const lock = (version: string, extra: object = {}): string =>
   JSON.stringify(
     {
@@ -85,8 +102,18 @@ const lock = (version: string, extra: object = {}): string =>
     2,
   );
 
-const PKG: Entry = { filename: "package.json", status: "modified", base: pkg("0.4.98"), head: pkg("0.4.99") };
-const LOCK: Entry = { filename: "package-lock.json", status: "modified", base: lock("0.4.98"), head: lock("0.4.99") };
+const PKG: Entry = {
+  filename: "package.json",
+  status: "modified",
+  base: pkg("0.4.98"),
+  head: pkg("0.4.99"),
+};
+const LOCK: Entry = {
+  filename: "package-lock.json",
+  status: "modified",
+  base: lock("0.4.98"),
+  head: lock("0.4.99"),
+};
 const EXAMPLE: Entry = {
   filename: "examples/distribution/package.json",
   status: "modified",
@@ -106,9 +133,22 @@ describe("review-ok: a version-only diff", () => {
   });
 
   it("stays pending when a version-shaped line is added to scripts or dependencies", () => {
-    const script = { ...PKG, head: JSON.stringify({ ...JSON.parse(pkg("0.4.98")), scripts: { test: "jest", version: "x" } }, null, 2) };
+    const script = {
+      ...PKG,
+      head: JSON.stringify(
+        {
+          ...JSON.parse(pkg("0.4.98")),
+          scripts: { test: "jest", version: "x" },
+        },
+        null,
+        2,
+      ),
+    };
     expect(versionOnly([script])).toBe(false);
-    const dep = { ...PKG, head: pkg("0.4.98", { dependencies: { version: "1.0.0" } }) };
+    const dep = {
+      ...PKG,
+      head: pkg("0.4.98", { dependencies: { version: "1.0.0" } }),
+    };
     expect(versionOnly([dep])).toBe(false);
   });
 
@@ -122,12 +162,18 @@ describe("review-ok: a version-only diff", () => {
 
   it("stays pending for a file renamed or added into place", () => {
     expect(versionOnly([{ ...PKG, status: "renamed" }])).toBe(false);
-    expect(versionOnly([{ ...PKG, status: "added", base: undefined }])).toBe(false);
+    expect(versionOnly([{ ...PKG, status: "added", base: undefined }])).toBe(
+      false,
+    );
   });
 
   it("stays pending with any other file", () => {
-    expect(versionOnly([PKG, { filename: "src/a.ts", status: "modified" }])).toBe(false);
-    expect(versionOnly([PKG, { filename: "CHANGELOG.md", status: "modified" }])).toBe(false);
+    expect(
+      versionOnly([PKG, { filename: "src/a.ts", status: "modified" }]),
+    ).toBe(false);
+    expect(
+      versionOnly([PKG, { filename: "CHANGELOG.md", status: "modified" }]),
+    ).toBe(false);
   });
 
   it("stays pending with no files, unreadable JSON, or no change", () => {
@@ -137,11 +183,21 @@ describe("review-ok: a version-only diff", () => {
   });
 });
 
-type Job = { if?: string; steps?: { uses?: string; with?: { ref?: string } }[] };
+type Job = {
+  if?: string;
+  steps?: { uses?: string; with?: { ref?: string } }[];
+};
 
 function jobs(): Record<string, Job> {
-  const file = path.join(process.cwd(), ".github", "workflows", "review-ok.yml");
-  return (yaml.parse(fs.readFileSync(file, "utf-8")) as { jobs: Record<string, Job> }).jobs;
+  const file = path.join(
+    process.cwd(),
+    ".github",
+    "workflows",
+    "review-ok.yml",
+  );
+  return (
+    yaml.parse(fs.readFileSync(file, "utf-8")) as { jobs: Record<string, Job> }
+  ).jobs;
 }
 
 describe("review-ok workflow", () => {
@@ -149,7 +205,11 @@ describe("review-ok workflow", () => {
     const cond = jobs().ok?.if ?? "";
     expect(cond).toContain("author_association");
     const list = /fromJSON\('(\[[^']*\])'\)/.exec(cond);
-    expect(JSON.parse(list?.[1] ?? "[]")).toEqual(["OWNER", "MEMBER", "COLLABORATOR"]);
+    expect(JSON.parse(list?.[1] ?? "[]")).toEqual([
+      "OWNER",
+      "MEMBER",
+      "COLLABORATOR",
+    ]);
     expect(cond).toContain("github.event.issue.pull_request");
   });
 
@@ -157,6 +217,8 @@ describe("review-ok workflow", () => {
     for (const job of Object.values(jobs()))
       for (const step of job.steps ?? [])
         if (step.uses?.startsWith("actions/checkout"))
-          expect(step.with?.ref).toBe("${{ github.event.repository.default_branch }}");
+          expect(step.with?.ref).toBe(
+            "${{ github.event.repository.default_branch }}",
+          );
   });
 });

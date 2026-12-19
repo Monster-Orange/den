@@ -15,7 +15,7 @@ function call(file: string, fn: string, ...args: unknown[]): unknown {
         `console.log(JSON.stringify(m[${JSON.stringify(fn)}](...JSON.parse(process.argv[1]))));`,
       JSON.stringify(args),
     ],
-    { encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf8" },
   );
   return JSON.parse(out);
 }
@@ -410,7 +410,7 @@ describe("release-tree-check: the tree CI tested, with the whole suite (its `tes
               `console.log(JSON.stringify(m.greenRuns((p) => a[p], ${JSON.stringify(REPO)}, ${JSON.stringify(SHA)}).map((x) => x.id)));`,
             JSON.stringify(answers),
           ],
-          { encoding: "utf8" },
+          { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf8" },
         ),
       );
 

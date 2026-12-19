@@ -21,7 +21,12 @@ function call<T>(script: string, fn: string, args: unknown[]): T {
        console.log(JSON.stringify(r ?? null, plain));`,
       JSON.stringify(args),
     ],
-    { encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] },
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "pipe"],
+    },
   );
   return JSON.parse(out) as T;
 }
@@ -30,6 +35,8 @@ const repo = fs.mkdtempSync(path.join(os.tmpdir(), "den-queue-merge-"));
 afterAll(() => fs.rmSync(repo, { recursive: true, force: true }));
 const git = (...a: string[]) =>
   execFileSync("git", a, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: repo,
     encoding: "utf-8",
     env: {
@@ -129,7 +136,7 @@ describe("queue-merge-tests: the first red merge of a batch", () => {
          console.log(JSON.stringify({ r, asked }));`,
         JSON.stringify(states),
       ],
-      { encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
     );
 
   it("halves to the merge that turned it red", () => {
@@ -180,6 +187,8 @@ describe("queue-merge-tests: bisect on a real repo", () => {
   afterAll(() => fs.rmSync(r2, { recursive: true, force: true }));
   const g = (...a: string[]) =>
     execFileSync("git", a, {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: r2,
       encoding: "utf-8",
       env: {
@@ -227,7 +236,7 @@ describe("queue-merge-tests: bisect on a real repo", () => {
         r2,
         ...commits,
       ],
-      { encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
     );
     fs.rmSync(f);
     return r;
@@ -259,7 +268,7 @@ describe("queue-merge-tests: bisect on a real repo", () => {
         r2,
         ...commits.flatMap((c) => ["--merged", c]),
       ],
-      { encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
     );
     fs.rmSync(f);
     return r;
@@ -310,7 +319,7 @@ describe("queue-merge-tests: bisect on a real repo", () => {
     const r = spawnSync(
       process.execPath,
       [SCRIPT, "check", "--plan", f, "--merged", first, "--repo", r2],
-      { encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
     );
     fs.rmSync(f);
     expect(r.status).toBe(2);

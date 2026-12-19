@@ -81,11 +81,11 @@ describe("the session's hidden-file list covers each Hub token file", () => {
 
   const onMac =
     process.platform === "darwin" &&
-    spawnSync("sandbox-exec", [
-      "-p",
-      "(version 1)(allow default)",
-      "/usr/bin/true",
-    ]).status === 0
+    spawnSync(
+      "sandbox-exec",
+      ["-p", "(version 1)(allow default)", "/usr/bin/true"],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    ).status === 0
       ? it
       : it.skip;
 
@@ -97,6 +97,8 @@ describe("the session's hidden-file list covers each Hub token file", () => {
       fs.writeFileSync(later, `${SECRET}\n`);
       const cat = (f: string) =>
         spawnSync("sandbox-exec", ["-p", prof, "/bin/cat", f], {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           encoding: "utf8",
         });
       for (const f of [...Object.values(files), later]) {

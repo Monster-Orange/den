@@ -11,6 +11,8 @@ beforeAll(() => {
     "npm",
     ["pack", "--dry-run", "--json", "--ignore-scripts"],
     {
+      timeout: 300_000,
+      killSignal: "SIGKILL",
       cwd: ENGINE,
       encoding: "utf-8",
       maxBuffer: 64 * 1024 * 1024,

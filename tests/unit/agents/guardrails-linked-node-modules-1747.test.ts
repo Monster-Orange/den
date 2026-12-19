@@ -20,6 +20,8 @@ fs.mkdirSync(path.join(real, "node_modules", "jest"), { recursive: true });
 
 function bash(command: string, cwd: string) {
   const r = spawnSync(process.execPath, [HOOK], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd }),
     encoding: "utf-8",
     env: { PATH: process.env.PATH ?? "", HOME: root },

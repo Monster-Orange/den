@@ -7,6 +7,8 @@ const FIX = path.join(ROOT, "tests", "fixtures", "gate");
 
 function shape(dir: string): { code: number | null; problems: string[] } {
   const r = spawnSync(process.execPath, ["scripts/gate-shape.mjs", dir], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     encoding: "utf-8",
   });
@@ -55,6 +57,8 @@ describe("live checks: gate/<issue>.mjs", () => {
         twice: checkRows([{ clause: "a", ok: true }, { clause: "b", ok: true }, { clause: "a", ok: true }], c),
       }));`;
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
     });
