@@ -334,3 +334,25 @@ describe("issue 2592: the carry-on message", () => {
     expect(carryOnFor({ fresh: true })).toBe(ACCOUNT_CARRY_ON_FRESH);
   });
 });
+
+describe("issue 2592: a restart that failed", () => {
+  it("is not tried again for the same switch", async () => {
+    const r = await rig();
+    const { d, pair, pty } = await held(r);
+    pty.kill = () => {
+      throw new Error("no kill");
+    };
+    const before = r.made.length;
+    audit.length = 0;
+    await tick(d, control(pair));
+    await tick(d, control(pair));
+    await tick(d, control(pair));
+    expect(r.made).toHaveLength(before);
+    expect(readRecord(r.stateDir, "be-dev")!.stoppedAt).toBeUndefined();
+    expect(audit).toEqual([
+      `login restart be-dev ${pair}`,
+      expect.stringContaining(`failed be-dev ${pair}`),
+    ]);
+    expect(notes(r)).toHaveLength(1);
+  }, 60_000);
+});
