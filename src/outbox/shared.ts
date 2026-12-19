@@ -6,7 +6,7 @@ import { readRecord } from "../shared/agents/records.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { fileLedger, fileStore } from "./outbox-file-store.js";
 import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
-import { recordCountId, recordCountText, recordHasId, recordHeldId, recordQueuedId, recordTakenBackId } from "./record-reader.js";
+import { recordCountId, recordCountText, recordHasId, recordHeldId, recordQueuedId, recordQueuedText, recordTakenBackId } from "./record-reader.js";
 import { outboxRoutes } from "./routes.js";
 import { locateSessionById } from "./session-files.js";
 import { socketRouteEnabled } from "./socket-switch.js";
@@ -88,6 +88,10 @@ const build = (d: AgentsResolved, home: string) => {
         countText: async (agent, text, afterMs) => {
           const file = transcript(agent);
           return file ? recordCountText(file, text, afterMs) : 0;
+        },
+        queuedText: async (agent, text, sinceMs) => {
+          const file = transcript(agent);
+          return file ? recordQueuedText(file, text, sinceMs) : 0;
         },
         running: async (agent) => {
           const state = await stateOf(agent);

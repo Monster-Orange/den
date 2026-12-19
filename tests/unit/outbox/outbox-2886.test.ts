@@ -10,8 +10,12 @@ const DEN = { kind: "den" } as const;
 const AGENT = "den-worker-1";
 const CONFIRM_MS = 120_000;
 
-const memoryStore = (initial: OutboxState = {}): OutboxStore & { data: OutboxState } => {
-  const box = { data: structuredClone(initial) } as OutboxStore & { data: OutboxState };
+const memoryStore = (
+  initial: OutboxState = {},
+): OutboxStore & { data: OutboxState } => {
+  const box = { data: structuredClone(initial) } as OutboxStore & {
+    data: OutboxState;
+  };
   box.load = () => structuredClone(box.data);
   box.save = (s) => {
     box.data = structuredClone(s);
@@ -141,7 +145,9 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     const a = outbox.send(AGENT, "one", DEN);
     await outbox.tick(AGENT);
     expect(typing.sent.map((s) => s.id)).toEqual([a]);
-    expect(outbox.brokenRoutes(AGENT)).toEqual([{ route: "socket", reason: "socket-refused" }]);
+    expect(outbox.brokenRoutes(AGENT)).toEqual([
+      { route: "socket", reason: "socket-refused" },
+    ]);
     socket.failWith = null;
     const b = outbox.send(AGENT, "two", DEN);
     await outbox.tick(AGENT);
@@ -184,7 +190,9 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     const id = outbox.send(AGENT, "hello", DEN);
     await outbox.tick(AGENT);
     expect(route.sent).toHaveLength(1);
-    expect(outbox.status(AGENT).map((m) => [m.id, m.state])).toEqual([[id, "handed"]]);
+    expect(outbox.status(AGENT).map((m) => [m.id, m.state])).toEqual([
+      [id, "handed"],
+    ]);
     clock.t += CONFIRM_MS - 1;
     await outbox.tick(AGENT);
     expect(outbox.status(AGENT).map((m) => m.id)).toEqual([id]);
@@ -216,7 +224,10 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     await first.outbox.tick(AGENT);
     route.seenIds.add(id);
 
-    const second = setup([route], first.store as ReturnType<typeof memoryStore>);
+    const second = setup(
+      [route],
+      first.store as ReturnType<typeof memoryStore>,
+    );
     await second.outbox.tick(AGENT);
     expect(stateOf(second.outbox, id)).toBe("delivered");
     expect(route.sent).toHaveLength(1);
@@ -226,7 +237,10 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     const route = fakeRoute("hook");
     const first = setup([route]);
     const id = first.outbox.send(AGENT, "hello", DEN);
-    const second = setup([route], first.store as ReturnType<typeof memoryStore>);
+    const second = setup(
+      [route],
+      first.store as ReturnType<typeof memoryStore>,
+    );
     await second.outbox.tick(AGENT);
     await second.outbox.tick(AGENT);
     expect(route.sent.map((s) => s.id)).toEqual([id]);
@@ -239,7 +253,10 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     const id = first.outbox.send(AGENT, "hello", DEN);
     await first.outbox.tick(AGENT);
     const saved = first.store.load()[AGENT];
-    expect(saved.find((m) => m.id === id)).toMatchObject({ state: "failed", reason: "no-route" });
+    expect(saved.find((m) => m.id === id)).toMatchObject({
+      state: "failed",
+      reason: "no-route",
+    });
   });
 });
 

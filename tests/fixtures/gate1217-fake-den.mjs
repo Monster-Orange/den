@@ -20,6 +20,9 @@ export function fakeBed({ policy = "good" } = {}) {
     const o = ownersOf(p);
     if (policy === "one-owner")
       return [{ item: p, project: o.length === 1 ? o[0] : null }];
+    if (!o.length && policy === "drops-unowned") return [];
+    if (!o.length && policy === "gives-unowned-a-project")
+      return [{ item: p, project: "north" }];
     return o.length
       ? o.map((project) => ({ item: p, project }))
       : [{ item: p, project: null }];

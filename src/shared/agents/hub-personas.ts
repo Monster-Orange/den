@@ -364,6 +364,24 @@ export function loadHubPersonas(stateDir: string): Persona[] {
   return offeredHubPersonas(stateDir).map((o) => o.persona);
 }
 
+export function keptHubSlug(
+  stateDir: string,
+  hub: { url: string; company?: string },
+  rec: { persona: string; personaPin?: number; personaHash?: string },
+): string | null {
+  const slug = rec.persona.replace(/^hub\./, "");
+  if (slug === rec.persona || !HUB_SLUG_RE.test(slug)) return null;
+  if (!rec.personaPin || !rec.personaHash) return null;
+  const key = hubKey(`${hub.url.replace(/\/+$/, "")} ${hub.company ?? ""}`);
+  const offer = { slug, version: rec.personaPin };
+  const dir = path.join(dirOf(stateDir), key);
+  const kept = keptTags(dir, slug, offer.version).some(
+    (tag) =>
+      readKept(path.join(dir, textName(offer, tag)))?.hash === rec.personaHash,
+  );
+  return kept ? slug : null;
+}
+
 export function offeredByTheSameHub(
   stateDir: string,
   id: string,
