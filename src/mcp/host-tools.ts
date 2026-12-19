@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Args, type ToolContext } from "./tool-context.js";
+import type { Args, DenTool, ToolContext } from "./tool-context.js";
 import {
   askArg,
   askPerson,
@@ -9,7 +9,6 @@ import {
   projectMcpProject,
   refuseScoped,
 } from "./approval-ask.js";
-import type { DenTool } from "./tools.js";
 
 export function hostTools(): DenTool[] {
   return [
