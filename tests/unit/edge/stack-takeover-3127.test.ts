@@ -396,6 +396,60 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(snapshot()).toBe(before);
   });
 
+  it.each([
+    ["stack_takeover.both_volumes", undefined, true],
+    ["stack_takeover.unknown_choice", "shop-odl", false],
+  ])("leaves the old stack running on %s", (expected, choice, both) => {
+    renamed();
+    startedBy("shop-old");
+    if (both) vol("shop-shop-new");
+    const before = snapshot();
+    expect(code(() => up(context("shop-new"), "shop", choice))).toBe(expected);
+    expect(snapshot()).toBe(before);
+  });
+
+  it("leaves the old stack running when the compose file can't be read", () => {
+    renamed();
+    startedBy("shop-old");
+    const before = snapshot();
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      return args.includes("config") ? fail("bad file") : docker(args);
+    });
+    expect(() => up(context("shop-new"))).toThrow();
+    expect(snapshot()).toBe(before);
+  });
+
+  it("does not take over for a single service's start", () => {
+    renamed();
+    startedBy("shop-old");
+    const before = snapshot();
+    const ctx = context("shop-new");
+    expect(code(() => stackUp(ctx, ctx.stacks.shop, { service: "web" }))).toBe(
+      "stack_takeover.route_held",
+    );
+    expect(snapshot()).toBe(before);
+  });
+
+  it("restarts no service on a volume another stack runs on", () => {
+    renamed(bare);
+    downOld("shop-old");
+    up(bare("shop-new"));
+    down(bare("shop-new"));
+    projects("shop-old", "shop-new");
+    up(bare("shop-old"));
+    mockSpawnSync.mockClear();
+    const ctx = bare("shop-new");
+    expect(code(() => stackRestartService(ctx, ctx.stacks.shop, "web"))).toBe(
+      "stack_takeover.volume_in_use",
+    );
+    expect(
+      mockSpawnSync.mock.calls.filter((c) =>
+        (c[1] as string[]).includes("restart"),
+      ),
+    ).toEqual([]);
+  });
+
   const refusesToTakeOver = () => {
     renamed();
     startedBy("shop-old");
