@@ -8,6 +8,7 @@ import {
   seeLogins,
   seenPairs,
 } from "../../../src/agents/account-pairs.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 
 const ONE = "a".repeat(16);
 const TWO = "b".repeat(16);
@@ -36,6 +37,18 @@ describe("issue 2592: the login pairs Den has seen", () => {
     fs.writeFileSync(path.join(dir, "account-logins.json"), "{nope");
     expect(seenPairs(dir)).toEqual([]);
     expect(choiceRows(dir, {})).toEqual([]);
+  });
+
+  it("a lost file starts the numbers again, so old pair notes are cleared", () => {
+    const store = new NotificationStore(dir);
+    const note = (subject: string) =>
+      store.add({ kind: "waiting", subject, scope: "w", text: "x" });
+    note("record:agents-account-dialog-1-2");
+    note("record:agents-account-dialog-still");
+    seeLogins(dir, ONE, TWO);
+    expect(new NotificationStore(dir).list().map((n) => n.subject)).toEqual([
+      "record:agents-account-dialog-still",
+    ]);
   });
 
   it("allow, ask and deny move the pair between the two lists", () => {

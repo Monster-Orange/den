@@ -2,6 +2,7 @@ import type { AgentsResolved } from "./deps-cli.js";
 import { sessionOf } from "./start-cli.js";
 import {
   accountRestarting,
+  accountRestartPending,
   allowedAccountPairs,
   declinedAccountPairs,
   restartIfAllowed,
@@ -73,7 +74,12 @@ function wanted(
     const pair = pairKey(rec.account, account);
     if (usesLoginAccount(rec)) seeLogins(d.stateDir(), rec.account, account);
     const n = loginNumbers(d.stateDir(), pair);
-    if (declined.includes(pair) || allowed.includes(pair)) continue;
+    if (declined.includes(pair)) continue;
+    if (allowed.includes(pair)) {
+      if (!accountRestartPending(d, rec.id))
+        join(rec, { subject: ACCOUNT_SUBJECT });
+      continue;
+    }
     if (!n) join(rec, { subject: ACCOUNT_SUBJECT });
     else
       join(rec, {

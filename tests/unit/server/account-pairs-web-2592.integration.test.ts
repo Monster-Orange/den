@@ -26,6 +26,8 @@ const userYml = () =>
     "utf-8",
   );
 const allow = { from: 1, to: 2, choice: "allow" };
+const trail = () =>
+  fs.readFileSync(path.join(s.stateDir, "audit.jsonl"), "utf-8");
 const AGENT = {
   "x-den-actor": "agent",
   "x-den-mcp-agent": "agent:planner",
@@ -61,6 +63,8 @@ describe("issue 2592: only a person allows a login pair on the web", () => {
       ).toBe(200);
       expect(await pairs()).toEqual([{ from: 1, to: 2, choice }]);
     }
+    for (const choice of ["allow", "deny", "ask"])
+      expect(trail()).toContain(`login pair Login 1 > Login 2: ${choice}`);
     const got = JSON.stringify(await s.settingsGet());
     expect(got).not.toContain(ONE);
     expect(userYml()).not.toContain("account_pairs");
@@ -72,8 +76,8 @@ describe("issue 2592: only a person allows a login pair on the web", () => {
     );
     expect(r.status).toBe(200);
     expect(await pairs()).toEqual([{ from: 1, to: 2, choice: "allow" }]);
-    expect(await s.settings({ agents_account_pairs: [{ ...allow, to: 9 }] })).toBe(
-      400,
-    );
+    expect(
+      await s.settings({ agents_account_pairs: [{ ...allow, to: 9 }] }),
+    ).toBe(400);
   });
 });

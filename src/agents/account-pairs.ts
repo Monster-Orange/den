@@ -1,6 +1,8 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { NotificationStore } from "../notifications/notifications.js";
+import { recordAction } from "../logs-audit/audit.js";
 import { pairKey } from "../shared/agents/account-dialog.js";
 
 export type PairChoice = "allow" | "ask" | "deny";
@@ -16,6 +18,8 @@ interface Seen {
   pairs: string[];
 }
 
+const PAIR_NOTE = /^record:agents-account-dialog-\d+-\d+$/;
+
 const fileOf = (stateDir: string) => path.join(stateDir, "account-logins.json");
 
 function load(stateDir: string): Seen {
@@ -30,6 +34,8 @@ function load(stateDir: string): Seen {
 
 export function seeLogins(stateDir: string, from: string, to: string): void {
   const s = load(stateDir);
+  if (!s.logins.length)
+    new NotificationStore(stateDir).remove((n) => PAIR_NOTE.test(n.subject));
   const pair = pairKey(from, to);
   if (s.pairs.includes(pair)) return;
   for (const login of [from, to])
@@ -108,6 +114,11 @@ export function patchPairChoices(
     declined = declined.filter((p) => p !== hit.pair);
     if (v.choice === "allow") allowed.push(hit.pair);
     if (v.choice === "deny") declined.push(hit.pair);
+    if (v.choice !== choiceOf(user.agents as Lists | undefined, hit.pair))
+      recordAction(null, {
+        verb: "agents",
+        detail: `login pair Login ${hit.from} > Login ${hit.to}: ${v.choice}`,
+      });
   }
   if (allowed.length) agents.account_pairs = allowed;
   else delete agents.account_pairs;

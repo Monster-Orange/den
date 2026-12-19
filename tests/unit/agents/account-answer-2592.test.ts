@@ -218,8 +218,14 @@ describe("issue 2592: who is never restarted", () => {
   const none = async (r: Rig, d: never, pair: string) => {
     const before = r.made.length;
     await tick(d, control(pair));
+    await tick(d, control(pair));
     expect(r.made).toHaveLength(before);
     expect(carryOns(r)).toEqual([]);
+  };
+  const toldWithoutAllow = (r: Rig) => {
+    expect(notes(r).map((n) => n.msg?.key)).toEqual(["bell.m.accountWaiting"]);
+    expect(notes(r).map((n) => n.pair)).toEqual([undefined]);
+    expect(notes(r)[0]!.links).toHaveLength(1);
   };
 
   it("an agent that is working", async () => {
@@ -227,6 +233,7 @@ describe("issue 2592: who is never restarted", () => {
     const { d, pair } = await held(r);
     idle(r, "tool_use");
     await none(r, d as never, pair);
+    toldWithoutAllow(r);
   }, 60_000);
 
   it.each([
@@ -239,6 +246,7 @@ describe("issue 2592: who is never restarted", () => {
       const r = await rig();
       const { d, pair } = await held(r, dialog(title));
       await none(r, d as never, pair);
+      toldWithoutAllow(r);
     },
     60_000,
   );

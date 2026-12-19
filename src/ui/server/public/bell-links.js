@@ -5,7 +5,9 @@ export const safeLink = (l) =>
 
 const many = (n) => n.links?.length > 1;
 const named = (n) =>
-  many(n) || n.msg?.key === "bell.m.accountStill" || Boolean(n.pair);
+  many(n) ||
+  ["bell.m.accountStill", "bell.m.accountWaiting"].includes(n.msg?.key) ||
+  Boolean(n.pair);
 const tr = (k) => globalThis.window?.denShell?.t?.(k) ?? k;
 
 export const multiClass = (n) =>

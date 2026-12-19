@@ -9,6 +9,7 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - Agents that stopped because this computer's Claude login moved to another account can now carry on by themselves (issue 2592). The bell asks once per pair of logins, with one Allow for every waiting agent; Settings › Agents has the choice for each pair. Only a signed-in person can allow a pair, and Den never answers the account question for you.
+
 ### Migrations
 
 - After the update, restart agents that are already running, or their heavy commands don't go through the test gate.

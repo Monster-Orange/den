@@ -90,6 +90,9 @@ const keyOf = (d: AgentsResolved, id: string) => `${d.stateDir()}/${id}`;
 export const accountRestarting = (d: AgentsResolved, id: string): boolean =>
   running.has(keyOf(d, id));
 
+export const accountRestartPending = (d: AgentsResolved, id: string): boolean =>
+  inFlight.has(keyOf(d, id));
+
 export async function accountRestartsSettled(): Promise<void> {
   await Promise.all(inFlight.values());
 }
