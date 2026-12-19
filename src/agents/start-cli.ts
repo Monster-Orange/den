@@ -11,6 +11,7 @@ import {
   agentHub,
 } from "./deps-cli.js";
 import { withAgentSecrets } from "../secrets/agent-github.js";
+import { stampLogin } from "../shared/agents/login-account.js";
 import {
   type Runtime,
   getRuntime,
@@ -34,7 +35,11 @@ import {
   availableOrRefuse,
 } from "./personas-cli.js";
 import type { Perms } from "./launch-perms.js";
-import { hubSkillsAtLaunch } from "./skills-at-launch.js";
+import {
+  hubSkillsAtLaunch,
+  skillPacksFor,
+  keepConfigDir,
+} from "./skills-at-launch.js";
 import { noPersonaMessage } from "./persona-missing.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
@@ -121,11 +126,6 @@ import {
 } from "../shared/agents/server-agent.js";
 import { safeWebUrl, checkWorkspaceName, agentsConfig } from "./rows-cli.js";
 import { hookCallSettings } from "../shared/agents/guardrails/hook-call.js";
-import {
-  agentSkillPacks,
-  readSkillPacksConfig,
-} from "../projects/skill-packs/launch.js";
-import * as os from "os";
 import { AGENT_ACTOR_ENV } from "../sessions/env.js";
 import {
   workspaceEntryRaw,
@@ -435,26 +435,27 @@ export async function startSession(
     } catch (e) {
       throw usage(`agents start: ${(e as Error).message}`);
     }
+    const sessionEnv = agentSessionEnv(
+      d.env,
+      { envPassthrough: launch.passthrough, launchEnv: launch.launchEnv },
+      launch.env,
+      id,
+      tokenFile,
+      launch.binDir ? [launch.binDir] : [],
+      {
+        ...d.agentCommitEnv(signing, gh.pairs, id),
+        ...box.env,
+      },
+      signIn.env,
+      hold,
+    );
     info = await c
       .start(
         {
           name: launch.rec.sessionName,
           cwd: launch.rec.cwd,
           argv: box.argv,
-          env: agentSessionEnv(
-            d.env,
-            { envPassthrough: launch.passthrough, launchEnv: launch.launchEnv },
-            launch.env,
-            id,
-            tokenFile,
-            launch.binDir ? [launch.binDir] : [],
-            {
-              ...d.agentCommitEnv(signing, gh.pairs, id),
-              ...box.env,
-            },
-            signIn.env,
-            hold,
-          ),
+          env: keepConfigDir(launch.rec, sessionEnv),
           cols: (tty && d.stdout.columns) || 80,
           rows: (tty && d.stdout.rows) || 24,
         },
@@ -494,8 +495,7 @@ export async function startSession(
   delete rec.trustDeclined;
   delete rec.startedIn;
   rec.envHold = envHoldMark(hold.on);
-  if (signIn.account) rec.signIn = { ...signIn.account };
-  else delete rec.signIn;
+  stampLogin(rec, signIn.account, d.env);
   rec.sandbox = box.applied
     ? { applied: true, ...(box.tool ? { tool: box.tool } : {}) }
     : {
@@ -704,31 +704,6 @@ export function launchInput(
       call: hookCallSettings(readUserConfig),
     },
   };
-}
-
-export function skillPacksFor(
-  d: AgentsResolved,
-  cfg: ResolvedAgentsConfig,
-  persona: Persona,
-  id: string,
-  runtimeId: string | undefined,
-): Pick<LaunchInput, "skillPacks"> {
-  if (!runtimeId) return {};
-  const env = { ...process.env, ...d.env };
-  try {
-    const got = agentSkillPacks({
-      stateDir: d.stateDir(),
-      runtimeId,
-      install: readSkillPacksConfig(cfg.skillPacks?.den, cfg.skillPacks?.user),
-      persona: persona.skillPacks,
-      agent: cfg.agents[id]?.skillPacks,
-      claudeConfigDir:
-        env.CLAUDE_CONFIG_DIR ?? path.join(env.HOME ?? os.homedir(), ".claude"),
-    });
-    return got.packs.length ? { skillPacks: got.packs } : {};
-  } catch (e) {
-    throw refused(`agent ${id}: ${(e as Error).message}`, [], 422);
-  }
 }
 
 export function agentEnvHold(

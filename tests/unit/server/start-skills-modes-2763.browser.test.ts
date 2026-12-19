@@ -27,7 +27,7 @@ let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
 let latest = "";
 
-function skill(name: string): HubSkill {
+function skill(name: string, more: Partial<HubSkill> = {}): HubSkill {
   const key = hubSkillsKey(HUB);
   const sha256 = createHash("sha256").update(name).digest("hex");
   keepHubBlob(s!.stateDir, key, sha256, Buffer.from(name));
@@ -42,6 +42,7 @@ function skill(name: string): HubSkill {
     from: [{ kind: "company" }],
     files: [{ path: "SKILL.md", sha256, bytes: name.length, code: false }],
     key,
+    ...more,
   };
 }
 
@@ -70,7 +71,7 @@ beforeAll(async () => {
     userYml: `agents:\n  max_concurrent: 8\nhub:\n  url: ${HUB}\n  skills: true\n`,
   });
   writeHubSkills(s.stateDir, {
-    skills: [skill("notes"), skill("tidy")],
+    skills: [skill("notes"), skill("tidy"), skill("deploy", { hasCode: true })],
     onlyPersonas: [],
   });
   conversation(s.wsDir("north"), OLD, "Tidy the docs");
@@ -122,8 +123,19 @@ const frames = (p: Page) =>
 
 const rows = (p: Page) => p.$$("#ag-skills [data-skill]");
 
-describe("2763: the Skills field only belongs to a new agent", () => {
-  it("Change persona shows no Skills field and asks nothing", async () => {
+const ids = (p: Page, sel: string) =>
+  p.$$eval(sel, (es) => es.map((e) => (e as HTMLInputElement).dataset.skill));
+
+const sentTo = (p: Page, url: string) =>
+  new Promise<{ skillsOff?: string[]; persona?: string }>((resolve) => {
+    void p.route(url, async (route) => {
+      resolve(JSON.parse(route.request().postData() ?? "{}"));
+      await route.abort();
+    });
+  });
+
+describe("2838: the Skills field in Change persona and Bring in", () => {
+  it("Change persona shows the agent's own choice, and sends the new one with the change", async () => {
     if (!browser || !PTY) return;
     const p = await page("/agents?ws=north");
     await p.waitForSelector("#ag-start-more");
@@ -138,6 +150,7 @@ describe("2763: the Skills field only belongs to a new agent", () => {
         persona: "reviewer",
         id: "fresh-1",
         runtime: "den-claude",
+        skillsOff: ["acme:tidy"],
       }),
     )) as { agent: { sessionId: string } };
     const sid = started.agent.sessionId;
@@ -150,30 +163,88 @@ describe("2763: the Skills field only belongs to a new agent", () => {
     await p.goto(`${s!.base}/agents?ws=north&open=${sid}`);
     const more = `.pane[data-id="${sid}"] [data-act="more"]`;
     await p.waitForSelector(more);
-    const urls = asked(p);
     await p.click(more);
     await p.getByRole("menuitem", { name: "Change persona" }).click();
     await p.waitForSelector("#ag-dlg[open]");
+    await p.waitForSelector("#ag-skills:not([hidden]) [data-skill]");
+    expect(await ids(p, "#ag-skills [data-skill]")).toEqual([
+      "acme:notes",
+      "acme:tidy",
+      "acme:deploy",
+    ]);
+    expect(await ids(p, "#ag-skills [data-skill]:checked")).toEqual([
+      "acme:notes",
+    ]);
+    expect(await ids(p, "#ag-skills [data-skill]:disabled")).toEqual([
+      "acme:deploy",
+    ]);
+    expect(await p.isDisabled("#ag-go")).toBe(true);
     await p.click('#ag-persona [data-pid="planner"]');
-    await frames(p);
-    expect(urls).toEqual([]);
-    expect(await p.isVisible("#ag-skills")).toBe(false);
+    await p.waitForSelector("#ag-skills:not([hidden]) [data-skill]");
+    expect(await ids(p, "#ag-skills [data-skill]:checked")).toEqual([
+      "acme:notes",
+    ]);
+    await p.click('#ag-persona [data-pid="reviewer"]');
+    expect(await p.isDisabled("#ag-go")).toBe(true);
+    await p.check('#ag-skills [data-skill="acme:tidy"]');
+    await p.uncheck('#ag-skills [data-skill="acme:notes"]');
+    expect(await p.isDisabled("#ag-go")).toBe(false);
+    const sent = sentTo(p, "**/api/workspaces/north/agents/fresh-1/persona");
+    await p.click("#ag-go");
+    expect(await sent).toEqual({
+      persona: "reviewer",
+      skillsOff: ["acme:notes"],
+    });
     await p.context().close();
   });
 
-  it("Bring in shows no Skills field and asks nothing", async () => {
+  it("Bring in shows the field and sends the unticked skills with the new agent", async () => {
     if (!browser || !PTY) return;
     const p = await page("/agents?ws=north");
-    const urls = asked(p);
     await p.waitForSelector("#ag-start-more");
     await p.click("#ag-start-more");
     await p.click('[role="menuitem"][data-i="0"]');
     await p.waitForSelector("#ag-dlg[open]", { timeout: 20_000 });
     await p.waitForSelector(`#ag-conv [data-cid="${OLD}"]`);
+    await p.click(`#ag-conv [data-cid="${OLD}"]`);
     await p.click('#ag-persona [data-pid="planner"]');
-    await frames(p);
-    expect(urls).toEqual([]);
-    expect(await p.isVisible("#ag-skills")).toBe(false);
+    await p.waitForSelector("#ag-skills:not([hidden]) [data-skill]");
+    expect(await ids(p, "#ag-skills [data-skill]:checked")).toEqual([
+      "acme:notes",
+      "acme:tidy",
+    ]);
+    expect(await ids(p, "#ag-skills [data-skill]:disabled")).toEqual([
+      "acme:deploy",
+    ]);
+    await p.uncheck('#ag-skills [data-skill="acme:tidy"]');
+    const sent = sentTo(
+      p,
+      `**/api/workspaces/north/conversations/${OLD}/import`,
+    );
+    await p.click("#ag-go");
+    expect(await sent).toMatchObject({
+      persona: "planner",
+      skillsOff: ["acme:tidy"],
+    });
+    await p.context().close();
+  });
+
+  it("Bring in with every skill ticked sends no skillsOff", async () => {
+    if (!browser || !PTY) return;
+    const p = await page("/agents?ws=north");
+    await p.waitForSelector("#ag-start-more");
+    await p.click("#ag-start-more");
+    await p.click('[role="menuitem"][data-i="0"]');
+    await p.waitForSelector("#ag-dlg[open]", { timeout: 20_000 });
+    await p.click('#ag-persona [data-pid="planner"]');
+    await p.click(`#ag-conv [data-cid="${OLD}"]`);
+    await p.waitForSelector("#ag-skills:not([hidden]) [data-skill]");
+    const sent = sentTo(
+      p,
+      `**/api/workspaces/north/conversations/${OLD}/import`,
+    );
+    await p.click("#ag-go");
+    expect(Object.keys(await sent)).not.toContain("skillsOff");
     await p.context().close();
   });
 });
@@ -210,7 +281,7 @@ describe("2763: a failed ask for skills", () => {
     await late;
     await frames(p);
     expect(await p.isVisible("#ag-skills")).toBe(true);
-    expect(await rows(p)).toHaveLength(2);
+    expect(await rows(p)).toHaveLength(3);
     await p.context().close();
   });
 

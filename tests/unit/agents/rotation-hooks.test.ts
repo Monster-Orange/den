@@ -37,6 +37,8 @@ function agent(after = 3) {
   ) as Record<string, { matcher?: string; hooks: { command: string }[] }[]>;
   const sh = (event: string, input: unknown) => {
     const r = spawnSync("/bin/sh", ["-c", hooks[event][0].hooks[0].command], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       input: JSON.stringify(input),
       encoding: "utf-8",
       env: { PATH: process.env.PATH ?? "", HOME: root },
@@ -135,7 +137,12 @@ describe("the PreCompact hook", () => {
     const r = spawnSync(
       "/bin/sh",
       ["-c", a.hooks.PreCompact[0].hooks[0].command],
-      { input: "not json", encoding: "utf-8" },
+      {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        input: "not json",
+        encoding: "utf-8",
+      },
     );
     expect(r.status).toBe(0);
     expect(r.stdout).toBe("");

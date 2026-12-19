@@ -26,6 +26,7 @@ export interface JournalEntry {
   url?: string;
   held?: string[];
   why?: string;
+  route?: string;
   count?: number;
 }
 
@@ -138,6 +139,7 @@ export interface JournalEvent {
   kind?: string;
   version?: number;
   why?: string;
+  route?: string;
   count?: number;
 }
 
@@ -203,6 +205,9 @@ export async function journalPage(
           ...(typeof e.kind === "string" ? { kind: e.kind } : {}),
           ...(typeof e.version === "number" ? { version: e.version } : {}),
           ...(why ? { why } : {}),
+          ...(typeof e.route === "string" && WHY_CODE.test(e.route)
+            ? { route: e.route }
+            : {}),
           ...(folded > 1 ? { count: folded } : {}),
         },
       });

@@ -37,6 +37,8 @@ import {
 import {
   ACK_WORDS,
   HELD_WORDS,
+  heldKindOf,
+  heldQueuedAck,
   type AgentHubWork,
   type AgentState,
   type DeliveryLoopDeps,
@@ -108,6 +110,7 @@ export class DeliveryLoop {
         outcome,
         ...m,
         ...(why ? { why } : {}),
+        ...(outcome === "typed" ? this.age.routeOf(id) : {}),
         ...(count && count > 1 ? { count } : {}),
       });
     } catch {
@@ -423,8 +426,7 @@ export class DeliveryLoop {
     return hubWorkOf(
       this.active.get(agent),
       this.queue.get(agent),
-      this.notAtPrompt.has(agent) ||
-        this.heldCode.get(agent) === "not_at_prompt",
+      heldKindOf(this.heldCode.get(agent), this.notAtPrompt.has(agent)),
     );
   }
 
@@ -925,9 +927,8 @@ export class DeliveryLoop {
       );
       return;
     }
-    this.waitSaid.delete(agent);
-    this.busySaid.delete(agent);
-    this.heldCode.delete(agent);
+    for (const m of [this.waitSaid, this.busySaid, this.heldCode])
+      m.delete(agent);
     this.d.log?.(
       `hub delivery: typed ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent} (oldest waited ${waitedSeconds(batch, now)}s)`,
     );
@@ -973,7 +974,7 @@ export class DeliveryLoop {
     const { state, reason } =
       code === "hub_tools"
         ? toolsHeldAck(this.d.ackHeld?.() ? [ACK_HELD_FEATURE] : [])
-        : { state: "queued" as const, reason: HELD_WORDS[code] };
+        : heldQueuedAck(code, q[0]?.agent, this.d.agents);
     for (const dv of q)
       if (this.heldJournal.changed(dv.id, code)) {
         this.waits.held(dv.id, this.now());

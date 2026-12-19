@@ -9,6 +9,7 @@ import type { OnboardCheck } from "./doctor-onboard.js";
 import { engineVersion } from "../shared/paths.js";
 import { installedPtyModule } from "../sessions/pty.js";
 import { hostCodeId } from "../sessions/host-code.js";
+import { stableNode } from "../shared/stable-node.js";
 import {
   HOST_RESTART_ACTION,
   HOST_RESTART_TITLE,
@@ -187,8 +188,7 @@ export function defaultHostModuleDeps(stateDir: string): HostModuleDeps {
     host: async () => {
       const { connectHost } = await import("../sessions/client.js");
       const { sessionPaths } = await import("../sessions/paths.js");
-      const { hostRuns } =
-        await import("../sessions/host-refresh.js");
+      const { hostRuns } = await import("../sessions/host-refresh.js");
       let c;
       try {
         c = await connectHost(sessionPaths(stateDir).socket);
@@ -205,6 +205,7 @@ export function defaultHostModuleDeps(stateDir: string): HostModuleDeps {
       den: engineVersion() ?? null,
       code: hostCodeId(),
       pty: installedPtyModule(),
+      node: stableNode(),
     }),
     refresh: () => readHostRefreshState(stateDir),
     zone: () => personTimeZone(),

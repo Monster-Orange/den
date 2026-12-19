@@ -313,6 +313,19 @@ export function keepTyped(
   writeFileAtomic(typedFile(stateDir), JSON.stringify(all), { mode: 0o600 });
 }
 
+export function dropDeadTyped(
+  stateDir: string,
+  live: ReadonlySet<string>,
+): number {
+  const all = typedOnDisk(stateDir);
+  const dead = Object.keys(all).filter((id) => !live.has(id));
+  for (const id of [...unsent.keys()]) if (!live.has(id)) unsent.delete(id);
+  if (!dead.length) return 0;
+  for (const id of dead) delete all[id];
+  writeFileAtomic(typedFile(stateDir), JSON.stringify(all), { mode: 0o600 });
+  return dead.length;
+}
+
 export function ownTextShown(
   left: Unsent,
   screen: string,

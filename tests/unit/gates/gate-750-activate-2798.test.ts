@@ -3,6 +3,8 @@ import { spawnSync } from "child_process";
 
 function node<T>(js: string): T {
   const r = spawnSync("node", ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: process.cwd(),
     encoding: "utf-8",
   });

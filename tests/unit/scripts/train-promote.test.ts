@@ -47,6 +47,8 @@ let alerts: Record<string, string>[];
 
 const sh = (cwd: string, ...a: string[]) =>
   execFileSync("git", a, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd,
     encoding: "utf8",
     env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
@@ -74,7 +76,10 @@ beforeEach(() => {
     sh(work, "config", k, v);
   sh(work, "remote", "add", "origin", origin);
   key = path.join(dir, "k");
-  execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]);
+  execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
   const json = (f: string, o: unknown) => {
     fs.mkdirSync(path.dirname(path.join(work, f)), { recursive: true });
     fs.writeFileSync(path.join(work, f), `${JSON.stringify(o, null, 2)}\n`);
@@ -134,6 +139,8 @@ const tick = (world: World) => {
     console.log(JSON.stringify({ result, posted, dispatched, alerts }));`;
   const r = JSON.parse(
     execFileSync(process.execPath, ["--input-type=module", "-e", js], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf8",
     }),
@@ -539,7 +546,7 @@ describe("issue 2477: every page of a commit's statuses is read", () => {
     const out = execFileSync(
       process.execPath,
       ["--input-type=module", "-e", js],
-      { cwd: ROOT, encoding: "utf8" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf8" },
     );
     expect(JSON.parse(out)).toEqual([
       { context: "a" },
