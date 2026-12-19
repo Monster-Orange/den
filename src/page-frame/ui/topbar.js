@@ -440,7 +440,7 @@ function paintChip() {
   if (!chip) return;
   if (serverDown || sh()?.apiOff?.() === true) {
     chip.classList.remove("bad");
-    chip.dataset.problems = "";
+    delete chip.dataset.problems;
     chip.setAttribute("aria-busy", "false");
     chip.title = t("status.unknownTip");
     chip.innerHTML =
@@ -450,7 +450,8 @@ function paintChip() {
   }
   const c = statusChip(statusSummary(health.row), t);
   chip.classList.toggle("bad", c.bad);
-  chip.dataset.problems = c.problems ? String(c.problems) : "";
+  if (c.problems) chip.dataset.problems = String(c.problems);
+  else delete chip.dataset.problems;
   chip.setAttribute("aria-busy", c.busy ? "true" : "false");
   chip.title = c.title;
   chip.innerHTML =

@@ -1,4 +1,3 @@
-
 import { restartDen } from "/updates/ui/restart-den.js";
 
 export const EN_FALLBACK = {
@@ -404,5 +403,7 @@ export async function initAppearance() {
   registerCommands();
   const btn = document.getElementById("appearance-btn");
   if (btn) wire(btn);
-  for (const b of document.querySelectorAll("[data-phone-item=appearance]")) wire(b);
+  for (const b of document.querySelectorAll?.("[data-phone-item=appearance]") ??
+    [])
+    wire(b);
 }

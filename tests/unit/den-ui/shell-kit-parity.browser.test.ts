@@ -196,7 +196,7 @@ const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {
   "version-1280 #version-pill .v-txt": [-12.53, 0, 0, 0],
   "shell-390 header.den-top": [0, 0, 0, 44],
   "shell-390 #den-rail": [0, 44, 0, -44],
-  "shell-390 .den-rail .den-ni": [0, 239, 0, 0],
+  "shell-390 .den-rail .den-ni": [0, 44, 0, 0],
   "shell-390 .den-chips": [0, -6, 0, 12],
   "update-390 .den-upd": [0, 22, 0, 0],
   "update-390 .den-upd .upd-pill": [0, 22, 0, 0],

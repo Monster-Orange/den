@@ -275,7 +275,14 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         const r = await rect(p, `[data-phone-item="${k}"]`);
         expect(r!.height).toBeGreaterThanOrEqual(44);
       }
-      expect(await shown(p, ".den-rb-drawer")).toBe(false);
+      expect(
+        await p
+          .locator(
+            "[data-phone-menu] [data-den-drawer-report] [data-den-report]",
+          )
+          .count(),
+      ).toBe(1);
+      expect(await p.locator("#den-rail [data-den-report]").count()).toBe(1);
       await p.locator('[data-phone-item="health"]').tap();
       await p.locator("#den-status-drawer").waitFor();
       expect(
