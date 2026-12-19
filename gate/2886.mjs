@@ -186,8 +186,8 @@ async function restart(ctx, state) {
   const mode = settings?.server_agent_self_update ?? null;
   if (mode !== "auto") return { held: mode };
   const server = ctx.agent("server", { workspace: "den-server" });
-  if (!(await cycle(ctx, server))) return { serverRunning: false };
   state.server = true;
+  if (!(await cycle(ctx, server))) return { serverRunning: false };
   await ctx.sleep(5000);
   const before = await ctx.api("/api/server-info").catch(() => null);
   const since = ctx.now();

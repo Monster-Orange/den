@@ -5,16 +5,18 @@ import * as path from "path";
 const ROOT = path.resolve(__dirname, "../../..");
 
 type Row = { ok: boolean | null; skip?: string };
+type Out = { rows?: Row[]; error?: string; leftOnSocket: string[] };
 
-function run(fault: string | null): Row[] {
+function bed(fault: string | null): Out & { rows: Row[] } {
   const js = `
     const g = await import("./gate/2886.mjs");
     const { runLikeBed } = await import("./tests/fixtures/gate-runner-like.mjs");
     const { fakeDen } = await import("./tests/fixtures/gate2886-fake-den.mjs");
     const den = fakeDen(${JSON.stringify(fault)});
     const out = await runLikeBed("2886.mjs", g, den.ctx);
+    const leftOnSocket = den.leftOnSocket();
     den.close();
-    process.stdout.write(JSON.stringify(out));
+    process.stdout.write(JSON.stringify({ ...out, leftOnSocket }));
   `;
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
     cwd: ROOT,
@@ -22,10 +24,12 @@ function run(fault: string | null): Row[] {
     timeout: 60_000,
     killSignal: "SIGKILL",
   });
-  const out = JSON.parse(r.stdout || "{}") as { rows?: Row[]; error?: string };
+  const out = JSON.parse(r.stdout || "{}") as Out;
   if (!out.rows) throw new Error(`${out.error ?? ""} ${r.stderr}`);
-  return out.rows;
+  return { ...out, rows: out.rows };
 }
+
+const run = (fault: string | null) => bed(fault).rows;
 
 const oks = (fault: string | null) => run(fault).map((x) => x.ok);
 
@@ -51,6 +55,13 @@ describe("gate/2886: each clause passes on a sound Den and fails on its planted 
       Array(4).fill([null, "needs-stub-socket"]),
     );
   });
+
+  it.each([[null], ["server-slow"]])(
+    "leaves no agent running with the stub socket on (fault %s)",
+    (fault) => {
+      expect(bed(fault).leftOnSocket).toEqual([]);
+    },
+  );
 
   it("a restart that waits for the person's Allow is not run", () => {
     const rows = run("restart-held");

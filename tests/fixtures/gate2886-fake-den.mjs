@@ -11,6 +11,7 @@ export function fakeDen(fault = null) {
   const boxes = {};
   const agents = {};
   const keys = [];
+  let socketOn = false;
 
   const at = (ms, fn) => events.push({ at: now + ms, fn });
   const advance = (ms) => {
@@ -89,8 +90,12 @@ export function fakeDen(fault = null) {
   const handle = (id) => {
     const a = () => agent(id);
     return {
-      start: () => (a().state = "running"),
-      running: async () => 1,
+      start: () => {
+        a().state = "running";
+        a().socket = socketOn;
+      },
+      running: async () =>
+        fault === "server-slow" && id === "server" ? null : 1,
       state: () => a().state,
       remove: () => (a().state = null),
       line: (t) => {
@@ -116,6 +121,7 @@ export function fakeDen(fault = null) {
       stop: () => (a().state = "stopped"),
       resume: () => {
         a().state = "running";
+        a().socket = socketOn;
         a().busyUntil = 0;
         const dropped = a().queue.splice(0);
         if (fault === "never-resent") return;
@@ -140,7 +146,8 @@ export function fakeDen(fault = null) {
         }
       },
       agent: handle,
-      stub: fault === "no-socket-stub" ? {} : { socket: () => undefined },
+      stub:
+        fault === "no-socket-stub" ? {} : { socket: (on) => (socketOn = on) },
       stubLog: (_id, { k }) =>
         k === "start" ? [{ v: { filesDir: dir } }] : keys,
       transcriptPath: (id) =>
@@ -154,6 +161,10 @@ export function fakeDen(fault = null) {
             }
           : { pid },
     },
+    leftOnSocket: () =>
+      Object.keys(agents).filter(
+        (id) => agents[id].state === "running" && agents[id].socket,
+      ),
     close: () => {
       events = [];
       fs.rmSync(dir, { recursive: true, force: true });
