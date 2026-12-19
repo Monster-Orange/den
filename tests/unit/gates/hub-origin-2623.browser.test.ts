@@ -39,7 +39,7 @@ beforeAll(async () => {
       "-addext",
       `subjectAltName=DNS:${HUB},DNS:${OTHER}`,
     ],
-    { stdio: "pipe" },
+    { stdio: "pipe", timeout: 60_000, killSignal: "SIGKILL" },
   );
   server = https.createServer(
     {
