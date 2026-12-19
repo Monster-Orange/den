@@ -21,6 +21,19 @@ export function loginAccount(env: NodeJS.ProcessEnv): string | null {
   }
 }
 
+export function stampLogin(
+  rec: AgentRecord,
+  signIn: AgentRecord["signIn"],
+  env: NodeJS.ProcessEnv,
+): void {
+  if (signIn) rec.signIn = { ...signIn };
+  else delete rec.signIn;
+  delete rec.accountHeld;
+  const account = signIn ? null : loginAccount(env);
+  if (account) rec.account = account;
+  else delete rec.account;
+}
+
 export const usesLoginAccount = (
   rec: Pick<AgentRecord, "runtime" | "signIn">,
 ): boolean => /claude/.test(rec.runtime) && !rec.signIn;
