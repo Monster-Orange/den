@@ -248,3 +248,17 @@ describe("issue 3182: text that only looks like a question stays typeable", () =
     expect(typingCheck(drawn(screen), claude())).toBe("ok");
   });
 });
+
+describe("issue 3182: the fallback for a missed prompt refuses any mark", () => {
+  it.each([
+    ["menu_under_a_rule", `${RULE}\r\n\u276f Yes\r\n  No\r\n${RULE}`],
+    ["two_line_draft", `${RULE}\r\n> half a thought\r\n  and more\r\n${RULE}`],
+  ])("%s stays held", async (_name, screen) => {
+    expect(await typedInto(drawn(screen), true)).toEqual([]);
+  });
+
+  it("still types at a screen with no mark at all", async () => {
+    const written = await typedInto(drawn("some other screen"), true);
+    expect(written[0]).toContain("hello agent");
+  });
+});

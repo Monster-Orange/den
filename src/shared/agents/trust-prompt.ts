@@ -347,6 +347,12 @@ export function typingCheck(
     : "not_at_prompt";
 }
 
+const ANY_MARK = /^[ \t]*(?:[│┃|][ \t]*)?[>❯›]/mu;
+
+export function markOnScreen(output: string): boolean {
+  return ANY_MARK.test(screenText(output));
+}
+
 const alnum = (s: string): string => s.replace(/[^\p{L}\p{N}]/gu, "");
 
 const PROMPT_MARK = /(?:^|\n)[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])/gu;

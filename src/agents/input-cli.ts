@@ -36,6 +36,7 @@ import {
   type TypingCheck,
   typingCheck,
   typedCheck,
+  markOnScreen,
   footerLength,
   inputLineEmpty,
   inputLineWords,
@@ -213,12 +214,11 @@ export async function sendFirstInstruction(
     let retyped = 0;
     let resume =
       !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
-    const look = (s: string) =>
-      lax(
-        resume
-          ? typedCheck(s, rt, text, left?.footer)
-          : agentScreenCheck(runtime, s, text),
-      );
+    const look = (s: string): TypingCheck => {
+      if (resume) return lax(typedCheck(s, rt, text, left?.footer));
+      const c = agentScreenCheck(runtime, s, text);
+      return markOnScreen(s) ? c : lax(c);
+    };
     const seen = await settledScreen(c, sessionId, { quiet, max }, look);
     if (!seen) return false;
     let { said, check } = seen;
