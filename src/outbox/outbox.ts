@@ -90,6 +90,7 @@ export type OutboxOptions = {
 };
 
 const MAX_HANDOVERS = 2;
+const MAX_ENDED_HANDOVERS = 4;
 const DEFAULT_CONFIRM_MS = 120_000;
 const DEFAULT_BROKEN_MS = 60_000;
 const DEFAULT_UNCONFIRMED_BROKEN_MS = 600_000;
@@ -409,7 +410,7 @@ const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): 
   }
   if (c.now() - (msg.handedAt ?? 0) < c.confirmMs) return;
   const used = msg.handovers - (msg.spared ?? 0) - (gone && msg.behind ? 1 : 0);
-  if (!route || used >= MAX_HANDOVERS) {
+  if (!route || used >= (gone ? MAX_ENDED_HANDOVERS : MAX_HANDOVERS)) {
     c.book.fail(agent, id, "could-not-confirm");
     return;
   }

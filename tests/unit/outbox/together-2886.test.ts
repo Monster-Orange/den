@@ -235,7 +235,7 @@ describe("issue 2886: a busy agent is handed every waiting message", () => {
     expect(r.ids().slice(before)).toContain(p);
   });
 
-  it("two restarts before anything is read fail only the first", async () => {
+  it("two restarts before anything is read lose none", async () => {
     const r = rig();
     const all = five(r);
     await r.tick();
@@ -246,6 +246,9 @@ describe("issue 2886: a busy agent is handed every waiting message", () => {
     }
     r.clock.t += CONFIRM_MS + 1000;
     await r.tick();
-    expect(all.map(r.stateOf)).toEqual(["failed", ...Array(4).fill("handed")]);
+    expect(all.map(r.stateOf)).toEqual(Array(5).fill("handed"));
+    all.forEach(r.readIt);
+    await r.tick();
+    expect(all.map(r.stateOf)).toEqual(Array(5).fill("delivered"));
   });
 });
