@@ -10,6 +10,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- CI: after a re-run, the summary check reads each test shard's newest results, not its first.
 - With the setting `agents.account_pairs` (empty, so off, by default; changing it needs a person's Allow, and no page has a control for it), Den restarts an idle agent held on the account notice after the Claude login moves between a listed pair of accounts, then sends it one carry-on message (issue 2592). Den types nothing into the notice. It is not proven that a restart frees a held agent: this has been seen once.
 
 ## [0.4.122] - unreleased
