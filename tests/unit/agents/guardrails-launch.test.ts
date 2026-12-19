@@ -68,7 +68,10 @@ const agentHooks = (id: string) =>
         true,
         undefined,
         undefined,
-        gateRouteArgs(),
+        {
+          ...gateRouteArgs()!,
+          launch: path.join(root, "files", id, "settings.json"),
+        },
       ),
     ),
     sandboxRefusalHooks(),

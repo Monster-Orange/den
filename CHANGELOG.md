@@ -6,11 +6,17 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.124] - unreleased
 
+### Migrations
+
+- After the update, restart agents that are already running, or their heavy commands don't go through the test gate.
+
 ### Changed
 
 - Den no longer ships personas of its own (issue 2350). Personas come from Den Hub, your own folder and a project's `.den/personas`; with no Hub link the list says to connect one and shows none. An agent on one of Den's old built-in personas moves to the Hub version (`hub.<slug>`) when Hub has that id, and its record is updated; an agent on a pack, project or local persona never moves by itself. A persona missing on two checks in a row is flagged in the log (`persona_gone_everywhere`, with a bell note; for a project persona only the log code `persona_not_in_project`), and the agent keeps running. Agents on the Hub version run with Den's hooks and shared instructions on, as for any Hub persona. A starter id (be-dev, devops, fe-dev, orchestrator, planner, reviewer, tester, ux-designer) maps to `hub.<id>`, and a built-in agent's record that still says the plain id resolves to it until it moves. The carried `came-with-den` folder (and its done-file) is renamed aside to `came-with-den.bak-<date>` on the first run, never deleted; an agent on a copy there moves only where Hub has that id approved, and is flagged otherwise. An agent's own tools read (`persona`, `personaOrigin`) now say which persona it runs. Copy to Hub now finds a persona only a project has. `agents.persona_packs` still loads a listed pack, rules text and all, ahead of Hub's personas; it is deprecated, with no removal date, and `doctor` and the health page say so (`persona_packs_deprecated`). Den no longer ships a default pack, and `agents.default_pack` is read and ignored.
 
 ### Fixed
+
+- Den no longer reroutes a command that a deny or ask rule could match.
 
 ## [0.4.123] - unreleased
 
