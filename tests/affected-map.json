@@ -35,6 +35,11 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/page-load-2273.test.ts": [
+      "tests/unit/server/helpers/page-load.ts",
+      "tests/unit/server/helpers/signed-in.ts",
+      "tests/unit/server/helpers/settings-popup.ts"
+    ],
     "tests/unit/server/pane-keys-3168.browser.test.ts": [
       "src/ui/server/public/pane-keys.js",
       "src/ui/server/public/term-pane.js"
@@ -3349,6 +3354,7 @@
         "tests/unit/server/issue-819-device-approval-words.test.ts",
         "tests/unit/server/issue-868-signin-methods.test.ts",
         "tests/unit/server/lead-routing.test.ts",
+        "tests/unit/server/page-load-2273.test.ts",
         "tests/unit/server/picker-no-cli-tag-897.test.ts",
         "tests/unit/server/project-wording.test.ts",
         "tests/unit/server/pty-refusal.test.ts",
@@ -6219,6 +6225,15 @@
     {
       "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/page-height-283.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "tests/unit/server/helpers/page-load.ts",
+        "tests/unit/server/helpers/settings-popup.ts",
+        "tests/unit/server/helpers/signed-in.ts"
+      ],
+      "run": ["tests/unit/server/page-load-2273.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
