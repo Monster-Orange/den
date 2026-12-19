@@ -83,10 +83,10 @@ function paint() {
     `<p class="helpl" data-skills-note>${esc(t("ag.new.skillsNote"))}</p>`;
 }
 
-export function resetSkills() {
+export function resetSkills(off = []) {
   state.asked = "";
   state.data = null;
-  state.off = new Set();
+  state.off = new Set(off);
   const el = st.root?.querySelector("#ag-skills");
   if (el) el.hidden = true;
 }
@@ -117,4 +117,16 @@ export const skillsOff = () => {
   if (!d?.on || !d.runtimeGets) return [];
   const ids = new Set(d.skills.map((s) => s.id));
   return [...state.off].filter((id) => ids.has(id));
+};
+
+export const skillsPicked = () => {
+  const d = state.data;
+  if (!d?.on || !d.runtimeGets) return undefined;
+  return [...state.off];
+};
+
+export const skillsDiffer = (was = []) => {
+  const now = skillsPicked();
+  if (now === undefined) return false;
+  return now.length !== was.length || now.some((id) => !was.includes(id));
 };

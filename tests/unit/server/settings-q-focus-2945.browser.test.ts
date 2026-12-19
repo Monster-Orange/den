@@ -49,9 +49,13 @@ describe("issue 2945: /settings?q=<a setting's key> lands on that row with its f
       ROW,
       { timeout: 10_000 },
     );
-    const box = await p.locator(ROW).boundingBox();
-    expect(box!.y).toBeGreaterThanOrEqual(0);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(700);
+    const box = await p.evaluate((sel) => {
+      const r = document.activeElement!.closest(sel)!.getBoundingClientRect();
+      return { y: r.y, height: r.height };
+    }, ROW);
+    expect(box.height).toBeGreaterThan(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(700);
     await ctx.close();
   });
 

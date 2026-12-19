@@ -50,6 +50,19 @@ export interface AskMetrics {
 }
 
 export const MAX_TEXT = 300;
+export const MAX_KEPT_PROMPTS = 1000;
+
+export function keepNewest<T extends { at: number }>(
+  list: T[],
+  max: number,
+): T[] {
+  if (list.length <= max) return list;
+  return list
+    .slice()
+    .sort((a, b) => a.at - b.at)
+    .slice(-max);
+}
+
 export const SENTENCE_WORDS = FINDING_DEFAULTS.sentence_words;
 
 const QUESTION_WORD = /^(what|which|how|why|when|where|who|whom|whose)\b/i;
@@ -246,9 +259,12 @@ export async function mineAsks(
     if (d.isMeta) continue;
     if (!text || text.startsWith("<") || text.startsWith("Caveat:")) continue;
     r.prompts!.push({ at, text: keep(text) });
+    if (r.prompts!.length >= MAX_KEPT_PROMPTS * 2)
+      r.prompts = keepNewest(r.prompts!, MAX_KEPT_PROMPTS);
     for (const a of pending) a.answeredAt = at;
     pending = [];
   }
+  r.prompts = keepNewest(r.prompts!, MAX_KEPT_PROMPTS);
   return r;
 }
 
