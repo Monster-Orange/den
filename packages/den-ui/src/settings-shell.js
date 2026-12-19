@@ -1035,8 +1035,8 @@ function wireShell(o) {
       if (dlgEl()) backToWork(dlgEl());
       lastKey = "";
       window.dispatchEvent(new CustomEvent("den:setting-saved"));
-      said = "saved";
-      setStatus(kitT(pageLang(), "kit.dn.savedNow"));
+      said = rowsChanged().length ? "" : "saved";
+      if (said) setStatus(kitT(pageLang(), "kit.dn.savedNow"));
     } else {
       const left = rowsChanged();
       if (left.length) refuse(left);
