@@ -37,20 +37,21 @@ export const locateSessionById = (
   if (!sessionId) return null;
   const dir = path.join(home, ".claude", "sessions");
   try {
+    let latest: { pid: number; at: number } | undefined;
     for (const f of fs.readdirSync(dir)) {
       if (!/^\d+\.json$/.test(f)) continue;
-      let info: { pid?: unknown; sessionId?: unknown };
+      let info: { pid?: unknown; sessionId?: unknown; startedAt?: unknown };
       try {
         info = JSON.parse(read(path.join(dir, f))) as typeof info;
       } catch {
         continue;
       }
-      if (info.sessionId === sessionId && typeof info.pid === "number") {
-        return locateSession(home, info.pid, read);
-      }
+      if (info.sessionId !== sessionId || typeof info.pid !== "number") continue;
+      const at = typeof info.startedAt === "number" ? info.startedAt : 0;
+      if (!latest || at > latest.at) latest = { pid: info.pid, at };
     }
+    return latest ? locateSession(home, latest.pid, read) : null;
   } catch {
     return null;
   }
-  return null;
 };
