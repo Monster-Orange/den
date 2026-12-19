@@ -14,6 +14,7 @@ import { createRunTracker } from "../../../src/coach/run-state.js";
 import {
   bellPrefs,
   bellView,
+  NotificationStore,
 } from "../../../src/notifications/notifications.js";
 import { markSeen, readSeen, runThenForget } from "../../../src/coach/seen.js";
 import { COACH_DEFAULTS } from "../../../src/coach/settings.js";
@@ -272,6 +273,27 @@ describe("issue 3137: a finding that cleared is new when it comes back", () => {
       () => ["polling:a"],
     );
     expect(readSeen(dir)).toEqual(["polling:a"]);
+  });
+});
+
+describe("issue 3137: one Coach note in the bell, never a pile", () => {
+  it("a new note replaces the ones already read", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-3137-pile-"));
+    tmp.push(dir);
+    const store = new NotificationStore(dir);
+    const add = () =>
+      store.add({
+        kind: "finished",
+        subject: "record:coach:worth",
+        scope: "den/coach",
+        text: "x",
+      })!;
+    add();
+    store.markRead({ all: true });
+    add();
+    store.markRead({ all: true });
+    const last = add();
+    expect(store.list().map((n) => n.id)).toEqual([last.id]);
   });
 });
 

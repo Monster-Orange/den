@@ -519,6 +519,8 @@ export class NotificationStore {
         (x) =>
           !x.read && !x.posted && x.subject === n.subject && x.kind === n.kind,
       );
+      if (n.subject === COACH_NOTE_SUBJECT)
+        f.items = f.items.filter((x) => x === same || x.subject !== n.subject);
       let out: Notification;
       if (same) {
         same.text = text;

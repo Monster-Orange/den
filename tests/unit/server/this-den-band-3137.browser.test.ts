@@ -188,4 +188,23 @@ describe("3137 Agents list: This Den band is first in every view", () => {
     expect((await button.boundingBox())!.width).toBeLessThan(note.width / 3);
     await p.context().close();
   }, 60_000);
+
+  it("Clear read takes a read Coach note away", async () => {
+    if (!browser) return;
+    const store = new NotificationStore(s!.stateDir);
+    store.add({
+      kind: "finished",
+      subject: "record:coach:worth",
+      scope: "den/coach",
+      text: "x",
+      link: "/server-agent?tab=coach",
+    });
+    store.markRead({ all: true });
+    const p = await open("/agents");
+    await p.locator("#den-bell").click();
+    await p.waitForSelector("[data-coach-note]");
+    await p.locator('[data-bell="clear"]').click();
+    await p.waitForSelector("[data-coach-note]", { state: "detached" });
+    await p.context().close();
+  }, 60_000);
 });

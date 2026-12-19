@@ -396,7 +396,8 @@ export function bellPanel(b, ui = {}) {
       ? `<button type="button" data-bell="all"${attr("all")}>${esc(tr("bell.markAll"))}</button>`
       : "") +
     (u.busy === "clear" ||
-    all.some((g) => g.subjects.some((s) => s.items.some((n) => n.read)))
+    all.some((g) => g.subjects.some((s) => s.items.some((n) => n.read))) ||
+    b?.coach?.some((n) => n.read)
       ? `<button type="button" data-bell="clear"${attr("clear")}>${esc(tr("bell.clearRead"))}</button>`
       : "");
   const panel = {
@@ -550,6 +551,7 @@ export function bellAfter(b, what, scope) {
   return {
     ...b,
     unread: what === "all" ? 0 : b.unread,
+    coach: (b.coach ?? []).map(f).filter(Boolean),
     groups,
     updates: {
       ...upd,
