@@ -2929,6 +2929,23 @@
     "ag.state.exited": "exited",
     "ag.state.exitedCode": "exited ({code})",
     "ag.stop": "Stop",
+    "ag.back": "Back",
+    "ag.stopAsk.title": "Stop {id}?",
+    "ag.stopAsk.message": "It stays stopped until you resume it.",
+    "ag.keys.show": "Terminal keys",
+    "ag.keys.hide": "Hide terminal keys",
+    "ag.keys.esc": "Escape",
+    "ag.keys.escKey": "Esc",
+    "ag.keys.ctrlc": "Control C",
+    "ag.keys.ctrlcKey": "Ctrl-C",
+    "ag.keys.tab": "Tab",
+    "ag.keys.tabKey": "Tab",
+    "ag.keys.enter": "Enter",
+    "ag.keys.enterKey": "Enter",
+    "ag.keys.up": "Up arrow",
+    "ag.keys.down": "Down arrow",
+    "ag.keys.left": "Left arrow",
+    "ag.keys.right": "Right arrow",
     "ag.closeShell": "Close shell",
     "ag.closeShellTip": "End this shell and anything running in it",
     "ag.newShell": "New terminal",
@@ -3202,6 +3219,9 @@
     "ag.mcp.failed": "Hub's tools didn't load",
     "ag.mcp.failedTip":
       "This agent couldn't load Hub's tools when it started ({error}), so it can't be reached on Hub. Restart keeps its conversation and waits for its turn to end.",
+    "ag.mcp.account": "started on another Claude account",
+    "ag.mcp.accountTip":
+      "This agent started on a different Claude account from the one signed in now.",
     "ag.mcp.den": "Den {to}'s tools arrive on restart",
     "ag.mcp.denTip":
       "Den was updated to {to} after this agent started, so its Den tools still run {from}'s code. Restart loads {to}'s, at its next idle, on the same conversation.",
@@ -4314,7 +4334,7 @@
     "rs.nowBtn": "Restart now",
     "rs.all": "Restart all {n} now",
     "rs.none": "No agents need a restart.",
-    "rs.bar": "{n} agents need a restart to load their tools.",
+    "rs.bar": "{n} agents need a restart.",
     "rs.barBtn": "Restart all {n} at their next idle",
     "rs.barBusy": "Restarting {done} of {total}…",
     "rs.barJob": "Restarting {done} of {total} ({n} waiting on a job)…",
@@ -4497,6 +4517,8 @@
       "Its instruction files are {size}: more than {share}% of its context. The largest is {path} ({big}).",
     "ag.hub.queued": "{n} Hub comments wait for it",
     "ag.hub.notAtPrompt": "Waiting: the agent isn't at its prompt",
+    "ag.hub.permission": "Waiting: the agent is asking for permission",
+    "ag.hub.allow": "Allow it",
     "ag.draftWaiting": "{n} messages waiting: sent after your draft",
     "ag.draftWaiting.one": "{n} message waiting: sent after your draft",
     "ag.draftWaitingTip":
@@ -4930,12 +4952,6 @@
     "ag.ord.up": "Move up",
     "ag.ord.down": "Move down",
     "ag.ord.top": "Move to top",
-    "ag.ord.upOne": "Move {id} up",
-    "ag.ord.downOne": "Move {id} down",
-    "ag.ord.reorder": "Reorder",
-    "ag.ord.reorderBand": "Reorder the {band} agents",
-    "ag.ord.reorderStopped": "Reorder the stopped agents",
-    "ag.ord.done": "Done",
     "ag.ord.lands": "lands here: {n} of {of}",
     "ag.ord.grip": "Drag to move it in its project's order",
     "ag.ord.gripOne": "Drag to move {id}",
@@ -5640,6 +5656,18 @@
       "The email on commits Den makes itself and on agents' commits. Empty: they keep the git email of the repo or the person, and the agents' key still signs them.",
     "ap.do.persona_hub_allow":
       "Let the Hub persona {name} (v{version}) use its own mode and commands",
+    "ap.do.persona_hub_allow.text":
+      "{name} v{version} has new instructions",
+    "ap.det.persona_text_allow.added":
+      "“{text}”",
+    "ap.det.persona_text_allow.only":
+      "Only the text changes. It asks for no new permission.",
+    "ap.det.persona_text_allow.until":
+      "Until you allow it, {agents} start on v{on}.",
+    "ap.det.persona_text_allow.here":
+      "Asked on this Den only",
+    "pe.hub.what.text":
+      "new instructions in v{version}",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
     "ap.det.persona_hub_allow.persona":
       "Persona: {name}, version {version}, from Hub",
@@ -5709,6 +5737,8 @@
       "This Hub can't take personas yet. Try again after Hub is updated.",
     "pe.copy.hub_unreachable":
       "Hub couldn't be reached, so nothing was copied. Try again.",
+    "bell.m.personaUnapproved":
+      "{name} has no approved version in your company right now. Agents using it keep the version they have.",
     "bell.m.trainStopped": "The release train stopped at {step} ({code}).",
     "bell.m.trainStoppedAgent":
       "{name}: The release train stopped at {step} ({code}).",
@@ -5731,6 +5761,7 @@
     "ag.keep.why.question": "a question to you",
     "ag.keep.why.watch": "a watch not finished",
     "ag.keep.why.work": "changes not merged",
+    "ag.keep.why.issue": "issue still open",
     "ag.keep.why.unreadable": "Den can't check for saved work",
     "bell.resume": "Resume",
     "bell.m.workerEnded":
@@ -5843,6 +5874,11 @@
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
       "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
+    "set.agents.hub_new_text_versions": "New text versions",
+    "set.agents.hub_new_text_versions.d":
+      "What Den does with a newer approved version of a shared persona's text. Use them when they're approved: an agent takes it at its next start. Ask me first: Den holds the agent on the version it has until you allow the new one. A version that asks for more permission always waits for you. __DEN_CLI__ config hub.new_text_versions=auto",
+    "set.agents.hub_new_text_versions.o.auto": "Use them when they're approved",
+    "set.agents.hub_new_text_versions.o.ask": "Ask me first",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
     "set.agents.hub_delivery_max_queue_days.d":
       "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",

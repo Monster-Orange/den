@@ -43,14 +43,9 @@ export function kitAsset(
 }
 
 export function kitPseudoTable(): Record<string, string> {
-  const src = fs.readFileSync(path.join(KIT, "strings.js"), "utf-8");
+  const src = fs.readFileSync(path.join(KIT, "strings-en.js"), "utf-8");
   const en = new Function(
-    src
-      .slice(
-        src.indexOf("export const en = "),
-        src.indexOf("export const es = "),
-      )
-      .replace("export const en = ", "return "),
+    src.slice(src.indexOf("export const en = ")).replace("export const en = ", "return "),
   )() as Record<string, string>;
   return Object.fromEntries(Object.entries(en).map(([k, v]) => [k, `⟦${v}⟧`]));
 }

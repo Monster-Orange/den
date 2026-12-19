@@ -1953,6 +1953,11 @@
     "set.agents.hub_skills": "Hub のスキル",
     "set.agents.hub_skills.d":
       "オンにすると、Den は Hub で承認されたスキルのコピーを保持し、Claude Code エージェントに次の起動時に渡します。コードを含むバージョンは保留されます。オフの場合、Den は何も取得せず、何も渡しません。",
+    "set.agents.hub_new_text_versions": "新しいテキストのバージョン",
+    "set.agents.hub_new_text_versions.d":
+      "共有ペルソナのテキストに、承認された新しいバージョンが出たときの Den の動作です。承認されたら使う: エージェントは次の起動で取り込みます。先に確認する: 新しいバージョンを許可するまで、Den はエージェントを今のバージョンのままにします。より多くの権限を求めるバージョンは、常にあなたの許可を待ちます。__DEN_CLI__ config hub.new_text_versions=auto",
+    "set.agents.hub_new_text_versions.o.auto": "承認されたら使う",
+    "set.agents.hub_new_text_versions.o.ask": "先に確認する",
     "set.agents.hub_delivery_max_queue_days": "Hub の項目を保持する日数",
     "set.agents.hub_delivery_max_queue_days.d":
       "まだ受け取れないエージェント(停止中、作業中、またはあなたの返事待ち)を待っている Hub のコメントやメッセージを、Den が何日保持するか: 1〜365 日。それを過ぎると Den は破棄し、届かなかったことを知らせます。Den を再起動すると、この日数の数え直しが始まります。__DEN_CLI__ config hub.delivery_max_queue_days=7",
@@ -2110,6 +2115,23 @@
     "ag.state.exited": "終了済み",
     "ag.state.exitedCode": "終了済み ({code})",
     "ag.stop": "停止",
+    "ag.back": "戻る",
+    "ag.stopAsk.title": "{id} を停止しますか？",
+    "ag.stopAsk.message": "再開するまで停止したままです。",
+    "ag.keys.show": "ターミナルのキー",
+    "ag.keys.hide": "ターミナルのキーを隠す",
+    "ag.keys.esc": "エスケープ",
+    "ag.keys.escKey": "Esc",
+    "ag.keys.ctrlc": "コントロール C",
+    "ag.keys.ctrlcKey": "Ctrl-C",
+    "ag.keys.tab": "タブ",
+    "ag.keys.tabKey": "Tab",
+    "ag.keys.enter": "エンター",
+    "ag.keys.enterKey": "Enter",
+    "ag.keys.up": "上矢印",
+    "ag.keys.down": "下矢印",
+    "ag.keys.left": "左矢印",
+    "ag.keys.right": "右矢印",
     "ag.closeShell": "シェルを閉じる",
     "ag.closeShellTip": "このシェルと、その中で動いているものを終了します",
     "ag.newShell": "新しいターミナル",
@@ -2387,6 +2409,9 @@
     "ag.mcp.failed": "Hub のツールを読み込めませんでした",
     "ag.mcp.failedTip":
       "このエージェントは起動時に Hub のツールを読み込めませんでした（{error}）。そのため Hub からは連絡できません。再起動しても会話は続き、ターンの終わりを待ちます。",
+    "ag.mcp.account": "別の Claude アカウントで開始",
+    "ag.mcp.accountTip":
+      "このエージェントは、現在の Claude ログインとは別のログインで開始されました。",
     "ag.mcp.den": "再起動で Den {to} のツールが入ります",
     "ag.mcp.denTip":
       "このエージェントの開始後に Den が {to} に更新されたため、Den のツールはまだ {from} のコードで動いています。再起動すると、次のアイドル時に同じ会話のまま {to} のツールを読み込みます。",
@@ -2407,6 +2432,7 @@
     "ag.keep.why.question": "あなたへの質問",
     "ag.keep.why.watch": "未完了の監視",
     "ag.keep.why.work": "未マージの変更",
+    "ag.keep.why.issue": "Issue が未完了",
     "ag.keep.why.unreadable": "保存された作業を確認できません",
     "ag.grp.noHub": "グループは Den Hub の機能です。",
     "ag.grp.connect": "Den Hub に接続",
@@ -3235,6 +3261,18 @@
     "pe.editB": "編集",
     "ap.do.persona_hub_allow":
       "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
+    "ap.do.persona_hub_allow.text":
+      "{name} v{version} に新しい指示があります",
+    "ap.det.persona_text_allow.added":
+      "「{text}」",
+    "ap.det.persona_text_allow.only":
+      "変わるのは本文だけです。新しい権限は求めません。",
+    "ap.det.persona_text_allow.until":
+      "許可するまで、{agents} は v{on} で起動します。",
+    "ap.det.persona_text_allow.here":
+      "この Den だけで確認します",
+    "pe.hub.what.text":
+      "v{version} の新しい指示",
     "crit.k.persona_hub_allow": "Hub のペルソナのモードとコマンドを許可",
     "ap.det.persona_hub_allow.persona":
       "ペルソナ: {name}、バージョン {version}（Hub）",
@@ -3558,6 +3596,8 @@
     "bell.m.heldAllow": "{name} があなたの許可を待っています: {what}",
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",
+    "bell.m.personaUnapproved":
+      "{name} には現在、会社で承認されたバージョンがありません。使用中のエージェントは今のバージョンのままになります。",
     "bell.m.trainStopped":
       "リリーストレインは {step} で停止しました（{code}）。",
     "bell.m.trainStoppedAgent":
@@ -3635,7 +3675,7 @@
     "rs.nowBtn": "今すぐ再起動",
     "rs.all": "{n} 件すべてを今すぐ再起動",
     "rs.none": "再起動が必要なエージェントはありません。",
-    "rs.bar": "{n} 件のエージェントがツールを読み込むために再起動が必要です。",
+    "rs.bar": "{n} 件のエージェントは再起動が必要です。",
     "rs.barBtn": "{n} 件すべてを次の待機時に再起動",
     "rs.barBusy": "{total} 件中 {done} 件を再起動中…",
     "rs.barJob": "{total} 件中 {done} 件を再起動中 ({n} 件はジョブを待機中)…",
@@ -3800,6 +3840,8 @@
       "指示ファイルが {size} あり、コンテキストの {share}% を超えています。最も大きいのは {path} ({big}) です。",
     "ag.hub.queued": "Hub のコメント {n} 件が待っています",
     "ag.hub.notAtPrompt": "待機中: エージェントが入力プロンプトにいません",
+    "ag.hub.permission": "待機中: エージェントが許可を求めています",
+    "ag.hub.allow": "許可する",
     "ag.draftWaiting":
       "{n} 件のメッセージが待機中: あなたの下書きの後に送られます",
     "ag.draftWaitingTip":
@@ -4244,12 +4286,6 @@
     "ag.ord.up": "上へ移動",
     "ag.ord.down": "下へ移動",
     "ag.ord.top": "先頭へ移動",
-    "ag.ord.upOne": "{id} を上へ移動",
-    "ag.ord.downOne": "{id} を下へ移動",
-    "ag.ord.reorder": "並べ替え",
-    "ag.ord.reorderBand": "{band} のエージェントを並べ替え",
-    "ag.ord.reorderStopped": "停止中のエージェントを並べ替え",
-    "ag.ord.done": "完了",
     "ag.ord.lands": "ここに移動: {of} 件中 {n} 番目",
     "ag.ord.grip": "ドラッグしてプロジェクト内の順番を変更",
     "ag.ord.gripOne": "ドラッグして {id} を移動",

@@ -6,6 +6,7 @@ import {
   windowOpens,
   type GateClasses,
 } from "./classes.js";
+import { PASS_NOTICE_AFTER } from "./pass-notice.js";
 
 export type GateKind = "browser" | "cpu";
 
@@ -249,7 +250,9 @@ export function localRoom(
 ) {
   const holders = entries.filter((e) => e.grantedAt);
   let browser = holders.filter((e) => e.kind === "browser" && !e.box).length;
-  let cpu = holders.filter((e) => e.kind === "cpu").length;
+  let cpu = holders.filter(
+    (e) => e.kind === "cpu" || (e.kind === "browser" && !!e.box),
+  ).length;
   const local = holders.filter((e) => e.kind === "browser" && !e.box);
   let release = local.some((e) => !!e.priority);
   let draining: number | undefined;
@@ -294,6 +297,9 @@ export function localRoom(
   };
 }
 
+const keepsPriority = (e: Pick<GateEntry, "priority" | "mcp">): boolean =>
+  !!e.priority && (e.mcp?.passes ?? 0) < PASS_NOTICE_AFTER;
+
 export function priorityIds(
   entries: GateEntry[],
   s: Partial<PrioritySettings> = GATE_DEFAULTS,
@@ -305,7 +311,7 @@ export function priorityIds(
   const out = new Set<string>();
   const n: Record<string, number> = {};
   for (const w of entries
-    .filter((e) => !e.grantedAt && e.priority)
+    .filter((e) => !e.grantedAt && keepsPriority(e))
     .sort(byAsked)) {
     if ((n[w.kind] ?? 0) >= max) continue;
     n[w.kind] = (n[w.kind] ?? 0) + 1;
@@ -336,7 +342,8 @@ export function queueOrder(
       const w = q[i]!;
       if (w.kind !== p.kind) continue;
       if (pri.has(w.id)) break;
-      if (w.priority && (limitMs <= 0 || now - t(w.askedAt) > limitMs)) break;
+      if (keepsPriority(w) && (limitMs <= 0 || now - t(w.askedAt) > limitMs))
+        break;
       to = i;
     }
     q.splice(to, 0, p);
@@ -495,7 +502,7 @@ export function memoryHold(
   if (free === undefined || free === null) return undefined;
   const limit = s.memoryFreeMinPercent ?? GATE_DEFAULTS.memoryFreeMinPercent;
   if (!(limit > 0)) return undefined;
-  const localGoing = entries.some((e) => e.grantedAt && !e.box && !e.remote);
+  const localGoing = entries.some((e) => e.grantedAt && !e.remote);
   if (!Number.isFinite(free))
     return localGoing
       ? { why: "memory", free: NaN, limit, unavailable: true }
@@ -536,8 +543,7 @@ export function swapHold(
   if (usedGb === undefined || usedGb === null) return undefined;
   const limitGb = s.swapHoldGb ?? GATE_DEFAULTS.swapHoldGb;
   if (!(limitGb > 0)) return undefined;
-  if (!entries.some((e) => e.grantedAt && !e.box && !e.remote))
-    return undefined;
+  if (!entries.some((e) => e.grantedAt && !e.remote)) return undefined;
   if (!Number.isFinite(usedGb))
     return { why: "swap", usedGb: NaN, limitGb, unavailable: true };
   if (usedGb <= limitGb) return undefined;
@@ -560,7 +566,10 @@ export function passesSwapHold(
   return !!e.priority && !h.unavailable;
 }
 
-export type SwapRead = number | null | { usedGb: number | null; grewGb?: number };
+export type SwapRead =
+  | number
+  | null
+  | { usedGb: number | null; grewGb?: number };
 
 export function swapHoldFor(
   entries: GateEntry[],

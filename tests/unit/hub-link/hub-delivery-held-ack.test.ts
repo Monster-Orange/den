@@ -3,6 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { SeenDeliveries } from "../../../src/hub-link/hub-delivery";
 import {
+  HELD_PERMISSION_ACK,
+  HELD_WORDS,
+} from "../../../src/hub-link/hub-delivery-types";
+import {
   DeliveryLoop,
   type AgentState,
   type DeliveryHub,
@@ -113,8 +117,8 @@ describe("issue 701: a held delivery tells Hub why, once", () => {
     await s.loop.pump();
     await s.loop.pump();
     expect(s.of("d1").map((a) => a.reason)).toEqual([
-      "a permission question is on its screen",
-      "the agent is busy with a turn",
+      HELD_PERMISSION_ACK,
+      HELD_WORDS.busy,
     ]);
     s.st.state = "idle";
     await s.loop.pump();

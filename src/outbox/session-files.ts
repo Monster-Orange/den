@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-export type SessionSocket = { path: string; key: string };
+export type SessionSocket = { path: string; key: string; startedAt?: number };
 
 type ReadText = (file: string) => string;
 const readText: ReadText = (file) => fs.readFileSync(file, "utf8");
@@ -15,13 +15,15 @@ export const locateSession = (
   try {
     const info = JSON.parse(read(path.join(dir, `${pid}.json`))) as {
       messagingSocketPath?: unknown;
+      startedAt?: unknown;
     };
     const sock = info.messagingSocketPath;
     if (typeof sock !== "string" || !path.isAbsolute(sock) || !sock.endsWith(".sock")) return null;
     const keyFile = fs.readdirSync(dir).find((f) => f.startsWith(`${pid}.`) && f.endsWith(".key"));
     if (!keyFile) return null;
     const key = read(path.join(dir, keyFile)).trim();
-    return key ? { path: sock, key } : null;
+    if (!key) return null;
+    return { path: sock, key, ...(typeof info.startedAt === "number" ? { startedAt: info.startedAt } : {}) };
   } catch {
     return null;
   }

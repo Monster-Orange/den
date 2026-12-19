@@ -581,7 +581,7 @@ export function answerOf(kind, ok, text) {
 }
 
 function addReport(d, frame) {
-  if (d.hasAttribute("data-dk-report")) return;
+  if (d.hasAttribute("data-dk-report") || d.hasAttribute("data-dk-noreport")) return;
   const html = reportHtml(frame);
   if (!html) return;
   d.setAttribute("data-dk-report", "");
@@ -666,7 +666,8 @@ export function mountDialog(target, o = {}) {
 
   function show(from) {
     if (gone) return handle;
-    addReport(d, o.report === "frame");
+    if (o.report === "none") d.setAttribute("data-dk-noreport", "");
+    else addReport(d, o.report === "frame");
     if (!d.open) {
       opener = openerOf(from ?? o.opener);
       d.returnValue = "";
@@ -804,6 +805,33 @@ function open(kind, opts = {}) {
   for (const fn of asking) fn(h.dialog);
   h.show(opts.opener);
   return h.closed.then((v) => answerOf(kind, v === "ok", text));
+}
+
+export function askChoice(opts = {}) {
+  const id = `dk-q-${++seq}`;
+  const spec = {
+    kind: "confirm",
+    dataKind: "confirm",
+    role: "alertdialog",
+    id,
+    title: opts.title ?? "",
+    body: opts.message ? `<p class="dk-text">${esc(opts.message)}</p>` : "",
+    extra: "",
+    actions: [
+      { label: opts.discardLabel ?? "", value: "discard" },
+      { label: opts.keepLabel ?? dialogWord("cancel"), value: "cancel" },
+      { label: opts.saveLabel ?? dialogWord("ok"), value: "ok", kind: "primary" },
+    ],
+  };
+  const h = mountDialog(dialogHtml(spec), {
+    opener: opts.opener,
+    focus: '[data-dk="ok"]',
+    show: false,
+    report: opts.report === false ? "none" : undefined,
+  });
+  for (const fn of asking) fn(h.dialog);
+  h.show(opts.opener);
+  return h.closed.then((v) => (v === "ok" ? "save" : v === "discard" ? "discard" : "keep"));
 }
 
 export function askConfirm(opts) {

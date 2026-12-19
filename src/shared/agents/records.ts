@@ -64,6 +64,7 @@ export interface AgentRecord {
   trustAsked?: string;
   trustDeclined?: string;
   accountHeld?: string;
+  account?: string;
   outcome?: AgentOutcome;
   usage?: AgentUsage;
   rotations?: RotationEntry[];

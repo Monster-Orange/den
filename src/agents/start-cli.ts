@@ -11,6 +11,7 @@ import {
   agentHub,
 } from "./deps-cli.js";
 import { withAgentSecrets } from "../secrets/agent-github.js";
+import { stampLogin } from "../shared/agents/login-account.js";
 import {
   type Runtime,
   getRuntime,
@@ -323,6 +324,7 @@ function capOrThrow(
   d: AgentsResolved,
   e: unknown,
   project?: { key: string },
+  rec?: { displayName?: string | null; persona: string },
 ): never {
   const mine =
     e instanceof HostError && /\(agents\.max_per_project\)$/.test(e.message);
@@ -334,6 +336,7 @@ function capOrThrow(
       {
         status: 429,
         code: "cap",
+        ...(rec ? { subject: rec.displayName ?? rec.persona } : {}),
         hints: [
           mine && project
             ? `Stop one of its agents first (\`${d.cli} agents stop <id>\`), or raise ${project.key}.`
@@ -463,7 +466,7 @@ export async function startSession(
           projectLimit: projectCap.limit,
         },
       )
-      .catch((e: unknown) => capOrThrow(d, e, projectCap));
+      .catch((e: unknown) => capOrThrow(d, e, projectCap, launch.rec));
   } catch (e) {
     revokeActorToken(d.stateDir(), minted.key);
     removeActorTokenFile(d.stateDir(), id);
@@ -492,8 +495,7 @@ export async function startSession(
   delete rec.trustDeclined;
   delete rec.startedIn;
   rec.envHold = envHoldMark(hold.on);
-  if (signIn.account) rec.signIn = { ...signIn.account };
-  else delete rec.signIn;
+  stampLogin(rec, signIn.account, d.env);
   rec.sandbox = box.applied
     ? { applied: true, ...(box.tool ? { tool: box.tool } : {}) }
     : {
@@ -1077,7 +1079,7 @@ export async function startAgent(
   const cfg = agentsConfig(d);
   const all = personas(d, cfg, ws);
   const relaunched = more.rotations && readRecord(d.stateDir(), req.id!);
-  const persona = personaFor(d, relaunched || null, all, req.persona);
+  const persona = personaFor(d, relaunched || null, all, req.persona, cfg);
   if (!persona) throw noPersonaMessage(d.stateDir(), req.persona, where, all);
   let given: string | null = null;
   if (req.name !== undefined)
