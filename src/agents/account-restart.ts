@@ -171,6 +171,8 @@ export async function restartIfAllowed(
   if (!allowed()) return sayUnallowed(d, rec, pair, audit);
   if (!(await safeToRestart(d, rec, screen).catch(() => false))) return;
   let ran = false;
+  const sessionNow = () => readRecord(d.stateDir(), rec.id)?.session.id;
+  const before = sessionNow();
   const restart = async (): Promise<boolean> => {
     ran = true;
     const cur = readRecord(d.stateDir(), rec.id);
@@ -197,7 +199,8 @@ export async function restartIfAllowed(
   const run = queue
     .add({ id: rec.id, why: "resume", run: restart })
     .then(async () => {
-      if (!ran && mark()) await carryOn(d, rec.id, { fresh: false });
+      if (ran || sessionNow() === before) return;
+      if (mark()) await carryOn(d, rec.id, { fresh: false });
     })
     .catch((e: unknown) =>
       audit(

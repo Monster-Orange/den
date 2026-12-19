@@ -403,6 +403,15 @@ describe("issue 2592: the bell asks once per pair", () => {
 });
 
 describe("issue 2592: review follow-ups on the queued restart", () => {
+  it("claims nothing when the waiting job did not restart it", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    const queue = { add: async () => undefined };
+    await tick(d, { ...control(pair), queue });
+    expect(carryOns(r)).toEqual([]);
+    expect(readRecord(r.stateDir, "be-dev")!.accountRestart).toBeUndefined();
+  }, 60_000);
+
   it("does not restart, or unstop, an agent stopped while it was checked", async () => {
     const r = await rig();
     const { d, pair } = await held(r);
@@ -427,7 +436,15 @@ describe("issue 2592: review follow-ups on the queued restart", () => {
   it("still tells it to carry on when another restart was already waiting", async () => {
     const r = await rig();
     const { d, pair } = await held(r);
-    const queue = { add: async () => undefined };
+    const queue = {
+      add: async () => {
+        const rec = readRecord(r.stateDir, "be-dev")!;
+        writeRecord(r.stateDir, {
+          ...rec,
+          session: { ...rec.session, id: "another-restart" },
+        });
+      },
+    };
     await tick(d, { ...control(pair), queue });
     expect(carryOns(r)).toHaveLength(1);
     expect(readRecord(r.stateDir, "be-dev")!.accountRestart?.to).toBe(hash(r));

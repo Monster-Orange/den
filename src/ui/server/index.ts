@@ -1626,6 +1626,7 @@ import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
 import { patchDefaultMode } from "./default-mode-setting.js";
 import { choiceRows, patchPairChoices } from "../../agents/account-pairs.js";
 import { ACCOUNT_SUBJECT } from "../../agents/account-held.js";
+import { NotificationStore } from "../../notifications/notifications.js";
 import { inPersonRequest, readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
