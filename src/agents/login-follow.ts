@@ -8,6 +8,7 @@ import { agentBusy, restartAgent } from "./lifecycle-cli.js";
 import { restartStateOf } from "./restart-many.js";
 import { sessionOf } from "./start-cli.js";
 import { recordAction } from "../logs-audit/audit.js";
+import { writeFileAtomic } from "../shared/atomic-write.js";
 import { sharedOutbox } from "../outbox/shared.js";
 import { accountDialogOnScreen } from "../shared/agents/account-dialog.js";
 import {
@@ -67,7 +68,7 @@ function seenLogin(
     since: was ? now : 0,
     ...(was ? { prev: { account: was.account, since: was.since } } : {}),
   };
-  fs.writeFileSync(file, JSON.stringify(next));
+  writeFileAtomic(file, JSON.stringify(next));
   return next;
 }
 
