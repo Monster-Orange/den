@@ -6,7 +6,13 @@ import { weeklyMetrics, type UsageMetrics } from "../shared/usage/report.js";
 import { sourceFor, type UsageSource } from "../shared/usage/sources.js";
 import type { TranscriptStats } from "../shared/usage/transcript.js";
 import type { CoachFinding } from "./findings.js";
-import { askMetrics, type AskMetrics, type AskStats } from "./asks.js";
+import {
+  MAX_KEPT_PROMPTS,
+  askMetrics,
+  keepNewest,
+  type AskMetrics,
+  type AskStats,
+} from "./asks.js";
 import type { ConversationWhy } from "../shared/agents/conversation-history.js";
 import { mapLimited } from "../shared/map-limited.js";
 import { CoachRunError, classifyReadError } from "./run-state.js";
@@ -224,7 +230,10 @@ export async function coachBreakdown(
         asks: asks.flatMap((a) => a.asks),
         sends: asks.flatMap((a) => a.sends),
         received: asks.flatMap((a) => a.received),
-        prompts: asks.flatMap((a) => a.prompts ?? []),
+        prompts: keepNewest(
+          asks.flatMap((a) => a.prompts ?? []),
+          MAX_KEPT_PROMPTS,
+        ),
         refused: asks.flatMap((a) => a.refused ?? []),
         polls: asks.flatMap((a) => a.polls ?? []),
       };

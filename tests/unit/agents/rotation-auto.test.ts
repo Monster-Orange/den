@@ -27,6 +27,7 @@ import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import { ACTOR_TOKEN_ENV } from "../../../src/sign-in/actor-token.js";
+import { outboxFiles } from "../../../src/outbox/shared.js";
 import { GOOD_HANDOFF } from "./helpers/handoff.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
@@ -101,6 +102,30 @@ function sender() {
 
 const T0 = new Date("2026-11-10T12:00:00.000Z");
 const later = (ms: number) => new Date(T0.getTime() + ms);
+
+describe("rotationTick without its own send (issue 2886)", () => {
+  it("the rotation notice is queued in the outbox as Den's own message", async () => {
+    const r = await rig();
+    await started(r);
+    compact(r, "be-dev", 3);
+    turn(r, "be-dev", false);
+    const d = resolveAgentsDeps(r.deps);
+    const was = process.env.DEN_OUTBOX_SOCKET_ROUTE;
+    process.env.DEN_OUTBOX_SOCKET_ROUTE = "on";
+    try {
+      await rotationTick(d, T0, { askGapMs: 60_000 });
+    } finally {
+      if (was === undefined) delete process.env.DEN_OUTBOX_SOCKET_ROUTE;
+      else process.env.DEN_OUTBOX_SOCKET_ROUTE = was;
+    }
+    const queued = JSON.parse(
+      fs.readFileSync(outboxFiles(r.stateDir).messages, "utf-8"),
+    ) as Record<string, { text: string; sender: { kind: string } }[]>;
+    expect(queued["be-dev"]).toHaveLength(1);
+    expect(queued["be-dev"][0].sender).toEqual({ kind: "den" });
+    expect(queued["be-dev"][0].text).not.toBe("");
+  }, 30_000);
+});
 
 describe("rotationTick (on_due auto)", () => {
   it("relaunches a due, idle agent whose handoff passes, by itself", async () => {

@@ -6,7 +6,7 @@ import {
   type Route,
 } from "../../../src/outbox/outbox.js";
 
-const PERSON = { kind: "person" } as const;
+const DEN = { kind: "den" } as const;
 const AGENT = "den-worker-1";
 const CONFIRM_MS = 120_000;
 
@@ -65,7 +65,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
   it("starts as waiting, and the id travels inside the text handed over", async () => {
     const route = fakeRoute("hook");
     const { outbox } = setup([route]);
-    const id = outbox.send(AGENT, "hello", PERSON);
+    const id = outbox.send(AGENT, "hello", DEN);
     expect(stateOf(outbox, id)).toBe("waiting");
     await outbox.tick(AGENT);
     expect(route.sent).toHaveLength(1);
@@ -76,7 +76,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
   it("is delivered only when the id is seen in the agent's record", async () => {
     const route = fakeRoute("hook");
     const { outbox } = setup([route]);
-    const id = outbox.send(AGENT, "hello", PERSON);
+    const id = outbox.send(AGENT, "hello", DEN);
     await outbox.tick(AGENT);
     expect(stateOf(outbox, id)).toBe("handed");
     route.seenIds.add(id);
@@ -87,7 +87,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
   it("a route that cannot see the record ends as sent-not-confirmed, never delivered", async () => {
     const typing = fakeRoute("typing", false);
     const { outbox } = setup([typing]);
-    const id = outbox.send(AGENT, "hello", PERSON);
+    const id = outbox.send(AGENT, "hello", DEN);
     await outbox.tick(AGENT);
     expect(stateOf(outbox, id)).toBe("sent-not-confirmed");
     await outbox.tick(AGENT);
@@ -98,8 +98,8 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
   it("keeps order: the next message waits until the one before is settled", async () => {
     const route = fakeRoute("hook");
     const { outbox } = setup([route]);
-    const a = outbox.send(AGENT, "one", PERSON);
-    const b = outbox.send(AGENT, "two", PERSON);
+    const a = outbox.send(AGENT, "one", DEN);
+    const b = outbox.send(AGENT, "two", DEN);
     await outbox.tick(AGENT);
     expect(route.sent.map((s) => s.id)).toEqual([a]);
     expect(stateOf(outbox, b)).toBe("waiting");
@@ -112,8 +112,8 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
   it("queues are per agent: a stuck agent does not hold another", async () => {
     const route = fakeRoute("hook");
     const { outbox } = setup([route]);
-    const a = outbox.send(AGENT, "one", PERSON);
-    const other = outbox.send("den-worker-2", "two", PERSON);
+    const a = outbox.send(AGENT, "one", DEN);
+    const other = outbox.send("den-worker-2", "two", DEN);
     await outbox.tick(AGENT);
     await outbox.tick("den-worker-2");
     expect(route.sent.map((s) => s.id).sort()).toEqual([a, other].sort());
@@ -123,7 +123,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     const route = fakeRoute("hook");
     route.readyNow = false;
     const { outbox, clock } = setup([route]);
-    const id = outbox.send(AGENT, "hello", PERSON);
+    const id = outbox.send(AGENT, "hello", DEN);
     clock.t += 10 * CONFIRM_MS;
     await outbox.tick(AGENT);
     expect(route.sent).toHaveLength(0);
@@ -138,12 +138,12 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     const typing = fakeRoute("typing", false);
     socket.failWith = "socket-refused";
     const { outbox } = setup([socket, typing]);
-    const a = outbox.send(AGENT, "one", PERSON);
+    const a = outbox.send(AGENT, "one", DEN);
     await outbox.tick(AGENT);
     expect(typing.sent.map((s) => s.id)).toEqual([a]);
     expect(outbox.brokenRoutes(AGENT)).toEqual([{ route: "socket", reason: "socket-refused" }]);
     socket.failWith = null;
-    const b = outbox.send(AGENT, "two", PERSON);
+    const b = outbox.send(AGENT, "two", DEN);
     await outbox.tick(AGENT);
     expect(socket.sent).toHaveLength(0);
     expect(typing.sent.map((s) => s.id)).toEqual([a, b]);
@@ -153,7 +153,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     const socket = fakeRoute("socket");
     socket.failWith = "socket-refused";
     const { outbox } = setup([socket]);
-    const id = outbox.send(AGENT, "hello", PERSON);
+    const id = outbox.send(AGENT, "hello", DEN);
     await outbox.tick(AGENT);
     const m = outbox.status(AGENT).find((x) => x.id === id);
     expect(m?.state).toBe("failed");
@@ -163,7 +163,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
   it("an unconfirmed message is sent once more with the same id, never a third time", async () => {
     const route = fakeRoute("hook");
     const { outbox, clock } = setup([route]);
-    const id = outbox.send(AGENT, "hello", PERSON);
+    const id = outbox.send(AGENT, "hello", DEN);
     await outbox.tick(AGENT);
     clock.t += CONFIRM_MS + 1;
     await outbox.tick(AGENT);
@@ -181,7 +181,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
   it("a route that says it handed over but whose id never shows in the record loses nothing: the message stays, is sent once more, and is never counted delivered", async () => {
     const route = fakeRoute("hook");
     const { outbox, clock } = setup([route]);
-    const id = outbox.send(AGENT, "hello", PERSON);
+    const id = outbox.send(AGENT, "hello", DEN);
     await outbox.tick(AGENT);
     expect(route.sent).toHaveLength(1);
     expect(outbox.status(AGENT).map((m) => [m.id, m.state])).toEqual([[id, "handed"]]);
@@ -199,7 +199,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
   it("an id that shows up after the second hand-over still ends as delivered, once", async () => {
     const route = fakeRoute("hook");
     const { outbox, clock } = setup([route]);
-    const id = outbox.send(AGENT, "hello", PERSON);
+    const id = outbox.send(AGENT, "hello", DEN);
     await outbox.tick(AGENT);
     clock.t += CONFIRM_MS + 1;
     await outbox.tick(AGENT);
@@ -212,7 +212,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
   it("after a crash between hand-over and confirmation, the record is checked before anything is sent again", async () => {
     const route = fakeRoute("hook");
     const first = setup([route]);
-    const id = first.outbox.send(AGENT, "hello", PERSON);
+    const id = first.outbox.send(AGENT, "hello", DEN);
     await first.outbox.tick(AGENT);
     route.seenIds.add(id);
 
@@ -225,7 +225,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
   it("waiting messages survive a restart and are handed over once", async () => {
     const route = fakeRoute("hook");
     const first = setup([route]);
-    const id = first.outbox.send(AGENT, "hello", PERSON);
+    const id = first.outbox.send(AGENT, "hello", DEN);
     const second = setup([route], first.store as ReturnType<typeof memoryStore>);
     await second.outbox.tick(AGENT);
     await second.outbox.tick(AGENT);
@@ -236,7 +236,7 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     const socket = fakeRoute("socket");
     socket.failWith = "socket-refused";
     const first = setup([socket]);
-    const id = first.outbox.send(AGENT, "hello", PERSON);
+    const id = first.outbox.send(AGENT, "hello", DEN);
     await first.outbox.tick(AGENT);
     const saved = first.store.load()[AGENT];
     expect(saved.find((m) => m.id === id)).toMatchObject({ state: "failed", reason: "no-route" });
@@ -257,16 +257,16 @@ describe("outbox: a broken route is tried again after a while (issue 2886)", () 
       newId: () => `m${++n}`,
       brokenMs: 60_000,
     });
-    outbox.send(AGENT, "one", PERSON);
+    outbox.send(AGENT, "one", DEN);
     await outbox.tick(AGENT);
     expect(outbox.brokenRoutes(AGENT)).toHaveLength(1);
     socket.failWith = null;
     clock.t += 30_000;
-    outbox.send(AGENT, "two", PERSON);
+    outbox.send(AGENT, "two", DEN);
     await outbox.tick(AGENT);
     expect(socket.sent).toHaveLength(0);
     clock.t += 31_000;
-    outbox.send(AGENT, "three", PERSON);
+    outbox.send(AGENT, "three", DEN);
     await outbox.tick(AGENT);
     expect(socket.sent.map((s) => s.id)).toEqual(["m3"]);
     expect(outbox.brokenRoutes(AGENT)).toEqual([]);
