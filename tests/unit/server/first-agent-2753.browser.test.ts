@@ -128,12 +128,11 @@ describe("a start that fails", () => {
     const why = p.locator('[data-note="failed"]');
     await why.waitFor({ timeout: 20_000 });
     expect(await why.textContent()).toContain("boom");
-    const reread = p.waitForResponse("**/api/server-agent");
+    await why.evaluate((el) => el.setAttribute("data-before", ""));
     await p.evaluate(() =>
       document.dispatchEvent(new Event("visibilitychange")),
     );
-    await (await reread).finished();
-    await p.waitForTimeout(300);
+    await p.waitForFunction(() => !document.querySelector("[data-before]"));
     expect(await why.textContent()).toContain("boom");
     expect(await p.locator('[data-note="starting"]').count()).toBe(0);
     expect(await p.locator('[data-act="start"]').isVisible()).toBe(true);
