@@ -40,7 +40,15 @@ const env = (more: Record<string, string> = {}) => ({
 function rewrite(command: string): string {
   const r = spawnSync(
     process.execPath,
-    [HOOK, "--gate", CLI, "--gate-settings", path.join(gates, "none.json")],
+    [
+      HOOK,
+      "--gate",
+      CLI,
+      "--gate-settings",
+      path.join(gates, "none.json"),
+      "--launch-settings",
+      path.resolve("tests/fixtures/no-rules-settings.json"),
+    ],
     {
       timeout: 90_000,
       killSignal: "SIGKILL",
