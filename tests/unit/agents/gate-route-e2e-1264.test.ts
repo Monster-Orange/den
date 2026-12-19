@@ -15,6 +15,17 @@ const bin = path.join(root, "bin");
 fs.mkdirSync(gates);
 fs.mkdirSync(work);
 fs.mkdirSync(bin);
+const settings = (more: Record<string, number> = {}) =>
+  fs.writeFileSync(
+    path.join(gates, "settings.json"),
+    JSON.stringify({
+      max_start_load: 0,
+      load_hold_per_core: 0,
+      cpu_hold_load: 0,
+      ...more,
+    }),
+  );
+settings();
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 fs.writeFileSync(
@@ -73,6 +84,12 @@ function sh(command: string, more: Record<string, string> = {}) {
   });
 }
 
+const ended = (r: ReturnType<typeof sh>, status = 0) =>
+  expect({ status: r.status, stderr: r.stderr }).toEqual({
+    status,
+    stderr: expect.any(String),
+  });
+
 const FLAG = /^arg\[--maxWorkers=[1-9]\d*\]\n/;
 
 describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
@@ -80,8 +97,8 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
     const cmd = `jest 'it'"'"'s one' "$FOO" '$HOME' "a  b" x\\ y`;
     const plain = sh(cmd);
     const gated = sh(rewrite(cmd));
-    expect(plain.status).toBe(0);
-    expect(gated.status).toBe(0);
+    ended(plain);
+    ended(gated);
     expect(gated.stdout).toMatch(FLAG);
     expect(gated.stdout.replace(FLAG, "")).toBe(
       plain.stdout.replace("slot[]", "slot[held]"),
@@ -91,7 +108,7 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
 
   it("the agent's folder, environment and exit code carry through", () => {
     const gated = sh(rewrite("jest a.test.ts"), { EXIT_WITH: "3" });
-    expect(gated.status).toBe(3);
+    ended(gated, 3);
     expect(gated.stdout).toContain(`cwd[${work}]\n`);
     expect(gated.stdout).toContain("foo[bar baz]\n");
     expect(gated.stdout).toContain("slot[held]\n");
@@ -99,15 +116,12 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
 
   it("a nested gate run inside the gated run runs in place, never waits on its own slot", () => {
     const gated = sh(rewrite("jest a.test.ts"), { NEST: "1" });
-    expect(gated.status).toBe(0);
+    ended(gated);
     expect(gated.stdout).toContain("inner ran\n");
   }, 90_000);
 
   it("with every slot taken, the run says it's waiting and who holds the slot", async () => {
-    fs.writeFileSync(
-      path.join(gates, "settings.json"),
-      JSON.stringify({ cpu_slots: 1 }),
-    );
+    settings({ cpu_slots: 1 });
     const holder = spawn(
       CLI,
       [
@@ -148,7 +162,7 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
     } finally {
       holder.stdin?.end();
       holder.kill("SIGTERM");
-      fs.rmSync(path.join(gates, "settings.json"), { force: true });
+      settings();
     }
   }, 90_000);
 });

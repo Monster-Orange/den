@@ -24,8 +24,8 @@ const SIG_BLOCK = /-----BEGIN SSH SIGNATURE-----[\s\S]*?-----END SSH SIGNATURE--
 const KEY_LINE = /^(ssh-ed25519|ecdsa-sha2-nistp\d+|sk-ssh-ed25519@openssh\.com|ssh-rsa) [A-Za-z0-9+/=]+(?: .*)?$/;
 const FINGERPRINT = /\b(SHA256:[A-Za-z0-9+/=]+)/;
 
-export function signedText(repo, pr, head) {
-  return `${repo}#${pr} ${head}\n`;
+export function signedText(repo, pr, base, head) {
+  return `${repo}#${pr} ${base} ${head}\n`;
 }
 
 export function parseOkComment(body) {
@@ -94,15 +94,16 @@ export function commitFingerprints(commits) {
   return out;
 }
 
-export function verifyOk({ body, repo, pr, head, signers, commitSignatures }) {
+export function verifyOk({ body, repo, pr, base, head, signers, commitSignatures }) {
   const { sha, signature } = parseOkComment(body);
   if (sha === null) return { ok: false, code: "no_ok_line" };
   if (!FULL_SHA.test(String(head ?? "")) || sha !== head) return { ok: false, code: "head_mismatch" };
   if (signature === null) return { ok: false, code: "no_signature" };
+  if (typeof base !== "string" || !/^\S+$/.test(base)) return { ok: false, code: "no_base" };
   const file = parseSigners(signers);
   if (!file.ok) return { ok: false, code: "bad_signers", detail: file.code };
   if (file.reviewers.length === 0) return { ok: false, code: "no_signers" };
-  const text = signedText(repo, pr, head);
+  const text = signedText(repo, pr, base, head);
   const commitKeys = new Set(commitFingerprints(commitSignatures));
   return withTmp((dir) => {
     const sig = path.join(dir, "ok.sig");
@@ -121,10 +122,10 @@ export function verifyOk({ body, repo, pr, head, signers, commitSignatures }) {
   });
 }
 
-export function countedReviewers({ comments, repo, pr, head, signers, commitSignatures }) {
+export function countedReviewers({ comments, repo, pr, base, head, signers, commitSignatures }) {
   const seen = new Map();
   for (const body of Array.isArray(comments) ? comments : []) {
-    const v = verifyOk({ body, repo, pr, head, signers, commitSignatures });
+    const v = verifyOk({ body, repo, pr, base, head, signers, commitSignatures });
     if (v.ok && !seen.has(v.fingerprint)) seen.set(v.fingerprint, v.id);
   }
   return { ids: [...seen.values()], fingerprints: [...seen.keys()] };
@@ -216,6 +217,7 @@ export function collect(repo, prNumber, api = gh) {
     commitSignatures,
     repo: pr.base.repo.full_name,
     pr: Number(prNumber),
+    base: pr.base.ref,
     head: pr.head.sha,
     signers: readFile(repo, pr.base.sha, ".den/reviewers.allowed_signers", api),
   };
