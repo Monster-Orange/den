@@ -104,6 +104,10 @@ config and manifest changes a distribution must make to move to it under
 
 - `make setup` from a fresh clone no longer stops at a missing scripts/setup-deps.ts; the package ships the setup scripts the make targets call (issue 3058).
 
+### Fixed
+
+- A file watch no longer ends with the same "file watch ended" line many times (issue 2944). Asking again for a file you already watch now keeps the one open watch, instead of starting a new watch for each ask, and each of those ended on its own. A finished GitHub watch is also covered by a test that it is sent once.
+
 ## [0.4.117] - 2026-12-17
 
 ### Added
