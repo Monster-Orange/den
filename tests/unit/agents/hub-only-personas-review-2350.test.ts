@@ -6,7 +6,11 @@ import { personaFor } from "../../../src/agents/persona-pin.js";
 import { reconcileAgentPersonas } from "../../../src/agents/persona-reconcile.js";
 import { addPersonaNewer, personas } from "../../../src/agents/personas-cli.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
-import { readRecord } from "../../../src/shared/agents/records.js";
+import {
+  listRecords,
+  readRecord,
+  writeRecord,
+} from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { hubOffers } from "./helpers/hub-offers.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
@@ -23,8 +27,11 @@ async function runningOn(r: Rig, persona: string, id: string): Promise<void> {
   ).toBe(0);
 }
 
-const dropLocal = (r: Rig) =>
+function dropLocal(r: Rig): void {
   fs.rmSync(path.join(r.stateDir, "personas"), { recursive: true });
+  for (const rec of listRecords(r.stateDir))
+    writeRecord(r.stateDir, { ...rec, personaOrigin: "builtin" });
+}
 
 const gone = (r: Rig) =>
   new NotificationStore(r.stateDir)
@@ -35,8 +42,8 @@ describe("2350 review: only an approved Hub offer is moved to", () => {
   it("a draft-only id neither moves the agent nor flags it", async () => {
     const r = await rig();
     await runningOn(r, "planner", "a1");
-    const before = readRecord(r.stateDir, "a1");
     dropLocal(r);
+    const before = readRecord(r.stateDir, "a1");
     await hubOffers(r, ["planner"], ["planner"]);
     const d = resolveAgentsDeps(r.deps);
     const out = reconcileAgentPersonas(d);

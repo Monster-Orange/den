@@ -415,3 +415,6 @@ export function pinnedHubPersona(
   }
   return null;
 }
+
+export const followsToHub = (origin: string | undefined) =>
+  !origin || origin === "builtin";

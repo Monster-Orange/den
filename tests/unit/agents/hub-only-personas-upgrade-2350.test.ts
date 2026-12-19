@@ -10,7 +10,11 @@ import { personas } from "../../../src/agents/personas-cli.js";
 import { reconcileAgentPersonas } from "../../../src/agents/persona-reconcile.js";
 import { syncHubPersonas } from "../../../src/hub-link/hub-personas.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
-import { readRecord } from "../../../src/shared/agents/records.js";
+import {
+  listRecords,
+  readRecord,
+  writeRecord,
+} from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
@@ -57,8 +61,11 @@ async function runningOn(r: Rig, persona: string, id: string): Promise<void> {
   ).toBe(0);
 }
 
-const dropLocal = (r: Rig) =>
+function dropLocal(r: Rig): void {
   fs.rmSync(path.join(r.stateDir, "personas"), { recursive: true });
+  for (const rec of listRecords(r.stateDir))
+    writeRecord(r.stateDir, { ...rec, personaOrigin: "builtin" });
+}
 
 const carried = (r: Rig) => {
   const dir = path.join(r.stateDir, "came-with-den");
@@ -134,10 +141,11 @@ describe("2350: the carried folder goes aside, never deleted", () => {
   it("with no Approved id in Hub the agent stays, is flagged, and the folder is kept aside", async () => {
     const r = await rig();
     await runningOn(r, "planner", "a1");
-    const before = readRecord(r.stateDir, "a1");
     dropLocal(r);
+    const before = readRecord(r.stateDir, "a1");
     carried(r);
     await sync(r, ["reviewer"]);
+    reconcileAgentPersonas(resolveAgentsDeps(r.deps));
     const out = reconcileAgentPersonas(resolveAgentsDeps(r.deps));
     expect(out.moved).toEqual([]);
     expect(out.flagged).toEqual([

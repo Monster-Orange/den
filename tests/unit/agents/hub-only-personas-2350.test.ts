@@ -57,6 +57,12 @@ const startAs = async (r: Rig, persona: string, id: string) =>
     ),
   ).toBe(0);
 
+const asBuiltin = (r: Rig, id: string) =>
+  writeRecord(r.stateDir, {
+    ...readRecord(r.stateDir, id)!,
+    personaOrigin: "builtin",
+  });
+
 const notes = (r: Rig) =>
   new NotificationStore(r.stateDir)
     .list()
@@ -88,6 +94,7 @@ describe("2350: an agent whose persona is in Hub moves to the Hub version", () =
     const file = putLocal(r, "reviewer");
     await startAs(r, "reviewer", "rv");
     fs.rmSync(file);
+    asBuiltin(r, "rv");
     await sync(r, ["reviewer"]);
     const out = reconcileAgentPersonas(resolveAgentsDeps(r.deps));
     expect(out.moved).toEqual([
@@ -123,6 +130,9 @@ describe("2350: an agent whose persona is in neither place is flagged", () => {
     const before = readRecord(r.stateDir, "gh");
     fs.rmSync(path.join(r.stateDir, "personas", "ghost.md"));
     await sync(r, ["reviewer"]);
+    expect(reconcileAgentPersonas(resolveAgentsDeps(r.deps)).flagged).toEqual(
+      [],
+    );
     const out = reconcileAgentPersonas(resolveAgentsDeps(r.deps));
     expect(out.flagged).toEqual([
       { agent: "gh", persona: "ghost", code: "persona_gone_everywhere" },

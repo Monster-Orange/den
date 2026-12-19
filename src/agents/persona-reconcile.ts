@@ -4,6 +4,7 @@ import { readHubConfig } from "../hub-link/hub.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
+  followsToHub,
   hubPersonaId,
   isHubDraft,
   readHubStatus,
@@ -23,7 +24,7 @@ export interface PersonaMoved {
 export interface PersonaFlagged {
   agent: string;
   persona: string;
-  code: "persona_gone_everywhere";
+  code: "persona_gone_everywhere" | "persona_not_in_project";
 }
 
 export interface ReconcileOut {
@@ -74,6 +75,7 @@ export function setCameWithDenAside(stateDir: string, now = new Date()): void {
 }
 
 const packsSaid = new Set<string>();
+const missedOnce = new Map<string, Set<string>>();
 
 function sayPacksDeprecated(d: AgentsResolved): void {
   const key = d.stateDir();
@@ -99,6 +101,8 @@ export function reconcileAgentPersonas(
   const byWs = new Map<string, Map<string, Persona>>();
   const known = new Set(readFlagged(stateDir));
   const stillGone = new Set<string>();
+  const missedBefore = missedOnce.get(stateDir);
+  const missed = new Set<string>();
   for (const rec of listRecords(stateDir)) {
     if (rec.stoppedAt || rec.endedAt || isServerScope(rec.workspace)) continue;
     if (rec.persona.startsWith("hub.")) continue;
@@ -112,7 +116,8 @@ export function reconcileAgentPersonas(
       byWs.set(rec.workspace, all);
     }
     if (all.has(rec.persona)) continue;
-    const toHub = all.get(hubPersonaId(rec.persona));
+    const follows = followsToHub(rec.personaOrigin);
+    const toHub = follows ? all.get(hubPersonaId(rec.persona)) : undefined;
     if (toHub?.origin === "hub") {
       if (isHubDraft(stateDir, toHub.id)) continue;
       writeRecord(stateDir, {
@@ -125,17 +130,25 @@ export function reconcileAgentPersonas(
     }
     if (!answered) continue;
     const key = `${rec.id}:${rec.persona}`;
+    if (!known.has(key) && !missedBefore?.has(key)) {
+      missed.add(key);
+      continue;
+    }
     stillGone.add(key);
     const flag: PersonaFlagged = {
       agent: rec.id,
       persona: rec.persona,
-      code: "persona_gone_everywhere",
+      code:
+        rec.personaOrigin === "project"
+          ? "persona_not_in_project"
+          : "persona_gone_everywhere",
     };
     out.flagged.push(flag);
     if (known.has(key)) continue;
     process.stderr.write(
-      `persona_gone_everywhere agent=${rec.id} persona=${rec.persona}\n`,
+      `${flag.code} agent=${rec.id} persona=${rec.persona}\n`,
     );
+    if (flag.code === "persona_not_in_project") continue;
     new NotificationStore(stateDir).post({
       kind: "service",
       subject: `persona:${rec.persona}`,
@@ -145,6 +158,7 @@ export function reconcileAgentPersonas(
       msg: { key: "bell.m.personaGone", vars: { name: rec.persona } },
     });
   }
+  missedOnce.set(stateDir, missed);
   const next = [...stillGone].sort();
   if (answered && JSON.stringify(next) !== JSON.stringify([...known].sort()))
     writeFileAtomic(flaggedFile(stateDir), `${JSON.stringify(next)}\n`, {
