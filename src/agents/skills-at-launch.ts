@@ -2,12 +2,17 @@ import * as os from "os";
 import * as path from "path";
 import { readHubBinding } from "../hub-link/hub-bound.js";
 import { HUB_SKILL_RUNTIMES } from "../projects/skill-packs/converters.js";
-import { personOwnPlugins } from "../projects/skill-packs/launch.js";
+import {
+  agentSkillPacks,
+  personOwnPlugins,
+  readSkillPacksConfig,
+} from "../projects/skill-packs/launch.js";
 import { hubSkillsKey } from "../shared/agents/hub-skills-store.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { LaunchInput } from "../shared/agents/runtime.js";
 import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 import { hubSkillRows, hubSkillsFor } from "./hub-skill-delivery.js";
+import { refused, type AgentsResolved } from "./deps-cli.js";
 
 type Dirs = { stateDir: () => string; env?: NodeJS.ProcessEnv };
 
@@ -94,4 +99,35 @@ export function checkSkillsOff(v: unknown): string[] | undefined {
     );
   if (!ok) throw new Error("skillsOff must be a list of pack:name ids");
   return [...new Set(v as string[])];
+}
+
+export function skillPacksFor(
+  d: AgentsResolved,
+  cfg: ResolvedAgentsConfig,
+  persona: Persona,
+  id: string,
+  runtimeId: string | undefined,
+): Pick<LaunchInput, "skillPacks"> {
+  if (!runtimeId) return {};
+  try {
+    const got = agentSkillPacks({
+      stateDir: d.stateDir(),
+      runtimeId,
+      install: readSkillPacksConfig(cfg.skillPacks?.den, cfg.skillPacks?.user),
+      persona: persona.skillPacks,
+      agent: cfg.agents[id]?.skillPacks,
+      claudeConfigDir: claudeConfigDir(d),
+    });
+    return got.packs.length ? { skillPacks: got.packs } : {};
+  } catch (e) {
+    throw refused(`agent ${id}: ${(e as Error).message}`, [], 422);
+  }
+}
+
+export function keepConfigDir(
+  rec: { claudeConfigDir?: string },
+  env: Record<string, string>,
+): Record<string, string> {
+  rec.claudeConfigDir = env.CLAUDE_CONFIG_DIR ?? "";
+  return env;
 }
