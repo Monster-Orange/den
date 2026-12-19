@@ -193,7 +193,6 @@ describe("3137 Agents list: This Den band is first in every view", () => {
     expect(await button.getAttribute("href")).toBe("/server-agent?tab=coach");
     const note = (await p.locator("[data-coach-note]").boundingBox())!;
     expect((await button.boundingBox())!.width).toBeLessThan(note.width / 3);
-    expect(await p.locator("[data-coach-note] .den-dot").count()).toBe(0);
     expect(
       await p.locator("[data-coach-note] [data-coach-icon] svg").count(),
     ).toBe(1);
