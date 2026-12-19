@@ -761,6 +761,8 @@ allowed `127.0.0.1:*` reaches `localhost:<its port>` (where Den's test
 servers listen), and the reverse. `::1` and the rest of `127.0.0.0/8` are
 not the same host:
 
+One address beyond loopback is allowed: the Hub Den is linked to (`hub.url`). A box run's browser may open that Hub's exact https address (and its `wss` twin) on the default port, so an agent can load a Hub page; any other https host, a look-alike name, a subdomain, plain http, an address with a user name, or another port stays blocked. Signing in to a Hub page is separate.
+
 ```sh
 den gate run --kind browser --box mini --base-url 'http://127.0.0.1:*' -- npx jest tests/unit/server/x.browser.test.ts
 ```
