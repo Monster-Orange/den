@@ -10,6 +10,7 @@ export type SavedWork =
   | "message"
   | "question"
   | "watch"
+  | "issue"
   | "work"
   | "unreadable";
 

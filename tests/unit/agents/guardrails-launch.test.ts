@@ -127,6 +127,7 @@ describe("a default-pack persona's launch", () => {
     expect(l.argv).toContain("--settings");
     const files = path.join(root, "files", "planner");
     expect(l.settings).toEqual({
+      crossSessionInbound: "accept",
       permissions: {
         allow: [
           "mcp__acme__service_up",

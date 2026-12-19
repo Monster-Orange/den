@@ -1,10 +1,10 @@
+import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   resolveAgentsDeps,
-  sendFirstInstruction,
   typeIntoAgent,
 } from "../../../src/agents/agent-ops.js";
 import {

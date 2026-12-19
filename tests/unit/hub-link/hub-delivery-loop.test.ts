@@ -742,4 +742,48 @@ describe("issue 664: held because the agent isn't at its prompt", () => {
     await loop.pump();
     expect(notes.at(-1)).toEqual(["ag-1", 1, 90_000, "not_at_prompt"]);
   });
+
+  describe("issue 3037: an agent asking for permission", () => {
+    const link = "https://den.example/p/den/agents/ag-1";
+    const make = (acks: { reason?: string }[]) => {
+      const states: Record<string, AgentState> = { "ag-1": "busy" };
+      return new DeliveryLoop({
+        hub: {
+          stream: () => {
+            throw Object.assign(new Error("no stream"), { kind: "refused" });
+          },
+          list: async () => [],
+          ack: async (_id: string, body: { reason?: string }) => {
+            acks.push(body);
+          },
+        },
+        agents: {
+          state: async (a) => states[a] ?? "missing",
+          type: async () => true,
+          notAtPrompt: () => true,
+          why: async () => "permission",
+          agentLink: () => link,
+        },
+        owner: () => ({ ownerId: "u_me", company: "Acme" }),
+        seen: new SeenDeliveries(path.join(dir, "seen.json")),
+        now: () => 1_000_000,
+      });
+    };
+
+    it("the work line says permission, though the prompt flag is also set", async () => {
+      const loop = make([]);
+      await loop.take(dv("d1"));
+      expect(loop.work("ag-1")).toMatchObject({
+        queued: 1,
+        held: "permission",
+      });
+    });
+
+    it("the status told to Hub carries the link to that agent in Den", async () => {
+      const acks: { reason?: string }[] = [];
+      const loop = make(acks);
+      await loop.take(dv("d1"));
+      expect(acks.at(-1)?.reason).toContain(link);
+    });
+  });
 });

@@ -501,6 +501,7 @@ describe("tests that start Den as a process (issue 708)", () => {
     ).toEqual(
       [
         "src/hub-link/hub-delivery-gone.ts",
+        "src/hub-link/hub-delivery-held-journal.ts",
         "src/hub-link/hub-delivery-journal.ts",
         "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-service.ts",
