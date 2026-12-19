@@ -3219,6 +3219,9 @@
     "ag.mcp.failed": "Hub's tools didn't load",
     "ag.mcp.failedTip":
       "This agent couldn't load Hub's tools when it started ({error}), so it can't be reached on Hub. Restart keeps its conversation and waits for its turn to end.",
+    "ag.mcp.account": "started on another Claude account",
+    "ag.mcp.accountTip":
+      "This agent started on a different Claude account from the one signed in now.",
     "ag.mcp.den": "Den {to}'s tools arrive on restart",
     "ag.mcp.denTip":
       "Den was updated to {to} after this agent started, so its Den tools still run {from}'s code. Restart loads {to}'s, at its next idle, on the same conversation.",
@@ -4331,7 +4334,7 @@
     "rs.nowBtn": "Restart now",
     "rs.all": "Restart all {n} now",
     "rs.none": "No agents need a restart.",
-    "rs.bar": "{n} agents need a restart to load their tools.",
+    "rs.bar": "{n} agents need a restart.",
     "rs.barBtn": "Restart all {n} at their next idle",
     "rs.barBusy": "Restarting {done} of {total}…",
     "rs.barJob": "Restarting {done} of {total} ({n} waiting on a job)…",
@@ -4514,6 +4517,8 @@
       "Its instruction files are {size}: more than {share}% of its context. The largest is {path} ({big}).",
     "ag.hub.queued": "{n} Hub comments wait for it",
     "ag.hub.notAtPrompt": "Waiting: the agent isn't at its prompt",
+    "ag.hub.permission": "Waiting: the agent is asking for permission",
+    "ag.hub.allow": "Allow it",
     "ag.draftWaiting": "{n} messages waiting: sent after your draft",
     "ag.draftWaiting.one": "{n} message waiting: sent after your draft",
     "ag.draftWaitingTip":
@@ -5756,6 +5761,7 @@
     "ag.keep.why.question": "a question to you",
     "ag.keep.why.watch": "a watch not finished",
     "ag.keep.why.work": "changes not merged",
+    "ag.keep.why.issue": "issue still open",
     "ag.keep.why.unreadable": "Den can't check for saved work",
     "bell.resume": "Resume",
     "bell.m.workerEnded":

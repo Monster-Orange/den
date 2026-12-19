@@ -5,9 +5,9 @@ import path from "node:path";
 import { catalogRuntime } from "../../../src/shared/agents/catalog-runtime";
 import { BUILTIN_CATALOG } from "../../../src/shared/agents/catalog";
 import {
-  buildCodexHome,
-  removeCodexHome,
-} from "../../../src/shared/agents/codex-home";
+  buildSkillsHome,
+  removeSkillsHome,
+} from "../../../src/shared/agents/skills-home";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -51,13 +51,13 @@ function rig(): Rig {
   };
 }
 const build = (r: Rig) =>
-  buildCodexHome({
+  buildSkillsHome({
     home: r.home,
     personDir: r.person,
     packDirs: [r.packs],
   });
 
-describe("issue 2974: a per-agent Codex home", () => {
+describe("issue 2974: a per-agent skills home", () => {
   it("links every entry of the person's folder except skills/, so sign-in, config, history and sessions behave as today", () => {
     const r = rig();
     expect(build(r)).toBe(r.home);
@@ -113,7 +113,7 @@ describe("issue 2974: a per-agent Codex home", () => {
   it("with no folder of the person's, it builds nothing", () => {
     const r = rig();
     expect(
-      buildCodexHome({
+      buildSkillsHome({
         home: r.home,
         personDir: path.join(r.person, "nope"),
         packDirs: [r.packs],
@@ -125,7 +125,7 @@ describe("issue 2974: a per-agent Codex home", () => {
   it("when the person's folder is the home itself, it builds nothing and touches nothing", () => {
     const r = rig();
     expect(
-      buildCodexHome({
+      buildSkillsHome({
         home: r.person,
         personDir: r.person,
         packDirs: [r.packs],
@@ -153,7 +153,7 @@ describe("issue 2974: a per-agent Codex home", () => {
   it("cleanup removes the per-agent folder and never reaches through a link: the person's files survive", () => {
     const r = rig();
     build(r);
-    removeCodexHome(r.home);
+    removeSkillsHome(r.home);
     expect(fs.existsSync(r.home)).toBe(false);
     expect(fs.readFileSync(path.join(r.person, "auth.json"), "utf8")).toBe(
       "SECRET",
@@ -229,6 +229,62 @@ describe("issue 2974: the Codex runtime's launch", () => {
     const out = launch(r, {
       skillPacks: [{ name: "pstack", dir: r.packs }],
       env: { CODEX_HOME: path.join(r.person, "nope") },
+    });
+    expect(out.env).toEqual({});
+  });
+});
+
+describe("issue 2974: the Gemini runtime's launch", () => {
+  const entry = BUILTIN_CATALOG.find((e) => e.id === "gemini")!;
+  const launch = (r: Rig, over: Record<string, unknown>) =>
+    catalogRuntime(entry).launch({
+      bin: "/bin/gemini",
+      persona: {} as never,
+      workspace: { name: "w", dir: r.packs },
+      agentId: "a1",
+      worktree: r.packs,
+      mcp: {} as never,
+      filesDir: path.dirname(r.home),
+      env: { GEMINI_CLI_HOME: path.dirname(r.person) },
+      ...over,
+    } as never);
+  const geminiRig = () => {
+    const r = rig();
+    const dot = path.join(path.dirname(r.person), ".gemini");
+    fs.renameSync(r.person, dot);
+    return { ...r, person: dot };
+  };
+
+  it("with packs and the person's .gemini, sets GEMINI_CLI_HOME to the agent's own root, with .gemini linked inside it", () => {
+    const r = geminiRig();
+    const out = launch(r, { skillPacks: [{ name: "pstack", dir: r.packs }] });
+    const root = path.join(path.dirname(r.home), "gemini-home");
+    expect(out.env).toEqual({ GEMINI_CLI_HOME: root });
+    const dot = path.join(root, ".gemini");
+    expect(isLink(path.join(dot, "auth.json"))).toBe(true);
+    expect(isLink(path.join(dot, "skills"))).toBe(false);
+    expect(fs.readdirSync(path.join(dot, "skills")).sort()).toEqual([
+      "mine",
+      "shared",
+      "tdd",
+    ]);
+  });
+
+  it("the person's root comes from HOME when GEMINI_CLI_HOME is not set", () => {
+    const r = geminiRig();
+    const out = launch(r, {
+      skillPacks: [{ name: "pstack", dir: r.packs }],
+      env: { HOME: path.dirname(r.person) },
+    });
+    expect(Object.keys(out.env)).toEqual(["GEMINI_CLI_HOME"]);
+  });
+
+  it("with no .gemini of the person's, or no packs, launches as today: no GEMINI_CLI_HOME", () => {
+    const r = geminiRig();
+    expect(launch(r, {}).env).toEqual({});
+    const out = launch(r, {
+      skillPacks: [{ name: "pstack", dir: r.packs }],
+      env: { GEMINI_CLI_HOME: path.join(path.dirname(r.person), "nope") },
     });
     expect(out.env).toEqual({});
   });

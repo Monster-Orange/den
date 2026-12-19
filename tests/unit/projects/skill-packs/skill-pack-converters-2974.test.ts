@@ -82,8 +82,30 @@ describe("issue 2974: one converter per runtime", () => {
       expect(fs.existsSync(path.join(dir, name, "SKILL.md"))).toBe(true);
   });
 
-  it("only den-claude gets Hub skills until their own change", () => {
-    expect([...HUB_SKILL_RUNTIMES]).toEqual(["den-claude"]);
+  it("gemini's converter hands back the same verified skills folder", () => {
+    expect(SKILL_PACK_RUNTIMES).toContain("gemini");
+    const args = [PACKS_DIR, tmp(), "pstack", pin, ["tdd"]] as const;
+    const dir = SKILL_PACK_CONVERTERS.gemini!.convert(...args);
+    expect(fs.readdirSync(dir)).toEqual(["tdd"]);
+    expect(dir).toBe(SKILL_PACK_CONVERTERS.codex!.convert(...args));
+  });
+
+  it("grok's converter builds the same verified plugin folder as den-claude's", () => {
+    expect(SKILL_PACK_RUNTIMES).toContain("grok");
+    const cache = tmp();
+    const args = [PACKS_DIR, cache, "pstack", pin, ["tdd"]] as const;
+    expect(SKILL_PACK_CONVERTERS.grok!.convert(...args)).toBe(
+      SKILL_PACK_CONVERTERS["den-claude"]!.convert(...args),
+    );
+  });
+
+  it("Hub skills reach den-claude, Codex, Gemini and Grok, which read them from a skills folder or a plugin folder", () => {
+    expect([...HUB_SKILL_RUNTIMES].sort()).toEqual([
+      "codex",
+      "den-claude",
+      "gemini",
+      "grok",
+    ]);
   });
 
   it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(

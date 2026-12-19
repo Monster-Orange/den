@@ -10,6 +10,7 @@ import { terminalFailText } from "/pty-refusal.js";
 import { latestShell } from "/shell-pick.js";
 import { wireDrop } from "/term-drop.js";
 import { imeOnce, softNewlineKey } from "/term-input.js";
+import { touchScroll } from "/term-touch.js";
 import { phoneTermInput } from "/agents-phone.js";
 import { lastUsedProject } from "/terminals-list.js";
 
@@ -77,7 +78,7 @@ async function openPane(id, { front = true } = {}) {
   loadWebLinks(p, term, lib);
   for (const ev of ["mousedown", "click"]) el.querySelector(".term").addEventListener(ev, ev === "click" ? takePendingWeb : dropPendingWeb, true);
   term.open(el.querySelector(".term .tbox"));
-  p.term = phoneTermInput(term);
+  p.term = touchScroll(phoneTermInput(term));
   p.fit = fit;
   const enc = new TextEncoder();
   const typeIn = (d) => {

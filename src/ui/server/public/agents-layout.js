@@ -187,8 +187,7 @@ function paintSwitch() {
 function focusTerm(id, claim = true, { ifIdle = false } = {}) {
   const p = st.panes.get(id);
   if (!p || p.exited || p.closed) return;
-  if (ifIdle && (!keyboardIdle() || (st.focusSoon && st.focusSoon !== id)))
-    return;
+  if (ifIdle && (!keyboardIdle() || st.focusSoon)) return;
   st.claimOnOpen = claim;
   st.focusIfIdle = ifIdle;
   if (p.term && p.sock?.readyState === WebSocket.OPEN && p.heardSession) {
@@ -196,8 +195,9 @@ function focusTerm(id, claim = true, { ifIdle = false } = {}) {
     const idle = st.focusIfIdle;
     st.focusIfIdle = false;
     st.focusSoon = id;
+    const seq = ++st.focusSeq;
     requestAnimationFrame(() => {
-      if (st.focusSoon !== id) return;
+      if (st.focusSoon !== id || st.focusSeq !== seq) return;
       st.focusSoon = null;
       if (p.closed || p.exited || inField()) return;
       if (idle && !keyboardIdle()) return;

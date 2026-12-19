@@ -7,7 +7,13 @@ import {
   runtimeOptions,
   wireQuarantine,
 } from "/agent-start.js";
-import { refreshSkills, resetSkills, skillsOff } from "/agents-skills.js";
+import {
+  refreshSkills,
+  resetSkills,
+  skillsDiffer,
+  skillsOff,
+  skillsPicked,
+} from "/agents-skills.js";
 import { PROJECT_COLOURS_KEY } from "/workspace-picker.js";
 
 
@@ -1125,7 +1131,21 @@ function pickConversation(id) {
     b.setAttribute("aria-checked", String(b.dataset.cid === id));
   if (c.suggest && (sd.data?.personas ?? []).some((p) => p.id === c.suggest))
     pickPersona(c.suggest);
-  else paintRuntime(false);
+  else {
+    paintRuntime(false);
+    askSkills();
+  }
+}
+
+function askSkills() {
+  if (!sd.pid || sd.pid === PLAIN) return;
+  const rt = chosenRuntime();
+  void refreshSkills(
+    sd.data?.workspace,
+    sd.pid,
+    rt,
+    runtimeName(sd.data?.runtimes ?? [], rt),
+  );
 }
 
 function paintKeep() {
@@ -1248,7 +1268,11 @@ function paintRuntimeFields(reset) {
     $d("#ag-r-miss").hidden = true;
     ready.hidden = true;
     const p = curPersona();
-    const ok = !!p && (p.id !== sd.change.persona || !!sd.model);
+    const ok =
+      !!p &&
+      (p.id !== sd.change.persona ||
+        !!sd.model ||
+        skillsDiffer(sd.change.skillsOff));
     go.disabled = !ok;
     go.dataset.blocked = ok ? "" : "persona";
     return;
@@ -1373,8 +1397,8 @@ function pickPersona(id) {
   paintDetails();
   paintRuntime(true);
   paintAdvanced();
-  if (id === PLAIN || sd.bring || sd.change) resetSkills();
-  else void refreshSkills(sd.data?.workspace, id, chosenRuntime(), runtimeName(sd.data?.runtimes ?? [], chosenRuntime()));
+  if (id === PLAIN) resetSkills();
+  else askSkills();
   if (sd.det) void loadDetail();
 }
 
@@ -1644,6 +1668,7 @@ function openPersonaChange(r) {
     persona: r.persona,
     runtime: r.runtime,
     model: r.model || "",
+    skillsOff: r.skillsOff ?? [],
     name: paneName(r),
   });
 }
@@ -1668,7 +1693,7 @@ async function openStart(bring = false, change = null) {
   sd.f = { q: "", cat: "", src: "" };
   sd.det = false;
   sd.what = false;
-  resetSkills();
+  resetSkills(change?.skillsOff);
   $d("#ag-err").hidden = true;
   $d("#ag-task").value = "";
   $d("#ag-adv").open = false;
@@ -1923,6 +1948,8 @@ async function submitPersonaChange(when) {
   const body = { persona: p.id };
   if (sd.model) body.model = sd.model;
   if (sd.model && sd.ver) body.version = sd.ver;
+  const picked = skillsPicked();
+  if (picked !== undefined) body.skillsOff = picked;
   if (when) body.when = when;
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(go)
@@ -1998,6 +2025,7 @@ async function submitBringIn(ws) {
         runtime: c.runtime,
         ...(sd.model ? { model: sd.model } : {}),
         ...(sd.model && sd.ver ? { version: sd.ver } : {}),
+        ...(skillsOff().length ? { skillsOff: skillsOff() } : {}),
         ...((sd.bring?.away ?? []).includes(c) ? { outside: c.cwd } : {}),
       },
     );
@@ -2120,14 +2148,16 @@ function wireStartDialog(root) {
   );
   form.addEventListener("change", (e) => {
     const id = e.target.id;
-    if (id === "ag-ws") void fillForWorkspace(e.target.value);
+    if (e.target.dataset?.skill) {
+      if (sd.change) paintRuntime(false);
+    } else if (id === "ag-ws") void fillForWorkspace(e.target.value);
     else if (id === "ag-runtime") {
       sd.model = "";
       sd.ver = "";
       $d("#ag-r-fb").hidden = true;
       paintRuntime(false);
       paintAdvanced();
-      if (sd.pid !== PLAIN && !sd.bring && !sd.change) void refreshSkills(sd.data?.workspace, sd.pid, chosenRuntime(), runtimeName(sd.data?.runtimes ?? [], chosenRuntime()));
+      askSkills();
     } else if (id === "ag-model") {
       sd.model = e.target.value;
       sd.ver = "";
@@ -3128,6 +3158,7 @@ function ensureComposer(r) {
           },
         );
         if (!out) throw new Error(t("agc.kept"));
+        p.term?.scrollToBottom();
       },
       ...(twoScreens()
         ? {}

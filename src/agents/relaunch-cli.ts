@@ -84,7 +84,7 @@ import { noteHubUnbindFailed } from "../hub-link/hub-agent-tokens.js";
 import type { RestartQueue } from "../shared/agents/restart-queue.js";
 import { readActivity } from "../shared/agents/activity.js";
 import { redactSecrets } from "../secrets/redact.js";
-import { inputState, sendFirstInstruction } from "./input-cli.js";
+import { inputState, type sendFirstInstruction } from "./input-cli.js";
 
 export function permissionNow(
   d: AgentsResolved,
@@ -953,7 +953,7 @@ export async function resumeAfterHostRestart(
   d: AgentsResolved,
   id: string,
   note: string | null = null,
-  send: typeof sendFirstInstruction = sendFirstInstruction,
+  send: typeof sendFirstInstruction,
 ): Promise<void> {
   const rec = readRecord(d.stateDir(), id);
   if (!rec) throw new Error(`no agent "${id}"`);
@@ -967,8 +967,9 @@ export async function resumeAfterHostRestart(
     const last = r.early.tail[r.early.tail.length - 1];
     throw new Error(`exited at once${code}${last ? `: ${last}` : ""}`);
   }
-  if (note && !rotated)
+  if (note && !rotated) {
     void send(d, r.info.ref.id, r.rec.runtime, note).catch(() => false);
+  }
 }
 
 export async function resumeInterrupted(

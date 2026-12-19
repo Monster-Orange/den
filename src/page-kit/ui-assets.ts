@@ -45,6 +45,7 @@ export const UI_MODULES: readonly string[] = [
   "/agent-order.js",
   "/agent-bands.js",
   "/agent-groups.js",
+  "/agent-hub-work.js",
   "/agents-keep.js",
   "/agent-loss.js",
   "/poc-card.js",
@@ -58,6 +59,7 @@ export const UI_MODULES: readonly string[] = [
   "/persona-model.js",
   "/persona-ui.css",
   "/term-input.js",
+  "/term-touch.js",
   "/phone-screen.js",
   "/term-drop.js",
   "/agent-composer.js",
@@ -377,13 +379,28 @@ export function domainUiFile(
   }
 }
 
+const ISLAND = /^\/islands\/([A-Za-z0-9][A-Za-z0-9-]*\.js)$/;
+
+export function islandFile(pathname: string, publicDir: string): string | null {
+  const m = ISLAND.exec(pathname);
+  if (!m) return null;
+  const file = path.join(publicDir, "islands", m[1]);
+  try {
+    return fs.lstatSync(file).isFile() ? file : null;
+  } catch {
+    return null;
+  }
+}
+
 export function serveUiAsset(
   res: http.ServerResponse,
   pathname: string,
   publicDir: string,
 ): boolean {
   const ui =
-    uiModuleFile(pathname, publicDir) ?? domainUiFile(pathname, publicDir);
+    uiModuleFile(pathname, publicDir) ??
+    domainUiFile(pathname, publicDir) ??
+    islandFile(pathname, publicDir);
   if (ui) {
     serveFile(res, ui);
     return true;

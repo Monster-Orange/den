@@ -4,6 +4,7 @@ import {
   viewerReadOnly,
   withLines,
 } from "/settings/ui/setting-lines.js";
+import { latestRun } from "/settings/ui/redraw-latest.js";
 import { useDenDialog } from "/page-kit/ui/dialog-den.js";
 import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
@@ -456,6 +457,7 @@ function navTree(ctx) {
   };
 }
 
+const drawnPanes = new Map();
 async function spec(pane, project) {
   const made = await ready();
   const { ctx } = made;
@@ -470,8 +472,11 @@ async function spec(pane, project) {
   const counts = level === "projects" ? await overrideCounts(made) : null;
   const conv = await converter();
   const panes = [];
-  for (const c of categoriesAt(level))
-    panes.push(await paneOf(c, level, ctx, counts, conv));
+  for (const c of categoriesAt(level)) {
+    const one = await paneOf(c, level, ctx, counts, conv);
+    drawnPanes.set(c.id, one);
+    panes.push(one);
+  }
   const base = new URL(location.href);
   base.searchParams.delete("settings");
   const close = new URL(base);
@@ -568,11 +573,7 @@ async function refreshRow(id) {
   return null;
 }
 
-let redrawing = null;
-function redrawPane() {
-  redrawing ??= redrawNow().finally(() => (redrawing = null));
-  return redrawing;
-}
+const redrawPane = latestRun(() => redrawNow());
 
 async function redrawNow() {
   const dlg = nav?.dialog?.();
@@ -594,6 +595,82 @@ const ensureCssHere = () =>
     "/settings/ui/settings-widgets.css",
   ]);
 
+const REACT_PANES = new Set([
+  "agents",
+  "tests",
+  "general",
+  "server",
+  "github",
+  "updates",
+  "embed",
+]);
+const reactMounted = new WeakMap();
+const reactOwned = new Map();
+const reactPanes = new Set();
+
+async function saveThroughClient(id, value) {
+  const saver = await saving();
+  const own = reactOwned.get(id);
+  if (!own || !window.denQuery) return saver.onChange(id, value);
+  let res;
+  await window.denQuery.save(
+    ["settings", own.pane],
+    async () => {
+      res = await saver.onChange(id, value);
+      return own.fresh();
+    },
+    {
+      also: [...reactPanes]
+        .filter((p) => p !== own.pane)
+        .map((p) => ["settings", p]),
+    },
+  )(null);
+  return res;
+}
+
+async function mountReactPane(pane, body) {
+  if (reactMounted.has(body)) return;
+  reactMounted.set(body, null);
+  body.setAttribute("data-react-pending", "");
+  try {
+    await mountReactPaneNow(pane, body);
+  } finally {
+    if (!reactMounted.get(body)) body.removeAttribute("data-react-pending");
+  }
+}
+
+async function mountReactPaneNow(pane, body) {
+  const cat = categoriesAt("den").find((c) => paneIdOf(c.id, "den") === pane);
+  if (!cat) return;
+  const [{ mountOverlay, reactable }, made, conv] = await Promise.all([
+    import("/islands/settings.js"),
+    ready(),
+    converter(),
+  ]);
+  const { ctx } = made;
+  const fresh = async () => {
+    ctx.data = await made.getJson("/api/settings");
+    const again = await paneOf(cat, "den", ctx, null, conv);
+    return { rows: again.rows ?? [] };
+  };
+  const drawn = drawnPanes.get(cat.id);
+  drawnPanes.delete(cat.id);
+  const rows = drawn?.rows ?? (await fresh()).rows;
+  for (const r of rows) if (reactable(r)) reactOwned.set(r.id, { pane, fresh });
+  reactPanes.add(pane);
+  window.denQuery.client.setQueryData(["settings", pane], { rows });
+  reactMounted.set(
+    body,
+    mountOverlay(body, {
+      pane,
+      lang: shell()?.lang?.() || document.documentElement.lang || "en",
+      key: ["settings", pane],
+      load: fresh,
+      rowsOf: (d) => d.rows,
+    }),
+  );
+}
+
 let nav = null;
 function settingsNav() {
   if (nav) return nav;
@@ -610,7 +687,7 @@ function settingsNav() {
         .settings()
         .find((x) => x.id === String(id).split("|")[0]);
       if (!actOf(r) || !String(id).includes("|")) {
-        const res = await (await saving()).onChange(id, value);
+        const res = await saveThroughClient(id, value);
         const { ctx: saved } = await ready();
         await redrawLine(
           nav?.dialog?.(),
@@ -642,6 +719,8 @@ function settingsNav() {
     onPane: (pane, body) => {
       void wireBody(pane, body);
       void mountRows(body);
+      if (REACT_PANES.has(pane) && current.level !== "project" && body)
+        void mountReactPane(pane, body);
     },
   });
   return nav;

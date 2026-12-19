@@ -4,6 +4,7 @@ import { FOLLOW_FOR_MS, forgetPty, refresh } from "/agents-data.js";
 import { csrf, cssVar, focusTerm } from "/agents-layout.js";
 import { brokenUrl, editorUrl, findPaths, isMac, isWebUrl, linkModifier, webLinkWait } from "/term-input.js";
 import { termPane } from "/term-pane.js";
+import { wheelFromFinger } from "/term-touch.js";
 
 function send(p, obj) {
   if (p.sock?.readyState === WebSocket.OPEN) p.sock.send(JSON.stringify(obj));
@@ -129,6 +130,7 @@ const PERSON_INPUT_MS = 1000;
 
 function personTyped(p) {
   return (
+    !wheelFromFinger() &&
     p.inputAt !== undefined && performance.now() - p.inputAt < PERSON_INPUT_MS
   );
 }

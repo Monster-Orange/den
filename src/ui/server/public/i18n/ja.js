@@ -2409,6 +2409,9 @@
     "ag.mcp.failed": "Hub のツールを読み込めませんでした",
     "ag.mcp.failedTip":
       "このエージェントは起動時に Hub のツールを読み込めませんでした（{error}）。そのため Hub からは連絡できません。再起動しても会話は続き、ターンの終わりを待ちます。",
+    "ag.mcp.account": "別の Claude アカウントで開始",
+    "ag.mcp.accountTip":
+      "このエージェントは、現在の Claude ログインとは別のログインで開始されました。",
     "ag.mcp.den": "再起動で Den {to} のツールが入ります",
     "ag.mcp.denTip":
       "このエージェントの開始後に Den が {to} に更新されたため、Den のツールはまだ {from} のコードで動いています。再起動すると、次のアイドル時に同じ会話のまま {to} のツールを読み込みます。",
@@ -2429,6 +2432,7 @@
     "ag.keep.why.question": "あなたへの質問",
     "ag.keep.why.watch": "未完了の監視",
     "ag.keep.why.work": "未マージの変更",
+    "ag.keep.why.issue": "Issue が未完了",
     "ag.keep.why.unreadable": "保存された作業を確認できません",
     "ag.grp.noHub": "グループは Den Hub の機能です。",
     "ag.grp.connect": "Den Hub に接続",
@@ -3671,7 +3675,7 @@
     "rs.nowBtn": "今すぐ再起動",
     "rs.all": "{n} 件すべてを今すぐ再起動",
     "rs.none": "再起動が必要なエージェントはありません。",
-    "rs.bar": "{n} 件のエージェントがツールを読み込むために再起動が必要です。",
+    "rs.bar": "{n} 件のエージェントは再起動が必要です。",
     "rs.barBtn": "{n} 件すべてを次の待機時に再起動",
     "rs.barBusy": "{total} 件中 {done} 件を再起動中…",
     "rs.barJob": "{total} 件中 {done} 件を再起動中 ({n} 件はジョブを待機中)…",
@@ -3836,6 +3840,8 @@
       "指示ファイルが {size} あり、コンテキストの {share}% を超えています。最も大きいのは {path} ({big}) です。",
     "ag.hub.queued": "Hub のコメント {n} 件が待っています",
     "ag.hub.notAtPrompt": "待機中: エージェントが入力プロンプトにいません",
+    "ag.hub.permission": "待機中: エージェントが許可を求めています",
+    "ag.hub.allow": "許可する",
     "ag.draftWaiting":
       "{n} 件のメッセージが待機中: あなたの下書きの後に送られます",
     "ag.draftWaitingTip":

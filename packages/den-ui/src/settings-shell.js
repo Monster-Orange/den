@@ -1031,8 +1031,7 @@ function wireShell(o) {
       const edited = editedSince(d, sent);
       window.dispatchEvent(new CustomEvent("den:settings-committed"));
       settleFields(d, true);
-      await redrawPane();
-      restoreEdits(dlgEl(), edited);
+      await redrawPane(fieldSnapshot(d), edited);
       if (dlgEl()) backToWork(dlgEl());
       lastKey = "";
       window.dispatchEvent(new CustomEvent("den:setting-saved"));
@@ -1113,6 +1112,7 @@ function wireShell(o) {
     d._dnSummary = summary;
     d._dnChanged = () => (pending.size || changedField(d) ? footBtn("save") ?? d : null);
     d._dnSave = commit;
+    d._dnQueue = save;
     d._dnDiscard = discard;
     syncFooter();
   };
@@ -1328,7 +1328,7 @@ function wireShell(o) {
     }
     await answer(r, body);
   }
-  async function redrawPane() {
+  async function redrawPane(base, before = []) {
     const body = currentBody();
     const pane = currentPane();
     if (!body || !o.src) return;
@@ -1346,7 +1346,9 @@ function wireShell(o) {
     }
     const scroller = scrollerOf(body);
     const at = scroller ? scroller.scrollTop : 0;
+    const late = base && dlgEl() ? editedSince(dlgEl(), base) : [];
     await swapInto(body, html, pane);
+    restoreEdits(dlgEl(), [...before, ...late]);
     after(body);
     if (scroller && scroller.scrollTop !== at) scroller.scrollTop = at;
   }
@@ -1924,13 +1926,14 @@ export function settingsShellProblems(shell, kinds) {
   const bodyPanes = [];
   for (const b of shell.querySelectorAll(".dn-pane-body")) {
     if (b.hasAttribute("data-dn-load") || b.hasAttribute("data-dn-lazy")) continue;
-    for (const c of [...b.children].flatMap((n) => (n.matches(".dn-k-morebox") ? [...n.children] : [n]))) {
+    const rowsOf = (n) => (n.matches(".dn-k-morebox, [data-react-row]") ? [...n.children].flatMap(rowsOf) : [n]);
+    for (const c of [...b.children].flatMap(rowsOf)) {
       if (c.matches(".dn-k-morebtn, .dn-k-gh")) continue;
       if (c.matches("[data-dn-body]")) {
         bodyPanes.push(c.getAttribute("data-dn-body"));
         continue;
       }
-      if (c.matches(".dn-notice")) continue;
+      if (c.matches(".dn-notice, [data-react-pane]")) continue;
       if (!c.matches("[data-dn-row]") || !kinds.includes(c.getAttribute("data-dn-row")))
         bad.push(`pane "${b.closest(".dn-pane")?.dataset.pane}": a row that is not a kit row kind: <${c.tagName.toLowerCase()} class="${c.className}">`);
     }
