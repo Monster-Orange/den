@@ -541,6 +541,35 @@ Den fills that address in wherever it connects to a Hub: Settings › Hub, `<cli
 `hub_connect` tool. Unset, Den fills in its built-in address. `config/local/user.yml` can
 override it. It only fills the address in: nothing connects until a person presses Connect.
 
+## A repo's login agent (issue 3077)
+
+A service that has to come back after a restart of the Mac may need a
+LaunchAgent. The repo names it in its manifest (the override layer may
+change it, as any entry):
+
+```yaml
+login_agent:
+  label: com.example.web
+  script: scripts/web-agent
+  plist: launchd/com.example.web.plist
+```
+
+An agent asks with `host_login_agent_install` or
+`host_login_agent_uninstall` (project and repo, nothing else). It is
+always the person's own Allow: no approval policy and no setting lets it
+run by itself. The card shows the repo, the command, the label, the plist
+and the commit. On Allow Den runs `<script> --install` (or
+`--uninstall`) in the repo, outside any agent session, with only `HOME`,
+`USER`, `LOGNAME`, `PATH`, `SHELL`, `TMPDIR`, `LANG` and `LC_ALL` in its
+environment, and answers the agent with the exit code and the last 30
+lines, secrets masked. It refuses, with a code that says why, unless the
+script and the plist are committed with no local changes, the plist
+carries the named label, and the entry, both files and the commit are
+still what the card showed.
+
+The script runs from the checkout. Only the script and the plist are
+checked, so keep it from reading other files of the repo.
+
 ## Overriding a manifest
 
 A repo's manifest comes from one base: the repo's own file (`.acme.yml`, or

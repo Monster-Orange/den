@@ -1514,6 +1514,8 @@ import { handleStandingRoutes } from "../../agents/standing-routes.js";
 import { SUBAGENT_START_PATH, handleSubagentStart } from "./subagent-routes.js";
 import { SubagentGate } from "../../shared/agents/subagent-gate.js";
 import { hostRestartOp } from "../../updates/host-restart-held.js";
+import { loginAgentOps } from "../../approvals/login-agent-held.js";
+import { workspaceRepoFolders } from "../../agents/import-create-cli.js";
 import {
   agentInputState,
   checkAgentCreate,
@@ -4745,6 +4747,16 @@ function approvalDeps(): ApprovalDeps {
     })(),
     webUrlSet: webUrlSetAction(webUrlSetDeps()),
     gateRunnerEntry: gateRunnerEntryOp({ store: () => gates() }),
+    ...((l) => ({
+      loginAgentInstall: l.install,
+      loginAgentUninstall: l.uninstall,
+    }))(
+      loginAgentOps({
+        workspaceExists: (ws) => Boolean(readWorkspacesFile().workspaces?.[ws]),
+        repoDir: (ws, repo) =>
+          workspaceRepoFolders(agentWebDeps(), ws).get(repo) ?? null,
+      }),
+    ),
     terminalHostRestart: hostRestartOp({
       refreshing: terminalHostRefreshing,
       personal: isPersonalInstall,

@@ -2701,6 +2701,13 @@
       "Los runners de la máquina solo arrancan en un repositorio privado: si {repo} es público, no arranca ninguno salvo que una persona permita los repositorios públicos en este proyecto.",
     "ap.det.gate_runner_entry_set.remove":
       "Puedes quitarla cuando quieras en Ajustes, en Entradas de runners de CI.",
+    "ap.do.host_login_agent_install": "Instalar el agente de inicio {label} de {repo}",
+    "ap.do.host_login_agent_uninstall": "Quitar el agente de inicio {label} de {repo}",
+    "ap.det.login_agent.repo": "Repositorio: {repo}",
+    "ap.det.login_agent.command": "Ejecuta: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.commit": "Desde el commit {commit}",
     "ap.do.host_restart":
       "Reiniciar el host de terminales cuando los agentes estén libres",
     "ap.det.host_restart.wait":
@@ -3236,6 +3243,8 @@
     "crit.k.approval_policy": "Cambiar qué necesita tu permiso",
     "crit.k.den_update": "Actualizar Den",
     "crit.k.den_restart": "Reiniciar Den",
+    "crit.k.host_login_agent_install": "Instalar un agente de inicio",
+    "crit.k.host_login_agent_uninstall": "Quitar un agente de inicio",
     "crit.k.host_restart": "Reiniciar el host de terminales",
     "crit.k.den_pin_commit": "Fijar Den en una versión",
     "crit.k.den_sandbox_on": "Activar el aislamiento de Den",

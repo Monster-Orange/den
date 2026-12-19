@@ -2617,6 +2617,13 @@
       "マシンのランナーは非公開リポジトリでのみ起動します。{repo} が公開リポジトリなら、人がこのプロジェクトで公開リポジトリを許可しない限り起動しません。",
     "ap.det.gate_runner_entry_set.remove":
       "設定の「CI ランナーのエントリ」でいつでも削除できます。",
+    "ap.do.host_login_agent_install": "{repo} のログインエージェント {label} をインストール",
+    "ap.do.host_login_agent_uninstall": "{repo} のログインエージェント {label} を削除",
+    "ap.det.login_agent.repo": "リポジトリ: {repo}",
+    "ap.det.login_agent.command": "実行: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.commit": "コミット {commit} から",
     "ap.do.host_restart": "エージェントの手が空いたらターミナルホストを再起動",
     "ap.det.host_restart.wait":
       "ターンの途中のエージェントがいなくなるまで待ち（最大 {min} 分）、インストール済みの Den でターミナルホストを再起動します。",
@@ -3146,6 +3153,8 @@
     "crit.k.approval_policy": "許可が必要なものを変更",
     "crit.k.den_update": "Den を更新",
     "crit.k.den_restart": "Den を再起動",
+    "crit.k.host_login_agent_install": "ログインエージェントをインストール",
+    "crit.k.host_login_agent_uninstall": "ログインエージェントを削除",
     "crit.k.host_restart": "ターミナルホストを再起動",
     "crit.k.den_pin_commit": "Den をあるバージョンに固定",
     "crit.k.den_sandbox_on": "Den のサンドボックスをオンにする",

@@ -3401,6 +3401,13 @@
       "Box runners start only for a private repo: if {repo} is public, none starts unless a person allows public repos for this project.",
     "ap.det.gate_runner_entry_set.remove":
       "You can remove it any time in Settings, under CI runner entries.",
+    "ap.do.host_login_agent_install": "Install the login agent {label} from {repo}",
+    "ap.do.host_login_agent_uninstall": "Remove the login agent {label} from {repo}",
+    "ap.det.login_agent.repo": "Repo: {repo}",
+    "ap.det.login_agent.command": "Runs: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.commit": "From commit {commit}",
     "ap.do.host_restart": "Restart the terminal host when agents are idle",
     "ap.det.host_restart.wait":
       "Waits until no agent is mid-turn (at most {min} min), then restarts the terminal host on the installed Den.",
@@ -3915,6 +3922,8 @@
     "crit.k.approval_policy": "Change what needs your Allow",
     "crit.k.den_update": "Update Den",
     "crit.k.den_restart": "Restart Den",
+    "crit.k.host_login_agent_install": "Install a login agent",
+    "crit.k.host_login_agent_uninstall": "Remove a login agent",
     "crit.k.host_restart": "Restart the terminal host",
     "crit.k.den_pin_commit": "Pin Den to a version",
     "crit.k.den_sandbox_on": "Turn on Den's sandbox",

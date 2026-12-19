@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.123] - unreleased
 
+### Added
+
+- An agent can ask to install or remove a repo's macOS login agent (issue 3077): `host_login_agent_install` and `host_login_agent_uninstall` run the script the repo's manifest names under `login_agent`, only after your own Allow, and only for the entry, files and commit the card shows.
+
 ### Changed
 
 - Tests: when the phone terminal-keys test stops, its failure line now shows the terminal's connection, what was sent and which keys were tapped.

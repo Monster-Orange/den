@@ -105,6 +105,8 @@ export interface HeldActionDeps {
   gateBoxSet?: HeldOp;
   gateBoxRemove?: HeldOp;
   terminalHostRestart?: HeldOp;
+  loginAgentInstall?: HeldOp;
+  loginAgentUninstall?: HeldOp;
   webUrlSet?: HeldAction;
   gateRunnerEntry?: HeldOp;
   agentImport?: (args: {
@@ -161,6 +163,8 @@ export const CRITICAL_HELD_ACTIONS: ReadonlySet<string> = new Set([
   "gate_box_set",
   "gate_box_remove",
   "host_restart",
+  "host_login_agent_install",
+  "host_login_agent_uninstall",
   "den_env_hold_on",
   "den_env_allow_keep",
   "test_person_setup",
@@ -668,6 +672,15 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     "this Den can't restart its terminal host here",
   );
 
+  const loginAgentInstall = op(
+    d.loginAgentInstall,
+    "this Den can't install login agents here",
+  );
+  const loginAgentUninstall = op(
+    d.loginAgentUninstall,
+    "this Den can't remove login agents here",
+  );
+
   const repoClone: HeldAction = {
     check(a, who): HeldCheck {
       if (!d.reposRoot)
@@ -1104,6 +1117,8 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     gate_settings_set: gateSettings,
     gate_box_remove: gateBoxRemove,
     host_restart: terminalHostRestart,
+    host_login_agent_install: loginAgentInstall,
+    host_login_agent_uninstall: loginAgentUninstall,
     test_person_setup: d.testPersonSetup ?? {
       check: () => ({
         ok: false,

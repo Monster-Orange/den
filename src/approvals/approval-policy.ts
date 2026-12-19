@@ -216,6 +216,16 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "critical",
     why: "restarts the terminal host every agent runs in; a turn still going when the wait runs out is cut",
   },
+  host_login_agent_install: {
+    personal: "keep",
+    risk: "critical",
+    why: "installs a login item that runs a repo's script on this Mac outside the sandbox, at every login: a person's own Allow (CRITICAL_HELD_ACTIONS)",
+  },
+  host_login_agent_uninstall: {
+    personal: "keep",
+    risk: "critical",
+    why: "runs a repo's script on this Mac outside the sandbox to remove a login item: a person's own Allow (CRITICAL_HELD_ACTIONS)",
+  },
   test_person_setup: {
     personal: "keep",
     risk: "critical",
