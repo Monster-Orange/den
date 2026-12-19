@@ -23,7 +23,6 @@ import {
   workspacePermissionOf,
   installPermissionOf,
   followedPermissionOf,
-  skillPacksFor,
   type Started,
   liveSessionOf,
   runtimeFor,
@@ -32,6 +31,7 @@ import {
   startAgent,
   plainLines,
 } from "./start-cli.js";
+import { skillPacksFor } from "./skills-at-launch.js";
 import {
   type CommandLineOf,
   psCommandLine,

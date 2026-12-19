@@ -55,6 +55,8 @@ import {
 } from "../shared/agents/git-signing.js";
 import { approvalsState } from "../mcp/tools.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
+import { edgeModeProblem, leasedProofDir } from "../edge/server-peer.js";
+import { sharedEdgeProofLines } from "./doctor-edge-shared.js";
 import {
   ownStateDirProblem,
   stateDirShared,
@@ -1892,7 +1894,11 @@ export function edgeProofLines(
       return null;
     }
   },
+  leased: () => string | null = leasedProofDir,
+  badMode: () => string | null = edgeModeProblem,
 ): { lines: string[]; check?: OnboardCheck } {
+  const shared = sharedEdgeProofLines(title, cli, leased, badMode);
+  if (shared) return shared;
   const dir = edgeDir();
   if (!dir) return { lines: [] };
   const yml = readEdgeDynamic(dir);

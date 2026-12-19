@@ -2392,7 +2392,7 @@ function phoneMenuItems(r, b) {
     },
     {
       key: "keys",
-      label: t(p.keys ? "ag.keys.hide" : "ag.keys.show"),
+      label: t(p.keys || p.askedKeys ? "ag.keys.hide" : "ag.keys.show"),
       onSelect: () => toggleTermKeys(p),
     },
     {

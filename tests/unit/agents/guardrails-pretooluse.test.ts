@@ -15,6 +15,8 @@ fs.writeFileSync(path.join(dir, "small.txt"), "hello\n");
 
 function run(input: unknown): { code: number | null; stderr: string } {
   const r = spawnSync(process.execPath, [HOOK], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: typeof input === "string" ? input : JSON.stringify(input),
     encoding: "utf-8",
     env: { PATH: process.env.PATH ?? "", HOME: dir },

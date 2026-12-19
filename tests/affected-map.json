@@ -4000,7 +4000,10 @@
     },
     {
       "when": ["tests/fixtures/agent-screens/**"],
-      "run": ["tests/unit/agents/screen-rules.test.ts"],
+      "run": [
+        "tests/unit/agents/question-screen-3182.test.ts",
+        "tests/unit/agents/screen-rules.test.ts"
+      ],
       "why": "tests that read tests/fixtures/agent-screens/"
     },
     {
@@ -4008,6 +4011,7 @@
       "run": [
         "tests/unit/agents/agent-input-state.test.ts",
         "tests/unit/agents/input-box-3168.test.ts",
+        "tests/unit/agents/question-screen-3182.test.ts",
         "tests/unit/agents/screen-rules.test.ts",
         "tests/unit/agents/trust-prompt-capture.test.ts"
       ],
@@ -4503,6 +4507,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/busy-kit.test.ts",
         "tests/unit/edge/address-455-parts.test.ts",
+        "tests/unit/edge/server-client-2744.test.ts",
         "tests/unit/scripts/words-gate-moves.test.ts",
         "tests/unit/scripts/words-gate-vendored.test.ts",
         "tests/unit/scripts/words.test.ts",

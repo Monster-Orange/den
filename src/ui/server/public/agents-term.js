@@ -239,6 +239,10 @@ function connect(p) {
 }
 
 function paneText(p, msg) {
+  if (msg?.type === "caught-up") {
+    p.replayed = true;
+    p.askedKeys?.();
+  }
   if (msg?.type === "size") {
     if (Number.isInteger(msg.cols) && Number.isInteger(msg.rows)) {
       p.heardSize = true;

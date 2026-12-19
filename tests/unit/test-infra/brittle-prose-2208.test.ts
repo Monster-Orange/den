@@ -19,7 +19,7 @@ function call(
       `const m = await import(${JSON.stringify(SCRIPT)}); const a = JSON.parse(process.argv[1]); process.stdout.write(JSON.stringify(m[${JSON.stringify(fn)}](...a)));`,
       JSON.stringify(args),
     ],
-    { encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf8" },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout);
@@ -46,6 +46,8 @@ afterAll(() => {
 
 function git(dir: string, ...args: string[]) {
   const r = spawnSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     env: GIT_ENV,
     encoding: "utf8",
@@ -72,7 +74,13 @@ function judged(dir: string) {
   const r = spawnSync(
     process.execPath,
     [SCRIPT, "--root", dir, "--base", "main", "--json"],
-    { cwd: dir, env: GIT_ENV, encoding: "utf8" },
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      cwd: dir,
+      env: GIT_ENV,
+      encoding: "utf8",
+    },
   );
   return {
     code: r.status,
@@ -323,7 +331,13 @@ describe("issue 2208: business-critical wording, listed in the allow-list file",
     const r = spawnSync(
       process.execPath,
       [SCRIPT, "--root", dir, "--base", "main"],
-      { cwd: dir, env: GIT_ENV, encoding: "utf8" },
+      {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd: dir,
+        env: GIT_ENV,
+        encoding: "utf8",
+      },
     );
     const out = `${r.stdout}${r.stderr}`;
     expect(out).toMatch(
@@ -337,6 +351,8 @@ describe("issue 2208: business-critical wording, listed in the allow-list file",
         process.execPath,
         [SCRIPT, "--root", dir, "--base", "main", "--json"],
         {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           cwd: dir,
           env: GIT_ENV,
           encoding: "utf8",
