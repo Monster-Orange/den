@@ -712,8 +712,7 @@ export function stackRestart(
   how: { build?: boolean; secretEnv?: Record<string, string> },
 ): void {
   assertStackStartable(ctx, s);
-  const before = { ...how, upChecks: true };
-  const checked = checkStackBeforeRestart(ctx, s, before);
+  const checked = checkStackBeforeRestart(ctx, s, how);
   stackDownForRestart(ctx, s);
   startStopped(s.name, checked, () => stackUp(ctx, s, { ...how, checked }));
 }
@@ -721,18 +720,14 @@ export function stackRestart(
 export function checkStackBeforeRestart(
   ctx: StackContext,
   s: StackConfig,
-  opts: {
-    secretEnv?: Record<string, string>;
-    build?: boolean;
-    upChecks?: boolean;
-  } = {},
+  opts: { secretEnv?: Record<string, string>; build?: boolean } = {},
 ): boolean {
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const env = { ...composeEnv(ctx, s), ...secrets };
   const resolved = resolve(ctx, s, env);
   const plan = planTakeover(takeoverTarget(ctx, s), resolved);
   assertRoutesFree(ctx, s, resolved);
-  if (plan.changed && opts.upChecks) return false;
+  if (plan.changed) return false;
   checkDatabase(ctx, s, resolved, secrets, opts);
   return true;
 }
@@ -746,7 +741,10 @@ export function stackRestartService(
   assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "restart");
   const secrets = secretComposeEnv(s, opts.secretEnv);
-  if (service !== s.database?.service) checkStackBeforeRestart(ctx, s, opts);
+  if (service !== s.database?.service) {
+    const env = { ...composeEnv(ctx, s), ...secrets };
+    checkDatabase(ctx, s, resolve(ctx, s, env), secrets, opts);
+  }
   must("docker", [...composeArgs(ctx, s), "restart", service], {
     cwd: repoDir(s),
     env: { ...composeEnv(ctx, s), ...secrets },

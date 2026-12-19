@@ -20,6 +20,7 @@ jest.mock("child_process", () => ({
 import {
   stackDown,
   stackRestart,
+  stackRestartService,
   stackUp,
   takeoverTarget,
   type StackContext,
@@ -527,6 +528,24 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(code(() => up(context("shop-new"), "shop", "other"))).toBe(
       "stack_takeover.unknown_choice",
     );
+  });
+
+  it("restarts one service without asking which data to keep", () => {
+    renamed(bare);
+    downOld("shop-old");
+    vol("shop-shop-new");
+    expect(code(() => up(bare("shop-new")))).toBe(
+      "stack_takeover.both_volumes",
+    );
+    expect(
+      code(() =>
+        stackRestartService(
+          bare("shop-new"),
+          bare("shop-new").stacks.shop,
+          "web",
+        ),
+      ),
+    ).toBeNull();
   });
 
   it("starts on its own data and names the old volume when nothing clashes", () => {
