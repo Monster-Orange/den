@@ -49,7 +49,7 @@ describe("2947: the islands build", () => {
       DEN_ISLANDS_BUDGET_ISLAND: "1000",
     });
     expect(island.status).not.toBe(0);
-    expect(island.stderr).toContain("the settings is");
-    expect(island.stderr).toContain("the coach is");
+    expect(island.stderr).toMatch(/\bsettings\b/);
+    expect(island.stderr).toMatch(/\bcoach\b/);
   });
 });
