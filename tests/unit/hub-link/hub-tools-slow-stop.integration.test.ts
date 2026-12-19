@@ -232,13 +232,15 @@ function endedTurn(token: string, cwd: string): void {
   fs.utimesSync(file, t, t);
 }
 
+const WHY = "to load Hub's new tools";
+
 const auditRows = (): string[] =>
   listLive(s.stateDir)
     .filter((f) => /audit.*\.jsonl$/.test(f))
     .flatMap((f) =>
       fs.readFileSync(path.join(s.stateDir, f), "utf8").split("\n"),
     )
-    .filter((l) => l.includes("to load Hub's new tools"));
+    .filter((l) => l.includes(WHY));
 
 describe("issue 193, 0.4.57: a slow stop during Den's restart for Hub's tools", () => {
   it("waits for the stop, then resumes the same conversation; one restart audited", async () => {
