@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.123] - unreleased
 
+### Added
+
+- With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
+
 ### Changed
 
 - A link to `/local-dev?project=<name>&edit=poc` opens the project page with the point of contact picker open and the focus in it (issue 3117). It saves nothing until you pick.
