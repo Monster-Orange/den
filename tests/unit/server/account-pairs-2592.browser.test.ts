@@ -60,6 +60,11 @@ async function open(url: string, width: number, dark: boolean, lang = "en") {
 }
 
 const shot = async (p: Page, name: string) => {
+  await p.waitForFunction(
+    () =>
+      !document.body.innerText.includes("v\u2026") &&
+      [...document.images].every((i) => i.complete),
+  );
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${name}.png`) });
 };
 
@@ -143,21 +148,65 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
           links: [links[1]!],
         });
       };
+      const bellRow = () =>
+        until(
+          "the bell row",
+          async () => {
+            seed();
+            await p.reload();
+            await p.click("#den-bell");
+            return allow
+              .waitFor({ timeout: 3000 })
+              .then(() => true)
+              .catch(() => false);
+          },
+          { timeout: 45_000, every: 100 },
+        );
+      await bellRow();
+      await shot(p, `bell-${width}-${dark ? "dark" : "light"}`);
+      const named = p.locator(".den-bell-row a.den-bell-one");
+      expect(
+        await named.evaluateAll((a) => a.map((x) => x.getAttribute("href"))),
+      ).toEqual(expect.arrayContaining(links.map((l) => l.href)));
+      expect(await named.count()).toBe(links.length + 1);
+      const solo = p.locator(".den-bell-row").filter({
+        has: p.locator("a.den-bell-one"),
+        hasNot: p.locator(".den-bell-acts"),
+      });
+      const note = await solo.locator("[data-bell=open]").boundingBox();
+      const under = await solo.locator("a.den-bell-one").boundingBox();
+      expect(under!.y).toBeGreaterThanOrEqual(note!.y + note!.height - 1);
+      await p.click("a.den-bell-page");
+      const pair = p.locator('[data-entry="agents.account_pairs|1-2"]');
+      await pair.waitFor({ timeout: 20_000 });
       await until(
-        "the bell row",
+        "the accounts row in view",
         async () => {
-          seed();
-          await p.reload();
-          await p.click("#den-bell");
+          const box = await p
+            .locator('[data-entry="agents.account_pairs.about"]')
+            .boundingBox();
+          return Boolean(box && box.y >= 0 && box.y < 450);
+        },
+        { timeout: 10_000, every: 200 },
+      );
+      expect(
+        await p
+          .locator('[data-entry^="agents.account_pairs|"] [id$="-meta"]')
+          .count(),
+      ).toBe(0);
+      await shot(p, `link-${width}-${dark ? "dark" : "light"}`);
+      await p.goto(new URL("/agents", p.url()).href);
+      await until(
+        "the click",
+        async () => {
+          await bellRow();
           return allow
-            .waitFor({ timeout: 3000 })
+            .click({ timeout: 3000 })
             .then(() => true)
             .catch(() => false);
         },
         { timeout: 45_000, every: 100 },
       );
-      await shot(p, `bell-${width}-${dark ? "dark" : "light"}`);
-      await allow.click();
       await until(
         "the answer",
         async () => (await pairs())[0]!.choice === "allow",
