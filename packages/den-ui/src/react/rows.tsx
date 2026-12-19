@@ -205,6 +205,7 @@ function TextRow({
 function NumberRow({ row, lang }: { row: RowData; lang: string }) {
   const inId = `${row.id}-i`;
   const value = row.value == null ? "" : String(row.value);
+  const helpId = row.help ? `${row.id}-h` : undefined;
   return (
     <SettingRow row={row}>
       <div className="dn-k-f dn-k-f-text">
@@ -212,7 +213,7 @@ function NumberRow({ row, lang }: { row: RowData; lang: string }) {
           {row.label}
         </label>
         {row.help ? (
-          <span className="dn-k-h" data-dk="help">
+          <span className="dn-k-h" data-dk="help" id={helpId}>
             {row.help}
           </span>
         ) : null}
@@ -220,6 +221,7 @@ function NumberRow({ row, lang }: { row: RowData; lang: string }) {
           type="number"
           name={row.name ?? row.id}
           id={inId}
+          aria-describedby={helpId}
           key={value}
           defaultValue={value}
           min={row.min}
@@ -241,6 +243,7 @@ function PickerRow({ row, lang }: { row: RowData; lang: string }) {
   const opts = row.options ?? [];
   const style = pickerStyle(row);
   const current = String(row.value ?? "");
+  const helpId = row.help ? `${row.id}-h` : undefined;
   return (
     <SettingRow row={row}>
       <div className="dn-k-f dn-k-f-picker">
@@ -248,7 +251,7 @@ function PickerRow({ row, lang }: { row: RowData; lang: string }) {
           {row.label}
         </span>
         {row.help ? (
-          <span className="dn-k-h" data-dk="help">
+          <span className="dn-k-h" data-dk="help" id={helpId}>
             {row.help}
           </span>
         ) : null}
@@ -258,6 +261,7 @@ function PickerRow({ row, lang }: { row: RowData; lang: string }) {
             className={`dn-k-opts${style === "seg" ? " dn-k-seg" : ""}`}
             role="radiogroup"
             aria-labelledby={`${row.id}-l`}
+            aria-describedby={helpId}
             key={current}
           >
             {opts.map((o) => (
@@ -277,6 +281,7 @@ function PickerRow({ row, lang }: { row: RowData; lang: string }) {
             name={name}
             id={`${row.id}-i`}
             aria-labelledby={`${row.id}-l`}
+            aria-describedby={helpId}
             key={current}
             defaultValue={current}
           >
