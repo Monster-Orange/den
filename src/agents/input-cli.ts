@@ -177,7 +177,9 @@ async function pressTyped(
     !rt?.inputPrompt ||
     agentScreenCheck(runtime, y) === "dialog" ||
     !sameBox(y, text, before);
-  if (await pressEnter(c, sessionId, x.enter, gone, rt, text)) {
+  const last = await screenOf(c, sessionId);
+  if (agentScreenCheck(runtime, last, text) === "dialog") return false;
+  if (await pressEnter(c, sessionId, x.enter, gone, rt)) {
     x.forget();
     return true;
   }

@@ -260,6 +260,7 @@ const RADIO =
 const RADIO_NUMBERED = /^[ \t]*(?:[│┃|][ \t]*)?●[ \t]*\d+[.)]/u;
 const CHOICE_BELOW = /^[ \t]*❯[\t\p{Zs}]+\S/u;
 const UNBOXED_REACH = 4;
+const OPTION_ABOVE = /^[ \t]{2,}[^\s⏺⎿]/u;
 const OWN_LINE_MIN = 8;
 
 const isQuestion = (line: string): boolean =>
@@ -283,7 +284,7 @@ function questionAroundPrompt(screen: string, m: RegExpExecArray): boolean {
   const end = m.index + m[0].length;
   const above = screen.slice(0, at).trimEnd().split("\n").pop() ?? "";
   if (end < screen.length) {
-    if (CHOSEN.test(m[0]) && !RULE_LINE.test(above)) return true;
+    if (CHOSEN.test(m[0]) && OPTION_ABOVE.test(above)) return true;
     return screen
       .slice(end + 1)
       .split("\n")

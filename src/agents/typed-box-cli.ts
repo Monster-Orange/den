@@ -172,10 +172,7 @@ export async function pressEnter(
   enter: string,
   gone: (screen: string) => boolean,
   rt?: TypingScreen,
-  own?: string,
 ): Promise<boolean> {
-  const last = await screenOf(c, sessionId);
-  if (typingCheck(last, rt, own) === "dialog") return false;
   c.write(sessionId, Buffer.from(enter, "utf-8"));
   await new Promise((r) => setTimeout(r, LOOK_MS));
   if (!gone(await lookUntil(c, sessionId, LANDED_MS, gone))) return false;
