@@ -1,5 +1,6 @@
-import { attnSub, bandsOf, byNeed } from "/agent-bands.js";
+import { attnSub, bandsOf, byNeed, needsCount } from "/agent-bands.js";
 import { splitThisDen, thisDenHtml } from "/agent-this-den.js";
+import { setPhoneNeeds } from "/phone-bar.js";
 import { groupsLineHtml, groupsOffered, groupsViewHtml, viewSwitchHtml } from "/agent-groups.js";
 import { toolsBarHtml } from "/agents-bar.js";
 import { CLI, SERVER_WS, TITLE, esc, rowOf, st, t } from "/agents-core.js";
@@ -533,6 +534,14 @@ function paintSub() {
           );
   const url = st.root.querySelector("#ag-url");
   if (url) url.textContent = location.pathname + location.search;
+  setPhoneNeeds(
+    PAGE === "terminal"
+      ? 0
+      : needsCount(
+          rows.filter((r) => !inStopped(r)),
+          seenMap(),
+        ),
+  );
 }
 
 function scopeLabelFor(shown) {

@@ -1,4 +1,4 @@
-const REASON = "a permission question is on its screen";
+const REASON = "the agent is asking for permission";
 const WAITING = "Waiting: trust this folder?";
 const DECLINED =
   "Didn't start: this folder isn't trusted. Resume and choose Yes.";

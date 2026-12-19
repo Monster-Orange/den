@@ -117,22 +117,62 @@ export const recordHeldId = (file: string, id: string, sinceMs = 0): boolean => 
   });
 };
 
+const WRAPPED = /^Another Claude session sent a message:\n([\s\S]*)\n\nThis came from another Claude session/;
+
+const unwrapped = (said: string): string | null => WRAPPED.exec(said)?.[1] ?? null;
+
+type Line = {
+  type?: unknown;
+  timestamp?: unknown;
+  origin?: { kind?: unknown };
+  attachment?: { type?: unknown; origin?: { kind?: unknown } };
+};
+
+const saysText = (line: string, o: Line, text: string): boolean => {
+  if (o.type === "user") {
+    const said = inboundText(line);
+    return said === text || (o.origin?.kind === "peer" && unwrapped(said ?? "") === text);
+  }
+  const a = o.attachment;
+  return o.type === "attachment" && a?.type === "queued_command" && a.origin?.kind === "peer" && inboundText(line) === text;
+};
+
 export const recordCountText = (file: string, text: string, afterMs: number): number => {
   if (!text) return 0;
   const tailText = tail(file);
   if (tailText === null) return 0;
   let n = 0;
   for (const line of tailText.split("\n")) {
-    if (!line.startsWith("{") || !line.includes('"user"')) continue;
+    if (!line.startsWith("{") || !(line.includes('"user"') || line.includes('"queued_command"'))) continue;
     try {
-      const o = JSON.parse(line) as { type?: unknown; timestamp?: unknown };
-      if (o.type !== "user") continue;
+      const o = JSON.parse(line) as Line;
       const at = typeof o.timestamp === "string" ? Date.parse(o.timestamp) : Number.NaN;
       if (!Number.isNaN(at) && at < afterMs) continue;
+      if (saysText(line, o, text)) n += 1;
     } catch {
       continue;
     }
-    if (inboundText(line) === text) n += 1;
   }
   return n;
+};
+
+export const recordQueuedText = (file: string, text: string, sinceMs: number): number => {
+  if (!text) return 0;
+  const queue: { content: unknown; counts: boolean }[] = [];
+  for (const line of (tail(file) ?? "").split("\n")) {
+    if (!line.startsWith("{") || !line.includes('"queue-operation"')) continue;
+    try {
+      const o = JSON.parse(line) as { type?: unknown; operation?: unknown; content?: unknown; timestamp?: unknown };
+      if (o.type !== "queue-operation") continue;
+      if (o.operation === "enqueue") {
+        queue.push({ content: o.content, counts: o.content === text && !beforeHandover(o.timestamp, sinceMs) });
+        continue;
+      }
+      const taken = typeof o.content === "string" ? queue.findIndex((q) => q.content === o.content) : 0;
+      if (taken >= 0) queue.splice(taken, 1);
+    } catch {
+      continue;
+    }
+  }
+  return queue.filter((q) => q.counts).length;
 };

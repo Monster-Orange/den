@@ -1710,6 +1710,10 @@
       .pane .bar2 .phst {
         display: none;
       }
+      .den-phone-title,
+      .den-phone-add {
+        display: none;
+      }
       @media (pointer: coarse) and (max-width: 480px) {
         html body.den-has-shell[data-phone-agent] {
           --den-top-h: 0px;
@@ -1825,6 +1829,93 @@
         }
         body[data-phone-list] #agr {
           display: none;
+        }
+        body[data-phone-bar] .den-phone-hidden,
+        body[data-phone-bar] #den-content > .ph,
+        body[data-phone-bar] #agl [data-by-switch] {
+          display: none !important;
+        }
+        body[data-phone-bar] #den-shell .den-phone-left {
+          display: flex !important;
+          align-items: center;
+          flex: 1;
+          min-width: 0;
+        }
+        html body.den-has-shell[data-phone-bar] {
+          --den-top-h: 56px !important;
+        }
+        body[data-phone-bar] #den-shell .den-phone-bar {
+          flex-wrap: nowrap !important;
+          padding: 0 4px !important;
+        }
+        html body.den-has-shell[data-phone-bar] > #den-content {
+          padding: 0;
+        }
+        body[data-phone-bar] .aglc {
+          border: 0;
+          border-radius: 0;
+        }
+        body[data-phone-bar] .agl .wsh {
+          padding: 4px 12px 0;
+        }
+        body[data-phone-bar] .den-phone-title {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          align-items: flex-start;
+          justify-content: center;
+          min-width: 0;
+          min-height: 44px;
+          padding: 0 8px;
+          background: none;
+          border: 0;
+          color: var(--text);
+          font: inherit;
+          text-align: left;
+        }
+        body[data-phone-bar] .den-phone-title b {
+          font: 600 17px/1.2 var(--sans);
+        }
+        body[data-phone-bar] .den-phone-title span {
+          max-width: 100%;
+          overflow: hidden;
+          color: var(--muted);
+          font: 400 12.5px/1.3 var(--sans);
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        body[data-phone-bar] .den-phone-add,
+        body[data-phone-bar] .den-phone-title {
+          -webkit-tap-highlight-color: transparent;
+        }
+        body[data-phone-bar] .den-phone-add[aria-expanded="true"] {
+          background: var(--sunken);
+          color: var(--text);
+        }
+        body[data-phone-bar] .den-phone-add {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 26px;
+          line-height: 1;
+        }
+        body[data-phone-bar] .den-phone-kitbtn,
+        body[data-phone-bar] .den-phone-add {
+          position: relative;
+          box-sizing: border-box;
+          width: 32px;
+          height: 32px;
+          min-width: 32px;
+          min-height: 32px;
+          margin: 0 6px;
+          padding: 0;
+          justify-content: center;
+        }
+        body[data-phone-bar] .den-phone-kitbtn::after,
+        body[data-phone-bar] .den-phone-add::after {
+          content: "";
+          position: absolute;
+          inset: -6px;
         }
         body[data-phone-list] .agl {
           max-height: none;

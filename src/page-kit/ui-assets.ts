@@ -61,6 +61,7 @@ export const UI_MODULES: readonly string[] = [
   "/persona-ui.css",
   "/term-input.js",
   "/term-touch.js",
+  "/phone-bar.js",
   "/phone-screen.js",
   "/term-drop.js",
   "/agent-composer.js",
