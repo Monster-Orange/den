@@ -798,10 +798,7 @@ export async function mountCoachTab(root) {
     improve: (button) => void improve(button),
     extra: applyExtra,
     foot: () => findingsFoot(data, view),
-    subscribe: (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
+    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
     version: () => rev,
     numbers: (slot) => {
       slot.innerHTML = numbersView(data, view);
