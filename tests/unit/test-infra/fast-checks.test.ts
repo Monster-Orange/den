@@ -127,7 +127,12 @@ describe("issue 843: the fast static checks", () => {
             path.join(ROOT, "scripts", "affected-tests.mjs"),
           )}); ${code}`,
         ],
-        { cwd: ROOT, encoding: "utf-8" },
+        {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+          cwd: ROOT,
+          encoding: "utf-8",
+        },
       );
       expect(r.stderr).toBe("");
       return JSON.parse(r.stdout);
@@ -170,7 +175,12 @@ describe("issue 843: the fast static checks", () => {
               "--shard",
               String(shard),
             ],
-            { cwd: ROOT, encoding: "utf-8" },
+            {
+              timeout: 90_000,
+              killSignal: "SIGKILL",
+              cwd: ROOT,
+              encoding: "utf-8",
+            },
           );
           expect(r.status).toBe(0);
           out.push(...r.stdout.split("\n").filter(Boolean));
@@ -211,6 +221,8 @@ describe("issue 843: the fast static checks", () => {
 
     const push = (env: Record<string, string>) =>
       spawnSync("sh", [path.join(ROOT, ".husky", "pre-push")], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         input: "",
         encoding: "utf-8",

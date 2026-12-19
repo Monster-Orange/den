@@ -126,7 +126,11 @@ describe("runnerScript: the token comes from stdin only", () => {
   it("is valid shell, with a quote in a label's way", () => {
     for (const s of [script, runnerScript("r1", spec({ repo: "acme/it's" }))])
       expect(() =>
-        execFileSync("sh", ["-n", "-c", s], { stdio: "pipe" }),
+        execFileSync("sh", ["-n", "-c", s], {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+          stdio: "pipe",
+        }),
       ).not.toThrow();
   });
 
@@ -162,6 +166,8 @@ describe("remoteLine: Den keeps the runner's mark on the box, not the job", () =
     let exit = 0;
     try {
       execFileSync("sh", ["-c", line], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: home,
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
         stdio: "pipe",

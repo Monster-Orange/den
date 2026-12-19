@@ -15,6 +15,8 @@ function verdict(bed: unknown): Row[] {
     process.stdout.write(JSON.stringify(rows.slice(6, 8)));
   `;
   const r = spawnSync("node", ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: process.cwd(),
     encoding: "utf-8",
   });
@@ -95,6 +97,8 @@ function bedRun(start: string | undefined): {
     process.stdout.write(JSON.stringify({ ran, left: v }));
   `;
   const r = spawnSync("node", ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: process.cwd(),
     encoding: "utf-8",
   });

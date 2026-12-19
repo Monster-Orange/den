@@ -391,6 +391,8 @@ describe("restart", () => {
       "ps",
       ["-p", String(pgid), "-o", "command="],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
         env: { PATH: process.env.PATH, LC_ALL: "C" },
       },

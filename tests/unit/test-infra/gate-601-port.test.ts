@@ -6,6 +6,8 @@ const ROOT = path.resolve(__dirname, "../../..");
 
 function node(js: string): unknown {
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     encoding: "utf-8",
   });

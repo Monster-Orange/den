@@ -155,6 +155,8 @@ describe("an agent from before the hold", () => {
           `export ${person}=den_pt_x GH_TOKEN=gh-kept; . ${file}; echo "\${${person}-gone} $GH_TOKEN"`,
         ],
         {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           encoding: "utf-8",
           env: { PATH: "/usr/bin:/bin", HOME: root, ZDOTDIR: root },
         },

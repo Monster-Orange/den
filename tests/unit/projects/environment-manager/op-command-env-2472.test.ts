@@ -133,6 +133,8 @@ beforeEach(() => {
   });
   m(spawnStreaming).mockImplementation((...a: unknown[]) => {
     execFileSync("/bin/sh", ["-c", a[0] as string], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       env: a[2] as NodeJS.ProcessEnv,
     });
     (a[4] as (c: number) => void)(0);

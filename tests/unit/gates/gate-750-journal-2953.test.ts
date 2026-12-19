@@ -15,6 +15,8 @@ function run(body: string) {
     fs.rmSync(dir, { recursive: true, force: true });
   `;
   const r = spawnSync("node", ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: process.cwd(),
     encoding: "utf-8",
   });
