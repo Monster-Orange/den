@@ -11,6 +11,7 @@ import {
   agentHub,
 } from "./deps-cli.js";
 import { withAgentSecrets } from "../secrets/agent-github.js";
+import { loginAccount } from "../shared/agents/login-account.js";
 import {
   type Runtime,
   getRuntime,
@@ -493,6 +494,10 @@ export async function startSession(
   delete rec.trustAsked;
   delete rec.trustDeclined;
   delete rec.startedIn;
+  delete rec.accountHeld;
+  const account = signIn.account ? null : loginAccount(d.env);
+  if (account) rec.account = account;
+  else delete rec.account;
   rec.envHold = envHoldMark(hold.on);
   if (signIn.account) rec.signIn = { ...signIn.account };
   else delete rec.signIn;

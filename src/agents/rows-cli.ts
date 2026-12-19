@@ -1,3 +1,7 @@
+import {
+  loginAccount,
+  onOtherAccount,
+} from "../shared/agents/login-account.js";
 import { type SubagentModelFrom, INHERIT } from "../shared/agents/subagents.js";
 import { standingFields } from "./standing-row.js";
 import type { PermissionIntent } from "../shared/agents/permissions.js";
@@ -407,6 +411,7 @@ export interface McpStale {
   adds: string[];
   drops: string[];
   den?: DenToolsOld;
+  account?: boolean;
 }
 
 export function withDenTools(
@@ -415,6 +420,14 @@ export function withDenTools(
 ): McpStale | undefined {
   if (!den) return st;
   return { ...(st ?? { adds: [], drops: [] }), den };
+}
+
+export function withAccount(
+  st: McpStale | undefined,
+  other: boolean,
+): McpStale | undefined {
+  if (!other) return st;
+  return { ...(st ?? { adds: [], drops: [] }), account: true };
 }
 
 export const HUB_NOW_TTL_MS = 30_000;
@@ -469,13 +482,15 @@ async function addMcpStale(d: AgentsResolved, rows: AgentRow[]): Promise<void> {
   if (!running.length) return;
   const url = await hubNow(d);
   const waiting = d.hubProblem() !== null;
+  const account = loginAccount(d.env);
   for (const r of running) {
-    const st = withDenTools(
-      mcpStaleOf(agentFilesDir(d.stateDir(), r.agent), url, { waiting }),
-      (() => {
-        const rec = readRecord(d.stateDir(), r.agent);
-        return rec ? denToolsOld(rec, r.startedAt, d.stateDir()) : undefined;
-      })(),
+    const own = readRecord(d.stateDir(), r.agent);
+    const st = withAccount(
+      withDenTools(
+        mcpStaleOf(agentFilesDir(d.stateDir(), r.agent), url, { waiting }),
+        own ? denToolsOld(own, r.startedAt, d.stateDir()) : undefined,
+      ),
+      Boolean(own && onOtherAccount(own, account)),
     );
     if (st) r.mcpStale = st;
     const rec = r.startedAt ? { id: r.agent, startedAt: r.startedAt } : null;
@@ -497,14 +512,18 @@ export async function staleAgents(
     c?.close();
   }
   const out: { id: string; workspace: string; stale: McpStale }[] = [];
+  const account = loginAccount(d.env);
   for (const rec of listRecords(d.stateDir())) {
     const s = sessionOf(live, rec);
     if (!s) continue;
-    const st = withDenTools(
-      mcpStaleOf(agentFilesDir(d.stateDir(), rec.id), url, {
-        waiting: d.hubProblem() !== null,
-      }),
-      denToolsOld(rec, s.startedAt ?? rec.startedAt, d.stateDir()),
+    const st = withAccount(
+      withDenTools(
+        mcpStaleOf(agentFilesDir(d.stateDir(), rec.id), url, {
+          waiting: d.hubProblem() !== null,
+        }),
+        denToolsOld(rec, s.startedAt ?? rec.startedAt, d.stateDir()),
+      ),
+      onOtherAccount(rec, account),
     );
     if (st) out.push({ id: rec.id, workspace: rec.workspace, stale: st });
   }

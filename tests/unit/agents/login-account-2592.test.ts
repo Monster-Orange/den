@@ -3,14 +3,24 @@ import * as fs from "fs";
 import * as path from "path";
 import * as ops from "../../../src/agents/agent-ops.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
+import {
+  restartMany,
+  restartStateOf,
+  type RestartOutcome,
+} from "../../../src/agents/restart-many.js";
+import { onOtherAccount } from "../../../src/shared/agents/login-account.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { toolsStale } from "../../../src/ui/server/public/agent-groups.js";
-import en from "../../../src/ui/server/public/i18n/en.js";
-import es from "../../../src/ui/server/public/i18n/es.js";
-import ja from "../../../src/ui/server/public/i18n/ja.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
+
+function messages(lang: string): Record<string, string> {
+  const window: { denMessages?: Record<string, Record<string, string>> } = {};
+  const file = `src/ui/server/public/i18n/${lang}.js`;
+  new Function("window", fs.readFileSync(file, "utf-8"))(window);
+  return window.denMessages![lang]!;
+}
 
 const UUID = "11111111-aaaa-bbbb-cccc-000000000001";
 const UUID_2 = "22222222-aaaa-bbbb-cccc-000000000002";
@@ -116,9 +126,82 @@ describe("issue 2592 stopgap: agents started on another Claude account count as 
     const row = { kind: "agent", state: "running" };
     expect(toolsStale({ ...row, mcpStale: { account: true } })).toBe("account");
     expect(toolsStale(row)).toBeNull();
-    for (const dict of [en, es, ja] as Record<string, string>[]) {
+    for (const lang of ["en", "es", "ja"]) {
+      const dict = messages(lang);
       expect(dict["ag.mcp.account"]).toBeTruthy();
       expect(dict["ag.mcp.accountTip"]).toBeTruthy();
     }
+  });
+});
+
+describe("issue 2592 stopgap: only sessions that use the Claude sign-in", () => {
+  it("another runtime, or a sign-in of its own, is never counted", () => {
+    const base = { account: "a".repeat(16), runtime: "claude" };
+    expect(onOtherAccount(base, "b".repeat(16))).toBe(true);
+    for (const runtime of ["codex", "gemini", "grok"])
+      expect(onOtherAccount({ ...base, runtime }, "b".repeat(16))).toBe(false);
+    expect(
+      onOtherAccount(
+        { ...base, signIn: { id: "k", label: "k" } },
+        "b".repeat(16),
+      ),
+    ).toBe(false);
+    expect(onOtherAccount(base, null)).toBe(false);
+  });
+
+  it("an agent held on the notice restarts now, though its turn can't be read", async () => {
+    const r = await rig();
+    login(r, UUID);
+    const d = await started(r);
+    patch(r, { accountHeld: new Date().toISOString() });
+    expect((await restartStateOf(d, "be-dev", "north")).state).toBe("now");
+  });
+});
+
+describe("issue 2592 stopgap: Restart all really restarts a held agent", () => {
+  it("a held agent is restarted on the current account and drops off the list", async () => {
+    const r = await rig();
+    login(r, UUID);
+    const d = await started(r);
+    const before = rec(r).session!.id;
+    login(r, UUID_2);
+    patch(r, { accountHeld: new Date().toISOString() });
+    const done = new Promise<RestartOutcome>((resolve) => {
+      void restartMany(d, [{ id: "be-dev", workspace: "north" }], {
+        pollMs: 20,
+        maxMs: 3000,
+        onDone: resolve,
+      });
+    });
+    expect(await done).toMatchObject({ id: "be-dev", outcome: "restarted" });
+    await settle();
+    expect(rec(r).session!.id).not.toBe(before);
+    expect(await listed(d)).toEqual([]);
+  }, 30_000);
+});
+
+describe("issue 2592 stopgap: a working agent is not cut off", () => {
+  it.each([
+    ["mid-turn", false],
+    ["mid-turn with a stale notice mark", true],
+  ])("on another account and %s, its restart waits", async (_n, held) => {
+    const r = await rig();
+    login(r, UUID);
+    const d = await started(r);
+    login(r, UUID_2);
+    if (held) patch(r, { accountHeld: new Date().toISOString() });
+    const dir = path.join(config(r), "projects", "p");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, `${rec(r).resumeToken}.jsonl`),
+      `${JSON.stringify({
+        type: "assistant",
+        message: {
+          stop_reason: "tool_use",
+          content: [{ type: "text", text: "ok" }],
+        },
+      })}\n`,
+    );
+    expect((await restartStateOf(d, "be-dev", "north")).state).toBe("turn");
   });
 });
