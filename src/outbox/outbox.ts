@@ -18,6 +18,7 @@ export type OutboxMsg = {
   receiver?: string;
   handovers: number;
   copies?: number;
+  inFlight?: true;
   heldAt?: number;
   createdAt: number;
   handedAt?: number;
@@ -53,6 +54,7 @@ export type HandOver = { ok: true } | { ok: false; reason: string; later?: true 
 export type Route = {
   id: string;
   canConfirm: boolean;
+  together?: boolean;
   available?(agent: string): Promise<boolean>;
   ready(agent: string): Promise<boolean>;
   blocked?(agent: string): Promise<string | undefined>;
@@ -218,7 +220,7 @@ const noteBlockedBy = async (c: Ctx, agent: string, id: string): Promise<void> =
   if (msg?.detail !== undefined) c.book.patch(agent, id, (m) => void delete m.detail);
 };
 
-const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> => {
+const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean): Promise<void> => {
   const { book, broken } = c;
   let lastReason: string | undefined;
   for (const route of c.routes) {
@@ -226,6 +228,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> =>
     const first = book.read(agent, id);
     if (first && isCommand(first) && route.canConfirm) continue;
     if (route.available && !(await route.available(agent))) continue;
+    if (behind && !route.together) return;
     if (!(await route.ready(agent))) {
       await noteBlocked(c, agent, id, route);
       return;
@@ -237,6 +240,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> =>
       m.handovers = 1;
       m.handedAt = c.now();
       m.state = "handed";
+      m.inFlight = true;
       delete m.detail;
     });
     const res = await attempt(route, agent, msg);
@@ -245,6 +249,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> =>
       const receiver = c.receiverState?.(agent);
       book.patch(agent, id, (m) => {
         m.handedAt = c.now();
+        delete m.inFlight;
         m.state = route.canConfirm ? "handed" : isCommand(m) ? "delivered" : "sent-not-confirmed";
         if (receiver) m.receiver = receiver;
       });
@@ -253,6 +258,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> =>
     book.patch(agent, id, (m) => {
       m.state = "waiting";
       m.handovers = 0;
+      delete m.inFlight;
       delete m.route;
       delete m.handedAt;
     });
@@ -260,6 +266,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> =>
     broken.mark(agent, route.id, res.reason);
     lastReason = res.reason;
   }
+  if (behind) return;
   book.fail(agent, id, "no-route", lastReason ?? [...broken.for(agent).values()].at(-1)?.reason);
 };
 
@@ -282,6 +289,7 @@ const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, first: Route, se
   }
   const { handedAt } = msg;
   c.book.patch(agent, msg.id, (m) => {
+    m.inFlight = true;
     m.handovers += 1;
     m.handedAt = c.now();
     m.route = route.id;
@@ -291,12 +299,14 @@ const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, first: Route, se
   if (res.ok) {
     c.book.patch(agent, msg.id, (m) => {
       m.handedAt = c.now();
+      delete m.inFlight;
       if (!route.canConfirm) m.state = "sent-not-confirmed";
     });
     return;
   }
   if (res.later) {
     c.book.patch(agent, msg.id, (m) => {
+      delete m.inFlight;
       m.handovers -= 1;
       m.handedAt = handedAt;
     });
@@ -373,7 +383,8 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
   }
   const gone = (await route?.restarted?.(agent, msg.handedAt ?? 0)) ?? false;
   if (!gone) {
-    if (route?.queued && (await route.queued(agent, id, msg.handedAt))) return;
+    if (route?.queued && (await route.queued(agent, id, msg.handedAt)))
+      return c.book.patch(agent, id, (m) => void delete m.inFlight);
     if (route?.held && (await route.held(agent, id, msg.handedAt))) return checkDeclined(c, agent, id);
   }
   if (route && !route.canConfirm) {
@@ -386,6 +397,13 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
     return;
   }
   await sendAgain(c, agent, msg, route, gone);
+};
+
+const letsPast = async (c: Ctx, agent: string, msg: OutboxMsg): Promise<boolean> => {
+  if (msg.state !== "handed" || msg.inFlight) return false;
+  const route = c.routes.find((r) => r.id === msg.route);
+  if (!route?.together) return false;
+  return bare(msg) || !(await route.restarted?.(agent, msg.handedAt ?? 0));
 };
 
 const shareDetail = async (c: Ctx, agent: string): Promise<void> => {
@@ -525,18 +543,21 @@ export const createOutbox = (opts: OutboxOptions) => {
   const keep = archive(opts, now);
 
   const run = async (agent: string): Promise<void> => {
+    const passed = new Set<string>();
     for (;;) {
-      const head = book.status(agent).find((m) => !settled(m));
-      if (!head) return;
+      const next = book.status(agent).find((m) => !settled(m) && !passed.has(m.id));
+      if (!next) return;
       const current = opts.incarnation?.(agent);
-      if (head.incarnation !== undefined && current !== undefined && current !== head.incarnation) {
-        book.fail(agent, head.id, "agent-replaced");
+      if (next.incarnation !== undefined && current !== undefined && current !== next.incarnation) {
+        book.fail(agent, next.id, "agent-replaced");
         continue;
       }
-      if (head.state === "handed") await checkHanded(c, agent, head.id);
-      else await placeWaiting(c, agent, head.id);
-      const after = book.read(agent, head.id);
-      if (!after || !settled(after)) return;
+      if (next.state === "handed") await checkHanded(c, agent, next.id);
+      else await placeWaiting(c, agent, next.id, passed.size > 0);
+      const after = book.read(agent, next.id);
+      if (!after || settled(after)) continue;
+      if (!(await letsPast(c, agent, after))) return;
+      passed.add(next.id);
     }
   };
 
