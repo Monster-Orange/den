@@ -12,6 +12,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Tests: a folder a running server deletes while a test lists it no longer fails the test.
+
 - The delivery journal now says which route carried a Hub delivery (issue 2886): a `typed` event carries `route` `socket` or `typing`, and `delivery_journal` shows it. Before, `typed` was written whenever the handover succeeded, so a delivery that went over the agent's session socket looked like keystrokes.
 - The failure notice the outbox sends back to an agent whose message could not be delivered (issue 3111) now goes through the outbox like every other notice, so it is no longer typed into the sender's input while the sender is busy.
 - CI: after a re-run, the summary check reads each test shard's newest results, not its first.
