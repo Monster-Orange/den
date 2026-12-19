@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "playwright";
 
 const WATCH = `(() => {
-  const wire = (window.__wire = { socks: [], opens: 0, closes: 0, sends: 0, clicks: [] });
+  const wire = (window.__wire = { socks: [], opens: 0, closes: 0, sends: 0, clicks: [], caughtUp: 0 });
   const Real = window.WebSocket;
   window.WebSocket = class extends Real {
     constructor(url, protocols) {
@@ -10,6 +10,10 @@ const WATCH = `(() => {
       wire.socks.push(this);
       this.addEventListener("open", () => wire.opens++);
       this.addEventListener("close", () => wire.closes++);
+      this.addEventListener("message", (e) => {
+        if (typeof e.data !== "string" || !e.data.includes('"caught-up"')) return;
+        requestAnimationFrame(() => requestAnimationFrame(() => wire.caughtUp++));
+      });
     }
     send(data) {
       if (typeof data !== "string" && this.readyState === Real.OPEN) wire.sends++;
@@ -61,3 +65,6 @@ export const paneSocketOpen = (p: Page) =>
 
 export const closePaneSocket = (p: Page) =>
   p.evaluate(`${LAST}?.close(4000, "test")`);
+
+export const paneCaughtUp = (p: Page, times: number) =>
+  p.waitForFunction(`window.__wire.caughtUp >= ${times}`);

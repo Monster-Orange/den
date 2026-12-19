@@ -15,6 +15,7 @@ import { seeWhatsNew } from "./helpers/whats-new-seen.js";
 import {
   closePaneSocket,
   markPaneWire,
+  paneCaughtUp,
   paneSocketOpen,
   watchPaneWire,
 } from "./helpers/pane-wire.js";
@@ -101,10 +102,22 @@ const shows = (p: Page, sid: string, text: string) =>
     .waitFor();
 
 const reopened = async (p: Page) => {
-  await p.waitForFunction("window.__wire.opens >= 2");
+  await paneCaughtUp(p, 2);
   await paneSocketOpen(p);
-  await p.waitForTimeout(1000);
 };
+
+const wrote = (pty: ScriptedPty, ends: string) =>
+  new Promise<void>((done) => {
+    const write = pty.write.bind(pty);
+    const look = () => {
+      if (Buffer.concat(pty.writes).toString("utf8").endsWith(ends)) done();
+    };
+    pty.write = (d: Buffer) => {
+      write(d);
+      look();
+    };
+    look();
+  });
 
 describe("keys typed while a pane reconnects", () => {
   it("are sent once, in order, when the same screen is back", async () => {
@@ -113,7 +126,7 @@ describe("keys typed while a pane reconnects", () => {
       await closePaneSocket(p);
       await p.keyboard.type("abc");
       await p.keyboard.press("Enter");
-      await reopened(p);
+      await wrote(a.pty, "\r");
       expect(a.written()).toBe("abc\r");
     });
   }, 60_000);
@@ -125,9 +138,8 @@ describe("keys typed while a pane reconnects", () => {
       await p.keyboard.type("y");
       a.pty.emit("\r\nDelete everything? [y/N] ");
       await reopened(p);
-      expect(a.written()).toBe("");
       await p.keyboard.type("n");
-      await p.waitForTimeout(500);
+      await wrote(a.pty, "n");
       expect(a.written()).toBe("n");
     });
   }, 60_000);
@@ -138,7 +150,7 @@ describe("keys typed while a pane reconnects", () => {
       await closePaneSocket(p);
       await p.keyboard.type("y");
       a.pty.exit(0);
-      await p.waitForTimeout(3000);
+      await paneCaughtUp(p, 2);
       expect(a.written()).toBe("");
     });
   }, 60_000);
@@ -150,8 +162,11 @@ describe("keys typed while a pane reconnects", () => {
       await closePaneSocket(p);
       await p.keyboard.type("y");
       await p.locator(`#agl [data-id="${other.sid}"]`).click();
-      await p.waitForTimeout(3000);
-      expect(other.written()).toBe("");
+      await paneSocketOpen(p);
+      await p.locator(`[data-id="${other.sid}"] [data-term="screen"]`).click();
+      await p.keyboard.type("z");
+      await wrote(other.pty, "z");
+      expect(other.written()).toBe("z");
       expect(["", "y"]).toContain(a.written());
     });
   }, 60_000);
@@ -214,7 +229,7 @@ describe("keys typed while a pane reconnects", () => {
     await onThePeek(async (p, written) => {
       await closePaneSocket(p);
       await p.keyboard.type("hi");
-      await reopened(p);
+      await wrote(planner!.pty, "hi");
       expect(written()).toBe("hi");
     });
   }, 60_000);
@@ -227,8 +242,10 @@ describe("keys typed while a pane reconnects", () => {
       await p.keyboard.press("Escape");
       await p.locator("dialog#den-peek[open]").waitFor({ state: "detached" });
       await openPeek(p);
-      await p.waitForTimeout(2000);
-      expect(written()).toBe("");
+      await paneCaughtUp(p, 2);
+      await p.keyboard.type("n");
+      await wrote(planner!.pty, "n");
+      expect(written()).toBe("n");
     });
   }, 60_000);
 });
@@ -261,7 +278,7 @@ describe("the server agent page, where the reconnect line takes a row", () => {
         `document.querySelector('#sa-pane [role="status"]')?.textContent !== ""`,
       );
       await p.keyboard.type("hi");
-      await reopened(p);
+      await wrote(pty, "hi");
       expect(Buffer.concat(pty.writes.slice(from)).toString("utf8")).toBe("hi");
     } finally {
       await closeBrowserSuite({ contexts: [ctx], servers: [own] });
