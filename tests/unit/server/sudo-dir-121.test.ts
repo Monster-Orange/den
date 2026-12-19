@@ -19,7 +19,11 @@ const was = process.env.TMPDIR;
 const prefix = () => `${product().cli}-sudo-`;
 const shimDirs = () =>
   fs.readdirSync(tmp).filter((n) => n.startsWith(prefix()));
-const deadPid = () => spawnSync(process.execPath, ["-e", "0"]).pid as number;
+const deadPid = () =>
+  spawnSync(process.execPath, ["-e", "0"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  }).pid as number;
 
 beforeEach(() => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-121-")));

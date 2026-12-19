@@ -853,7 +853,7 @@ export const ROUTES: readonly RouteEntry[] = [
   M(
     ["POST"],
     "/api/agents/self/review-ok",
-    "review_ok: a reviewer agent (its own token only) signs and posts its OK on a pull request's head in its own project's repos; audited",
+    "review_ok: an agent (its own token only) signs and posts its OK on a pull request's head in its own project's repos; audited",
   ),
   R(
     "/api/agents/self/github-watches",

@@ -12,6 +12,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 const STUB = [
   'if [ "$1" = "--version" ]; then echo "9.9.9 (Claude Code)"; exit 0; fi',
@@ -155,13 +156,15 @@ describe("issue 2878 on a real server with real processes", () => {
       timeout: 20_000,
     });
     await p.screenshot({ path: shots("real-4-restarting.png") });
-    await p.waitForFunction(
+    await until(
+      "the restart run to end",
       () =>
-        fetch("/api/agents/restart-status")
-          .then((r) => r.json())
-          .then((o) => !o.run),
-      null,
-      { timeout: 120_000, polling: 1000 },
+        p.evaluate(() =>
+          fetch("/api/agents/restart-status")
+            .then((r) => r.json())
+            .then((o) => !o.run),
+        ),
+      { timeout: 120_000, every: 1000 },
     );
     say.push({ finished: await status(p) });
     await p.waitForSelector(BAR, { state: "detached", timeout: 20_000 });

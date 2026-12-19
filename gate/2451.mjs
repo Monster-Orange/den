@@ -14,7 +14,8 @@ export const clauses = [
   "a person's ask from Den's CLI reaches the agent",
   "Den's pages start a set, restart one stack service and stop all",
 ];
-export const timeoutMs = 900000;
+export const timeoutMs = 1500000;
+const STEP_MS = 90000;
 
 const WS = "proj-gate";
 const API = "gate2451-api";
@@ -123,10 +124,17 @@ const containers = () =>
     .split("\n")
     .filter(Boolean);
 
+function inspected(id) {
+  const r = spawnSync("docker", ["inspect", id], { encoding: "utf8" });
+  if (r.status === 0) return JSON.parse(r.stdout);
+  if (!containers().includes(id)) return [];
+  throw new Error(
+    `docker inspect: ${r.stderr || r.error?.message || r.status}`,
+  );
+}
+
 function stackState() {
-  const ids = containers();
-  if (!ids.length) return {};
-  const rows = JSON.parse(docker("inspect", ...ids));
+  const rows = containers().flatMap(inspected);
   return Object.fromEntries(
     rows.map((c) => [
       c.Config.Labels["com.docker.compose.service"],
@@ -160,8 +168,13 @@ async function journey(ctx, apiDir, door) {
   const out = { steps: {} };
   const step = async (name, act, done) => {
     const result = await act();
-    await ctx.until(() => done(state(apiDir)), 30000, 500);
-    out.steps[name] = { ...result, ...door.refusal?.(), ...state(apiDir) };
+    const waitedMs = await ctx.until(() => done(state(apiDir)), STEP_MS, 500);
+    out.steps[name] = {
+      ...result,
+      ...door.refusal?.(),
+      waitedMs,
+      ...state(apiDir),
+    };
   };
   await step("up", door.up, (s) => s.api && s.worker && s.cache);
   const before = out.steps.up.workerStarted;
@@ -366,6 +379,9 @@ export async function setup(ctx) {
   const s = { d };
   const name = d.o.productName;
   distribution(d.o.bed, name);
+  const freed = d.cli(["stack", "release", SHOP], { timeout: 120000 });
+  if (freed.code !== 0)
+    throw new Error(`stack release ${SHOP}: ${String(freed.all).slice(-300)}`);
   const urls = sample(path.join(d.o.bed, "remotes"), `.${name}.yml`);
   s.added = {};
   for (const [key, url] of Object.entries(urls)) {

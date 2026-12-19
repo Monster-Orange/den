@@ -13,6 +13,8 @@ function gate(result: unknown): { rows: Row[]; groupUi: string } {
     process.stdout.write(JSON.stringify({ rows: rows.slice(0, 6), groupUi: g.GROUP_UI }));
   `;
   const r = spawnSync("node", ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: process.cwd(),
     encoding: "utf-8",
   });

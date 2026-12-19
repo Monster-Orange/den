@@ -126,6 +126,8 @@ describe("docker's published bindings", () => {
         'import { dockerCandidates } from "./src/gate/browser-container.ts"; console.log(JSON.stringify(dockerCandidates()));',
       ],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: path.join(__dirname, "../../.."),
         env: {
           ...process.env,

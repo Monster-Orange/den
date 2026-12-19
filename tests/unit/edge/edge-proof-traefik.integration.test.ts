@@ -218,6 +218,8 @@ async function startEdge(
       let log = "";
       try {
         log = execFileSync("docker", ["logs", "--tail", "15", name], {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           encoding: "utf8",
           stdio: ["ignore", "pipe", "pipe"],
         });
@@ -271,7 +273,12 @@ describe.each(IMAGES)("H1 on a real edge (%s)", (image) => {
       inside = execFileSync(
         "docker",
         ["exec", name, "wget", "-qO-", "http://127.0.0.1:8080/api/rawdata"],
-        { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+        {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"],
+        },
       );
     } catch {
       /* empty */

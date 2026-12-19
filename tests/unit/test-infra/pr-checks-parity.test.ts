@@ -270,7 +270,12 @@ describe("issue 2191: every step of CI's pr job and pr-shards has a local equiva
       const r = spawnSync(
         process.execPath,
         [path.join(ROOT, "scripts", "pr-checks.mjs"), "--list", ...args],
-        { cwd: ROOT, encoding: "utf-8" },
+        {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+          cwd: ROOT,
+          encoding: "utf-8",
+        },
       );
       expect(r.status).toBe(0);
       return r.stdout.split("\n").filter(Boolean);
@@ -291,7 +296,12 @@ describe("issue 2191: every step of CI's pr job and pr-shards has a local equiva
           "refs/no/such-base",
           ...args,
         ],
-        { cwd: ROOT, encoding: "utf-8" },
+        {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+          cwd: ROOT,
+          encoding: "utf-8",
+        },
       ).status;
     expect(status(["--quick"])).toBe(0);
     expect(status(["--no-tests"])).toBe(2);
@@ -325,6 +335,8 @@ describe("issue 2191: every step of CI's pr job and pr-shards has a local equiva
 
     const push = (env: Record<string, string>) =>
       spawnSync("sh", [path.join(ROOT, ".husky", "pre-push")], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         input: "",
         encoding: "utf-8",

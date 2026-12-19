@@ -200,6 +200,8 @@ exit \${FAKE_APT_EXIT:-0}
       "bash",
       [path.join(ROOT, "scripts", "ci-pw-install.sh"), ...args],
       {
+        timeout: 300_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf-8",
         env: {
@@ -260,7 +262,12 @@ exit \${FAKE_APT_EXIT:-0}
       path.join(tmp, "deps-leftover", "lock"),
       "utf-8",
     );
-    expect(spawnSync("kill", ["-0", lock.trim()]).status).not.toBe(0);
+    expect(
+      spawnSync("kill", ["-0", lock.trim()], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+      }).status,
+    ).not.toBe(0);
   }, 60_000);
 
   it("apt's packages come from the cache, and go back to it after a good install", () => {
