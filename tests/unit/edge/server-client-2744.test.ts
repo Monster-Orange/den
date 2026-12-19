@@ -440,6 +440,8 @@ describe("Den as a thin client of the edge server (#2744)", () => {
     let hung: net.Server;
     const open = new Set<net.Socket>();
     let port = 0;
+    let other: net.Server;
+    let leased = 0;
     let before: string | undefined;
 
     beforeEach(async () => {
@@ -452,6 +454,9 @@ describe("Den as a thin client of the edge server (#2744)", () => {
       });
       await new Promise<void>((done) => hung.listen(0, "127.0.0.1", done));
       port = (hung.address() as net.AddressInfo).port;
+      other = net.createServer((socket) => socket.destroy());
+      await new Promise<void>((done) => other.listen(0, "127.0.0.1", done));
+      leased = (other.address() as net.AddressInfo).port;
       config(`${EDGE}web:\n  port: ${port}\n`);
       fake = await serve(port);
       jest.spyOn(console, "log").mockImplementation(() => undefined);
@@ -464,6 +469,7 @@ describe("Den as a thin client of the edge server (#2744)", () => {
       for (const socket of open) socket.destroy();
       open.clear();
       await new Promise((done) => hung.close(done));
+      await new Promise((done) => other.close(done));
     });
 
     it("keeps the port when the hung listener is this Den's own", async () => {
@@ -511,73 +517,73 @@ describe("Den as a thin client of the edge server (#2744)", () => {
 
     it("stops this Den's own server when the lease moves the port", async () => {
       await fake!.close();
-      fake = await serve(port + 10);
+      fake = await serve(leased);
       const s = stopper();
       const options = { action: "restart", port };
       await leaseWebPort(options, s.deps({ port }));
-      expect(options.port).toBe(port + 10);
+      expect(options.port).toBe(leased);
       expect(s.calls).toEqual([port]);
     }, 60_000);
 
     it("stops it when a saved lease on another port comes back (edge.server off, then auto)", async () => {
       await fake!.close();
-      fake = await serve(port + 10);
+      fake = await serve(leased);
       await takeWebPort({ root, holder: free });
-      expect(readWebPort(root)).toBe(port + 10);
+      expect(readWebPort(root)).toBe(leased);
       const s = stopper();
       const options = { action: "up", port: readWebPort(root) };
       await leaseWebPort(options, s.deps({ port }));
-      expect(options.port).toBe(port + 10);
+      expect(options.port).toBe(leased);
       expect(s.calls).toEqual([port]);
     }, 60_000);
 
     it("stops it when setup has saved the lease and runs web up on that port", async () => {
       await fake!.close();
-      fake = await serve(port + 10);
+      fake = await serve(leased);
       await takeWebPort({ root, holder: free });
       const s = stopper();
-      await leaseWebPort({ action: "up", port: port + 10 }, s.deps({ port }));
+      await leaseWebPort({ action: "up", port: leased }, s.deps({ port }));
       expect(s.calls).toEqual([port]);
     }, 60_000);
 
     it("refuses to start a second web server when the old one will not stop", async () => {
       await fake!.close();
-      fake = await serve(port + 10);
+      fake = await serve(leased);
       await takeWebPort({ root, holder: free });
       const s = stopper(false);
       await expect(
-        leaseWebPort({ action: "up", port: port + 10 }, s.deps({ port })),
+        leaseWebPort({ action: "up", port: leased }, s.deps({ port })),
       ).rejects.toThrow();
     }, 60_000);
 
     it("stops nothing when the recorded server is on the port, is not ours, or is another root's", async () => {
       await fake!.close();
-      fake = await serve(port + 10);
+      fake = await serve(leased);
       await takeWebPort({ root, holder: free });
       const s = stopper();
       await leaseWebPort(
-        { action: "up", port: port + 10 },
-        s.deps({ port: port + 10 }),
+        { action: "up", port: leased },
+        s.deps({ port: leased }),
       );
       await leaseWebPort(
-        { action: "up", port: port + 10 },
+        { action: "up", port: leased },
         {
           ...s.deps({ port }),
-          isOurPid: () => false,
+          recorded: () => ({ port, pid: 1, root: getDistRoot() }),
         },
       );
-      await leaseWebPort({ action: "up", port: port + 10 }, s.deps(null));
+      await leaseWebPort({ action: "up", port: leased }, s.deps(null));
       expect(s.calls).toEqual([]);
     }, 60_000);
 
     it("stops nothing for a server recorded for another root, and does stop one for this root", async () => {
       await fake!.close();
-      fake = await serve(port + 10);
+      fake = await serve(leased);
       await takeWebPort({ root, holder: free });
       const s = stopper();
       const deps = s.deps({ port });
       await leaseWebPort(
-        { action: "up", port: port + 10 },
+        { action: "up", port: leased },
         {
           ...deps,
           recorded: () => ({ port, pid: process.pid, root: "/elsewhere" }),
@@ -585,7 +591,7 @@ describe("Den as a thin client of the edge server (#2744)", () => {
       );
       expect(s.calls).toEqual([]);
       await leaseWebPort(
-        { action: "up", port: port + 10 },
+        { action: "up", port: leased },
         {
           ...deps,
           recorded: () => ({ port, pid: process.pid, root: getDistRoot() }),
@@ -596,19 +602,19 @@ describe("Den as a thin client of the edge server (#2744)", () => {
 
     it("stops the server on the lease's port when edge.server goes from auto to off", async () => {
       await fake!.close();
-      fake = await serve(port + 10);
+      fake = await serve(leased);
       await takeWebPort({ root, holder: free });
       config(`${EDGE}  server: off\nweb:\n  port: ${port}\n`);
       const s = stopper();
       const options = { action: "restart", port: readWebPort(root) };
       expect(options.port).toBe(port);
-      await leaseWebPort(options, s.deps({ port: port + 10 }));
-      expect(s.calls).toEqual([port + 10]);
+      await leaseWebPort(options, s.deps({ port: leased }));
+      expect(s.calls).toEqual([leased]);
     }, 60_000);
 
     it("leaves a server on an unrelated port alone when edge.server is off", async () => {
       await fake!.close();
-      fake = await serve(port + 10);
+      fake = await serve(leased);
       await takeWebPort({ root, holder: free });
       config(`${EDGE}  server: off\nweb:\n  port: ${port}\n`);
       const s = stopper();
@@ -628,14 +634,14 @@ describe("Den as a thin client of the edge server (#2744)", () => {
 
     it("counts a root reached through a symlink as this Den's", async () => {
       await fake!.close();
-      fake = await serve(port + 10);
+      fake = await serve(leased);
       await takeWebPort({ root, holder: free });
       const link = path.join(dir, "root-link");
       fs.symlinkSync(root, link);
       const s = stopper();
       const deps = s.deps({ port });
       await leaseWebPort(
-        { action: "up", port: port + 10 },
+        { action: "up", port: leased },
         { ...deps, recorded: () => ({ port, pid: process.pid, root: link }) },
       );
       expect(s.calls).toEqual([port]);
