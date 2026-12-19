@@ -214,6 +214,28 @@ export async function edgeContainer(
   }
 }
 
+export async function namedContainer(
+  name: string,
+  run: DockerRun = dockerRun,
+): Promise<{ id: string; addresses: string[] } | null> {
+  try {
+    const line = (
+      await run([
+        "inspect",
+        "--type",
+        "container",
+        "--format",
+        "{{.Id}}|{{json .NetworkSettings.Networks}}",
+        name,
+      ])
+    ).trim();
+    const [id, ...nets] = line.split("|");
+    return { id, addresses: networkAddresses(nets.join("|")) };
+  } catch {
+    return null;
+  }
+}
+
 function realOrSelf(p: string): string {
   try {
     return fs.realpathSync(p);

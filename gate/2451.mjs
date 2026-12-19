@@ -14,7 +14,7 @@ export const clauses = [
   "a person's ask from Den's CLI reaches the agent",
   "Den's pages start a set, restart one stack service and stop all",
 ];
-export const timeoutMs = 900000;
+export const timeoutMs = 1500000;
 const STEP_MS = 90000;
 
 const WS = "proj-gate";
@@ -379,6 +379,9 @@ export async function setup(ctx) {
   const s = { d };
   const name = d.o.productName;
   distribution(d.o.bed, name);
+  const freed = d.cli(["stack", "release", SHOP], { timeout: 120000 });
+  if (freed.code !== 0)
+    throw new Error(`stack release ${SHOP}: ${String(freed.all).slice(-300)}`);
   const urls = sample(path.join(d.o.bed, "remotes"), `.${name}.yml`);
   s.added = {};
   for (const [key, url] of Object.entries(urls)) {

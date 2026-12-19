@@ -25,7 +25,7 @@ import {
   type SettingCategory,
 } from "../../approvals/approval-policy.js";
 import { patchHubAllowTools, patchHubUrl } from "../../hub-link/hub.js";
-import { HUB_FIELD_KEYS } from "../../hub-link/hub-loop.js";
+import { HUB_FIELD_KEYS } from "../../hub-link/hub-loop.js"; import { ACCOUNT_FIELD_KEYS } from "../../agents/account-restart.js";
 import * as pin from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
@@ -186,7 +186,7 @@ export const NARROW_SETTINGS: readonly string[] = [
 export const WIDENING_SETTINGS: readonly string[] = [
   PUBLISH_ADDRESSES_KEY, ...USER_ONLY_WIDENING,
   ...AGENT_GIT_SETTING_KEYS,
-  "agents.default_mode",
+  "agents.default_mode", "agents.account_pairs",
   ...pin.UPDATE_KEYS,
   "hub.allow_tools",
   "hub.skills",
@@ -779,7 +779,7 @@ const FIELD_KEYS: readonly {
   { key: "server_agent.pin_commit", patch: pin.patchPinCommit },
   { key: "server_agent.team_version", patch: pin.patchTeamVersion },
   { key: "hub.allow_tools", patch: patchHubAllowTools },
-  ...HUB_FIELD_KEYS,
+  ...HUB_FIELD_KEYS, ...ACCOUNT_FIELD_KEYS,
   {
     key: "hub.url",
     also: ["hub.token", "hub.mcp_url"],

@@ -12,6 +12,14 @@ import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
 import { stepsWithin } from "./helpers/named-step.js";
+import {
+  clickedPaneWire,
+  clickKeyOnClosedSocket,
+  markPaneWire,
+  paneSocketOpen,
+  paneWire,
+  watchPaneWire,
+} from "./helpers/pane-wire.js";
 
 const ENGINES = ["chromium", "webkit"] as const;
 type Engine = (typeof ENGINES)[number];
@@ -62,19 +70,26 @@ afterAll(async () => {
 const phoneScreen = (p: Page) =>
   p.evaluate(() => document.body.hasAttribute("data-phone-agent"));
 
-const pageLook = (p: Page, extra: () => string = () => "") => () =>
-  Promise.race([
-    p.evaluate(() =>
-      [
-        `phone=${document.body.hasAttribute("data-phone-agent")}`,
-        `dialogs=${document.querySelectorAll("dialog[open]").length}`,
-        `menu=${document.querySelectorAll("[data-menu-key]").length}`,
-        `keys=${document.querySelectorAll("[data-key]").length}`,
-        `active=${document.activeElement?.tagName ?? ""}`,
-      ].join(" "),
-    ).then((seen) => `${seen} ${extra()}`.trim()),
-    new Promise<string>((done) => setTimeout(() => done("the page did not answer"), 2000)),
-  ]);
+const pageLook =
+  (p: Page, extra: () => string = () => "") =>
+  () =>
+    Promise.race([
+      Promise.all([
+        p.evaluate(() =>
+          [
+            `phone=${document.body.hasAttribute("data-phone-agent")}`,
+            `dialogs=${document.querySelectorAll("dialog[open]").length}`,
+            `menu=${document.querySelectorAll("[data-menu-key]").length}`,
+            `keys=${document.querySelectorAll("[data-key]").length}`,
+            `active=${document.activeElement?.tagName ?? ""}`,
+          ].join(" "),
+        ),
+        paneWire(p),
+      ]).then(([seen, wire]) => `${seen} ${wire} ${extra()}`.trim()),
+      new Promise<string>((done) =>
+        setTimeout(() => done("the page did not answer"), 2000),
+      ),
+    ]);
 
 const rect = (p: Page, sel: string) =>
   p.evaluate((sel) => {
@@ -103,6 +118,7 @@ async function openList(engine: Engine, width: number, touch = true) {
   });
   await signIn(ctx, s.stateDir, s.base);
   await seeWhatsNew(ctx, s.base);
+  await watchPaneWire(ctx);
   const p = await ctx.newPage();
   await p.goto(`${s.base}/agents`);
   await p.locator(`#agl [data-id="${sid}"]`).waitFor();
@@ -262,9 +278,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       if (!(await step("see the phone screen", () => phoneScreen(p))))
         await step("open the agent", () => openAgent(p));
       await step("tap the more button", () =>
-        p
-          .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
-          .tap(),
+        p.locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`).tap(),
       );
       await step("tap the keys menu item", () =>
         p.locator("[data-menu-key='keys']").tap(),
@@ -322,6 +336,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           if (written().length >= 4) done();
         };
       });
+      await step("mark the wire", () => markPaneWire(p));
       await step("tap the Esc key", () =>
         p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap(),
       );
@@ -458,6 +473,69 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
     });
   },
 );
+
+describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
+  it("the menu offers the terminal keys before the terminal has loaded, and they work once it has", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    try {
+      await p.route("**/vendor/xterm.mjs*", async (route) => {
+        await held;
+        await route.continue();
+      });
+      await openAgent(p);
+      expect(
+        await p.locator(`[data-id="${sid}"] [data-term] textarea`).count(),
+      ).toBe(0);
+      await p
+        .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
+        .tap();
+      expect(await p.locator("[data-menu-key='keys']").count()).toBe(1);
+      await p.locator("[data-menu-key='keys']").tap();
+      const keys = p.locator(`[data-id="${sid}"] [data-key]`);
+      expect(await keys.count()).toBe(8);
+      release();
+      await p
+        .locator(`[data-id="${sid}"] [data-term] textarea`)
+        .waitFor({ state: "attached" });
+      await paneSocketOpen(p);
+      expect(await keys.count()).toBe(8);
+      await markPaneWire(p);
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
+      await clickedPaneWire(p, "esc");
+      expect(await paneWire(p)).toMatch(/sock=open .*sends=1 clicks=esc$/);
+    } finally {
+      release();
+      await p.context().close();
+    }
+  });
+
+  it("a failure line tells a key lost on a closed socket from a tap that missed", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    try {
+      await openAgent(p);
+      await p
+        .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
+        .tap();
+      await p.locator("[data-menu-key='keys']").tap();
+      const esc = p.locator(`[data-id="${sid}"] [data-key="esc"]`);
+      await esc.waitFor();
+      await paneSocketOpen(p);
+      await markPaneWire(p);
+      await esc.tap();
+      await clickedPaneWire(p, "esc");
+      expect(await paneWire(p)).toMatch(/sock=open .*sends=1 clicks=esc$/);
+      expect(
+        await clickKeyOnClosedSocket(p, `[data-id="${sid}"] [data-key="esc"]`),
+      ).toMatch(/sock=(closing|closed) .*sends=0 clicks=esc$/);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
 
 describe("nothing changes on a desktop", () => {
   it("an open agent keeps the list, the tabs and its Stop button", async () => {
