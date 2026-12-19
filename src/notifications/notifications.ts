@@ -859,6 +859,8 @@ export class AskLimit {
   }
 }
 
+export const COACH_NOTE_SUBJECT = "record:coach:worth";
+
 export const BELL_SWITCHES = [
   "waiting",
   "finished",
@@ -920,6 +922,7 @@ export function needsYou(kind: NotificationKind): boolean {
 export interface BellView {
   unread: number;
   recent: Notification[];
+  coach: Notification[];
   updates: Notification[];
   older: Notification[];
   off: BellSwitch[];
@@ -932,16 +935,21 @@ export function bellView(
   now = Date.now(),
 ): BellView {
   const off = new Set(prefs.off);
-  const shown = items.filter((n) => !off.has(switchOf(n.kind)));
+  const isCoach = (n: Notification) => n.subject === COACH_NOTE_SUBJECT;
+  const shown = items.filter((n) =>
+    isCoach(n) ? !prefs.finishedChosenOff : !off.has(switchOf(n.kind)),
+  );
   const from = now - prefs.foldDays * 86_400_000;
   const old = (n: Notification) => Date.parse(n.at) < from;
   const fresh = shown.filter((n) => !old(n));
   const needs = (n: Notification) => needsYou(n.kind) && !n.settled;
   const recent = fresh.filter(needs);
+  const coach = fresh.filter(isCoach);
   return {
     unread: recent.filter((n) => !n.read).length,
     recent,
-    updates: fresh.filter((n) => !needs(n)),
+    coach,
+    updates: fresh.filter((n) => !needs(n) && !isCoach(n)),
     older: shown.filter(old),
     off: prefs.off,
     foldDays: prefs.foldDays,

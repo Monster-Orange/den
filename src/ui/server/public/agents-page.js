@@ -489,6 +489,17 @@ function followAgentRestarts() {
   });
 }
 
+async function startThisDen(button) {
+  await window.denShell.busyAction(
+    "start-this-den",
+    (headers) =>
+      window.denShell.api("POST", "/api/server-agent/start", {}, { headers }),
+    { button, vars: { name: st.thisDen?.name ?? "" } },
+  );
+  st.thisDenAt = 0;
+  await refresh();
+}
+
 async function restartAllForTools(button) {
   const out = await window.denShell.busyAction(
     "restart-agent",
@@ -2779,6 +2790,7 @@ export async function mountAgentsPage(root) {
       if (which === "show-all") return void showAllActive();
       if (which === "switch-back") return void switchBack();
       if (which === "retry-list") return void refresh();
+      if (which === "start-this-den") return void startThisDen(act);
       if (which === "helpers-toggle") return void toggleHelpers(act);
       if (which === "mark-seen") return void markAllSeen();
       if (which === "restart-shell")

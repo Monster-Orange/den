@@ -12,6 +12,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- One click from every page to the Den agent and the Coach (issue 3137). The menu has both, the Coach with a count of new findings worth doing. The Den agent comes first in Agents under "This Den", and is never in Pinned or My order. The Coach page leads with what is worth doing, and the Coach now runs by itself every day at 6:00 (`agents.coach.run_at`), with at most one bell note a day.
 - A link to `/local-dev?project=<name>&edit=poc` opens the project page with the point of contact picker open and the focus in it (issue 3117). It saves nothing until you pick.
 - Tests: when the phone terminal-keys test stops, its failure line now shows the terminal's connection, what was sent and which keys were tapped.
 

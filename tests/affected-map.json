@@ -1512,6 +1512,20 @@
     "tests/unit/server/ask-sheet-302.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "src/ui/server/public/persona-ui.css"
+    ],
+    "tests/unit/server/coach-menu-v4a.browser.test.ts": [
+      "src/coach/ui/coach-count.js",
+      "src/coach/coach-routes.ts",
+      "src/page-frame/ui/shell.js"
+    ],
+    "tests/unit/server/this-den-band-3137.browser.test.ts": [
+      "src/ui/server/public/agent-this-den.js",
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-data.js"
+    ],
+    "tests/unit/server/this-den-never-3137.browser.test.ts": [
+      "src/ui/server/public/agent-this-den.js",
+      "src/ui/server/public/server-agent-page.js"
     ]
   },
   "subjectless": [],
@@ -1525,6 +1539,7 @@
         "src/ui/server/public/agent-hub-work.js",
         "src/ui/server/public/agent-loss.js",
         "src/ui/server/public/agent-order.js",
+        "src/ui/server/public/agent-this-den.js",
         "src/ui/server/public/agents-actions.js",
         "src/ui/server/public/agents-bar.js",
         "src/ui/server/public/agents-core.js",
@@ -1611,6 +1626,7 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
@@ -1664,6 +1680,8 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
@@ -1858,6 +1876,7 @@
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -1978,6 +1997,7 @@
       "run": [
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/kit-csp.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -2021,6 +2041,7 @@
     {
       "when": [
         "src/coach/ui/coach-base.js",
+        "src/coach/ui/coach-count.js",
         "src/coach/ui/coach-improve.js",
         "src/coach/ui/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
@@ -2033,11 +2054,13 @@
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-terminal.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/delete-default-2729.browser.test.ts",
@@ -2058,7 +2081,10 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts"
       ],
@@ -2077,6 +2103,7 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/busy-popup.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
@@ -2260,6 +2287,7 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
@@ -2313,6 +2341,8 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
@@ -2386,6 +2416,7 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -2454,6 +2485,7 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
@@ -2563,6 +2595,8 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
@@ -2607,6 +2641,7 @@
         "src/page-kit/ui/den-kit.js",
         "src/page-kit/ui/popover.js",
         "src/shared/health/rollup-rule.js",
+        "src/ui/server/public/bell-coach.js",
         "src/ui/server/public/bell-links.js",
         "src/ui/server/public/bell-row-acts.js",
         "src/ui/server/public/bell.js",
@@ -2684,6 +2719,7 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -2754,6 +2790,7 @@
         "tests/unit/server/bring-in.browser.test.ts",
         "tests/unit/server/busy-popup.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
@@ -2878,6 +2915,8 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
@@ -2917,6 +2956,7 @@
         "src/settings/ui/settings-rot-pick.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-coach.js",
         "src/settings/ui/settings-rows-gate-hold.js",
         "src/settings/ui/settings-rows-gate.js",
         "src/settings/ui/settings-rows-github.js",
@@ -3024,6 +3064,7 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -3095,6 +3136,7 @@
         "tests/unit/server/busy-popup.browser.test.ts",
         "tests/unit/server/busy-request-ledger.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
@@ -3221,6 +3263,8 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
@@ -3612,6 +3656,7 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/scripts/doc-shots-guard.browser.test.ts",
@@ -3684,6 +3729,7 @@
         "tests/unit/server/busy-popup.browser.test.ts",
         "tests/unit/server/busy-request-ledger.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
@@ -3810,6 +3856,8 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
         "tests/unit/server/topbar-names-2749.browser.test.ts",
@@ -4063,7 +4111,10 @@
     },
     {
       "when": ["scripts/build-islands.mjs"],
-      "run": ["tests/unit/islands/islands-build-2947.test.ts"],
+      "run": [
+        "tests/unit/islands/islands-build-2947.test.ts",
+        "tests/unit/server/coach-island-3137.test.ts"
+      ],
       "why": "tests that run scripts/build-islands.mjs"
     },
     {
@@ -5792,6 +5843,15 @@
     {
       "when": [
         "src/coach/coach-routes.ts",
+        "src/coach/ui/coach-count.js",
+        "src/page-frame/ui/shell.js"
+      ],
+      "run": ["tests/unit/server/coach-menu-v4a.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/coach-routes.ts",
         "src/coach/findings.ts",
         "src/gate/pillars/security/findings.ts"
       ],
@@ -7103,6 +7163,23 @@
         "src/updates/update-check-state.ts"
       ],
       "run": ["tests/unit/server/theme-switch-isolation.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agent-this-den.js",
+        "src/ui/server/public/agents-data.js",
+        "src/ui/server/public/agents-list.js"
+      ],
+      "run": ["tests/unit/server/this-den-band-3137.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agent-this-den.js",
+        "src/ui/server/public/server-agent-page.js"
+      ],
+      "run": ["tests/unit/server/this-den-never-3137.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

@@ -1,4 +1,5 @@
 import { attnSub, bandsOf, byNeed } from "/agent-bands.js";
+import { splitThisDen, thisDenHtml } from "/agent-this-den.js";
 import { groupsLineHtml, groupsOffered, groupsViewHtml, viewSwitchHtml } from "/agent-groups.js";
 import { toolsBarHtml } from "/agents-bar.js";
 import { CLI, SERVER_WS, TITLE, esc, rowOf, st, t } from "/agents-core.js";
@@ -91,7 +92,7 @@ function paintList() {
   );
   const shown = [
     ...new Set([
-      ...(visibleRows().some((r) => r.server)
+      ...(PAGE === "terminal" && visibleRows().some((r) => r.server)
         ? [SERVER_WS]
         : []),
       ...viewWorkspaces(),
@@ -147,9 +148,12 @@ function paintList() {
         ` · <button type="button" class="lnk" data-act="review">${esc(t("ag.review"))}</button></div>`,
     );
   if (PAGE !== "terminal") notes.push(movedNote());
-  const inView = shown.flatMap((ws) =>
+  const inViewAll = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
   );
+  const den = PAGE === "terminal" ? null : splitThisDen(visibleRows()).den;
+  const inView =
+    PAGE === "terminal" ? inViewAll : splitThisDen(inViewAll).rest;
   const { pinned, unpinned } = viewSplit(inView);
   const stopped = unpinned.filter(inStopped);
   if (PAGE !== "terminal") {
@@ -166,7 +170,7 @@ function paintList() {
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
-  const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
+  const none = `<div class="none" data-none>${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
   else if (byGroup)
@@ -195,6 +199,16 @@ function paintList() {
         : none;
   }
   if (pinned.length) body = pinnedBandHtml(pinned) + (body === none ? "" : body);
+  if (PAGE !== "terminal")
+    body =
+      thisDenHtml({
+        den,
+        status: st.thisDen,
+        worth: st.coachWorth,
+        t,
+        esc,
+        rowHtml,
+      }) + (body === none && den ? "" : body);
   setList(
     el,
     notes.join("") +
