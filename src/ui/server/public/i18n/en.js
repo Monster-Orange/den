@@ -3221,7 +3221,7 @@
       "This agent couldn't load Hub's tools when it started ({error}), so it can't be reached on Hub. Restart keeps its conversation and waits for its turn to end.",
     "ag.mcp.account": "started on another Claude account",
     "ag.mcp.accountTip":
-      "This session started on a different Claude account from the one signed in now. A restart starts it on the current one and keeps the conversation.",
+      "This agent started on a different Claude account from the one signed in now.",
     "ag.mcp.den": "Den {to}'s tools arrive on restart",
     "ag.mcp.denTip":
       "Den was updated to {to} after this agent started, so its Den tools still run {from}'s code. Restart loads {to}'s, at its next idle, on the same conversation.",

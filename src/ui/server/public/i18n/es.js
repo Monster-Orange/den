@@ -2497,7 +2497,7 @@
       "Este agente no pudo cargar al iniciar las herramientas de Hub ({error}), así que no se le puede contactar por Hub. Reiniciar conserva su conversación y espera a que termine su turno.",
     "ag.mcp.account": "iniciado con otra cuenta de Claude",
     "ag.mcp.accountTip":
-      "Esta sesión empezó con una cuenta de Claude distinta de la que tiene la sesión iniciada ahora. Al reiniciar usa la actual y conserva la conversación.",
+      "Este agente empezó con una cuenta de Claude distinta de la que está en uso ahora.",
     "ag.mcp.den": "Las herramientas de Den {to} llegan al reiniciar",
     "ag.mcp.denTip":
       "Den se actualizó a {to} después de que este agente empezara, así que sus herramientas de Den siguen con el código de {from}. Reiniciar carga las de {to}, en su próxima pausa, en la misma conversación.",
