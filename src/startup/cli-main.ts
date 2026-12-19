@@ -252,7 +252,9 @@ class DenCLI extends DenCliServiceStatus {
     if (parsed.flags.workspace) {
       const ws = parsed.flags.workspace;
       const file = readWorkspacesFile();
-      if (!file.workspaces[ws]) {
+      const oldDown =
+        parsed.command === "stack" && parsed.args.includes("down");
+      if (!file.workspaces[ws] && !oldDown) {
         throw new Error(`Project "${ws}" does not exist`);
       }
       if (

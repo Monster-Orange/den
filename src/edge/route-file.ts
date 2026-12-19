@@ -62,6 +62,7 @@ export function routeFileNameClash(
   text: string,
   dir: string,
   self: string,
+  skip: ReadonlySet<string> = new Set(),
 ): RouteFileProblem | null {
   const mine = new Set(names(text));
   let files: string[];
@@ -71,7 +72,7 @@ export function routeFileNameClash(
     return null;
   }
   for (const f of files) {
-    if (f === self) continue;
+    if (f === self || skip.has(f)) continue;
     let other: string;
     try {
       other = fs.readFileSync(path.join(dir, f), "utf-8");

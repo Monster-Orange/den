@@ -33,6 +33,23 @@ export function stackRoutesFile(edge: EdgeConfig, project: string): string {
   return path.join(edge.stateDir, "dynamic", `stack-${project}.yml`);
 }
 
+export function assertRoutesFree(
+  ctx: RouteContext,
+  s: StackConfig,
+  resolved: ResolvedProject,
+  takeover: { olds: { files: string[] }[] },
+): void {
+  if (!Object.keys(s.routes).length) return;
+  const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
+  assertStackRoutes(s.name, renderStackRoutes(ctx.edge, s, resolved), {
+    dir: path.dirname(file),
+    file: path.basename(file),
+    skip: new Set(
+      takeover.olds.flatMap((o) => o.files.map((f) => path.basename(f))),
+    ),
+  });
+}
+
 export function writeStackRoutes(
   ctx: RouteContext,
   s: StackConfig,

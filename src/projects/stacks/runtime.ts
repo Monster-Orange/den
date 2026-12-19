@@ -41,6 +41,14 @@ import {
   type SecretEnvResolution,
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
+import {
+  planTakeover,
+  removeOldContainers,
+  removeOldRoutes,
+  type Takeover,
+  type TakeoverTarget,
+} from "./takeover.js";
+import { assertRoutesFree } from "./route-write.js";
 import { upServiceNames } from "./targets.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
@@ -519,6 +527,22 @@ function checkDatabase(
   });
 }
 
+export function takeoverTarget(
+  ctx: StackContext,
+  s: StackConfig,
+  choice?: string,
+): TakeoverTarget {
+  return {
+    edge: ctx.edge,
+    stack: s.name,
+    routes: Object.keys(s.routes),
+    workspace: ctx.workspace,
+    stacks: Object.keys(ctx.stacks),
+    ownerOf: (workspace) => stackOwner({ ...ctx, workspace }, s),
+    choice,
+  };
+}
+
 export function stackUp(
   ctx: StackContext,
   s: StackConfig,
@@ -528,6 +552,7 @@ export function stackUp(
     service?: string;
     onLine?: (line: string) => void;
     checked?: boolean;
+    useVolumesOf?: string;
   } = {},
 ) {
   assertStackStartable(ctx, s);
@@ -535,9 +560,13 @@ export function stackUp(
   const claimed = claimStack(ctx.edge, s.name, Object.keys(s.routes));
   let secrets: Record<string, string>;
   let resolved: ReturnType<typeof resolve>;
+  let takeover: Takeover;
+  const target = takeoverTarget(ctx, s, opts.useVolumesOf);
   try {
     secrets = secretComposeEnv(s, opts.secretEnv);
     resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
+    takeover = planTakeover(target, resolved);
+    assertRoutesFree(ctx, s, resolved, takeover);
     const needs = providerServices(s);
     for (const p of s.uses) {
       const net = linkNetwork(s.name, p, ctx.workspace);
@@ -555,7 +584,13 @@ export function stackUp(
     fs.mkdirSync(dir, { recursive: true });
     writeFileAtomic(
       path.join(dir, "override.yml"),
-      renderOverride(s, resolved, ctx.workspace, stackOwner(ctx, s)),
+      renderOverride(
+        s,
+        resolved,
+        ctx.workspace,
+        stackOwner(ctx, s),
+        takeover.volumes,
+      ),
     );
     if (
       !opts.checked &&
@@ -566,6 +601,7 @@ export function stackUp(
     if (claimed) releaseClaim(ctx.edge, s.name);
     throw e;
   }
+  removeOldContainers(target, takeover, opts.onLine);
   must(
     "docker",
     [
@@ -589,6 +625,7 @@ export function stackUp(
       connect(net, containerName(projectName(s.name, ctx.workspace), svc));
   }
   const nets = routedNetworks(s, resolved);
+  removeOldRoutes(target, takeover, opts.onLine);
   writeStackRoutes(ctx, s, resolved);
   const own = runningNetworks(resolved.name, linkNetworks([ctx]));
   const on = edgeAliases(ctx.edge);
@@ -693,7 +730,9 @@ export function checkStackBeforeRestart(
 ): void {
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const env = { ...composeEnv(ctx, s), ...secrets };
-  checkDatabase(ctx, s, resolve(ctx, s, env), secrets, opts);
+  const resolved = resolve(ctx, s, env);
+  planTakeover(takeoverTarget(ctx, s), resolved);
+  checkDatabase(ctx, s, resolved, secrets, opts);
 }
 
 export function stackRestartService(
