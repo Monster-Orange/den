@@ -136,7 +136,13 @@ describe("the switch", () => {
           "-e",
           "console.log(JSON.stringify((await import('./jest.config.js')).default))",
         ],
-        { cwd: ROOT, env: { ...base, ...env }, encoding: "utf-8" },
+        {
+          timeout: 300_000,
+          killSignal: "SIGKILL",
+          cwd: ROOT,
+          env: { ...base, ...env },
+          encoding: "utf-8",
+        },
       ),
     ) as Record<string, unknown>;
   };
@@ -625,6 +631,8 @@ describe("scripts/flake-evidence.mjs (fake Actions API data, no network)", () =>
       console.log(JSON.stringify(await evidenceFor(100, api)));`;
     return JSON.parse(
       execFileSync(process.execPath, ["--input-type=module", "-e", js], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf-8",
       }),

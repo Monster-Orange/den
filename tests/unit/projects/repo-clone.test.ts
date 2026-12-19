@@ -73,7 +73,12 @@ describe("SRV-P3: the clone", () => {
     const src = path.join(t0, "src-repo");
     fs.mkdirSync(src);
     const g = (...a: string[]) =>
-      execFileSync("git", a, { cwd: src, stdio: "ignore" });
+      execFileSync("git", a, {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd: src,
+        stdio: "ignore",
+      });
     g("init", "-q", "-b", "main");
     fs.writeFileSync(path.join(src, "README.md"), "hello\n");
     g("add", ".");

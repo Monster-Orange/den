@@ -41,6 +41,8 @@ async function within(ms: number, ok: () => boolean): Promise<number> {
 
 function slowPsPath(): string {
   const real = execFileSync("sh", ["-c", "command -v ps"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
   }).trim();
   const d = tmp("ps");
@@ -193,7 +195,7 @@ describe("a run's worker tree", () => {
           return execFileSync(
             "ps",
             ["-o", "pid=,ppid=,pgid=,stat=", "-p", String(pid)],
-            { encoding: "utf-8" },
+            { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
           ).trim();
         } catch {
           return `${pid} not in ps`;

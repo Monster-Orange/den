@@ -45,6 +45,8 @@ function blockingCodes(entries: Entry[]): string[] {
   fs.writeFileSync(list, JSON.stringify({ entries }));
   fs.writeFileSync(output, "");
   execFileSync(process.execPath, ["scripts/release-quarantine.mjs"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     env: {
       ...process.env,

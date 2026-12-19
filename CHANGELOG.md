@@ -18,12 +18,16 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - The quarantine check no longer passes an entry spelled with "›" between a `describe.each` title and its case name (issue 3105). Before, the check's `%s` hole matched "chromium ›" too, so an entry like "issue 448 in chromium › (b) ..." counted as naming a test while, at run time, names are joined with a space and it quarantined nothing. A `%s`-style hole now stops at "›", so such an entry fails the check as "names no test in its file".
+- On a phone, the terminal keys appear once the terminal is ready, so an early tap is no longer lost (issue 3096).
+- A test that starts a child process and waits for it can no longer hold a CI shard for 30 minutes (issue 3032). Every `spawnSync`, `execSync` and `execFileSync` call in `tests/` now sets a timeout (90 seconds, 5 minutes for a build or install) with SIGKILL, and a new check fails any test file that adds one without it.
 - With the setting `agents.account_pairs` (empty, so off, by default; changing it needs a person's Allow, and no page has a control for it), Den restarts an idle agent held on the account notice after the Claude login moves between a listed pair of accounts, then sends it one carry-on message (issue 2592). Restarts wait their turn in the restart queue, Den types nothing into the notice, and the audit log names a pair that is not yet allowed. It is not proven that a restart frees a held agent: this has been seen once.
 - Tests: a folder a running server deletes while a test lists it no longer fails the test.
+- A message reaches an agent whose Claude config folder differs from Den's own (issue 2886). Den now looks for the agent's messaging socket and transcript in the folder the agent was started with.
 
 - On a phone, an agent's ⋯ menu now always offers the terminal keys. Opened before the terminal had loaded, the menu used to leave them out.
 - The delivery journal now says which route carried a Hub delivery (issue 2886): a `typed` event carries `route` `socket` or `typing`, and `delivery_journal` shows it. Before, `typed` was written whenever the handover succeeded, so a delivery that went over the agent's session socket looked like keystrokes.
 - Text typed at a Claude agent's input prompt while its terminal reconnects is no longer lost: it is sent once it is back, only as plain text with at most one Enter, to the same prompt. Otherwise nothing is sent, including keys typed just after it reconnects while Claude is away from its prompt. Plain shell terminals and other agents do not keep keys typed while disconnected.
+- Tests: the kept-keys rules (issue 3168) are now checked after a second drop, for a half-drawn input box and for another runtime's screen.
 - The failure notice the outbox sends back to an agent whose message could not be delivered (issue 3111) now goes through the outbox like every other notice, so it is no longer typed into the sender's input while the sender is busy.
 - Tests: a read-only view that WebKit failed to load is opened once more, with a new link.
 - Tests: a WebKit page that never finished loading is loaded once more, and the failure says the page did not load.

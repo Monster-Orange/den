@@ -17,6 +17,8 @@ function hits(name: string): number[] {
       `const m = await import(${JSON.stringify(SCRIPT)}); process.stdout.write(JSON.stringify(m.fixedDateHits(process.env.SRC)));`,
     ],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       env: {
         ...process.env,
@@ -67,6 +69,8 @@ describe("fixed-date gate", () => {
     fs.mkdirSync(t);
     fs.copyFileSync(path.join(FIX, "red.txt"), path.join(t, "a.test.ts"));
     const red = spawnSync("node", [SCRIPT, path.relative(ROOT, t)], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
     });
@@ -77,6 +81,8 @@ describe("fixed-date gate", () => {
       path.join(t, "a.test.ts"),
     );
     const green = spawnSync("node", [SCRIPT, path.relative(ROOT, t)], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
     });
