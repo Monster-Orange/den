@@ -1508,6 +1508,16 @@
     "tests/unit/server/ask-sheet-302.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "src/ui/server/public/persona-ui.css"
+    ],
+    "tests/unit/server/coach-menu-v4a.browser.test.ts": [
+      "src/coach/ui/coach-count.js",
+      "src/coach/coach-routes.ts",
+      "src/page-frame/ui/shell.js"
+    ],
+    "tests/unit/server/this-den-band-3137.browser.test.ts": [
+      "src/ui/server/public/agent-this-den.js",
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-data.js"
     ]
   },
   "subjectless": [],
@@ -5804,6 +5814,15 @@
     {
       "when": [
         "src/coach/coach-routes.ts",
+        "src/coach/ui/coach-count.js",
+        "src/page-frame/ui/shell.js"
+      ],
+      "run": ["tests/unit/server/coach-menu-v4a.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/coach-routes.ts",
         "src/coach/findings.ts",
         "src/gate/pillars/security/findings.ts"
       ],
@@ -7107,6 +7126,15 @@
         "src/updates/update-check-state.ts"
       ],
       "run": ["tests/unit/server/theme-switch-isolation.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agent-this-den.js",
+        "src/ui/server/public/agents-data.js",
+        "src/ui/server/public/agents-list.js"
+      ],
+      "run": ["tests/unit/server/this-den-band-3137.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
