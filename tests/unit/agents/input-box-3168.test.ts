@@ -38,11 +38,20 @@ describe("where kept keys may go: Claude's own input box", () => {
     expect(atInputPrompt(raw, "den-claude")).toBe(true);
   });
 
-  it("is not another runtime's screen", () => {
-    expect(at(boxed("> "))).toBe(true);
-    expect(atInputPrompt(`\x1b[2J\x1b[H${boxed("> ")}`, "den-gemini")).toBe(
-      false,
+  it("needs a line both above and below the mark", () => {
+    for (const screen of [
+      `done\r\n${RULE}\r\n> \r\n  ? for shortcuts`,
+      `done\r\n> \r\n${RULE}\r\n  ? for shortcuts`,
+    ])
+      expect([screen, at(screen)]).toEqual([screen, false]);
+  });
+
+  it("is not another runtime's screen, even one with a box", () => {
+    const gemini = readFileSync(
+      "tests/fixtures/agent-screens/gemini/idle-prompt.txt",
+      "utf8",
     );
+    expect(atInputPrompt(gemini, "den-gemini")).toBe(false);
   });
 
   it("is not a question that only looks like a prompt", () => {
