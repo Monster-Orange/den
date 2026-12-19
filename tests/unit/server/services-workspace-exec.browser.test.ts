@@ -258,7 +258,7 @@ describe("starting a service that keeps running (issue 2451)", () => {
         ).denShell.runs.text(),
       );
       expect(out).not.toContain(
-        enText("svc.failed").split("{time}")[0]!.trim(),
+        enText("svc.failed").replace("{time}", "").trim(),
       );
       await p.context().close();
     }, 60_000);
@@ -292,7 +292,6 @@ describe("starting a service that keeps running (issue 2451)", () => {
         );
         expect(await dotStates(p, url, "bank")).toEqual(["ok"]);
       } else {
-        // No health check feeds this page's dots, so none may stay "running".
         expect(states).toEqual([]);
       }
       await p.context().close();
