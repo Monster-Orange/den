@@ -706,6 +706,37 @@ describe("a saved override follows the one save model (issue 2946)", () => {
     expect(errors).toEqual([]);
     await p.context().close();
   }, 120_000);
+
+  it("Clear pressed before the save has finished still counts as a change (issue 3151)", async () => {
+    if (!browser) return;
+    fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
+    const { p, errors } = await openRotation(1280);
+    const picker = await chooseFor(p, "be-d");
+    await picker
+      .getByRole("group", { name: "Persona", exact: true })
+      .getByRole("button", { name: "be-dev" })
+      .click();
+    const ov = rot(p, "ov|after_compactions");
+    await ov.waitFor();
+    await ov.getByRole("textbox", { name: "After compactions" }).fill("5");
+    await p.evaluate(() => {
+      const seen = new MutationObserver(() => {
+        const clear = document.querySelector<HTMLElement>("dialog[open] [data-dn-queue]");
+        if (!clear) return;
+        seen.disconnect();
+        clear.click();
+      });
+      seen.observe(document.body, { subtree: true, childList: true });
+      window.addEventListener("den:setting-saved", () => document.body.setAttribute("data-test-saved", ""), { once: true });
+    });
+    await pressFooterSave(p);
+    await p.locator("body[data-test-saved]").waitFor();
+    expect(await rot(p, "overrides").locator("[data-dn-removing]").count()).toBe(1);
+    expect(await p.locator("dialog[open] [data-dn-savestatus]").textContent()).toBe(kitT("en", "kit.dn.changeOne"));
+    expect(await p.locator('dialog[open] [data-dn-foot="save"]').isDisabled()).toBe(false);
+    expect(errors).toEqual([]);
+    await p.context().close();
+  }, 120_000);
 });
 
 describe("Add override is not a save (issue 2946)", () => {
