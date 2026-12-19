@@ -20,6 +20,7 @@ export async function markCoachSeen() {
   shell()?.setState?.({ coachNew: 0 });
   try {
     const q = await client();
+    // busy-ok: opening the Coach page marks its findings seen; there is no button to hold
     await q.save(SEEN, () => shell().api("POST", "/api/coach/seen", {}), {
       also: [WORTH],
     })({});

@@ -1,17 +1,6 @@
+import { seg } from "./settings-common.js";
+
 export const COACH_ROWS = [
-  {
-    id: "agents.coach",
-    category: "agents",
-    label: "Coach",
-    description:
-      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off. A step on the release path (a merge, a dev tag, a bed verdict, a promote, an agent waiting on you) that hasn't moved for a while (30 minutes unless changed) sends one bell alert with the line to paste, a backup owner and a yes/no question.",
-    keywords: ["coach", "tokens", "usage", "report", "coach.stuck_minutes"],
-    scope: "user",
-    keys: ["coach.enabled"],
-    control: { type: "toggle" },
-    read: (ctx) => ctx.data.coach?.enabled !== false,
-    write: (v, ctx) => ctx.post({ coach: { enabled: !!v } }),
-  },
   {
     id: "agents.coach_run_at",
     category: "agents",
@@ -25,5 +14,21 @@ export const COACH_ROWS = [
     read: (ctx) => ctx.data.coach?.run_at ?? "06:00",
     write: (v, ctx) =>
       ctx.post({ coach: { run_at: String(v ?? "").trim() || null } }),
+  },
+  {
+    id: "agents.coach_counts",
+    category: "agents",
+    label: "Coach tab: show counts as",
+    description:
+      "Total shows the window's counts; Per day divides them by its days. Percents and averages stay the same. The Coach tab's switch sets it too.",
+    keywords: ["coach", "counts", "total", "per day", "usage", "tokens"],
+    scope: "user",
+    control: seg([
+      { value: "total", label: "Total" },
+      { value: "per_day", label: "Per day" },
+    ]),
+    keys: ["coach_counts"],
+    read: (ctx) => ctx.data.coach_counts ?? "total",
+    write: (v, ctx) => ctx.post({ coach_counts: v }),
   },
 ];

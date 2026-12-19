@@ -617,7 +617,9 @@ function paint(focus) {
   for (const fn of listeners) fn();
   el.setAttribute("aria-busy", "false");
   if (focus === "detail") el.querySelector(".co-det")?.focus();
-  else if (focus) requestAnimationFrame(() => el.querySelector(focus)?.focus());
+  else if (focus?.startsWith("[data-finding"))
+    requestAnimationFrame(() => el.querySelector(focus)?.focus());
+  else if (focus) el.querySelector(focus)?.focus();
 }
 
 async function runNow(button) {
@@ -772,7 +774,9 @@ export async function mountCoachTab(root) {
   });
   el.addEventListener("click", onClick);
   el.addEventListener("keydown", onKey);
-  const saved = await sh().api("GET", "/api/settings").catch(() => null);
+  const saved = await sh()
+    .api("GET", "/api/settings")
+    .catch(() => null);
   view.perDay = saved?.coach_counts === "per_day";
   await import("/islands/query.js");
   const { mountCoach } = await import("/islands/coach.js");
