@@ -9,8 +9,13 @@ config and manifest changes a distribution must make to move to it under
 ### Changed
 
 - Den no longer ships personas of its own (issue 2350). Personas come from Den Hub, your own folder and a project's `.den/personas`; with no Hub link the list says to connect one and shows none. An agent whose persona id is in Hub moves to the Hub version (`hub.<slug>`) and its record is updated; one whose persona is in neither place keeps running and is flagged in the log (`persona_gone_everywhere`) and the bell. Agents on the Hub version run with Den's hooks and shared instructions on, as for any Hub persona. A starter id (be-dev, devops, fe-dev, orchestrator, planner, reviewer, tester, ux-designer) maps to `hub.<id>`, and a record that still says the plain id resolves to it until it moves. The carried `came-with-den` folder (and its done-file) is renamed aside to `came-with-den.bak-<date>` on the first run, never deleted; an agent on a copy there moves only where Hub has that id approved, and is flagged otherwise. An agent's own tools read (`persona`, `personaOrigin`) now say which persona it runs. Copy to Hub now finds a persona only a project has. `agents.persona_packs` still loads a listed pack, rules text and all, ahead of Hub's personas; it is deprecated, with no removal date, and `doctor` and the health page say so (`persona_packs_deprecated`). Den no longer ships a default pack, and `agents.default_pack` is read and ignored.
+- Tests: when the phone terminal-keys test stops, its failure line now shows the terminal's connection, what was sent and which keys were tapped.
 
 ### Fixed
+
+- The delivery journal now says which route carried a Hub delivery (issue 2886): a `typed` event carries `route` `socket` or `typing`, and `delivery_journal` shows it. Before, `typed` was written whenever the handover succeeded, so a delivery that went over the agent's session socket looked like keystrokes.
+- The failure notice the outbox sends back to an agent whose message could not be delivered (issue 3111) now goes through the outbox like every other notice, so it is no longer typed into the sender's input while the sender is busy.
+- CI: after a re-run, the summary check reads each test shard's newest results, not its first.
 
 ## [0.4.122] - unreleased
 

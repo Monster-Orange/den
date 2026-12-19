@@ -4080,6 +4080,7 @@
       "run": [
         "tests/unit/scripts/node22-tests.test.ts",
         "tests/unit/test-infra/ci-all-failures-2191.test.ts",
+        "tests/unit/test-infra/ci-ok-attempts-3153.test.ts",
         "tests/unit/test-infra/ci-ok.test.ts",
         "tests/unit/test-infra/pr-checks-parity.test.ts"
       ],

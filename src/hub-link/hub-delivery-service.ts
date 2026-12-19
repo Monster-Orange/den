@@ -45,6 +45,7 @@ import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { embedSettings } from "../apps/embed-settings.js";
 import { deliveryMaxQueueDays, HUB_QUEUE_DAYS } from "./hub-loop.js";
+import { lastRoute } from "../outbox/send.js";
 import { fixtureTestInstall } from "../test-installs/fixture-projects.js";
 
 const PUMP_MS = 2000;
@@ -520,6 +521,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     agents: {
       state: (id) => ops.agentInputState(d, id, o.waiting()),
       type: typeFor(ops, d),
+      route: lastRoute,
       ...heldOps(ops),
       instance: agentInstance,
       owns: ownsAgent,
