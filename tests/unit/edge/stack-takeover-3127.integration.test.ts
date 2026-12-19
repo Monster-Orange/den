@@ -226,7 +226,10 @@ describe("a renamed project keeps its data, on real Docker (#3127)", () => {
       expect(readRows(OLD, "after the refused up")).toBe(ROWS);
 
       downOldProject(takeoverTarget(context(OLD), s), OLD);
-      stackUp(ctx, s);
+      expect(refusal(() => stackUp(ctx, s)).code).toBe(
+        "stack_takeover.choice_needed",
+      );
+      stackUp(ctx, s, { useVolumesOf: OLD });
       expect(readRows(NEW, "after down of the old name and up")).toBe(ROWS);
       stackRestart(ctx, s, {});
       expect(readRows(NEW, "after restart")).toBe(ROWS);
@@ -251,11 +254,6 @@ describe("a renamed project keeps its data, on real Docker (#3127)", () => {
     300_000,
   );
 });
-
-const forget = () =>
-  fs.rmSync(path.join(dir, "home", "stack-projects-seen.json"), {
-    force: true,
-  });
 
 function reset(): void {
   for (const ws of [OLD, NEW])
@@ -340,7 +338,7 @@ describe("a deleted project's data is not handed on, on real Docker (#3258)", ()
   );
 
   maybe(
-    "asks once about a rename it has no record of, and not again after a takeover",
+    "asks once about a renamed project, and not again",
     () => {
       jest.spyOn(console, "log").mockImplementation(() => undefined);
       reset();
@@ -354,7 +352,6 @@ describe("a deleted project's data is not handed on, on real Docker (#3258)", ()
         takeoverTarget(context(OLD), context(OLD).stacks[STACK]),
         OLD,
       );
-      forget();
       const asked = refusal(() => up(NEW));
       expect(asked.code).toBe("stack_takeover.choice_needed");
       expect(asked.message).toContain(command(OLD));
@@ -366,10 +363,6 @@ describe("a deleted project's data is not handed on, on real Docker (#3258)", ()
       stackDown(context(NEW), context(NEW).stacks[STACK]);
       up(NEW);
       expect(readRows(NEW, "next plain up")).toBe(ROWS);
-      stackDown(context(NEW), context(NEW).stacks[STACK]);
-      forget();
-      up(NEW);
-      expect(readRows(NEW, "already taken over, no record")).toBe(ROWS);
     },
     300_000,
   );

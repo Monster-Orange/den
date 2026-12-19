@@ -13,7 +13,6 @@ import { releaseClaim, routeFiles, thisDen } from "./claims.js";
 import { routerHosts } from "./edge-names.js";
 import { listedProjects, type Listed } from "./old-projects.js";
 import { DEN_OWNER_LABEL } from "./render.js";
-import { seenTogether } from "./seen-together.js";
 import type { ResolvedProject } from "./types.js";
 
 export interface TakeoverTarget {
@@ -21,6 +20,7 @@ export interface TakeoverTarget {
   stack: string;
   routes: string[];
   workspace: string;
+  project?: string;
   stacks: string[];
   ownerOf: (namespace: string) => string;
   claimedBefore: string | null;
@@ -34,7 +34,6 @@ export type TakeoverCode =
   | "stack_takeover.not_ours"
   | "stack_takeover.ambiguous_name"
   | "stack_takeover.foreign_containers"
-  | "stack_takeover.both_volumes"
   | "stack_takeover.choice_needed"
   | "stack_takeover.unknown_choice"
   | "stack_takeover.two_old_volumes"
@@ -70,10 +69,6 @@ interface Released {
 interface Old {
   name: string;
   namespace: string;
-}
-
-interface Offered extends Old {
-  from: string[];
 }
 
 export interface Takeover {
@@ -370,102 +365,56 @@ interface Picking {
   saved: Saved;
   choice?: string;
   chosenVolumes: Volumes;
-  offered: Map<string, Offered[]>;
-}
-
-function created(t: TakeoverTarget, name: string) {
-  return {
-    name,
-    created: docker(t, ["volume", "inspect", "-f", "{{.CreatedAt}}", name]),
-  };
+  offered: Map<string, Old[]>;
 }
 
 const upWith = (t: TakeoverTarget, namespace: string) =>
-  `\`${product().cli} stack up ${t.stack} -w ${t.workspace} --use-volumes-of ${namespace}\``;
+  `\`${product().cli} stack up ${t.stack} -w ${t.project ?? t.workspace} --use-volumes-of ${namespace}\``;
 
-function refuseBoth(p: Picking, both: [string, Old][]): never {
-  const { t, project } = p;
-  const facts = both.map(([key, old]) => ({
-    key,
-    old: created(t, old.name),
-    new: created(t, `${project}_${key}`),
-  }));
-  const namespaces = [...new Set(both.map(([, old]) => old.namespace))];
-  throw new StackTakeoverError(
-    "stack_takeover.both_volumes",
-    t.stack,
-    `both the old project and this one have their own data: ${facts
-      .map(
-        (f) =>
-          `"${f.key}" is in ${f.old.name} (created ${f.old.created}) and in ${f.new.name} (created ${f.new.created})`,
-      )
-      .join("; ")}. ` +
-      `A person decides which data to keep, so an agent asks first. Then run ${namespaces.map((n) => upWith(t, n)).join(" or ")} for the old data, or ${upWith(t, t.workspace)} for the new. Neither deletes anything`,
-    { volumes: facts },
+function takenByListed(t: TakeoverTarget, listed: Listed, name: string) {
+  return [...listed.namespaces].some(
+    (ns) =>
+      ns !== t.workspace &&
+      quietly(() => keeps(t, `${t.stack}-${ns}`, name), false),
   );
 }
 
-function takenByAnother(p: Picking, name: string): boolean {
-  const dir = path.dirname(mapFile(p.project));
-  return quietly(() => fs.readdirSync(dir), [])
-    .filter((f) => f.startsWith(`${p.t.stack}-`) && f.endsWith(".json"))
-    .map((f) => f.slice(0, -".json".length))
-    .some(
-      (other) =>
-        other !== p.project && quietly(() => keeps(p.t, other, name), true),
-    );
-}
-
-function onlyCandidate(t: TakeoverTarget, listed: Listed): boolean {
-  const holders = listed.holders.get(t.stack) ?? [];
-  return holders.length === 1 && holders[0].has(t.workspace);
-}
-
-function handedOver(
-  p: Picking,
-  key: string,
-  offered: Offered[],
-): Old | undefined {
-  if (!offered.length) return undefined;
+function assertChoiceMade(p: Picking, keys: string[]): void {
+  if (p.choice || p.saved.chosen || Object.keys(p.saved.volumes).length) return;
+  const offered = keys.flatMap((key) => {
+    const olds = p.offered.get(key) ?? [];
+    return olds.some((o) => o.name === `${p.project}_${key}`) ? [] : olds;
+  });
+  if (!offered.length) return;
   const listed = readListed(p.t);
-  const gone = offered.filter((o) => !listed.namespaces.has(o.namespace));
-  if (!gone.length) return undefined;
-  const seen = gone.map((o) => seenTogether(o.from, p.t.workspace));
-  const hasOwn = exists(p.t, `${p.project}_${key}`);
-  if (hasOwn && seen.every((s) => s === "together")) return undefined;
-  if (gone.length > 1)
-    throw new StackTakeoverError(
-      "stack_takeover.two_old_volumes",
-      p.t.stack,
-      `two old projects each have a volume for "${key}": ${gone.map((o) => o.name).join(" and ")}. Name one with --use-volumes-of`,
-      { key, volumes: gone.map((o) => o.name) },
-    );
-  const [old] = gone;
-  const sole = onlyCandidate(p.t, listed) && !takenByAnother(p, old.name);
-  if (sole && (seen[0] === "apart" || (seen[0] === "unknown" && hasOwn)))
-    return old;
+  const gone = offered.filter(
+    (o) =>
+      !listed.namespaces.has(o.namespace) &&
+      !takenByListed(p.t, listed, o.name),
+  );
+  if (!gone.length) return;
+  const namespaces = [...new Set(gone.map((o) => o.namespace))];
+  const volumes = [...new Set(gone.map((o) => o.name))];
+  const hasOwn = keys.some((key) => exists(p.t, `${p.project}_${key}`));
   const own = hasOwn ? "this project's own data" : "new, empty data";
   throw new StackTakeoverError(
-    "stack_takeover.choice_needed",
+    namespaces.length > 1
+      ? "stack_takeover.two_old_volumes"
+      : "stack_takeover.choice_needed",
     p.t.stack,
-    `the data of ${old.namespace} (volume ${old.name}) may not be ${p.t.workspace}'s, so a person decides. To use that data: ${upWith(p.t, old.namespace)}. To start with ${own}: ${upWith(p.t, p.t.workspace)}. Neither deletes anything`,
-    { key, volume: old.name, namespace: old.namespace },
+    `${namespaces.join(" and ")} left data for this stack (volume ${volumes.join(", ")}), and Den can't tell whether it is ${p.t.project ?? p.t.workspace}'s, so a person decides. To use that data: ${namespaces.map((n) => upWith(p.t, n)).join(" or ")}. To start with ${own}: ${upWith(p.t, p.t.workspace)}. Neither deletes anything`,
+    { volumes, namespaces },
   );
 }
 
 function pick(p: Picking, key: string): Old | undefined {
-  const own = `${p.project}_${key}`;
-  const offered = p.offered.get(key) ?? [];
   const kept = p.saved.volumes[key];
   if (p.choice === p.t.workspace) return undefined;
   if (p.choice) {
     const name = p.chosenVolumes[key];
     return name ? { name, namespace: p.choice } : undefined;
   }
-  if (kept) return { name: kept, namespace: "" };
-  if (p.saved.chosen === p.t.workspace) return undefined;
-  if (offered.some((o) => o.name === own)) return undefined;
-  return handedOver(p, key, offered);
+  return kept ? { name: kept, namespace: "" } : undefined;
 }
 
 function namedChoice(t: TakeoverTarget): string | undefined {
@@ -490,14 +439,12 @@ function namedChoice(t: TakeoverTarget): string | undefined {
   return namespace;
 }
 
-function offeredVolumes(records: Released[]): Map<string, Offered[]> {
-  const by = new Map<string, Offered[]>();
+function offeredVolumes(records: Released[]): Map<string, Old[]> {
+  const by = new Map<string, Old[]>();
   for (const { namespace, volumes } of records)
     for (const [key, name] of Object.entries(volumes)) {
       const have = by.get(key) ?? [];
-      const same = have.find((o) => o.name === name);
-      if (same) same.from.push(namespace);
-      else have.push({ name, namespace, from: [namespace] });
+      if (!have.some((o) => o.name === name)) have.push({ name, namespace });
       by.set(key, have);
     }
   return by;
@@ -602,7 +549,7 @@ function oldDataLines(
       .filter(([key, name]) => own(key) && volumes[key] !== name)
       .map(
         ([, name]) =>
-          `  old data exists: volume ${name} of ${ns}; \`${product().cli} stack up ${t.stack} --use-volumes-of ${ns}\` uses it`,
+          `  old data exists: volume ${name} of ${ns}; ${upWith(t, ns)} uses it`,
       );
   });
 }
@@ -625,14 +572,12 @@ export function planTakeover(
   const own = ownKeys(resolved, project);
   const volumes: Volumes = {};
   const lines: string[] = [];
-  const both: [string, Old][] = [];
   const keys = Object.keys(resolved.volumes ?? {}).filter(own);
+  assertChoiceMade(picking, keys);
   for (const key of keys) {
     const mine = `${project}_${key}`;
     const use = pick(picking, key);
     if (!use || use.name === mine) continue;
-    if (!choice && !saved.volumes[key] && exists(t, mine))
-      both.push([key, use]);
     if (!exists(t, use.name))
       throw new StackTakeoverError(
         "stack_takeover.volume_missing",
@@ -645,7 +590,6 @@ export function planTakeover(
       `  using volume ${use.name} ("${key}")${use.namespace ? ` of ${use.namespace}` : ""}; \`--use-volumes-of ${t.workspace}\` switches to this project's own`,
     );
   }
-  if (both.length) refuseBoth(picking, both);
   assertMapKept(picking, volumes);
   for (const key of keys)
     assertFreeToMount(

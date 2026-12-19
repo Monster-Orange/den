@@ -28,7 +28,6 @@ import { noteLinksSeen } from "../../hub-link/hub-links-seen.js";
 
 import { product } from "../../shared/product.js";
 import { ownWorkspacesRoot } from "./workspaces-root.js";
-import { noteProjects } from "../stacks/seen-together.js";
 const ROOT = getDistRoot();
 const WORKSPACES_PATH = path.join(ROOT, "config", "local", "workspaces.yml");
 export const DEN_WORKSPACES_DIR = ownWorkspacesRoot(
@@ -275,9 +274,7 @@ export function writeWorkspacesFile(
       ]),
     ),
   };
-  noteProjects(ROOT);
   saveProjectsFile(WORKSPACES_PATH, out, before);
-  noteProjects(ROOT);
   auditWorkspacesWrite(before, out, by);
 }
 
