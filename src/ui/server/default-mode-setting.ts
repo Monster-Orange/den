@@ -12,10 +12,12 @@ export function patchDefaultMode(
   user: UserConfig,
   value: unknown,
   choices?: unknown,
-): { ok: true; changed: boolean } | { ok: false; error: string } {
+):
+  | { ok: true; changed: boolean; audit: () => void }
+  | { ok: false; error: string } {
   const pairs = patchPairChoices(user, getStateDir(), choices);
   if (!pairs.ok) return pairs;
-  if (value === undefined) return { ok: true, changed: false };
+  if (value === undefined) return { ...pairs, changed: false };
   const agents = { ...(user.agents ?? {}) };
   if (value === null || value === "") delete agents.default_mode;
   else
@@ -26,5 +28,5 @@ export function patchDefaultMode(
     }
   if (Object.keys(agents).length) user.agents = agents;
   else delete user.agents;
-  return { ok: true, changed: true };
+  return { ...pairs, changed: true };
 }

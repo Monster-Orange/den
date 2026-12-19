@@ -31,6 +31,7 @@ export async function accountPairDecideRoute(
     return true;
   }
   writeUserConfig(user);
+  r.audit();
   const { from, to } = body as { from: number; to: number };
   new NotificationStore(getStateDir()).remove(
     (n) => n.subject === `${ACCOUNT_SUBJECT}-${from}-${to}`,

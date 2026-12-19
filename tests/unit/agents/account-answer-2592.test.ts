@@ -398,6 +398,15 @@ describe("issue 2592: the bell asks once per pair", () => {
     expect(notes(r)).toEqual([]);
   }, 60_000);
 
+  it("does not restart for a pair in both lists", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    const made = r.made.length;
+    await tick(d, { ...control(pair), declined: () => [pair] });
+    expect(r.made).toHaveLength(made);
+    expect(carryOns(r)).toEqual([]);
+  }, 60_000);
+
   it("says an agent is still stopped after Den restarted it", async () => {
     const r = await rig();
     const { d, pair } = await held(r);

@@ -9539,7 +9539,7 @@ async function handleRequest(
           }
         }
         personSetCaps(readUserConfig(), user, denForCaps());
-        writeUserConfig(user, auditActorOf(req)?.agent);
+        writeUserConfig(user, auditActorOf(req)?.agent); mode.audit();
         if (hubSaved) {
           const saved = hubSaved;
           const m = await import("../../hub-link/hub-change.js");
