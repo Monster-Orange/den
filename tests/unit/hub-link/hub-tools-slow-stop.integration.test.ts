@@ -12,6 +12,7 @@ import {
 } from "../server/helpers/agents-page-server.js";
 import { runtimeArgs } from "../helpers/unwrap-sandbox.js";
 import { SessionHost } from "../../../src/sessions/host.js";
+import { listLive } from "../../live-listing.js";
 
 const TOKEN = "hubi_TESTONLY_tools_slow_stop_8d1a";
 
@@ -231,15 +232,15 @@ function endedTurn(token: string, cwd: string): void {
   fs.utimesSync(file, t, t);
 }
 
+const WHY = "to load Hub's new tools";
+
 const auditRows = (): string[] =>
-  fs
-    .readdirSync(s.stateDir, { recursive: true })
-    .map(String)
+  listLive(s.stateDir)
     .filter((f) => /audit.*\.jsonl$/.test(f))
     .flatMap((f) =>
       fs.readFileSync(path.join(s.stateDir, f), "utf8").split("\n"),
     )
-    .filter((l) => l.includes("to load Hub's new tools"));
+    .filter((l) => l.includes(WHY));
 
 describe("issue 193, 0.4.57: a slow stop during Den's restart for Hub's tools", () => {
   it("waits for the stop, then resumes the same conversation; one restart audited", async () => {

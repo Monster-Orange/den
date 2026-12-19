@@ -13,10 +13,16 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- With the setting `agents.account_pairs` (empty, so off, by default; changing it needs a person's Allow, and no page has a control for it), Den restarts an idle agent held on the account notice after the Claude login moves between a listed pair of accounts, then sends it one carry-on message (issue 2592). Restarts wait their turn in the restart queue, Den types nothing into the notice, and the audit log names a pair that is not yet allowed. It is not proven that a restart frees a held agent: this has been seen once.
+- Tests: a folder a running server deletes while a test lists it no longer fails the test.
+- A message reaches an agent whose Claude config folder differs from Den's own (issue 2886). Den now looks for the agent's messaging socket and transcript in the folder the agent was started with.
+
 - The delivery journal now says which route carried a Hub delivery (issue 2886): a `typed` event carries `route` `socket` or `typing`, and `delivery_journal` shows it. Before, `typed` was written whenever the handover succeeded, so a delivery that went over the agent's session socket looked like keystrokes.
+- Text typed at a Claude agent's input prompt while its terminal reconnects is no longer lost: it is sent once it is back, only as plain text with at most one Enter, to the same prompt. Otherwise nothing is sent, including keys typed just after it reconnects while Claude is away from its prompt. Plain shell terminals and other agents do not keep keys typed while disconnected.
 - The failure notice the outbox sends back to an agent whose message could not be delivered (issue 3111) now goes through the outbox like every other notice, so it is no longer typed into the sender's input while the sender is busy.
 - CI: after a re-run, the summary check reads each test shard's newest results, not its first.
-- A message reaches an agent whose Claude config folder differs from Den's own (issue 2886). Den now looks for the agent's messaging socket and transcript in the folder the agent was started with.
+- In Settings, pressing Clear while a save is still finishing no longer shows "Saved." over the new change: the footer counts it, so you can save it (issue 3151).
+- A screen reader now reads the help note of a settings field: text fields in a form, number, textarea and select fields name it in their description, before any error (issue 3183).
 
 ## [0.4.122] - 2026-12-18
 
