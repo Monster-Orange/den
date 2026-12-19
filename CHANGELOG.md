@@ -4,11 +4,17 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.122] - unreleased
+
+### Changed
+
+### Fixed
+
 ## [0.4.121] - unreleased
 
 ### Added
 
-- A reviewer agent now gives its OK through the new `review_ok` tool (issue 2307): Den signs `<owner/repo>#<pr> <head sha>` with the reviewer's own key (made on first use, never the key workers sign commits with) and posts a comment whose first line is `Reviewer OK: <head sha>`, followed by the SSH signature. Only an agent whose persona has the reviewer role can call it, and only on an open pull request in its own project; the answer gives the line for the repo's `.den/reviewers.allowed_signers`. Coach still reads the first line.
+- A reviewer agent now gives its OK through the new `review_ok` tool (issue 2307): Den signs `<owner/repo>#<pr> <head sha>` with the reviewer's own key (made on first use, never the key workers sign commits with) and posts a comment whose first line is `Reviewer OK: <head sha>`, followed by the SSH signature. Any agent can call it, only on an open pull request in its own project, and only an OK signed with a key listed in `.den/reviewers.allowed_signers` counts; the answer gives the line for the repo's `.den/reviewers.allowed_signers`. Coach still reads the first line.
 - A project's lead agent can read `delivery_journal` for the agents of its own project, and the Den's own agent for any project (issue 3043): give `agent`. Anyone else asking for another agent's rows is refused, and the refusal is recorded. The rows hold no message text, links or thread ids, as before.
 - Codex agents now get the Den skill packs (issue 2974): each agent has its own Codex home that links your own Codex folder and adds the pack's skills, and your own skills win a clash. With no Codex folder of yours, Codex launches as before.
 - Gemini agents now get the Den skill packs (issue 2974), the same way as Codex: each agent has its own Gemini home that links your own .gemini folder and adds the pack's skills.
