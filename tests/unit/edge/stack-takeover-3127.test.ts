@@ -27,6 +27,7 @@ import {
 } from "../../../src/projects/stacks/runtime.js";
 import { cmdStack } from "../../../src/projects/stack-command.js";
 import { downOldProject } from "../../../src/projects/stacks/takeover.js";
+import { recordStackOwner } from "../../../src/projects/stacks/owners.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
 
@@ -361,6 +362,32 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
       ),
     ).toBe("stack_takeover.route_held");
     expect(changes()).toEqual([]);
+    expect(snapshot()).toBe(before);
+  });
+
+  const startedBy = (slug: string) =>
+    recordStackOwner(context("shop-old"), stack("shop"), slug);
+
+  it("takes over by itself when the project that started the stack is gone", () => {
+    renamed();
+    startedBy("shop-old");
+    expect(code(() => up(context("shop-new")))).toBeNull();
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+    expect(boxes.has("shop-shop-old-web-1")).toBe(false);
+    expect(routes()).toEqual(["stack-shop-shop-new.yml"]);
+  });
+
+  it.each([
+    ["a starter is still listed", ["shop-new"], ["shop-new"]],
+    ["two listed projects have the stack", ["shop-old"], ["shop-new", "b"]],
+  ])("does not take over when %s", (_, starters, listed) => {
+    renamed();
+    for (const slug of starters) startedBy(slug);
+    projects(...listed);
+    const before = snapshot();
+    expect(code(() => up(context("shop-new")))).toBe(
+      "stack_takeover.route_held",
+    );
     expect(snapshot()).toBe(before);
   });
 

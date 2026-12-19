@@ -309,7 +309,7 @@ function assertGone(
   assertOneReading(t, listed, project);
 }
 
-function assertRouteNotHeld(t: TakeoverTarget): void {
+function heldBy(t: TakeoverTarget) {
   const prefix = `stack-${t.stack}-`;
   const mine = new Set(t.routes.map((r) => `${prefix}${r}`));
   const listed = listedProjects();
@@ -322,15 +322,48 @@ function assertRouteNotHeld(t: TakeoverTarget): void {
     if (ns === t.workspace || listed.namespaces.has(ns)) continue;
     if (inUse(t, listed, project)) continue;
     if (!routerHosts(text).some((r) => mine.has(r.name))) continue;
-    if (!ownsRouteFile(t, ns, text, header)) continue;
-    const run = `${product().cli} stack`;
-    throw new StackTakeoverError(
-      "stack_takeover.route_held",
-      t.stack,
-      `${name} of ${project} already has this stack's routes. If "${ns}" is a project you renamed or deleted, run \`${run} down ${t.stack} -w ${ns}\` and then \`${run} up ${t.stack}\`. That stops that stack's containers and keeps its data`,
-      { project, namespace: ns, file: name },
-    );
+    if (ownsRouteFile(t, ns, text, header))
+      return { project, namespace: ns, file: name };
   }
+  return undefined;
+}
+
+function assertRouteNotHeld(t: TakeoverTarget): void {
+  const held = heldBy(t);
+  if (!held) return;
+  const run = `${product().cli} stack`;
+  const { project, namespace: ns, file } = held;
+  throw new StackTakeoverError(
+    "stack_takeover.route_held",
+    t.stack,
+    `${file} of ${project} already has this stack's routes. If "${ns}" is a project you renamed or deleted, run \`${run} down ${t.stack} -w ${ns}\` and then \`${run} up ${t.stack}\`. That stops that stack's containers and keeps its data`,
+    held,
+  );
+}
+
+function startersOf(t: TakeoverTarget, project: string): string[] {
+  const file = path.join(path.dirname(overridePath(t, project)), "owners.json");
+  return quietly<string[]>(() => {
+    const { workspaces } = JSON.parse(fs.readFileSync(file, "utf-8")) as {
+      workspaces: string[];
+    };
+    return workspaces.filter((w) => typeof w === "string");
+  }, []);
+}
+
+export function takeOverDeleted(
+  t: TakeoverTarget,
+  log: (line: string) => void = console.log,
+): void {
+  const held = heldBy(t);
+  const listed = held && listedProjects();
+  if (!held || !listed || !onlyCandidate(t, listed)) return;
+  const starters = startersOf(t, held.project);
+  if (!starters.length || starters.some((s) => listed.slugs.has(s))) return;
+  log(
+    `  "${held.namespace}" was started by a project this Den no longer has: stopping it and keeping its data`,
+  );
+  downOldProject(t, held.namespace, log);
 }
 
 function ownKeys(

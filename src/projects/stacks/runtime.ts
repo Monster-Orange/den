@@ -47,6 +47,7 @@ import {
   ownEdgeNetworks,
   planTakeover,
   startStopped,
+  takeOverDeleted,
   type Takeover,
   type TakeoverTarget,
 } from "./takeover.js";
@@ -554,6 +555,7 @@ export function stackUp(
   assertStackStartable(ctx, s);
   assertStackOwned(ctx, s, "up");
   const target = takeoverTarget(ctx, s, opts.useVolumesOf);
+  takeOverDeleted(target, opts.onLine);
   const claimed = claimStack(ctx.edge, s.name, Object.keys(s.routes));
   let secrets: Record<string, string>;
   let resolved: ReturnType<typeof resolve>, takeover: Takeover;
