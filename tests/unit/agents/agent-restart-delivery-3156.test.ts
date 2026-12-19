@@ -70,6 +70,8 @@ describe("issue 3156: a message waiting when an agent restarts", () => {
     turn(r, token, true);
     expect(await back).toEqual([id]);
     await settle();
+    r.made[1].emit(`\x1b[2J\x1b[H${"─".repeat(40)}\r\n❯ \r\n${"─".repeat(40)}`);
+    await settle();
 
     for (let i = 0; i < 3; i++) {
       await loop.takeLocal(message());
