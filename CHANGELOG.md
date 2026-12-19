@@ -4,7 +4,7 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.124] - unreleased
+## [0.4.125] - unreleased
 
 ### Migrations
 
@@ -19,7 +19,13 @@ config and manifest changes a distribution must make to move to it under
 - Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
 - Den no longer reroutes a command that a deny or ask rule could match.
 
-## [0.4.123] - unreleased
+## [0.4.124] - unreleased
+
+### Fixed
+
+- A stack blocked by a renamed or deleted project can be freed: `stack up` now refuses before it changes anything and says to run `stack down <stack> -w <old project>`, which works for a project Den no longer has and keeps its data. The next start uses that data. If both projects have data, or more than one project has the stack, Den changes nothing until you choose with `--use-volumes-of <project>` (issue 3127).
+
+## [0.4.123] - 2026-12-19
 
 ### Added
 
