@@ -63,6 +63,7 @@ export function paneKeys({ term, send }) {
   let kept = null;
   let whole = false;
   let dropped = null;
+  let droppedId = null;
   let replaying = false;
   let unsure = null;
   const settle = (k, prompt) => {
@@ -96,7 +97,7 @@ export function paneKeys({ term, send }) {
       if (TERMINAL_REPORT.test(data)) return false;
       if (!kept) {
         const k = {
-          id: session.id,
+          id: dropped === null ? session.id : droppedId,
           agent: session.agent,
           live: open,
           screen: open ? screenOf(term()) : (dropped ?? screenOf(term())),
@@ -121,7 +122,10 @@ export function paneKeys({ term, send }) {
       session = { id: msg.id, agent: msg.name ?? msg.id, exited: !!msg.exited };
     },
     down() {
-      if (whole && term()) dropped = screenOf(term());
+      if (whole && term()) {
+        dropped = screenOf(term());
+        droppedId = session?.id;
+      }
       whole = false;
       if (kept) kept.live = false;
       if (unsure) setAside(unsure, "unknown", unsure.text);

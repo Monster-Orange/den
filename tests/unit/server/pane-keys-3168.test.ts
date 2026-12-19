@@ -250,6 +250,33 @@ describe("keys kept while a pane reconnects", () => {
     expect(unsent()).toEqual([["screen", "y"]]);
   });
 
+  it("never let a key typed during the replay overtake the held ones, nor go without them", () => {
+    for (const same of [true, false]) {
+      const { keys, sent, term, unsent } = pane();
+      keys.caughtUp(true);
+      keys.down();
+      keys.keep("ab", false);
+      keys.opened();
+      expect(keys.keep("c", true)).toBe(true);
+      if (!same) term.text = "other? ";
+      keys.caughtUp(true);
+      expect(sent).toEqual(same ? ["abc"] : []);
+      expect(unsent()).toEqual(same ? [] : [["screen", "abc"]]);
+    }
+  });
+
+  it("send nothing typed during the replay when the pane came back as another session", () => {
+    const { keys, sent, name, unsent } = pane();
+    keys.caughtUp(true);
+    keys.down();
+    keys.opened();
+    keys.session({ id: "s2", name });
+    keys.keep("y", true);
+    keys.caughtUp(true);
+    expect(sent).toEqual([]);
+    expect(unsent()).toEqual([["restarted", "y"]]);
+  });
+
   it("keep only the last few unsent entries of an agent", () => {
     const { keys, unsent } = pane();
     for (let i = 0; i < UNSENT_MAX + 3; i++) {
