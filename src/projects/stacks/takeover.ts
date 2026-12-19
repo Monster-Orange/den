@@ -342,6 +342,7 @@ interface Picking {
   project: string;
   saved: Saved;
   choice?: string;
+  chosenVolumes: Volumes;
   offered: Map<string, Old[]>;
 }
 
@@ -417,7 +418,10 @@ function pick(p: Picking, key: string): Old | undefined {
   const offered = p.offered.get(key) ?? [];
   const kept = p.saved.volumes[key];
   if (p.choice === p.t.workspace) return undefined;
-  if (p.choice) return offered.find((o) => o.namespace === p.choice);
+  if (p.choice) {
+    const name = p.chosenVolumes[key];
+    return name ? { name, namespace: p.choice } : undefined;
+  }
   if (kept) return { name: kept, namespace: "" };
   if (p.saved.chosen === p.t.workspace) return undefined;
   if (offered.some((o) => o.name === own)) return undefined;
@@ -446,16 +450,9 @@ function namedChoice(t: TakeoverTarget): string | undefined {
   return namespace;
 }
 
-function offeredVolumes(
-  t: TakeoverTarget,
-  choice: string | undefined,
-  records: Released[],
-): Map<string, Old[]> {
-  const offers = records.map((r) => [r.namespace, r.volumes] as const);
-  if (choice && choice !== t.workspace)
-    offers.push([choice, volumesOf(t, choice)]);
+function offeredVolumes(records: Released[]): Map<string, Old[]> {
   const by = new Map<string, Old[]>();
-  for (const [namespace, volumes] of offers)
+  for (const { namespace, volumes } of records)
     for (const [key, name] of Object.entries(volumes)) {
       const have = by.get(key) ?? [];
       if (!have.some((o) => o.name === name)) have.push({ name, namespace });
@@ -569,8 +566,10 @@ export function planTakeover(
   const records = releasedRecords(t.stack).filter(
     (r) => r.namespace !== t.workspace,
   );
-  const offered = offeredVolumes(t, choice, records);
-  const picking = { t, project, saved, choice, offered };
+  const offered = offeredVolumes(records);
+  const chosenVolumes =
+    choice && choice !== t.workspace ? volumesOf(t, choice) : {};
+  const picking = { t, project, saved, choice, chosenVolumes, offered };
   const own = ownKeys(resolved, project);
   const volumes: Volumes = {};
   const lines: string[] = [];

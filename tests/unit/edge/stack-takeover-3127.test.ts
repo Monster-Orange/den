@@ -445,6 +445,19 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(code(() => up(bare("other")))).toBe("stack_takeover.choice_needed");
   });
 
+  it("honours a choice of the project just renamed, after a second rename", () => {
+    renamed(bare);
+    downOld("shop-old");
+    up(bare("shop-new"));
+    projects("third");
+    downOld("shop-new");
+    expect(code(() => up(bare("third")))).toBe("stack_takeover.choice_needed");
+    up(bare("third"), "shop", "shop-new");
+    expect(volumeOf("shop-third")).toBe("shop-shop-old_data");
+    up(bare("third"));
+    expect(volumeOf("shop-third")).toBe("shop-shop-old_data");
+  });
+
   it("needs no projects list again once a project has its data", () => {
     renamed(bare);
     downOld("shop-old");
@@ -484,6 +497,9 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
   it("takes --use-volumes-of on up only", async () => {
     await expect(
       cmdStack(["restart", "shop", "--use-volumes-of", "shop-old"]),
+    ).rejects.toThrow();
+    await expect(
+      cmdStack(["up", "shop", "--service", "web", "--use-volumes-of", "a"]),
     ).rejects.toThrow();
   });
 

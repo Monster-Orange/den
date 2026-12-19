@@ -205,8 +205,8 @@ export async function cmdStack(argv: string[]): Promise<void> {
       );
     return names;
   };
-  if (useVolumesOf && sub !== "up")
-    throw new Error("--use-volumes-of goes with stack up");
+  if (useVolumesOf && (sub !== "up" || service))
+    throw new Error("--use-volumes-of goes with a whole stack up");
   if (sub === "down" && downOldProjectStacks(ctx, pick())) return;
   switch (sub) {
     case "ls":
