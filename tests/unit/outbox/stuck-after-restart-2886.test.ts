@@ -185,6 +185,33 @@ describe("a row handed to a session that ended (issue 2886)", () => {
     expect(recordHeldId(t.world.transcript, t.first, t.clock.t - 120_000)).toBe(true);
   });
 
+  it("an old held mark and a lost second copy: the row does not stay blocked", async () => {
+    const t = await handThenRestart();
+    t.append({
+      type: "system",
+      subtype: "informational",
+      timestamp: new Date(t.clock.t - 55_000).toISOString(),
+      content: `held «den:${t.first} x»`,
+    });
+    t.clock.t += 120_000;
+    t.world.throwNext = true;
+    await t.outbox.tick(AGENT);
+    t.clock.t += 120_000;
+    await t.outbox.tick(AGENT);
+    expect([t.row(t.first)?.state, t.row(t.first)?.reason]).toEqual(["failed", "could-not-confirm"]);
+    expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.second]);
+  });
+
+  it("a mark stamped a little before the handover still counts", async () => {
+    const t = setup();
+    const id = t.send("first");
+    t.enqueue(id);
+    t.append({ type: "system", subtype: "informational", timestamp: new Date(t.clock.t).toISOString(), content: `held «den:${id} x»` });
+    expect(recordQueuedId(t.world.transcript, id, t.clock.t + 2_000)).toBe(true);
+    expect(recordHeldId(t.world.transcript, id, t.clock.t + 2_000)).toBe(true);
+    expect(recordQueuedId(t.world.transcript, id, t.clock.t + 60_000)).toBe(false);
+  });
+
   it("with both routes the second copy stays on the socket", async () => {
     const t = await handThenRestart({ typing: true });
     t.clock.t += 120_000;
