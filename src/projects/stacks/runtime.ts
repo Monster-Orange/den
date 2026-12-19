@@ -44,7 +44,9 @@ import type { SecretsProvider } from "../../secrets/stores/types.js";
 import {
   applyTakeover,
   claimedBy,
+  ownEdgeNetworks,
   planTakeover,
+  startStopped,
   type Takeover,
   type TakeoverTarget,
 } from "./takeover.js";
@@ -315,14 +317,6 @@ function connect(
 }
 
 const BUILTIN_NETWORKS = new Set(["bridge", "host", "none"]);
-
-function ownEdgeNetworks(edge: EdgeConfig): Set<string> {
-  return new Set([
-    edgeNames(edge.org).network,
-    ...(edge.networks ?? []),
-    ...(edge.dockerLabels ? [edge.dockerLabels.network] : []),
-  ]);
-}
 
 function runningNetworks(
   project: string,
@@ -718,23 +712,27 @@ export function stackRestart(
   how: { build?: boolean; secretEnv?: Record<string, string> },
 ): void {
   assertStackStartable(ctx, s);
-  const checked = checkStackBeforeRestart(ctx, s, how);
+  const before = { ...how, upChecks: true };
+  const checked = checkStackBeforeRestart(ctx, s, before);
   stackDownForRestart(ctx, s);
-  stackUp(ctx, s, { ...how, checked });
+  startStopped(s.name, checked, () => stackUp(ctx, s, { ...how, checked }));
 }
 
 export function checkStackBeforeRestart(
   ctx: StackContext,
   s: StackConfig,
-  opts: { secretEnv?: Record<string, string>; build?: boolean } = {},
+  opts: {
+    secretEnv?: Record<string, string>;
+    build?: boolean;
+    upChecks?: boolean;
+  } = {},
 ): boolean {
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const env = { ...composeEnv(ctx, s), ...secrets };
   const resolved = resolve(ctx, s, env);
   const plan = planTakeover(takeoverTarget(ctx, s), resolved);
   assertRoutesFree(ctx, s, resolved);
-  const started = fs.existsSync(path.join(stackDir(ctx, s), "override.yml"));
-  if (plan.changed || !started) return false;
+  if (plan.changed && opts.upChecks) return false;
   checkDatabase(ctx, s, resolved, secrets, opts);
   return true;
 }

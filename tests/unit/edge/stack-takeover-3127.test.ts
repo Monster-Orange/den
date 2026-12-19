@@ -144,7 +144,11 @@ function docker(args: string[]) {
     return ok(
       [...volumes]
         .filter(([, v]) => v.project === value)
-        .map(([n, v]) => `${n}\t${v.key}`)
+        .map(([n, v]) =>
+          format.includes('"com.docker.compose.volume"')
+            ? `${n}\t${v.key}`
+            : `${n}\t`,
+        )
         .join("\n"),
     );
   if (args[0] === "volume" && args[1] === "inspect")
@@ -631,6 +635,43 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     const before = snapshot();
     expect(code(() => downOld("shop-old"))).toBe("stack_takeover.not_ours");
     expect(snapshot()).toBe(before);
+  });
+
+  it("counts a container with no owner label from elsewhere as not ours", () => {
+    renamed();
+    Object.assign(boxes.get("shop-shop-old-web-1")!, {
+      owner: "",
+      files: "/elsewhere/compose.yml",
+    });
+    const before = snapshot();
+    expect(code(() => downOld("shop-old"))).toBe(
+      "stack_takeover.foreign_containers",
+    );
+    expect(snapshot()).toBe(before);
+  });
+
+  it("refuses down when the route file names hosts of something else", () => {
+    renamed();
+    const file = path.join(stateDir, "dynamic", "stack-shop-shop-old.yml");
+    const text = fs.readFileSync(file, "utf-8");
+    fs.writeFileSync(file, text.replaceAll("app.shop.", "app.else."));
+    const before = snapshot();
+    expect(code(() => downOld("shop-old"))).toBe("stack_takeover.not_ours");
+    expect(snapshot()).toBe(before);
+  });
+
+  it("asks when two old projects each left a volume", () => {
+    projects("shop-one");
+    up(bare("shop-one"));
+    projects("shop-two");
+    up(bare("shop-two"));
+    projects("third");
+    downOld("shop-one");
+    downOld("shop-two");
+    expect(code(() => up(bare("third")))).toBe(
+      "stack_takeover.two_old_volumes",
+    );
+    expect(boxes.size).toBe(0);
   });
 
   it.each(["", "workspaces:\n  - x\n"])(

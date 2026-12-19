@@ -175,6 +175,28 @@ function ownsRouteFile(
   return routers.length > 0 && routers.every((r) => r.startsWith(prefix));
 }
 
+export function ownEdgeNetworks(edge: EdgeConfig): Set<string> {
+  return new Set([
+    edgeNames(edge.org).network,
+    ...(edge.networks ?? []),
+    ...(edge.dockerLabels ? [edge.dockerLabels.network] : []),
+  ]);
+}
+
+export function startStopped(
+  stack: string,
+  checked: boolean,
+  start: () => void,
+): void {
+  try {
+    start();
+  } catch (e) {
+    if (!checked && e instanceof Error)
+      e.message += `\nStack ${stack} is stopped now. Start it with \`stack up ${stack}\`.`;
+    throw e;
+  }
+}
+
 export function claimedBy(edge: EdgeConfig, stack: string): string | null {
   return quietly<string | null>(() => {
     const file = path.join(edge.stateDir, "claims", `${stack}.json`);
@@ -246,7 +268,7 @@ function labelVolumes(t: TakeoverTarget, project: string): Volumes {
       "--filter",
       `label=${PROJECT}=${project}`,
       "--format",
-      `{{.Name}}\t{{.Label "${PROJECT}.volume"}}`,
+      `{{.Name}}\t{{.Label "com.docker.compose.volume"}}`,
     ]),
   )) {
     const [name, key] = row.split("\t");
@@ -491,12 +513,22 @@ function keeps(t: TakeoverTarget, project: string, name: string): boolean {
   return Object.values(readSaved(t, project).volumes).includes(name);
 }
 
+function keptElsewhere(t: TakeoverTarget, project: string, name: string) {
+  const dir = path.dirname(mapFile(project));
+  return quietly(() => fs.readdirSync(dir), [])
+    .filter((f) => f.endsWith(".json") && f !== `${project}.json`)
+    .some((f) =>
+      quietly(() => keeps(t, f.slice(0, -".json".length), name), true),
+    );
+}
+
 function assertFreeToMount(
   t: TakeoverTarget,
   project: string,
   name: string,
   kept: boolean,
 ): void {
+  if (!kept && !keptElsewhere(t, project, name)) return;
   const others = rows(
     docker(t, [
       "ps",
