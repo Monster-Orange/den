@@ -77,7 +77,7 @@ type Probe = {
     popup: string;
     kit: string;
   };
-  report: (Box & { svgs: number; named: boolean }) | null;
+  report: (Box & { svgs: number; named: boolean; labelW: number[] }) | null;
   theme: Box & { svgs: number; named: boolean; glyphs: boolean; popup: string };
   controls: { id: string; box: Box }[];
   viewport: number;
@@ -130,7 +130,14 @@ const probe = (p: Page): Promise<Probe> =>
         kit: search.getAttribute("data-nav-kit") ?? "",
       },
       report: report
-        ? { ...box(report), svgs: svgIn(report).length, named: named(report) }
+        ? {
+            ...box(report),
+            svgs: svgIn(report).length,
+            named: named(report),
+            labelW: [...report.querySelectorAll(":scope > span")]
+              .filter((e) => e.textContent?.trim())
+              .map((e) => e.getBoundingClientRect().width),
+          }
         : null,
       theme: {
         ...box(theme),
@@ -164,11 +171,12 @@ describe("the kit's top bar at phone width draws search, Report and the theme sw
         expect(d.search.named).toBe(true);
         expect(d.search.popup).toBe("dialog");
         expect(d.search.kit).toBe("search");
-        if (d.report) {
-          expect(d.report.w).toBeLessThanOrEqual(44);
-          expect(d.report.svgs).toBe(1);
-          expect(d.report.named).toBe(true);
-        }
+        expect(d.report).not.toBeNull();
+        expect(d.report!.w).toBeLessThanOrEqual(44);
+        expect(d.report!.svgs).toBe(1);
+        expect(d.report!.named).toBe(true);
+        expect(d.report!.labelW).toHaveLength(1);
+        expect(d.report!.labelW[0]).toBeLessThanOrEqual(1);
         expect(d.theme.svgs).toBe(1);
         expect(d.theme.glyphs).toBe(false);
         expect(d.theme.named).toBe(true);
