@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as crypto from "crypto";
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
@@ -14,7 +15,7 @@ import {
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
-import { dockerOk, dockerPull, dockerShareTmp } from "./helpers/docker-edge.js";
+import { dockerOk, dockerPull } from "./helpers/docker-edge.js";
 
 const tag = `${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
 const ORG = `den-test-3127-${tag}`;
@@ -26,6 +27,7 @@ const VOLUME = `${STACK}-${OLD}_data`;
 const NEIGHBOUR = `${STACK}-nb`;
 const NEIGHBOUR_WS = "near";
 const can = dockerOk();
+const BOUND = { timeout: 90_000, killSignal: "SIGKILL" } as const;
 const maybe = can ? it : it.skip;
 const saved = { home: process.env.DEN_HOME, root: process.env.DEN_ROOT };
 let dir = "";
@@ -87,7 +89,7 @@ const read = () => docker("exec", web(NEW), "cat", "/data/row");
 beforeAll(() => {
   if (!can) return;
   dockerPull(DEFAULT_TRAEFIK_IMAGE);
-  dir = dockerShareTmp("den-3127-");
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-3127-"));
   fs.mkdirSync(path.join(dir, "root", "config", "local"), { recursive: true });
   fs.mkdirSync(path.join(dir, "edge", "dynamic"), { recursive: true });
   fs.mkdirSync(path.join(dir, "repo"));
@@ -134,14 +136,14 @@ afterAll(() => {
     else process.env[key] = value;
   if (!can) return;
   for (const name of [web(OLD), web(NEW), web(NEIGHBOUR_WS, NEIGHBOUR), EDGE])
-    spawnSync("docker", ["rm", "-f", name], { timeout: 90_000 });
+    spawnSync("docker", ["rm", "-f", name], BOUND);
   for (const project of [
     `${STACK}-${OLD}`,
     `${STACK}-${NEW}`,
     `${NEIGHBOUR}-${NEIGHBOUR_WS}`,
   ]) {
-    spawnSync("docker", ["network", "rm", `${project}_default`]);
-    spawnSync("docker", ["volume", "rm", `${project}_data`]);
+    spawnSync("docker", ["network", "rm", `${project}_default`], BOUND);
+    spawnSync("docker", ["volume", "rm", `${project}_data`], BOUND);
   }
   fs.rmSync(dir, { recursive: true, force: true });
 }, 300_000);
