@@ -2379,15 +2379,11 @@ function phoneMenuItems(r, b) {
         if (ok) void stopAgent(p, b);
       },
     },
-    ...(p.term
-      ? [
-          {
-            key: "keys",
-            label: t(p.keys ? "ag.keys.hide" : "ag.keys.show"),
-            onSelect: () => toggleTermKeys(p),
-          },
-        ]
-      : []),
+    {
+      key: "keys",
+      label: t(p.keys ? "ag.keys.hide" : "ag.keys.show"),
+      onSelect: () => toggleTermKeys(p),
+    },
     {
       key: "attach",
       label: t("ag.up.attachName", { id: r.agent }),
