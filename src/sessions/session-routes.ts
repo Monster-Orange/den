@@ -81,7 +81,7 @@ import { standingOf } from "../agents/standing-row.js";
 import { marksOf, rowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
-import { atInputPrompt } from "../agents/screen-dialog.js";
+import { answerReplay } from "./replay-end.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 import { agentOrderOf, inAgentOrder } from "../shared/agents/order.js";
@@ -1534,28 +1534,7 @@ export async function handleSessionUpgrade(
       );
     },
   });
-  const atPrompt = async (): Promise<boolean> => {
-    try {
-      const rec = listRecords(d.stateDir()).find(
-        (r) => r.session?.id === s.ref.id,
-      );
-      if (!rec) return false;
-      const out = await client.scrollback(s.ref.id, 64 * 1024);
-      return atInputPrompt(out.toString("utf-8"), rec.runtime);
-    } catch {
-      return false;
-    }
-  };
-  att.ready.then(
-    async () => {
-      const prompt = await atPrompt();
-      if (ws.open) ws.send(JSON.stringify({ type: "caught-up", prompt }));
-    },
-    (e: Error) => {
-      ws.send(JSON.stringify({ type: "error", error: e.message }));
-      ws.close(WS_CLOSE.internal, "attach failed");
-    },
-  );
+  answerReplay(att.ready, ws, client, s.ref.id, d.stateDir);
   ws.on("message", (data: Buffer, binary: boolean) => {
     if (binary) {
       if (!exited && data.length) {
@@ -1578,10 +1557,6 @@ export async function handleSessionUpgrade(
     try {
       msg = JSON.parse(data.toString("utf-8")) as typeof msg;
     } catch {
-      return;
-    }
-    if (msg?.type === "sync") {
-      if (ws.open) ws.send(JSON.stringify({ type: "synced" }));
       return;
     }
     if (msg?.type === "resize") {
