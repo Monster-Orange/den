@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.124] - unreleased
 
+### Migrations
+
+- After the update, restart agents that are already running, or their heavy commands don't go through the test gate.
+
 ### Added
 
 - An agent can ask to install or remove a repo's macOS login agent (issue 3077): `host_login_agent_install` and `host_login_agent_uninstall` run the script the repo's manifest names under `login_agent`, only after your own Allow, and only for the entry, files and commit the card shows.
@@ -13,6 +17,8 @@ config and manifest changes a distribution must make to move to it under
 ### Changed
 
 ### Fixed
+
+- Den no longer reroutes a command that a deny or ask rule could match.
 
 ## [0.4.123] - unreleased
 
@@ -180,7 +186,6 @@ This release includes 0.4.121, which was not published.
 - Den 0.4.108 to 0.4.116 could, when it typed a message to an agent again, take the echo of the earlier copy for its new text and press Enter into a prompt it does not recognise, which can accept that prompt's default. Den now notes what is on the screen before it types, and presses Enter only when the text shows as new input. Recognised permission and trust dialogs were never affected. See [GHSA-3cv3-r3fh-pp46](https://github.com/Monster-Orange/den/security/advisories/GHSA-3cv3-r3fh-pp46).
 
 ## [0.4.116] - 2026-12-16
-
 
 ### Added
 
@@ -906,7 +911,6 @@ Installs that don't set `install_mode` are now personal installs: agents run wit
 
 ### Fixed
 
-
 - UI kit 0.14.1: the rail's foot (Settings, the account entry, Collapse, and the drawer's Report) stays in view when the rail's groups are taller than the window; the groups scroll above it, and an entry reached by keyboard stops above the foot, never under it. The foot entries now sit in one `.den-rail-foot` element after the spacer: a host that walks the rail's children finds them there. (issue 1341)
 - Agents' git commits sign again inside the sandbox when the person's git signs with GPG. The sandbox keeps the person's GPG key out of reach, so agents now sign with their own SSH key by default when the person's git signs commits: an install-owned key, made once, readable to agent sessions and never writable by them. `agents.git.signing_key` still picks a key, which must sit outside Den's state folder or in its `agent-signing` folder (Doctor says so if not), and `agents.git.signing: off` keeps the old behaviour. Doctor checks signing inside the sandbox and shows the one-time step that makes GitHub show the agents' commits as Verified. When gpg fails inside a session, the note says why. (issue 1316)
 - A message Den delivers to an agent (a Hub comment, a lead or group message, the tools note) no longer sends the person's unsent draft with it. While the person has text on the agent's input line, deliveries wait in order, and the agent's terminal shows how many are waiting. Den never submits a draft; after `agents.draft_hold_max_minutes` (default 30) the person is belled once and deliveries keep waiting. A draft typed outside Den's terminal (for example a local tmux attach) isn't seen. (issue 1311)
@@ -1103,7 +1107,6 @@ This release includes 0.4.83, which was not published.
 - Den's note after it restarts an agent for Hub's tools now waits and rings the bell when the agent shows a list or a question, instead of waiting silently.
 - Bell: a "waits for you" question goes as soon as it is answered.
 - Report: the repository pill follows the destination's real visibility; a private one gets no public warning.
-
 
 ## [0.4.82] - 2026-11-22
 
