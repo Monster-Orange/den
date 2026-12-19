@@ -8,9 +8,14 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- Tests: when the phone terminal-keys test stops, its failure line now shows the terminal's connection, what was sent and which keys were tapped.
+
 ### Fixed
 
 - The quarantine check no longer passes an entry spelled with "›" between a `describe.each` title and its case name (issue 3105). Before, the check's `%s` hole matched "chromium ›" too, so an entry like "issue 448 in chromium › (b) ..." counted as naming a test while, at run time, names are joined with a space and it quarantined nothing. A `%s`-style hole now stops at "›", so such an entry fails the check as "names no test in its file".
+- The delivery journal now says which route carried a Hub delivery (issue 2886): a `typed` event carries `route` `socket` or `typing`, and `delivery_journal` shows it. Before, `typed` was written whenever the handover succeeded, so a delivery that went over the agent's session socket looked like keystrokes.
+- The failure notice the outbox sends back to an agent whose message could not be delivered (issue 3111) now goes through the outbox like every other notice, so it is no longer typed into the sender's input while the sender is busy.
+- CI: after a re-run, the summary check reads each test shard's newest results, not its first.
 
 ## [0.4.122] - unreleased
 
