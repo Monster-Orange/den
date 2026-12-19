@@ -124,7 +124,7 @@ describe("tool registration", () => {
       ...APPROVAL_TOOL_NAMES,
     ]);
     expect(HUB_FILE_TOOL_NAMES).toEqual(["hub_put", "hub_pull"]);
-    expect(DIRECT_WRITE_TOOL_NAMES).toEqual(["issue_write"]);
+    expect(DIRECT_WRITE_TOOL_NAMES).toEqual(["issue_write", "review_ok"]);
     expect(names).toEqual(
       expect.arrayContaining(["stacks", "edge_status", "logs_tail", "status"]),
     );

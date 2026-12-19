@@ -29,9 +29,6 @@ const tool = (
 });
 
 const LOADED = "Your tool list has Hub's current tools now.";
-const RESTART =
-  "Your tool list is still the one you started with, so you can't use these yet. A restart loads them and keeps this conversation: ask your person to press Restart on you in Den.";
-
 const OLD = [
   tool(
     "hub_artifact_upload_part",
@@ -398,7 +395,7 @@ describe("issue 193 reopened: a runtime that reads its tools once is restarted, 
     }
   });
 
-  it("a failed restart, or one that comes back on the old launch, never loops: one restart per new list, then the restart-needed note", async () => {
+  it("a failed restart, or one that comes back on the old launch, never loops: a retry only after a cool-down, and no note asking anyone to restart", async () => {
     for (const how of ["throws", "same launch"] as const) {
       let list: unknown[] = A;
       const r = rig({
@@ -420,23 +417,21 @@ describe("issue 193 reopened: a runtime that reads its tools once is restarted, 
           await w.settled();
         }
         expect(r.restarts).toEqual(["ada"]);
-        expect(r.typed).toEqual([
-          { id: "ada", text: `${NEW_TOOL} ${RESTART}` },
-        ]);
+        expect(r.typed).toEqual([]);
         const again = r.make();
         await again.pump();
         await again.check();
         await again.pump();
         await again.settled();
         expect(r.restarts).toEqual(["ada"]);
-        expect(r.typed).toHaveLength(1);
+        expect(r.typed).toEqual([]);
       } finally {
         r.done();
       }
     }
   });
 
-  it("hub.tools_restart off for its project: no restart, the restart-needed note once", async () => {
+  it("hub.tools_restart off for its project: no restart and no note", async () => {
     let list: unknown[] = A;
     const r = rig({ list: () => list, restartOn: () => false });
     try {
@@ -449,8 +444,7 @@ describe("issue 193 reopened: a runtime that reads its tools once is restarted, 
       await w.pump();
       await w.pump();
       expect(r.restarts).toEqual([]);
-      expect(r.typed).toEqual([{ id: "ada", text: `${NEW_TOOL} ${RESTART}` }]);
-      expect(r.typed[0].text).not.toMatch(/call them|has Hub's current/);
+      expect(r.typed).toEqual([]);
     } finally {
       r.done();
     }
@@ -473,9 +467,7 @@ describe("issue 193 reopened: a runtime that reads its tools once is restarted, 
         list = AS;
         await w.check();
         await w.pump();
-        expect(r.typed).toEqual([
-          { id: "ada", text: `${NEW_TOOL} ${RESTART}` },
-        ]);
+        expect(r.typed).toEqual([]);
         if (reopen) {
           w = r.make();
           await w.check();
@@ -494,7 +486,7 @@ describe("issue 193 reopened: a runtime that reads its tools once is restarted, 
           await w.settled();
         }
         expect(r.restarts).toEqual(["ada"]);
-        expect(r.typed).toHaveLength(1);
+        expect(r.typed).toEqual([]);
         const saved = JSON.parse(fs.readFileSync(r.file, "utf8")) as {
           launches: Record<string, { hash?: string }>;
         };
@@ -649,7 +641,7 @@ describe("issue 193, 0.4.57: an install that upgraded from before 0.4.56", () =>
       list = AS;
       await w.check();
       await w.pump();
-      expect(r.typed).toHaveLength(1);
+      expect(r.typed).toEqual([]);
       const saved = JSON.parse(fs.readFileSync(r.file, "utf8")) as {
         agents: Record<string, { at?: string }>;
         launches: Record<string, { hash?: string }>;

@@ -100,11 +100,13 @@ const PROMPT_CHARS = "❯>›│";
 const BORDER_CHARS = "─━═╭╮╰╯┌┐└┘│";
 
 function faintAfter(params: string, was: boolean): boolean {
-  const n =
-    params === "" ? [0] : params.split(";").map((p) => parseInt(p, 10) || 0);
+  const parts = params === "" ? [""] : params.split(";");
+  const n = parts.map((p) => parseInt(p, 10) || 0);
   let faint = was;
   for (let k = 0; k < n.length; k++) {
-    if (n[k] === 0 || n[k] === 22) faint = false;
+    if (parts[k].includes(":")) {
+      if (n[k] === 0) faint = false;
+    } else if (n[k] === 0 || n[k] === 22) faint = false;
     else if (n[k] === 2) faint = true;
     else if (n[k] === 38 || n[k] === 48) k += n[k + 1] === 5 ? 2 : 4;
   }
@@ -232,6 +234,22 @@ export interface TypingScreen {
 }
 
 export type TypingCheck = "ok" | "dialog" | "not_at_prompt";
+
+const matches = (re: RegExp, text: string): boolean =>
+  new RegExp(re.source, re.flags.replace("g", "")).test(text);
+
+export function dialogKindOnScreen(
+  output: string,
+  rt: TypingScreen | undefined,
+): "trust" | "permission" | null {
+  if (promptOnScreen(output, rt?.trustPrompt)) return "trust";
+  if (promptOnScreen(output, rt?.permissionPrompt)) return "permission";
+  const screen = screenText(output);
+  if (rt?.trustPrompt && matches(rt.trustPrompt.match, screen)) return "trust";
+  if (rt?.permissionPrompt && matches(rt.permissionPrompt.match, screen))
+    return "permission";
+  return null;
+}
 
 export function typingCheck(
   output: string,

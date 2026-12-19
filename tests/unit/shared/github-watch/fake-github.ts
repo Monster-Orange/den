@@ -9,6 +9,8 @@ export interface FakeRun {
   status: string;
   conclusion: string | null;
   head_sha: string;
+  head_branch?: string;
+  display_title?: string;
   check_suite_id: number;
   run_attempt?: number;
   workflow_id?: number;

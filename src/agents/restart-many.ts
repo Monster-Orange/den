@@ -67,7 +67,8 @@ export async function restartStateOf(
   });
   if (!live) return { ...base, state: "now" };
   const turn = await agentTurnBusy(d, rec, live).catch(() => null);
-  if (turn === null) return { ...base, state: "unknown" };
+  if (turn === null && !rec.accountHeld)
+    return { ...base, state: "unknown" };
   if (turn) return { ...base, state: "turn" };
   const job = await agentJobDetail(d, rec, live.pid).catch(() => null);
   if (job) return { ...base, state: "job", job };

@@ -77,6 +77,7 @@ function run(args: string[], st: string, enabled: boolean) {
     settings: () => ({ ...COACH_DEFAULTS, enabled }),
     source: () => source,
     rotateAfter: () => 3,
+    agent: () => false,
   });
   return code.then((c) => ({ code: c, out, err }));
 }

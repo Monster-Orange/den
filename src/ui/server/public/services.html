@@ -916,9 +916,12 @@
           // so they must not re-enable or repaint either.
           const isStream = opts.stream === true;
           const id = runId;
+          const startedAt = Date.now();
           const appendLine = (text, cls) => runs().append(id, text, cls);
           const sudo = sudoRun();
+          let started = false;
           evtSrc.onmessage = (e) => {
+            if (evtSrc !== es) return;
             const msg = JSON.parse(e.data);
             sudo.see(msg);
             if (msg.type === "cmd") {
@@ -927,6 +930,27 @@
               appendLine(msg.text, "");
             } else if (msg.type === "error") {
               appendLine(msg.text, "err");
+            } else if (msg.type === "started") {
+              started = true;
+              enableAllButtons();
+            } else if (msg.type === "ready") {
+              setDot(repo, service, msg.checked ? "ok" : "");
+              runs().set(id, { running: false });
+            } else if (msg.type === "service-exited") {
+              if (msg.exitCode === 0) {
+                setDot(repo, service, "");
+                runs().set(id, { running: false });
+                return;
+              }
+              appendLine(
+                `\n${t("svc.failed", { time: fmtDuration(Date.now() - startedAt) })}\n`,
+                "done-fail",
+              );
+              setDot(repo, service, "err");
+              runs().finish(id, { ok: false });
+              evtSrc.close();
+              es = null;
+              if (opts.again) void sudo.done(opts.again);
             } else if (msg.type === "done") {
               const ok = msg.exitCode === 0;
               if (msg.duration > 0) {
@@ -946,6 +970,13 @@
             }
           };
           evtSrc.onerror = () => {
+            if (evtSrc !== es) return;
+            if (started) {
+              runs().set(id, { running: false });
+              evtSrc.close();
+              es = null;
+              return;
+            }
             appendLine(t("svc.closed"), "err");
             // A tail ending is not a health signal — leave the dot to the poll.
             if (!isStream) {

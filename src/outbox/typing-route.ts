@@ -7,7 +7,12 @@ export type TypingDeps = {
   state(agent: string): Promise<"missing" | "stopped" | "busy" | "idle">;
   hasDraft(agent: string): boolean;
   waitingOnPerson?(agent: string): Promise<WaitingKind | null>;
-  type(agent: string, text: string, incarnation?: string): Promise<boolean | "not-ready">;
+  type(
+    agent: string,
+    text: string,
+    incarnation?: string,
+    deliveryId?: string,
+  ): Promise<boolean | "not-ready">;
   resumable?(agent: string): boolean;
   incarnation?(agent: string): string | undefined;
 };
@@ -25,7 +30,7 @@ export const typingRoute = (deps: TypingDeps): Route => ({
   async blocked(agent: string): Promise<string | undefined> {
     return (await deps.waitingOnPerson?.(agent)) ? WAITING_ON_PERSON : undefined;
   },
-  async handOver(agent: string, _id: string, text: string, incarnation?: string): Promise<HandOver> {
+  async handOver(agent: string, id: string, text: string, incarnation?: string): Promise<HandOver> {
     const state = await deps.state(agent);
     if (state === "missing") return { ok: false, reason: "agent-removed" };
     if (state === "stopped") {
@@ -35,7 +40,7 @@ export const typingRoute = (deps: TypingDeps): Route => ({
     }
     if (await deps.waitingOnPerson?.(agent)) return { ok: false, reason: WAITING_ON_PERSON, later: true };
     if (state === "busy") return { ok: false, reason: "agent-busy", later: true };
-    const typed = await deps.type(agent, text, incarnation);
+    const typed = await deps.type(agent, text, incarnation, id);
     return typed === true ? { ok: true } : { ok: false, reason: "typing-refused", later: true };
   },
   async seen(): Promise<boolean> {
