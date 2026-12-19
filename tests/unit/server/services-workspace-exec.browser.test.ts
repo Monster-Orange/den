@@ -42,7 +42,7 @@ beforeAll(async () => {
   });
   write(
     path.join(root, "config", "local", "service-catalog.yml"),
-    "shop:\n  gh: acme/shop\nbank:\n  gh: acme/bank\ncfg:\n  gh: acme/cfg\nbroken:\n  gh: acme/broken\n",
+    "shop:\n  gh: acme/shop\nbank:\n  gh: acme/bank\ncfg:\n  gh: acme/cfg\nbroken:\n  gh: acme/broken\nhandoff:\n  gh: acme/handoff\n",
   );
   write(
     path.join(root, "config", "local", "workspaces.yml"),
@@ -66,6 +66,9 @@ beforeAll(async () => {
       "      broken:",
       "        mode: dev-managed",
       `        path: ${path.join(repos, "broken")}`,
+      "      handoff:",
+      "        mode: dev-managed",
+      `        path: ${path.join(repos, "handoff")}`,
       "",
     ].join("\n"),
   );
@@ -75,6 +78,10 @@ beforeAll(async () => {
   write(
     path.join(repos, "broken", ".acme.yml"),
     manifest("broken").replace("up: sleep 90", "up: exit 3"),
+  );
+  write(
+    path.join(repos, "handoff", ".acme.yml"),
+    manifest("handoff").replace("up: sleep 90", "up: exit 0"),
   );
   const started = await startDenServer(
     path.join(ENGINE, "node_modules", ".bin", "tsx"),
@@ -206,6 +213,79 @@ describe("starting a service that keeps running (issue 2451)", () => {
         { timeout: 15_000 },
       );
       expect(await button(p, "broken", "up").isEnabled()).toBe(true);
+      await p.context().close();
+    }, 60_000);
+
+  const dot = (p: Page, url: string, repo: string) =>
+    p.locator(
+      `#${url === "/services" ? "dot" : "svc-dot"}-${repo}-${repo}`,
+    );
+  const dotStates = async (p: Page, url: string, repo: string) =>
+    ((await dot(p, url, repo).getAttribute("class")) ?? "")
+      .split(/\s+/)
+      .filter((c) => c && c !== "dot");
+  const noRunRunning = (p: Page) =>
+    p.waitForFunction(
+      () =>
+        (
+          window as unknown as {
+            denShell: { runs: { running: () => number } };
+          }
+        ).denShell.runs.running() === 0,
+      undefined,
+      { timeout: 15_000 },
+    );
+
+  for (const { url } of pages)
+    it(`${url}: a start command that exits 0 leaves the buttons usable and no failure (issue 3218)`, async () => {
+      if (!browser) return;
+      const { p } = await open(url);
+      await button(p, "handoff", "up").click();
+      await noRunRunning(p);
+      expect(await button(p, "handoff", "up").isEnabled()).toBe(true);
+      expect(await button(p, "bank", "setup").isEnabled()).toBe(true);
+      expect(await dotStates(p, url, "handoff")).toEqual([]);
+      const out = await p.evaluate(() =>
+        (
+          window as unknown as { denShell: { runs: { text: () => string } } }
+        ).denShell.runs.text(),
+      );
+      expect(out).not.toContain(enText("svc.failed").split("{time}")[0]!.trim());
+      await p.context().close();
+    }, 60_000);
+
+  for (const { url } of pages)
+    it(`${url}: a stream that drops after "started" keeps the buttons usable and says nothing of the service (issue 3218)`, async () => {
+      if (!browser) return;
+      const { p, execs } = await open(url);
+      await p.route("**/api/service/exec**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "text/event-stream",
+          body: 'data: {"type":"started","detached":true}\n\n',
+        }),
+      );
+      await button(p, "bank", "up").click();
+      await noRunRunning(p);
+      expect(await button(p, "bank", "up").isEnabled()).toBe(true);
+      expect(await button(p, "shop", "setup").isEnabled()).toBe(true);
+      const states = await dotStates(p, url, "bank");
+      expect(states).not.toContain("err");
+      expect(states).not.toContain("ok");
+      expect(execs).toHaveLength(1);
+      if (url === "/services") {
+        await p.evaluate(() =>
+          document.dispatchEvent(
+            new CustomEvent("acme:health-update", {
+              detail: [{ repo: "bank", service: "bank", ok: true }],
+            }),
+          ),
+        );
+        expect(await dotStates(p, url, "bank")).toEqual(["ok"]);
+      } else {
+        // No health check feeds this page's dots, so none may stay "running".
+        expect(states).toEqual([]);
+      }
       await p.context().close();
     }, 60_000);
 });
