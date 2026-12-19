@@ -130,6 +130,50 @@ async function commitSignerKeys(
   return "the pull request has more commits than Den reads";
 }
 
+interface PullAt {
+  head: string;
+  full: string;
+  base: string;
+}
+
+async function readPull(
+  d: ReviewOkDeps,
+  repo: string,
+  pr: number,
+  seen: string,
+): Promise<PullAt | { status: number; code: string; error: string }> {
+  const no = (status: number, code: string, error: string) => ({
+    status,
+    code,
+    error,
+  });
+  const got = await d.gh(["api", `repos/${repo}/pulls/${pr}`]);
+  if (got.code !== 0)
+    return no(502, "review_ok_github", got.stderr.trim().slice(0, 300));
+  let pull: Record<string, unknown>;
+  try {
+    pull = obj(JSON.parse(got.stdout));
+  } catch {
+    return no(502, "review_ok_github", "GitHub's answer was not JSON");
+  }
+  const head = String(obj(pull.head).sha ?? "").toLowerCase();
+  const full = String(obj(obj(pull.base).repo).full_name ?? repo);
+  const base = String(obj(pull.base).ref ?? "");
+  if (pull.state !== "open")
+    return no(409, "review_ok_state", `${repo}#${pr} is not open`);
+  if (!SHA_RE.test(head))
+    return no(502, "review_ok_github", "GitHub gave no head sha");
+  if (!/^\S+$/.test(base))
+    return no(502, "review_ok_github", "GitHub gave no base branch");
+  if (seen !== head)
+    return no(
+      409,
+      "review_ok_head",
+      `the pull request's head is now ${head}, not ${seen}; review that one`,
+    );
+  return { head, full, base };
+}
+
 export async function runReviewOk(
   d: ReviewOkDeps,
   who: { agent: string; workspace: string },
@@ -180,30 +224,9 @@ export async function runReviewOk(
       `${repo} is not one of project ${who.workspace}'s repos; nothing was posted`,
     );
 
-  const got = await d.gh(["api", `repos/${repo}/pulls/${pr}`]);
-  if (got.code !== 0)
-    return refuse(502, "review_ok_github", got.stderr.trim().slice(0, 300));
-  let pull: Record<string, unknown>;
-  try {
-    pull = obj(JSON.parse(got.stdout));
-  } catch {
-    return refuse(502, "review_ok_github", "GitHub's answer was not JSON");
-  }
-  const head = String(obj(pull.head).sha ?? "").toLowerCase();
-  const full = String(obj(obj(pull.base).repo).full_name ?? repo);
-  if (pull.state !== "open")
-    return refuse(409, "review_ok_state", `${repo}#${pr} is not open`);
-  if (!SHA_RE.test(head))
-    return refuse(502, "review_ok_github", "GitHub gave no head sha");
-  const base = String(obj(pull.base).ref ?? "");
-  if (!/^\S+$/.test(base))
-    return refuse(502, "review_ok_github", "GitHub gave no base branch");
-  if (seen !== head)
-    return refuse(
-      409,
-      "review_ok_head",
-      `the pull request's head is now ${head}, not ${seen}; review that one`,
-    );
+  const at = await readPull(d, repo, pr, seen);
+  if ("code" in at) return refuse(at.status, at.code, at.error);
+  const { head, full, base } = at;
 
   let key: ReturnType<typeof reviewerKey>;
   try {
