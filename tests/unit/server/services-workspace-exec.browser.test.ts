@@ -8,6 +8,7 @@ import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -165,24 +166,22 @@ async function runOutput(p: Page): Promise<string> {
 }
 
 describe("starting a service that keeps running (issue 2451)", () => {
-  for (const url of ["/services", "/test-runs#services"])
+  const button = (p: Page, repo: string, cmd: string) =>
+    p.locator(`button[data-repo="${repo}"][data-cmd="${cmd}"]`);
+  const pages = [
+    { url: "/services", kept: "bank", other: "shop" },
+    { url: "/test-runs#services", kept: "shop", other: "bank" },
+  ];
+
+  for (const { url, kept, other } of pages)
     it(`${url}: the buttons work again once it has started, and Stop stops it`, async () => {
       if (!browser) return;
       const { p, execs } = await open(url);
-      const button = (repo: string, cmd: string) =>
-        p.locator(`.cmd-btn[data-repo="${repo}"][data-cmd="${cmd}"]`);
-      await button("bank", "up").click();
-      await button("shop", "setup").click({ timeout: 10_000 });
-      expect(await runOutput(p)).toContain("shop-setup-ran");
-      await button("bank", "down").click({ timeout: 10_000 });
-      await p.waitForFunction(
-        () =>
-          document.querySelector<HTMLButtonElement>(
-            '.cmd-btn[data-repo="bank"][data-cmd="up"]',
-          )?.disabled === false,
-        undefined,
-        { timeout: 20_000 },
-      );
+      await button(p, kept, "up").click();
+      await button(p, other, "setup").click({ timeout: 10_000 });
+      expect(await runOutput(p)).toContain(`${other}-setup-ran`);
+      await button(p, kept, "down").click({ timeout: 10_000 });
+      await button(p, kept, "up").click({ timeout: 20_000, trial: true });
       expect(execs.map((q) => new URLSearchParams(q).get("cmd"))).toEqual([
         "up",
         "setup",
@@ -191,28 +190,24 @@ describe("starting a service that keeps running (issue 2451)", () => {
       await p.context().close();
     }, 60_000);
 
-  it("a start that fails at once says so and gives the buttons back", async () => {
-    if (!browser) return;
-    for (const url of ["/services", "/test-runs#services"]) {
+  for (const { url } of pages)
+    it(`${url}: a start that fails at once says so and gives the buttons back`, async () => {
+      if (!browser) return;
       const { p } = await open(url);
-      const button = p.locator('.cmd-btn[data-repo="broken"][data-cmd="up"]');
-      await button.click();
+      await button(p, "broken", "up").click();
       await p.waitForFunction(
-        () =>
-          /[Ff]ailed in/.test(
-            (
-              window as unknown as {
-                denShell: { runs: { text: () => string } };
-              }
-            ).denShell.runs.text(),
-          ),
-        undefined,
+        (said) =>
+          (
+            window as unknown as { denShell: { runs: { text: () => string } } }
+          ).denShell.runs
+            .text()
+            .includes(said),
+        enText("svc.failed").split("{time}")[0],
         { timeout: 15_000 },
       );
-      expect(await button.isEnabled()).toBe(true);
+      expect(await button(p, "broken", "up").isEnabled()).toBe(true);
       await p.context().close();
-    }
-  }, 60_000);
+    }, 60_000);
 });
 
 describe("a service's command runs in its own workspace", () => {

@@ -2369,7 +2369,10 @@
           // LK-0: a command that needs sudo without the password asks, then
           // runs again.
           const sudo = sudoRun();
+          const stream = execEs;
+          let started = false;
           execEs.onmessage = (e) => {
+            if (stream !== execEs) return;
             const msg = JSON.parse(e.data);
             sudo.see(msg);
             if (msg.type === "cmd") {
@@ -2381,6 +2384,7 @@
             } else if (msg.type === "error") {
               cmdAppendLine(msg.text, "err");
             } else if (msg.type === "started") {
+              started = true;
               execDetachable = true;
               runs().set(execRun, { actions: stopAction() });
               document
@@ -2423,6 +2427,14 @@
             }
           };
           execEs.onerror = () => {
+            if (stream !== execEs) return;
+            if (started) {
+              runs().set(execRun, { running: false, actions: [] });
+              document.getElementById("svc-status").textContent = t("tst.idle");
+              execEs.close();
+              execEs = null;
+              return;
+            }
             cmdAppendLine(t("svc.closed"), "err");
             setSvcDot(repo, service, "err");
             document.getElementById("svc-status").textContent = t("tst.idle");
