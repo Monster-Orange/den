@@ -160,7 +160,12 @@ describe("issue 225: Settings › Project › Agents' mode", () => {
     const { p, posts } = await page();
     await p.selectOption(`${MODE} select`, "auto");
     expect(posts).toEqual([]);
+    const saved = p.waitForResponse(
+      (r) =>
+        r.url().endsWith("/agent-modes") && r.request().method() === "POST",
+    );
     await pressFooterSave(p);
+    await saved;
     await settledPane(p);
     await p.waitForFunction(
       (sel) =>

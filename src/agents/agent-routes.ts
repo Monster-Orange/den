@@ -55,6 +55,7 @@ import { agentResumeRefusal } from "../ui/server/agent-resume-grant.js";
 import { handoffRoute } from "./handoff-cli.js";
 import { clearAgentCompacting } from "../ui/server/context-watch-service.js";
 import { getStateDir } from "../shared/paths.js";
+import { accountPairDecideRoute, DECIDE_PATH } from "./account-pairs-route.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { resolveWorkspaceInput } from "../projects/environment-manager/workspaces.js";
@@ -145,6 +146,8 @@ export async function handleAgentRoutes(
     pathname === "/api/agents/clear-stopped" ||
     pathname === "/api/agents/restore" ||
     pathname === "/api/agents/resume-interrupted";
+  if (pathname === DECIDE_PATH && req.method === "POST")
+    return accountPairDecideRoute(req, res);
   if (pathname === "/api/agents/rotation")
     return rotationRoute(req, res, webDeps(deps.agents));
   const mp = MODES_PATH.exec(pathname);
@@ -271,7 +274,8 @@ export async function handleAgentRoutes(
       ? null
       : (deps.hubConnect ?? defaultConnect)?.lastResult();
     const { hubEditions } = await import("../hub-link/hub-editions.js");
-    const { readDenConfig, readUserConfig } = await import("../shared/den-config.js");
+    const { readDenConfig, readUserConfig } =
+      await import("../shared/den-config.js");
     let editions = null;
     try {
       editions = hubEditions(readDenConfig().hub_editions);
@@ -677,12 +681,9 @@ export async function handleAgentRoutes(
       sendStarted(res, s, d, instruction ? { instruction: "pending" } : {});
       if (instruction && !s.early) {
         const id = s.rec.id;
-        void (deps.firstInstruction ?? typeIntoAgent)(
-          d,
-          id,
-          instruction,
-          { sender: { kind: "person" } },
-        ).then((sent) =>
+        void (deps.firstInstruction ?? typeIntoAgent)(d, id, instruction, {
+          sender: { kind: "person" },
+        }).then((sent) =>
           recordAction(
             actor,
             {

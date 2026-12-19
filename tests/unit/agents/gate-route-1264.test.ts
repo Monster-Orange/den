@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
+import { GATE_DEFAULTS } from "../../../src/gate/rules.js";
 
 const RUN = path.resolve("tests/unit/agents/gate-route-run.mjs");
 
@@ -77,7 +78,7 @@ describe("issue 1264: heavy runs an agent starts go through the gate", () => {
     expect(route("npm run test:unit")).toMatchObject({
       program: "npm run test*",
     });
-    expect(route("npm run lint")).toBeNull();
+    expect(route("npm run build")).toBeNull();
   });
 
   it("a worker count the command sets is kept, never doubled", () => {
@@ -148,15 +149,46 @@ describe("issue 1264: heavy runs an agent starts go through the gate", () => {
     });
   });
 
-  it("the default list is the issue's: jest, vitest, tsc, playwright, npm test, npm run test*", () => {
-    expect([...ROUTE_DEFAULT]).toEqual([
+  it.each([
+    ["node --test x.test.mjs", "node --test"],
+    ["npx eslint src", "eslint"],
+    ["npm run typecheck", "npm run typecheck"],
+    ["npm run lint", "npm run lint*"],
+    ["npm run lint:fix", "npm run lint*"],
+  ])("issue 3202: %s is a gated cpu run, its text unchanged", (c, program) => {
+    const r = route(c);
+    expect(r).toMatchObject({ kind: "cpu", program });
+    expect(inner(r!.command)).toBe(c);
+  });
+
+  it("issue 3202: a script, a longer node flag and a build are left alone", () => {
+    for (const c of [
+      "node script.js",
+      "node --test-reporter=x script.js",
+      "npm run build",
+    ])
+      expect([c, route(c)]).toEqual([c, null]);
+  });
+
+  it("issue 3202: a typecheck already under a gate run is not wrapped twice", () => {
+    expect(route(`${GATE} --kind cpu -- npm run typecheck`)).toBeNull();
+  });
+
+  it("the default list, in the hook and in the gate's settings, is the same", () => {
+    const want = [
       "jest",
       "vitest",
       "tsc",
       "playwright",
       "npm test",
       "npm run test*",
-    ]);
+      "node --test",
+      "eslint",
+      "npm run typecheck",
+      "npm run lint*",
+    ];
+    expect([...ROUTE_DEFAULT]).toEqual(want);
+    expect(GATE_DEFAULTS.routeCommands).toEqual(want);
   });
 
   it("a command the parser can't read is left alone", () => {

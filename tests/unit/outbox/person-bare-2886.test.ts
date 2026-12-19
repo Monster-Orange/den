@@ -1,9 +1,17 @@
 import { describe, expect, it } from "@jest/globals";
-import { createOutbox, type OutboxState, type Route, type Sender } from "../../../src/outbox/outbox.js";
+import {
+  createOutbox,
+  type OutboxState,
+  type Route,
+  type Sender,
+} from "../../../src/outbox/outbox.js";
 
 const mem = () => {
   let d: OutboxState = {};
-  return { load: () => structuredClone(d), save: (s: OutboxState) => void (d = structuredClone(s)) };
+  return {
+    load: () => structuredClone(d),
+    save: (s: OutboxState) => void (d = structuredClone(s)),
+  };
 };
 
 const rig = () => {
@@ -20,7 +28,8 @@ const rig = () => {
     handOver: async (_a, _i, text) => (socketGot.push(text), { ok: true }),
     seen: async () => false,
     seenText: async (_a, text, afterMs, nth) =>
-      transcript.filter((l) => l.text === text && l.at >= afterMs).length >= nth + 1,
+      transcript.filter((l) => l.text === text && l.at >= afterMs).length >=
+      nth + 1,
   };
   const typing: Route = {
     id: "typing",
@@ -30,9 +39,16 @@ const rig = () => {
     seen: async () => false,
   };
   let n = 0;
-  const outbox = createOutbox({ store: mem(), routes: [socket, typing], now: clock.now, newId: () => `m${++n}` });
-  const send = (text: string, sender: Sender = { kind: "person" }) => outbox.send("agent-1", text, sender);
-  const stateOf = (id: string) => outbox.status("agent-1").find((m) => m.id === id);
+  const outbox = createOutbox({
+    store: mem(),
+    routes: [socket, typing],
+    now: clock.now,
+    newId: () => `m${++n}`,
+  });
+  const send = (text: string, sender: Sender = { kind: "person" }) =>
+    outbox.send("agent-1", text, sender);
+  const stateOf = (id: string) =>
+    outbox.status("agent-1").find((m) => m.id === id);
   return { clock, transcript, socketGot, typedGot, outbox, send, stateOf };
 };
 
@@ -66,11 +82,17 @@ describe("a person's words arrive as typed, with no marker (issue 2886)", () => 
     r.transcript.push({ text: "same words", at: r.clock.now() + 10 });
     r.clock.advance(500);
     await r.outbox.tick("agent-1");
-    expect([r.stateOf(a)?.state, r.stateOf(b)?.state]).toEqual(["delivered", "handed"]);
+    expect([r.stateOf(a)?.state, r.stateOf(b)?.state]).toEqual([
+      "delivered",
+      "handed",
+    ]);
     r.transcript.push({ text: "same words", at: r.clock.now() + 10 });
     r.clock.advance(500);
     await r.outbox.tick("agent-1");
-    expect([r.stateOf(a)?.state, r.stateOf(b)?.state]).toEqual(["delivered", "delivered"]);
+    expect([r.stateOf(a)?.state, r.stateOf(b)?.state]).toEqual([
+      "delivered",
+      "delivered",
+    ]);
     expect(r.socketGot).toEqual(["same words", "same words"]);
   });
 

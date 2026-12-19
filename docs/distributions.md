@@ -344,7 +344,8 @@ or **strict** (a company's install or a shared machine): `install_mode`.
   `HELD_WRITE_RISK`: `agent_sandbox_set`, `approval_policy`,
   `project_mcp_add`, `project_mcp_update`, `hub_connect`,
   `verify_run`, `embed_key_create`, `embed_key_revoke`, `web_url_set`,
-  `test_person_setup`, `report` and `setting_change`'s widening keys. A
+  `test_person_setup`, `report`, `host_login_agent_install`,
+  `host_login_agent_uninstall` and `setting_change`'s widening keys. A
   write touching secrets, deletes or money asks on both. A write no one
   placed still asks. A write's name counts too (`delete`, `token`,
   `pay`, …); a placed write leaves its name's area only by declaring it
@@ -386,6 +387,7 @@ agent's held write into one of two groups.
   | `repo_add`                                                   | always: the project's agents get a repo they couldn't reach            |
   | `verify_run`                                                 | always: it runs checks against a shared environment                    |
   | `approval_policy`                                            | always: only a person changes the policy without an Allow (0.4.65)     |
+  | `host_login_agent_install`, `host_login_agent_uninstall`     | always: a repo's script runs on the Mac, outside any agent             |
   | any write that touches secrets, deletes data or spends money | always (0.4.65), whatever its placement                                |
   | any write not on the list                                    | always, until someone places it                                        |
 
@@ -540,6 +542,39 @@ hub:
 Den fills that address in wherever it connects to a Hub: Settings › Hub, `<cli> hub connect` and the
 `hub_connect` tool. Unset, Den fills in its built-in address. `config/local/user.yml` can
 override it. It only fills the address in: nothing connects until a person presses Connect.
+
+## A repo's login agent (issue 3077)
+
+A service that has to come back after a restart of the Mac may need a
+LaunchAgent. The repo names it in its manifest (the override layer may
+change it, as any entry):
+
+```yaml
+login_agent:
+  label: com.example.web
+  script: scripts/web-agent
+  plist: launchd/com.example.web.plist
+```
+
+An agent asks with `host_login_agent_install` or
+`host_login_agent_uninstall` (project and repo, nothing else). It is
+always the person's own Allow: no approval policy and no setting lets it
+run by itself. The card shows the repo, the command, the label, the plist,
+the checkout folder and the commit, and says when the commit is not on the
+remote's main branch. For an install it also shows what the plist starts,
+each variable with its value (secrets masked), where its output goes and
+when it runs. A plist with a key or a type the card can't show is refused.
+On Allow Den runs `<script> --install` (or
+`--uninstall`) in the repo, with only `HOME`,
+`USER`, `LOGNAME`, `PATH`, `SHELL`, `TMPDIR`, `LANG` and `LC_ALL` in its
+environment, and answers the agent with the exit code and the last 30
+lines, secrets masked. It refuses, with a code that says why, unless the
+script and the plist are committed with no local changes, the plist
+carries the named label, and the entry, both files, the commit and
+the checkout are still what the card showed.
+
+The script runs from the checkout. Only the script and the plist are
+checked, so keep it from reading other files of the repo.
 
 ## Overriding a manifest
 
@@ -5802,7 +5837,9 @@ name, else its hash's first 7 characters).
 
 Den ships no personas (issue 2153): bring your own. Make one with New
 persona, keep them in a repo, or share them through Den Hub, where Den lists
-what its Hub link offers (issue 2152). An install from before keeps the eight
+what its Hub link offers (issue 2152). A linked Den also tells Hub which Hub
+personas it uses (issue 2364): each one's slug and version, and how many agents
+use it. It sends nothing else about those agents. An install from before keeps the eight
 Den used to ship: the first run copies them once to
 `<stateDir>/came-with-den/`, marked **came with Den**, never over a file
 already there, and a copy you delete stays deleted.

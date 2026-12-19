@@ -1,3 +1,4 @@
+import { phoneBarHooks } from "/phone-bar.js";
 import { followRestarts, restartAllAnswer, restartAllText, restartNow, syncRestarts, waitsOnPerson } from "/updates/ui/restart-result.js";
 import {
   quarantinedHtml,
@@ -2976,6 +2977,8 @@ export async function mountAgentsPage(root) {
       items: [{ label: t("ag.import"), onSelect: () => void openStart(true) }],
     });
   });
+  phoneBarHooks.setBy = setBy;
+  phoneBarHooks.start = (imp) => void openStart(imp);
   wireStartDialog(root);
   root.querySelector("#ag-cancel").addEventListener("click", () => {
     root.querySelector("#ag-dlg").close?.();

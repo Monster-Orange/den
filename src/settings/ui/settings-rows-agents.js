@@ -5,6 +5,7 @@ import { SIGNIN_ROWS } from "./settings-rows-signin.js";
 import { drawOpToken } from "./settings-ui-op-token.js";
 import { drawGithubToken } from "./settings-ui-github-token.js";
 import { renderDenWideMode } from "./settings-ui-projects.js";
+import { accountPairsRow } from "./settings-ui-account-pairs.js";
 import {
   drawSkillPack,
   skillPackAct,
@@ -251,6 +252,7 @@ export const AGENT_ROWS = [
     read: (ctx) => ctx.data.agent_issue_writes?.public !== false,
     write: (v, ctx) => ctx.post({ agent_issue_writes: { public: !!v } }),
   },
+  accountPairsRow,
   {
     id: "agents.default_mode",
     category: "defaults",
