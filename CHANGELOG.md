@@ -8,6 +8,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- The restart bar and an agent's row now include agents whose session started on a different Claude account from the one signed in now (issue 2592). The row says "started on another Claude account", and the bar says "{n} agents need a restart." Den records, at each session start, a short hash of the Claude account and organization ids; no token or email is stored. Nothing is pressed on any agent's screen.
+
 ### Fixed
 
 ## [0.4.121] - unreleased
