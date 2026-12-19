@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.124] - unreleased
+
+### Fixed
+
+- A stack blocked by a renamed or deleted project can be freed: `stack up` now refuses before it changes anything and says to run `stack down <stack> -w <old project>`, which works for a project Den no longer has and keeps its data. The next start uses that data. If both projects have data, or more than one project has the stack, Den changes nothing until you choose with `--use-volumes-of <project>` (issue 3127).
+
 ## [0.4.123] - 2026-12-19
 
 ### Added
