@@ -4128,7 +4128,7 @@
     "sa.fresh.w": "Iniciando un nuevo {name}…",
     "sa.fresh.done": "Listo: un nuevo {name} está en marcha.",
     "sa.fresh.fail": "No se pudo iniciar un nuevo {name}.",
-    "sa.failed": "No se inició: {why}. {cli} agents doctor da más detalles.",
+    "sa.failed": "No se inició: {why}.",
     "sa.unread":
       "No se pudo leer el estado del agente. ¿Está en marcha el servidor web?",
     "sa.none.h": "Aún no hay ningún runtime para el agente",
@@ -6121,6 +6121,14 @@
     "ag.fullExit": "Salir de ventana completa",
     "ag.fullExitTip": "Salir de ventana completa (Esc)",
     "ag.startMore": "Más formas de iniciar un agente",
+    "ag.new": "Nuevo agente",
+    "ag.none.yet": "Aún no hay agentes",
+    "ag.none.den": "Este __DEN_TITLE__ aún no tiene agentes. Inicia uno y pídele que configure {ws}.",
+    "sa.why.login": "Claude necesita que inicies sesión.",
+    "sa.why.stopped": "Se detuvo: {why}",
+    "sa.why.silent": "Se detuvo sin decir por qué.",
+    "sa.signIn": "Iniciar sesión",
+    "sa.retry": "Reintentar",
   };
 })((window.denMessages = window.denMessages || {}));
 

@@ -166,7 +166,7 @@ function paintList() {
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
-  const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
+  const none = emptyHtml();
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
   else if (byGroup)
@@ -429,6 +429,20 @@ function stoppedGroupHtml(rows) {
       )
       .join("") +
     `</details></div>`
+  );
+}
+
+function emptyHtml() {
+  const any = st.data.sessions.some((s) => s.kind === "agent" && !s.server);
+  const ws = pickedWorkspace() ? viewWorkspaces()[0] : st.data.workspaces?.[0];
+  const line = any
+    ? t("ag.none.scope", { scope: st.scopeLabel })
+    : ws
+      ? t("ag.none.den", { ws: typeof ws === "string" ? ws : ws.name })
+      : t("ag.none.yet");
+  return (
+    `<div class="none" data-empty="agents"><p>${esc(line)}</p>` +
+    `<button type="button" class="den-btn primary" data-act="new-agent">${esc(t("ag.new"))}</button></div>`
   );
 }
 

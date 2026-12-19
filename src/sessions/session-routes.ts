@@ -1666,7 +1666,10 @@ async function helpersRunning(
   let needs = 0;
   for (const r of keep ? rows.filter((x) => keep(x.workspace)) : rows)
     if (isNeedsYouRow(r)) needs += 1;
-  sendJson(res, { running: helpersRunningIn(rows, keep), needs });
+  const agents = listRecords(d.stateDir()).filter(
+    (r) => !isServerScope(r.workspace) && (!keep || keep(r.workspace)),
+  ).length;
+  sendJson(res, { running: helpersRunningIn(rows, keep), needs, agents });
   return true;
 }
 

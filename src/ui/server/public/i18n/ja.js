@@ -3981,7 +3981,7 @@
     "sa.fresh.done": "完了: 新しい {name} が動いています。",
     "sa.fresh.fail": "新しい {name} を起動できませんでした。",
     "sa.failed":
-      "起動しませんでした：{why}。詳しくは {cli} agents doctor で確認できます。",
+      "起動しませんでした：{why}。",
     "sa.unread":
       "エージェントの状態を読めませんでした。Web サーバーは動いていますか？",
     "sa.none.h": "エージェントを動かせるランタイムがまだありません",
@@ -5939,6 +5939,14 @@
     "ag.fullExit": "全画面を終了",
     "ag.fullExitTip": "全画面を終了 (Esc)",
     "ag.startMore": "エージェントを開始するその他の方法",
+    "ag.new": "新しいエージェント",
+    "ag.none.yet": "エージェントはまだありません",
+    "ag.none.den": "この __DEN_TITLE__ にはエージェントがまだありません。1つ開始して、{ws} のセットアップを頼んでください。",
+    "sa.why.login": "Claude へのログインが必要です。",
+    "sa.why.stopped": "停止しました: {why}",
+    "sa.why.silent": "理由を表示せずに停止しました。",
+    "sa.signIn": "ログイン",
+    "sa.retry": "再試行",
   };
 })((window.denMessages = window.denMessages || {}));
 

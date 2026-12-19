@@ -1512,6 +1512,16 @@
     "tests/unit/server/ask-sheet-302.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "src/ui/server/public/persona-ui.css"
+    ],
+    "tests/unit/server/first-agent-2753.browser.test.ts": [
+      "src/ui/server/public/server-agent-page.js",
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-page.js",
+      "src/ui/server/public/agents-section.js",
+      "src/page-frame/ui/shell.js",
+      "src/ui/cli/server-agent-ops.ts",
+      "src/shared/agents/server-agent-problem.ts",
+      "src/sessions/session-routes.ts"
     ]
   },
   "subjectless": [],
@@ -1616,6 +1626,7 @@
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -1894,6 +1905,7 @@
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/graph-edges-flow.browser.test.ts",
         "tests/unit/server/graph-health-cards.browser.test.ts",
@@ -2041,6 +2053,7 @@
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/delete-default-2729.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
@@ -2081,6 +2094,7 @@
         "tests/unit/server/confirm-busy.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
@@ -2265,6 +2279,7 @@
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -2467,6 +2482,7 @@
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/graph-edges-flow.browser.test.ts",
@@ -2771,6 +2787,7 @@
         "tests/unit/server/environments-dead-host.browser.test.ts",
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/graph-edges-flow.browser.test.ts",
@@ -3112,6 +3129,7 @@
         "tests/unit/server/environments-dead-host.browser.test.ts",
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/graph-edges-flow.browser.test.ts",
@@ -3701,6 +3719,7 @@
         "tests/unit/server/environments-dead-host.browser.test.ts",
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/graph-edges-flow.browser.test.ts",
@@ -5947,6 +5966,20 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/page-frame/ui/shell.js",
+        "src/sessions/session-routes.ts",
+        "src/shared/agents/server-agent-problem.ts",
+        "src/ui/cli/server-agent-ops.ts",
+        "src/ui/server/public/agents-list.js",
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-section.js",
+        "src/ui/server/public/server-agent-page.js"
+      ],
+      "run": ["tests/unit/server/first-agent-2753.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/distribution/create.ts", "src/github/github-service.ts"],
       "run": ["tests/unit/server/fresh-create-ui.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -6631,6 +6664,9 @@
     },
     {
       "when": [
+        "src/agents/server-agent-screen.ts",
+        "src/shared/agents/server-agent-problem.ts",
+        "src/shared/agents/server-agent-started.ts",
         "src/shared/agents/server-agent.ts",
         "src/ui/cli/server-agent-ops.ts",
         "src/ui/server/server-agent-routes.ts"

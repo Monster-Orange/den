@@ -4404,6 +4404,13 @@
       typeof rawFetch !== "function"
     )
       return;
+    function paintNewAgent(none) {
+      var a = document.getElementById("den-new-agent"),
+        next = document.getElementById("den-status");
+      if (a && !none) a.remove();
+      else if (!a && none && next)
+        next.insertAdjacentHTML("beforebegin", '<a class="den-btn primary sm" id="den-new-agent" style="white-space:nowrap" href="/agents?start=1">' + esc(t("ag.new")) + "</a>");
+    }
     function poll() {
       if (configInvalid()) return;
       if (document.hidden) return void setTimeout(poll, 15000);
@@ -4420,6 +4427,7 @@
             if (n !== state.helpersRunning) setState({ helpersRunning: n });
             var w = b && typeof b.needs === "number" ? b.needs : 0;
             if (w !== state.agentsNeedYou) setState({ agentsNeedYou: w });
+            paintNewAgent(!!b && b.agents === 0);
           },
           function () {},
         )
@@ -5187,6 +5195,7 @@
     "  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) 16px;",
     "  font-size: 13px; color: var(--muted); }",
     ".den-dock .den-bar b { color: var(--text); font-weight: 500; }",
+    "@media (max-width: 520px) { #den-new-agent { display: none; } }",
     ".den-dock .den-runs-l { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; }",
     ".den-dock .den-rtab-w { position: relative; display: inline-flex; flex: none; }",
     ".den-dock .den-rtab { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--border);",
