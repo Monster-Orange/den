@@ -10,6 +10,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A message reaches an agent whose Claude config folder differs from Den's own (issue 2886). Den now looks for the agent's messaging socket and transcript in the folder the agent was started with.
+
 ## [0.4.122] - unreleased
 
 ### Changed
