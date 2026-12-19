@@ -32,7 +32,8 @@
     "tests/unit/server/server-smoke.test.ts",
     "tests/unit/server/report-every-page.browser.test.ts",
     "tests/unit/server/ui-assets.test.ts",
-    "tests/unit/sign-in/route-classes.test.ts"
+    "tests/unit/sign-in/route-classes.test.ts",
+    "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
     "tests/unit/den-ui/menu-highlight-3228.browser.test.ts": [
