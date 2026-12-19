@@ -2529,6 +2529,23 @@ program holds the port, it names the port and the program and stops: it never
 kills anything and never picks another port, because the address points at
 this one.
 
+With a shared edge server on the machine (next section) the address moves
+with the port, so setup asks the server for one instead.
+
+## A shared edge server
+
+`edge.server` is `auto` (the default) or `off`. With `auto`, Den looks for
+the server's socket (`~/.local/share/den-edge/api.sock`, or
+`DEN_EDGE_SOCKET`). When it answers, `web up` and setup register this Den
+and serve on the port it leases, the same one each time. If another program
+holds that port, Den asks for a new one once and says so: restart agents
+that are already running. The lease is in `edge-lease.json` in Den's state
+folder, and the token and edge proof are in 0600 files in `edge-lease/`.
+A lease stays good while the server is stopped.
+
+With no server, or with `off`, Den serves on `web.port` (7777 if unset).
+Set `off` for a throwaway Den, so it never registers.
+
 ## Two roots
 
 Den resolves two directories (`src/shared/paths.ts`, `src/shared/engine.ts`):

@@ -8,6 +8,7 @@ import {
 import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 jest.setTimeout(30_000);
 
@@ -423,8 +424,7 @@ describe("FB: My reports", () => {
     await form(p).getByRole("heading", { name: "Report sent" }).waitFor();
     expect(fake.sent[0]).toMatchObject({ draftId: "0123456789abcdef" });
     expect(String(fake.sent[0]!.shot)).toMatch(/^data:image\/png;base64,/);
-    await p.waitForFunction(
-      () =>
+    await until("the sent shot to be removed", () => p.evaluate(() =>
         new Promise((ok) => {
           const r = indexedDB.open("den-report", 1);
           r.onsuccess = () => {
@@ -437,8 +437,7 @@ describe("FB: My reports", () => {
               ok(g.result === 0);
             };
           };
-        }),
-    );
+        })));
   });
 
   it("ways in: the command palette, and the form's own link (typed text is kept or discarded first)", async () => {
