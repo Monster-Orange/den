@@ -3761,6 +3761,8 @@
     "bell.go.h": "Turnos de prueba pasados de su estimación",
     "bell.go.row": "{who} tiene el turno de prueba {kind}: {label}",
     "bell.go.sub": "Desde {time} · estimación {est} min · {over} min de más",
+    "bell.go.subUsual":
+      "Desde {time} · pedidos {est} min, suele tardar {usual} min · {over} min de más",
     "bell.go.end": "Terminar",
     "bell.go.ended":
       "Turno de prueba terminado. Empieza el siguiente en la fila.",
