@@ -7,6 +7,10 @@ import {
   retryUnloaded,
   serverAnswers,
 } from "./helpers/page-load.js";
+import { openSettingsAt } from "./helpers/settings-popup.js";
+import { signInPage } from "./helpers/signed-in.js";
+import { startAgentsPageServer } from "./helpers/agents-page-server.js";
+import type { Page } from "playwright";
 
 const BROKE = "WebKit encountered an internal error";
 const at = (path: string, why = BROKE) =>
@@ -113,5 +117,84 @@ describe("Den's server is running and answers (issue 2273)", () => {
   it("is false when nothing answers", async () => {
     const url = await withServer(async (u) => u);
     await expect(serverAnswers(running, url)).resolves.toBe(false);
+  });
+});
+
+function fakePage(failFirst: string | null) {
+  const listeners = new Set<(r: unknown) => void>();
+  const gotos: string[] = [];
+  let at = "about:blank";
+  const page = {
+    on: (_: string, f: (r: unknown) => void) => listeners.add(f),
+    off: (_: string, f: (r: unknown) => void) => listeners.delete(f),
+    url: () => at,
+    context: () => ({ addCookies: async () => {} }),
+    goto: async (url: string) => {
+      at = url;
+      if (url === "about:blank") return "blank";
+      gotos.push(url);
+      if (gotos.length === 1 && failFirst)
+        for (const f of [...listeners])
+          f({
+            url: () => "http://localhost/i18n/en.js",
+            failure: () => ({ errorText: failFirst }),
+          });
+      return "loaded";
+    },
+    waitForFunction: async () => {},
+    locator: () => ({}),
+  };
+  return { page, gotos, listening: () => listeners.size };
+}
+
+describe("the shared helpers that open a page (issue 2273)", () => {
+  it.each([
+    ["the browser's own load error", BROKE, 2],
+    ["a cancelled request", "Load request cancelled", 1],
+    ["no failed request", null, 1],
+  ])("after %s, a signed-in page is opened %#", async (_n, why, times) => {
+    const s = await startAgentsPageServer();
+    try {
+      const { page, gotos, listening } = fakePage(why);
+      await signInPage(page as unknown as Page, s.stateDir, s.base, "/agents");
+      expect(gotos.length).toBe(times);
+      expect(new Set(gotos).size).toBe(times);
+      expect(listening()).toBe(0);
+    } finally {
+      await s.stop();
+    }
+  });
+
+  it("opens a settings pane again after the browser's own load error", async () => {
+    const s = await startAgentsPageServer();
+    try {
+      const { page, gotos } = fakePage(BROKE);
+      await openSettingsAt(page as unknown as Page, s.base, "general");
+      expect(gotos.length).toBe(2);
+    } finally {
+      await s.stop();
+    }
+  });
+
+  it("gives up after the second failed load", async () => {
+    const s = await startAgentsPageServer();
+    try {
+      const { page } = fakePage(BROKE);
+      const once = page.goto;
+      let calls = 0;
+      page.goto = async (url: string) => {
+        if (url !== "about:blank") calls++;
+        const r = await once(url);
+        if (calls > 1 && url !== "about:blank")
+          await Promise.reject(new Error("net broke"));
+        return r;
+      };
+      await expect(
+        openSettingsAt(page as unknown as Page, s.base, "general"),
+      ).rejects.toThrow("net broke");
+      expect(calls).toBe(2);
+    } finally {
+      await s.stop();
+    }
   });
 });
