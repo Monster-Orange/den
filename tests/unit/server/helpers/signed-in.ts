@@ -12,6 +12,7 @@ import { readWebSecret } from "../../../../src/sign-in/web-secret.js";
 import { FIRST_RUN_FILE } from "../../../../src/sign-in/first-run.js";
 import { denAuth } from "./den-auth.js";
 import { asPerson } from "./as-person.js";
+import { openLoaded, type Watchable } from "./page-load.js";
 
 export interface SignedIn {
   cookie: string;
@@ -389,7 +390,7 @@ export async function signIn(
   return s;
 }
 
-interface PageLike<R> {
+interface PageLike<R> extends Watchable {
   context(): CookieJar;
   url(): string;
   goto(
@@ -407,10 +408,12 @@ export async function signInPage<R>(
   next = "/",
   opts?: { waitUntil?: "load" | "domcontentloaded" | "networkidle" | "commit" },
 ): Promise<R> {
-  const s = await signIn(page.context(), stateDir, base);
-  const u = new URL(next, base);
-  u.hash = `ak=${s.approveKey}`;
-  const here = page.url().split("#")[0];
-  if (here === u.href.split("#")[0]) await page.goto("about:blank");
-  return page.goto(u.href, opts);
+  return openLoaded(page, base, next, async () => {
+    const s = await signIn(page.context(), stateDir, base);
+    const u = new URL(next, base);
+    u.hash = `ak=${s.approveKey}`;
+    const here = page.url().split("#")[0];
+    if (here === u.href.split("#")[0]) await page.goto("about:blank");
+    return page.goto(u.href, opts);
+  });
 }
