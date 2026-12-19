@@ -192,6 +192,10 @@ describe("issue 1264: route_agents and route_commands are gate settings", () => 
         "playwright",
         "npm test",
         "npm run test*",
+        "node --test",
+        "eslint",
+        "npm run typecheck",
+        "npm run lint*",
       ],
     });
   });

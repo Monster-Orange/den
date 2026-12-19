@@ -6,8 +6,14 @@ import * as path from "node:path";
 import type { AgentsResolved } from "../../../src/agents/deps-cli.js";
 import { typeIntoAgent } from "../../../src/outbox/send.js";
 import { sharedOutbox } from "../../../src/outbox/shared.js";
-import { SERVER_AGENT_ID, SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
-import { writeRecord, type AgentRecord } from "../../../src/shared/agents/records.js";
+import {
+  SERVER_AGENT_ID,
+  SERVER_SCOPE,
+} from "../../../src/shared/agents/server-agent.js";
+import {
+  writeRecord,
+  type AgentRecord,
+} from "../../../src/shared/agents/records.js";
 
 const KEY = "k".repeat(64);
 const TOKEN = "tok-server-1";
@@ -32,13 +38,20 @@ beforeAll(async () => {
   await new Promise<void>((r) => srv.listen(sock, r));
   const sessions = path.join(dir, "home", ".claude", "sessions");
   fs.mkdirSync(sessions, { recursive: true });
-  fs.writeFileSync(path.join(sessions, "4242.json"), JSON.stringify({ pid: 4242, sessionId: TOKEN, messagingSocketPath: sock }));
+  fs.writeFileSync(
+    path.join(sessions, "4242.json"),
+    JSON.stringify({ pid: 4242, sessionId: TOKEN, messagingSocketPath: sock }),
+  );
   fs.writeFileSync(path.join(sessions, "4242.x.key"), KEY);
   fs.mkdirSync(path.join(dir, "state", "agents"), { recursive: true });
-  writeRecord(
-    path.join(dir, "state"),
-    { id: SERVER_AGENT_ID, recordId: "rec-s", runtime: "claude", workspace: SERVER_SCOPE, resumeToken: TOKEN, session: { id: "sess-s" } } as unknown as AgentRecord,
-  );
+  writeRecord(path.join(dir, "state"), {
+    id: SERVER_AGENT_ID,
+    recordId: "rec-s",
+    runtime: "claude",
+    workspace: SERVER_SCOPE,
+    resumeToken: TOKEN,
+    session: { id: "sess-s" },
+  } as unknown as AgentRecord);
   delete process.env.DEN_OUTBOX_SOCKET_ROUTE;
 });
 
@@ -52,17 +65,28 @@ describe("the server agent's restart note goes over its session socket by defaul
   it("is handed to the socket as a user line, and nothing is typed into its box", async () => {
     const write = jest.fn();
     const host = {
-      list: async () => [{ ref: { id: "sess-s" }, name: "server", exited: false }],
+      list: async () => [
+        { ref: { id: "sess-s" }, name: "server", exited: false },
+      ],
       scrollback: async () => Buffer.from("working on it"),
       close: () => undefined,
       write,
     };
     const connect = jest.fn(async () => host);
-    const d = { stateDir: () => path.join(dir, "state"), connectExisting: connect } as unknown as AgentsResolved;
+    const d = {
+      stateDir: () => path.join(dir, "state"),
+      connectExisting: connect,
+    } as unknown as AgentsResolved;
     sharedOutbox(d, path.join(dir, "home"));
-    expect(await typeIntoAgent(d, SERVER_AGENT_ID, "back-note-marker")).toBe(true);
+    expect(await typeIntoAgent(d, SERVER_AGENT_ID, "back-note-marker")).toBe(
+      true,
+    );
     await new Promise((r) => setTimeout(r, 600));
-    const users = lines.map((l) => JSON.parse(l) as { type: string; message?: { content: string } }).filter((l) => l.type === "user");
+    const users = lines
+      .map(
+        (l) => JSON.parse(l) as { type: string; message?: { content: string } },
+      )
+      .filter((l) => l.type === "user");
     expect(users).toHaveLength(1);
     expect(users[0].message?.content).toContain("back-note-marker");
     expect(write).not.toHaveBeenCalled();
