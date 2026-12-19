@@ -172,6 +172,10 @@ export const GATE_DEFAULTS: GateSettings = {
     "playwright",
     "npm test",
     "npm run test*",
+    "node --test",
+    "eslint",
+    "npm run typecheck",
+    "npm run lint*",
   ],
 };
 
