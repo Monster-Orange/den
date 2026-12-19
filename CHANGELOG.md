@@ -15,6 +15,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - Settings no longer draw a pane twice after Save, which could close a list you had just opened.
+- Agents page: removing an agent or closing a terminal while its pane is still connecting no longer asks for the session that was just removed, so the page logs no 404 (issue 2224).
 - Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
 - Den no longer reroutes a command that a deny or ask rule could match.
 
