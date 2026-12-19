@@ -13,7 +13,8 @@ import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
 import { stepsWithin } from "./helpers/named-step.js";
 import {
-  closePaneSocket,
+  clickedPaneWire,
+  clickKeyOnClosedSocket,
   markPaneWire,
   paneSocketOpen,
   paneWire,
@@ -488,13 +489,11 @@ describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
       await paneSocketOpen(p);
       await markPaneWire(p);
       await esc.tap();
+      await clickedPaneWire(p, "esc");
       expect(await paneWire(p)).toMatch(/sock=open .*sends=1 clicks=esc$/);
-      await markPaneWire(p);
-      await closePaneSocket(p);
-      await esc.tap();
-      expect(await paneWire(p)).toMatch(
-        /sock=(closing|closed) .*sends=0 clicks=esc$/,
-      );
+      expect(
+        await clickKeyOnClosedSocket(p, `[data-id="${sid}"] [data-key="esc"]`),
+      ).toMatch(/sock=(closing|closed) .*sends=0 clicks=esc$/);
     } finally {
       await p.context().close();
     }
