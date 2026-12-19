@@ -44,6 +44,23 @@ describe("a page the browser failed to load (issue 2273)", () => {
     ["no failed request", []],
     ["a cancelled script", [at("/shell.js", "Load request cancelled")]],
     ["a script the server refused", ["9 ms response 404 http://x/shell.js"]],
+    [
+      "a refused connection, webkit",
+      [at("/shell.js", "Could not connect to the server.")],
+    ],
+    [
+      "a dropped connection, webkit",
+      [at("/shell.js", "The network connection was lost.")],
+    ],
+    [
+      "a refused connection, chromium",
+      [at("/shell.js", "net::ERR_CONNECTION_REFUSED")],
+    ],
+    ["an empty answer, chromium", [at("/shell.js", "net::ERR_EMPTY_RESPONSE")]],
+    [
+      "a cut-off answer, chromium",
+      [at("/shell.js", "net::ERR_CONTENT_LENGTH_MISMATCH")],
+    ],
     ["only the manifest", [at("/site.webmanifest")]],
     ["a script error", [`9 ms pageerror ${BROKE} in /shell.js`]],
   ])("%s is not one", (_name, trace) => {

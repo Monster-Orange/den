@@ -12,7 +12,12 @@ import {
 } from "../../../../src/projects/manifest/contained-read.js";
 
 const git = (cwd: string, args: string[]): boolean =>
-  spawnSync("git", args, { cwd, encoding: "utf-8" }).status === 0;
+  spawnSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd,
+    encoding: "utf-8",
+  }).status === 0;
 
 const tmpDirs: string[] = [];
 function tempDir(): string {
@@ -110,7 +115,10 @@ describe("readWithin: roots and odd files", () => {
   it("a file that isn't a regular file is refused without waiting", () => {
     const root = tempDir();
     const odd = path.join(root, "odd.yml");
-    expect(spawnSync("mkfifo", [odd]).status).toBe(0);
+    expect(
+      spawnSync("mkfifo", [odd], { timeout: 90_000, killSignal: "SIGKILL" })
+        .status,
+    ).toBe(0);
     const tsx = path.resolve("node_modules/.bin/tsx");
     const mod = path.resolve("src/projects/manifest/contained-read.ts");
     const r = spawnSync(

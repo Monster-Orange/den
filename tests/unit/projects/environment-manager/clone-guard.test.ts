@@ -18,10 +18,18 @@ beforeAll(async () => {
 
   fs.mkdirSync(distRoot);
   fs.writeFileSync(path.join(distRoot, "den.yml"), "product:\n  name: den\n");
-  execSync("git init -q", { cwd: distRoot });
+  execSync("git init -q", {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: distRoot,
+  });
 
   fs.mkdirSync(foreignRepo);
-  execSync("git init -q", { cwd: foreignRepo });
+  execSync("git init -q", {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: foreignRepo,
+  });
 
   savedDistRoot = process.env.DEN_ROOT;
   process.env.DEN_ROOT = distRoot;
