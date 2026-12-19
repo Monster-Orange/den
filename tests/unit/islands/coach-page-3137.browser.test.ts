@@ -321,8 +321,12 @@ describe("3137: the page's order and each state's parts", () => {
     expect(run).toContain("night-tests");
     expect(run).toContain("W(2026-12-18T14:10:00Z)");
     const titles = (await p.textContent("[data-part=worth]"))!;
-    expect(titles).toContain('co.pg.title.denials|{"agent":"night-tests","n":12}');
-    expect(titles).toContain('co.pg.title.polling|{"agent":"hub-worker-group-search-archives"}');
+    expect(titles).toContain(
+      'co.pg.title.denials|{"agent":"night-tests","n":12}',
+    );
+    expect(titles).toContain(
+      'co.pg.title.polling|{"agent":"hub-worker-group-search-archives"}',
+    );
     expect(run).toContain("co.pg.reason.file_being_written");
     expect(run).toContain("co.pg.failed.retry");
     expect(run).not.toContain("co.pg.failed.noretry");
@@ -410,14 +414,36 @@ describe("3137: a finding's buttons", () => {
       await p.evaluate(
         ([k, st]) => {
           const w = window as any;
-          w.__extra = { [k!]: { state: st, html: `<i data-apply-state="${st}">x</i>` } };
+          w.__extra = {
+            [k!]: { state: st, html: `<i data-apply-state="${st}">x</i>` },
+          };
           w.__bump();
         },
         [id, state],
       );
-      await p.waitForSelector(`[data-finding='${id}'] [data-apply-state=${state}]`);
+      await p.waitForSelector(
+        `[data-finding='${id}'] [data-apply-state=${state}]`,
+      );
       expect(await acts()).toEqual(want);
     }
+    await p.context().close();
+  });
+
+  it("a run today and the next tomorrow are said by their day", async () => {
+    if (!browser) return;
+    const day = (add: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + add);
+      d.setHours(6, 0, 0, 0);
+      return d.toISOString();
+    };
+    const p = await open({
+      ...base,
+      run: { ...base.run, lastAt: day(0), nextAt: day(1) },
+    });
+    const line = (await p.textContent("[data-part=run]"))!;
+    expect(line).toContain("co.pg.today");
+    expect(line).toContain("co.pg.tomorrow");
     await p.context().close();
   });
 

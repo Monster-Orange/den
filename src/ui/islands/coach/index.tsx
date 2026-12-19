@@ -178,6 +178,24 @@ function Numbers({ o }: { o: CoachMountOptions }) {
   );
 }
 
+function dayTime(o: CoachMountOptions, iso: string): string {
+  const at = new Date(iso);
+  const next = new Date();
+  next.setDate(next.getDate() + 1);
+  const key =
+    at.toDateString() === new Date().toDateString()
+      ? "co.pg.today"
+      : at.toDateString() === next.toDateString()
+        ? "co.pg.tomorrow"
+        : null;
+  if (!key) return o.when(iso);
+  const clock = new Intl.DateTimeFormat(o.lang, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return o.t(key, { time: clock.format(at) });
+}
+
 function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
   const { t } = o;
   const [busy, setBusy] = useState(false);
@@ -268,10 +286,12 @@ function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
       <p>
         {r.lastAt
           ? t("co.pg.run.line", {
-              last: o.when(r.lastAt),
-              next: r.nextAt ? o.when(r.nextAt) : "",
+              last: dayTime(o, r.lastAt),
+              next: r.nextAt ? dayTime(o, r.nextAt) : "",
             })
-          : t("co.pg.run.never", { next: r.nextAt ? o.when(r.nextAt) : "" })}
+          : t("co.pg.run.never", {
+              next: r.nextAt ? dayTime(o, r.nextAt) : "",
+            })}
       </p>
       {runBtn(t("co.run"))}
     </div>

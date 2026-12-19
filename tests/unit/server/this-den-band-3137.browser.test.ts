@@ -129,4 +129,17 @@ describe("3137 Agents list: This Den band is first in every view", () => {
     expect((await bandsInOrder(p)).indexOf("this-den")).toBe(0);
     await p.context().close();
   }, 60_000);
+
+  it("the Coach line sits inset in the band, not against its edge", async () => {
+    if (!browser) return;
+    const p = await open("/agents");
+    const band = (await p
+      .locator('#agl [data-band="this-den"]')
+      .boundingBox())!;
+    const line = (await p
+      .locator('#agl [data-band="this-den"] a[data-coach-line]')
+      .boundingBox())!;
+    expect(line.x - band.x).toBeGreaterThanOrEqual(12);
+    await p.context().close();
+  }, 60_000);
 });

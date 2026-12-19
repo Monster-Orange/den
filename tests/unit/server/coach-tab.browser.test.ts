@@ -167,7 +167,11 @@ describe("the Coach tab", () => {
     await expect(
       p.locator("#sa-tab-terminal").getAttribute("aria-selected"),
     ).resolves.toBe("true");
+    expect(await p.locator("#sa-title").isVisible()).toBe(true);
     await p.locator("#sa-tab-coach").click();
+    await p.waitForSelector("[data-coach-page]");
+    expect(await p.locator("#sa-title").isVisible()).toBe(false);
+    expect(await p.locator("#sa-open").isVisible()).toBe(false);
     await fold(p);
     await p.locator('[data-note="coach-table"]').waitFor();
     expect(new URL(p.url()).searchParams.get("tab")).toBe("coach");

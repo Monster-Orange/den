@@ -821,6 +821,8 @@ export function mountTabs(doc = document) {
       b.tabIndex = on ? 0 : -1;
     }
     coach.hidden = !isCoach;
+    const head = doc.querySelector("#den-content > .ph");
+    if (head) head.style.display = isCoach ? "none" : "";
     for (const x of termEls) if (x) x.hidden = isCoach;
     if (push) {
       const u = new URL(location.href);

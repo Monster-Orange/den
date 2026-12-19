@@ -4199,6 +4199,8 @@
     "co.f.dismiss": "閉じる",
     "co.pg.h": "コーチ",
     "co.pg.sub": "この __DEN_TITLE__ のエージェントの働き方を見て、変更を提案します。自分では何も変えません。",
+    "co.pg.today": "今日 {time}",
+    "co.pg.tomorrow": "明日 {time}",
     "co.pg.run.line": "前回の実行は{last}。次回は{next}。",
     "co.pg.run.never": "次回の実行は{next}。",
     "co.pg.first": "コーチはエージェントの働き方を読み、変更を提案します。自分では何も変えません。実行すると最初の一覧が出ます。",

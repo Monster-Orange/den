@@ -6,7 +6,7 @@ export const COACH_CSS = `
 .cp-run p{margin:0;flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
 .cp-run .den-btn{flex:none}
 .cp-bad{color:var(--bad)}
-.cp-bar{flex-basis:100%;height:4px;background:var(--sunken);margin:0 -14px -10px}
+.cp-bar{flex-basis:calc(100% + 28px);height:4px;background:var(--sunken);margin:0 -14px -10px}
 .cp-bar i{display:block;height:100%;background:var(--accent-fill,var(--accent))}
 .cp-s{margin:0 0 20px}
 .cp-s h3{margin:0 0 8px;font:600 12px var(--mono,monospace);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}

@@ -36,6 +36,8 @@ export const COACH_PAGE_KEYS: string[] = [
   "co.pg.h",
   "co.pg.sub",
   "co.pg.run.line",
+  "co.pg.today",
+  "co.pg.tomorrow",
   "co.pg.run.never",
   "co.pg.first",
   "co.pg.running",
