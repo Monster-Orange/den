@@ -23,6 +23,8 @@ const EDGE = edgeNames(ORG).container;
 const OLD = "gate-den";
 const NEW = "gate";
 const VOLUME = `${STACK}-${OLD}_data`;
+const NEIGHBOUR = `${STACK}-nb`;
+const NEIGHBOUR_WS = "near";
 const can = dockerOk();
 const maybe = can ? it : it.skip;
 const saved = { home: process.env.DEN_HOME, root: process.env.DEN_ROOT };
@@ -41,13 +43,18 @@ function docker(...args: string[]): string {
 const projects = (name: string) =>
   fs.writeFileSync(
     path.join(dir, "root", "config", "local", "workspaces.yml"),
-    yaml.stringify({ workspaces: { [name]: { services: {} } } }),
+    yaml.stringify({
+      workspaces: {
+        [name]: { services: {} },
+        [NEIGHBOUR_WS]: { services: {} },
+      },
+    }),
   );
 
-function context(workspace: string): StackContext {
+function context(workspace: string, name = STACK): StackContext {
   const stack: StackConfig = {
-    name: STACK,
-    repo: STACK,
+    name,
+    repo: name,
     repoPath: path.join(dir, "repo"),
     files: ["docker-compose.yml"],
     routes: {},
@@ -69,12 +76,12 @@ function context(workspace: string): StackContext {
       dockerLabels: null,
       tls: { strategy: "none" },
     } as unknown as EdgeConfig,
-    stacks: { [STACK]: stack },
+    stacks: { [name]: stack },
     workspace,
   };
 }
 
-const web = (workspace: string) => `${STACK}-${workspace}-web-1`;
+const web = (workspace: string, stack = STACK) => `${stack}-${workspace}-web-1`;
 const read = () => docker("exec", web(NEW), "cat", "/data/row");
 
 beforeAll(() => {
@@ -84,7 +91,12 @@ beforeAll(() => {
   fs.mkdirSync(path.join(dir, "root", "config", "local"), { recursive: true });
   fs.mkdirSync(path.join(dir, "edge", "dynamic"), { recursive: true });
   fs.mkdirSync(path.join(dir, "repo"));
-  fs.writeFileSync(path.join(dir, "root", "den.yml"), "{}\n");
+  fs.writeFileSync(
+    path.join(dir, "root", "den.yml"),
+    yaml.stringify({
+      stacks: { [STACK]: { repo: STACK }, [NEIGHBOUR]: { repo: NEIGHBOUR } },
+    }),
+  );
   fs.writeFileSync(
     path.join(dir, "repo", "docker-compose.yml"),
     yaml.stringify({
@@ -121,11 +133,15 @@ afterAll(() => {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   if (!can) return;
-  for (const name of [web(OLD), web(NEW), EDGE])
+  for (const name of [web(OLD), web(NEW), web(NEIGHBOUR_WS, NEIGHBOUR), EDGE])
     spawnSync("docker", ["rm", "-f", name], { timeout: 90_000 });
-  for (const ws of [OLD, NEW]) {
-    spawnSync("docker", ["network", "rm", `${STACK}-${ws}_default`]);
-    spawnSync("docker", ["volume", "rm", `${STACK}-${ws}_data`]);
+  for (const project of [
+    `${STACK}-${OLD}`,
+    `${STACK}-${NEW}`,
+    `${NEIGHBOUR}-${NEIGHBOUR_WS}`,
+  ]) {
+    spawnSync("docker", ["network", "rm", `${project}_default`]);
+    spawnSync("docker", ["volume", "rm", `${project}_data`]);
   }
   fs.rmSync(dir, { recursive: true, force: true });
 }, 300_000);
@@ -139,6 +155,8 @@ describe("a renamed project keeps its data, on real Docker (#3127)", () => {
       const before = context(OLD);
       stackUp(before, before.stacks[STACK]);
       docker("exec", web(OLD), "sh", "-c", "echo row-1 > /data/row");
+      const near = context(NEIGHBOUR_WS, NEIGHBOUR);
+      stackUp(near, near.stacks[NEIGHBOUR]);
 
       projects(NEW);
       const ctx = context(NEW);
@@ -152,8 +170,18 @@ describe("a renamed project keeps its data, on real Docker (#3127)", () => {
       expect(read()).toBe("row-1");
 
       expect(
-        docker("volume", "ls", "-q", "--filter", `name=${STACK}-`).split("\n"),
-      ).toEqual([VOLUME]);
+        docker(
+          "inspect",
+          "-f",
+          "{{.State.Running}}",
+          web(NEIGHBOUR_WS, NEIGHBOUR),
+        ),
+      ).toBe("true");
+      expect(
+        docker("volume", "ls", "-q", "--filter", `name=${STACK}-`)
+          .split("\n")
+          .sort(),
+      ).toEqual([VOLUME, `${NEIGHBOUR}-${NEIGHBOUR_WS}_data`].sort());
     },
     300_000,
   );

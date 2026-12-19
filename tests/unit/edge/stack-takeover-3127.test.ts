@@ -119,7 +119,8 @@ function docker(args: string[]) {
           if (format.includes(".Networks")) return b.network;
           if (format.includes("config_files"))
             return `${name}\t${b.owner}\t${b.files}`;
-          if (format.startsWith("{{.Names}}")) return `${name}\t${b.project}`;
+          if (format.startsWith("{{.Names}}"))
+            return `${name}\t${b.project}\t${b.owner}`;
           return b.project;
         })
         .join("\n"),
@@ -581,5 +582,80 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
         "stack_takeover.unknown_projects",
       );
     }
+  });
+
+  const declare = (...names: string[]) =>
+    fs.writeFileSync(
+      path.join(tmp, "root", "den.yml"),
+      yaml.stringify({
+        stacks: Object.fromEntries(names.map((n) => [n, { repo: n }])),
+      }),
+    );
+
+  it.each([
+    ["declared", true],
+    ["unknown to Den", false],
+  ])("never touches a live a-b when starting a, its stack %s", (_, known) => {
+    if (known) declare("a", "a-b");
+    declared = [];
+    projects("c", "x");
+    up(context("c", "a-b"), "a-b");
+    up(context("x", "a"), "a");
+    up(context("x", "a"), "a");
+    expect(boxes.has("a-b-c-web-1")).toBe(true);
+    expect(routes()).toContain("stack-a-b-c.yml");
+    expect(
+      code(() =>
+        downOldProject(takeoverTarget(context("b-c", "a"), stack("a")), "b-c"),
+      ),
+    ).not.toBeNull();
+    expect(boxes.has("a-b-c-web-1")).toBe(true);
+  });
+
+  it("never touches a live a when starting a-b", () => {
+    declare("a", "a-b");
+    declared = [];
+    projects("b-c", "x");
+    up(context("b-c", "a"), "a");
+    up(context("x", "a-b"), "a-b");
+    expect(boxes.has("a-b-c-web-1")).toBe(true);
+    expect(routes()).toContain("stack-a-b-c.yml");
+  });
+
+  it("refuses a leftover name that reads two ways, naming both", () => {
+    declare("a", "a-b");
+    declared = [];
+    projects("b-c");
+    up(context("b-c", "a"), "a");
+    projects("x");
+    const before = snapshot();
+    expect(code(() => up(context("x", "a"), "a"))).toBe(
+      "stack_takeover.ambiguous_name",
+    );
+    expect(snapshot()).toBe(before);
+  });
+
+  it("starts beside an exited helper on its own volume", () => {
+    projects("compass");
+    up(context("compass"));
+    boxes.set("backup", {
+      project: "",
+      owner: "",
+      files: "",
+      network: "bridge",
+      volume: "compass-compass_data",
+      running: false,
+    });
+    up(context("compass"));
+    expect(volumeOf("compass-compass")).toBe("compass-compass_data");
+  });
+
+  it("switches to its own new volume after an ordinary rename", () => {
+    renamed();
+    up(context("compass"));
+    up(context("compass"), "compass", "compass");
+    expect(volumeOf("compass-compass")).toBe("compass-compass_data");
+    up(context("compass"));
+    expect(volumeOf("compass-compass")).toBe("compass-compass_data");
   });
 });

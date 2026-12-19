@@ -564,8 +564,7 @@ export function stackUp(
   const target = takeoverTarget(ctx, s, opts.useVolumesOf);
   const claimed = claimStack(ctx.edge, s.name, Object.keys(s.routes));
   let secrets: Record<string, string>;
-  let resolved: ReturnType<typeof resolve>;
-  let takeover: Takeover;
+  let resolved: ReturnType<typeof resolve>, takeover: Takeover;
   try {
     secrets = secretComposeEnv(s, opts.secretEnv);
     resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });

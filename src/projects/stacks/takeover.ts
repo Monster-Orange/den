@@ -10,7 +10,7 @@ import { getStateDir } from "../../shared/paths.js";
 import { withoutAddedOp } from "../../secrets/command-op.js";
 import { releaseClaim, routeFiles, thisDen } from "./claims.js";
 import { routerHosts } from "./edge-names.js";
-import { liveNamespaces } from "./old-projects.js";
+import { listedProjects, type Listed } from "./old-projects.js";
 import { DEN_OWNER_LABEL } from "./render.js";
 import type { ResolvedProject } from "./types.js";
 
@@ -29,6 +29,7 @@ export type TakeoverCode =
   | "stack_takeover.unknown_projects"
   | "stack_takeover.project_listed"
   | "stack_takeover.not_ours"
+  | "stack_takeover.ambiguous_name"
   | "stack_takeover.foreign_containers"
   | "stack_takeover.both_volumes"
   | "stack_takeover.unknown_choice"
@@ -143,6 +144,13 @@ function startedByThisDen(t: TakeoverTarget, namespace: string): boolean {
   return override.includes(`"${DEN_OWNER_LABEL}": "${t.ownerOf(namespace)}"`);
 }
 
+function namesOwnHosts(stack: string, text: string): boolean {
+  return routerHosts(text).every(({ name, hosts }) => {
+    const own = `${name.slice(`stack-${stack}-`.length)}.${stack}.`;
+    return hosts.some((h) => h.startsWith(own.toLowerCase()));
+  });
+}
+
 function ownsRouteFile(
   t: TakeoverTarget,
   namespace: string,
@@ -155,7 +163,8 @@ function ownsRouteFile(
     if (h?.id !== me || h.stack !== t.stack) return false;
   } else if (
     t.edge.managed === false ||
-    (t.claimedBefore !== me && !startedByThisDen(t, namespace))
+    (t.claimedBefore !== me && !startedByThisDen(t, namespace)) ||
+    !namesOwnHosts(t.stack, text)
   )
     return false;
   const routers = routerHosts(text).map((r) => r.name);
@@ -197,10 +206,35 @@ function namespacesLeftBehind(t: TakeoverTarget): Map<string, string[]> {
   return found;
 }
 
-function stillOwned(t: TakeoverTarget, live: Set<string>, project: string) {
-  return [...live, t.workspace].some((ns) =>
-    [...t.stacks, t.stack].some((stack) => `${stack}-${ns}` === project),
+function inUse(t: TakeoverTarget, listed: Listed, project: string): boolean {
+  return (
+    listed.projects.has(project) ||
+    (!!t.workspace &&
+      [...t.stacks, t.stack].some((s) => `${s}-${t.workspace}` === project))
   );
+}
+
+function assertOneReading(
+  t: TakeoverTarget,
+  listed: Listed,
+  project: string,
+): void {
+  const claimed = quietly(
+    () => fs.readdirSync(path.join(t.edge.stateDir, "claims")),
+    [],
+  ).map((f) => f.replace(/\.json$/, ""));
+  const readings = [
+    ...new Set([...listed.stacks, ...t.stacks, t.stack, ...claimed]),
+  ]
+    .filter((s) => project.startsWith(`${s}-`) && project.length > s.length + 1)
+    .map((stack) => ({ stack, project: project.slice(stack.length + 1) }));
+  if (readings.length > 1)
+    throw new StackTakeoverError(
+      "stack_takeover.ambiguous_name",
+      t.stack,
+      `${project} could be ${readings.map((r) => `stack ${r.stack} of project ${r.project}`).join(" or ")}, and Den won't guess`,
+      { project, readings },
+    );
 }
 
 function inspectOld(
@@ -223,9 +257,8 @@ function inspectOld(
   const owner = t.ownerOf(namespace);
   const override = overridePath(t, project);
   const foreign = containers
-    .filter(
-      ([, mark = "", files = ""]) =>
-        mark !== owner && !files.split(",").includes(override),
+    .filter(([, mark = "", files = ""]) =>
+      mark ? mark !== owner : !files.split(",").includes(override),
     )
     .map(([name]) => name);
   if (foreign.length)
@@ -268,16 +301,19 @@ function inspectOld(
 function goneProjects(t: TakeoverTarget): OldProject[] {
   const found = namespacesLeftBehind(t);
   if (!found.size) return [];
-  const live = liveNamespaces();
-  if (!live?.has(t.workspace))
+  const listed = listedProjects();
+  if (!listed?.namespaces.has(t.workspace))
     throw new StackTakeoverError(
       "stack_takeover.unknown_projects",
       t.stack,
       `${[...found.keys()].map((n) => `${t.stack}-${n}`).join(", ")} may be left over, but the projects file can't be read or doesn't list ${t.workspace}`,
     );
-  return [...found]
-    .filter(([ns]) => !live.has(ns) && !stillOwned(t, live, `${t.stack}-${ns}`))
-    .map(([ns, files]) => inspectOld(t, ns, files));
+  const gone = [...found].filter(
+    ([ns]) =>
+      !listed.namespaces.has(ns) && !inUse(t, listed, `${t.stack}-${ns}`),
+  );
+  for (const [ns] of gone) assertOneReading(t, listed, `${t.stack}-${ns}`);
+  return gone.map(([ns, files]) => inspectOld(t, ns, files));
 }
 
 function created(t: TakeoverTarget, name: string) {
@@ -375,6 +411,7 @@ function assertFreeToMount(
   t: TakeoverTarget,
   name: string,
   mine: Set<string>,
+  onlyDens: boolean,
 ): void {
   const others = rows(
     docker(t, [
@@ -383,11 +420,14 @@ function assertFreeToMount(
       "--filter",
       `volume=${name}`,
       "--format",
-      `{{.Names}}\t{{.Label "${PROJECT}"}}`,
+      `{{.Names}}\t{{.Label "${PROJECT}"}}\t{{.Label "${DEN_OWNER_LABEL}"}}`,
     ]),
   )
     .map((row) => row.split("\t"))
-    .filter(([, project = ""]) => !mine.has(project))
+    .filter(
+      ([, project = "", owner = ""]) =>
+        !mine.has(project) && (!onlyDens || !!owner),
+    )
     .map(([container]) => container);
   if (others.length)
     throw new StackTakeoverError(
@@ -410,13 +450,12 @@ interface Picking {
 function pickOld(p: Picking, key: string, candidates: Old[]): Old | undefined {
   const own = `${p.project}_${key}`;
   const kept = p.saved.volumes[key];
+  if (p.chosen === p.t.workspace) return undefined;
   if (!p.choice && kept)
     return {
       name: kept,
       namespace: candidates.find((c) => c.name === kept)?.namespace ?? kept,
     };
-  if (!p.choice && p.saved.chosen === p.t.workspace) return undefined;
-  if (p.chosen === p.t.workspace && exists(p.t, own)) return undefined;
   if (candidates.some((c) => c.name === own)) return undefined;
   const picked = candidates.filter((c) => c.namespace === p.chosen);
   const idle = candidates.every((c) => !p.blocked.has(c.namespace));
@@ -516,14 +555,24 @@ export function planTakeover(
   const mine = new Set([project, ...olds.map((o) => o.project)]);
   for (const key of Object.keys(resolved.volumes ?? {}))
     if (own(key))
-      assertFreeToMount(t, volumes[key] ?? `${project}_${key}`, mine);
+      assertFreeToMount(
+        t,
+        volumes[key] ?? `${project}_${key}`,
+        mine,
+        !volumes[key],
+      );
   return plan;
 }
 
 export function assertStillGone(t: TakeoverTarget, plan: Takeover): void {
   if (!plan.olds.length) return;
-  const live = liveNamespaces();
-  const back = plan.olds.filter((o) => !live || live.has(o.namespace));
+  const listed = listedProjects();
+  const back = plan.olds.filter(
+    (o) =>
+      !listed ||
+      listed.namespaces.has(o.namespace) ||
+      inUse(t, listed, o.project),
+  );
   if (back.length)
     throw new StackTakeoverError(
       "stack_takeover.project_listed",
@@ -604,20 +653,21 @@ export function downOldProject(
 ): void {
   const t = { ...target, workspace: "" };
   const project = `${t.stack}-${namespace}`;
-  const live = liveNamespaces();
-  if (!live)
+  const listed = listedProjects();
+  if (!listed)
     throw new StackTakeoverError(
       "stack_takeover.unknown_projects",
       t.stack,
       "the projects file can't be read",
     );
-  if (live.has(namespace) || stillOwned(t, live, project))
+  if (listed.namespaces.has(namespace) || inUse(t, listed, project))
     throw new StackTakeoverError(
       "stack_takeover.project_listed",
       t.stack,
       `${project} belongs to a project this Den still has`,
       { project },
     );
+  assertOneReading(t, listed, project);
   const files = namespacesLeftBehind(t).get(namespace) ?? [];
   const named = routeFiles(t.edge.stateDir).filter(
     ({ file }) => path.basename(file) === `stack-${project}.yml`,
@@ -648,7 +698,7 @@ export function downOldProject(
   removeOldContainers(t, plan, log);
   for (const [key, name] of Object.entries(old.volumes))
     log(`  volume ${name} ("${key}") is left in place`);
-  const routed = [...live].some((ns) =>
+  const routed = [...listed.namespaces].some((ns) =>
     fs.existsSync(
       path.join(t.edge.stateDir, "dynamic", `stack-${t.stack}-${ns}.yml`),
     ),

@@ -7,12 +7,19 @@ import {
   readDenConfig,
 } from "../../shared/den-config.js";
 import { getDistRoot } from "../../shared/paths.js";
+import { readStacks } from "./config.js";
 import { stackWorkspace } from "./render.js";
 
-export function liveNamespaces(
+export interface Listed {
+  namespaces: Set<string>;
+  projects: Set<string>;
+  stacks: Set<string>;
+}
+
+export function listedProjects(
   root: string = getDistRoot(),
   env: NodeJS.ProcessEnv = process.env,
-): Set<string> | null {
+): Listed | null {
   try {
     const file = yaml.parse(
       fs.readFileSync(
@@ -20,21 +27,32 @@ export function liveNamespaces(
         "utf-8",
       ),
     ) as { workspaces?: Record<string, { stack_namespace?: unknown }> } | null;
-    const projects = file?.workspaces;
-    if (!projects || typeof projects !== "object" || Array.isArray(projects))
+    const entries = file?.workspaces;
+    if (!entries || typeof entries !== "object" || Array.isArray(entries))
       return null;
     const config = readDenConfig();
     const blueprint = config ? readBlueprintStackNamespaces(config) : {};
-    const live = new Set<string>();
-    if (env.DEN_STACK_WORKSPACE) live.add(env.DEN_STACK_WORKSPACE);
-    for (const [slug, entry] of Object.entries(projects)) {
-      live.add(slug);
-      live.add(stackWorkspace(slug));
-      const own = checkStackNamespace(slug, entry?.stack_namespace);
-      if (own) live.add(own);
-      if (blueprint[slug]) live.add(blueprint[slug]);
+    const listed: Listed = {
+      namespaces: new Set(),
+      projects: new Set(),
+      stacks: new Set(),
+    };
+    for (const [slug, entry] of Object.entries(entries)) {
+      const names = [
+        slug,
+        stackWorkspace(slug),
+        checkStackNamespace(slug, entry?.stack_namespace),
+        blueprint[slug],
+        env.DEN_STACK_WORKSPACE,
+      ].filter((n): n is string => !!n);
+      const stacks = Object.keys(readStacks(root, { workspace: slug }));
+      for (const stack of stacks) listed.stacks.add(stack);
+      for (const ns of names) {
+        listed.namespaces.add(ns);
+        for (const stack of stacks) listed.projects.add(`${stack}-${ns}`);
+      }
     }
-    return live;
+    return listed;
   } catch {
     return null;
   }
