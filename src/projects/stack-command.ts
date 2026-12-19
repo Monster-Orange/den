@@ -191,7 +191,6 @@ export async function cmdStack(argv: string[]): Promise<void> {
       );
     return names;
   };
-
   if (sub === "down" && downOldProjectStacks(ctx, pick())) return;
   switch (sub) {
     case "ls":
