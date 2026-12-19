@@ -1,5 +1,6 @@
 export const KEEP_BYTES = 4096;
 export const KEEP_MS = 30_000;
+export const UNSENT_MAX = 5;
 
 const TERMINAL_REPORT =
   /^\x1b(?:\[(?:[IO]|[?>]?[\d;]*[Rnc]|\??[\d;]*\$y)|[\]P][^]*(?:\x07|\x1b\\))$/;
@@ -7,6 +8,12 @@ const TERMINAL_REPORT =
 const setAsideByAgent = new Map();
 
 export const unsentKeys = (agent) => setAsideByAgent.get(agent) ?? [];
+
+const PASTE = /\x1b\[200~([^\x1b]*)\x1b\[201~/g;
+const TEXT_THEN_AT_MOST_ONE_ENTER = /^[^\x00-\x1f\x7f-\x9f]*\r?$/;
+
+const onlyText = (typed) =>
+  TEXT_THEN_AT_MOST_ONE_ENTER.test(typed.replace(PASTE, "$1"));
 
 export function screenOf(term) {
   const b = term.buffer.active;
@@ -31,6 +38,8 @@ export function paneKeys({ term, send }) {
   let kept = null;
   let whole = false;
   let dropped = null;
+  let replaying = false;
+  let unsure = null;
   const size = new TextEncoder();
   const fitting = (text) => {
     let out = text.slice(0, KEEP_BYTES);
@@ -43,6 +52,7 @@ export function paneKeys({ term, send }) {
     if (!entry) {
       entry = { of: k, session: k.id, reason, text: "" };
       list.push(entry);
+      if (list.length > UNSENT_MAX) list.shift();
       setAsideByAgent.set(k.agent, list);
     }
     entry.text = fitting(entry.text + text);
@@ -54,7 +64,7 @@ export function paneKeys({ term, send }) {
     k.text = "";
     clearTimeout(k.timer);
   };
-  const settle = (k) => {
+  const settle = (k, prompt) => {
     if (kept !== k) return;
     kept = null;
     clearTimeout(k.timer);
@@ -64,24 +74,34 @@ export function paneKeys({ term, send }) {
         ? "restarted"
         : session.exited
           ? "stopped"
-          : screenOf(term()) !== k.screen
-            ? "screen"
-            : null;
+          : Date.now() - k.at >= KEEP_MS
+            ? "time"
+            : screenOf(term()) !== k.screen
+              ? "screen"
+              : !prompt
+                ? "question"
+                : !onlyText(k.text)
+                  ? "keys"
+                  : null;
     if (reason) setAside(k, reason, k.text);
-    else send(k.text);
+    else if (send(k.text)) unsure = k;
+    else setAside(k, "unknown", k.text);
   };
   const api = {
     keep(data, open) {
-      if ((open && !kept) || !session || !term()) return false;
+      if ((open && !kept && dropped === null) || !session || !term())
+        return false;
       if (TERMINAL_REPORT.test(data)) return false;
       if (!kept) {
         const k = {
           id: session.id,
           agent: session.agent,
           screen: dropped ?? screenOf(term()),
+          at: Date.now(),
           text: "",
           dead: false,
         };
+        if (replaying && screenOf(term()) !== k.screen) k.dead = "screen";
         k.timer = setTimeout(() => giveUp(k, "time"), KEEP_MS);
         kept = k;
       }
@@ -98,17 +118,26 @@ export function paneKeys({ term, send }) {
     down() {
       if (whole && term()) dropped = screenOf(term());
       whole = false;
+      replaying = false;
+      if (unsure) setAside(unsure, "unknown", unsure.text);
+      unsure = null;
+    },
+    opened() {
+      replaying = dropped !== null;
+    },
+    synced() {
+      unsure = null;
     },
     ended() {
       if (session) session.exited = true;
       if (kept) giveUp(kept, "stopped");
     },
-    caughtUp() {
-      const k = kept;
+    caughtUp(prompt) {
       const settled = () => {
         whole = true;
+        replaying = false;
         dropped = null;
-        if (k) settle(k);
+        if (kept) settle(kept, prompt);
       };
       term()?.write("", settled);
     },
@@ -122,9 +151,14 @@ export function paneKeys({ term, send }) {
         ...o,
         onText: (msg) => {
           if (msg?.type === "session") api.session(msg);
-          if (msg?.type === "caught-up") api.caughtUp();
+          if (msg?.type === "caught-up") api.caughtUp(msg.prompt === true);
+          if (msg?.type === "synced") api.synced();
           if (msg?.type === "exit") api.ended();
           o.onText?.(msg);
+        },
+        onOpen: (sock, again) => {
+          api.opened();
+          o.onOpen?.(sock, again);
         },
         onClose: (closed) => {
           api.down();

@@ -3,9 +3,23 @@ import type { SessionInfo } from "../sessions/types.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
   dialogKindOnScreen,
+  dialogLine,
   typingCheck,
 } from "../shared/agents/trust-prompt.js";
 import { readRecord, type AgentRecord } from "../shared/agents/records.js";
+
+export function atInputPrompt(out: string, runtime: string): boolean {
+  try {
+    const rt = getRuntime(runtime);
+    return (
+      !!rt?.inputPrompt &&
+      typingCheck(out, rt) === "ok" &&
+      dialogLine(out, rt) === null
+    );
+  } catch {
+    return false;
+  }
+}
 
 type ScreenDeps = Pick<Resolved, "stateDir" | "connectExisting">;
 

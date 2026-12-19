@@ -104,8 +104,10 @@ export function termPane(o) {
   const keys = paneKeys({
     term: () => o.term(),
     send: (text) => {
-      if (pane?.sock?.readyState === WebSocket.OPEN)
-        pane.sock.send(new TextEncoder().encode(text));
+      if (pane?.sock?.readyState !== WebSocket.OPEN) return false;
+      pane.sock.send(new TextEncoder().encode(text));
+      pane.sock.send(JSON.stringify({ type: "sync" }));
+      return true;
     },
   });
   pane = socketPane(keys.watch(o));

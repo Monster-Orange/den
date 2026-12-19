@@ -3,6 +3,7 @@ import {
   KEEP_BYTES,
   KEEP_MS,
   paneKeys,
+  UNSENT_MAX,
   unsentKeys,
 } from "../../../src/ui/server/public/pane-keys.js";
 
@@ -44,7 +45,7 @@ function pane() {
   const sent: string[] = [];
   const keys = paneKeys({
     term: () => term,
-    send: (t: string) => sent.push(t),
+    send: (t: string) => !!sent.push(t),
   });
   const name = `agent-${++panes}`;
   keys.session({ id: "s1", name });
@@ -66,8 +67,8 @@ describe("keys kept while a pane reconnects", () => {
     expect(keys.keep("a", false)).toBe(true);
     expect(keys.keep("\r", true)).toBe(true);
     keys.session({ id: "s1" });
-    keys.caughtUp();
-    keys.caughtUp();
+    keys.caughtUp(true);
+    keys.caughtUp(true);
     expect(sent).toEqual(["a\r"]);
     expect(keys.keep("b", true)).toBe(false);
   });
@@ -76,19 +77,19 @@ describe("keys kept while a pane reconnects", () => {
     const { keys, sent, term, unsent } = pane();
     keys.keep("\r", false);
     term.selected.inverse = 1;
-    keys.caughtUp();
+    keys.caughtUp(true);
     expect(sent).toEqual([]);
     expect(unsent()).toEqual([["screen", "\r"]]);
   });
 
   it("are compared with the screen as it was when the connection dropped", () => {
     const { keys, sent, term } = pane();
-    keys.caughtUp();
+    keys.caughtUp(true);
     keys.down();
     term.rows = 2;
     keys.keep("y", false);
     term.rows = 1;
-    keys.caughtUp();
+    keys.caughtUp(true);
     expect(sent).toEqual(["y"]);
   });
 
@@ -100,7 +101,7 @@ describe("keys kept while a pane reconnects", () => {
       const { keys, sent, name, unsent } = pane();
       keys.keep("y", false);
       keys.session({ ...next, name });
-      keys.caughtUp();
+      keys.caughtUp(true);
       expect(sent).toEqual([]);
       expect(unsent()).toEqual([[reason, "y"]]);
     }
@@ -111,7 +112,7 @@ describe("keys kept while a pane reconnects", () => {
     keys.keep("a", false);
     keys.keep("b".repeat(KEEP_BYTES), false);
     keys.keep("c", false);
-    keys.caughtUp();
+    keys.caughtUp(true);
     expect(sent).toEqual([]);
     expect(unsent()).toEqual([["size", `a${"b".repeat(KEEP_BYTES - 1)}`]]);
   });
@@ -121,7 +122,7 @@ describe("keys kept while a pane reconnects", () => {
     const { keys, sent, unsent } = pane();
     keys.keep("y", false);
     jest.advanceTimersByTime(KEEP_MS);
-    keys.caughtUp();
+    keys.caughtUp(true);
     expect(sent).toEqual([]);
     expect(unsent()).toEqual([["time", "y"]]);
   });
@@ -130,10 +131,109 @@ describe("keys kept while a pane reconnects", () => {
     const { keys, sent, unsent } = pane();
     keys.keep("y", false);
     keys.drop();
-    keys.caughtUp();
+    keys.caughtUp(true);
     expect(sent).toEqual([]);
     expect(unsent()).toEqual([["closed", "y"]]);
     expect(keys.keep("n", false)).toBe(false);
+  });
+
+  const typed = (presses: string[], prompt = true) => {
+    const p = pane();
+    for (const k of presses) p.keys.keep(k, false);
+    p.keys.caughtUp(prompt);
+    return p;
+  };
+
+  it("send plain text or a paste with one Enter at the end, at a prompt", () => {
+    for (const ok of [
+      ["h", "i", "\r"],
+      ["hello"],
+      ["\x1b[200~two words\x1b[201~", "\r"],
+    ])
+      expect(typed(ok).sent).toEqual([ok.join("")]);
+  });
+
+  it("send nothing after a second Enter, an Esc, an arrow or a Ctrl key", () => {
+    for (const no of [
+      ["y", "\r", "y", "\r"],
+      ["\r", "a"],
+      ["\x1b", "\r"],
+      ["\x1b\r"],
+      ["a", "\x1b[A"],
+      ["\x03"],
+      ["\t"],
+      ["\x1b[200~a\rb\x1b[201~"],
+    ]) {
+      const { sent, unsent } = typed(no);
+      expect(sent).toEqual([]);
+      expect(unsent()).toEqual([["keys", no.join("")]]);
+    }
+  });
+
+  it("send nothing where the screen is not a known input prompt", () => {
+    const { sent, unsent } = typed(["1"], false);
+    expect(sent).toEqual([]);
+    expect(unsent()).toEqual([["question", "1"]]);
+  });
+
+  it("check the clock when sending, for a timer that slept", () => {
+    const now = jest.spyOn(Date, "now");
+    now.mockReturnValue(1_000);
+    const { keys, sent, unsent } = pane();
+    keys.keep("y", false);
+    now.mockReturnValue(1_000 + 3 * 3_600_000);
+    keys.caughtUp(true);
+    now.mockRestore();
+    expect(sent).toEqual([]);
+    expect(unsent()).toEqual([["time", "y"]]);
+  });
+
+  it("file keys as unsent when the socket closed before the server had them", () => {
+    const { keys, sent, unsent } = typed(["y"]);
+    keys.down();
+    keys.caughtUp(true);
+    expect(sent).toEqual(["y"]);
+    expect(unsent()).toEqual([["unknown", "y"]]);
+  });
+
+  it("forget them once the server says it has them", () => {
+    const { keys, unsent } = typed(["y"]);
+    keys.synced();
+    keys.down();
+    expect(unsent()).toEqual([]);
+  });
+
+  it("set aside a key typed on a half-replayed screen after two drops", () => {
+    const { keys, sent, term, unsent } = pane();
+    keys.caughtUp(true);
+    keys.down();
+    keys.opened();
+    term.text = "other? ";
+    keys.down();
+    keys.keep("y", false);
+    term.text = "ready> ";
+    keys.caughtUp(true);
+    expect(sent).toEqual([]);
+    expect(unsent()).toEqual([["screen", "y"]]);
+  });
+
+  it("hold a key typed while the replay is still arriving", () => {
+    const { keys } = pane();
+    keys.caughtUp(true);
+    keys.down();
+    keys.opened();
+    expect(keys.keep("y", true)).toBe(true);
+  });
+
+  it("keep only the last few unsent entries of an agent", () => {
+    const { keys, unsent } = pane();
+    for (let i = 0; i < UNSENT_MAX + 3; i++) {
+      keys.keep(String(i), false);
+      keys.caughtUp(false);
+    }
+    expect(unsent().map(([, text]) => text)).toEqual(
+      Array.from({ length: UNSENT_MAX }, (_, i) => String(i + 3)),
+    );
   });
 
   it("do not include the terminal's own reports", () => {
@@ -146,7 +246,7 @@ describe("keys kept while a pane reconnects", () => {
 
   it("are not kept before the pane has a session", () => {
     const term = screen();
-    const keys = paneKeys({ term: () => term, send: () => {} });
+    const keys = paneKeys({ term: () => term, send: () => true });
     expect(keys.keep("a", false)).toBe(false);
   });
 
@@ -155,7 +255,7 @@ describe("keys kept while a pane reconnects", () => {
     const sent: string[] = [];
     const keys = paneKeys({
       term: () => term,
-      send: (t: string) => sent.push(t),
+      send: (t: string) => !!sent.push(t),
     });
     const heard: string[] = [];
     const pane = keys.watch({
@@ -163,11 +263,11 @@ describe("keys kept while a pane reconnects", () => {
       onClose: () => heard.push("closed"),
     });
     pane.onText({ type: "session", id: "s1", name: "watched" });
-    pane.onText({ type: "caught-up" });
+    pane.onText({ type: "caught-up", prompt: true });
     pane.onClose({ refused: false });
     keys.keep("a", false);
     pane.onText({ type: "exit" });
-    pane.onText({ type: "caught-up" });
+    pane.onText({ type: "caught-up", prompt: true });
     expect(heard).toEqual([
       "session",
       "caught-up",

@@ -20,6 +20,7 @@ import {
   watchPaneWire,
 } from "./helpers/pane-wire.js";
 
+const PROMPT = "\x1b[2J\x1b[Hready\r\n> ";
 let browser: Browser | undefined;
 let s: AgentsPageServer;
 
@@ -85,8 +86,8 @@ async function onThePane(
     await p.goto(`${s.base}/agents`);
     await p.locator(`#agl [data-id="${a.sid}"]`).click();
     await paneSocketOpen(p);
-    a.pty.emit("ready> ");
-    await shows(p, a.sid, "ready>");
+    a.pty.emit(PROMPT);
+    await shows(p, a.sid, "ready");
     await p.locator(`[data-id="${a.sid}"] [data-term="screen"]`).click();
     await markPaneWire(p);
     await run(p, a);
@@ -144,6 +145,32 @@ describe("keys typed while a pane reconnects", () => {
     });
   }, 60_000);
 
+  it("send nothing when y and Enter were pressed twice", async () => {
+    if (!browser) return;
+    await onThePane("twice", async (p, a) => {
+      await closePaneSocket(p);
+      for (const k of ["y", "Enter", "y", "Enter"]) await p.keyboard.press(k);
+      await paneCaughtUp(p, 2);
+      await p.keyboard.type("n");
+      await wrote(a.pty, "n");
+      expect(a.written()).toBe("n");
+    });
+  }, 60_000);
+
+  it("send nothing to a menu, not even one digit", async () => {
+    if (!browser) return;
+    await onThePane("menu", async (p, a) => {
+      a.pty.emit("\x1b[2J\x1b[HDelete it?\r\n\u276f 1. Yes\r\n  2. No\r\n");
+      await shows(p, a.sid, "Delete it?");
+      await closePaneSocket(p);
+      await p.keyboard.type("1");
+      await paneCaughtUp(p, 2);
+      await p.keyboard.type("n");
+      await wrote(a.pty, "n");
+      expect(a.written()).toBe("n");
+    });
+  }, 60_000);
+
   it("are not sent after the agent's session ended", async () => {
     if (!browser) return;
     await onThePane("ended", async (p, a) => {
@@ -182,7 +209,7 @@ describe("keys typed while a pane reconnects", () => {
     await paneSocketOpen(p);
     await p
       .locator('dialog#den-peek [data-term="screen"]')
-      .filter({ hasText: "ready>" })
+      .filter({ hasText: "ready" })
       .waitFor();
     await p.locator('dialog#den-peek [data-term="screen"]').click();
   };
@@ -192,7 +219,7 @@ describe("keys typed while a pane reconnects", () => {
   ) {
     const a = (planner ??= await agent("planner"));
     const from = a.pty.writes.length;
-    a.pty.emit("ready> ");
+    a.pty.emit(PROMPT);
     const notices = new NotificationStore(s.stateDir);
     if (!notices.list().some((n) => n.subject === "agent:planner"))
       notices.add({
@@ -266,10 +293,10 @@ describe("the server agent page, where the reconnect line takes a row", () => {
       await p.locator('#sa-pane [data-term="screen"]').waitFor();
       await paneSocketOpen(p);
       const pty = own.made[0]!;
-      pty.emit("ready> ");
+      pty.emit(PROMPT);
       await p
         .locator('#sa-pane [data-term="screen"]')
-        .filter({ hasText: "ready>" })
+        .filter({ hasText: "ready" })
         .waitFor();
       await p.locator('#sa-pane [data-term="screen"]').click();
       const from = pty.writes.length;

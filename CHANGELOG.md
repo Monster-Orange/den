@@ -13,7 +13,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - CI: after a re-run, the summary check reads each test shard's newest results, not its first.
-- Keys typed into a terminal while it reconnects are no longer lost: they are sent once it is back, but only to the same session showing the same screen.
+- Text typed at a Claude agent's input prompt while its terminal reconnects is no longer lost: it is sent once it is back, only as plain text with at most one Enter, to the same prompt. Otherwise nothing is sent. Plain shell terminals and other agents still send nothing.
 
 ## [0.4.122] - unreleased
 
