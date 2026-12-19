@@ -175,7 +175,7 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
           const note = document.querySelector(
             `[data-bell="open"][href="${href}"]`,
           );
-          const row = note?.closest(".den-bell-row");
+          const row = note?.closest("[data-read]");
           const bottom = note?.getBoundingClientRect().bottom;
           return {
             named: all('[data-bell="open-one"]').map((x) =>
