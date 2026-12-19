@@ -24,6 +24,10 @@ export function agentLinks(n, esc) {
 }
 
 const CSS = [
+  ".den-bell-row[data-coach-note] > a.den-btn { flex: 0 0 auto; align-self: flex-start; }",
+  "@media (max-width: 640px) { .den-bell-row[data-coach-note] { flex-wrap: wrap; } .den-bell-row[data-coach-note] > a[data-bell=open]:not(.den-btn) { flex: 1 1 calc(100% - 100px); } .den-bell-row[data-coach-note] > a.den-btn { margin-left: 26px; min-height: 44px; } }",
+  "#den-bell [data-coach-dot] { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-fill); }",
+  "#den-bell [data-coach-dot][hidden] { display: none; }",
   ".den-bell-row.multi { flex-wrap: wrap; }",
   ".den-bell-one { flex-basis: 100%; padding-left: 16px; font-size: 12.5px; overflow-wrap: anywhere; }",
   ".den-bell-one pre { white-space: pre-wrap; max-height: 240px; overflow: auto; margin: 4px 0 0; }",

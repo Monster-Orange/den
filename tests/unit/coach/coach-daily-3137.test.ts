@@ -315,7 +315,7 @@ describe("issue 3137: the Coach's bell note", () => {
     const view = bellView([note, turn], bellPrefs({}));
     expect(view.coach.map((n) => n.id)).toEqual(["n1"]);
     expect(view.recent).toEqual([]);
-    expect(view.unread).toBe(1);
+    expect(view.unread).toBe(0);
     const chosen = bellView(
       [note],
       bellPrefs({ notifications: { kinds: { finished: false } } }),

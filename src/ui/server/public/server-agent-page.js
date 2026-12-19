@@ -78,7 +78,7 @@ export function serverAgentView(s, o = {}) {
       `<div class="sa-idle" data-note="${never ? "never" : "idle"}"><p>${esc(never ? t("sa.never", { name: s.name }) : t("sa.idle", { name: s.name }))}</p>` +
       `<button type="button" class="den-btn primary" data-act="start">${esc(t("sa.start"))}</button></div>` +
       readsOnly +
-      freshBtn,
+      (never ? "" : freshBtn),
     autoStart: false,
     terminal: null,
   };

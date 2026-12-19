@@ -946,7 +946,7 @@ export function bellView(
   const recent = fresh.filter(needs);
   const coach = fresh.filter(isCoach);
   return {
-    unread: [...recent, ...coach].filter((n) => !n.read).length,
+    unread: recent.filter((n) => !n.read).length,
     recent,
     coach,
     updates: fresh.filter((n) => !needs(n) && !isCoach(n)),

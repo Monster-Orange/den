@@ -781,9 +781,7 @@ export function narrowBell<
   return {
     ...bell,
     coach: keep("den") ? bell.coach : [],
-    unread:
-      items(recent).filter((n) => !n.read).length +
-      (keep("den") ? bell.coach.filter((n) => !n.read).length : 0),
+    unread: items(recent).filter((n) => !n.read).length,
     waiting: bell.waiting.filter((w) => reach(w.agent)),
     groups: recent,
     updates: {

@@ -178,8 +178,14 @@ describe("3137 Agents list: This Den band is first in every view", () => {
     await p.locator("#den-bell").click();
     await p.waitForSelector("[data-coach-note]");
     expect(await p.$('[data-sec="needs"] [data-coach-note]')).toBeNull();
+    expect(await p.locator("#den-bell [data-coach-dot]").isVisible()).toBe(
+      true,
+    );
+    expect(await p.locator("#den-bell .den-bell-n").isHidden()).toBe(true);
     const button = p.locator("[data-coach-note] a[data-coach-open]");
     expect(await button.getAttribute("href")).toBe("/server-agent?tab=coach");
+    const note = (await p.locator("[data-coach-note]").boundingBox())!;
+    expect((await button.boundingBox())!.width).toBeLessThan(note.width / 3);
     await p.context().close();
   }, 60_000);
 });

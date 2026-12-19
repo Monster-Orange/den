@@ -237,6 +237,21 @@ function allowRowHtml(w, open) {
   );
 }
 
+function coachDot(b) {
+  const button = globalThis.document?.getElementById("den-bell");
+  if (!button) return;
+  let dot = button.querySelector("[data-coach-dot]");
+  if (!dot) {
+    dot = document.createElement("span");
+    dot.setAttribute("data-coach-dot", "");
+    dot.setAttribute("aria-hidden", "true");
+    button.append(dot);
+  }
+  dot.hidden =
+    !(b?.coach ?? []).some((n) => !n.read) ||
+    bellCountOf(b) + overrunsOf(b).length > 0;
+}
+
 export function bellCountOf(b) {
   return (b?.unread ?? 0) + (Array.isArray(b?.done) ? b.done.length : 0);
 }
@@ -409,7 +424,10 @@ export function bellPanel(b, ui = {}) {
   const attr = (what) =>
     u.busy === what ? " data-bell-held" : u.busy ? " disabled" : "";
   const actions =
-    (u.busy === "all" || b?.unread || updates.unread
+    (u.busy === "all" ||
+    b?.unread ||
+    updates.unread ||
+    b?.coach?.some((n) => !n.read)
       ? `<button type="button" data-bell="all"${attr("all")}>${esc(tr("bell.markAll"))}</button>`
       : "") +
     (u.busy === "clear" ||
@@ -704,6 +722,7 @@ export function initBell(doc = document) {
     drawn = n;
     last = b;
     bell.setCount(bellCountOf(b) + overrunsOf(b).length);
+    coachDot(b);
     if (bell.isOpen()) paint();
     if (peekOpen()) peekRefresh(b);
   };
@@ -803,6 +822,7 @@ export function initBell(doc = document) {
       ui.busy = what === "scope" ? `scope:${scope}` : what;
       last = bellAfter(last, what, scope);
       bell.setCount((last.unread ?? 0) + overrunsOf(last).length);
+      coachDot(last);
       paint();
       const ok = await post(
         what === "clear"
@@ -814,6 +834,7 @@ export function initBell(doc = document) {
       if (!ok) {
         last = before;
         bell.setCount((last.unread ?? 0) + overrunsOf(last).length);
+        coachDot(last);
       }
       paint();
       if (ok) await refresh();

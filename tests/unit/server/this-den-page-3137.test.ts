@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { catalogOf } from "./helpers/en-catalog.js";
+import { thisDenHtml } from "../../../src/ui/server/public/agent-this-den.js";
 import { serverAgentView } from "../../../src/ui/server/public/server-agent-page.js";
 
 const g = globalThis as unknown as { window?: unknown };
@@ -35,11 +36,33 @@ describe("3137: the Den agent's page when it was never started", () => {
     expect(v.body).toContain("sa.never");
     expect(v.body).toContain('data-act="start"');
     expect(v.terminal).toBeNull();
+    expect(v.body).not.toContain('data-act="fresh"');
   });
 
   it("a stopped Den agent that ran before is not 'never'", () => {
     const v = serverAgentView({ ...never, state: "stopped" });
     expect(v.body).not.toContain('data-note="never"');
+    expect(v.body).toContain('data-act="fresh"');
+  });
+});
+
+describe("3137: the never-started row in Agents", () => {
+  it("names the agent, says it never started, what it does, and Start", () => {
+    const html = thisDenHtml({
+      den: null,
+      status: { state: "none", name: "Acme agent" },
+      worth: 0,
+      t: (k: string) => `[${k}]`,
+      esc: (x: string) => x,
+      rowHtml: () => "",
+    });
+    for (const part of [
+      "Acme agent",
+      "[ag.thisDen.neverState]",
+      "[ag.thisDen.what]",
+      'data-act="start-this-den"',
+    ])
+      expect(html).toContain(part);
   });
 });
 
@@ -47,7 +70,8 @@ describe("3137: the words are keys in en, es and ja", () => {
   const KEYS = [
     "ag.band.thisDen",
     "ag.thisDen.coach",
-    "ag.thisDen.never",
+    "ag.thisDen.neverState",
+    "ag.thisDen.what",
     "ag.thisDen.start",
     "sa.never",
   ];
