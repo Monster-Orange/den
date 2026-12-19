@@ -3,8 +3,12 @@ import * as fs from "fs";
 import * as path from "path";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import * as ops from "../../../src/agents/agent-ops.js";
+import { listRecords } from "../../../src/shared/agents/records.js";
+import { RestartQueue } from "../../../src/shared/agents/restart-queue.js";
 import {
   ACCOUNT_CARRY_ON,
+  ACCOUNT_CARRY_ON_FRESH,
+  carryOnFor,
   accountRestartsSettled,
 } from "../../../src/agents/account-restart.js";
 import { sharedOutbox } from "../../../src/outbox/shared.js";
@@ -39,8 +43,8 @@ const login = (r: Rig, name: string) => {
 };
 const hash = (r: Rig) => loginAccount(r.deps.env!)!;
 
-const idle = (r: Rig, stop = "stop_sequence") => {
-  const rec = readRecord(r.stateDir, "be-dev")!;
+const idle = (r: Rig, stop = "stop_sequence", id = "be-dev") => {
+  const rec = readRecord(r.stateDir, id)!;
   const dir = path.join(r.dir, "claude-config", "projects", "p");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
@@ -48,6 +52,14 @@ const idle = (r: Rig, stop = "stop_sequence") => {
     JSON.stringify({ type: "assistant", message: { stop_reason: stop } }) +
       "\n",
   );
+};
+
+const exitsOnKill = (pty: Rig["made"][number]) => {
+  const kill = pty.kill.bind(pty);
+  pty.kill = (s: string) => {
+    kill(s);
+    setTimeout(() => pty.exit(0), 10);
+  };
 };
 
 async function held(r: Rig, screen = HELD) {
@@ -58,11 +70,7 @@ async function held(r: Rig, screen = HELD) {
   ).toBe(0);
   await settle();
   const pty = r.made.at(-1)!;
-  const kill = pty.kill.bind(pty);
-  pty.kill = (s: string) => {
-    kill(s);
-    setTimeout(() => pty.exit(0), 10);
-  };
+  exitsOnKill(pty);
   r.deps.stopWaitMs = 2000;
   idle(r);
   const from = hash(r);
@@ -74,7 +82,27 @@ async function held(r: Rig, screen = HELD) {
 }
 
 const audit: string[] = [];
+const now = () =>
+  new RestartQueue({
+    config: () => ({ batch: 0, gapMs: 0, loadCeiling: 0 }),
+    load: () => 0,
+    sleep: async () => undefined,
+  });
+const manual = () => {
+  const jobs: { id: string; run: () => Promise<unknown> }[] = [];
+  return {
+    jobs,
+    add(job: { id: string; run: () => Promise<unknown> }) {
+      jobs.push(job);
+      return new Promise<unknown>((res) => {
+        const run = job.run;
+        job.run = () => run().then((v) => (res(v), v));
+      });
+    },
+  };
+};
 const control = (...pairs: string[]) => ({
+  queue: now() as Pick<RestartQueue, "add">,
   pairs: () => pairs,
   audit: (s: string) => void audit.push(s),
 });
@@ -228,5 +256,81 @@ describe("issue 2592: the setting", () => {
   it("allowing a pair needs the person's Allow", () => {
     expect(settingKind("agents.account_pairs", "personal").widens).toBe(true);
     expect(settingKind("agents.account_pairs", "strict").widens).toBe(true);
+  });
+});
+
+describe("issue 2592: the pair to allow can be found", () => {
+  it("records each unallowed pair once", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    audit.length = 0;
+    await tick(d, control());
+    await tick(d, control());
+    await tick(ops.resolveAgentsDeps(r.deps), control());
+    expect(audit).toEqual([`login pair not allowed ${pair} be-dev`]);
+  }, 60_000);
+});
+
+describe("issue 2592: restarts wait their turn", () => {
+  it("restarts nothing until the queue runs the job", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    const queue = manual();
+    const before = r.made.length;
+    await ops.accountTick(d, { ...control(pair), queue });
+    await ops.accountTick(d, { ...control(pair), queue });
+    expect(queue.jobs.map((j) => j.id)).toEqual(["be-dev"]);
+    expect(r.made).toHaveLength(before);
+    expect(notes(r)).toHaveLength(1);
+    await queue.jobs[0].run();
+    expect(r.made).toHaveLength(before + 1);
+    expect(carryOns(r)).toHaveLength(1);
+  }, 60_000);
+
+  it("leaves alone an agent a person answered while it waited", async () => {
+    const r = await rig();
+    const { d, pair, pty } = await held(r);
+    const queue = manual();
+    const before = r.made.length;
+    await ops.accountTick(d, { ...control(pair), queue });
+    pty.emit(`${CLEAR}> `);
+    await settle();
+    await queue.jobs[0].run();
+    expect(r.made).toHaveLength(before);
+    expect(carryOns(r)).toEqual([]);
+    expect(readRecord(r.stateDir, "be-dev")!.accountRestart).toBeUndefined();
+  }, 60_000);
+
+  it("queues every held agent instead of restarting them together", async () => {
+    const r = await rig();
+    const { d, pair, from } = await held(r);
+    login(r, "first");
+    expect(
+      await cmdAgents(["start", "-w", "south", "--persona", "be-dev"], r.deps),
+    ).toBe(0);
+    await settle();
+    const second = listRecords(r.stateDir).find((x) => x.id !== "be-dev")!;
+    expect(second.account).toBe(from);
+    exitsOnKill(r.made.at(-1)!);
+    r.made.at(-1)!.emit(HELD);
+    login(r, "second");
+    await settle();
+    idle(r, "stop_sequence", second.id);
+    const queue = manual();
+    const before = r.made.length;
+    await ops.accountTick(d, { ...control(pair), queue });
+    expect(queue.jobs.map((j) => j.id).sort()).toEqual(
+      ["be-dev", second.id].sort(),
+    );
+    expect(r.made).toHaveLength(before);
+    for (const j of queue.jobs) await j.run();
+    expect(r.made).toHaveLength(before + 2);
+  }, 60_000);
+});
+
+describe("issue 2592: the carry-on message", () => {
+  it("claims the same conversation only when it is one", () => {
+    expect(carryOnFor({ fresh: false })).toBe(ACCOUNT_CARRY_ON);
+    expect(carryOnFor({ fresh: true })).toBe(ACCOUNT_CARRY_ON_FRESH);
   });
 });

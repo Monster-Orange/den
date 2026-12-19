@@ -4,10 +4,19 @@ import { agentBusy, restartAgent } from "./lifecycle-cli.js";
 import { restartStateOf } from "./restart-many.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sharedOutbox } from "../outbox/shared.js";
+import { sessionOf } from "./start-cli.js";
 import { readUserConfig } from "../shared/den-config.js";
-import { pairKey } from "../shared/agents/account-dialog.js";
-import { usesLoginAccount } from "../shared/agents/login-account.js";
 import {
+  accountDialogOnScreen,
+  pairKey,
+} from "../shared/agents/account-dialog.js";
+import {
+  loginAccount,
+  usesLoginAccount,
+} from "../shared/agents/login-account.js";
+import type { RestartQueue } from "../shared/agents/restart-queue.js";
+import {
+  listRecords,
   readRecord,
   writeRecord,
   type AgentRecord,
@@ -15,6 +24,11 @@ import {
 
 export const ACCOUNT_CARRY_ON =
   "Den restarted you because the Claude login moved. This is the same conversation; check your last step and carry on.";
+export const ACCOUNT_CARRY_ON_FRESH =
+  "Den restarted you because the Claude login moved. This is a new conversation from your handoff; carry on from it.";
+
+export const carryOnFor = (s: { fresh: boolean }): string =>
+  s.fresh ? ACCOUNT_CARRY_ON_FRESH : ACCOUNT_CARRY_ON;
 
 const PAIR_RE = /^[0-9a-f]{16}>[0-9a-f]{16}$/;
 
@@ -60,13 +74,15 @@ export function allowedAccountPairs(): readonly string[] {
 export interface AccountRestartControl {
   pairs?: () => readonly string[];
   audit?: (detail: string) => void;
+  queue?: Pick<RestartQueue, "add">;
 }
 
 const inFlight = new Map<string, Promise<void>>();
+const running = new Set<string>();
 const keyOf = (d: AgentsResolved, id: string) => `${d.stateDir()}/${id}`;
 
 export const accountRestarting = (d: AgentsResolved, id: string): boolean =>
-  inFlight.has(keyOf(d, id));
+  running.has(keyOf(d, id));
 
 export async function accountRestartsSettled(): Promise<void> {
   await Promise.all(inFlight.values());
@@ -84,6 +100,38 @@ async function safeToRestart(
   return plan.state === "now" && (await agentBusy(d, rec)) === false;
 }
 
+async function noticeScreen(
+  d: AgentsResolved,
+  rec: AgentRecord,
+): Promise<string | null> {
+  const c = await d.connectExisting();
+  if (!c) return null;
+  try {
+    const s = sessionOf(await c.list(), rec);
+    if (!s || s.exited) return null;
+    const screen = (await c.scrollback(s.ref.id, 16 * 1024)).toString("utf-8");
+    return accountDialogOnScreen(screen) ? screen : null;
+  } finally {
+    c.close();
+  }
+}
+
+function sayUnallowed(
+  d: AgentsResolved,
+  rec: AgentRecord,
+  pair: string,
+  audit: (detail: string) => void,
+): void {
+  if (rec.accountPairNoted === pair) return;
+  const said = listRecords(d.stateDir()).some(
+    (r) => r.accountPairNoted === pair,
+  );
+  const cur = readRecord(d.stateDir(), rec.id);
+  if (!cur) return;
+  writeRecord(d.stateDir(), { ...cur, accountPairNoted: pair });
+  if (!said) audit(`login pair not allowed ${pair} ${rec.id}`);
+}
+
 export async function restartIfAllowed(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -96,26 +144,39 @@ export async function restartIfAllowed(
   const key = keyOf(d, rec.id);
   if (inFlight.has(key)) return;
   const pair = pairKey(rec.account, account);
-  if (!(o.pairs ?? allowedAccountPairs)().includes(pair)) return;
-  if (!(await safeToRestart(d, rec, screen).catch(() => false))) return;
-  const cur = readRecord(d.stateDir(), rec.id);
-  if (!cur) return;
-  writeRecord(d.stateDir(), { ...cur, accountRestart: { to: account } });
   const audit =
     o.audit ??
     ((detail: string) => recordAction(null, { verb: "agents", detail }));
-  audit(`login restart ${rec.id} ${pair}`);
-  const run = restartAgent(d, rec.id, rec.workspace, "after-turn")
-    .then(async () => {
-      const outbox = sharedOutbox(d);
-      outbox.send(rec.id, ACCOUNT_CARRY_ON, { kind: "den" });
-      await outbox.tick(rec.id);
-    })
+  const allowed = () => (o.pairs ?? allowedAccountPairs)().includes(pair);
+  if (!allowed()) return sayUnallowed(d, rec, pair, audit);
+  if (!(await safeToRestart(d, rec, screen).catch(() => false))) return;
+  const restart = async (): Promise<boolean> => {
+    const cur = readRecord(d.stateDir(), rec.id);
+    if (!cur || cur.stoppedAt || loginAccount(d.env) !== account) return false;
+    const seen = await noticeScreen(d, cur);
+    if (!seen || !allowed() || !(await safeToRestart(d, cur, seen)))
+      return false;
+    running.add(key);
+    writeRecord(d.stateDir(), { ...cur, accountRestart: { to: account } });
+    audit(`login restart ${rec.id} ${pair}`);
+    const s = await restartAgent(d, rec.id, rec.workspace, "after-turn");
+    const outbox = sharedOutbox(d);
+    outbox.send(rec.id, carryOnFor(s), { kind: "den" });
+    await outbox.tick(rec.id);
+    return true;
+  };
+  const queue =
+    o.queue ??
+    (await import("../ui/server/restart-queue-service.js")).restartQueue();
+  const run = queue
+    .add({ id: rec.id, why: "resume", run: restart })
+    .then(() => undefined)
     .catch((e: unknown) =>
-      audit(
-        `login restart failed ${rec.id} ${pair}: ${(e as Error).message}`,
-      ),
+      audit(`login restart failed ${rec.id} ${pair}: ${(e as Error).message}`),
     )
-    .finally(() => inFlight.delete(key));
+    .finally(() => {
+      inFlight.delete(key);
+      running.delete(key);
+    });
   inFlight.set(key, run);
 }

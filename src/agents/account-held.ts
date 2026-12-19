@@ -92,6 +92,12 @@ export async function accountTick(
       changed = true;
       if (on) fresh.add(rec.id);
     }
+    for (const rec of listRecords(d.stateDir())) {
+      if (!account || !rec.accountPairNoted) continue;
+      if (rec.accountPairNoted.endsWith(`>${account}`)) continue;
+      const { accountPairNoted: _old, ...rest } = rec;
+      writeRecord(d.stateDir(), rest);
+    }
     for (const rec of held) {
       const screen = screens.get(rec.id);
       if (screen) await restartIfAllowed(d, rec, screen, account, control);
