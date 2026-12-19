@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.123] - unreleased
 
+### Added
+
+- With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
+
 ### Changed
 
 ### Fixed
@@ -99,10 +103,6 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - `make setup` from a fresh clone no longer stops at a missing scripts/setup-deps.ts; the package ships the setup scripts the make targets call (issue 3058).
-
-### Added
-
-- With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
 
 ## [0.4.117] - 2026-12-17
 
