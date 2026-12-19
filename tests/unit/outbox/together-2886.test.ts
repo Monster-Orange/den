@@ -1,7 +1,10 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { recordCountText } from "../../../src/outbox/record-reader.js";
+import {
+  recordCountText,
+  recordHasId,
+} from "../../../src/outbox/record-reader.js";
 import { describe, expect, it } from "@jest/globals";
 import {
   createOutbox,
@@ -25,7 +28,12 @@ const memoryStore = (): OutboxStore => {
   };
 };
 
-const rig = (countText?: (text: string, after: number) => number) => {
+type Reads = {
+  countText?: (text: string, after: number) => number;
+  hasId?: (id: string) => boolean;
+};
+
+const rig = (reads: Reads = {}) => {
   const clock = { t: 1_000_000 };
   const world = {
     started: 0,
@@ -42,10 +50,10 @@ const rig = (countText?: (text: string, after: number) => number) => {
     ...socketRoute({
       locate: () => ({ path: "/x.sock", key: "k", startedAt: world.started }),
       running: async () => true,
-      hasId: async (_a, id) => world.read.has(id),
+      hasId: async (_a, id) => reads.hasId?.(id) ?? world.read.has(id),
       queued: async (_a, id) => world.queued.has(id),
       countText: async (_a, text, after) =>
-        countText?.(text, after) ??
+        reads.countText?.(text, after) ??
         world.lines.filter((l) => l === text).length,
     }),
     handOver: async (_a, id, text) => {
@@ -267,7 +275,9 @@ describe("issue 2886: a busy agent is handed every waiting message", () => {
   it("never resends a person's message the agent read in a wrapped record, over two restarts", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2886-"));
     const file = path.join(dir, "t.jsonl");
-    const r = rig((text, after) => recordCountText(file, text, after));
+    const r = rig({
+      countText: (text, after) => recordCountText(file, text, after),
+    });
     const p = r.send("please stop", PERSON);
     await r.tick();
     r.world.queued.delete(p);
@@ -293,4 +303,39 @@ describe("issue 2886: a busy agent is handed every waiting message", () => {
     expect(r.stateOf(p)).toBe("sent-not-confirmed");
     fs.rmSync(dir, { recursive: true, force: true });
   });
+
+  it.each([
+    ["Den", { kind: "den" } as const, "user"],
+    ["another agent", { kind: "agent", name: "den-worker-2" } as const, "user"],
+    ["Den, mid-turn", { kind: "den" } as const, "attachment"],
+  ])(
+    "finds a message from %s in a wrapped record and never resends it",
+    async (_name, sender, type) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2886-"));
+      const file = path.join(dir, "t.jsonl");
+      fs.writeFileSync(file, "");
+      const r = rig({ hasId: (id) => recordHasId(file, id) });
+      const m = r.send("status please", sender);
+      await r.tick();
+      r.world.queued.delete(m);
+      const wrapped = `Another Claude session sent a message:\n${r.world.sent[0]!.text}\n\nnote`;
+      fs.writeFileSync(
+        file,
+        `${JSON.stringify(
+          type === "user"
+            ? { type, message: { role: "user", content: wrapped } }
+            : { type, attachment: { type: "queued_command", prompt: wrapped } },
+        )}\n`,
+      );
+      for (let i = 0; i < 2; i++) {
+        r.restartAgent();
+        r.clock.t += CONFIRM_MS + 1000;
+        await r.tick();
+      }
+      await later(r, 3);
+      expect(r.world.all).toEqual([m]);
+      expect(r.stateOf(m)).toBe("delivered");
+      fs.rmSync(dir, { recursive: true, force: true });
+    },
+  );
 });
