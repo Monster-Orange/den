@@ -4,6 +4,7 @@ import { clickLike, hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
 import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
 import { agentLinks, multiClass, safeLink } from "/bell-links.js";
+import { coachDot, coachNotesHtml } from "/bell-coach.js";
 
 const POLL_MS = 5000;
 
@@ -237,21 +238,6 @@ function allowRowHtml(w, open) {
   );
 }
 
-function coachDot(b) {
-  const button = globalThis.document?.getElementById("den-bell");
-  if (!button) return;
-  let dot = button.querySelector("[data-coach-dot]");
-  if (!dot) {
-    dot = document.createElement("span");
-    dot.setAttribute("data-coach-dot", "");
-    dot.setAttribute("aria-hidden", "true");
-    button.append(dot);
-  }
-  dot.hidden =
-    !(b?.coach ?? []).some((n) => !n.read) ||
-    bellCountOf(b) + overrunsOf(b).length > 0;
-}
-
 export function bellCountOf(b) {
   return (b?.unread ?? 0) + (Array.isArray(b?.done) ? b.done.length : 0);
 }
@@ -373,27 +359,6 @@ function groupsHtml(groups, ui, needs = false) {
     .join("");
 }
 
-function coachNoteHtml(n) {
-  const link = safeLink(n.link);
-  const v = n.msg?.vars ?? {};
-  const title = v.kind
-    ? tr(v.count === 1 ? "bell.coach.title.one" : "bell.coach.title", v)
-    : noteText(n);
-  const which =
-    v.kind === "denials" && v.n === undefined ? "denials.any" : v.kind;
-  const line = v.kind
-    ? tr("bell.coach.biggest", { what: tr(`co.pg.title.${which}`, v) })
-    : "";
-  return (
-    `<div class="den-bell-row opens${n.read ? " read" : ""}" data-coach-note data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}">` +
-    `<span class="den-dot ${n.read ? "off" : "ok"}" aria-hidden="true"></span>` +
-    `<a href="${esc(link)}" data-bell="open"><b>${esc(title)}</b>${line ? `<span class="den-bell-sub">${esc(line)}</span>` : ""}</a>` +
-    `<time datetime="${esc(n.at)}" title="${esc(formatTitle(n.at))}">${esc(bellAgo(n.at))}</time>` +
-    `<a class="den-btn sm" href="${esc(link)}" data-bell="open" data-coach-open>${esc(tr("bell.coach.open"))}</a>` +
-    `</div>`
-  );
-}
-
 function askHtml(sw) {
   const kind = switchName(sw);
   return (
@@ -439,7 +404,7 @@ export function bellPanel(b, ui = {}) {
     titleId: "den-bell-h",
     actions,
     lead:
-      (u.ask ? askHtml(u.ask) : "") + (b?.coach ?? []).map(coachNoteHtml).join(""),
+      (u.ask ? askHtml(u.ask) : "") + coachNotesHtml(b, { tr, esc, noteText, bellAgo }),
   };
   const off = (b?.off ?? []).map(switchName);
   const updatesHtml = updates.count
@@ -722,7 +687,7 @@ export function initBell(doc = document) {
     drawn = n;
     last = b;
     bell.setCount(bellCountOf(b) + overrunsOf(b).length);
-    coachDot(b);
+    coachDot(b, bellCountOf(b) + overrunsOf(b).length);
     if (bell.isOpen()) paint();
     if (peekOpen()) peekRefresh(b);
   };
@@ -822,7 +787,7 @@ export function initBell(doc = document) {
       ui.busy = what === "scope" ? `scope:${scope}` : what;
       last = bellAfter(last, what, scope);
       bell.setCount((last.unread ?? 0) + overrunsOf(last).length);
-      coachDot(last);
+      coachDot(last, bellCountOf(last) + overrunsOf(last).length);
       paint();
       const ok = await post(
         what === "clear"
@@ -834,7 +799,7 @@ export function initBell(doc = document) {
       if (!ok) {
         last = before;
         bell.setCount((last.unread ?? 0) + overrunsOf(last).length);
-        coachDot(last);
+        coachDot(last, bellCountOf(last) + overrunsOf(last).length);
       }
       paint();
       if (ok) await refresh();

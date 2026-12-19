@@ -181,7 +181,7 @@ describe("3137 Agents list: This Den band is first in every view", () => {
     expect(await p.locator("#den-bell [data-coach-dot]").isVisible()).toBe(
       true,
     );
-    expect(await p.locator("#den-bell .den-bell-n").isHidden()).toBe(true);
+    expect(await p.locator("#den-bell").innerText()).toBe("");
     const button = p.locator("[data-coach-note] a[data-coach-open]");
     expect(await button.getAttribute("href")).toBe("/server-agent?tab=coach");
     const note = (await p.locator("[data-coach-note]").boundingBox())!;
