@@ -233,7 +233,7 @@ describe("keys kept while a pane reconnects", () => {
       keys.keep(String(i), false);
       keys.caughtUp(false);
     }
-    expect(unsent().map(([, text]) => text)).toEqual(
+    expect(unsent().map((entry: string[]) => entry[1])).toEqual(
       Array.from({ length: UNSENT_MAX }, (_, i) => String(i + 3)),
     );
   });
