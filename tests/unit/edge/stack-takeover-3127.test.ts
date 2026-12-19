@@ -31,6 +31,8 @@ import { recordStackOwner } from "../../../src/projects/stacks/owners.js";
 import * as denConfig from "../../../src/shared/den-config.js";
 import * as workspaces from "../../../src/projects/environment-manager/workspaces.js";
 import * as manifests from "../../../src/projects/manifest/read-manifest.js";
+import * as status from "../../../src/projects/stacks/status.js";
+import { stackCleanup } from "../../../src/projects/stacks/project-delete.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
 
@@ -620,6 +622,55 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
         ),
       ),
     ).toBeNull();
+  });
+
+  it("takes a deleted project's stacks down and keeps the data", () => {
+    projects("shop-old");
+    up(context("shop-old"));
+    jest.spyOn(status, "loadStackContext").mockReturnValue(context("shop-old"));
+    const clean = stackCleanup("shop-old", () => undefined);
+    projects("shop-new");
+    clean();
+    expect(boxes.size).toBe(0);
+    expect(routes()).toEqual([]);
+    expect(volumes.has("shop-shop-old_data")).toBe(true);
+  });
+
+  it("leaves the stacks of a project that is still listed", () => {
+    projects("shop-old");
+    up(context("shop-old"));
+    jest.spyOn(status, "loadStackContext").mockReturnValue(context("shop-old"));
+    const clean = stackCleanup("shop-old", () => undefined);
+    const before = snapshot();
+    clean();
+    expect(snapshot()).toBe(before);
+  });
+
+  it("names the config it can't read", () => {
+    renamed();
+    fs.writeFileSync(
+      path.join(tmp, "root", "config", "den.yml"),
+      "stacks:\n  shop: {}\n",
+    );
+    let facts: { what?: string } = {};
+    try {
+      downOld("shop-old");
+    } catch (e) {
+      facts = (e as { facts: typeof facts }).facts;
+    }
+    expect(facts.what).toContain("shop-new");
+  });
+
+  it("takes a chosen old volume even if its name later reads two ways", () => {
+    declare("a");
+    declared = ["data"];
+    projects("b-c");
+    up(bare("b-c", "a"), "a");
+    projects("x");
+    downOld("b-c", "a");
+    declare("a", "a-b");
+    expect(code(() => up(bare("x", "a"), "a", "b-c"))).toBeNull();
+    expect(volumeOf("a-x")).toBe("a-b-c_data");
   });
 
   it("starts on its own data and names the old volume when nothing clashes", () => {

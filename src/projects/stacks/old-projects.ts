@@ -28,17 +28,18 @@ export interface Listed {
 export function listedProjects(
   root: string = getDistRoot(),
   env: NodeJS.ProcessEnv = process.env,
+  unreadable?: (bad: { what: string; reason: string }) => void,
 ): Listed | null {
+  const projectsFile = path.join(root, "config", "local", "workspaces.yml");
+  let what = projectsFile;
   try {
-    const file = yaml.parse(
-      fs.readFileSync(
-        path.join(root, "config", "local", "workspaces.yml"),
-        "utf-8",
-      ),
-    ) as { workspaces?: Record<string, { stack_namespace?: unknown }> } | null;
+    const file = yaml.parse(fs.readFileSync(projectsFile, "utf-8")) as {
+      workspaces?: Record<string, { stack_namespace?: unknown }>;
+    } | null;
     const entries = file?.workspaces;
     if (!entries || typeof entries !== "object" || Array.isArray(entries))
-      return null;
+      throw new Error("it lists no projects");
+    what = "the distribution's config";
     const config = readDenConfig();
     const blueprint = config ? readBlueprintStackNamespaces(config) : {};
     const listed: Listed = {
@@ -49,6 +50,7 @@ export function listedProjects(
       holders: new Map(),
     };
     for (const [slug, entry] of Object.entries(entries)) {
+      what = `the stack config of project "${slug}"`;
       const own = [
         slug,
         stackWorkspace(slug),
@@ -70,7 +72,8 @@ export function listedProjects(
       }
     }
     return listed;
-  } catch {
+  } catch (e) {
+    unreadable?.({ what, reason: (e as Error).message });
     return null;
   }
 }

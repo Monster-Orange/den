@@ -44,6 +44,7 @@ import type { EditorManager } from "./editor-manager.js";
 import type { GitHubService } from "../github/github-service.js";
 import { JETBRAINS_EDITORS } from "./editor-manager.js";
 import { stackNamespaceRows } from "./stacks/namespace.js";
+import { stackCleanup } from "./stacks/project-delete.js";
 import {
   readWorkspacesFile,
   writeWorkspacesFile,
@@ -722,10 +723,12 @@ export async function handleWorkspaceRoutes(
           );
         }
 
+        const cleanStacks = stackCleanup(name);
         const failed = await removeChosen(name, targetsNow(), flags);
         if (failed) return sendJson(res, failed.body, failed.status);
 
         deleteWorkspaceConfig(name);
+        cleanStacks();
         if (cliDefault) setActiveWorkspace(cliDefault);
         auditProject(req, "delete", name);
         return sendJson(res, { ok: true, ...agentsDone });

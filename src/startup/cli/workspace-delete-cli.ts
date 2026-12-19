@@ -3,6 +3,7 @@ import { cliPrompts } from "../../shared/cli/prompts.js";
 import { product } from "../../shared/product.js";
 import { personServerFor } from "../../sign-in/person-server-cli.js";
 import { deleteWorkspaceConfig } from "../../projects/environment-manager/workspaces.js";
+import { stackCleanup } from "../../projects/stacks/project-delete.js";
 import { deleteWorkspaceDirectory } from "../../projects/environment-manager/workspace-manager.js";
 import {
   UnpushedWorkError,
@@ -77,6 +78,7 @@ export async function deleteProjectCli(
     ));
   if (!confirmed) return;
   if (await throughServer(name, choice)) return;
+  const cleanStacks = stackCleanup(name);
   if (choice.deleteFiles) {
     try {
       await deleteWorkspaceDirectory(name, {
@@ -91,5 +93,6 @@ export async function deleteProjectCli(
     }
   }
   deleteWorkspaceConfig(name);
+  cleanStacks();
   console.log(chalk.green(`\n  ✓ Deleted project: ${name}\n`));
 }

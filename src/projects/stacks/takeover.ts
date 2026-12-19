@@ -4,6 +4,7 @@ import * as path from "path";
 import { syncEdgeRoutes } from "../../edge/live-sync.js";
 import { clearRejected } from "../../edge/rejected-routes.js";
 import { edgeNames } from "../../edge/render.js";
+import { removeStackCertificate } from "./stack-cert.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { product } from "../../shared/product.js";
@@ -283,12 +284,14 @@ const volumesOf = (t: TakeoverTarget, namespace: string): Volumes => ({
 });
 
 function readListed(t: TakeoverTarget): Listed {
-  const listed = listedProjects();
+  let bad = { what: "the projects file", reason: "" };
+  const listed = listedProjects(undefined, undefined, (b) => (bad = b));
   if (!listed)
     throw new StackTakeoverError(
       "stack_takeover.unknown_projects",
       t.stack,
-      "the projects file, or a project's stack config, can't be read",
+      `can't read ${bad.what}: ${bad.reason}`,
+      bad,
     );
   return listed;
 }
@@ -297,6 +300,7 @@ function assertGone(
   t: TakeoverTarget,
   listed: Listed,
   namespace: string,
+  recorded = false,
 ): void {
   const project = `${t.stack}-${namespace}`;
   if (listed.namespaces.has(namespace) || inUse(t, listed, project))
@@ -306,7 +310,7 @@ function assertGone(
       `${project} belongs to a project this Den still has`,
       { project },
     );
-  assertOneReading(t, listed, project);
+  if (!recorded) assertOneReading(t, listed, project);
 }
 
 function heldBy(t: TakeoverTarget) {
@@ -500,7 +504,10 @@ function namedChoice(t: TakeoverTarget): string | undefined {
       `--use-volumes-of ${t.choice} names neither this project (${t.workspace}) nor an old one with volumes`,
       { choice: t.choice },
     );
-  assertGone(t, listed, namespace);
+  const recorded = releasedRecords(t.stack).some(
+    (r) => r.namespace === namespace,
+  );
+  assertGone(t, listed, namespace, recorded);
   return namespace;
 }
 
@@ -791,6 +798,7 @@ export function downOldProject(
     log(`  removed ${path.basename(file)}`);
   }
   if (named.length) syncEdgeRoutes(t.edge);
+  removeStackCertificate(t.edge, project);
   if (containers.length) {
     docker(t, ["stop", ...containers]);
     docker(t, ["rm", "-f", ...containers]);
