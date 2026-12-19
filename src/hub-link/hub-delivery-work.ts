@@ -30,6 +30,7 @@ export function hubWorkOf(
 export class QueueAge {
   private at = new Map<string, number>();
   private born = new Map<string, string>();
+  private routes = new Map<string, string>();
 
   constructor(
     private readonly now: () => number,
@@ -57,7 +58,7 @@ export class QueueAge {
   private typingNow = new Set<string>();
 
   async type(
-    agents: Pick<DeliveryAgents, "type">,
+    agents: Pick<DeliveryAgents, "type" | "route">,
     agent: string,
     items: Delivery[],
     text: string,
@@ -68,15 +69,23 @@ export class QueueAge {
       const sender: Sender = items.some((dv) => !dv.id.startsWith(EMBED_PREFIX))
         ? { kind: "hub" }
         : { kind: "den" };
-      return await agents.type(
+      const typed = await agents.type(
         agent,
         text,
         sender,
         items.map((dv) => dv.id).join("|"),
       );
+      const route = typed ? agents.route?.(agent) : undefined;
+      if (route) for (const dv of items) this.routes.set(dv.id, route);
+      return typed;
     } finally {
       for (const dv of items) this.typingNow.delete(dv.id);
     }
+  }
+
+  routeOf(id: string): { route?: string } {
+    const route = this.routes.get(id);
+    return route ? { route } : {};
   }
 
   inFlight(id: string): boolean {
