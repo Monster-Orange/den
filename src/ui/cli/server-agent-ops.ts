@@ -2,7 +2,6 @@ import {
   AgentError,
   listAgents,
   listRuntimes,
-  relaunchAgent,
   removeAgent,
   resumeAgent,
   resumeRefusal,
@@ -12,7 +11,6 @@ import {
   type AgentsResolved,
   type RuntimeChoice,
   type Started,
-  rotationOf,
 } from "../../agents/agent-ops.js";
 import { readRecord } from "../../shared/agents/records.js";
 import {
@@ -247,7 +245,7 @@ export function onboardingPrompt(title: string, reposDefault?: string): string {
 }
 
 export interface ServerAgentStarted {
-  how: "started" | "resumed" | "relaunched" | "running";
+  how: "started" | "resumed" | "running";
   sessionId: string;
   runtime: string;
   warnings: string[];
@@ -293,8 +291,6 @@ export async function startServerAgent(
     rec.runtime === runtime &&
     rec.model === model
   ) {
-    if (rotationOf(d, rec)?.ready)
-      return done("relaunched", await relaunchAgent(d, rec.id));
     if (resumeRefusal(rec) === null)
       return done("resumed", await resumeAgent(d, rec.id, SERVER_SCOPE));
   }
