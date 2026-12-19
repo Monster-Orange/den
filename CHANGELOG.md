@@ -29,6 +29,7 @@ config and manifest changes a distribution must make to move to it under
 - CI: after a re-run, the summary check reads each test shard's newest results, not its first.
 - In Settings, pressing Clear while a save is still finishing no longer shows "Saved." over the new change: the footer counts it, so you can save it (issue 3151).
 - A screen reader now reads the help note of a settings field: text fields in a form, number, textarea and select fields name it in their description, before any error (issue 3183).
+- A browser an agent gets from the gate on a test box can now open a page on the Hub Den is linked to (issue 2623). Before, it failed at once with net::ERR_BLOCKED_BY_CLIENT, because the gate's request guard refused every address on port 443. The gate now adds the linked Hub's exact https address to the run's allowed addresses (`DEN_GATE_ALLOW`), and nothing else: another https host, a look-alike name, a subdomain, plain http, an address with a user name or another port stay blocked. Signing in to a Hub page is not part of this change.
 
 ## [0.4.122] - 2026-12-18
 

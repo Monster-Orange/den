@@ -1,6 +1,7 @@
 export declare function isLoopbackHost(host: string): boolean;
 export declare function checkBaseUrl(raw: string): string | null;
 export declare function allowOf(raw: string): string;
+export declare function allowOfHub(raw: string | null | undefined): string | null;
 export declare function allowFromEnv(env: NodeJS.ProcessEnv): string[];
 export declare function allowedUrl(raw: string, allow: string[], ownPorts?: {
     has(port: number): boolean;
