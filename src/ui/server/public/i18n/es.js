@@ -2495,6 +2495,9 @@
     "ag.mcp.failed": "Las herramientas de Hub no cargaron",
     "ag.mcp.failedTip":
       "Este agente no pudo cargar al iniciar las herramientas de Hub ({error}), así que no se le puede contactar por Hub. Reiniciar conserva su conversación y espera a que termine su turno.",
+    "ag.mcp.account": "iniciado con otra cuenta de Claude",
+    "ag.mcp.accountTip":
+      "Este agente empezó con una cuenta de Claude distinta de la que está en uso ahora.",
     "ag.mcp.den": "Las herramientas de Den {to} llegan al reiniciar",
     "ag.mcp.denTip":
       "Den se actualizó a {to} después de que este agente empezara, así que sus herramientas de Den siguen con el código de {from}. Reiniciar carga las de {to}, en su próxima pausa, en la misma conversación.",
@@ -3785,7 +3788,7 @@
     "rs.nowBtn": "Reiniciar ahora",
     "rs.all": "Reiniciar los {n} ahora",
     "rs.none": "Ningún agente necesita reiniciarse.",
-    "rs.bar": "{n} agentes necesitan reiniciarse para cargar sus herramientas.",
+    "rs.bar": "{n} agentes necesitan reiniciarse.",
     "rs.barBtn": "Reiniciar los {n} en su próxima pausa",
     "rs.barBusy": "Reiniciando {done} de {total}…",
     "rs.barJob": "Reiniciando {done} de {total} ({n} esperando un trabajo)…",
