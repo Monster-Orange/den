@@ -14,7 +14,7 @@ import {
 } from "../shared/agents/records.js";
 
 export const ACCOUNT_CARRY_ON =
-  "Den restarted you because the Claude login moved to another account. This is the same conversation; check your last step and carry on.";
+  "Den restarted you because the Claude login moved. This is the same conversation; check your last step and carry on.";
 
 const PAIR_RE = /^[0-9a-f]{16}>[0-9a-f]{16}$/;
 
@@ -36,7 +36,7 @@ function patchAccountPairs(
     return {
       ok: false,
       error:
-        "agents.account_pairs: a list of account pairs as the audit log writes them",
+        "agents.account_pairs: a list of login pairs as the audit log writes them",
     };
   const user = u as { agents?: Record<string, unknown> };
   const agents = { ...user.agents };
@@ -104,7 +104,7 @@ export async function restartIfAllowed(
   const audit =
     o.audit ??
     ((detail: string) => recordAction(null, { verb: "agents", detail }));
-  audit(`account restart ${rec.id} ${pair}`);
+  audit(`login restart ${rec.id} ${pair}`);
   const run = restartAgent(d, rec.id, rec.workspace, "after-turn")
     .then(async () => {
       const outbox = sharedOutbox(d);
@@ -113,7 +113,7 @@ export async function restartIfAllowed(
     })
     .catch((e: unknown) =>
       audit(
-        `account restart failed ${rec.id} ${pair}: ${(e as Error).message}`,
+        `login restart failed ${rec.id} ${pair}: ${(e as Error).message}`,
       ),
     )
     .finally(() => inFlight.delete(key));

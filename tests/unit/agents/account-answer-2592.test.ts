@@ -117,7 +117,7 @@ describe("issue 2592: an allowed account pair restarts a held agent", () => {
     expect(r.made).toHaveLength(before + 1);
     expect(pty.writes.length).toBe(typed);
     expect(carryOns(r)).toHaveLength(1);
-    expect(audit).toEqual([`account restart be-dev ${pair}`]);
+    expect(audit).toEqual([`login restart be-dev ${pair}`]);
     await tick(d, control(pair));
     expect(notes(r)).toEqual([]);
     expect(carryOns(r)).toHaveLength(1);
