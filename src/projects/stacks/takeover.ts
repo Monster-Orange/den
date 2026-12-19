@@ -21,6 +21,7 @@ export interface TakeoverTarget {
   workspace: string;
   stacks: string[];
   ownerOf: (namespace: string) => string;
+  claimedBefore: string | null;
   choice?: string;
 }
 
@@ -55,11 +56,13 @@ interface OldProject {
   containers: string[];
   networks: string[];
   volumes: Record<string, string>;
+  blocked: boolean;
 }
 
 interface Saved {
   volumes: Record<string, string>;
   chosen?: string;
+  blocked?: boolean;
 }
 
 export interface Takeover {
@@ -134,24 +137,37 @@ function quietly<T>(read: () => T, otherwise: T): T {
   }
 }
 
-function ownsRouteFile(t: TakeoverTarget, text: string, header: unknown) {
+function startedByThisDen(t: TakeoverTarget, namespace: string): boolean {
+  const file = overridePath(t, `${t.stack}-${namespace}`);
+  const override = quietly(() => fs.readFileSync(file, "utf-8"), "");
+  return override.includes(`"${DEN_OWNER_LABEL}": "${t.ownerOf(namespace)}"`);
+}
+
+function ownsRouteFile(
+  t: TakeoverTarget,
+  namespace: string,
+  text: string,
+  header: unknown,
+) {
   const h = header as { id?: string; stack?: string } | null;
   const me = thisDen().id;
   if (text.startsWith(CLAIM_LINE)) {
     if (h?.id !== me || h.stack !== t.stack) return false;
-  } else if (t.edge.managed === false || claimedBy(t) !== me) return false;
+  } else if (
+    t.edge.managed === false ||
+    (t.claimedBefore !== me && !startedByThisDen(t, namespace))
+  )
+    return false;
   const routers = routerHosts(text).map((r) => r.name);
-  const mine = new Set(t.routes.map((r) => `stack-${t.stack}-${r}`));
-  return routers.length > 0 && routers.every((r) => mine.has(r));
+  const prefix = `stack-${t.stack}-`;
+  return routers.length > 0 && routers.every((r) => r.startsWith(prefix));
 }
 
-function claimedBy(t: TakeoverTarget): string | null {
-  try {
-    const file = path.join(t.edge.stateDir, "claims", `${t.stack}.json`);
+export function claimedBy(edge: EdgeConfig, stack: string): string | null {
+  return quietly<string | null>(() => {
+    const file = path.join(edge.stateDir, "claims", `${stack}.json`);
     return (JSON.parse(fs.readFileSync(file, "utf-8")) as { id: string }).id;
-  } catch {
-    return null;
-  }
+  }, null);
 }
 
 function overridePath(t: TakeoverTarget, project: string): string {
@@ -163,9 +179,9 @@ function namespacesLeftBehind(t: TakeoverTarget): Map<string, string[]> {
   const prefix = `${t.stack}-`;
   for (const { file, text, header } of routeFiles(t.edge.stateDir)) {
     const project = /^stack-(.+)\.ya?ml$/.exec(path.basename(file))?.[1];
-    if (!project?.startsWith(prefix) || !ownsRouteFile(t, text, header))
-      continue;
+    if (!project?.startsWith(prefix)) continue;
     const ns = project.slice(prefix.length);
+    if (!ownsRouteFile(t, ns, text, header)) continue;
     found.set(ns, [...(found.get(ns) ?? []), file]);
   }
   const dirs = quietly(
@@ -175,12 +191,7 @@ function namespacesLeftBehind(t: TakeoverTarget): Map<string, string[]> {
   for (const project of dirs) {
     if (!project.startsWith(prefix)) continue;
     const ns = project.slice(prefix.length);
-    const override = quietly(
-      () => fs.readFileSync(overridePath(t, project), "utf-8"),
-      "",
-    );
-    if (override.includes(`"${DEN_OWNER_LABEL}": "${t.ownerOf(ns)}"`))
-      found.set(ns, found.get(ns) ?? []);
+    if (startedByThisDen(t, ns)) found.set(ns, found.get(ns) ?? []);
   }
   found.delete(t.workspace);
   return found;
@@ -227,7 +238,8 @@ function inspectOld(
   const networks = rows(
     docker(t, ["network", "ls", "--filter", label, "--format", "{{.Name}}"]),
   );
-  const volumes = { ...readSaved(t, project).volumes };
+  const saved = readSaved(t, project);
+  const volumes: Record<string, string> = {};
   for (const row of rows(
     docker(t, [
       "volume",
@@ -247,7 +259,9 @@ function inspectOld(
     files,
     containers: containers.map(([name]) => name),
     networks,
-    volumes,
+    volumes: { ...volumes, ...saved.volumes },
+    blocked:
+      !!saved.blocked || files.length + containers.length + networks.length > 0,
   };
 }
 
@@ -255,11 +269,11 @@ function goneProjects(t: TakeoverTarget): OldProject[] {
   const found = namespacesLeftBehind(t);
   if (!found.size) return [];
   const live = liveNamespaces();
-  if (!live)
+  if (!live?.has(t.workspace))
     throw new StackTakeoverError(
       "stack_takeover.unknown_projects",
       t.stack,
-      `${[...found.keys()].map((n) => `${t.stack}-${n}`).join(", ")} may be left over, but the projects file can't be read`,
+      `${[...found.keys()].map((n) => `${t.stack}-${n}`).join(", ")} may be left over, but the projects file can't be read or doesn't list ${t.workspace}`,
     );
   return [...found]
     .filter(([ns]) => !live.has(ns) && !stillOwned(t, live, `${t.stack}-${ns}`))
@@ -304,12 +318,12 @@ function chosenNamespace(
   olds: OldProject[],
 ): string | undefined {
   if (!t.choice) return undefined;
-  const namespace = t.choice.startsWith(`${t.stack}-`)
-    ? t.choice.slice(t.stack.length + 1)
-    : t.choice;
   const known = olds.filter((o) => Object.keys(o.volumes).length);
-  if (namespace === t.workspace || known.some((o) => o.namespace === namespace))
-    return namespace;
+  const names = [t.workspace, ...known.map((o) => o.namespace)];
+  const namespace =
+    names.find((n) => n === t.choice) ??
+    names.find((n) => `${t.stack}-${n}` === t.choice);
+  if (namespace) return namespace;
   throw new StackTakeoverError(
     "stack_takeover.unknown_choice",
     t.stack,
@@ -384,6 +398,66 @@ function assertFreeToMount(
     );
 }
 
+interface Picking {
+  t: TakeoverTarget;
+  project: string;
+  saved: Saved;
+  choice?: string;
+  chosen?: string;
+  blocked: Set<string>;
+}
+
+function pickOld(p: Picking, key: string, candidates: Old[]): Old | undefined {
+  const own = `${p.project}_${key}`;
+  const kept = p.saved.volumes[key];
+  if (!p.choice && kept)
+    return {
+      name: kept,
+      namespace: candidates.find((c) => c.name === kept)?.namespace ?? kept,
+    };
+  if (!p.choice && p.saved.chosen === p.t.workspace) return undefined;
+  if (p.chosen === p.t.workspace && exists(p.t, own)) return undefined;
+  if (candidates.some((c) => c.name === own)) return undefined;
+  const picked = candidates.filter((c) => c.namespace === p.chosen);
+  const idle = candidates.every((c) => !p.blocked.has(c.namespace));
+  if (!picked.length && candidates.length && idle && exists(p.t, own))
+    return undefined;
+  const pool = picked.length ? picked : candidates;
+  if (pool.length > 1)
+    throw new StackTakeoverError(
+      "stack_takeover.two_old_volumes",
+      p.t.stack,
+      `two old projects each have a volume for "${key}": ${pool.map((c) => c.name).join(" and ")}. Name one with --use-volumes-of`,
+      { key, volumes: pool.map((c) => c.name) },
+    );
+  return pool[0];
+}
+
+function overrideVolumes(t: TakeoverTarget, project: string) {
+  const text = quietly(
+    () => fs.readFileSync(overridePath(t, project), "utf-8"),
+    "",
+  );
+  const block = text.split("\nvolumes:\n")[1] ?? "";
+  return [...block.matchAll(/^ {2}"(.+)": !override\n {4}name: "(.+)"$/gm)].map(
+    ([, key, name]) => ({ key, name }),
+  );
+}
+
+function assertMapKept(p: Picking, volumes: Record<string, string>): void {
+  if (p.choice || p.saved.chosen || Object.keys(p.saved.volumes).length) return;
+  const lost = overrideVolumes(p.t, p.project).filter(
+    ({ key, name }) => volumes[key] !== name,
+  );
+  if (lost.length)
+    throw new StackTakeoverError(
+      "stack_takeover.map_unreadable",
+      p.t.stack,
+      `this stack last ran on ${lost.map((l) => l.name).join(", ")}, and the saved list of kept volumes ${mapFile(p.project)} is gone. \`stack up ${p.t.stack} --use-volumes-of ${p.t.workspace}\` starts on this project's own volumes instead`,
+      { volumes: lost.map((l) => l.name) },
+    );
+}
+
 export function planTakeover(
   t: TakeoverTarget,
   resolved: ResolvedProject,
@@ -395,6 +469,10 @@ export function planTakeover(
   const chosen = choice ?? saved.chosen;
   const found = oldVolumes(olds);
   const own = ownKeys(resolved, project);
+  const blocked = new Set(
+    olds.filter((o) => o.blocked).map((o) => o.namespace),
+  );
+  const picking = { t, project, saved, choice, chosen, blocked };
   const volumes: Record<string, string> = {};
   const plan: Takeover = {
     olds,
@@ -404,43 +482,22 @@ export function planTakeover(
     kept: [],
     left: [],
   };
-  const mine = new Set([project, ...olds.map((o) => o.project)]);
   const both: [string, Old][] = [];
   for (const key of new Set([...Object.keys(saved.volumes), ...found.keys()])) {
     const candidates = found.get(key) ?? [];
-    if (!own(key)) {
-      for (const c of candidates) plan.left.push({ key, ...c });
-      continue;
-    }
-    const picked = candidates.filter((c) => c.namespace === chosen);
-    const pool = picked.length ? picked : candidates;
-    let use: Old | undefined;
-    if (!choice && saved.volumes[key])
-      use = {
-        name: saved.volumes[key],
-        namespace:
-          candidates.find((c) => c.name === saved.volumes[key])?.namespace ??
-          saved.volumes[key],
-      };
-    else if (chosen === t.workspace && exists(t, `${project}_${key}`))
-      use = undefined;
-    else {
-      if (pool.length > 1)
-        throw new StackTakeoverError(
-          "stack_takeover.two_old_volumes",
-          t.stack,
-          `two old projects each have a volume for "${key}": ${pool.map((c) => c.name).join(" and ")}. Name one with --use-volumes-of`,
-          { key, volumes: pool.map((c) => c.name) },
-        );
-      use = pool[0];
-      if (!use && saved.volumes[key])
-        use = { name: saved.volumes[key], namespace: saved.volumes[key] };
-      if (use && !picked.length && !saved.volumes[key])
-        if (exists(t, `${project}_${key}`)) both.push([key, use]);
-    }
+    const use = own(key) ? pickOld(picking, key, candidates) : undefined;
     for (const c of candidates)
-      if (c.name !== use?.name) plan.left.push({ key, ...c });
+      if (c.name !== use?.name && c.name !== `${project}_${key}`)
+        plan.left.push({ key, ...c });
     if (!use) continue;
+    if (use.name !== `${project}_${key}` && exists(t, `${project}_${key}`))
+      plan.left.push({
+        key,
+        name: `${project}_${key}`,
+        namespace: t.workspace,
+      });
+    if (!choice && !saved.volumes[key] && exists(t, `${project}_${key}`))
+      both.push([key, use]);
     if (!exists(t, use.name))
       throw new StackTakeoverError(
         "stack_takeover.volume_missing",
@@ -452,15 +509,18 @@ export function planTakeover(
     plan.kept.push({ key, ...use });
   }
   if (both.length) refuseBoth(t, project, both);
+  assertMapKept(picking, volumes);
   plan.changed =
     JSON.stringify(volumes) !== JSON.stringify(saved.volumes) ||
     chosen !== saved.chosen;
-  if (plan.changed)
-    for (const name of Object.values(volumes)) assertFreeToMount(t, name, mine);
+  const mine = new Set([project, ...olds.map((o) => o.project)]);
+  for (const key of Object.keys(resolved.volumes ?? {}))
+    if (own(key))
+      assertFreeToMount(t, volumes[key] ?? `${project}_${key}`, mine);
   return plan;
 }
 
-function assertStillGone(t: TakeoverTarget, plan: Takeover): void {
+export function assertStillGone(t: TakeoverTarget, plan: Takeover): void {
   if (!plan.olds.length) return;
   const live = liveNamespaces();
   const back = plan.olds.filter((o) => !live || live.has(o.namespace));
@@ -493,15 +553,18 @@ export function removeOldContainers(
   }
   for (const k of plan.kept)
     log(
-      `  keeping volume ${k.name} ("${k.key}") from deleted/renamed project ${k.namespace}`,
+      `  using volume ${k.name} ("${k.key}") of deleted/renamed project ${k.namespace}; \`--use-volumes-of ${t.workspace}\` switches to this project's own`,
     );
   for (const l of plan.left)
     log(
-      `  volume ${l.name} ("${l.key}") of project ${l.namespace} is left in place`,
+      `  volume ${l.name} ("${l.key}") of project ${l.namespace} is left in place; \`--use-volumes-of ${l.namespace}\` switches to it`,
     );
   const edge = edgeNames(t.edge.org).container;
   for (const old of plan.olds) {
-    if (old.containers.length) docker(t, ["rm", "-f", ...old.containers]);
+    if (old.containers.length) {
+      docker(t, ["stop", ...old.containers]);
+      docker(t, ["rm", "-f", ...old.containers]);
+    }
     for (const network of old.networks) {
       spawnSync("docker", ["network", "disconnect", network, edge], {
         env: withoutAddedOp({ ...process.env }),
@@ -574,6 +637,12 @@ export function downOldProject(
     kept: [],
     left: [],
   };
+  if (old.blocked)
+    writeFileAtomic(
+      mapFile(project),
+      JSON.stringify({ ...readSaved(t, project), blocked: true }, null, 2) +
+        "\n",
+    );
   removeOldRoutes(t, plan, log);
   if (files.length) syncEdgeRoutes(t.edge);
   removeOldContainers(t, plan, log);

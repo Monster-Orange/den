@@ -19,6 +19,7 @@ jest.mock("child_process", () => ({
 
 import {
   stackDown,
+  stackRestart,
   stackUp,
   takeoverTarget,
   type StackContext,
@@ -447,5 +448,138 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(code(() => up(context("b", "a"), "a"))).toBe(
       "stack_routes.name_taken",
     );
+  });
+
+  const vol = (project: string, key = "data") =>
+    volumes.set(`${project}_${key}`, { project, key, data: project });
+  const routeless = (workspace: string) => {
+    const ctx = context(workspace);
+    ctx.stacks.compass.routes = {};
+    return ctx;
+  };
+  const down = (workspace: string) =>
+    stackDown(context(workspace), stack("compass"));
+  const routeAt = (project: string) =>
+    path.join(stateDir, "dynamic", `stack-${project}.yml`);
+
+  it("accepts the old project's exact name, which starts with the stack's (finding 1)", () => {
+    renamed();
+    vol("compass-compass");
+    up(context("compass"), "compass", "compass-den");
+    expect(volumeOf("compass-compass")).toBe("compass-compass-den_data");
+  });
+
+  it("never lets two projects write one volume (finding 2)", () => {
+    projects("a");
+    up(routeless("a"));
+    projects("b");
+    up(routeless("b"));
+    projects("a", "b");
+    expect(code(() => up(routeless("a")))).toBe("stack_takeover.volume_in_use");
+  });
+
+  it("carries the chosen data through a second rename (finding 3)", () => {
+    renamed();
+    vol("compass-compass");
+    up(context("compass"), "compass", "compass-den");
+    projects("third");
+    up(context("third"));
+    expect(volumeOf("compass-third")).toBe("compass-compass-den_data");
+  });
+
+  it("stops the old containers before removing them (finding 4)", () => {
+    renamed();
+    mockSpawnSync.mockClear();
+    up(context("compass"));
+    const calls = mockSpawnSync.mock.calls.map((c) =>
+      (c[1] as string[]).join(" "),
+    );
+    const stop = calls.indexOf("stop compass-compass-den-web-1");
+    expect(stop).toBeGreaterThan(-1);
+    expect(stop).toBeLessThan(calls.indexOf("rm -f compass-compass-den-web-1"));
+  });
+
+  it("still starts and restarts a working stack beside long-gone projects (finding 5)", () => {
+    for (const old of ["o1", "o2"]) {
+      projects(old);
+      up(context(old));
+      down(old);
+    }
+    projects("new");
+    vol("compass-new");
+    up(context("new"));
+    stackRestart(context("new"), stack("compass"), {});
+    expect(volumeOf("compass-new")).toBe("compass-new_data");
+  });
+
+  it("still asks after the old project was taken down by hand (finding 5)", () => {
+    renamed();
+    vol("compass-compass");
+    downOldProject(
+      takeoverTarget(context("compass-den"), stack("compass")),
+      "compass-den",
+    );
+    expect(code(() => up(context("compass")))).toBe(
+      "stack_takeover.both_volumes",
+    );
+  });
+
+  it("goes back to the old name (finding 6)", () => {
+    renamed();
+    up(context("compass"));
+    projects("compass-den");
+    up(context("compass-den"));
+    expect(volumeOf("compass-compass-den")).toBe("compass-compass-den_data");
+  });
+
+  it("keeps a headerless file that nothing proves is this Den's (finding 7)", () => {
+    projects("new");
+    up(context("new"));
+    const text = fs.readFileSync(routeAt("compass-new"), "utf-8");
+    down("new");
+    fs.writeFileSync(routeAt("compass-mine"), text);
+    expect(code(() => up(context("new")))).toBe("stack_routes.name_taken");
+    expect(routes()).toContain("stack-compass-mine.yml");
+  });
+
+  it("refuses to start empty when the saved list is lost (finding 8)", () => {
+    renamed();
+    up(context("compass"));
+    fs.rmSync(path.join(tmp, "home", "stack-volumes"), { recursive: true });
+    projects("compass", "compass-den");
+    expect(code(() => up(context("compass")))).toBe(
+      "stack_takeover.map_unreadable",
+    );
+  });
+
+  it("holds the choice of its own data after that volume is reset (finding 9)", () => {
+    renamed();
+    vol("compass-compass");
+    up(context("compass"), "compass", "compass");
+    down("compass");
+    volumes.delete("compass-compass_data");
+    up(context("compass"));
+    expect(volumeOf("compass-compass")).toBe("compass-compass_data");
+  });
+
+  it("takes over a file whose route was dropped with the rename (finding 10)", () => {
+    projects("old");
+    const before = context("old");
+    before.stacks.compass.routes = { app: "web:80", api: "web:81" };
+    up(before);
+    projects("new");
+    up(context("new"));
+    expect(routes()).toEqual(["stack-compass-new.yml"]);
+  });
+
+  it("takes a list, or a file without this project, as unknown (finding 11)", () => {
+    renamed();
+    const file = path.join(tmp, "root", "config", "local", "workspaces.yml");
+    for (const text of ["workspaces:\n  - x\n", "workspaces: {}\n"]) {
+      fs.writeFileSync(file, text);
+      expect(code(() => up(context("compass")))).toBe(
+        "stack_takeover.unknown_projects",
+      );
+    }
   });
 });

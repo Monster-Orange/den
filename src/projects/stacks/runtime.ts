@@ -42,6 +42,8 @@ import {
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
 import {
+  assertStillGone,
+  claimedBy,
   planTakeover,
   removeOldContainers,
   removeOldRoutes,
@@ -540,6 +542,7 @@ export function takeoverTarget(
     workspace: ctx.workspace,
     stacks: Object.keys(ctx.stacks),
     ownerOf: (workspace) => stackOwner({ ...ctx, workspace }, s),
+    claimedBefore: claimedBy(ctx.edge, s.name),
     choice,
   };
 }
@@ -558,11 +561,11 @@ export function stackUp(
 ) {
   assertStackStartable(ctx, s);
   assertStackOwned(ctx, s, "up");
+  const target = takeoverTarget(ctx, s, opts.useVolumesOf);
   const claimed = claimStack(ctx.edge, s.name, Object.keys(s.routes));
   let secrets: Record<string, string>;
   let resolved: ReturnType<typeof resolve>;
   let takeover: Takeover;
-  const target = takeoverTarget(ctx, s, opts.useVolumesOf);
   try {
     secrets = secretComposeEnv(s, opts.secretEnv);
     resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
@@ -581,6 +584,7 @@ export function stackUp(
         connect(net, c);
       }
     }
+    assertStillGone(target, takeover);
     const dir = stackDir(ctx, s);
     fs.mkdirSync(dir, { recursive: true });
     writeFileAtomic(

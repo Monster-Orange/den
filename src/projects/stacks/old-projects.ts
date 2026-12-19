@@ -21,7 +21,8 @@ export function liveNamespaces(
       ),
     ) as { workspaces?: Record<string, { stack_namespace?: unknown }> } | null;
     const projects = file?.workspaces;
-    if (!projects || typeof projects !== "object") return null;
+    if (!projects || typeof projects !== "object" || Array.isArray(projects))
+      return null;
     const config = readDenConfig();
     const blueprint = config ? readBlueprintStackNamespaces(config) : {};
     const live = new Set<string>();
