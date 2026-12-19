@@ -7,6 +7,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { traceDump, tracePage } from "./helpers/page-trace.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import {
@@ -126,7 +127,11 @@ const liveWrites = (p: Page, root: string) =>
       .map((el) => el.outerHTML.slice(0, 120));
   }, root);
 
-async function dumpNoBanner(p: Page, seen: string[]): Promise<void> {
+async function dumpNoBanner(
+  p: Page,
+  seen: string[],
+  trace: string[],
+): Promise<void> {
   const page = await p
     .evaluate(async () => {
       const text = await fetch("/api/session?welcome=1", { cache: "no-store" })
@@ -164,7 +169,7 @@ async function dumpNoBanner(p: Page, seen: string[]): Promise<void> {
     valueLength: c.value.length,
   }));
   console.warn(
-    `no view banner (issue 2301): ${JSON.stringify({ page, cookies, seen: seen.slice(-40) }, null, 1)}`,
+    `no view banner (issue 2301): ${JSON.stringify({ page, cookies, seen: seen.slice(-40) }, null, 1)}\n${await traceDump(p, trace)}`,
   );
 }
 
@@ -219,6 +224,7 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
     if (!browsers[e] || !s) return;
     const p = await open(e);
     const seen: string[] = [];
+    const trace = tracePage(p);
     p.on("console", (m) =>
       seen.push(`console ${m.type()} ${m.text().slice(0, 200)}`),
     );
@@ -231,7 +237,7 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
     try {
       await p.locator('[data-banner="view"]').waitFor({ timeout: 20_000 });
     } catch (err) {
-      await dumpNoBanner(p, seen);
+      await dumpNoBanner(p, seen, trace);
       throw err;
     }
     const tries = [
