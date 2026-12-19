@@ -166,6 +166,20 @@ function downOldProjectStacks(ctx: StackContext, names: string[]): boolean {
   return true;
 }
 
+function printStacks(ctx: StackContext): void {
+  for (const s of stackStatuses(ctx)) {
+    console.log(
+      chalk.bold(`${s.name}`) +
+        chalk.gray(
+          `  ${s.repo}${s.dir ? `/${s.dir}` : ""}  project ${s.project}`,
+        ),
+    );
+    for (const route of s.routes)
+      console.log(`  ${route.url}  → ${route.target}`);
+    if (s.uses.length) console.log(chalk.gray(`  uses ${s.uses.join(", ")}`));
+  }
+}
+
 export async function cmdStack(argv: string[]): Promise<void> {
   const { service, useVolumesOf, rest } = serviceFlag(argv);
   const [sub = "ls", ...args] = rest;
@@ -194,18 +208,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
   if (sub === "down" && downOldProjectStacks(ctx, pick())) return;
   switch (sub) {
     case "ls":
-      for (const s of stackStatuses(ctx)) {
-        console.log(
-          chalk.bold(`${s.name}`) +
-            chalk.gray(
-              `  ${s.repo}${s.dir ? `/${s.dir}` : ""}  project ${s.project}`,
-            ),
-        );
-        for (const route of s.routes)
-          console.log(`  ${route.url}  → ${route.target}`);
-        if (s.uses.length)
-          console.log(chalk.gray(`  uses ${s.uses.join(", ")}`));
-      }
+      printStacks(ctx);
       return;
     case "up": {
       if (service) return stackServiceCommand(ctx, "up", pick(), service);
