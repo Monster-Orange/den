@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- A link to `/local-dev?project=<name>&edit=poc` opens the project page with the point of contact picker open and the focus in it (issue 3117). It saves nothing until you pick.
 - Tests: when the phone terminal-keys test stops, its failure line now shows the terminal's connection, what was sent and which keys were tapped.
 
 ### Fixed
