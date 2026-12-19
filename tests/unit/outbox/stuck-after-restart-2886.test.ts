@@ -9,8 +9,8 @@ import {
   type Route,
   type Sender,
 } from "../../../src/outbox/outbox.js";
-import { recordHasId, recordQueuedId } from "../../../src/outbox/record-reader.js";
-import { locateSession } from "../../../src/outbox/session-files.js";
+import { recordHasId, recordHeldId, recordQueuedId } from "../../../src/outbox/record-reader.js";
+import { locateSession, locateSessionById } from "../../../src/outbox/session-files.js";
 import { socketRoute } from "../../../src/outbox/socket-route.js";
 
 const DEN = { kind: "den" } as const;
@@ -25,12 +25,14 @@ const memoryStore = (): OutboxStore => {
   };
 };
 
-const setup = () => {
+const setup = (o: { typing?: boolean } = {}) => {
   const clock = { t: 1_000_000 };
   const world = {
     started: 0,
     transcript: path.join(fs.mkdtempSync(path.join(os.tmpdir(), "stuck-")), "t.jsonl"),
     sent: [] as { id: string; text: string }[],
+    typed: [] as string[],
+    throwNext: false,
   };
   fs.writeFileSync(world.transcript, "");
   const route: Route = {
@@ -38,9 +40,14 @@ const setup = () => {
       locate: () => ({ path: "/x.sock", key: "k", startedAt: world.started }),
       running: async () => true,
       hasId: async (_a, id) => recordHasId(world.transcript, id),
-      queued: async (_a, id) => recordQueuedId(world.transcript, id),
+      queued: async (_a, id, sinceMs) => recordQueuedId(world.transcript, id, sinceMs),
+      held: async (_a, id, sinceMs) => recordHeldId(world.transcript, id, sinceMs),
     }),
     handOver: async (_a, id, text) => {
+      if (world.throwNext) {
+        world.throwNext = false;
+        throw new Error("den stopped");
+      }
       world.sent.push({ id, text });
       return { ok: true };
     },
@@ -48,14 +55,33 @@ const setup = () => {
   let n = 0;
   const outbox = createOutbox({
     store: memoryStore(),
-    routes: [route],
+    routes: o.typing
+      ? [
+          route,
+          {
+            id: "typing",
+            canConfirm: false,
+            ready: async () => true,
+            handOver: async (_a: string, id: string) => {
+              world.typed.push(id);
+              return { ok: true as const };
+            },
+            seen: async () => false,
+          },
+        ]
+      : [route],
     now: () => clock.t,
     newId: () => `m${++n}`,
     confirmMs: 120_000,
   });
   const append = (o: object) => fs.appendFileSync(world.transcript, `${JSON.stringify(o)}\n`);
   const enqueue = (id: string) =>
-    append({ type: "queue-operation", operation: "enqueue", content: `[den:${id}] hello` });
+    append({
+      type: "queue-operation",
+      operation: "enqueue",
+      timestamp: new Date(clock.t).toISOString(),
+      content: `[den:${id}] hello`,
+    });
   const restart = () => {
     clock.t += 55_000;
     world.started = clock.t;
@@ -65,8 +91,8 @@ const setup = () => {
   return { outbox, clock, world, append, enqueue, restart, row, send };
 };
 
-const handThenRestart = async () => {
-  const t = setup();
+const handThenRestart = async (o: { typing?: boolean } = {}) => {
+  const t = setup(o);
   const first = t.send("first");
   const second = t.send("second");
   await t.outbox.tick(AGENT);
@@ -136,6 +162,36 @@ describe("a row handed to a session that ended (issue 2886)", () => {
     expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.first, t.second]);
   });
 
+  it("a second copy lost without a trace does not block: the old enqueue line no longer counts", async () => {
+    const t = await handThenRestart();
+    t.clock.t += 120_000;
+    t.world.throwNext = true;
+    await t.outbox.tick(AGENT);
+    t.clock.t += 120_000;
+    await t.outbox.tick(AGENT);
+    expect(t.row(t.first)?.state).toBe("failed");
+    expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.second]);
+  });
+
+  it("a held mark from before this handover no longer counts", async () => {
+    const t = await handThenRestart();
+    t.append({
+      type: "system",
+      subtype: "informational",
+      timestamp: new Date(t.clock.t - 60_000).toISOString(),
+      content: `held «den:${t.first} x»`,
+    });
+    expect(recordHeldId(t.world.transcript, t.first, t.clock.t)).toBe(false);
+    expect(recordHeldId(t.world.transcript, t.first, t.clock.t - 120_000)).toBe(true);
+  });
+
+  it("with both routes the second copy stays on the socket", async () => {
+    const t = await handThenRestart({ typing: true });
+    t.clock.t += 120_000;
+    await t.outbox.tick(AGENT);
+    expect([t.world.sent.map((s) => s.id), t.world.typed]).toEqual([[t.first, t.first], []]);
+  });
+
   it("a person's / line is never sent again by the socket", async () => {
     const t = setup();
     const id = t.send("/compact", PERSON);
@@ -155,5 +211,16 @@ describe("the session file says when its process started (issue 2886)", () => {
     fs.writeFileSync(path.join(dir, "7.json"), JSON.stringify({ messagingSocketPath: "/a.sock", startedAt: 42 }));
     fs.writeFileSync(path.join(dir, "7.x.key"), "k");
     expect(locateSession(home, 7)).toEqual({ path: "/a.sock", key: "k", startedAt: 42 });
+  });
+
+  it("takes the latest process when two files carry the same session id", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "home-"));
+    const dir = path.join(home, ".claude", "sessions");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [pid, at] of [[3, 10], [5, 30], [9, 20]] as const) {
+      fs.writeFileSync(path.join(dir, `${pid}.json`), JSON.stringify({ pid, sessionId: "s", messagingSocketPath: `/${pid}.sock`, startedAt: at }));
+      fs.writeFileSync(path.join(dir, `${pid}.x.key`), "k");
+    }
+    expect(locateSessionById(home, "s")?.startedAt).toBe(30);
   });
 });
