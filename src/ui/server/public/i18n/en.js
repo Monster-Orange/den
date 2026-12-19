@@ -2545,7 +2545,7 @@
       "On, Den removes throwaway test containers whose gate run has ended, and stops idle kept ones. Off, Den never runs docker for them: they stay until you remove them, and Doctor says the sweep is off. __DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "Programs sent through the gate",
     "set.server.gate_route_commands.d":
-      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint*, and node --test (Node’s own test runner). __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "Runs outside the gate today",
     "set.server.gate_outside.d":
       "Agents' test, typecheck and browser runs that didn't take a gate slot today: a command with more than one part, or routing off. The program and the agent are recorded, never the arguments.",
@@ -4336,6 +4336,8 @@
     "bell.go.h": "Test slots past their estimate",
     "bell.go.row": "{who} holds the {kind} test slot: {label}",
     "bell.go.sub": "Since {time} · estimate {est} min · {over} min over",
+    "bell.go.subUsual":
+      "Since {time} · asked for {est} min, usually {usual} min · {over} min over",
     "bell.go.end": "End",
     "bell.go.ended": "Ended the test slot. The next in line starts.",
     "bell.ap.h": "Waiting for your Allow",
@@ -5890,6 +5892,19 @@
     "ag.fullExit": "Exit full window",
     "ag.fullExitTip": "Exit full window (Esc)",
     "ag.startMore": "More ways to start an agent",
+    "ag.bar.by.need": "by need",
+    "ag.bar.by.project": "by project",
+    "ag.bar.by.mine": "my order",
+    "ag.bar.by.group": "by group",
+    "ag.bar.addLabel": "Start agent or import",
+    "ag.bar.start": "Start agent",
+    "phm.search": "Search",
+    "phm.appearance": "Light or dark",
+    "phm.health": "Den’s health",
+    "phm.menu": "Menu",
+    "phm.menuBad": "Menu. Den has a problem",
+    "phm.healthBadOne": "Den’s health · 1 problem",
+    "phm.healthBadMany": "Den’s health · {n} problems",
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
       "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
