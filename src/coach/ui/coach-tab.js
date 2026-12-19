@@ -1,4 +1,4 @@
-import { esc, fmtDate, sh, t, when } from "./coach-base.js";
+import { esc, fmtDate, numbersHead, sh, t, turnOn, when } from "./coach-base.js";
 import { markCoachSeen } from "./coach-count.js";
 import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 
@@ -784,17 +784,12 @@ export async function mountCoachTab(root) {
     t,
     lang: lang() ?? "en",
     when,
-    day: (iso) => fmtDate(iso, "date"),
+    day,
     clock: (iso) => fmtDate(iso, "time"),
     load: () => sh().api("GET", "/api/coach/page"),
     refresh: load,
     run: () => runNow(null),
-    turnOn: (button) =>
-      sh().busyAction(
-        "coach-turn-on",
-        (headers) => sh().api("POST", "/api/coach/turn-on", {}, { headers }),
-        { button },
-      ),
+    turnOn,
     dismiss: (button) => dismiss(button),
     tell: (button) => tellAgent(button),
     improve: (button) => void improve(button),
@@ -802,13 +797,7 @@ export async function mountCoachTab(root) {
     foot: () => findingsFoot(data, view),
     subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
     version: () => rev,
-    numbersHead: () => {
-      const r = data?.report;
-      if (!r) return "";
-      const { from, to } = r.window;
-      const n = r.agents?.length ?? 0;
-      return t("co.pg.numbers", { from: day(from), to: day(to), n });
-    },
+    numbersHead: () => numbersHead(data?.report),
     numbers: (slot) => {
       slot.innerHTML = numbersView(data, view);
     },

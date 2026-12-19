@@ -55,6 +55,8 @@ async function run(ws: string, id: string): Promise<void> {
   });
 }
 
+const DEN_AGENT = "Acme agent";
+
 async function open(path: string): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1280, height: 900 },
@@ -148,12 +150,12 @@ describe("3137 Agents list: This Den band is first in every view", () => {
     s!.seed({
       id: "server",
       persona: "server",
-      displayName: "Acme agent",
+      displayName: DEN_AGENT,
       workspace: "den-server",
     });
     const p = await open("/agents");
     const name = p.locator('#agl [data-band="this-den"] [data-name]');
-    expect((await name.textContent())!.trim()).toBe("Acme agent");
+    expect((await name.textContent())!.trim()).toBe(DEN_AGENT);
     await p.context().close();
   }, 60_000);
 });
