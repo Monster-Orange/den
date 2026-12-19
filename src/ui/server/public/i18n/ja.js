@@ -1446,7 +1446,7 @@
       "オンなら、順番待ちの実行が終わった使い捨てのテスト用コンテナを Den が削除し、使われていない保持中のコンテナを止めます。オフなら、Den はそのために docker を実行しません。手で削除するまで残り、Doctor はこの片付けがオフだと表示します。__DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "順番待ちに通すプログラム",
     "set.server.gate_route_commands.d":
-      'カンマ区切りのプログラム名、または npm test と npm run test*(* は任意の末尾)。空なら jest, vitest, tsc, playwright, npm test, npm run test*。__DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'カンマ区切りのプログラム名、または npm test と npm run test*(* は任意の末尾)。空なら jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint*、node --test（Node のテストランナー）。__DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "今日、順番待ちの外で実行されたもの",
     "set.server.gate_outside.d":
       "今日、順番待ちの枠を使わなかったエージェントのテスト、型チェック、ブラウザテスト。複数の部分からなるコマンドか、順番待ちに通す設定がオフの場合です。記録するのはプログラムとエージェントだけで、引数は記録しません。",
@@ -3679,6 +3679,8 @@
     "bell.go.h": "見込みを過ぎたテスト枠",
     "bell.go.row": "{who} が {kind} のテスト枠を使用中: {label}",
     "bell.go.sub": "{time} から · 見込み {est} 分 · {over} 分超過",
+    "bell.go.subUsual":
+      "{time} から · 見込み {est} 分、通常 {usual} 分 · {over} 分超過",
     "bell.go.end": "終了",
     "bell.go.ended": "テスト枠を終了しました。次の順番が始まります。",
     "bell.ap.h": "あなたの許可待ち",
@@ -5962,6 +5964,19 @@
     "ag.fullExit": "全画面を終了",
     "ag.fullExitTip": "全画面を終了 (Esc)",
     "ag.startMore": "エージェントを開始するその他の方法",
+    "ag.bar.by.need": "必要度順",
+    "ag.bar.by.project": "プロジェクト別",
+    "ag.bar.by.mine": "自分の順",
+    "ag.bar.by.group": "グループ別",
+    "ag.bar.addLabel": "エージェントを開始またはインポート",
+    "ag.bar.start": "エージェントを開始",
+    "phm.search": "検索",
+    "phm.appearance": "ライトまたはダーク",
+    "phm.health": "Denの状態",
+    "phm.menu": "メニュー",
+    "phm.menuBad": "メニュー。Denに問題があります",
+    "phm.healthBadOne": "Denの状態 · 問題 1 件",
+    "phm.healthBadMany": "Denの状態 · 問題 {n} 件",
   };
 })((window.denMessages = window.denMessages || {}));
 

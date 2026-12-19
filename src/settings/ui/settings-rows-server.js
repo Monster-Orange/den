@@ -1091,7 +1091,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Programs sent through the gate",
     description:
-      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint*, and node --test (Node’s own test runner). __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     keywords: ["gate", "slot", "agent", "program", "command", "jest", "load"],
     scope: "user",
     keys: ["gate_slots.route_commands"],
