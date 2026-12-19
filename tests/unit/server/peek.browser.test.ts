@@ -102,6 +102,15 @@ async function open(width: number, path = "/services"): Promise<Page> {
       constructor(url: string | URL, protocols?: string | string[]) {
         super(url, protocols);
         ((w.__socks ??= []) as WebSocket[]).push(this);
+        this.addEventListener("message", (e) => {
+          if (typeof e.data !== "string" || !e.data.includes('"caught-up"'))
+            return;
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              w.__caughtUp = Number(w.__caughtUp ?? 0) + 1;
+            }),
+          );
+        });
       }
     };
   }, latest);
@@ -603,6 +612,9 @@ describe("issue 791: the panel never resizes the agent's terminal for the full v
       document.querySelector("dialog#den-peek")?.getAttribute("data-conn"),
     ]);
     expect(conns).toEqual(["live", "connecting", "live"]);
+    await p.waitForFunction(
+      () => (window as unknown as { __caughtUp: number }).__caughtUp >= 2,
+    );
     const writes = pty.writes.length;
     await p.focus("#den-peek .xterm-helper-textarea");
     await p.keyboard.type("z");
