@@ -14,6 +14,7 @@ export function staleKind(r) {
   if (r.state !== "running" && r.state !== "stopping") return null;
   if (Array.isArray(r.mcpFailed) && r.mcpFailed.length) return "failed";
   const sx = r.mcpStale;
+  if (sx?.account) return "account";
   if (sx?.adds?.length) return "adds";
   if (sx?.drops?.length) return "drops";
   if (sx?.den) return "den";

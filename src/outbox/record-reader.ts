@@ -64,16 +64,22 @@ export const recordCountId = (file: string, id: string): number => {
 
 export const recordHasId = (file: string, id: string): boolean => recordCountId(file, id) > 0;
 
-const queueOperation = (line: string): string | null => {
+const HANDOVER_SLACK_MS = 5000;
+
+const beforeHandover = (timestamp: unknown, sinceMs: number): boolean =>
+  typeof timestamp === "string" && Date.parse(timestamp) < sinceMs - HANDOVER_SLACK_MS;
+
+const queueOperation = (line: string, sinceMs: number): string | null => {
   try {
-    const o = JSON.parse(line) as { type?: unknown; operation?: unknown };
+    const o = JSON.parse(line) as { type?: unknown; operation?: unknown; timestamp?: unknown };
+    if (beforeHandover(o.timestamp, sinceMs)) return null;
     return o.type === "queue-operation" && typeof o.operation === "string" ? o.operation : null;
   } catch {
     return null;
   }
 };
 
-const lastQueueOp = (file: string, id: string): string | null => {
+const lastQueueOp = (file: string, id: string, sinceMs = 0): string | null => {
   if (!id) return null;
   const text = tail(file);
   if (text === null) return null;
@@ -83,17 +89,18 @@ const lastQueueOp = (file: string, id: string): string | null => {
     if (!line.includes("[den:") || !line.startsWith("{")) continue;
     re.lastIndex = 0;
     if (!re.test(line)) continue;
-    const op = queueOperation(line);
+    const op = queueOperation(line, sinceMs);
     if (op !== null) last = op;
   }
   return last;
 };
 
-export const recordQueuedId = (file: string, id: string): boolean => lastQueueOp(file, id) === "enqueue";
+export const recordQueuedId = (file: string, id: string, sinceMs = 0): boolean =>
+  lastQueueOp(file, id, sinceMs) === "enqueue";
 
 export const recordTakenBackId = (file: string, id: string): boolean => lastQueueOp(file, id) === "popAll";
 
-export const recordHeldId = (file: string, id: string): boolean => {
+export const recordHeldId = (file: string, id: string, sinceMs = 0): boolean => {
   if (!id) return false;
   const text = tail(file);
   if (text === null) return false;
@@ -101,7 +108,8 @@ export const recordHeldId = (file: string, id: string): boolean => {
   return text.split("\n").some((line) => {
     if (!line.startsWith("{") || !line.includes("«den:")) return false;
     try {
-      const o = JSON.parse(line) as { type?: unknown; subtype?: unknown; content?: unknown };
+      const o = JSON.parse(line) as { type?: unknown; subtype?: unknown; content?: unknown; timestamp?: unknown };
+      if (beforeHandover(o.timestamp, sinceMs)) return false;
       return o.type === "system" && o.subtype === "informational" && typeof o.content === "string" && re.test(o.content);
     } catch {
       return false;

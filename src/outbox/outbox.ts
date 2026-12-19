@@ -60,8 +60,8 @@ export type Route = {
   seen(agent: string, id: string): Promise<boolean>;
   seenText?(agent: string, text: string, afterMs: number, nth: number): Promise<boolean>;
   copies?(agent: string, id: string): Promise<number>;
-  queued?(agent: string, id: string): Promise<boolean>;
-  held?(agent: string, id: string): Promise<boolean>;
+  queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
+  held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
   restarted?(agent: string, sinceMs: number): Promise<boolean>;
 };
@@ -373,8 +373,8 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
   }
   const gone = (await route?.restarted?.(agent, msg.handedAt ?? 0)) ?? false;
   if (!gone) {
-    if (route?.queued && (await route.queued(agent, id))) return;
-    if (route?.held && (await route.held(agent, id))) return checkDeclined(c, agent, id);
+    if (route?.queued && (await route.queued(agent, id, msg.handedAt))) return;
+    if (route?.held && (await route.held(agent, id, msg.handedAt))) return checkDeclined(c, agent, id);
   }
   if (route && !route.canConfirm) {
     c.book.patch(agent, id, (m) => void (m.state = "sent-not-confirmed"));
