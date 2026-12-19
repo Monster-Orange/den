@@ -63,6 +63,12 @@ describe("3137: the Den agent never started", () => {
     const row = p.locator('#agl [data-state="never"]');
     await row.waitFor();
     expect(await row.locator("[data-ring]").count()).toBe(1);
+    const ring = await row.locator("[data-ring]").evaluate((e) => {
+      const c = getComputedStyle(e);
+      return { fill: c.backgroundColor, edge: c.boxShadow };
+    });
+    expect(ring.fill).toBe("rgba(0, 0, 0, 0)");
+    expect(ring.edge).toContain("inset");
     expect(await row.locator('[data-act="row-more"]').count()).toBe(0);
     await p.context().close();
   }, 60_000);
