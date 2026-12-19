@@ -6,10 +6,6 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.124] - unreleased
 
-### Added
-
-- A linked Den tells Hub which Hub personas it uses (issue 2364): each one's slug and version, and how many agents use it, sent at start and on each change. Hub needs its matching update to show it; until then Den tries again, at most hourly.
-
 ### Migrations
 
 - After the update, restart agents that are already running, or their heavy commands don't go through the test gate.
