@@ -81,6 +81,7 @@ import { standingOf } from "../agents/standing-row.js";
 import { marksOf, rowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
+import { answerReplay, claudePane } from "./replay-end.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 import { agentOrderOf, inAgentOrder } from "../shared/agents/order.js";
@@ -1504,6 +1505,7 @@ export async function handleSessionUpgrade(
       type: "session",
       id: s.ref.id,
       name: s.name,
+      ...claudePane(s.ref.id, d.stateDir),
       workspace: p.workspace,
       label: p.name,
       viewers,
@@ -1533,10 +1535,7 @@ export async function handleSessionUpgrade(
       );
     },
   });
-  att.ready.catch((e: Error) => {
-    ws.send(JSON.stringify({ type: "error", error: e.message }));
-    ws.close(WS_CLOSE.internal, "attach failed");
-  });
+  answerReplay(att.ready, ws, client, s.ref.id, d.stateDir);
   ws.on("message", (data: Buffer, binary: boolean) => {
     if (binary) {
       if (!exited && data.length) {

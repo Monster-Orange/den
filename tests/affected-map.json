@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/pane-keys-3168.browser.test.ts": [
+      "src/ui/server/public/pane-keys.js",
+      "src/ui/server/public/term-pane.js"
+    ],
     "tests/unit/server/poc-link-3117.browser.test.ts": [
       "src/ui/server/public/poc-card.js"
     ],
@@ -1637,6 +1641,7 @@
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/page-trace-2301.browser.test.ts",
         "tests/unit/server/pane-ime.browser.test.ts",
+        "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -1845,6 +1850,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
+        "tests/unit/den-ui/settings-help-3183.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -2058,6 +2064,7 @@
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
+        "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
@@ -2106,6 +2113,7 @@
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
+        "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
@@ -2292,6 +2300,7 @@
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/page-trace-2301.browser.test.ts",
         "tests/unit/server/pane-ime.browser.test.ts",
+        "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -2378,6 +2387,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
+        "tests/unit/den-ui/settings-help-3183.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -2505,6 +2515,7 @@
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/page-trace-2301.browser.test.ts",
         "tests/unit/server/pane-ime.browser.test.ts",
+        "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
@@ -2628,6 +2639,7 @@
         "src/ui/server/public/health-fit.js",
         "src/ui/server/public/health-rollup.js",
         "src/ui/server/public/log-source.js",
+        "src/ui/server/public/pane-keys.js",
         "src/ui/server/public/pane-reconnect.js",
         "src/ui/server/public/peek.css",
         "src/ui/server/public/peek.js",
@@ -2676,6 +2688,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
+        "tests/unit/den-ui/settings-help-3183.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -2812,6 +2825,7 @@
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/page-trace-2301.browser.test.ts",
         "tests/unit/server/pane-ime.browser.test.ts",
+        "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
@@ -3018,6 +3032,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
+        "tests/unit/den-ui/settings-help-3183.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -3156,6 +3171,7 @@
         "tests/unit/server/page-trace-2301.browser.test.ts",
         "tests/unit/server/pair-unseen.browser.test.ts",
         "tests/unit/server/pane-ime.browser.test.ts",
+        "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
@@ -3605,6 +3621,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
+        "tests/unit/den-ui/settings-help-3183.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-post-line-kit-chromium.browser.test.ts",
@@ -3746,6 +3763,7 @@
         "tests/unit/server/page-trace-2301.browser.test.ts",
         "tests/unit/server/pair-unseen.browser.test.ts",
         "tests/unit/server/pane-ime.browser.test.ts",
+        "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
@@ -3872,6 +3890,7 @@
         "tests/unit/server/issue-1333-pair-dialog.test.ts",
         "tests/unit/server/issue-819-device-approval-words.test.ts",
         "tests/unit/server/issue-868-signin-methods.test.ts",
+        "tests/unit/server/page-load-2273.test.ts",
         "tests/unit/server/project-wording.test.ts",
         "tests/unit/server/public-tokens-parse.test.ts",
         "tests/unit/server/report-popups-static.test.ts",
@@ -3976,6 +3995,7 @@
       "when": ["tests/fixtures/claude-code-screens/**"],
       "run": [
         "tests/unit/agents/agent-input-state.test.ts",
+        "tests/unit/agents/input-box-3168.test.ts",
         "tests/unit/agents/screen-rules.test.ts",
         "tests/unit/agents/trust-prompt-capture.test.ts"
       ],
@@ -6266,6 +6286,14 @@
     {
       "when": ["src/shared/http/websocket.ts"],
       "run": ["tests/unit/server/pane-ime.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/pane-keys.js",
+        "src/ui/server/public/term-pane.js"
+      ],
+      "run": ["tests/unit/server/pane-keys-3168.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
