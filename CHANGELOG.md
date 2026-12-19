@@ -10,6 +10,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A screen reader now reads the help note of a settings field: text fields in a form, number, textarea and select fields name it in their description, before any error (issue 3183).
+
 - In Settings, pressing Clear while a save is still finishing no longer shows "Saved." over the new change: the footer counts it, so you can save it (issue 3151).
 
 ## [0.4.122] - unreleased
