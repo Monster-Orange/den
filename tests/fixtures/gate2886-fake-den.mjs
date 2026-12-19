@@ -1,0 +1,173 @@
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+
+export function fakeDen(fault = null) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate2886-"));
+  let now = 1_800_000_000_000;
+  let events = [];
+  let pid = 100;
+  let serial = 0;
+  const boxes = {};
+  const agents = {};
+  const keys = [];
+  let socketOn = false;
+
+  const at = (ms, fn) => events.push({ at: now + ms, fn });
+  const advance = (ms) => {
+    const end = now + ms;
+    for (;;) {
+      events.sort((a, b) => a.at - b.at);
+      if (!events.length || events[0].at > end) break;
+      const e = events.shift();
+      now = Math.max(now, e.at);
+      e.fn();
+    }
+    now = end;
+  };
+  const agent = (id) =>
+    (agents[id] ??= {
+      state: "running",
+      busyUntil: 0,
+      queue: [],
+      file: path.join(dir, `${id}.jsonl`),
+    });
+  const rec = (id, o) =>
+    fs.appendFileSync(
+      agent(id).file,
+      `${JSON.stringify({ timestamp: new Date(now).toISOString(), ...o })}\n`,
+    );
+  const read = (id, row) => {
+    rec(id, {
+      type: "user",
+      message: { content: `[den:${row.id}] ${row.text}` },
+    });
+    if (row.state !== "stuck") row.state = "delivered";
+  };
+  const enqueue = (id, row) => {
+    rec(id, {
+      type: "queue-operation",
+      operation: "enqueue",
+      content: `[den:${row.id}] ${row.text}`,
+    });
+    row.state = "handed";
+  };
+  const deliver = (id, row) => {
+    const a = agent(id);
+    enqueue(id, row);
+    const wait = Math.max(0, a.busyUntil - now);
+    if (fault === "busy-read-mid-turn" && wait)
+      return at(200, () => read(id, row));
+    if (!wait) return at(200, () => read(id, row));
+    a.queue.push(row);
+    at(wait + 200, () => {
+      const i = a.queue.indexOf(row);
+      if (i < 0) return;
+      a.queue.splice(i, 1);
+      read(id, row);
+    });
+  };
+  const message = (id, text) => {
+    const row = {
+      id: `m${++serial}`,
+      text,
+      sender: { kind: "den" },
+      createdAt: now,
+      state: "waiting",
+      route: "socket",
+    };
+    (boxes[id] ??= []).push(row);
+    if (fault === "idle-typed" && text.includes("-idle-")) {
+      row.route = "typing";
+      keys.push({ v: { text } });
+    }
+    deliver(id, row);
+    if (fault === "idle-twice" && text.includes("-idle-"))
+      at(500, () => read(id, row));
+    return row;
+  };
+
+  const handle = (id) => {
+    const a = () => agent(id);
+    return {
+      start: () => {
+        a().state = "running";
+        a().socket = socketOn;
+      },
+      running: async () =>
+        fault === "server-slow" && id === "server" ? null : 1,
+      state: () => a().state,
+      remove: () => (a().state = null),
+      line: (t) => {
+        const m = /^\/busy (\d+)/.exec(t);
+        if (m) a().busyUntil = now + Number(m[1]) * 1000;
+      },
+      sh: async (cmd) => {
+        const file = /> '(.*)'$/.exec(cmd)?.[1];
+        if (file) message(id, `file ${file} was written`);
+        return { status: 0 };
+      },
+      mcp: (tool) => {
+        if (tool !== "den_restart_server") return;
+        at(5000, () => {
+          pid += 1;
+          const row = message("server", "Den is back");
+          if (fault === "told-twice") message("server", "Den is back");
+          if (fault === "stuck-row") row.state = "stuck";
+          if (fault === "stuck-row")
+            boxes.server.push({ ...row, id: "s2", state: "handed" });
+        });
+      },
+      stop: () => (a().state = "stopped"),
+      resume: () => {
+        a().state = "running";
+        a().socket = socketOn;
+        a().busyUntil = 0;
+        const dropped = a().queue.splice(0);
+        if (fault === "never-resent") return;
+        dropped.forEach((row, n) => {
+          if (fault === "behind-lost" && n === 1) return;
+          at(120_000, () => deliver(id, row));
+        });
+      },
+    };
+  };
+
+  return {
+    ctx: {
+      now: () => now,
+      sleep: async (ms) => advance(ms),
+      until: async (f, ms) => {
+        const start = now;
+        for (;;) {
+          if (await f()) return now - start;
+          if (now - start >= ms) return null;
+          advance(500);
+        }
+      },
+      agent: handle,
+      stub:
+        fault === "no-socket-stub" ? {} : { socket: (on) => (socketOn = on) },
+      stubLog: (_id, { k }) =>
+        k === "start" ? [{ v: { filesDir: dir } }] : keys,
+      transcriptPath: (id) =>
+        fs.existsSync(agent(id).file) ? agent(id).file : null,
+      readBed: () => JSON.stringify(boxes),
+      api: async (p) =>
+        p === "/api/settings"
+          ? {
+              server_agent_self_update:
+                fault === "restart-held" ? "ask" : "auto",
+            }
+          : { pid },
+    },
+    leftOnSocket: () =>
+      Object.keys(agents).filter(
+        (id) => agents[id].state === "running" && agents[id].socket,
+      ),
+    close: () => {
+      events = [];
+      fs.rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}

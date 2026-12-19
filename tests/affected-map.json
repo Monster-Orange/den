@@ -3915,6 +3915,7 @@
         "tests/unit/test-infra/gate-2276-clauses.test.ts",
         "tests/unit/test-infra/gate-252-runner.test.ts",
         "tests/unit/test-infra/gate-2567-clauses.test.ts",
+        "tests/unit/test-infra/gate-2886.test.ts",
         "tests/unit/test-infra/gate-380-runner.test.ts",
         "tests/unit/test-infra/gate-402-clauses.test.ts",
         "tests/unit/test-infra/gate-415-runner.test.ts",
@@ -4527,6 +4528,11 @@
         "tests/unit/test-infra/gate-2567-clauses.test.ts"
       ],
       "why": "tests that load gate/2567.mjs"
+    },
+    {
+      "when": ["gate/2886.mjs"],
+      "run": ["tests/unit/test-infra/gate-2886.test.ts"],
+      "why": "tests that load gate/2886.mjs"
     },
     {
       "when": ["gate/335.mjs"],
