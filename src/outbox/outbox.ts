@@ -19,6 +19,8 @@ export type OutboxMsg = {
   handovers: number;
   copies?: number;
   inFlight?: true;
+  behind?: true;
+  spared?: number;
   heldAt?: number;
   createdAt: number;
   handedAt?: number;
@@ -228,7 +230,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean):
     const first = book.read(agent, id);
     if (first && isCommand(first) && route.canConfirm) continue;
     if (route.available && !(await route.available(agent))) continue;
-    if (behind && !route.together) return;
+    if (behind && (!route.together || (first && bare(first)))) return;
     if (!(await route.ready(agent))) {
       await noteBlocked(c, agent, id, route);
       return;
@@ -241,6 +243,8 @@ const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean):
       m.handedAt = c.now();
       m.state = "handed";
       m.inFlight = true;
+      if (behind) m.behind = true;
+      else delete m.behind;
       delete m.detail;
     });
     const res = await attempt(route, agent, msg);
@@ -279,7 +283,14 @@ const nextRoute = async (c: Ctx, agent: string, current: Route): Promise<Route |
   return undefined;
 };
 
-const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, first: Route, sessionEnded: boolean): Promise<void> => {
+const sendAgain = async (
+  c: Ctx,
+  agent: string,
+  msg: OutboxMsg,
+  first: Route,
+  sessionEnded: boolean,
+  behind: boolean,
+): Promise<void> => {
   const other = sessionEnded ? undefined : await nextRoute(c, agent, first);
   if (other) c.broken.mark(agent, first.id, "not-confirmed", c.unconfirmedBrokenMs);
   const route = other ?? first;
@@ -287,10 +298,13 @@ const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, first: Route, se
     await noteBlocked(c, agent, msg.id, route);
     return;
   }
-  const { handedAt } = msg;
+  const { handedAt, spared } = msg;
   c.book.patch(agent, msg.id, (m) => {
     m.inFlight = true;
     m.handovers += 1;
+    if (sessionEnded && m.behind) m.spared = (m.spared ?? 0) + 1;
+    if (behind) m.behind = true;
+    else delete m.behind;
     m.handedAt = c.now();
     m.route = route.id;
   });
@@ -308,6 +322,8 @@ const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, first: Route, se
     c.book.patch(agent, msg.id, (m) => {
       delete m.inFlight;
       m.handovers -= 1;
+      if (spared === undefined) delete m.spared;
+      else m.spared = spared;
       m.handedAt = handedAt;
     });
     return;
@@ -364,7 +380,7 @@ const checkBare = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): P
   if (c.now() - (msg.handedAt ?? 0) >= c.confirmMs) c.book.patch(agent, msg.id, (m) => void (m.state = "sent-not-confirmed"));
 };
 
-const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => {
+const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): Promise<void> => {
   const msg = c.book.read(agent, id);
   if (!msg) return;
   const route = c.routes.find((r) => r.id === msg.route);
@@ -392,11 +408,12 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
     return;
   }
   if (c.now() - (msg.handedAt ?? 0) < c.confirmMs) return;
-  if (!route || msg.handovers >= MAX_HANDOVERS) {
+  const used = msg.handovers - (msg.spared ?? 0) - (gone && msg.behind ? 1 : 0);
+  if (!route || used >= MAX_HANDOVERS) {
     c.book.fail(agent, id, "could-not-confirm");
     return;
   }
-  await sendAgain(c, agent, msg, route, gone);
+  await sendAgain(c, agent, msg, route, gone, behind);
 };
 
 const letsPast = async (c: Ctx, agent: string, msg: OutboxMsg): Promise<boolean> => {
@@ -552,7 +569,7 @@ export const createOutbox = (opts: OutboxOptions) => {
         book.fail(agent, next.id, "agent-replaced");
         continue;
       }
-      if (next.state === "handed") await checkHanded(c, agent, next.id);
+      if (next.state === "handed") await checkHanded(c, agent, next.id, passed.size > 0);
       else await placeWaiting(c, agent, next.id, passed.size > 0);
       const after = book.read(agent, next.id);
       if (!after || settled(after)) continue;

@@ -202,20 +202,50 @@ describe("issue 2886: a busy agent is handed every waiting message", () => {
     expect(r.world.typed).toEqual([b]);
   });
 
-  it("keeps the person's words bare and every other sender's marked", async () => {
+  it("hands a person's words over only when nothing ahead is unread, bare", async () => {
     const r = rig();
-    const first = r.send("go on", PERSON);
-    r.send("go on", PERSON);
-    r.send("go on");
+    const a = r.send("one");
+    const p = r.send("go on", PERSON);
+    const b = r.send("two");
     await r.tick();
+    expect(r.ids()).toEqual([a]);
+    expect(r.stateOf(p)).toBe("waiting");
+    r.readIt(a);
+    await r.tick();
+    expect(r.ids()).toEqual([a, p, b]);
     expect(r.world.sent.map((s) => s.text.startsWith("[den:"))).toEqual([
-      false,
+      true,
       false,
       true,
     ]);
-    r.world.lines.push("go on");
+  });
+
+  it("keeps the person's words behind another message across a restart", async () => {
+    const r = rig();
+    r.send("one");
+    const p = r.send("please stop", PERSON);
     await r.tick();
-    expect(r.stateOf(first)).toBe("delivered");
-    expect(r.ids()).toHaveLength(3);
+    r.restartAgent();
+    const before = r.world.sent.length;
+    for (let i = 0; i < 5; i++) {
+      r.clock.t += CONFIRM_MS + 1000;
+      await r.tick();
+      for (const s of r.world.sent.slice(before)) r.readIt(s.id);
+    }
+    expect(r.ids().slice(before)).toContain(p);
+  });
+
+  it("two restarts before anything is read fail only the first", async () => {
+    const r = rig();
+    const all = five(r);
+    await r.tick();
+    for (let i = 0; i < 2; i++) {
+      r.restartAgent();
+      r.clock.t += CONFIRM_MS + 1000;
+      await r.tick();
+    }
+    r.clock.t += CONFIRM_MS + 1000;
+    await r.tick();
+    expect(all.map(r.stateOf)).toEqual(["failed", ...Array(4).fill("handed")]);
   });
 });
