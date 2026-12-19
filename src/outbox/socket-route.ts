@@ -7,8 +7,8 @@ export type SocketDeps = {
   hasId(agent: string, id: string): Promise<boolean>;
   copies?(agent: string, id: string): Promise<number>;
   countText?(agent: string, text: string, afterMs: number): Promise<number>;
-  queued?(agent: string, id: string): Promise<boolean>;
-  held?(agent: string, id: string): Promise<boolean>;
+  queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
+  held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
   running(agent: string): Promise<boolean>;
   settleMs?: number;
@@ -64,7 +64,7 @@ export const socketRoute = (deps: SocketDeps): Route => ({
       }
     : {}),
   ...(deps.takenBack ? { takenBack: (agent: string, id: string) => deps.takenBack!(agent, id) } : {}),
-  ...(deps.held ? { held: (agent: string, id: string) => deps.held!(agent, id) } : {}),
-  ...(deps.queued ? { queued: (agent: string, id: string) => deps.queued!(agent, id) } : {}),
+  ...(deps.held ? { held: (agent: string, id: string, sinceMs?: number) => deps.held!(agent, id, sinceMs) } : {}),
+  ...(deps.queued ? { queued: (agent: string, id: string, sinceMs?: number) => deps.queued!(agent, id, sinceMs) } : {}),
   ...(deps.copies ? { copies: (agent: string, id: string) => deps.copies!(agent, id) } : {}),
 });
