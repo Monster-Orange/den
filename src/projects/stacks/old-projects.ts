@@ -1,15 +1,6 @@
-import * as fs from "fs";
-import * as path from "path";
-import * as yaml from "yaml";
-import {
-  checkStackNamespace,
-  readBlueprintStackNamespaces,
-  readDenConfig,
-} from "../../shared/den-config.js";
 import { getDistRoot } from "../../shared/paths.js";
 import { readStacks } from "./config.js";
-import { stackWorkspace } from "./render.js";
-import { noteListed } from "./seen-together.js";
+import { noteListed, ownNames, readEntries } from "./seen-together.js";
 
 export interface Listed {
   slugs: Set<string>;
@@ -17,44 +8,6 @@ export interface Listed {
   projects: Set<string>;
   stacks: Set<string>;
   holders: Map<string, Set<string>[]>;
-}
-
-type Entries = Record<string, { stack_namespace?: unknown }>;
-
-function readEntries(root: string): Entries | null {
-  const file = yaml.parse(
-    fs.readFileSync(
-      path.join(root, "config", "local", "workspaces.yml"),
-      "utf-8",
-    ),
-  ) as { workspaces?: Entries } | null;
-  const entries = file?.workspaces;
-  return entries && typeof entries === "object" && !Array.isArray(entries)
-    ? entries
-    : null;
-}
-
-function ownNames(entries: Entries) {
-  const config = readDenConfig();
-  const blueprint = config ? readBlueprintStackNamespaces(config) : {};
-  return Object.entries(entries).map(([slug, entry]) => ({
-    slug,
-    own: [
-      slug,
-      stackWorkspace(slug),
-      checkStackNamespace(slug, entry?.stack_namespace),
-      blueprint[slug],
-    ].filter((n): n is string => !!n),
-  }));
-}
-
-export function noteProjects(root: string = getDistRoot()): void {
-  try {
-    const entries = readEntries(root);
-    if (entries) noteListed(ownNames(entries).map((p) => p.own));
-  } catch {
-    return;
-  }
 }
 
 export function listedProjects(

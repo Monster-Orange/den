@@ -258,9 +258,10 @@ const forget = () =>
   });
 
 function reset(): void {
-  for (const ws of [OLD, NEW]) {
+  for (const ws of [OLD, NEW])
     for (const name of [web(ws), db(ws)])
       spawnSync("docker", ["rm", "-f", name], BOUND);
+  for (const ws of [OLD, NEW]) {
     spawnSync("docker", ["network", "rm", `${STACK}-${ws}_default`], BOUND);
     spawnSync("docker", ["volume", "rm", `${STACK}-${ws}_data`], BOUND);
   }

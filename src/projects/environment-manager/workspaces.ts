@@ -28,7 +28,7 @@ import { noteLinksSeen } from "../../hub-link/hub-links-seen.js";
 
 import { product } from "../../shared/product.js";
 import { ownWorkspacesRoot } from "./workspaces-root.js";
-import { noteProjects } from "../stacks/old-projects.js";
+import { noteProjects } from "../stacks/seen-together.js";
 const ROOT = getDistRoot();
 const WORKSPACES_PATH = path.join(ROOT, "config", "local", "workspaces.yml");
 export const DEN_WORKSPACES_DIR = ownWorkspacesRoot(
