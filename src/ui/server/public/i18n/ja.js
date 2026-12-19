@@ -3651,6 +3651,9 @@
       "プロモート {id} は {minutes} 分間 npm バージョンがありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckWaiting":
       "{owner} はリリース手順 {id} を持ったまま {minutes} 分あなたを待っています。開く: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.coach.title": "コーチ：やる価値のあることが {count} 件",
+    "bell.coach.biggest": "いちばん大きいもの：{what}。",
+    "bell.coach.open": "コーチを開く",
     "bell.m.coachWorth":
       "Coach が、やる価値のあることを {count} 件見つけました。最も大きいのは {agent} です。",
     "bell.m.stuckDialog": "{name} があなたを待っています: {line}",
@@ -4208,6 +4211,7 @@
     "co.pg.failed": "{when} の実行は失敗しました：{agent} の記録を読み込めませんでした（{reason}）。",
     "co.pg.failed.retry": "もう一度実行すると、たいてい直ります。",
     "co.pg.failed.noretry": "直るまでは、もう一度実行しても変わりません。",
+    "co.pg.failed.general": "{when} の実行は完了しませんでした。",
     "co.pg.failed.shown": "前回うまくいった一覧を表示しています。",
     "co.pg.off": "コーチはオフです。オンにすると、毎朝、変える価値のあることの短い一覧が届きます。",
     "co.pg.turnOn": "オンにする",

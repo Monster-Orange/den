@@ -15,6 +15,7 @@ import {
   bellPrefs,
   bellView,
 } from "../../../src/notifications/notifications.js";
+import { markSeen, readSeen, runThenForget } from "../../../src/coach/seen.js";
 import { COACH_DEFAULTS } from "../../../src/coach/settings.js";
 
 const at = (d: number, h: number, m = 0) =>
@@ -216,6 +217,64 @@ describe("issue 3137: the daily Coach run, with no one on the page", () => {
   });
 });
 
+describe("issue 3137: a restart during the daily run", () => {
+  const stopped = () => {
+    const r = rig();
+    r.deps.run = () => {
+      r.runs.push(r.deps.now());
+      return new Promise<CoachReport>(() => undefined);
+    };
+    const restart = () => {
+      r.deps.tracker = createRunTracker();
+      void r.tick();
+    };
+    return { r, restart };
+  };
+
+  it("runs that day again at the next start, once", () => {
+    const { r, restart } = stopped();
+    r.set(at(18, 6, 0));
+    restart();
+    r.set(at(18, 6, 5));
+    restart();
+    r.set(at(18, 6, 10));
+    restart();
+    expect(r.runs).toEqual([at(18, 6, 0), at(18, 6, 5)]);
+  });
+
+  it("the next day runs as usual", () => {
+    const { r, restart } = stopped();
+    r.set(at(18, 6, 0));
+    restart();
+    restart();
+    r.set(at(19, 6, 0));
+    restart();
+    expect(r.runs).toHaveLength(3);
+  });
+});
+
+describe("issue 3137: a finding that cleared is new when it comes back", () => {
+  it("a good run forgets seen ids that are no longer open; a failed run forgets nothing", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-3137-seen-"));
+    tmp.push(dir);
+    markSeen(dir, ["polling:a", "denials:b"]);
+    await expect(
+      runThenForget(
+        dir,
+        () => Promise.reject(new Error("x")),
+        () => [],
+      ),
+    ).rejects.toThrow();
+    expect(readSeen(dir)).toEqual(["polling:a", "denials:b"]);
+    await runThenForget(
+      dir,
+      () => Promise.resolve(1),
+      () => ["polling:a"],
+    );
+    expect(readSeen(dir)).toEqual(["polling:a"]);
+  });
+});
+
 describe("issue 3137: the Coach's bell note", () => {
   it("one note after a run that finds something unseen, naming the count and the biggest, linking the Coach page", async () => {
     const r = rig();
@@ -254,7 +313,24 @@ describe("issue 3137: the Coach's bell note", () => {
       readBy: [],
     } as never;
     const view = bellView([note, turn], bellPrefs({}));
-    expect(view.recent.map((n) => n.id)).toEqual(["n1"]);
+    expect(view.coach.map((n) => n.id)).toEqual(["n1"]);
+    expect(view.recent).toEqual([]);
+    expect(view.unread).toBe(1);
+    const chosen = bellView(
+      [note],
+      bellPrefs({ notifications: { kinds: { finished: false } } }),
+    );
+    expect(chosen.coach).toEqual([]);
+    expect(chosen.unread).toBe(0);
+  });
+
+  it("the note carries what its second line needs", async () => {
+    const r = rig();
+    r.set(at(18, 6, 0));
+    await r.tick();
+    expect(
+      (r.notes[0] as { msg: { vars: Record<string, unknown> } }).msg.vars,
+    ).toMatchObject({ kind: "polling" });
   });
 
   it("at most one note a day, even after Run now", async () => {

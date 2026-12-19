@@ -53,6 +53,7 @@ const CHANGE_KEYS = [
   "co.pg.same",
   "co.pg.pending",
   "co.pg.cleared",
+  "co.pg.failed.general",
   ...Object.keys(MEASURED_IN).map((k) => `co.pg.did.${k}`),
 ];
 

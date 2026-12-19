@@ -406,6 +406,42 @@ describe("3137: the page's order and each state's parts", () => {
 });
 
 describe("3137: a finding's buttons", () => {
+  it("a failed first run shows the failure and Run again, and no list", async () => {
+    if (!browser) return;
+    const p = await open({
+      ...STATES.failed!,
+      run: { ...STATES.failed!.run, lastAt: null },
+      worth: [],
+      also: [],
+      earlier: [],
+    });
+    const line = (await p.textContent("[data-part=run]"))!;
+    expect(line).not.toContain("co.pg.failed.shown");
+    expect(await p.$("[data-act=run]")).not.toBeNull();
+    expect(await p.$("[data-note=none-worth]")).toBeNull();
+    await p.context().close();
+  });
+
+  it("a failure that names no agent says none, and does not advise against running again", async () => {
+    if (!browser) return;
+    const p = await open({
+      ...STATES.failed!,
+      run: {
+        ...STATES.failed!.run,
+        failed: {
+          at: "2026-12-18T14:00:00Z",
+          agentId: "",
+          reasonCode: "read_failed",
+          retryHelps: false,
+        },
+      },
+    });
+    const line = (await p.textContent("[data-part=run]"))!;
+    expect(line).toContain("co.pg.failed.general");
+    expect(line).not.toContain("co.pg.failed.noretry");
+    await p.context().close();
+  });
+
   it("the first run says when it runs each morning", async () => {
     if (!browser) return;
     const p = await open(STATES.first!);

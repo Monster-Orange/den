@@ -358,6 +358,27 @@ function groupsHtml(groups, ui, needs = false) {
     .join("");
 }
 
+function coachNoteHtml(n) {
+  const link = safeLink(n.link);
+  const v = n.msg?.vars ?? {};
+  const title = v.kind
+    ? tr(v.count === 1 ? "bell.coach.title.one" : "bell.coach.title", v)
+    : noteText(n);
+  const which =
+    v.kind === "denials" && v.n === undefined ? "denials.any" : v.kind;
+  const line = v.kind
+    ? tr("bell.coach.biggest", { what: tr(`co.pg.title.${which}`, v) })
+    : "";
+  return (
+    `<div class="den-bell-row opens${n.read ? " read" : ""}" data-coach-note data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}">` +
+    `<span class="den-dot ${n.read ? "off" : "ok"}" aria-hidden="true"></span>` +
+    `<a href="${esc(link)}" data-bell="open"><b>${esc(title)}</b>${line ? `<span class="den-bell-sub">${esc(line)}</span>` : ""}</a>` +
+    `<time datetime="${esc(n.at)}" title="${esc(formatTitle(n.at))}">${esc(bellAgo(n.at))}</time>` +
+    `<a class="den-btn sm" href="${esc(link)}" data-bell="open" data-coach-open>${esc(tr("bell.coach.open"))}</a>` +
+    `</div>`
+  );
+}
+
 function askHtml(sw) {
   const kind = switchName(sw);
   return (
@@ -399,7 +420,8 @@ export function bellPanel(b, ui = {}) {
     title: tr("bell.title"),
     titleId: "den-bell-h",
     actions,
-    lead: u.ask ? askHtml(u.ask) : "",
+    lead:
+      (u.ask ? askHtml(u.ask) : "") + (b?.coach ?? []).map(coachNoteHtml).join(""),
   };
   const off = (b?.off ?? []).map(switchName);
   const updatesHtml = updates.count
@@ -414,7 +436,9 @@ export function bellPanel(b, ui = {}) {
     !updates.count &&
     !done.length &&
     !seenDone.length
-  )
+  ) {
+    if (b?.coach?.length)
+      return { ...panel, body: "<div></div>" };
     return {
       ...panel,
       items: [],
@@ -427,6 +451,7 @@ export function bellPanel(b, ui = {}) {
           `<p><a href="${SETTINGS}" data-bell="settings">${esc(tr("bell.settings"))}</a></p>`,
       },
     };
+  }
   return {
     ...panel,
     sections: {

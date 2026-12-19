@@ -48,7 +48,7 @@ import {
   type DailyDeps,
 } from "./daily.js";
 import { coachRunTracker } from "./run-state.js";
-import { markSeen, readSeen } from "./seen.js";
+import { markSeen, readSeen, runThenForget } from "./seen.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
 import { readCoachReport } from "./store.js";
 import { coachUndo } from "./undo.js";
@@ -238,11 +238,17 @@ function routeDeps(look: Lookups): CoachRouteDeps {
     settings: coachSettingsNow,
     latest: () => readCoachReport(getStateDir()),
     run: (progress) =>
-      runCoach({
-        stateDir: getStateDir(),
-        settings: coachSettingsNow(),
-        ...(progress ? { progress } : {}),
-      }),
+      runThenForget(
+        getStateDir(),
+        () =>
+          runCoach({
+            stateDir: getStateDir(),
+            settings: coachSettingsNow(),
+            ...(progress ? { progress } : {}),
+          }),
+        (report) =>
+          openFindings(getStateDir(), report.findings ?? []).map((f) => f.id),
+      ),
     audit: (req, e) =>
       void recordAction(auditActorOf(req), e, principalOf(req)),
     findings: (report) => ({

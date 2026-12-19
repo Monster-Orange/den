@@ -3756,6 +3756,10 @@
       "La promoción {id} lleva {minutes} min sin versión en npm. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckWaiting":
       "{owner} lleva {minutes} min esperándote y tiene el paso {id} de la publicación. Abre: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.coach.title": "Coach: {count} cosas que valen la pena",
+    "bell.coach.title.one": "Coach: {count} cosa que vale la pena",
+    "bell.coach.biggest": "La mayor: {what}.",
+    "bell.coach.open": "Abrir Coach",
     "bell.m.coachWorth":
       "El Coach encontró {count} cosas que conviene hacer; la mayor, en {agent}.",
     "bell.m.stuckDialog": "{name} te necesita: {line}",
@@ -4355,6 +4359,7 @@
     "co.pg.failed": "La ejecución de {when} falló: no se pudo leer el registro de {agent}, {reason}.",
     "co.pg.failed.retry": "Volver a ejecutar suele funcionar.",
     "co.pg.failed.noretry": "Volver a ejecutar no ayudará hasta que se arregle.",
+    "co.pg.failed.general": "La ejecución de {when} no terminó.",
     "co.pg.failed.shown": "Se muestra la última lista buena.",
     "co.pg.off": "Coach está desactivado. Actívalo para tener cada mañana una lista corta de cambios que valen la pena.",
     "co.pg.turnOn": "Activar",

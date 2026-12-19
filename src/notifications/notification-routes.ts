@@ -485,6 +485,7 @@ export async function handleNotificationRoutes(
           };
         }),
       ],
+      coach: v.coach,
       groups: groupNotifications(v.recent),
       updates: {
         count: v.updates.length,
@@ -660,7 +661,7 @@ export async function handleNotificationRoutes(
   const markShown = (keep: (x: { subject: string }) => boolean) => {
     const v = bellView(deps.store.list(), prefs);
     return deps.store.markReadMany(
-      [...v.recent, ...v.updates, ...v.older]
+      [...v.recent, ...v.coach, ...v.updates, ...v.older]
         .filter((x) => !x.read && keep(x))
         .map((x) => x.id),
     );
@@ -752,6 +753,7 @@ function recordProjects(): ReadonlyMap<string, string> {
 export function narrowBell<
   T extends {
     unread: number;
+    coach: { read: boolean }[];
     waiting: { agent?: string }[];
     groups: BellGroups;
     updates: { count: number; unread: number; groups: BellGroups };
@@ -778,7 +780,10 @@ export function narrowBell<
   const older = groups(bell.older.groups);
   return {
     ...bell,
-    unread: items(recent).filter((n) => !n.read).length,
+    coach: keep("den") ? bell.coach : [],
+    unread:
+      items(recent).filter((n) => !n.read).length +
+      (keep("den") ? bell.coach.filter((n) => !n.read).length : 0),
     waiting: bell.waiting.filter((w) => reach(w.agent)),
     groups: recent,
     updates: {

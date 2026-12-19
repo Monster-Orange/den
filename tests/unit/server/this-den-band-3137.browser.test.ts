@@ -11,6 +11,8 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
 
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+
 let s: AgentsPageServer | null = null;
 let host: HostClient | null = null;
 let browser: Browser | null = null;
@@ -156,6 +158,28 @@ describe("3137 Agents list: This Den band is first in every view", () => {
     const p = await open("/agents");
     const name = p.locator('#agl [data-band="this-den"] [data-name]');
     expect((await name.textContent())!.trim()).toBe(DEN_AGENT);
+    await p.context().close();
+  }, 60_000);
+
+  it("the Coach's bell note stands outside Needs you, with an Open Coach button", async () => {
+    if (!browser) return;
+    new NotificationStore(s!.stateDir).add({
+      kind: "finished",
+      subject: "record:coach:worth",
+      scope: "den/coach",
+      text: "x",
+      msg: {
+        key: "bell.m.coachWorth",
+        vars: { count: 3, id: "polling:a", agent: "a", kind: "polling" },
+      },
+      link: "/server-agent?tab=coach",
+    });
+    const p = await open("/agents");
+    await p.locator("#den-bell").click();
+    await p.waitForSelector("[data-coach-note]");
+    expect(await p.$('[data-sec="needs"] [data-coach-note]')).toBeNull();
+    const button = p.locator("[data-coach-note] a[data-coach-open]");
+    expect(await button.getAttribute("href")).toBe("/server-agent?tab=coach");
     await p.context().close();
   }, 60_000);
 });

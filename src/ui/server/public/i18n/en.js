@@ -4877,6 +4877,7 @@
     "co.pg.failed": "The run at {when} failed: {agent}’s record couldn’t be read, {reason}.",
     "co.pg.failed.retry": "Run again usually works.",
     "co.pg.failed.noretry": "Running again won’t help until that is fixed.",
+    "co.pg.failed.general": "The run at {when} didn’t finish.",
     "co.pg.failed.shown": "Showing the last good list.",
     "co.pg.off": "Coach is off. Turn it on for a short list of changes worth making, each morning.",
     "co.pg.turnOn": "Turn on",
@@ -6047,6 +6048,10 @@
     "set.notifications.dialog_minutes.d":
       "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
     "bell.screen": "Screen",
+    "bell.coach.title": "Coach: {count} things worth doing",
+    "bell.coach.title.one": "Coach: {count} thing worth doing",
+    "bell.coach.biggest": "The biggest: {what}.",
+    "bell.coach.open": "Open Coach",
     "bell.m.coachWorth":
       "The Coach found {count} worth doing, the biggest on {agent}.",
     "bell.m.stuckDialog": "{name} needs you: {line}",

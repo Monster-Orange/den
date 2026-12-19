@@ -279,23 +279,26 @@ function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
         {runBtn(t("co.run"))}
       </div>
     );
-  if (d.state === "failed" && r.failed)
+  if (d.state === "failed" && r.failed) {
+    const { at, agentId, reasonCode, retryHelps } = r.failed;
+    const said = agentId
+      ? [
+          t("co.pg.failed", {
+            when: o.when(at),
+            agent: agentId,
+            reason: t(`co.pg.reason.${reasonCode}`),
+          }),
+          t(retryHelps ? "co.pg.failed.retry" : "co.pg.failed.noretry"),
+        ]
+      : [t("co.pg.failed.general", { when: o.when(at) })];
+    if (r.lastAt) said.push(t("co.pg.failed.shown"));
     return (
       <div className="cp-run cp-bad" data-part="run" data-failed="">
-        <p>
-          {t("co.pg.failed", {
-            when: o.when(r.failed.at),
-            agent: r.failed.agentId,
-            reason: t(`co.pg.reason.${r.failed.reasonCode}`),
-          })}{" "}
-          {t(
-            r.failed.retryHelps ? "co.pg.failed.retry" : "co.pg.failed.noretry",
-          )}{" "}
-          {t("co.pg.failed.shown")}
-        </p>
+        <p>{said.join(" ")}</p>
         {runBtn(t("co.runAgain"))}
       </div>
     );
+  }
   return (
     <div className="cp-run" data-part="run">
       <p>
@@ -324,7 +327,10 @@ function CoachView({ o }: { o: CoachMountOptions }) {
   useSyncExternalStore(o.subscribe, o.version);
   const d = q.data;
   if (!d) return null;
-  const list = d.state !== "off" && d.state !== "first";
+  const list =
+    d.state !== "off" &&
+    d.state !== "first" &&
+    !(d.state === "failed" && d.run.lastAt === null);
   return (
     <div className="cp" data-coach-page="" data-state={d.state}>
       <h2>{t("co.pg.h")}</h2>

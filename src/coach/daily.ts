@@ -57,6 +57,8 @@ const dailyFile = (stateDir: string) => path.join(stateDir, "coach-daily.json");
 
 interface DailyState {
   ranFor?: number;
+  started?: number;
+  tries?: number;
   notedDay?: string;
 }
 
@@ -104,6 +106,10 @@ export function noteAfterRun(d: DailyDeps): boolean {
         count: unseen.size,
         id: biggest.id,
         agent: biggest.agent,
+        kind: biggest.kind,
+        ...(biggest.detail?.perDay === undefined
+          ? {}
+          : { n: biggest.detail.perDay }),
       },
     },
     link: COACH_PAGE_LINK,
@@ -119,15 +125,22 @@ export async function dailyTick(
   if (d.tracker.snapshot().running) return { ran: false, noted: false };
   const now = d.now();
   const runAt = s.run_at ?? DEFAULT_RUN_AT;
-  const prior = readState(d.stateDir).ranFor;
+  const { ranFor: prior, started, tries = 0 } = readState(d.stateDir);
   const due = lastDue(now, runAt);
-  if (prior === undefined && now - due >= DAILY_TICK_MS) {
+  if (
+    prior === undefined &&
+    started === undefined &&
+    now - due >= DAILY_TICK_MS
+  ) {
     writeState(d.stateDir, { ranFor: due });
     return { ran: false, noted: false };
   }
   if (prior !== undefined && prior >= due) return { ran: false, noted: false };
-  writeState(d.stateDir, { ranFor: due });
+  const again = started === due ? tries : 0;
+  if (again >= 2) return { ran: false, noted: false };
+  writeState(d.stateDir, { started: due, tries: again + 1 });
   const out = await d.tracker.start(d.run, d.now);
+  writeState(d.stateDir, { ranFor: due });
   return { ran: true, noted: out.ok ? noteAfterRun(d) : false };
 }
 
