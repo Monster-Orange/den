@@ -3913,6 +3913,7 @@
         "tests/unit/test-infra/gate-143-runner.test.ts",
         "tests/unit/test-infra/gate-1668-clauses.test.ts",
         "tests/unit/test-infra/gate-2276-clauses.test.ts",
+        "tests/unit/test-infra/gate-2451.test.ts",
         "tests/unit/test-infra/gate-252-runner.test.ts",
         "tests/unit/test-infra/gate-2567-clauses.test.ts",
         "tests/unit/test-infra/gate-380-runner.test.ts",
@@ -4510,7 +4511,8 @@
     {
       "when": ["gate/2451.mjs"],
       "run": [
-        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts"
+        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
+        "tests/unit/test-infra/gate-2451.test.ts"
       ],
       "why": "tests that load gate/2451.mjs"
     },

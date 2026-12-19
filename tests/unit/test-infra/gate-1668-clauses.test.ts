@@ -402,6 +402,23 @@ describe("gate/1668 seed files", () => {
     fs.rmSync(d, { recursive: true, force: true });
   });
 
+  it("finds the home when the read of the record masked part of its token", () => {
+    const d = fakeDen();
+    const home = path.join(d, "cwd", "abc123", "h");
+    fs.writeFileSync(
+      path.join(home, "agents", "g1668-template.json"),
+      JSON.stringify({ resumeToken: "0f1e2d3c-1234-4567-89ab-0123456789ab" }),
+    );
+    const got = JSON.parse(
+      seedJs(
+        d,
+        `console.log(JSON.stringify(f.findHome(fs, path, D + "/cwd", "0f1e2d3c-XXXX-XXXX-89ab-0123456789ab")));`,
+      ),
+    );
+    expect(got.home).toBe(home);
+    fs.rmSync(d, { recursive: true, force: true });
+  });
+
   it("Den's own listRecords lists every seeded agent (a record needs its own id and a session)", () => {
     const d = fakeDen();
     const home = path.join(d, "cwd", "abc123", "h");

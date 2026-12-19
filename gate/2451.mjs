@@ -16,6 +16,8 @@ export const clauses = [
 ];
 export const timeoutMs = 1500000;
 const STEP_MS = 90000;
+const EDGE = "gate2451-edge";
+const left = (deadline) => Math.max(1000, deadline - Date.now());
 
 const WS = "proj-gate";
 const API = "gate2451-api";
@@ -164,17 +166,27 @@ const state = (apiDir) => {
   };
 };
 
-async function journey(ctx, apiDir, door) {
+async function journey(d, apiDir, door, log) {
   const out = { steps: {} };
   const step = async (name, act, done) => {
-    const result = await act();
-    const waitedMs = await ctx.until(() => done(state(apiDir)), STEP_MS, 500);
-    out.steps[name] = {
-      ...result,
-      ...door.refusal?.(),
-      waitedMs,
-      ...state(apiDir),
-    };
+    const started = Date.now();
+    const deadline = started + STEP_MS;
+    try {
+      const result = await act(deadline);
+      const waitedMs = await d.until(
+        () => done(state(apiDir)),
+        left(deadline),
+        500,
+      );
+      out.steps[name] = {
+        ...result,
+        ...door.refusal?.(),
+        waitedMs,
+        ...state(apiDir),
+      };
+    } finally {
+      log(name, Date.now() - started);
+    }
   };
   await step("up", door.up, (s) => s.api && s.worker && s.cache);
   const before = out.steps.up.workerStarted;
@@ -187,24 +199,22 @@ async function journey(ctx, apiDir, door) {
   return out;
 }
 
-const passed = (j) => {
-  const { up, restart, down } = j?.steps ?? {};
-  return !!(
-    up &&
-    restart &&
-    down &&
-    [up, restart, down].every((s) => s.code === 0) &&
-    up.api &&
-    up.worker &&
-    up.cache &&
-    restart.worker &&
-    restart.workerStarted !== up.workerStarted &&
-    restart.cacheStarted === up.cacheStarted &&
-    !down.api &&
-    !down.worker &&
-    !down.cache
-  );
+const OK = {
+  up: (s) => s.api && s.worker && s.cache,
+  restart: (s, { up }) =>
+    s.worker &&
+    s.workerStarted !== up?.workerStarted &&
+    s.cacheStarted === up?.cacheStarted,
+  down: (s) => !s.api && !s.worker && !s.cache,
 };
+
+const failed = (j) =>
+  Object.keys(OK).filter((name) => {
+    const s = j?.steps?.[name];
+    return !(s && s.code === 0 && OK[name](s, j.steps));
+  });
+
+const passed = (j) => failed(j).length === 0;
 
 const answer = (code, text) =>
   code === 0 ? { code } : { code, said: String(text ?? "").slice(-300) };
@@ -213,12 +223,12 @@ function cliDoor(bed, env) {
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), "gate-2451-outside-"));
   const run =
     (...args) =>
-    () => {
+    (deadline) => {
       const r = spawnSync(path.join(bed, "bin/den-gate"), args, {
         cwd: outside,
         env,
         encoding: "utf8",
-        timeout: 180000,
+        timeout: left(deadline),
         input: "",
       });
       return answer(r.status, r.stderr || r.stdout);
@@ -234,23 +244,26 @@ function cliDoor(bed, env) {
 
 function toolDoor(d, agent) {
   const bin = path.join(d.o.bed, "bin/den-gate");
-  const call = async (tool, repo, service) => {
+  const call = async (deadline, tool, repo, service) => {
     const args = JSON.stringify({
       repo,
       workspace: WS,
       ...(service ? { service } : {}),
     });
-    const r = await agent.sh(`${bin} mcp --call ${tool} '${args}'`, 180000);
+    const r = await agent.sh(
+      `${bin} mcp --call ${tool} '${args}'`,
+      left(deadline),
+    );
     return {
       code: r.status,
       said: String(`${r.out ?? ""}${r.err ?? ""}`).slice(-200),
     };
   };
-  const each = (tool) => async () => {
+  const each = (tool) => async (deadline) => {
     let code = 0;
     const said = [];
     for (const [repo, service] of [[API], [SHOP, WORKER], [SHOP, CACHE]]) {
-      const one = await call(tool, repo, service);
+      const one = await call(deadline, tool, repo, service);
       if (one.code !== 0) code = one.code;
       said.push(one.said);
     }
@@ -258,14 +271,14 @@ function toolDoor(d, agent) {
   };
   return {
     up: each("service_up"),
-    restart: () => call("service_restart", SHOP, WORKER),
+    restart: (deadline) => call(deadline, "service_restart", SHOP, WORKER),
     down: each("service_down"),
   };
 }
 
 const BROWSERS = ["chromium", "webkit"];
-const click = (page, selector) =>
-  page.locator(selector).click({ timeout: 180000 });
+const click = (page, selector, deadline) =>
+  page.locator(selector).click({ timeout: left(deadline) });
 const cardButton = (repo, service, cmd) =>
   `.cmd-btn[data-repo="${repo}"][data-service="${service}"][data-cmd="${cmd}"]`;
 
@@ -275,37 +288,37 @@ function pageDoor(page) {
     if (r.url().includes("/api/service/exec") && r.status() !== 200)
       refused.push(r.status());
   });
-  const act = (run) => async () => {
+  const act = (run) => async (deadline) => {
     refused = [];
     try {
-      await run();
+      await run(deadline);
       return { code: 0 };
     } catch (e) {
       return answer(1, e?.message);
     }
   };
   const each = (cmd) =>
-    act(async () => {
-      await click(page, cardButton(API, API, cmd));
-      await click(page, cardButton(SHOP, CACHE, cmd));
+    act(async (deadline) => {
+      await click(page, cardButton(API, API, cmd), deadline);
+      await click(page, cardButton(SHOP, CACHE, cmd), deadline);
     });
   return {
     refusal: () => (refused.length ? answer(1, `exec ${refused}`) : {}),
     up: each("up"),
-    restart: act(async () => {
-      await click(page, `[data-svpanel-open="${SHOP}/${WORKER}"]`);
-      await click(page, '[data-svx="restart"]');
-      await click(page, '[data-svx="close"]');
+    restart: act(async (deadline) => {
+      await click(page, `[data-svpanel-open="${SHOP}/${WORKER}"]`, deadline);
+      await click(page, '[data-svx="restart"]', deadline);
+      await click(page, '[data-svx="close"]', deadline);
     }),
     down: each("down"),
   };
 }
 
-async function pagesJourney(d, apiDir, which) {
+async function pagesJourney(d, apiDir, which, log) {
   try {
     const { page } = await d.signedIn(which);
     await d.goto(page, "/services");
-    return await journey(d, apiDir, pageDoor(page));
+    return await journey(d, apiDir, pageDoor(page), log);
   } catch (e) {
     return { error: String(e?.message ?? e).slice(-300) };
   }
@@ -373,15 +386,56 @@ async function cliAsk(d, cwd, asker, text) {
   return { attach: answer(status, said), attachTypedMs: typedMs };
 }
 
+const lines = (...args) =>
+  docker(...args)
+    .split("\n")
+    .filter(Boolean);
+
+function clearLeftovers(log) {
+  const quietly = (...args) => {
+    const r = spawnSync("docker", args, { encoding: "utf8" });
+    if (r.status !== 0) log(`docker ${args.join(" ")}: ${r.stderr.trim()}`);
+  };
+  const ids = [
+    ...lines("ps", "-aq", "--filter", `name=^${EDGE}$`),
+    ...containers(),
+  ];
+  if (ids.length) quietly("rm", "-f", ...ids);
+  const nets = lines(
+    "network",
+    "ls",
+    "-q",
+    "--filter",
+    `label=com.docker.compose.project=${COMPOSE_PROJECT}`,
+  );
+  if (nets.length) quietly("network", "rm", ...nets);
+  quietly("network", "rm", EDGE);
+  quietly("volume", "rm", `${EDGE}-live`);
+}
+
+const logger = (ctx) => (text) => ctx.log?.(`2451 ${text}`);
+
+function release(d) {
+  const r = d.cli(["stack", "release", SHOP], { timeout: 120000 });
+  return {
+    code: r.code,
+    said: String(r.all ?? "")
+      .trim()
+      .slice(-300),
+  };
+}
+
 export async function setup(ctx) {
   if (!ctx.den2) return { skip: "needs-den2" };
   const d = await ctx.den2({ product: { testInstall: true } });
   const s = { d };
   const name = d.o.productName;
   distribution(d.o.bed, name);
-  const freed = d.cli(["stack", "release", SHOP], { timeout: 120000 });
-  if (freed.code !== 0)
-    throw new Error(`stack release ${SHOP}: ${String(freed.all).slice(-300)}`);
+  const log = logger(ctx);
+  clearLeftovers(log);
+  const freed = release(d);
+  log(`stack release: ${freed.said}`);
+  if (freed.code !== 0) throw new Error(`stack release ${SHOP}: ${freed.said}`);
   const urls = sample(path.join(d.o.bed, "remotes"), `.${name}.yml`);
   s.added = {};
   for (const [key, url] of Object.entries(urls)) {
@@ -405,13 +459,20 @@ export async function run(ctx, s) {
       ),
     },
   };
+  const log = logger(ctx);
+  const timed = (door) => (name, ms) => log(`${door}/${name} ${ms}ms`);
   const cli = cliDoor(d.o.bed, d.o.env);
   s.outside = cli.outside;
-  out.cli = await journey(d, apiDir, cli);
+  out.cli = await journey(d, apiDir, cli, timed("cli"));
 
   out.pages = {};
   for (const which of BROWSERS)
-    out.pages[which] = await pagesJourney(d, apiDir, which);
+    out.pages[which] = await pagesJourney(
+      d,
+      apiDir,
+      which,
+      timed(`pages-${which}`),
+    );
 
   const asker = d.agent(ASKER.id, { workspace: ASKER.workspace });
   s.asker = asker;
@@ -422,7 +483,10 @@ export async function run(ctx, s) {
     out.agentSaid = String(started.all ?? "").slice(-300);
     return out;
   }
-  out.tools = await journey(d, apiDir, toolDoor(d, asker));
+  out.tools = await journey(d, apiDir, toolDoor(d, asker), timed("tools"));
+  const after = release(d);
+  log(`stack release after the last stop: ${after.said}`);
+  out.claimAfter = { code: after.code, held: after.said.includes("\u2713") };
 
   const since = Date.now();
   const said = await d.fetch(
@@ -461,8 +525,10 @@ export function expect(result) {
   });
   return [
     row(clauses[0], r.fetched?.api && r.fetched?.shop, r.fetched),
-    row(clauses[1], passed(r.cli), r.cli),
-    row(clauses[2], passed(r.tools), {
+    row(clauses[1], passed(r.cli), { failed: failed(r.cli), ...r.cli }),
+    row(clauses[2], passed(r.tools) && r.claimAfter?.held === false, {
+      failed: failed(r.tools),
+      claimAfter: r.claimAfter,
       start: r.agentStart,
       said: r.agentSaid,
       ...r.tools,
@@ -486,29 +552,23 @@ export function expect(result) {
     row(
       clauses[5],
       BROWSERS.every((which) => passed(r.pages?.[which])),
-      r.pages,
+      {
+        failed: BROWSERS.flatMap((which) =>
+          failed(r.pages?.[which]).map((name) => `${which}/${name}`),
+        ),
+        ...r.pages,
+      },
     ),
   ];
 }
 
 export async function teardown(ctx, s) {
-  if (!s?.d) return;
+  if (s?.skip) return;
   try {
-    const ids = containers();
-    if (ids.length) docker("rm", "-f", ...ids);
-    const nets = docker(
-      "network",
-      "ls",
-      "-q",
-      "--filter",
-      `label=com.docker.compose.project=${COMPOSE_PROJECT}`,
-    )
-      .split("\n")
-      .filter(Boolean);
-    if (nets.length) docker("network", "rm", ...nets);
-    if (s.outside) fs.rmSync(s.outside, { recursive: true, force: true });
-    if (s.asker?.state()) s.asker.stop();
+    clearLeftovers(logger(ctx));
+    if (s?.outside) fs.rmSync(s.outside, { recursive: true, force: true });
+    if (s?.asker?.state()) s.asker.stop();
   } finally {
-    await s.d.close();
+    await s?.d?.close();
   }
 }
