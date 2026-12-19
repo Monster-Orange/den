@@ -39,6 +39,7 @@ export const COACH_PAGE_KEYS: string[] = [
   "co.pg.run.never",
   "co.pg.first",
   "co.pg.running",
+  "co.pg.title.denials.any",
   "co.pg.failed",
   "co.pg.failed.retry",
   "co.pg.failed.noretry",

@@ -143,6 +143,20 @@ describe("issue 3137: GET /api/coach/page, the Coach page's one model", () => {
     expect(by["ask_r12:c"]!.cost).toEqual({ count: 6, unit: "unclear_asks" });
   });
 
+  it("a finding carries the numbers its title and sentence name", async () => {
+    const p = await harness({
+      open: [
+        F("denials:b", "denials", { denials_per_day: 12 }),
+        F("ask_r12:c", "ask_r12", { asks: 14, ask_r12_pass_pct: 36 }),
+        F("no_rotation:d", "no_rotation", { compactions: 7, after: 3 }),
+      ],
+    }).page();
+    const by = Object.fromEntries(p.worth.map((f) => [f.id, f]));
+    expect(by["denials:b"]!.detail).toEqual({ perDay: 12 });
+    expect(by["ask_r12:c"]!.detail).toEqual({ of: 14 });
+    expect(by["no_rotation:d"]!.detail).toEqual({ limit: 3 });
+  });
+
   it("an improved finding that is still open carries before and after", async () => {
     const p = await harness({
       open: [F("polling:a", "polling", { polls_per_day: 12 })],
@@ -207,7 +221,7 @@ describe("issue 3137: GET /api/coach/page, the Coach page's one model", () => {
     }, () => 0);
     const p = await harness({ tracker, open: [F("polling:a", "polling", { polls_per_day: 41 })] }).page();
     expect(p.state).toBe("failed");
-    expect(p.run.failed).toEqual({ agentId: "writer", reasonCode: "file_being_written", retryHelps: true });
+    expect(p.run.failed).toEqual({ at: "1970-01-01T00:00:00.000Z", agentId: "writer", reasonCode: "file_being_written", retryHelps: true });
     expect(p.worth.map((f) => f.id)).toEqual(["polling:a"]);
   });
 
@@ -221,7 +235,7 @@ describe("issue 3137: GET /api/coach/page, the Coach page's one model", () => {
       throw err;
     }, () => 0);
     const p = await harness({ tracker }).page();
-    expect(p.run.failed).toEqual({ agentId: "ghost", reasonCode: "record_missing", retryHelps: false });
+    expect(p.run.failed).toEqual({ at: "1970-01-01T00:00:00.000Z", agentId: "ghost", reasonCode: "record_missing", retryHelps: false });
   });
 });
 

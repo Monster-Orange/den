@@ -23,12 +23,19 @@ export interface CoachImprovedShape {
   after: number | null;
 }
 
+export interface CoachDetail {
+  perDay?: number;
+  of?: number;
+  limit?: number;
+}
+
 export interface CoachPageFinding {
   id: string;
   kind: string;
   agent: string;
   project: string;
   cost: CoachCost;
+  detail?: CoachDetail;
   improved: CoachImprovedShape | null;
   canImprove: boolean;
 }
@@ -43,6 +50,7 @@ export type CoachFailReason =
   | "read_failed";
 
 export interface CoachRunFailure {
+  at: string;
   agentId: string;
   reasonCode: CoachFailReason;
   retryHelps: boolean;

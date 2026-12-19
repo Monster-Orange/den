@@ -3,6 +3,7 @@ import type { CoachFinding, FindingKind } from "./findings.js";
 import type { Improved } from "./improved.js";
 import type {
   CoachCost,
+  CoachDetail,
   CoachCostUnit,
   CoachEarlierFinding,
   CoachImprovedShape,
@@ -57,12 +58,16 @@ export function costOf(
       return { count: whole((e.denials_per_day ?? 0) * WEEK), unit };
     case "subagent_opus":
       return {
-        count: week(((e.subagent_calls ?? 0) * (e.subagent_opus_pct ?? 0)) / 100),
+        count: week(
+          ((e.subagent_calls ?? 0) * (e.subagent_opus_pct ?? 0)) / 100,
+        ),
         unit,
       };
     case "ask_r12":
       return {
-        count: week(((e.asks ?? 0) * (100 - (e.ask_r12_pass_pct ?? 100))) / 100),
+        count: week(
+          ((e.asks ?? 0) * (100 - (e.ask_r12_pass_pct ?? 100))) / 100,
+        ),
         unit,
       };
     case "ask_wait":
@@ -80,7 +85,26 @@ export function costOf(
   }
 }
 
-function currentMeasure(kind: FindingKind, row: CoachAgentRow | undefined): number | null {
+function detailOf(
+  f: Pick<CoachFinding, "kind" | "evidence">,
+): CoachDetail | undefined {
+  const e = f.evidence ?? {};
+  switch (f.kind) {
+    case "denials":
+      return { perDay: e.denials_per_day };
+    case "ask_r12":
+      return { of: e.asks };
+    case "no_rotation":
+      return { limit: e.after };
+    default:
+      return undefined;
+  }
+}
+
+function currentMeasure(
+  kind: FindingKind,
+  row: CoachAgentRow | undefined,
+): number | null {
   if (!row) return null;
   switch (kind) {
     case "polling":
@@ -104,7 +128,10 @@ function currentMeasure(kind: FindingKind, row: CoachAgentRow | undefined): numb
   }
 }
 
-function improvedOf(i: Improved | undefined, after?: number | null): CoachImprovedShape | null {
+function improvedOf(
+  i: Improved | undefined,
+  after?: number | null,
+): CoachImprovedShape | null {
   if (!i) return null;
   return {
     at: i.at,
@@ -115,7 +142,10 @@ function improvedOf(i: Improved | undefined, after?: number | null): CoachImprov
 
 const KINDS = Object.keys(UNIT);
 
-function earlierOf(i: PageInput, open: ReadonlySet<string>): CoachEarlierFinding[] {
+function earlierOf(
+  i: PageInput,
+  open: ReadonlySet<string>,
+): CoachEarlierFinding[] {
   const out: CoachEarlierFinding[] = [];
   for (const [id, imp] of Object.entries(i.improved)) {
     if (open.has(id) || imp.moved !== "cleared") continue;
@@ -135,7 +165,9 @@ function earlierOf(i: PageInput, open: ReadonlySet<string>): CoachEarlierFinding
       canImprove: false,
     });
   }
-  return out.sort((a, b) => Date.parse(b.improved.at) - Date.parse(a.improved.at));
+  return out.sort(
+    (a, b) => Date.parse(b.improved.at) - Date.parse(a.improved.at),
+  );
 }
 
 function stateOf(i: PageInput): CoachPageState {
@@ -154,6 +186,7 @@ export function buildCoachPage(i: PageInput): CoachPage {
     agent: f.agent,
     project: f.workspace,
     cost: costOf(f, days),
+    ...(detailOf(f) ? { detail: detailOf(f) } : {}),
     improved: improvedOf(i.improved[f.id]),
     canImprove: !!f.apply,
   }));
@@ -169,22 +202,31 @@ export function buildCoachPage(i: PageInput): CoachPage {
     state,
     run: {
       lastAt: i.report?.ranAt ?? null,
-      nextAt: !off && i.nextAt !== null ? new Date(i.nextAt).toISOString() : null,
+      nextAt:
+        !off && i.nextAt !== null ? new Date(i.nextAt).toISOString() : null,
       progress: state === "running" ? i.run.progress : null,
       failed:
         state === "failed" && f?.agentId !== undefined && f.reasonCode
           ? {
+              at: f.at,
               agentId: f.agentId,
               reasonCode: f.reasonCode,
               retryHelps: f.retryHelps === true,
             }
           : state === "failed"
-            ? { agentId: "", reasonCode: "read_failed", retryHelps: false }
+            ? {
+                at: f?.at ?? "",
+                agentId: "",
+                reasonCode: "read_failed",
+                retryHelps: false,
+              }
             : null,
     },
     worth: off ? [] : worth,
     also: off ? [] : also,
     earlier: off ? [] : earlierOf(i, new Set(i.open.map((x) => x.id))),
-    unseenWorth: off ? [] : worth.filter((x) => !seen.has(x.id)).map((x) => x.id),
+    unseenWorth: off
+      ? []
+      : worth.filter((x) => !seen.has(x.id)).map((x) => x.id),
   };
 }

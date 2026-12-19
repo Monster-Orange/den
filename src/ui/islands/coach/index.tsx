@@ -48,8 +48,23 @@ function Finding({
   return (
     <li className="cp-f" data-finding={f.id}>
       <div className="cp-ft">
-        <b>{t(`co.pg.title.${f.kind}`, { agent: f.agent })}</b>
-        <p>{t(`co.pg.cost.${f.cost.unit}`, { n: f.cost.count })}</p>
+        <b>
+          {f.kind === "denials"
+            ? f.detail?.perDay === undefined
+              ? t("co.pg.title.denials.any", { agent: f.agent })
+              : t("co.pg.title.denials", {
+                  agent: f.agent,
+                  n: f.detail.perDay,
+                })
+            : t(`co.pg.title.${f.kind}`, { agent: f.agent })}
+        </b>
+        <p>
+          {t(`co.pg.cost.${f.cost.unit}`, {
+            n: f.cost.count,
+            ...(f.detail?.of === undefined ? {} : { of: f.detail.of }),
+            ...(f.detail?.limit === undefined ? {} : { limit: f.detail.limit }),
+          })}
+        </p>
         <small>
           {t("co.pg.where", { agent: f.agent, project: f.project })}
         </small>
@@ -208,6 +223,7 @@ function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
       <div className="cp-run cp-bad" data-part="run" data-failed="">
         <p>
           {t("co.pg.failed", {
+            when: o.when(r.failed.at),
             agent: r.failed.agentId,
             reason: t(`co.pg.reason.${r.failed.reasonCode}`),
           })}{" "}

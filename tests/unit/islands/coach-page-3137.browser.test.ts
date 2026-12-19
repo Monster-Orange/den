@@ -75,6 +75,7 @@ const f = (
 
 const worth = [
   f("denials:night-tests", "night-tests", true, {
+    detail: { perDay: 12 },
     improved: { at: "2026-12-12T10:00:00Z", before: 41, after: 12 },
   }),
   f(
@@ -139,6 +140,7 @@ const STATES: Record<string, CoachPage> = {
     run: {
       ...base.run,
       failed: {
+        at: "2026-12-18T14:10:00Z",
         agentId: "night-tests",
         reasonCode: "file_being_written",
         retryHelps: true,
@@ -151,6 +153,7 @@ const STATES: Record<string, CoachPage> = {
     run: {
       ...base.run,
       failed: {
+        at: "2026-12-18T14:10:00Z",
         agentId: "night-tests",
         reasonCode: "record_missing",
         retryHelps: false,
@@ -312,6 +315,10 @@ describe("3137: the page's order and each state's parts", () => {
     const p = await open(STATES.failed!);
     const run = (await p.textContent("[data-part=run]"))!;
     expect(run).toContain("night-tests");
+    expect(run).toContain("W(2026-12-18T14:10:00Z)");
+    const titles = (await p.textContent("[data-part=worth]"))!;
+    expect(titles).toContain('co.pg.title.denials|{"agent":"night-tests","n":12}');
+    expect(titles).toContain('co.pg.title.polling|{"agent":"hub-worker-group-search-archives"}');
     expect(run).toContain("co.pg.reason.file_being_written");
     expect(run).toContain("co.pg.failed.retry");
     expect(run).not.toContain("co.pg.failed.noretry");
