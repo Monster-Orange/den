@@ -42,6 +42,8 @@ type Out = {
 
 describe("issue 1381: a gate with no matrix takes its result itself", () => {
   const p = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     encoding: "utf8",
     env: { ...process.env, DEN_ROOT: ROOT },

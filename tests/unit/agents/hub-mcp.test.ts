@@ -425,6 +425,8 @@ describe("#70: the Hub server's headers helper", () => {
       fs.writeFileSync(file, tok + "\n", { mode: 0o600 });
       const run = (env: Record<string, string>) =>
         spawnSync("/bin/sh", ["-c", HUB_HEADERS_HELPER], {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           encoding: "utf8",
           env: { PATH: "/usr/bin:/bin", ...env },
         });

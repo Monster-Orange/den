@@ -42,6 +42,8 @@ function rewrite(command: string): string {
     process.execPath,
     [HOOK, "--gate", CLI, "--gate-settings", path.join(gates, "none.json")],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       input: JSON.stringify({
         tool_name: "Bash",
         tool_input: { command },
@@ -117,6 +119,8 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
     try {
       for (let i = 0; i < 100; i++) {
         const s = spawnSync(CLI, ["gate", "status"], {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           env: env(),
           encoding: "utf-8",
         });

@@ -98,7 +98,11 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const c of containers)
     try {
-      execFileSync("docker", ["rm", "-f", c], { stdio: "ignore" });
+      execFileSync("docker", ["rm", "-f", c], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        stdio: "ignore",
+      });
     } catch {
       /* empty */
     }

@@ -57,7 +57,7 @@ beforeAll(async () => {
       "-addext",
       "subjectAltName=DNS:localhost",
     ],
-    { stdio: "ignore" },
+    { timeout: 90_000, killSignal: "SIGKILL", stdio: "ignore" },
   );
   const cert = fs.readFileSync(path.join(dir, "cert.pem"), "utf-8");
   __setExtraCaForTests([cert]);

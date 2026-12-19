@@ -144,7 +144,10 @@ beforeAll(async () => {
   };
   fs.mkdirSync(path.join(tmp, "home"));
   fs.mkdirSync(repo, { recursive: true });
-  spawnSync("git", ["init", "-q", repo]);
+  spawnSync("git", ["init", "-q", repo], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
   fs.writeFileSync(
     path.join(repo, "Makefile"),
     [

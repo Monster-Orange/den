@@ -13,6 +13,8 @@ function load(expr: string): unknown {
   `;
   return JSON.parse(
     execFileSync(process.execPath, ["--input-type=module", "-e", js], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
     }),
