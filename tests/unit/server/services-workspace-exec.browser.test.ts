@@ -28,6 +28,7 @@ const manifest = (name: string) =>
     "    commands:",
     "      local:",
     `        setup: "echo ${name}-setup-ran"`,
+    "        up: sleep 90",
     "",
   ].join("\n");
 
@@ -40,7 +41,7 @@ beforeAll(async () => {
   });
   write(
     path.join(root, "config", "local", "service-catalog.yml"),
-    "shop:\n  gh: acme/shop\nbank:\n  gh: acme/bank\ncfg:\n  gh: acme/cfg\n",
+    "shop:\n  gh: acme/shop\nbank:\n  gh: acme/bank\ncfg:\n  gh: acme/cfg\nbroken:\n  gh: acme/broken\n",
   );
   write(
     path.join(root, "config", "local", "workspaces.yml"),
@@ -61,12 +62,19 @@ beforeAll(async () => {
       "      cfg:",
       "        mode: dev-managed",
       `        path: ${path.join(repos, "cfg")}`,
+      "      broken:",
+      "        mode: dev-managed",
+      `        path: ${path.join(repos, "broken")}`,
       "",
     ].join("\n"),
   );
   write(path.join(repos, "shop", ".acme.yml"), manifest("shop"));
   write(path.join(repos, "bank", ".acme.yml"), manifest("bank"));
   write(path.join(repos, "cfg", ".acme.yml"), "name: cfg\nservices: {}\n");
+  write(
+    path.join(repos, "broken", ".acme.yml"),
+    manifest("broken").replace("up: sleep 90", "up: exit 3"),
+  );
   const started = await startDenServer(
     path.join(ENGINE, "node_modules", ".bin", "tsx"),
     [path.join(ENGINE, "src", "ui", "server", "index.ts")],
@@ -155,6 +163,57 @@ async function runOutput(p: Page): Promise<string> {
     ).denShell.runs.text(),
   );
 }
+
+describe("starting a service that keeps running (issue 2451)", () => {
+  for (const url of ["/services", "/test-runs#services"])
+    it(`${url}: the buttons work again once it has started, and Stop stops it`, async () => {
+      if (!browser) return;
+      const { p, execs } = await open(url);
+      const button = (repo: string, cmd: string) =>
+        p.locator(`.cmd-btn[data-repo="${repo}"][data-cmd="${cmd}"]`);
+      await button("bank", "up").click();
+      await button("shop", "setup").click({ timeout: 10_000 });
+      expect(await runOutput(p)).toContain("shop-setup-ran");
+      await button("bank", "down").click({ timeout: 10_000 });
+      await p.waitForFunction(
+        () =>
+          document.querySelector<HTMLButtonElement>(
+            '.cmd-btn[data-repo="bank"][data-cmd="up"]',
+          )?.disabled === false,
+        undefined,
+        { timeout: 20_000 },
+      );
+      expect(execs.map((q) => new URLSearchParams(q).get("cmd"))).toEqual([
+        "up",
+        "setup",
+        "down",
+      ]);
+      await p.context().close();
+    }, 60_000);
+
+  it("a start that fails at once says so and gives the buttons back", async () => {
+    if (!browser) return;
+    for (const url of ["/services", "/test-runs#services"]) {
+      const { p } = await open(url);
+      const button = p.locator('.cmd-btn[data-repo="broken"][data-cmd="up"]');
+      await button.click();
+      await p.waitForFunction(
+        () =>
+          /[Ff]ailed in/.test(
+            (
+              window as unknown as {
+                denShell: { runs: { text: () => string } };
+              }
+            ).denShell.runs.text(),
+          ),
+        undefined,
+        { timeout: 15_000 },
+      );
+      expect(await button.isEnabled()).toBe(true);
+      await p.context().close();
+    }
+  }, 60_000);
+});
 
 describe("a service's command runs in its own workspace", () => {
   it("the Services page: bank's setup runs in south, the focus's shop in north", async () => {

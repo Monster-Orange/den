@@ -916,6 +916,7 @@
           // so they must not re-enable or repaint either.
           const isStream = opts.stream === true;
           const id = runId;
+          const startedAt = Date.now();
           const appendLine = (text, cls) => runs().append(id, text, cls);
           const sudo = sudoRun();
           evtSrc.onmessage = (e) => {
@@ -927,6 +928,26 @@
               appendLine(msg.text, "");
             } else if (msg.type === "error") {
               appendLine(msg.text, "err");
+            } else if (msg.type === "started") {
+              enableAllButtons();
+            } else if (msg.type === "ready") {
+              setDot(repo, service, msg.checked ? "ok" : "");
+              runs().set(id, { running: false });
+            } else if (msg.type === "service-exited") {
+              if (msg.exitCode === 0) {
+                setDot(repo, service, "");
+                runs().set(id, { running: false });
+                return;
+              }
+              appendLine(
+                `\n${t("svc.failed", { time: fmtDuration(Date.now() - startedAt) })}\n`,
+                "done-fail",
+              );
+              setDot(repo, service, "err");
+              runs().finish(id, { ok: false });
+              evtSrc.close();
+              es = null;
+              if (opts.again) void sudo.done(opts.again);
             } else if (msg.type === "done") {
               const ok = msg.exitCode === 0;
               if (msg.duration > 0) {
