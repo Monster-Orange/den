@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.124] - unreleased
 
+### Added
+
+- An agent can ask the lead of a project in another Den on this machine to act, with `den_ask` (issue 2978), when that project has no Hub group. The lead acts under its own Den's approval policy, and the ask approves nothing. It answers with `den_ask_reply`, and the answer comes back to the asking agent; after 30 minutes with no answer the asker is told. Refusals name a code (no_such_project, no_lead, lead_not_running and others). A Den can refuse all such asks with the setting `agents.accept_den_asks` (on by default). Dens on other machines are not covered.
+
 ### Changed
 
 ### Fixed
@@ -14,7 +18,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- An agent can ask the lead of a project in another Den on this machine to act, with `den_ask` (issue 2978), when that project has no Hub group. The lead acts under its own Den's approval policy, and the ask approves nothing. It answers with `den_ask_reply`, and the answer comes back to the asking agent; after 30 minutes with no answer the asker is told. Refusals name a code (no_such_project, no_lead, lead_not_running and others). A Den can refuse all such asks with the setting `agents.accept_den_asks` (on by default). Dens on other machines are not covered.
 - With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
 
 ### Changed
