@@ -137,7 +137,7 @@ describe("a tag's attributes (dev.6)", () => {
   });
 });
 
-const WORDS_OK_MAX = 82;
+const WORDS_OK_MAX = 68;
 
 describe("lines only moved or re-indented (0.4.48)", () => {
   const diff = [

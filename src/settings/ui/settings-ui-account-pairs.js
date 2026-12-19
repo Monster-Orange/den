@@ -51,9 +51,9 @@ async function act(id, ctx, _el, choice) {
 export const accountPairsRow = {
   id: "agents.account_pairs",
   category: "agents",
-  label: "Accounts agents may continue on", // words-ok: the approved mock v7's words
+  label: "Logins agents may continue on",
   description:
-    "When this computer’s login moves to another account, an agent whose conversation began on the first one stops and waits. Choose, for each pair Den has seen, whether Den may restart each waiting agent in its own conversation and tell it to carry on. Den never answers the account question for you. It restarts only an agent showing the account notice, not mid-work, at most once per login move. Pairs appear here after Den first sees them.", // words-ok: the approved mock v7's words
+    "When this computer’s login moves to another one, an agent whose conversation began on the first one stops and waits. Choose, for each pair Den has seen, whether Den may restart each waiting agent in its own conversation and tell it to carry on. Den never answers the login question for you. It restarts only an agent showing the login notice, not mid-work, at most once per login move. Pairs appear here after Den first sees them.",
   keywords: ["agents", "account", "login", "allow", "continue", "stopped"],
   scope: "user",
   control: {

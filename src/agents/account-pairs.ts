@@ -22,10 +22,10 @@ function load(stateDir: string): Seen {
   try {
     const s = JSON.parse(fs.readFileSync(fileOf(stateDir), "utf-8")) as Seen;
     if (Array.isArray(s.logins) && Array.isArray(s.pairs)) return s;
+    return { logins: [], pairs: [] };
   } catch {
-    /* empty */
+    return { logins: [], pairs: [] };
   }
-  return { logins: [], pairs: [] };
 }
 
 export function seeLogins(stateDir: string, from: string, to: string): void {
