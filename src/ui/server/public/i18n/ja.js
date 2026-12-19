@@ -739,7 +739,8 @@
     "dlg.wStashes": "スタッシュ {n} 件",
     "dlg.wUnreadable":
       "Den が確認できなかったため、未プッシュの作業がある可能性があります",
-    "dlg.wNever": "ブランチ {branch} は一度もプッシュされていません（{n} コミット）",
+    "dlg.wNever":
+      "ブランチ {branch} は一度もプッシュされていません（{n} コミット）",
     "dlg.wTick": "この作業も削除する: {names}",
     "dlg.wLoose": "どのリポジトリにも入っていないファイル: {names}",
     "dlg.wNeedTick":
@@ -748,7 +749,8 @@
       "今確認しました: このフォルダーの作業はすべて、このコンピューターが最後にフェッチした {age}の時点でプッシュ済みです。",
     "dlg.wCleanRepos":
       "今確認しました: これらのリポジトリーの作業はすべて、このコンピューターが最後にフェッチした {age}の時点でプッシュ済みです。",
-    "dlg.wNoRepos": "今確認しました: このフォルダーに Git リポジトリーはありません。",
+    "dlg.wNoRepos":
+      "今確認しました: このフォルダーに Git リポジトリーはありません。",
     "dlg.wIgnored": "Git が無視しているファイル: {names}",
     "dlg.wMore": "ほか {n} 件",
     "dlg.wTrees": "未保存の作業がある連携ワークツリー {n} 件",
@@ -2540,6 +2542,7 @@
       "プロジェクト {project} のモードを変更: {from} → {to}",
     "ap.do.agent_folder": "エージェント {agent} を {where} に移動",
     "ap.do.agent_stop": "{project} のエージェント {count} 件を停止",
+    "ap.do.agent_restart": "{project} のエージェント {count} 件を再起動",
     "ap.do.embed_key_create":
       "{origin} が {project} の {agent} にメッセージを送り、状態を読めるようにする",
     "ap.do.embed_key_revoke":
@@ -2762,6 +2765,12 @@
     "ap.det.agent_stop.resumable": "それぞれ再開できます: 削除ではありません。",
     "ap.det.agent_stop.self":
       "この一覧には依頼したエージェント自身が含まれます: それも停止し、あなたへの返答はそこで終わります。",
+    "ap.det.agent_restart.reason": "理由: {v}",
+    "ap.det.agent_restart.stopped": "停止しています: 再起動では起動しません。",
+    "ap.det.agent_restart.midturn":
+      "ターンの途中です: ターンが終わったら Den が再起動します。",
+    "ap.det.agent_restart.idle": "待機中です: Den が今すぐ再起動します。",
+    "ap.det.agent_restart.conversation": "それぞれ会話は引き継がれます。",
     "ap.det.agent_mode.loosens":
       "これにより、{agent} はあなたに確認せずに動けるようになります。",
     "ap.det.agent_mode.now": "現在: 独自のモード、{mode}",
@@ -3135,6 +3144,7 @@
     "crit.k.agent_mode": "エージェントのモードを変更",
     "crit.k.agent_folder": "エージェントのフォルダーを変更",
     "crit.k.agent_stop": "エージェントを停止",
+    "crit.k.agent_restart": "エージェントを再起動",
     "crit.k.agent_sandbox_set": "エージェントのサンドボックスを変更",
     "crit.k.agent_import": "他の場所からエージェントを取り込む",
     "crit.k.persona_create": "ペルソナを作成",
@@ -3258,18 +3268,14 @@
     "pe.editB": "編集",
     "ap.do.persona_hub_allow":
       "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
-    "ap.do.persona_hub_allow.text":
-      "{name} v{version} に新しい指示があります",
-    "ap.det.persona_text_allow.added":
-      "「{text}」",
+    "ap.do.persona_hub_allow.text": "{name} v{version} に新しい指示があります",
+    "ap.det.persona_text_allow.added": "「{text}」",
     "ap.det.persona_text_allow.only":
       "変わるのは本文だけです。新しい権限は求めません。",
     "ap.det.persona_text_allow.until":
       "許可するまで、{agents} は v{on} で起動します。",
-    "ap.det.persona_text_allow.here":
-      "この Den だけで確認します",
-    "pe.hub.what.text":
-      "v{version} の新しい指示",
+    "ap.det.persona_text_allow.here": "この Den だけで確認します",
+    "pe.hub.what.text": "v{version} の新しい指示",
     "crit.k.persona_hub_allow": "Hub のペルソナのモードとコマンドを許可",
     "ap.det.persona_hub_allow.persona":
       "ペルソナ: {name}、バージョン {version}（Hub）",
@@ -3678,8 +3684,7 @@
     "rs.barJob": "{total} 件中 {done} 件を再起動中 ({n} 件はジョブを待機中)…",
     "rs.load":
       "Den はこのコンピューターの負荷が下がるのを待っています。再起動待ち: {n} 件。",
-    "rs.idle":
-      "{id}: 再起動の順番を待っています。同じ会話のまま再起動します。",
+    "rs.idle": "{id}: 再起動の順番を待っています。同じ会話のまま再起動します。",
     "rs.allName": "エージェント",
     "rs.done": "{id}: 同じ会話のまま再起動しました。",
     "rs.timedOut":

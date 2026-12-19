@@ -3327,6 +3327,7 @@
     "ap.do.project_mode": "Set project {project}'s mode: {from} → {to}",
     "ap.do.agent_folder": "Move agent {agent} to {where}",
     "ap.do.agent_stop": "Stop {count} agents in {project}",
+    "ap.do.agent_restart": "Restart {count} agents in {project}",
     "ap.do.embed_key_create":
       "Let {origin} message {agent} in {project} and read its state",
     "ap.do.embed_key_revoke": "Revoke {origin}'s key for {agent} in {project}",
@@ -3539,6 +3540,13 @@
     "ap.det.agent_stop.resumable": "Each stays resumable: this is not remove.",
     "ap.det.agent_stop.self":
       "This list includes the agent that asked: it stops too, and its answer to you ends there.",
+    "ap.det.agent_restart.reason": "Why: {v}",
+    "ap.det.agent_restart.stopped":
+      "It is stopped: a restart does not start it.",
+    "ap.det.agent_restart.midturn":
+      "It is mid-turn: Den restarts it when its turn ends.",
+    "ap.det.agent_restart.idle": "It is idle: Den restarts it now.",
+    "ap.det.agent_restart.conversation": "Each keeps its conversation.",
     "ap.det.agent_mode.loosens": "This lets {agent} act without asking you.",
     "ap.det.agent_mode.now": "Now: its own mode, {mode}",
     "ap.det.agent_mode.then": "Then: it follows the project, {mode}",
@@ -3904,6 +3912,7 @@
     "crit.k.agent_mode": "Change an agent's mode",
     "crit.k.agent_folder": "Change an agent's folder",
     "crit.k.agent_stop": "Stop agents",
+    "crit.k.agent_restart": "Restart agents",
     "crit.k.agent_sandbox_set": "Change an agent's sandbox",
     "crit.k.agent_import": "Bring in an agent from elsewhere",
     "crit.k.persona_create": "Create a persona",
@@ -4337,8 +4346,7 @@
     "rs.barJob": "Restarting {done} of {total} ({n} waiting on a job)…",
     "rs.load":
       "Den is waiting for this computer to be less busy. Queued to restart: {n}.",
-    "rs.idle":
-      "{id}: waiting its turn to restart, in the same conversation.",
+    "rs.idle": "{id}: waiting its turn to restart, in the same conversation.",
     "rs.allName": "the agents",
     "rs.done": "{id}: restarted, in the same conversation.",
     "rs.timedOut":
@@ -5653,18 +5661,14 @@
       "The email on commits Den makes itself and on agents' commits. Empty: they keep the git email of the repo or the person, and the agents' key still signs them.",
     "ap.do.persona_hub_allow":
       "Let the Hub persona {name} (v{version}) use its own mode and commands",
-    "ap.do.persona_hub_allow.text":
-      "{name} v{version} has new instructions",
-    "ap.det.persona_text_allow.added":
-      "“{text}”",
+    "ap.do.persona_hub_allow.text": "{name} v{version} has new instructions",
+    "ap.det.persona_text_allow.added": "“{text}”",
     "ap.det.persona_text_allow.only":
       "Only the text changes. It asks for no new permission.",
     "ap.det.persona_text_allow.until":
       "Until you allow it, {agents} start on v{on}.",
-    "ap.det.persona_text_allow.here":
-      "Asked on this Den only",
-    "pe.hub.what.text":
-      "new instructions in v{version}",
+    "ap.det.persona_text_allow.here": "Asked on this Den only",
+    "pe.hub.what.text": "new instructions in v{version}",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
     "ap.det.persona_hub_allow.persona":
       "Persona: {name}, version {version}, from Hub",

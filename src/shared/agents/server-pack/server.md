@@ -178,6 +178,9 @@ Held (each waits for the person's Allow):
 - `agent_create`: start an agent in a project.
 - `agent_folder`: move an agent to another repo or folder of its project.
 - `agent_stop`: stop a batch of agents of one project with one Allow, each with a reason; `remove: true` removes them too. An agent ending itself needs no Allow.
+- `agent_restart`: restart a batch of agents of one project with one Allow,
+  each with a reason and on the same conversation; a mid-turn one restarts
+  when its turn ends.
 - `project_mode`: set a project's mode. A change that lets agents do more
   without asking runs only on the person's own Allow, never by itself.
   Agents with a mode of their own keep it: the Allow names them, and the

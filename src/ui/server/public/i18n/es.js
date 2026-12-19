@@ -2625,6 +2625,7 @@
       "Cambiar el modo del proyecto {project}: {from} → {to}",
     "ap.do.agent_folder": "Mover el agente {agent} a {where}",
     "ap.do.agent_stop": "Detener {count} agentes en {project}",
+    "ap.do.agent_restart": "Reiniciar {count} agentes en {project}",
     "ap.do.embed_key_create":
       "Permitir que {origin} envíe mensajes a {agent} en {project} y lea su estado",
     "ap.do.embed_key_revoke":
@@ -2845,6 +2846,12 @@
       "Cada uno se puede reanudar: esto no es eliminar.",
     "ap.det.agent_stop.self":
       "Esta lista incluye al agente que lo pidió: también se detiene, y su respuesta para ti termina ahí.",
+    "ap.det.agent_restart.reason": "Motivo: {v}",
+    "ap.det.agent_restart.stopped": "Está detenido: un reinicio no lo arranca.",
+    "ap.det.agent_restart.midturn":
+      "Está a mitad de turno: Den lo reinicia cuando termine.",
+    "ap.det.agent_restart.idle": "Está libre: Den lo reinicia ahora.",
+    "ap.det.agent_restart.conversation": "Cada uno conserva su conversación.",
     "ap.det.agent_mode.loosens": "Esto deja que {agent} actúe sin preguntarte.",
     "ap.det.agent_mode.now": "Ahora: su propio modo, {mode}",
     "ap.det.agent_mode.then": "Después: sigue al proyecto, {mode}",
@@ -3225,6 +3232,7 @@
     "crit.k.agent_mode": "Cambiar el modo de un agente",
     "crit.k.agent_folder": "Cambiar la carpeta de un agente",
     "crit.k.agent_stop": "Detener agentes",
+    "crit.k.agent_restart": "Reiniciar agentes",
     "crit.k.agent_sandbox_set": "Cambiar el aislamiento de un agente",
     "crit.k.agent_import": "Traer un agente de otro sitio",
     "crit.k.persona_create": "Crear una persona",
@@ -3359,16 +3367,13 @@
       "Dejar que la persona de Hub {name} (v{version}) use su propio modo y sus órdenes",
     "ap.do.persona_hub_allow.text":
       "{name} v{version} tiene instrucciones nuevas",
-    "ap.det.persona_text_allow.added":
-      "«{text}»",
+    "ap.det.persona_text_allow.added": "«{text}»",
     "ap.det.persona_text_allow.only":
       "Solo cambia el texto. No pide ningún permiso nuevo.",
     "ap.det.persona_text_allow.until":
       "Hasta que lo permitas, {agents} arrancan con la v{on}.",
-    "ap.det.persona_text_allow.here":
-      "Se pregunta solo en este Den",
-    "pe.hub.what.text":
-      "instrucciones nuevas en la v{version}",
+    "ap.det.persona_text_allow.here": "Se pregunta solo en este Den",
+    "pe.hub.what.text": "instrucciones nuevas en la v{version}",
     "crit.k.persona_hub_allow":
       "Permitir el modo y las órdenes de una persona de Hub",
     "ap.det.persona_hub_allow.persona":
