@@ -168,22 +168,52 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
         );
       await bellRow();
       await shot(p, `bell-${width}-${dark ? "dark" : "light"}`);
-      const named = p.locator('[data-bell="open-one"]');
+      const read = () =>
+        p.evaluate((href: string) => {
+          const all = (q: string) => [...document.querySelectorAll(q)];
+          const box = (q: string) =>
+            document.querySelector(q)?.getBoundingClientRect();
+          return {
+            named: all('[data-bell="open-one"]').map((x) =>
+              x.getAttribute("href"),
+            ),
+            note: box(`[data-bell="open"][href="${href}"]`)?.bottom,
+            under: all(`[data-bell="open-one"][href="${href}"]`).map(
+              (x) => x.getBoundingClientRect().y,
+            ),
+            button: box('[data-bell="account-pair"][data-choice="allow"]')?.y,
+          };
+        }, bo.href);
+      let seen = await read();
+      await until(
+        "both notes on screen",
+        async () => {
+          await bellRow();
+          seen = await read();
+          return seen.note !== undefined && seen.button !== undefined;
+        },
+        { timeout: 45_000, every: 100 },
+      );
+      expect(seen.named).toEqual(
+        expect.arrayContaining(links.map((l) => l.href)),
+      );
+      expect(seen.named).toHaveLength(links.length + 1);
       expect(
-        await named.evaluateAll((a) => a.map((x) => x.getAttribute("href"))),
-      ).toEqual(expect.arrayContaining(links.map((l) => l.href)));
-      expect(await named.count()).toBe(links.length + 1);
-      const note = await p
-        .locator(`[data-bell="open"][href="${bo.href}"]`)
-        .boundingBox();
-      const button = await allow.boundingBox();
-      const under = await p
-        .locator(`[data-bell="open-one"][href="${bo.href}"]`)
-        .evaluateAll((a) => a.map((x) => x.getBoundingClientRect().y));
-      expect(
-        under.filter((y) => y >= note!.y + note!.height - 1 && y < button!.y),
+        seen.under.filter((y) => y >= seen.note! - 1 && y < seen.button!),
       ).toHaveLength(1);
-      await p.click('a[href="/settings#agents.account_pairs"]');
+      await until(
+        "the settings link",
+        async () => {
+          await bellRow();
+          return p
+            .click('a[href="/settings#agents.account_pairs"]', {
+              timeout: 3000,
+            })
+            .then(() => true)
+            .catch(() => false);
+        },
+        { timeout: 45_000, every: 100 },
+      );
       const pair = p.locator('[data-entry="agents.account_pairs|1-2"]');
       await pair.waitFor({ timeout: 20_000 });
       await until(
