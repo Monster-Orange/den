@@ -339,9 +339,9 @@ describe("issue 3182: a list in an answer does not hold an idle agent", () => {
       "",
     ].join("\n");
     const lines = screen.split("\n");
-    const at = lines.findLastIndex((l) =>
-      /^[ \t]*(?:[\u2502\u2503|][ \t]*)?[>\u276f\u203a]/u.test(l),
-    );
+    const at = lines
+      .map((l) => /^[ \t]*(?:[\u2502\u2503|][ \t]*)?[>\u276f\u203a]/u.test(l))
+      .lastIndexOf(true);
     const boxTop = /^[ \t]*\u256d/u.test(lines[at - 1] ?? "") ? at - 1 : at;
     lines.splice(boxTop, 0, ...answer.split("\n"));
     expect(typingCheck(drawn(lines.join("\r\n")), getRuntime(name))).toBe("ok");
