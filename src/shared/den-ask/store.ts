@@ -20,6 +20,10 @@ export interface DenEntry {
   at: number;
 }
 
+export interface OpenAsk extends AskRecord {
+  handed?: boolean;
+}
+
 export interface AskRecord {
   id: string;
   from: { den: string; agent: string; project: string };
@@ -173,15 +177,11 @@ export function resolveLead(
 const fileOf = (dir: string, kind: string, den: string, id: string) =>
   path.join(dir, kind, token(den, "den"), `${token(id, "id")}.json`);
 
-function takeAll<T>(dir: string, kind: string, den: string): T[] {
-  const files = jsonFiles(path.join(dir, kind, token(den, "den")));
-  const out: { at: number; v: T }[] = [];
-  for (const file of files) {
-    const v = readJson(file) as (T & { at?: number }) | null;
-    fs.rmSync(file, { force: true });
-    if (v) out.push({ at: v.at ?? 0, v });
-  }
-  return out.sort((a, b) => a.at - b.at).map((x) => x.v);
+function listAll<T>(dir: string, kind: string, den: string): T[] {
+  return jsonFiles(path.join(dir, kind, token(den, "den")))
+    .map((f) => readJson(f) as (T & { at?: number }) | null)
+    .filter((v): v is T & { at?: number } => !!v)
+    .sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
 }
 
 export function sendAsk(dir: string, ask: AskRecord): void {
@@ -192,15 +192,28 @@ export function sendAsk(dir: string, ask: AskRecord): void {
   writeAtomic(fileOf(dir, "inbox", ask.to.den, ask.id), ask);
 }
 
-export const takeAsks = (dir: string, den: string): AskRecord[] =>
-  takeAll<AskRecord>(dir, "inbox", den);
+export const listAsks = (dir: string, den: string): AskRecord[] =>
+  listAll<AskRecord>(dir, "inbox", den);
 
-export function writeAnswer(dir: string, answer: AnswerRecord): void {
-  writeAtomic(fileOf(dir, "answers", answer.to.den, answer.id), answer);
+export function dropAsk(dir: string, den: string, id: string): void {
+  fs.rmSync(fileOf(dir, "inbox", den, id), { force: true });
 }
 
-export const takeAnswers = (dir: string, den: string): AnswerRecord[] =>
-  takeAll<AnswerRecord>(dir, "answers", den);
+const answerName = (a: AnswerRecord) => `${a.id}.${a.at}.${a.outcome}`;
+
+export function writeAnswer(dir: string, answer: AnswerRecord): void {
+  writeAtomic(
+    fileOf(dir, "answers", answer.to.den, answerName(answer)),
+    answer,
+  );
+}
+
+export const listAnswers = (dir: string, den: string): AnswerRecord[] =>
+  listAll<AnswerRecord>(dir, "answers", den);
+
+export function dropAnswer(dir: string, a: AnswerRecord): void {
+  fs.rmSync(fileOf(dir, "answers", a.to.den, answerName(a)), { force: true });
+}
 
 export function listPending(dir: string, den: string): AskRecord[] {
   return jsonFiles(path.join(dir, "pending", token(den, "den")))
@@ -212,16 +225,12 @@ export function clearPending(dir: string, den: string, id: string): void {
   fs.rmSync(fileOf(dir, "pending", den, id), { force: true });
 }
 
-export function markOpen(dir: string, den: string, ask: AskRecord): void {
+export function markOpen(dir: string, den: string, ask: OpenAsk): void {
   writeAtomic(fileOf(dir, "open", den, ask.id), ask);
 }
 
-export function readOpen(
-  dir: string,
-  den: string,
-  id: string,
-): AskRecord | null {
-  return readJson(fileOf(dir, "open", den, id)) as AskRecord | null;
+export function readOpen(dir: string, den: string, id: string): OpenAsk | null {
+  return readJson(fileOf(dir, "open", den, id)) as OpenAsk | null;
 }
 
 export function closeOpen(dir: string, den: string, id: string): void {
@@ -236,6 +245,8 @@ export interface AskLogLine {
     | "ask_refused"
     | "ask_answered"
     | "ask_no_answer"
+    | "ask_expired"
+    | "ask_error"
     | "ask_replied";
   id: string;
   agent: string;

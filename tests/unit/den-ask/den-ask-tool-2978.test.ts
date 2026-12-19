@@ -8,8 +8,8 @@ import { callTool } from "../../../src/mcp/tools.js";
 import {
   publishDen,
   readLog,
-  takeAsks,
-  takeAnswers,
+  listAsks,
+  listAnswers,
 } from "../../../src/shared/den-ask/store.js";
 import { DenAskWatch } from "../../../src/shared/den-ask/watch.js";
 
@@ -96,7 +96,7 @@ describe("den_ask (issue 2978)", () => {
       to: { den: string; lead: string };
     };
     expect(out.to).toEqual({ den: "release", lead: "lead-1" });
-    const got = takeAsks(dir, "release");
+    const got = listAsks(dir, "release");
     expect(got).toHaveLength(1);
     expect(got[0]).toMatchObject({
       id: out.ask_id,
@@ -122,7 +122,7 @@ describe("den_ask (issue 2978)", () => {
     expect((await call("den_ask", base, "w1", dir, "release")).text).toContain(
       "own_den",
     );
-    expect(takeAsks(dir, "release")).toEqual([]);
+    expect(listAsks(dir, "release")).toEqual([]);
   });
 
   it("only an agent can ask: not_an_agent", async () => {
@@ -130,7 +130,7 @@ describe("den_ask (issue 2978)", () => {
     const r = await call("den_ask", base, null, dir);
     expect(r.isError).toBe(true);
     expect(r.text).toContain("not_an_agent");
-    expect(takeAsks(dir, "release")).toEqual([]);
+    expect(listAsks(dir, "release")).toEqual([]);
   });
 
   it("a sent ask is in the asking Den's ask log, and a refused one in the activity log", async () => {
@@ -163,7 +163,7 @@ describe("den_ask (issue 2978)", () => {
       dir,
     );
     expect(r.isError).toBe(true);
-    expect(takeAsks(dir, "release")).toEqual([]);
+    expect(listAsks(dir, "release")).toEqual([]);
   });
 });
 
@@ -192,7 +192,7 @@ describe("den_ask_reply (issue 2978)", () => {
       "release",
     );
     expect(r.isError).toBeFalsy();
-    const answers = takeAnswers(dir, "mine");
+    const answers = listAnswers(dir, "mine");
     expect(answers).toHaveLength(1);
     expect(answers[0]).toMatchObject({
       id: sent.ask_id,

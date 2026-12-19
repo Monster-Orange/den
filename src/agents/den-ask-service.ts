@@ -65,8 +65,11 @@ export function startDenAsk(o: {
           facts: () => factsOf(d),
           accepts: () => acceptDenAsks(readUserConfig()),
           docsLink: DEN_ASK_DOCS_LINK,
-          type: async (agent, text) =>
-            typeIntoAgent(d, agent, text, { sender: { kind: "den" } }),
+          type: async (agent, text, once) =>
+            typeIntoAgent(d, agent, text, {
+              sender: { kind: "den" },
+              ...once,
+            }),
           log: (l) => {
             appendLog(dir, den, { at: Date.now(), ...l });
             o.log(`den-ask ${l.code} ${l.id} ${l.agent}`);

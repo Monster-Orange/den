@@ -10,8 +10,10 @@ import {
   publishDen,
   resolveLead,
   sendAsk,
-  takeAnswers,
-  takeAsks,
+  dropAnswer,
+  dropAsk,
+  listAnswers,
+  listAsks,
   writeAnswer,
   type DenEntry,
 } from "../../../src/shared/den-ask/store.js";
@@ -139,15 +141,16 @@ describe("issue 2978: asks and answers travel as files", () => {
     at: 5,
   };
 
-  it("an ask lands in the target Den's inbox and is taken once", () => {
+  it("an ask lands in the target Den's inbox and stays until it is dropped", () => {
     const d = dir();
     sendAsk(d, ask);
-    expect(takeAsks(d, "mine")).toEqual([]);
-    expect(takeAsks(d, "release")).toEqual([ask]);
-    expect(takeAsks(d, "release")).toEqual([]);
+    expect(listAsks(d, "mine")).toEqual([]);
+    expect(listAsks(d, "release")).toEqual([ask]);
+    dropAsk(d, "release", ask.id);
+    expect(listAsks(d, "release")).toEqual([]);
   });
 
-  it("an answer lands in the asker's Den and is taken once", () => {
+  it("an answer lands in the asker's Den and stays until it is dropped", () => {
     const d = dir();
     const answer = {
       id: "a1",
@@ -158,9 +161,10 @@ describe("issue 2978: asks and answers travel as files", () => {
       at: 9,
     };
     writeAnswer(d, answer);
-    expect(takeAnswers(d, "release")).toEqual([]);
-    expect(takeAnswers(d, "mine")).toEqual([answer]);
-    expect(takeAnswers(d, "mine")).toEqual([]);
+    expect(listAnswers(d, "release")).toEqual([]);
+    expect(listAnswers(d, "mine")).toEqual([answer]);
+    dropAnswer(d, answer);
+    expect(listAnswers(d, "mine")).toEqual([]);
   });
 
   it("an id that is not a plain token is refused, so a file never leaves the folder", () => {
