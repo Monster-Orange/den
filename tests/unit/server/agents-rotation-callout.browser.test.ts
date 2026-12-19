@@ -21,6 +21,7 @@ import {
 import { signInPage } from "./helpers/signed-in.js";
 import {
   openSettingRow,
+  footerSaved,
   pressFooterSave,
   settledPane,
 } from "./helpers/settings-popup.js";
@@ -594,9 +595,9 @@ describe("Settings › Agents › Rotation (D28)", () => {
       await rot(p, "on_due").getByRole("radio", { name: "Ask" }).check();
       await pressFooterSave(p);
       await rot(p, "on_due").filter({ hasText: "this install" }).waitFor();
-      const picker = await chooseFor(p, "be-d");
-      await p.waitForLoadState("networkidle");
+      await footerSaved(p, kitT("en", "kit.dn.savedNow"));
       expect(reads).toBe(1);
+      const picker = await chooseFor(p, "be-d");
       expect(
         await picker
           .getByRole("group", { name: "Persona", exact: true })
