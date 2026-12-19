@@ -45,6 +45,7 @@ config and manifest changes a distribution must make to move to it under
 - The Change persona and Bring in pop-ups now show the Skills field, as Start agent does (issue 2838). In Change persona it shows the skills the agent already had turned off, and the choice is saved with the agent; it is kept on resume and restart. Bring in sends the choice with the new agent. A skill that carries code stays held and can't be ticked.
 - A Homebrew Node upgrade no longer breaks a running Den (issue 2984). Den's launch paths now name Homebrew's stable `opt/node` link, never a `Cellar/<version>` path. The terminal host reports its node, restarts onto one that is there, and rewrites its login item when it does. `den doctor` has a node row for the server, the session host and the login items.
 - Opening a stopped server agent resumes its conversation again, even when a rotation is ready (issue 2859). Den had relaunched it from its handoff instead. The rotation stays ready and still happens at the next normal point; the handoff is kept.
+- The coach run command now refuses an agent, as Run now on the page already did (issue 2906): only a person starts a coach run. coach show stays open to agents.
 
 ### Changed
 
