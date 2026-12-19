@@ -1533,10 +1533,15 @@ export async function handleSessionUpgrade(
       );
     },
   });
-  att.ready.catch((e: Error) => {
-    ws.send(JSON.stringify({ type: "error", error: e.message }));
-    ws.close(WS_CLOSE.internal, "attach failed");
-  });
+  att.ready.then(
+    () => {
+      if (ws.open) ws.send(JSON.stringify({ type: "caught-up" }));
+    },
+    (e: Error) => {
+      ws.send(JSON.stringify({ type: "error", error: e.message }));
+      ws.close(WS_CLOSE.internal, "attach failed");
+    },
+  );
   ws.on("message", (data: Buffer, binary: boolean) => {
     if (binary) {
       if (!exited && data.length) {

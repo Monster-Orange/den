@@ -10,6 +10,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Keys typed into a terminal while it reconnects are no longer lost: they are sent once it is back, but only to the same session showing the same screen.
+
 ## [0.4.122] - unreleased
 
 ### Changed
