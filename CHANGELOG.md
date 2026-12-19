@@ -16,7 +16,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- Your own message to a Claude agent now shows delivered once the agent has read it, instead of "sent, not confirmed", including one that arrives while it is busy. One the agent has queued stays waiting until the agent takes it, however long that is (issue 3203).
 - Den no longer brings an agent back after you answer No to the folder trust question; it waits until you start it.
 - Settings no longer draw a pane twice after Save, which could close a list you had just opened.
 - Agents page: removing an agent or closing a terminal while its pane is still connecting no longer asks for the session that was just removed, so the page logs no 404 (issue 2224).

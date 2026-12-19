@@ -117,14 +117,9 @@ export const recordHeldId = (file: string, id: string, sinceMs = 0): boolean => 
   });
 };
 
-const WRAP_HEAD = "Another Claude session sent a message:\n"; // words-ok: Claude Code's own record text, never shown
-const WRAP_NOTE = "\n\nThis came from another Claude session"; // words-ok: Claude Code's own record text, never shown
+const WRAPPED = /^Another Claude session sent a message:\n([\s\S]*)\n\nThis came from another Claude session/;
 
-const unwrapped = (said: string): string | null => {
-  if (!said.startsWith(WRAP_HEAD)) return null;
-  const end = said.lastIndexOf(WRAP_NOTE);
-  return end < WRAP_HEAD.length ? null : said.slice(WRAP_HEAD.length, end);
-};
+const unwrapped = (said: string): string | null => WRAPPED.exec(said)?.[1] ?? null;
 
 type Line = {
   type?: unknown;
