@@ -71,13 +71,27 @@ jobs:
   # release passes none. The test shards always run GitHub-hosted.
   checks:
     runs-on: ${{ (inputs.box-labels != '' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-dev.')) && fromJSON(inputs.box-labels) || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         node: ["22.13.0", "24.13.0"]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -102,7 +116,7 @@ jobs:
 
   quarantine:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: read
@@ -110,7 +124,21 @@ jobs:
       list: ${{ steps.plan.outputs.list }}
       known: ${{ steps.plan.outputs.known }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -127,7 +155,7 @@ jobs:
     needs: [quarantine]
     if: inputs.tests
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -137,7 +165,21 @@ jobs:
     env:
       DEN_TEST_WORKERS: "2"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -203,11 +245,25 @@ jobs:
     # the tests skipped (tests: false) is fine; failed or cancelled is not
     if: ${{ !cancelled() && needs.quarantine.result == 'success' && needs.checks.result == 'success' && (needs.tests.result == 'success' || needs.tests.result == 'skipped') }}
     runs-on: ${{ (inputs.box-labels != '' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-dev.')) && fromJSON(inputs.box-labels) || 'ubuntu-latest' }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     outputs:
       tarball: ${{ steps.pack.outputs.tarball }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
