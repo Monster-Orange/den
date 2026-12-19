@@ -6,6 +6,7 @@ import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
 import { typingCheck } from "../../../src/shared/agents/trust-prompt.js";
 import { getRuntime } from "../../../src/shared/agents/runtimes.js";
 
+const FIRST = "first message";
 const TEXT = "hello agent";
 const RULE = "\u2500".repeat(60);
 const drawn = (screen: string) => `\x1b[2J\x1b[H${screen}`;
@@ -421,11 +422,11 @@ describe("issue 3182: text held before Enter is never joined to the next one", (
 
   it("a menu at the last look: the next message replaces the held text", async () => {
     const plain = pane();
-    await plain.send("first message");
+    await plain.send(FIRST);
     plain.done();
     const t = pane(plain.p.readsAtEnter);
     try {
-      expect(await t.send("first message")).toBe(false);
+      expect(await t.send(FIRST)).toBe(false);
       expect(t.sent).toEqual([]);
       t.p.menu = "";
       t.p.menuFromRead = 0;
@@ -439,10 +440,10 @@ describe("issue 3182: text held before Enter is never joined to the next one", (
   it("a menu right after the text: nothing is added while it stays", async () => {
     const t = pane();
     t.p.menu = MENU;
-    t.p.box = "first message";
+    t.p.box = FIRST;
     try {
       expect(await t.send("second message")).toBe(false);
-      expect(t.p.box).toBe("first message");
+      expect(t.p.box).toBe(FIRST);
       t.p.menu = "";
       t.p.box = "";
       expect(await t.send("second message")).toBe(true);

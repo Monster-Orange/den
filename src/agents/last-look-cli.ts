@@ -20,12 +20,25 @@ import {
   underPrompt,
 } from "./typed-box-cli.js";
 
+export function freshCheck(
+  screen: string,
+  rt: TypingScreen | undefined,
+  own: string,
+  lenient: boolean | undefined,
+): TypingCheck {
+  const seen = typingCheck(screen, rt, own);
+  return lenient && seen === "not_at_prompt" && !markOnScreen(screen)
+    ? "ok"
+    : seen;
+}
+
 export function heldBeforeText(
   screen: string,
-  seen: TypingCheck,
+  look: (s: string) => TypingCheck,
   rt: TypingScreen | undefined,
   o: { onDialog?: () => void; onNotAtPrompt?: () => void },
 ): boolean {
+  const seen = look(screen);
   if (seen === "dialog") o.onDialog?.();
   else if (seen !== "ok" || inputLineWords(screen, rt, true))
     o.onNotAtPrompt?.();
@@ -39,10 +52,9 @@ type PressCtx = {
   text: string;
   now: string;
   enter: Parameters<typeof pressEnter>[2];
-  held?: () => boolean;
+  o: { held?: () => boolean; lenient?: boolean };
   forget: () => void;
   footer: number;
-  lenient?: boolean;
   mine: ReturnType<typeof recallTyped>;
   dir: string;
 };
@@ -56,7 +68,7 @@ export async function pressTyped(
   const before = underPrompt(now);
   const last = await screenOf(c, sessionId);
   const at = typedCheck(last, rt, text, x.footer);
-  const unmarked = x.lenient && at === "not_at_prompt" && !markOnScreen(last);
+  const unmarked = x.o.lenient && at === "not_at_prompt" && !markOnScreen(last);
   const inBox = !sameBox(now, text, before) || sameBox(last, text, before);
   if (!unmarked && (at !== "ok" || !inBox)) {
     if (x.mine) keepTyped(dir, sessionId, { ...x.mine, seen: true });
@@ -71,7 +83,7 @@ export async function pressTyped(
       pressedUnder: underAsPressed(now),
       echoed: echoes(now, text),
     });
-  if (x.held?.()) return false;
+  if (x.o.held?.()) return false;
   const gone = (y: string) =>
     !rt?.inputPrompt ||
     typingCheck(y, getRuntime(runtime)) === "dialog" ||

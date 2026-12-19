@@ -27,13 +27,12 @@ import {
   sameBox,
   SEEN_MS,
 } from "./typed-box-cli.js";
-import { heldBeforeText, pressTyped } from "./last-look-cli.js";
+import { freshCheck, heldBeforeText, pressTyped } from "./last-look-cli.js";
 import {
   promptOnScreen,
   type TypingCheck,
   typingCheck,
   typedCheck,
-  markOnScreen,
   footerLength,
   inputLineEmpty,
   inputLineWords,
@@ -171,11 +170,10 @@ export async function sendFirstInstruction(
     let retyped = 0;
     let resume =
       !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
-    const look = (s: string): TypingCheck => {
-      if (resume) return lax(typedCheck(s, rt, text, left?.footer));
-      const c = agentScreenCheck(runtime, s, left ? text : "");
-      return markOnScreen(s) ? c : lax(c);
-    };
+    const look = (s: string): TypingCheck =>
+      resume
+        ? lax(typedCheck(s, rt, text, left?.footer))
+        : freshCheck(s, rt, left ? text : "", o.lenient);
     const seen = await settledScreen(c, sessionId, { quiet, max }, look);
     if (!seen) return false;
     let { said, check } = seen;
@@ -227,8 +225,8 @@ export async function sendFirstInstruction(
     const b = instructionBytes(text, said, soft);
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
-      const last = await screenOf(c, sessionId);
-      if (heldBeforeText(last, look(last), rt, o)) return false;
+      if (heldBeforeText(await screenOf(c, sessionId), look, rt, o))
+        return false;
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
       keepTyped(dir, sessionId, {
         text,
@@ -259,10 +257,9 @@ export async function sendFirstInstruction(
         text,
         now,
         enter: b.enter,
-        held: o.held,
+        o,
         forget,
         footer,
-        lenient: o.lenient,
         mine,
         dir,
       })
