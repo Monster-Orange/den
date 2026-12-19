@@ -237,17 +237,26 @@ describe("keys kept while a pane reconnects", () => {
     expect(sent).toEqual(["\x1b[A"]);
   });
 
-  it("set aside a key typed on a connected pane before its screen was drawn", () => {
-    const { keys, sent, term, unsent } = pane();
-    keys.caughtUp(true);
-    keys.down();
-    keys.opened();
-    term.text = "";
-    keys.keep("y", true);
-    term.text = "ready> ";
-    keys.caughtUp(true);
-    expect(sent).toEqual([]);
-    expect(unsent()).toEqual([["screen", "y"]]);
+  const beforeRedraw = (final: string, prompt: boolean) => {
+    const p = pane();
+    p.keys.caughtUp(true);
+    p.keys.down();
+    p.keys.opened();
+    p.term.text = "";
+    p.keys.keep("y", true);
+    p.term.text = final;
+    p.keys.caughtUp(prompt);
+    return p;
+  };
+
+  it("treat a key typed before the redraw as a kept one when the old screen comes back", () => {
+    expect(beforeRedraw("ready> ", true).sent).toEqual(["y"]);
+    const asked = beforeRedraw("ready> ", false);
+    expect(asked.sent).toEqual([]);
+    expect(asked.unsent()).toEqual([["question", "y"]]);
+    const moved = beforeRedraw("other? ", true);
+    expect(moved.sent).toEqual([]);
+    expect(moved.unsent()).toEqual([["screen", "y"]]);
   });
 
   it("never let a key typed during the replay overtake the held ones, nor go without them", () => {

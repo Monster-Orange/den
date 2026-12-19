@@ -4,9 +4,31 @@ import { getRuntime } from "../shared/agents/runtimes.js";
 import {
   dialogKindOnScreen,
   dialogLine,
+  screenText,
   typingCheck,
 } from "../shared/agents/trust-prompt.js";
 import { readRecord, type AgentRecord } from "../shared/agents/records.js";
+
+const RULE = /^[ \t]*[╭╰]?[─━═]{8,}[╮╯]?[ \t]*$/u;
+const MARK = /^[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])(?:[\t\p{Zs}]|│|$)/u;
+const ASKS = /\[y\/n\]|\(y\/n\)|password|passphrase|[?:][ \t]*$/iu;
+const FOOTER_LINES = 3;
+
+function inTheInputBox(out: string): boolean {
+  const lines = screenText(out).split("\n");
+  const at = lines.findLastIndex(
+    (l, i) =>
+      MARK.test(l) &&
+      RULE.test(lines[i - 1] ?? "") &&
+      RULE.test(lines[i + 1] ?? ""),
+  );
+  if (at < 0) return false;
+  const footer = lines.slice(at + 2).filter((l) => l.trim());
+  return (
+    footer.length <= FOOTER_LINES &&
+    !footer.some((l) => ASKS.test(l) || MARK.test(l))
+  );
+}
 
 export function atInputPrompt(out: string, runtime: string): boolean {
   try {
@@ -14,7 +36,8 @@ export function atInputPrompt(out: string, runtime: string): boolean {
     return (
       !!rt?.inputPrompt &&
       typingCheck(out, rt) === "ok" &&
-      dialogLine(out, rt) === null
+      dialogLine(out, rt) === null &&
+      inTheInputBox(out)
     );
   } catch {
     return false;

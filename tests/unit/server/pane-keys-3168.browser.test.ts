@@ -20,7 +20,8 @@ import {
   watchPaneWire,
 } from "./helpers/pane-wire.js";
 
-const PROMPT = "\x1b[2J\x1b[Hready\r\n> ";
+const RULE = "\u2500".repeat(20);
+const PROMPT = `\x1b[2J\x1b[Hready\r\n${RULE}\r\n> \r\n${RULE}\r\n`;
 let browser: Browser | undefined;
 let s: AgentsPageServer;
 

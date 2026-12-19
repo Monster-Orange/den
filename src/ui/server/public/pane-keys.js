@@ -78,10 +78,10 @@ export function paneKeys({ term, send }) {
           ? "stopped"
           : Date.now() - k.at >= KEEP_MS
             ? "time"
-            : screenOf(term()) !== k.screen
-              ? "screen"
-              : k.live
-                ? null
+            : k.live && screenOf(term()) === k.screen
+              ? null
+              : screenOf(term()) !== k.before
+                ? "screen"
                 : !prompt
                   ? "question"
                   : !onlyText(k.text)
@@ -100,13 +100,13 @@ export function paneKeys({ term, send }) {
           id: dropped === null ? session.id : droppedId,
           agent: session.agent,
           live: open,
-          screen: open ? screenOf(term()) : (dropped ?? screenOf(term())),
+          screen: screenOf(term()),
+          before: dropped ?? screenOf(term()),
           at: Date.now(),
           text: "",
           dead: false,
         };
-        if (!open && replaying && screenOf(term()) !== k.screen)
-          k.dead = "screen";
+        if (!open && replaying && k.screen !== k.before) k.dead = "screen";
         k.timer = setTimeout(() => giveUp(k, "time"), KEEP_MS);
         kept = k;
       }
