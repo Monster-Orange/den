@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { StepTimeout, namedStep } from "./helpers/named-step.js";
+import { StepTimeout, namedStep, stepsWithin } from "./helpers/named-step.js";
 
 describe("a browser test step that hangs says which step it was (issue 3096)", () => {
   it("passes the value of a step that finishes", async () => {
@@ -32,5 +32,17 @@ describe("a browser test step that hangs says which step it was (issue 3096)", (
   it("passes on the error of a step that fails by itself", async () => {
     const own = new Error("boom");
     expect(await namedStep("own", async () => Promise.reject(own), { ms: 200 }).catch((e: unknown) => e)).toBe(own);
+  });
+
+  it("cuts a late step short at the overall deadline and names it", async () => {
+    const step = stepsWithin(120, { ms: 60_000, look: async () => "keys=0" });
+    await step("first", () => new Promise((done) => setTimeout(done, 60)));
+    const began = Date.now();
+    const err = await step("late-step", () => new Promise<never>(() => undefined)).catch((e: unknown) => e);
+    expect(Date.now() - began).toBeLessThan(2_000);
+    expect(err).toBeInstanceOf(StepTimeout);
+    const e = err as StepTimeout;
+    expect([e.step, e.seen]).toEqual(["late-step", "keys=0"]);
+    expect(e.ms).toBeLessThanOrEqual(120);
   });
 });

@@ -11,7 +11,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
-import { namedStep } from "./helpers/named-step.js";
+import { stepsWithin } from "./helpers/named-step.js";
 
 const ENGINES = ["chromium", "webkit"] as const;
 type Engine = (typeof ENGINES)[number];
@@ -256,11 +256,9 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
     it("Terminal keys send Esc and the arrows, and no key takes the focus", async () => {
       if (!browsers.size) return;
       const began = pty.writes.length;
-      const step = <T>(name: string, run: () => Promise<T>) =>
-        namedStep(name, run, {
-          ms: 15_000,
-          look: pageLook(p, () => `writes=${pty.writes.length - began}`),
-        });
+      const step = stepsWithin(55_000, {
+        look: pageLook(p, () => `writes=${pty.writes.length - began}`),
+      });
       if (!(await step("see the phone screen", () => phoneScreen(p))))
         await step("open the agent", () => openAgent(p));
       await step("tap the more button", () =>

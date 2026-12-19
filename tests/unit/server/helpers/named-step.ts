@@ -30,3 +30,15 @@ export async function namedStep<T>(
     clearTimeout(timer);
   }
 }
+
+export function stepsWithin(
+  totalMs: number,
+  o: { ms?: number; look?: () => Promise<string> } = {},
+) {
+  const end = Date.now() + totalMs;
+  return <T>(step: string, run: () => Promise<T>) =>
+    namedStep(step, run, {
+      look: o.look,
+      ms: Math.max(0, Math.min(o.ms ?? 15_000, end - Date.now())),
+    });
+}
