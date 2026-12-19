@@ -6,6 +6,7 @@ import * as os from "os";
 import * as path from "path";
 import { startDenServer, stopServer } from "../../child-servers.js";
 import { denAuth } from "./helpers/den-auth.js";
+import { listLive } from "../../live-listing.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const PS_DELAY_S = 0.8;
@@ -161,10 +162,9 @@ describe("log history does not block the server (issue 131)", () => {
 
   it("two opens of the same container share one log dump", async () => {
     const snaps = path.join(tmp, "home");
-    const found = fs
-      .readdirSync(snaps, { recursive: true })
-      .map(String)
-      .find((f) => f.endsWith(`history${path.sep}shop-db.log`));
+    const found = listLive(snaps).find((f) =>
+      f.endsWith(`history${path.sep}shop-db.log`),
+    );
     expect(found).toBeTruthy();
     fs.rmSync(path.join(snaps, found!));
     const before = fs
