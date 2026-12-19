@@ -708,3 +708,69 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(boxes.has("a-b-c-web-1")).toBe(true);
   });
 });
+
+describe("a kept volume after a rename (#3127)", () => {
+  const map = () =>
+    path.join(tmp, "home", "stack-volumes", "shop-shop-new.json");
+  const kept = () => {
+    renamed(bare);
+    downOld("shop-old");
+    up(bare("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+    expect(fs.existsSync(map())).toBe(true);
+  };
+  it("changes nothing when the saved list is gone", () => {
+    kept();
+    fs.rmSync(path.join(tmp, "home", "stack-volumes"), { recursive: true });
+    const b = snapshot();
+    expect(code(() => up(bare("shop-new")))).toBe(
+      "stack_takeover.map_unreadable",
+    );
+    expect(snapshot()).toBe(b);
+  });
+  it("changes nothing when the saved list is damaged", () => {
+    kept();
+    fs.writeFileSync(map(), "{");
+    const b = snapshot();
+    expect(code(() => up(bare("shop-new")))).toBe(
+      "stack_takeover.map_unreadable",
+    );
+    expect(
+      code(() =>
+        stackRestart(bare("shop-new"), bare("shop-new").stacks.shop, {}),
+      ),
+    ).toBe("stack_takeover.map_unreadable");
+    expect(snapshot()).toBe(b);
+  });
+  it("takes an explicit choice over the kept volume", () => {
+    projects("shop-two");
+    up(bare("shop-two"));
+    kept();
+    downOld("shop-two");
+    up(bare("shop-new"), "shop", "shop-two");
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-two_data");
+    up(bare("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-two_data");
+  });
+  it("changes nothing when the kept volume is gone", () => {
+    kept();
+    volumes.delete("shop-shop-old_data");
+    const b = snapshot();
+    expect(code(() => up(bare("shop-new")))).toBe(
+      "stack_takeover.volume_missing",
+    );
+    expect(
+      code(() =>
+        stackRestart(bare("shop-new"), bare("shop-new").stacks.shop, {}),
+      ),
+    ).toBe("stack_takeover.volume_missing");
+    expect(snapshot()).toBe(b);
+  });
+  it("leaves the data of a project that is listed again", () => {
+    renamed(bare);
+    downOld("shop-old");
+    projects("shop-old", "shop-new");
+    up(bare("shop-new"));
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-new_data");
+  });
+});

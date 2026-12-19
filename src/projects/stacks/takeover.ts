@@ -192,7 +192,7 @@ export function startStopped(
     start();
   } catch (e) {
     if (!checked && e instanceof Error)
-      e.message += `\nStack ${stack} is stopped now. Start it with \`stack up ${stack}\`.`;
+      e.message += `\nStack ${stack} is stopped now. Start it with \`${product().cli} stack up ${stack}\`.`;
     throw e;
   }
 }
