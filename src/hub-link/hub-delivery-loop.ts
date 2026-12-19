@@ -110,6 +110,7 @@ export class DeliveryLoop {
         outcome,
         ...m,
         ...(why ? { why } : {}),
+        ...(outcome === "typed" ? this.age.routeOf(id) : {}),
         ...(count && count > 1 ? { count } : {}),
       });
     } catch {
@@ -926,9 +927,8 @@ export class DeliveryLoop {
       );
       return;
     }
-    this.waitSaid.delete(agent);
-    this.busySaid.delete(agent);
-    this.heldCode.delete(agent);
+    for (const m of [this.waitSaid, this.busySaid, this.heldCode])
+      m.delete(agent);
     this.d.log?.(
       `hub delivery: typed ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent} (oldest waited ${waitedSeconds(batch, now)}s)`,
     );
