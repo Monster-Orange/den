@@ -1,4 +1,3 @@
-import { denToolsOld } from "../shared/agents/den-tools-version.js";
 import { apiOnlyNames } from "../shared/agents/api-only.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
@@ -71,7 +70,8 @@ import {
   defaultHubNow,
   isStoppedState,
   mcpStaleOf,
-  withDenTools,
+  restartReasons,
+  loginAccount,
   newerOf,
   noteEnded,
   rowHelpers,
@@ -81,6 +81,7 @@ import { standingOf } from "../agents/standing-row.js";
 import { marksOf, rowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
+import { answerReplay, claudePane } from "./replay-end.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 import { agentOrderOf, inAgentOrder } from "../shared/agents/order.js";
@@ -526,10 +527,12 @@ export function listedSessions(
         id: string,
       ) => import("../hub-link/hub-delivery-loop.js").AgentHubWork | null;
       helpersOf?: HelpersOf;
+      env?: NodeJS.ProcessEnv;
     },
   also?: string,
   hubUrl?: string | null,
 ): ListedSession[] {
+  const account = loginAccount(d.env ?? process.env);
   const dist = d.dist();
   const active = new Set(d.activeWorkspaces());
   if (also) active.add(also);
@@ -700,10 +703,7 @@ export function listedSessions(
             : mcpStaleOf(agentFilesDir(d.stateDir(), rec.id), hubUrl, {
                 waiting: hubUrl === null && hubTokenProblem() !== null,
               });
-        const st = withDenTools(
-          hub,
-          denToolsOld(rec, r.startedAt, d.stateDir()),
-        );
+        const st = restartReasons(hub, rec, r.startedAt, d.stateDir(), account);
         return st ? { mcpStale: st } : {};
       })(),
       ...(() => {
@@ -1505,6 +1505,7 @@ export async function handleSessionUpgrade(
       type: "session",
       id: s.ref.id,
       name: s.name,
+      ...claudePane(s.ref.id, d.stateDir),
       workspace: p.workspace,
       label: p.name,
       viewers,
@@ -1534,10 +1535,7 @@ export async function handleSessionUpgrade(
       );
     },
   });
-  att.ready.catch((e: Error) => {
-    ws.send(JSON.stringify({ type: "error", error: e.message }));
-    ws.close(WS_CLOSE.internal, "attach failed");
-  });
+  answerReplay(att.ready, ws, client, s.ref.id, d.stateDir);
   ws.on("message", (data: Buffer, binary: boolean) => {
     if (binary) {
       if (!exited && data.length) {

@@ -8,6 +8,12 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { traceDump, tracePage } from "./helpers/page-trace.js";
+import {
+  browserLoadFailed,
+  PageNotLoaded,
+  retryUnloaded,
+  serverAnswers,
+} from "./helpers/page-load.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import {
@@ -106,6 +112,42 @@ async function open(e: (typeof ENGINES)[number]): Promise<Page> {
   return ctx.newPage();
 }
 
+interface Load {
+  ready: (p: Page) => Promise<void>;
+  watch?: (p: Page) => void;
+  failed?: (p: Page, trace: string[]) => Promise<void>;
+}
+
+function viewPage(
+  e: (typeof ENGINES)[number],
+  next: string,
+  { ready, watch, failed }: Load,
+): Promise<{ p: Page; trace: string[] }> {
+  return retryUnloaded(
+    `the ${e} view of ${next}`,
+    async () => {
+      const p = await open(e);
+      const trace = tracePage(p);
+      watch?.(p);
+      try {
+        await p.goto(await viewLink(next));
+        await ready(p);
+      } catch (err) {
+        if (!browserLoadFailed(trace)) {
+          await failed?.(p, trace);
+          throw err;
+        }
+        const dump = await traceDump(p, trace);
+        await p.context().close();
+        throw new PageNotLoaded(`${(err as Error).message}\n${dump}`);
+      }
+      return { p, trace };
+    },
+    () =>
+      serverAnswers({ exitCode: null, signalCode: null }, `${s!.base}/login`),
+  );
+}
+
 const liveWrites = (p: Page, root: string) =>
   p.evaluate((root) => {
     const keep =
@@ -195,19 +237,19 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
     "opens %s read-only, with no live write buttons",
     async (_n, next, lands, sel, root) => {
       if (!browsers[e] || !s) return;
-      const p = await open(e);
-      await p.goto(await viewLink(next));
       const at = new URL(lands, s.base);
-      await p.waitForURL(
-        (u) => u.pathname === at.pathname && u.search === at.search,
-        {
-          timeout: 20_000,
+      const { p } = await viewPage(e, next, {
+        ready: async (p) => {
+          await p.waitForURL(
+            (u) => u.pathname === at.pathname && u.search === at.search,
+            { timeout: 20_000 },
+          );
+          await p.waitForSelector(sel, { timeout: 20_000 });
+          await p.locator('[data-banner="view"]').waitFor({ timeout: 20_000 });
         },
-      );
-      await p.waitForSelector(sel, { timeout: 20_000 });
+      });
       expect(await p.locator(sel).count()).toBeGreaterThan(0);
       const banner = p.locator('[data-banner="view"]');
-      await banner.waitFor({ timeout: 20_000 });
       expect(await banner.textContent()).toContain("agent:viewer");
       expect(
         await p.evaluate(() =>
@@ -220,26 +262,69 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
     },
   );
 
+  it("opens a view the browser failed to load once more, with a new link and page, and nothing else", async () => {
+    if (!browsers[e] || !s) return;
+    const unloaded = (p: Page) =>
+      (p as unknown as { emit(k: string, v: unknown): void }).emit(
+        "requestfailed",
+        {
+          url: () => `${s!.base}/i18n/en.js`,
+          failure: () => ({
+            errorText: "WebKit encountered an internal error",
+          }),
+        },
+      );
+    const tried = async (broke: boolean) => {
+      const pages: Page[] = [];
+      const opened = await viewPage(e, "/settings", {
+        watch: (p) => {
+          pages.push(p);
+        },
+        ready: async (p) => {
+          if (pages.length > 1) return;
+          if (broke) unloaded(p);
+          throw new Error("no banner");
+        },
+      }).then(
+        ({ p }) => p,
+        () => null,
+      );
+      return { pages, opened };
+    };
+
+    const again = await tried(true);
+    expect(again.pages.length).toBe(2);
+    expect(again.opened).toBe(again.pages[1]);
+    expect(again.pages[0]!.isClosed()).toBe(true);
+    await again.opened!.context().close();
+
+    const other = await tried(false);
+    expect(other.pages.length).toBe(1);
+    expect(other.opened).toBeNull();
+    await other.pages[0]!.context().close();
+  });
+
   it("each write the page could send is refused and logged as the agent", async () => {
     if (!browsers[e] || !s) return;
-    const p = await open(e);
     const seen: string[] = [];
-    const trace = tracePage(p);
-    p.on("console", (m) =>
-      seen.push(`console ${m.type()} ${m.text().slice(0, 200)}`),
-    );
-    p.on("pageerror", (x) => seen.push(`pageerror ${x.message.slice(0, 200)}`));
-    p.on("response", (r) => {
-      if (/\/api\/session|\/auth|\/settings/.test(r.url()))
-        seen.push(`response ${r.status()} ${new URL(r.url()).pathname}`);
+    const { p } = await viewPage(e, "/settings", {
+      watch: (p) => {
+        seen.length = 0;
+        p.on("console", (m) =>
+          seen.push(`console ${m.type()} ${m.text().slice(0, 200)}`),
+        );
+        p.on("pageerror", (x) =>
+          seen.push(`pageerror ${x.message.slice(0, 200)}`),
+        );
+        p.on("response", (r) => {
+          if (/\/api\/session|\/auth|\/settings/.test(r.url()))
+            seen.push(`response ${r.status()} ${new URL(r.url()).pathname}`);
+        });
+      },
+      ready: (p) =>
+        p.locator('[data-banner="view"]').waitFor({ timeout: 20_000 }),
+      failed: (p, trace) => dumpNoBanner(p, seen, trace),
     });
-    await p.goto(await viewLink("/settings"));
-    try {
-      await p.locator('[data-banner="view"]').waitFor({ timeout: 20_000 });
-    } catch (err) {
-      await dumpNoBanner(p, seen, trace);
-      throw err;
-    }
     const tries = [
       ["POST", "/api/settings", { language: "es" }],
       ["POST", "/api/approvals/a1/decide", { decision: "allow" }],

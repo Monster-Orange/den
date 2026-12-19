@@ -4,11 +4,54 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.123] - unreleased
+
+### Added
+
+- With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
+
+### Changed
+
+- A link to `/local-dev?project=<name>&edit=poc` opens the project page with the point of contact picker open and the focus in it (issue 3117). It saves nothing until you pick.
+- Tests: when the phone terminal-keys test stops, its failure line now shows the terminal's connection, what was sent and which keys were tapped.
+
+### Fixed
+
+- With the setting `agents.account_pairs` (empty, so off, by default; changing it needs a person's Allow, and no page has a control for it), Den restarts an idle agent held on the account notice after the Claude login moves between a listed pair of accounts, then sends it one carry-on message (issue 2592). Restarts wait their turn in the restart queue, Den types nothing into the notice, and the audit log names a pair that is not yet allowed. It is not proven that a restart frees a held agent: this has been seen once.
+- Tests: a folder a running server deletes while a test lists it no longer fails the test.
+- A new Den now starts its own agent. The first time you open a Den that never started it, the home page is that agent's page and the agent starts, with or without projects. A Den whose agent ran before, even one you removed, starts nothing by itself. A start that fails says why, with Sign in and Try again, and never stays on "Starting the agent…". A Den with no agents says so and offers New agent on Agents, a project's page and the top bar. (issue 2753)
+
+- On a phone, an agent's ⋯ menu now always offers the terminal keys. Opened before the terminal had loaded, the menu used to leave them out.
+- The delivery journal now says which route carried a Hub delivery (issue 2886): a `typed` event carries `route` `socket` or `typing`, and `delivery_journal` shows it. Before, `typed` was written whenever the handover succeeded, so a delivery that went over the agent's session socket looked like keystrokes.
+- Text typed at a Claude agent's input prompt while its terminal reconnects is no longer lost: it is sent once it is back, only as plain text with at most one Enter, to the same prompt. Otherwise nothing is sent, including keys typed just after it reconnects while Claude is away from its prompt. Plain shell terminals and other agents do not keep keys typed while disconnected.
+- The failure notice the outbox sends back to an agent whose message could not be delivered (issue 3111) now goes through the outbox like every other notice, so it is no longer typed into the sender's input while the sender is busy.
+- Tests: a read-only view that WebKit failed to load is opened once more, with a new link.
+- Tests: a WebKit page that never finished loading is loaded once more, and the failure says the page did not load.
+- CI: after a re-run, the summary check reads each test shard's newest results, not its first.
+- In Settings, pressing Clear while a save is still finishing no longer shows "Saved." over the new change: the footer counts it, so you can save it (issue 3151).
+- A screen reader now reads the help note of a settings field: text fields in a form, number, textarea and select fields name it in their description, before any error (issue 3183).
+
+## [0.4.122] - 2026-12-18
+
+This release includes 0.4.121, which was not published.
+
+### Changed
+
+- The restart bar and an agent's row now include agents whose session started on a different Claude account from the one signed in now (issue 2592). The row says "started on another Claude account", and the bar says "{n} agents need a restart." Den records, at each session start, a short hash of the Claude account and organization ids; no token or email is stored. Nothing is pressed on any agent's screen.
+
+### Fixed
+
+- A message that was sent once more after a restart and then lost without a trace no longer holds back the messages behind it (issue 2886). An old "queued" or "held" mark from before that send no longer counts.
+
+### Known issues
+
+- On a phone, the row of terminal keys (Esc, Ctrl-C, the arrows) may stop answering in Safari. One automated test of it, in Safari's engine, sometimes hangs, and the cause is not known yet. If it happens to you, reload the page. (issue 3096)
+
 ## [0.4.121] - unreleased
 
 ### Added
 
-- A reviewer agent now gives its OK through the new `review_ok` tool (issue 2307): Den signs `<owner/repo>#<pr> <head sha>` with the reviewer's own key (made on first use, never the key workers sign commits with) and posts a comment whose first line is `Reviewer OK: <head sha>`, followed by the SSH signature. Only an agent whose persona has the reviewer role can call it, and only on an open pull request in its own project; the answer gives the line for the repo's `.den/reviewers.allowed_signers`. Coach still reads the first line.
+- A reviewer agent now gives its OK through the new `review_ok` tool (issue 2307): Den signs `<owner/repo>#<pr> <head sha>` with the reviewer's own key (made on first use, never the key workers sign commits with) and posts a comment whose first line is `Reviewer OK: <head sha>`, followed by the SSH signature. Any agent can call it, only on an open pull request in its own project, and only an OK signed with a key listed in `.den/reviewers.allowed_signers` counts; the answer gives the line for the repo's `.den/reviewers.allowed_signers`. Coach still reads the first line.
 - A project's lead agent can read `delivery_journal` for the agents of its own project, and the Den's own agent for any project (issue 3043): give `agent`. Anyone else asking for another agent's rows is refused, and the refusal is recorded. The rows hold no message text, links or thread ids, as before.
 - Codex agents now get the Den skill packs (issue 2974): each agent has its own Codex home that links your own Codex folder and adds the pack's skills, and your own skills win a clash. With no Codex folder of yours, Codex launches as before.
 - Gemini agents now get the Den skill packs (issue 2974), the same way as Codex: each agent has its own Gemini home that links your own .gemini folder and adds the pack's skills.
@@ -19,6 +62,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- On the Services page and the Test runs page's services view, starting a service that keeps running no longer leaves every Start, Stop and Restart button disabled until you reload (issue 2451). The buttons come back as soon as the service has started, and a start that fails at once says so.
+- A message handed to an agent whose session then ended no longer sits as "handed" forever and holds back every message behind it (issue 2886). Claude had only queued it, so Den sends it once more after two minutes, unless the agent had read it. A person's "/" line is never sent again.
 - A reviewer's OK on a pull request now has to be signed (issue 2307). `scripts/review-ok.mjs` checks an SSH signature in the namespace `den-review-ok`, over `<owner/repo>#<pr> <head sha>`, against the reviewer keys in `.den/reviewers.allowed_signers` (as the base branch has it), and refuses a key that signed one of the pull request's commits. It refuses the whole signers file for a wildcard, a marker or a repeated id, and counts two OKs from one key as one. `EVENT=merge_check` makes the same check at merge time. A plain `Reviewer OK: <sha>` line no longer sets the `review-ok` status.
 - On the Agents page, picking an agent's row right as the page restores its panes no longer leaves the keyboard on the row (issue 1992). Before, a restore's idle focus for the same pane, queued a frame earlier, could cancel the pick's own focus, so typing went nowhere until a click. Two flaky terminal tests that hid this are back in the suite.
 - A terminal pane no longer redials a session that has ended (issue 2224). Before, when a session ended, Den sent the page an exit message and then closed the socket, but the pane took that for a dropped link and dialled again every second or more: each try logged a 404 for the socket and a second 404 for its follow-up check, so the page's console filled with errors. Now a pane that has been told the session exited stays quiet after the close. A manual reconnect still dials again.
@@ -33,7 +78,6 @@ config and manifest changes a distribution must make to move to it under
 - The bell list no longer moves the keyboard focus to another row when it repaints: it keeps it on the row it was on, so Peek's focus return after Esc holds and the Peek bell-row test stops timing out in CI (issue 2047).
 - When the Hub feed carries comments, Den's inbox watcher no longer drops a comment just because of its kind (issue 3054). Before, every inbox comment was passed over, so a comment the feed never delivered was lost. Now it is passed over only when a delivery already carried its thread; a review's delivery counts the threads it names. A comment on any other thread is typed to the agent from the inbox. If the inbox is read before the feed's delivery arrives, a comment can be typed twice.
 - A Hub delivery's journal now always starts with `received`, also for one Den took from its saved queue after a restart, and a long hold no longer fills it (issue 3045). Before, a delivery held while the agent flipped between busy and not at its prompt wrote a `held` row at every flip, 84 to 87 rows in 10 hours. Now the first row for each reason is written at once, repeats of the same reason are counted and written after 1 minute, then 2, 4 and so on up to an hour, and `delivery_journal` shows the held rows of one delivery and reason as one row with a `count`. When the journal file reaches its size cap, it also no longer throws away the rows of a delivery that is still unfinished.
-- A new Den now starts its own agent. The first time you open a Den that never started it, the home page is that agent's page and the agent starts, with or without projects. A Den whose agent ran before, even one you removed, starts nothing by itself. A start that fails says why, with Sign in and Try again, and never stays on "Starting the agent…". A Den with no agents says so and offers New agent on Agents, a project's page and the top bar. (issue 2753)
 - A GitHub watch on a run that did not succeed now names the run's own result, and no longer says "All passed" when a run was cancelled, timed out or failed without a failed job (issue 2955). A run notice also says where the run was dispatched: the run id, its title, its branch and the commit, not just GitHub's head commit.
 - A notice that went in once is no longer typed a second time when another notice goes out between a late Enter and its retry (issue 2802). Den remembers each delivery that went through, by its own id, for the wait time and drops its retry; a repeated message with the same text is still typed.
 - When Den cannot type a notice into an agent (a GitHub watch notice, for one), the log line "couldn't type … kept for the next try" now says why (`reason=draft`, `not_at_prompt`, `busy` and so on), and the agent's delivery journal gets a `held` event with that reason the first time it changes. Before, a notice could wait 30 to 50 minutes with a try every 13 seconds and nothing saying why (issue 3034).
@@ -48,6 +92,7 @@ config and manifest changes a distribution must make to move to it under
 - A Homebrew Node upgrade no longer breaks a running Den (issue 2984). Den's launch paths now name Homebrew's stable `opt/node` link, never a `Cellar/<version>` path. The terminal host reports its node, restarts onto one that is there, and rewrites its login item when it does. `den doctor` has a node row for the server, the session host and the login items.
 - Opening a stopped server agent resumes its conversation again, even when a rotation is ready (issue 2859). Den had relaunched it from its handoff instead. The rotation stays ready and still happens at the next normal point; the handoff is kept.
 - The coach run command now refuses an agent, as Run now on the page already did (issue 2906): only a person starts a coach run. coach show stays open to agents.
+- The Coach no longer keeps every prompt text in memory while a run lasts (issue 2928). It keeps the newest 1000 per agent. Counts are unchanged: five large agents peaked at about 2.2 GB before and about 1.2 GB after.
 
 ### Changed
 

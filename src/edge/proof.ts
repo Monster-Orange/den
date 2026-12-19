@@ -35,7 +35,12 @@ export function proofIsCurrent(stateDir: string): boolean {
 }
 
 function writeProof(stateDir: string): string {
-  const p = randomBytes(32).toString("hex");
+  return saveEdgeProof(stateDir, randomBytes(32).toString("hex"));
+}
+
+export function saveEdgeProof(stateDir: string, p: string): string {
+  if (!PROOF_RE.test(p)) throw new Error("not an edge proof");
+  if (readEdgeProof(stateDir) === p && proofIsCurrent(stateDir)) return p;
   const f = edgeProofFile(stateDir);
   fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
   writeFileAtomic(f, p + "\n", { mode: 0o600 });

@@ -1380,7 +1380,7 @@
     "set.cli.log_window_lines.d":
       "How many lines a Logs pane keeps loaded; full-history search is unaffected. __DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts.", // words-ok: the Settings row's text, moved word for word
+      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts. While the shared edge holds a lease, the lease decides the port.", // words-ok: the Settings row's text, moved word for word
     "set.cli.signin.d":
       "Every browser signs in once, on this machine too, and stays signed in. Here, opening Den from this machine gives a one-time sign-in link; a browser that isn't signed in can look but change nothing. From another machine: Sign in with GitHub, or a one-time link. Settings › Access lists the signed-in browsers.",
     "set.cli.sudo.d":
@@ -3219,6 +3219,9 @@
     "ag.mcp.failed": "Hub's tools didn't load",
     "ag.mcp.failedTip":
       "This agent couldn't load Hub's tools when it started ({error}), so it can't be reached on Hub. Restart keeps its conversation and waits for its turn to end.",
+    "ag.mcp.account": "started on another Claude account",
+    "ag.mcp.accountTip":
+      "This agent started on a different Claude account from the one signed in now.",
     "ag.mcp.den": "Den {to}'s tools arrive on restart",
     "ag.mcp.denTip":
       "Den was updated to {to} after this agent started, so its Den tools still run {from}'s code. Restart loads {to}'s, at its next idle, on the same conversation.",
@@ -4331,7 +4334,7 @@
     "rs.nowBtn": "Restart now",
     "rs.all": "Restart all {n} now",
     "rs.none": "No agents need a restart.",
-    "rs.bar": "{n} agents need a restart to load their tools.",
+    "rs.bar": "{n} agents need a restart.",
     "rs.barBtn": "Restart all {n} at their next idle",
     "rs.barBusy": "Restarting {done} of {total}…",
     "rs.barJob": "Restarting {done} of {total} ({n} waiting on a job)…",

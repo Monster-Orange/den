@@ -1,7 +1,6 @@
 import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentsResolved } from "../agents/deps-cli.js";
-import { typeIntoAgent as typeRaw } from "../agents/input-cli.js";
 import { transcriptFile } from "../shared/agents/den-claude.js";
 import { readRecord } from "../shared/agents/records.js";
 import { readUserConfig } from "../shared/den-config.js";
@@ -12,7 +11,7 @@ import { outboxRoutes } from "./routes.js";
 import { locateSessionById } from "./session-files.js";
 import { socketRouteEnabled } from "./socket-switch.js";
 import { typingRoute } from "./typing-route.js";
-import { noticeSender } from "./notice.js";
+import { noticeViaOutbox } from "./notice.js";
 import { inputStateOf, typingDeps } from "./typing-deps.js";
 
 export const outboxFiles = (stateDir: string): { messages: string; ledger: string } => ({
@@ -49,7 +48,11 @@ const build = (d: AgentsResolved, home: string) => {
   const outbox = createOutbox({
     store,
     ledger: fileLedger(files.ledger),
-    onFailed: noticeSender((agent, text) => typeRaw(d, agent, text, { onDraft: "refuse" })),
+    onFailed: (agent, msg) =>
+      noticeViaOutbox({
+        send: (a, t, s) => outbox.send(a, t, s),
+        tick: (a) => outbox.tick(a),
+      })(agent, msg),
     incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
     receiverState: (agent) => lastState.get(agent),
     routes: outboxRoutes({
@@ -65,13 +68,13 @@ const build = (d: AgentsResolved, home: string) => {
           const file = transcriptFile(token(agent));
           return file ? recordTakenBackId(file, id) : false;
         },
-        held: async (agent, id) => {
+        held: async (agent, id, sinceMs) => {
           const file = transcriptFile(token(agent));
-          return file ? recordHeldId(file, id) : false;
+          return file ? recordHeldId(file, id, sinceMs) : false;
         },
-        queued: async (agent, id) => {
+        queued: async (agent, id, sinceMs) => {
           const file = transcriptFile(token(agent));
-          return file ? recordQueuedId(file, id) : false;
+          return file ? recordQueuedId(file, id, sinceMs) : false;
         },
         copies: async (agent, id) => {
           const file = transcriptFile(token(agent));

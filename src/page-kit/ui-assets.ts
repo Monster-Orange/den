@@ -70,6 +70,7 @@ export const UI_MODULES: readonly string[] = [
   "/server-agent-page.js",
   "/svc-panel.js",
   "/log-source.js",
+  "/pane-keys.js",
   "/pane-reconnect.js",
   "/term-pane.js",
   "/peek.js",
