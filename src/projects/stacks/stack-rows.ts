@@ -68,7 +68,7 @@ export function usedByOthers(
   project: string,
 ): boolean {
   const mine = new Set(["", project, edgeNames(edge.org).project]);
-  return spawnSync(
+  const found = spawnSync(
     "docker",
     [
       "ps",
@@ -78,7 +78,6 @@ export function usedByOthers(
       '{{.Label "com.docker.compose.project"}}',
     ],
     { encoding: "utf-8", env: withoutAddedOp({ ...process.env }) },
-  )
-    .stdout.split("\n")
-    .some((p) => !mine.has(p.trim()));
+  );
+  return (found.stdout ?? "").split("\n").some((p) => !mine.has(p.trim()));
 }
