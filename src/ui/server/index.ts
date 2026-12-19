@@ -1504,18 +1504,14 @@ import {
 } from "../../shared/agents/hub-mcp-connect.js";
 import {
   handleAgentRoutes,
-  refreshTerminalHost,
   startAgentUpkeep,
-  terminalHostRefreshing,
   startLogoutWatch,
   webDeps as agentWebDeps,
 } from "../../agents/agent-routes.js";
 import { handleStandingRoutes } from "../../agents/standing-routes.js";
 import { SUBAGENT_START_PATH, handleSubagentStart } from "./subagent-routes.js";
 import { SubagentGate } from "../../shared/agents/subagent-gate.js";
-import { hostRestartOp } from "../../updates/host-restart-held.js";
-import { loginAgentOps } from "../../approvals/login-agent-held.js";
-import { workspaceRepoFolders } from "../../agents/import-create-cli.js";
+import { hostHeldOps } from "../../updates/host-held-ops.js";
 import {
   agentInputState,
   checkAgentCreate,
@@ -1546,8 +1542,6 @@ import {
   policyResolver,
   restartResolver,
   modeResolver,
-  busyAgentHolds,
-  runningAgentIds,
   runningSubagents,
 } from "../../agents/agent-ops.js";
 import { personaHeldOps } from "../../agents/persona-held-ops.js";
@@ -4747,37 +4741,9 @@ function approvalDeps(): ApprovalDeps {
     })(),
     webUrlSet: webUrlSetAction(webUrlSetDeps()),
     gateRunnerEntry: gateRunnerEntryOp({ store: () => gates() }),
-    ...((l) => ({
-      loginAgentInstall: l.install,
-      loginAgentUninstall: l.uninstall,
-    }))(
-      loginAgentOps({
-        workspaceExists: (ws) => Boolean(readWorkspacesFile().workspaces?.[ws]),
-        repoDir: (ws, repo) =>
-          workspaceRepoFolders(agentWebDeps(), ws).get(repo) ?? null,
-      }),
-    ),
-    terminalHostRestart: hostRestartOp({
-      refreshing: terminalHostRefreshing,
+    ...hostHeldOps({
+      web: agentWebDeps,
       personal: isPersonalInstall,
-      turnsRunning: async () => {
-        const d = agentWebDeps();
-        return (await busyAgentHolds(d, await runningAgentIds(d))).length > 0;
-      },
-      waitSeconds: () => {
-        try {
-          return readSessionsConfig().hostRestartWaitSeconds;
-        } catch {
-          return 900;
-        }
-      },
-      start: (o) =>
-        refreshTerminalHost(
-          agentWebDeps(),
-          (line) => serverLog(line, "lifecycle"),
-          "held",
-          o ?? {},
-        ),
       log: (line) => serverLog(line, "lifecycle"),
       hold: (card, agent) =>
         holdForPerson("host_restart", card as HeldCheck, agent),

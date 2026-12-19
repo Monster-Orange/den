@@ -218,7 +218,7 @@ function execute(
       try {
         process.kill(-child.pid!, "SIGKILL");
       } catch {
-        /* empty */
+        child.kill("SIGKILL");
       }
       end(null, "\ntimed out");
     }, d.timeoutMs ?? RUN_MS);
