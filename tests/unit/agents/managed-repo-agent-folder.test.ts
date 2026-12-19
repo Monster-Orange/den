@@ -43,8 +43,14 @@ const origin = `https://github.com/acme/${repo}.git`;
 function checkout(root: string, remote: string, name = repo): string {
   const dir = path.join(root, name);
   fs.mkdirSync(dir, { recursive: true });
-  execFileSync("git", ["init", "-q", dir]);
-  execFileSync("git", ["-C", dir, "remote", "add", "origin", remote]);
+  execFileSync("git", ["init", "-q", dir], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
+  execFileSync("git", ["-C", dir, "remote", "add", "origin", remote], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
   return dir;
 }
 

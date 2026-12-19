@@ -9,6 +9,7 @@ import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 const auth = () => denAuth(path.join(tmp, "home", ".den"));
 
@@ -116,37 +117,39 @@ afterAll(async () => {
 });
 
 const settled = (p: Page) =>
-  p.waitForFunction(
-    () =>
-      new Promise<boolean>((done) => {
-        const snap = () => {
-          const r = (s: string) => {
-            const e = document.querySelector(s);
-            if (!e) return null;
-            const b = e.getBoundingClientRect();
-            return [b.left, b.top, b.width, b.height].map(Math.round);
+  until("the page to stop moving", () =>
+    p.evaluate(
+      () =>
+        new Promise<boolean>((done) => {
+          const snap = () => {
+            const r = (s: string) => {
+              const e = document.querySelector(s);
+              if (!e) return null;
+              const b = e.getBoundingClientRect();
+              return [b.left, b.top, b.width, b.height].map(Math.round);
+            };
+            return JSON.stringify([
+              document.querySelectorAll(".dg-card, .dg-grp").length,
+              (document.querySelector(".dg-world") as HTMLElement | null)?.style
+                .cssText,
+              document.querySelector('[data-z="100"]')?.textContent,
+              r(".dg-vp"),
+              r(".sidebar"),
+              r("#den-content > .ph"),
+            ]);
           };
-          return JSON.stringify([
-            document.querySelectorAll(".dg-card, .dg-grp").length,
-            (document.querySelector(".dg-world") as HTMLElement | null)?.style
-              .cssText,
-            document.querySelector('[data-z="100"]')?.textContent,
-            r(".dg-vp"),
-            r(".sidebar"),
-            r("#den-content > .ph"),
-          ]);
-        };
-        let last = snap();
-        let same = 0;
-        const tick = () => {
-          const now = snap();
-          same = now === last ? same + 1 : 0;
-          last = now;
-          if (same >= 10) done(true);
-          else requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }),
+          let last = snap();
+          let same = 0;
+          const tick = () => {
+            const now = snap();
+            same = now === last ? same + 1 : 0;
+            last = now;
+            if (same >= 10) done(true);
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+    ),
   );
 
 async function open(
@@ -287,10 +290,13 @@ describe("room for the graph (R23, Ward QA 2026-11-05; on /graph since dev.35)",
     expect(await p.getAttribute("#ws-toggle", "aria-expanded")).toBe("false");
     expect(await visible(p, "#ws-list")).toBe(false);
     expect(await tableW(p)).toBe(w0 + 220);
-    await p.waitForFunction(
-      async (u) =>
-        (await (await fetch(u)).json()).graph?.workspaces === "collapsed",
-      api("/api/settings"),
+    await until(
+      "graph.workspaces to be saved as collapsed",
+      async () =>
+        (await p.evaluate(
+          async (u) => (await (await fetch(u)).json()).graph?.workspaces,
+          api("/api/settings"),
+        )) === "collapsed",
     );
     await p.reload();
     await p.waitForSelector("#repo-table tr.repo");

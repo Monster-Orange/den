@@ -15,6 +15,8 @@ function rows(hubLeg: unknown): Row[] {
     process.stdout.write(JSON.stringify(rows.slice(8)));
   `;
   const r = spawnSync("node", ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: process.cwd(),
     encoding: "utf-8",
   });

@@ -21,7 +21,7 @@ function judge(seen: unknown): Row[] {
 process.stdout.write(JSON.stringify(expect(JSON.parse(process.argv[1]))));`,
       JSON.stringify(seen),
     ],
-    { encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf8" },
   );
   expect(r.status).toBe(0);
   return JSON.parse(r.stdout) as Row[];

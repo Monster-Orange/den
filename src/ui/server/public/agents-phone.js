@@ -57,7 +57,24 @@ document.addEventListener("click", (e) => {
 });
 watchKeyboard();
 
+const keysReady = (p) =>
+  (p.keysReady ||= !!(
+    p.replayed &&
+    p.typeIn &&
+    p.sock?.readyState === WebSocket.OPEN
+  ));
+
 export function toggleTermKeys(p) {
+  if (!p.keys && !keysReady(p)) {
+    p.askedKeys = p.askedKeys
+      ? null
+      : () => {
+          if (!keysReady(p)) return;
+          p.askedKeys = null;
+          toggleTermKeys(p);
+        };
+    return;
+  }
   if (p.keys) {
     p.keys.remove();
     p.keys = null;
@@ -93,6 +110,7 @@ export function toggleTermKeys(p) {
       !!p.term?.modes?.applicationCursorKeysMode,
     );
     if (!seq) return;
+    b.dataset.tap = `typeIn=${!!p.typeIn},sock=${p.sock?.readyState},replayed=${!!p.replayed}`;
     p.inputAt = performance.now();
     p.typeIn?.(seq);
   });

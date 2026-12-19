@@ -242,7 +242,7 @@ describe("the copy script run for real against a local folder (issue 2408)", () 
         "den-sync",
         ...names,
       ],
-      { input },
+      { timeout: 90_000, killSignal: "SIGKILL", input },
     );
   }
   function liveWith(files: Record<string, string>): string {
