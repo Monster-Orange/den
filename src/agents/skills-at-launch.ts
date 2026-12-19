@@ -12,7 +12,7 @@ import type { Persona } from "../shared/agents/personas.js";
 import type { LaunchInput } from "../shared/agents/runtime.js";
 import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 import { hubSkillRows, hubSkillsFor } from "./hub-skill-delivery.js";
-import { refused, type AgentsResolved } from "./deps-cli.js";
+import { AgentError } from "./agent-error.js";
 
 type Dirs = { stateDir: () => string; env?: NodeJS.ProcessEnv };
 
@@ -102,7 +102,7 @@ export function checkSkillsOff(v: unknown): string[] | undefined {
 }
 
 export function skillPacksFor(
-  d: AgentsResolved,
+  d: Dirs,
   cfg: ResolvedAgentsConfig,
   persona: Persona,
   id: string,
@@ -120,7 +120,9 @@ export function skillPacksFor(
     });
     return got.packs.length ? { skillPacks: got.packs } : {};
   } catch (e) {
-    throw refused(`agent ${id}: ${(e as Error).message}`, [], 422);
+    throw new AgentError(`agent ${id}: ${(e as Error).message}`, {
+      status: 422,
+    });
   }
 }
 

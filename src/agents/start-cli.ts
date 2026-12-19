@@ -126,7 +126,6 @@ import {
 } from "../shared/agents/server-agent.js";
 import { safeWebUrl, checkWorkspaceName, agentsConfig } from "./rows-cli.js";
 import { hookCallSettings } from "../shared/agents/guardrails/hook-call.js";
-import * as os from "os";
 import { AGENT_ACTOR_ENV } from "../sessions/env.js";
 import {
   workspaceEntryRaw,
