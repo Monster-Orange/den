@@ -25,6 +25,7 @@ const CSS = `
 
 const PHONE = "(pointer: coarse) and (max-width: 480px)";
 let menuLabel = null;
+let kitClass = "";
 
 function groupHtml() {
   const item = (k, label, extra = "") =>
@@ -84,11 +85,26 @@ function takeReport(nav) {
   wrap.classList.add("den-phone-wrap");
   const btn = wrap.querySelector("[data-den-report]");
   if (btn) {
+    kitClass = btn.className;
     btn.classList.remove("den-rb", "den-rb-in");
     btn.classList.add("den-phone-item");
     btn.dataset.phoneItem = "report";
   }
   g.querySelector('[data-phone-item="search"]')?.after(wrap);
+}
+
+function giveBackReport(nav) {
+  const wrap = nav.querySelector("[data-phone-menu] .den-rb-drawer");
+  const foot = nav.querySelector(".den-rail-foot");
+  if (!wrap || !foot) return;
+  wrap.classList.remove("den-phone-wrap");
+  wrap.classList.add("den-rb-foot");
+  const btn = wrap.querySelector("[data-den-report]");
+  if (btn) {
+    btn.className = kitClass;
+    delete btn.dataset.phoneItem;
+  }
+  foot.append(wrap);
 }
 
 function ensure(nav) {
@@ -113,7 +129,10 @@ function ensure(nav) {
 
 function sync(nav) {
   const on = ensure(nav);
-  if (!on) nav.querySelector("[data-phone-menu]")?.remove();
+  if (!on) {
+    giveBackReport(nav);
+    nav.querySelector("[data-phone-menu]")?.remove();
+  }
   paintHealth(on);
 }
 

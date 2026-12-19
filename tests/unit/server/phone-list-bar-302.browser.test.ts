@@ -10,6 +10,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
+import { buildRow } from "../../../src/ui/server/public/health-fit.js";
 
 const ENGINES = ["chromium", "webkit"] as const;
 type Engine = (typeof ENGINES)[number];
@@ -108,6 +109,32 @@ async function openPage(
 
 const URL_OF = `const U = (n) => performance.getEntriesByType("resource").map((e) => e.name).find((u) => new URL(u).pathname === "/" + n) ?? "/" + n;`;
 const PHONE_MENU = ["search", "report", "appearance", "health"];
+
+const healthRow = (bad: number) =>
+  buildRow(
+    ["a", "b", "c", "d"].map((repo, i) => ({
+      repo,
+      service: repo,
+      ok: i >= bad,
+      url: `http://${repo}`,
+      ...(i >= bad ? { status: 200, ms: 1 } : { error: "down" }),
+    })),
+    null,
+  );
+
+const paintDown = (p: Page, bad: number) =>
+  p.evaluate(`(async () => {
+    ${URL_OF}
+    const m = await import(U("page-frame/ui/topbar.js"));
+    m.paintStatus({ row: ${JSON.stringify(healthRow(bad))} });
+    await new Promise((ok) => setTimeout(ok, 0));
+    const menu = document.getElementById("den-menu-btn");
+    return {
+      mark: menu.querySelector("[data-health-mark]")?.textContent ?? null,
+      label: menu.getAttribute("aria-label"),
+      health: document.querySelector('[data-phone-item="health"] [data-phone-label]')?.textContent ?? null,
+    };
+  })()`);
 
 const menuKeys = (p: Page) =>
   p.evaluate(() =>
@@ -411,54 +438,21 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const menu = () => p.locator("#den-menu-btn");
       const before = await menu().getAttribute("aria-label");
       expect(await shown(p, "#den-menu-btn [data-health-mark]")).toBe(false);
-      await p.evaluate(() => {
-        const c = document.getElementById("den-status")!;
-        c.dataset.problems = "1";
-        c.classList.add("bad");
+      expect(await paintDown(p, 1)).toEqual({
+        mark: "!",
+        label: await tr("phm.menuBad"),
+        health: await tr("phm.healthBadOne", { n: 1 }),
       });
-      await p.waitForFunction(() =>
-        document.querySelector("#den-menu-btn [data-health-mark]"),
-      );
-      expect(await shown(p, "#den-menu-btn [data-health-mark]")).toBe(true);
-      expect(
-        await p.locator("#den-menu-btn [data-health-mark]").textContent(),
-      ).toBe("!");
-      expect(await menu().getAttribute("aria-label")).toBe(
-        await tr("phm.menuBad"),
-      );
-      expect(
-        await p
-          .locator('[data-phone-item="health"] [data-phone-label]')
-          .textContent(),
-      ).toBe(await tr("phm.healthBadOne", { n: 1 }));
-      await p.evaluate(() => {
-        const c = document.getElementById("den-status")!;
-        c.dataset.problems = "3";
-        c.classList.remove("bad");
-        c.classList.add("bad");
-        c.innerHTML += " ";
+      expect(await paintDown(p, 3)).toEqual({
+        mark: "!",
+        label: await tr("phm.menuBad"),
+        health: await tr("phm.healthBadMany", { n: 3 }),
       });
-      await p.waitForFunction(
-        (w) =>
-          document.querySelector(
-            '[data-phone-item="health"] [data-phone-label]',
-          )?.textContent === w,
-        await tr("phm.healthBadMany", { n: 3 }),
-      );
-      await p.evaluate(() => {
-        const c = document.getElementById("den-status")!;
-        c.dataset.problems = "";
-        c.classList.remove("bad");
+      expect(await paintDown(p, 0)).toEqual({
+        mark: null,
+        label: before,
+        health: await tr("phm.health"),
       });
-      await p.waitForFunction(
-        () => !document.querySelector("#den-menu-btn [data-health-mark]"),
-      );
-      expect(await menu().getAttribute("aria-label")).toBe(before);
-      expect(
-        await p
-          .locator('[data-phone-item="health"] [data-phone-label]')
-          .textContent(),
-      ).toBe(await tr("phm.health"));
     });
 
     it("the bar is 56 px tall and the subtitle counts what needs you, then names the view", async () => {
@@ -605,6 +599,50 @@ describe.each(ENGINES.map((e) => [e] as const))(
           expect(await shown(p, sel)).toBe(true);
         for (const sel of ["[data-phone-title]", "[data-phone-add]"])
           expect(await shown(p, sel)).toBe(false);
+      } finally {
+        await closeBrowserSuite({ contexts: [p.context()] });
+      }
+    });
+
+    it("widened past 480 px with the drawer open, the phone entries and the ! go, and they come back once each", async () => {
+      if (!browsers.size) return;
+      const p = await openPage(engine, 390, true);
+      const open = () =>
+        p.waitForFunction(() =>
+          document.body.classList.contains("den-rail-open"),
+        );
+      const count = (sel: string) => p.locator(sel).count();
+      const report = "#den-shell .den-rail [data-den-report]";
+      try {
+        const before = await p
+          .locator("#den-menu-btn")
+          .getAttribute("aria-label");
+        await p.locator("#den-menu-btn").tap();
+        await open();
+        expect(await menuKeys(p)).toEqual(PHONE_MENU);
+        await p.setViewportSize({ width: 600, height: 390 });
+        await p.waitForFunction(
+          () => !document.querySelector("[data-phone-menu]"),
+        );
+        expect(await count("[data-phone-item]")).toBe(0);
+        expect(
+          await count(
+            ".den-rail-foot [data-den-drawer-report] [data-den-report]",
+          ),
+        ).toBe(1);
+        expect(await count(report)).toBe(1);
+        expect(await paintDown(p, 2)).toEqual({
+          mark: null,
+          label: before,
+          health: null,
+        });
+        await p.setViewportSize({ width: 390, height: 664 });
+        await p.waitForSelector("[data-phone-menu]", { state: "attached" });
+        expect((await paintDown(p, 2)) as object).toMatchObject({ mark: "!" });
+        expect(await count("[data-phone-menu]")).toBe(1);
+        expect(await count("#den-menu-btn [data-health-mark]")).toBe(1);
+        expect(await menuKeys(p)).toEqual(PHONE_MENU);
+        expect(await count(report)).toBe(1);
       } finally {
         await closeBrowserSuite({ contexts: [p.context()] });
       }
