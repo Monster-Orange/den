@@ -35,6 +35,7 @@ const writeLines = (sock: string, lines: string[], settleMs: number, timeoutMs: 
 export const socketRoute = (deps: SocketDeps): Route => ({
   id: "socket",
   canConfirm: true,
+  together: true,
   async available(agent: string): Promise<boolean> {
     return deps.locate(agent) !== null && (await deps.running(agent));
   },

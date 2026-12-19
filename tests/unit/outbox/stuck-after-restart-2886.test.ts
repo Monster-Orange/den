@@ -94,10 +94,10 @@ const setup = (o: { typing?: boolean } = {}) => {
 const handThenRestart = async (o: { typing?: boolean } = {}) => {
   const t = setup(o);
   const first = t.send("first");
-  const second = t.send("second");
   await t.outbox.tick(AGENT);
   t.enqueue(first);
   t.restart();
+  const second = t.send("second");
   return { ...t, first, second };
 };
 
@@ -122,7 +122,7 @@ describe("a row handed to a session that ended (issue 2886)", () => {
     const t = await handThenRestart();
     t.clock.t += 120_000;
     await t.outbox.tick(AGENT);
-    expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.first]);
+    expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.first, t.second]);
     t.append({ type: "user", message: { content: t.world.sent[1]!.text } });
     await t.outbox.tick(AGENT);
     expect(t.row(t.first)?.state).toBe("delivered");
@@ -159,7 +159,7 @@ describe("a row handed to a session that ended (issue 2886)", () => {
     t.clock.t += 120_000;
     await t.outbox.tick(AGENT);
     expect(t.row(t.first)?.state).toBe("failed");
-    expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.first, t.second]);
+    expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.first, t.second, t.second]);
   });
 
   it("a second copy lost without a trace does not block: the old enqueue line no longer counts", async () => {
@@ -216,7 +216,7 @@ describe("a row handed to a session that ended (issue 2886)", () => {
     const t = await handThenRestart({ typing: true });
     t.clock.t += 120_000;
     await t.outbox.tick(AGENT);
-    expect([t.world.sent.map((s) => s.id), t.world.typed]).toEqual([[t.first, t.first], []]);
+    expect([t.world.sent.map((s) => s.id), t.world.typed]).toEqual([[t.first, t.first, t.second], []]);
   });
 
   it("a person's / line is never sent again by the socket", async () => {
