@@ -389,6 +389,33 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     expect(r.made).toHaveLength(before + 1);
   }, 60_000);
 
+  it.each([
+    ["at its prompt", "You've hit your limit · resets 3pm\r\n\r\n> ", 1],
+    [
+      "on a menu",
+      "You've hit your limit · resets 3pm\r\n\r\nWhat do you want to do?\r\n\r\n❯ 1. Stop and wait for limit to reset\r\n  2. Add funds\r\n\r\nEnter to confirm · Esc to cancel\r\n",
+      0,
+    ],
+  ])(
+    "an agent waiting at a usage limit %s",
+    async (_name, screen, moved) => {
+      const r = await rig();
+      const d = await running(r);
+      turn(r, "stop_sequence", {
+        isApiErrorMessage: true,
+        error: "rate_limit",
+      });
+      r.made.at(-1)!.emit(`\x1b[2J\x1b[H${screen}`);
+      await settle();
+      const before = r.made.length;
+      await changed(r, d);
+      await tick(d, 2000);
+      expect(r.made).toHaveLength(before + moved);
+      expect(carried(r)).toBe(moved);
+    },
+    60_000,
+  );
+
   async function mixed(r: Rig) {
     const d = await running(r);
     expect(
