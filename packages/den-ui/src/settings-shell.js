@@ -526,8 +526,8 @@ function foldedHtml(rows, pane, lang) {
 }
 
 function rowsWithMore(rows, pane, lang) {
-  const under = rows.filter((r) => r.more);
-  const shown = foldedHtml(rows.filter((r) => !r.more), pane, lang);
+  const under = rows.filter((r) => r.more === true);
+  const shown = foldedHtml(rows.filter((r) => r.more !== true), pane, lang);
   if (!under.length) return shown;
   return shown + foldHtml(`dn-more-${pane}`, kitT(lang, "kit.dn.more", { n: under.length }), under, lang);
 }
@@ -556,7 +556,7 @@ export function settingsShellHtml(spec) {
   if (contexts && spec.words?.filter) for (const it of contexts.items) if (it.children) it.filterLabel = spec.words.filter;
   const panes = (spec.panes ?? []).map((p) => {
     const named = (p.rows ?? []).flatMap((r) => [r, ...(r.kind === "form" ? r.rows ?? [] : []), ...(r.kind === "pickers" ? r.items ?? [] : [])]);
-    const under = new Set((p.rows ?? []).filter((r) => r.more || r.fold).flatMap((r) => [r, ...(r.rows ?? []), ...(r.items ?? [])]));
+    const under = new Set((p.rows ?? []).filter((r) => r.more === true || r.fold).flatMap((r) => [r, ...(r.rows ?? []), ...(r.items ?? [])]));
     const entries = [...(p.entries ?? []), ...named.filter((r) => r.id && r.label).map((r) => ({ id: r.id, label: r.label, ...(r.terms ? { terms: r.terms } : {}), ...(under.has(r) ? { more: true } : {}) }))];
     return {
       id: p.id,
