@@ -83,7 +83,21 @@ jobs:
       osuser: ${{ steps.select.outputs.osuser }}
       selection: ${{ steps.select.outputs.selection }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The words gate diffs against a base commit (scripts/words-base.txt).
+          fetch-depth: 0
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The words gate diffs against a base commit (scripts/words-base.txt).
           fetch-depth: 0
@@ -154,7 +168,21 @@ jobs:
         run: |
           echo "::error::DEN_SELF_HOSTED is on but DEN_SELF_HOSTED_LABELS is not set. Set it to the runners' labels as a JSON array, such as [\"self-hosted\",\"linux\"], or turn DEN_SELF_HOSTED off. No job was sent to a self-hosted runner."
           exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The words gate diffs against a base commit (scripts/words-base.txt).
+          fetch-depth: 0
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The words gate diffs against a base commit (scripts/words-base.txt).
           fetch-depth: 0
@@ -218,7 +246,18 @@ jobs:
         node: ["22.13.0", "24.13.0"]
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
@@ -286,7 +325,18 @@ jobs:
     env:
       NAV_IMAGE: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:cf0daee9b994042e011bc29f20cdff1a9f682a039b43fcd738f7d8a9d3bcd9d6
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24.13.0"
@@ -335,7 +385,18 @@ jobs:
         run: |
           echo "::error::DEN_SELF_HOSTED is on but DEN_SELF_HOSTED_LABELS is not set. Set it to the runners' labels as a JSON array, such as [\"self-hosted\",\"linux\"], or turn DEN_SELF_HOSTED off. No job was sent to a self-hosted runner."
           exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
@@ -369,7 +430,22 @@ jobs:
         run: |
           echo "::error::DEN_SELF_HOSTED is on but DEN_SELF_HOSTED_LABELS is not set. Set it to the runners' labels as a JSON array, such as [\"self-hosted\",\"linux\"], or turn DEN_SELF_HOSTED off. No job was sent to a self-hosted runner."
           exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The words gate, the subset and the brittle ratchet diff against
+          # the base commit.
+          fetch-depth: 0
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The words gate, the subset and the brittle ratchet diff against
           # the base commit.
@@ -516,7 +592,20 @@ jobs:
         run: |
           echo "::error::DEN_SELF_HOSTED is on but DEN_SELF_HOSTED_LABELS is not set. Set it to the runners' labels as a JSON array, such as [\"self-hosted\",\"linux\"], or turn DEN_SELF_HOSTED off. No job was sent to a self-hosted runner."
           exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -632,7 +721,21 @@ jobs:
       DEN_TEST_WORKERS: "2"
       DEN_TEST_QUARANTINE: exclude
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The affected list diffs against the base commit.
+          fetch-depth: 0
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The affected list diffs against the base commit.
           fetch-depth: 0
@@ -672,7 +775,20 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -703,7 +819,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci-ok.mjs
+          sparse-checkout-cone-mode: false
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: scripts/ci-ok.mjs
@@ -729,7 +860,21 @@ jobs:
       matrix:
         node: ["22.13.0"]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The words gate diffs against a base commit (scripts/words-base.txt).
+          fetch-depth: 0
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The words gate diffs against a base commit (scripts/words-base.txt).
           fetch-depth: 0
@@ -765,7 +910,18 @@ jobs:
         node: ["22.13.0"]
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}

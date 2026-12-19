@@ -10,6 +10,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A checkout on a GitHub runner that stalls on the network is tried once more after a 45-second wait, in every workflow (issue 3138); the second failure fails the job at the second try's step.
+
 ## [0.4.123] - unreleased
 
 ### Added
