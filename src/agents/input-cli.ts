@@ -152,6 +152,8 @@ type PressCtx = {
   enter: Parameters<typeof pressEnter>[2];
   held?: () => boolean;
   forget: () => void;
+  footer: number;
+  lenient?: boolean;
   mine: ReturnType<typeof recallTyped>;
   dir: string;
 };
@@ -178,7 +180,10 @@ async function pressTyped(
     agentScreenCheck(runtime, y) === "dialog" ||
     !sameBox(y, text, before);
   const last = await screenOf(c, sessionId);
-  if (agentScreenCheck(runtime, last, text) === "dialog") return false;
+  const at = typedCheck(last, rt, text, x.footer);
+  const unmarked = x.lenient && at === "not_at_prompt" && !markOnScreen(last);
+  const inBox = !sameBox(now, text, before) || sameBox(last, text, before);
+  if (!unmarked && (at !== "ok" || !inBox)) return false;
   if (await pressEnter(c, sessionId, x.enter, gone, rt)) {
     x.forget();
     return true;
@@ -273,8 +278,13 @@ export async function sendFirstInstruction(
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
       const last = await screenOf(c, sessionId);
-      if (agentScreenCheck(runtime, last, text) === "dialog") {
+      const seenLast = look(last);
+      if (seenLast === "dialog") {
         o.onDialog?.();
+        return false;
+      }
+      if (seenLast !== "ok" || inputLineWords(last, rt, true)) {
+        o.onNotAtPrompt?.();
         return false;
       }
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
@@ -309,6 +319,8 @@ export async function sendFirstInstruction(
         enter: b.enter,
         held: o.held,
         forget,
+        footer,
+        lenient: o.lenient,
         mine,
         dir,
       })

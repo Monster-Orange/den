@@ -262,3 +262,88 @@ describe("issue 3182: the fallback for a missed prompt refuses any mark", () => 
     expect(written[0]).toContain("hello agent");
   });
 });
+
+const TERMINAL_QUESTIONS: [string, string][] = [
+  [
+    "ssh_hostkey",
+    "Are you sure you want to continue connecting (yes/no/[fingerprint])? ",
+  ],
+  ["ssh_password", "ward@host's password: "],
+  ["git_user", "Username for 'https://github.com': "],
+  ["pin", "Enter PIN for authenticator: "],
+  ["yes_no", "Delete it? (yes/no) "],
+  ["apply_hunk", "Apply this hunk [y,n,q,a,d,e,?]? "],
+];
+
+describe("issue 3182: terminal questions are never typed into", () => {
+  it.each(
+    TERMINAL_QUESTIONS.flatMap(([name, line]): [string, string][] => [
+      [name, line],
+      [`${name}_under_box`, boxed("> ", line)],
+    ]),
+  )("%s", async (_name, screen) => {
+    expect(typingCheck(drawn(screen), claude())).toBe("dialog");
+    expect(await typedInto(drawn(screen), false)).toEqual([]);
+    expect(await typedInto(drawn(screen), true)).toEqual([]);
+  });
+});
+
+describe("issue 3182: the last looks pass only on the input prompt", () => {
+  const idle = drawn(boxed("> "));
+  const question = drawn("Delete everything? [y/N]\r\n> ");
+
+  async function readsUntil(mark: string, after: string): Promise<number> {
+    for (let reads = 1; reads < 40; reads++) {
+      const written = await typedInto(idle, false, after, {
+        reads,
+        into: question,
+      });
+      if (written.some((w) => w.includes(mark))) return reads;
+    }
+    throw new Error("never written");
+  }
+
+  it.each([
+    ["menu_under_a_rule", `${RULE}\r\n\u276f Yes\r\n  No\r\n${RULE}`],
+    ["two_line_draft", `${RULE}\r\n> half a thought\r\n  and more\r\n${RULE}`],
+  ])(
+    "%s gets neither the text nor Enter",
+    async (_name, screen) => {
+      const late = drawn(screen);
+      const before = await readsUntil("hello agent", idle);
+      expect(
+        await typedInto(idle, false, idle, { reads: before - 1, into: late }),
+      ).toEqual([]);
+      const echoed = drawn(boxed("> hello agent"));
+      const enter = await readsUntil("\r", echoed);
+      const written = await typedInto(idle, false, echoed, {
+        reads: enter - 1,
+        into: late,
+      });
+      expect(written).not.toContain("\r");
+    },
+    60_000,
+  );
+});
+
+describe("issue 3182: a list in an answer does not hold an idle agent", () => {
+  it.each(["codex", "gemini", "grok"])("%s", (name) => {
+    const screen = readFileSync(
+      `tests/fixtures/agent-screens/${name}/idle-prompt.txt`,
+      "utf8",
+    );
+    const answer = [
+      "\u25cb step one",
+      "\u25cf 1. First, read the file",
+      "( ) open item",
+      "",
+    ].join("\n");
+    const lines = screen.split("\n");
+    const at = lines.findLastIndex((l) =>
+      /^[ \t]*(?:[\u2502\u2503|][ \t]*)?[>\u276f\u203a]/u.test(l),
+    );
+    const boxTop = /^[ \t]*\u256d/u.test(lines[at - 1] ?? "") ? at - 1 : at;
+    lines.splice(boxTop, 0, ...answer.split("\n"));
+    expect(typingCheck(drawn(lines.join("\r\n")), getRuntime(name))).toBe("ok");
+  });
+});
