@@ -25,6 +25,7 @@ export interface DeliveryAgents {
     sender?: Sender,
     deliveryId?: string,
   ): Promise<boolean>;
+  route?(agent: string): string | undefined;
   notAtPrompt?(agent: string): boolean;
   busyReason?(agent: string): string | null;
   why?(agent: string): Promise<HeldCode | null>;
