@@ -5800,7 +5800,9 @@ name, else its hash's first 7 characters).
 
 Den ships no personas (issue 2153): bring your own. Make one with New
 persona, keep them in a repo, or share them through Den Hub, where Den lists
-what its Hub link offers (issue 2152). An install from before keeps the eight
+what its Hub link offers (issue 2152). A linked Den also tells Hub which Hub
+personas it uses (issue 2364): each one's slug and version, and how many agents
+use it. It sends nothing else about those agents. An install from before keeps the eight
 Den used to ship: the first run copies them once to
 `<stateDir>/came-with-den/`, marked **came with Den**, never over a file
 already there, and a copy you delete stays deleted.
