@@ -15,6 +15,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - Den no longer reroutes a command that a deny or ask rule could match.
+- A menu on a Codex, Gemini or Grok screen with many lines of help under it now holds the message too (issue 3210).
 
 ## [0.4.123] - unreleased
 

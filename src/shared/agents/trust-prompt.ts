@@ -265,7 +265,6 @@ const OPTION_ABOVE = /^[ \t]{2,}[^\s⏺⎿]/u;
 const ENDS_ASKING = /[?:][ \t]*$/u;
 const BARE_MARK = /^[ \t│┃]*[>❯›][ \t│┃]*$/u;
 const INPUT_LINE = /^[ \t]*(?:[│┃|][ \t]*)?[>❯›](?:[\t\p{Zs}]|[│┃|]|$)/u;
-const MENU_REACH = 5;
 const OWN_EDGES = /^[\s│┃|>❯›]+|[\s│┃|]+$/gu;
 const OWN_LINE_MIN = 8;
 
@@ -307,7 +306,6 @@ function menuAtEnd(screen: string, own: string): boolean {
     from--;
   return full
     .slice(from)
-    .slice(-MENU_REACH)
     .some((l) => (RADIO.test(l) || RADIO_NUMBERED.test(l)) && !isOurs(l, own));
 }
 

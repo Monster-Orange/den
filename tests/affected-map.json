@@ -3979,6 +3979,11 @@
       "why": "tests that read tests/fixtures/claude-helpers/"
     },
     {
+      "when": ["tests/fixtures/codex-screens/**"],
+      "run": ["tests/unit/agents/captured-screens-3210.test.ts"],
+      "why": "tests that read tests/fixtures/codex-screens/"
+    },
+    {
       "when": ["tests/fixtures/edge/**"],
       "run": [
         "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts",
