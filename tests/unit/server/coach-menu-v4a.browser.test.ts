@@ -89,9 +89,9 @@ async function open(
 
 const coachLabel = (p: Page) =>
   p.evaluate(() =>
-    [...document.querySelectorAll('[data-nav="coach"]')].map((e) =>
-      e.getAttribute("aria-label"),
-    ),
+    [...document.querySelectorAll('[data-nav="coach"]')]
+      .map((e) => e.getAttribute("aria-label") ?? "")
+      .join("|"),
   );
 
 describe("Coach v4, the menu: Den agent and Coach", () => {
@@ -100,7 +100,7 @@ describe("Coach v4, the menu: Den agent and Coach", () => {
     const p = await open(1280, "light", ["a", "b", "c"]);
     await p.waitForSelector('[data-nav="coach"]');
     const order = await p.evaluate(() =>
-      [...document.querySelectorAll(".den-rail [data-nav]")].map(
+      [...document.querySelectorAll("nav [data-nav]")].map(
         (e) => (e as HTMLElement).dataset.nav,
       ),
     );
@@ -113,16 +113,16 @@ describe("Coach v4, the menu: Den agent and Coach", () => {
           ?.getAttribute("aria-label") ?? "",
       ),
     );
-    expect(String((await coachLabel(p))[0] ?? "")).toMatch(/3/);
+    expect(await coachLabel(p)).toMatch(/3/);
     await p.context().close();
   }, 60_000);
 
   it("no findings worth doing: no count", async () => {
     if (!browser) return;
     const p = await open(1280, "light", []);
+    await p.waitForResponse("**/api/coach/worth");
     await p.waitForSelector('[data-nav="coach"]');
-    await p.waitForTimeout(3500);
-    expect(String((await coachLabel(p))[0] ?? "")).not.toMatch(/\d/);
+    expect(await coachLabel(p)).not.toMatch(/\d/);
     await p.context().close();
   }, 60_000);
 
@@ -147,12 +147,9 @@ describe("Coach v4, the menu: Den agent and Coach", () => {
   it("on a phone both entries are in the burger menu", async () => {
     if (!browser) return;
     const p = await open(390, "light", ["a", "b"], "/agents");
-    await p
-      .getByRole("button", { name: /menu|navigation/i })
-      .first()
-      .click();
-    const visible = (nav: string) =>
-      p.locator(`[data-nav="${nav}"]`).first().isVisible();
+    await p.locator("#den-menu-btn").click();
+    const visible = async (nav: string) =>
+      (await p.locator(`[data-nav="${nav}"]:visible`).count()) > 0;
     expect(await visible("server-agent")).toBe(true);
     expect(await visible("coach")).toBe(true);
     expect(await p.locator('[data-nav="coach"]').count()).toBe(1);
@@ -161,7 +158,12 @@ describe("Coach v4, the menu: Den agent and Coach", () => {
 
   it("opening the Coach page marks it current and clears the number", async () => {
     if (!browser) return;
-    const p = await open(1280, "light", ["a", "b", "c"], "/server-agent?tab=coach");
+    const p = await open(
+      1280,
+      "light",
+      ["a", "b", "c"],
+      "/server-agent?tab=coach",
+    );
     await p.waitForSelector('[data-nav="coach"]');
     await p.waitForFunction(
       () =>
@@ -170,9 +172,12 @@ describe("Coach v4, the menu: Den agent and Coach", () => {
           ?.getAttribute("aria-current") === "page",
     );
     await p.waitForFunction(
-      () => !/\d/.test(
-        document.querySelector('[data-nav="coach"]')?.getAttribute("aria-label") ?? "",
-      ),
+      () =>
+        !/\d/.test(
+          document
+            .querySelector('[data-nav="coach"]')
+            ?.getAttribute("aria-label") ?? "",
+        ),
     );
     expect(
       await p.locator('[data-nav="server-agent"]').getAttribute("aria-current"),
@@ -194,11 +199,8 @@ describe("Coach v4, the menu: Den agent and Coach", () => {
           ),
         );
         if (w === 390) {
-          await p
-            .getByRole("button", { name: /menu|navigation/i })
-            .first()
-            .click();
-          await p.waitForTimeout(400);
+          await p.locator("#den-menu-btn").click();
+          await p.waitForSelector('[data-nav="coach"]:visible');
         }
         await p.screenshot({
           path: path.join(shots, `real-menu-${w}-${scheme}.png`),

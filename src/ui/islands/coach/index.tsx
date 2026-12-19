@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, useCallback } from "react";
 import { denQuery } from "../query/entry.js";
 import { buttonClass } from "../../../../packages/den-ui/src/button.js";
 import type { CoachPage, CoachPageFinding } from "../../../coach/page-shape.js";
@@ -164,10 +164,12 @@ function Section({
 }
 
 function Numbers({ o }: { o: CoachMountOptions }) {
-  const slot = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (slot.current) o.numbers(slot.current);
-  }, [o]);
+  const slot = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (el) o.numbers(el);
+    },
+    [o],
+  );
   return (
     <details className="cp-s cp-n" data-part="numbers">
       <summary>{o.t("co.pg.numbers")}</summary>

@@ -170,7 +170,7 @@ function paintList() {
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
-  const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
+  const none = `<div class="none" data-none>${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
   else if (byGroup)

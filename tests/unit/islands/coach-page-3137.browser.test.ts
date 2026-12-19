@@ -68,7 +68,7 @@ const f = (
   over: Partial<CoachPageFinding> = {},
 ): CoachPageFinding => ({
   id,
-  kind: id.split(":")[0]!,
+  kind: id.slice(0, id.indexOf(":")),
   agent,
   project: "warehouse",
   cost: { count: 84, unit: "stops" },

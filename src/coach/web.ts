@@ -41,7 +41,12 @@ import {
 import { improvedOf } from "./improved.js";
 import { runCoach } from "./run.js";
 import { coachPageOf } from "./coach-routes.js";
-import { nextRunAt, DEFAULT_RUN_AT, type DailyDeps } from "./daily.js";
+import {
+  nextRunAt,
+  startDailyCoach,
+  DEFAULT_RUN_AT,
+  type DailyDeps,
+} from "./daily.js";
 import { coachRunTracker } from "./run-state.js";
 import { markSeen, readSeen } from "./seen.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
@@ -324,9 +329,21 @@ export function createCoachWeb(host: CoachWebHost) {
   const look = lookups(host);
   return {
     routeDeps: () => routeDeps(look),
-    dailyDeps: (
-      bell: DailyDeps["bell"],
-    ): DailyDeps => {
+    row: (user: ReturnType<typeof readUserConfig>) => {
+      try {
+        const c = readAgentsConfig(undefined, user).coach;
+        return {
+          enabled: c?.enabled !== false,
+          run_at: c?.run_at ?? DEFAULT_RUN_AT,
+        };
+      } catch {
+        return null;
+      }
+    },
+    startDaily(bell: DailyDeps["bell"]) {
+      startDailyCoach(this.dailyDeps(bell));
+    },
+    dailyDeps: (bell: DailyDeps["bell"]): DailyDeps => {
       const deps = routeDeps(look);
       return {
         stateDir: getStateDir(),

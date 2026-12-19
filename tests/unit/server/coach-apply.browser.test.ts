@@ -107,7 +107,7 @@ async function open(width: number, persona: string) {
     await r.continue();
   });
   await signInPage(p, s!.stateDir, s!.base, "/server-agent?tab=coach");
-  await p.locator("[data-finding]").first().waitFor({ timeout: 20_000 });
+  await p.waitForSelector("[data-finding]", { timeout: 20_000 });
   return { p, release };
 }
 

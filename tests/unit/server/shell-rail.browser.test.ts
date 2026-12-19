@@ -312,7 +312,7 @@ describe("the rail", () => {
         for (const w of [1280, 390]) {
           await p.setViewportSize({ width: w, height: w === 390 ? 844 : 800 });
           if (w === 390) {
-            const burger = p.getByRole("button", { name: /menu/i }).first();
+            const burger = p.locator("#den-menu-btn");
             if (await burger.count()) await burger.click();
           }
           await p.screenshot({

@@ -15,7 +15,7 @@ import {
 } from "./asks.js";
 import type { ConversationWhy } from "../shared/agents/conversation-history.js";
 import { mapLimited } from "../shared/map-limited.js";
-import { CoachRunError, classifyReadError } from "./run-state.js";
+import { CoachRunError, classifyReadError } from "./run-error.js";
 
 const DAY_MS = 86_400_000;
 

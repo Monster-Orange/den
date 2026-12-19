@@ -69,13 +69,17 @@ async function open(path: string): Promise<Page> {
     }),
   );
   await signInPage(p, s!.stateDir, s!.base, path);
-  await p.locator("#agl button.agr[data-id]").first().waitFor({ timeout: 20_000 });
+  await p.waitForSelector("#agl button[data-id]", { timeout: 20_000 });
   return p;
 }
 
 const bandsInOrder = (p: Page) =>
   p.evaluate(() =>
-    [...document.querySelectorAll("#agl .wsg")].map(
+    [
+      ...document.querySelectorAll(
+        "#agl [data-band], #agl [role='group'][data-ws]",
+      ),
+    ].map(
       (e) =>
         (e as HTMLElement).dataset.band ??
         `project:${(e as HTMLElement).dataset.ws}`,
@@ -89,19 +93,26 @@ describe("3137 Agents list: This Den band is first in every view", () => {
       const p = await open("/agents");
       await p.locator(`[data-by-switch] button[data-by="${by}"]`).click();
       await p
-        .locator(`[data-by-switch] button[data-by="${by}"][aria-pressed="true"]`)
+        .locator(
+          `[data-by-switch] button[data-by="${by}"][aria-pressed="true"]`,
+        )
         .waitFor();
       await p
         .locator('#agl [data-band="this-den"] a[data-coach-line]')
         .waitFor();
-      expect((await bandsInOrder(p))[0]).toBe("this-den");
+      expect(await bandsInOrder(p)).toEqual(
+        expect.arrayContaining(["this-den"]),
+      );
+      expect((await bandsInOrder(p)).indexOf("this-den")).toBe(0);
       expect(
         await p.locator('#agl [data-band="this-den"] [data-id]').count(),
       ).toBe(1);
       expect(await p.locator(`#agl [data-id="${sid.server}"]`).count()).toBe(1);
       expect(
         await p
-          .locator('#agl [data-band="this-den"] a[href="/server-agent?tab=coach"]')
+          .locator(
+            '#agl [data-band="this-den"] a[href="/server-agent?tab=coach"]',
+          )
           .count(),
       ).toBe(1);
       expect(
@@ -114,7 +125,8 @@ describe("3137 Agents list: This Den band is first in every view", () => {
   it("with a project picked it is still first", async () => {
     if (!browser) return;
     const p = await open("/agents?ws=north");
-    expect((await bandsInOrder(p))[0]).toBe("this-den");
+    expect(await bandsInOrder(p)).toEqual(expect.arrayContaining(["this-den"]));
+    expect((await bandsInOrder(p)).indexOf("this-den")).toBe(0);
     await p.context().close();
   }, 60_000);
 });

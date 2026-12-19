@@ -213,7 +213,7 @@ describe("issue 3137: the Coach's bell note", () => {
     };
     expect(n.msg.vars).toMatchObject({ count: 2, id: "polling:a", agent: "a" });
     expect(n.links.map((l) => l.href)).toEqual(["/server-agent?tab=coach"]);
-    expect(`${n.text} ${n.msg.key}`).not.toMatch(/needs you/i);
+    expect(n.msg.key).toBe("bell.m.coachWorth");
   });
 
   it("at most one note a day, even after Run now", async () => {

@@ -198,7 +198,7 @@ describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
     await until(p, "this-den", ["srv"]);
     await until(p, "pinned", ["ada"]);
     expect(await p.locator('#agl [data-agent="srv"]').count()).toBe(1);
-    expect(await p.locator("#agl .none, #agl [data-empty]").count()).toBe(0);
+    expect(await p.locator("#agl [data-none]").count()).toBe(0);
     await p.context().close();
   }, 60_000);
 
