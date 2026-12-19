@@ -85,7 +85,7 @@ describe("a start that fails", () => {
 
   it("never stays on Starting: says why, with Sign in and Try again", async () => {
     if (!browser) return;
-    const p = await open(den.s(), "/server-agent");
+    const p = await open(den.s(), "/");
     await p.waitForSelector("#sa-pane [data-id]", { timeout: 20_000 });
     const pty = den.s().made[0];
     pty.emit("\r\nInvalid API key · Please run /login\r\n");
@@ -106,6 +106,11 @@ describe("a start that fails", () => {
     await p.context().close();
   }, 90_000);
 
+});
+
+describe("a start that is refused or shows nothing", () => {
+  const den = withServer({ serverAgent: "never" });
+
   it("a refused start says why and offers Try again", async () => {
     if (!browser) return;
     const p = await open(den.s(), "/agents");
@@ -124,7 +129,7 @@ describe("a start that fails", () => {
         json: { ...j, state: "none", neverStarted: true, problem: undefined },
       });
     });
-    await p.goto(`${den.s().base}/server-agent`);
+    await p.goto(`${den.s().base}/`);
     const why = p.locator('[data-note="failed"]');
     await why.waitFor({ timeout: 20_000 });
     expect(await why.textContent()).toContain("boom");
@@ -160,12 +165,64 @@ describe("a start that fails", () => {
         },
       });
     });
-    await p.goto(`${den.s().base}/server-agent`);
+    await p.goto(`${den.s().base}/`);
     const why = p.locator('[data-note="failed"]');
     await why.waitFor({ timeout: 40_000 });
     expect(await why.getAttribute("data-why")).toBe("unknown");
     expect(await p.locator('[data-note="starting"]').count()).toBe(0);
     expect(await p.locator('[data-act="start"]').isVisible()).toBe(true);
+    await p.context().close();
+  }, 90_000);
+});
+
+async function statusSays(p: Page, over: Record<string, unknown>) {
+  await p.route("**/api/server-agent", async (r) => {
+    if (r.request().method() !== "GET") return r.continue();
+    const res = await r.fetch();
+    const j = (await res.json()) as Record<string, unknown>;
+    await r.fulfill({ response: res, json: { ...j, ...over } });
+  });
+}
+
+describe("Den agent opened from the menu or the Agents list", () => {
+  const den = withServer({ serverAgent: "never" });
+  const startButton = '#sa-body [data-act="start"]';
+
+  it("never started: a box with Start, and nothing starts by itself", async () => {
+    if (!browser) return;
+    const p = await open(den.s(), "/server-agent");
+    await p.locator('[data-note="never"]').waitFor({ timeout: 20_000 });
+    expect(await p.locator(startButton).isVisible()).toBe(true);
+    expect(await p.locator('[data-act="fresh"]').count()).toBe(0);
+    expect(den.s().made).toHaveLength(0);
+    await p.context().close();
+  }, 90_000);
+
+  it("Agents list: the never-started row has Start, and starts nothing", async () => {
+    if (!browser) return;
+    const p = await open(den.s(), "/agents");
+    const row = p.locator('[data-band="this-den"] [data-state="never"]');
+    await row.waitFor({ timeout: 20_000 });
+    expect(
+      await row.locator('[data-act="start-this-den"]').isVisible(),
+    ).toBe(true);
+    expect(den.s().made).toHaveLength(0);
+    await p.context().close();
+  }, 90_000);
+
+  it("removed: not called never started, on the page, at home or in Agents", async () => {
+    if (!browser) return;
+    const p = await open(den.s(), "/agents");
+    await statusSays(p, { state: "none", neverStarted: false });
+    for (const at of ["/server-agent", "/"]) {
+      await p.goto(`${den.s().base}${at}`);
+      await p.locator('[data-note="idle"]').waitFor({ timeout: 20_000 });
+      expect(await p.locator('[data-note="never"]').count()).toBe(0);
+    }
+    await p.goto(`${den.s().base}/agents`);
+    await p.waitForSelector('[data-empty="agents"], [data-none], .agrow');
+    expect(await p.locator('[data-state="never"]').count()).toBe(0);
+    expect(den.s().made).toHaveLength(0);
     await p.context().close();
   }, 90_000);
 });

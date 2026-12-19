@@ -66,7 +66,7 @@ export function serverAgentView(s, o = {}) {
       autoStart: false,
       terminal: null,
     };
-  if (s.neverStarted && s.state === "none" && !o.popup)
+  if (s.neverStarted && s.state === "none" && o.home)
     return {
       sub,
       body: `<p class="note" data-note="starting">${esc(t("sa.starting"))}</p>${readsOnly}`,
@@ -231,7 +231,8 @@ function paint() {
   const q = new URLSearchParams(location.search);
   const v = serverAgentView(s, {
     trustLater: st.trustLater,
-    popup: q.has("settings") || q.has("account"),
+    home:
+      location.pathname === "/" && !q.has("settings") && !q.has("account"),
   });
   sub.textContent = v.sub;
   if (v.terminal) st.failure = null;
