@@ -310,6 +310,17 @@ describe("2947: a React settings row is the classic row, tag for tag", () => {
     expect(react).toBe(classic);
   });
 
+  it.each(["agents.resume_batch", "a.sel", "server.self_update"])(
+    "issue 3183: %s names its help in the control's description",
+    async (id) => {
+      if (!page) return;
+      const row = CASES.find((c) => c[1].id === id)![1];
+      const react = await normal(renderRow(row, "en"), id);
+      expect(react).toContain(`aria-describedby="${id}-h"`);
+      expect(react).toContain(`id="${id}-h"`);
+    },
+  );
+
   it("the comparison fails when a row loses its last-changed line (planted difference)", async () => {
     if (!page) return;
     const row = CASES[0][1];
