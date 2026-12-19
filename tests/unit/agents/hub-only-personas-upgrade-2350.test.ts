@@ -15,6 +15,7 @@ import {
   readRecord,
   writeRecord,
 } from "../../../src/shared/agents/records.js";
+import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
@@ -100,6 +101,35 @@ describe("2350: a starter id moves to hub.<id>", () => {
       persona: `hub.${id}`,
       personaOrigin: "hub",
     });
+  });
+
+  it("a record with no recorded origin moves too", async () => {
+    const r = await rig();
+    await runningOn(r, "reviewer", "a1");
+    dropLocal(r);
+    const rec = readRecord(r.stateDir, "a1")!;
+    delete rec.personaOrigin;
+    writeRecord(r.stateDir, rec);
+    await sync(r, STARTERS);
+    const out = reconcileAgentPersonas(resolveAgentsDeps(r.deps));
+    expect(out.moved).toEqual([
+      { agent: "a1", from: "reviewer", to: "hub.reviewer" },
+    ]);
+  });
+
+  it("the server agent's record is left alone", async () => {
+    const r = await rig();
+    await runningOn(r, "reviewer", "a1");
+    dropLocal(r);
+    writeRecord(r.stateDir, {
+      ...readRecord(r.stateDir, "a1")!,
+      workspace: SERVER_SCOPE,
+    });
+    const before = readRecord(r.stateDir, "a1");
+    await sync(r, STARTERS);
+    const out = reconcileAgentPersonas(resolveAgentsDeps(r.deps));
+    expect(out).toEqual({ moved: [], flagged: [] });
+    expect(readRecord(r.stateDir, "a1")).toEqual(before);
   });
 
   it("a record that still says reviewer resolves to the Hub persona until it moves", async () => {
