@@ -6,11 +6,16 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.124] - unreleased
 
+### Migrations
+
+- After the update, restart agents that are already running, or their heavy commands don't go through the test gate.
+
 ### Changed
 
 ### Fixed
 
 - A checkout on a GitHub runner that stalls on the network is tried once more after a 45-second wait, in every workflow (issue 3138); the second failure fails the job at the second try's step.
+- Den no longer reroutes a command that a deny or ask rule could match.
 
 ## [0.4.123] - unreleased
 
