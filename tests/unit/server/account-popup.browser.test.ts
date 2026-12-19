@@ -9,6 +9,7 @@ import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const BROWSERS = ["chromium", "webkit"] as const;
@@ -181,13 +182,23 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     );
     expect(want).not.toBe("");
     await p.click(`${row} label:has(input[value="${want}"])`);
-    await p.waitForFunction(
-      async (v) => {
+    expect(
+      await p.evaluate(async () => {
         const r = await fetch("/api/settings", { cache: "no-store" });
-        return ((await r.json()) as { graph?: { workspaces?: string } }).graph?.workspaces === v;
-      },
-      want,
-      { timeout: 15_000, polling: 250 },
+        return ((await r.json()) as { graph?: { workspaces?: string } }).graph
+          ?.workspaces;
+      }),
+    ).not.toBe(want);
+    await p.click("dialog#dn-account [data-dn-foot='save']");
+    await until(
+      "graph.workspaces to be saved",
+      async () =>
+        (await p.evaluate(async () => {
+          const r = await fetch("/api/settings", { cache: "no-store" });
+          return ((await r.json()) as { graph?: { workspaces?: string } }).graph
+            ?.workspaces;
+        })) === want,
+      { timeout: 15_000 },
     );
     await ctx.close();
   }, 60_000);
