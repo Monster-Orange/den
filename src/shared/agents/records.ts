@@ -64,6 +64,7 @@ export interface AgentRecord {
   trustAsked?: string;
   trustDeclined?: string;
   accountHeld?: string;
+  accountRestart?: { to: string; told?: true };
   account?: string;
   outcome?: AgentOutcome;
   usage?: AgentUsage;

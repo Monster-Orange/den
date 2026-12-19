@@ -1,133 +1,232 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { listRecords } from "../../../src/shared/agents/records.js";
+import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import * as ops from "../../../src/agents/agent-ops.js";
 import {
-  ACCOUNT_NUDGE,
-  allowAccountPair,
-} from "../../../src/agents/account-held.js";
+  ACCOUNT_CARRY_ON,
+  accountRestartsSettled,
+} from "../../../src/agents/account-restart.js";
+import { sharedOutbox } from "../../../src/outbox/shared.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
+import { loginAccount } from "../../../src/shared/agents/login-account.js";
 import { pairKey } from "../../../src/shared/agents/account-dialog.js";
+import { settingKind } from "../../../src/ui/cli/setting-change.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
-afterEach(cleanupRigs);
+afterEach(async () => {
+  await accountRestartsSettled();
+  await cleanupRigs();
+});
 
 const CLEAR = "\x1b[2J\x1b[H";
 const HELD =
   CLEAR +
   "This session belongs to another account, so nothing was sent.\r\n" +
   "Send a message to choose which account to use.\r\n> ";
-const CHOOSER =
-  CLEAR + "FAKE account chooser\r\n> FAKE continue\r\n  FAKE stop\r\n";
-const SIGN_IN =
-  CLEAR +
-  "Sign in to continue\r\n\r\n❯ 1. Yes, continue\r\n  2. No\r\n\r\nEnter to confirm\r\n";
-const FAKE = {
-  yes: /FAKE continue/,
-  no: /FAKE stop/,
-  title: /FAKE account chooser/,
-} as never;
-const FROM = "org-first";
-const TO = "org-second";
-const PAIR = pairKey(FROM, TO);
+const dialog = (title: string) =>
+  `${HELD}\r\n\r\n${title}\r\n\r\n❯ 1. Yes\r\n  2. No\r\n\r\nEnter to confirm · Esc to cancel\r\n`;
 
-interface Note {
-  id: string;
-  read?: unknown;
-  subject: string;
-  actions?: Array<{ key: string; pair?: string }>;
-}
+const cfg = (r: Rig) => path.join(r.dir, "claude-config");
+const login = (r: Rig, name: string) => {
+  fs.mkdirSync(cfg(r), { recursive: true });
+  fs.writeFileSync(
+    path.join(cfg(r), ".claude.json"),
+    JSON.stringify({
+      oauthAccount: { accountUuid: name, organizationUuid: `org-${name}` },
+    }),
+  );
+};
+const hash = (r: Rig) => loginAccount(r.deps.env!)!;
 
-function notes(r: Rig): Note[] {
-  const f = path.join(r.stateDir, "notifications.json");
-  if (!fs.existsSync(f)) return [];
-  return (
-    JSON.parse(fs.readFileSync(f, "utf-8")) as { items: Note[] }
-  ).items.filter((n) => n.subject === "record:agents-account-dialog");
-}
+const idle = (r: Rig, stop = "stop_sequence") => {
+  const rec = readRecord(r.stateDir, "be-dev")!;
+  const dir = path.join(r.dir, "claude-config", "projects", "p");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, `${rec.resumeToken}.jsonl`),
+    JSON.stringify({ type: "assistant", message: { stop_reason: stop } }) +
+      "\n",
+  );
+};
 
-async function two(r: Rig) {
-  r.deps.env = {
-    ...r.deps.env,
-    CLAUDE_CONFIG_DIR: path.join(r.dir, "claude-config"),
+async function held(r: Rig, screen = HELD) {
+  r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: cfg(r) };
+  login(r, "first");
+  expect(
+    await cmdAgents(["start", "-w", "north", "--persona", "be-dev"], r.deps),
+  ).toBe(0);
+  await settle();
+  const pty = r.made.at(-1)!;
+  const kill = pty.kill.bind(pty);
+  pty.kill = (s: string) => {
+    kill(s);
+    setTimeout(() => pty.exit(0), 10);
   };
-  const ptys = [];
-  for (const ws of ["north", "south"]) {
-    expect(
-      await cmdAgents(["start", "-w", ws, "--persona", "be-dev"], r.deps),
-    ).toBe(0);
-    ptys.push(r.made[r.made.length - 1]);
-  }
-  expect(listRecords(r.stateDir)).toHaveLength(2);
-  return { ptys, d: ops.resolveAgentsDeps(r.deps) };
+  r.deps.stopWaitMs = 2000;
+  idle(r);
+  const from = hash(r);
+  login(r, "second");
+  pty.emit(screen);
+  await settle();
+  const pair = pairKey(from, hash(r));
+  return { d: ops.resolveAgentsDeps(r.deps), pair, pty, from };
 }
 
-const show = async (ptys: Array<{ emit(s: string): void }>, text: string) => {
-  for (const p of ptys) p.emit(text);
+const audit: string[] = [];
+const control = (...pairs: string[]) => ({
+  pairs: () => pairs,
+  audit: (s: string) => void audit.push(s),
+});
+const tick = async (
+  d: ReturnType<typeof ops.resolveAgentsDeps>,
+  c: ReturnType<typeof control>,
+) => {
+  await ops.accountTick(d, c);
+  await accountRestartsSettled();
   await settle();
 };
 
-const control = (allowed: string[]) => ({
-  orgs: () => ({ from: FROM, to: TO }),
-  pairs: () => ({ allowed, declined: [] as string[] }),
-  chooser: FAKE,
-});
+const notes = (r: Rig) => {
+  const f = path.join(r.stateDir, "notifications.json");
+  if (!fs.existsSync(f)) return [];
+  const { items } = JSON.parse(fs.readFileSync(f, "utf-8")) as {
+    items: { subject: string }[];
+  };
+  return items.filter((n) => n.subject === "record:agents-account-dialog");
+};
+const queued = (r: Rig): { text: string }[] => {
+  const f = path.join(r.stateDir, "outbox.json");
+  return fs.existsSync(f)
+    ? ((JSON.parse(fs.readFileSync(f, "utf-8")) as Record<string, never>)[
+        "be-dev"
+      ] ?? [])
+    : [];
+};
+const carryOns = (r: Rig) =>
+  queued(r).filter((m) => m.text === ACCOUNT_CARRY_ON);
 
-describe("issue 2592: an allowed pair continues with no person's input", () => {
-  it("sends the nudge, then presses continue on the chooser, for every held agent", async () => {
+describe("issue 2592: an allowed account pair restarts a held agent", () => {
+  it("restarts it, queues one carry-on, types no key into the notice, records the pair", async () => {
     const r = await rig();
-    const { ptys, d } = await two(r);
-    await show(ptys, HELD);
-    const before = ptys.map((p) => p.writes.length);
-
-    await ops.accountTick(d, control([PAIR]));
-    expect(ptys.map((p) => p.writes.slice(before[0]))).toEqual(
-      ptys.map(() => [ACCOUNT_NUDGE]),
-    );
-
-    await show(ptys, CHOOSER);
-    const mid = ptys.map((p) => p.writes.length);
-    await ops.accountTick(d, control([PAIR]));
-    expect(ptys.map((p, i) => p.writes.slice(mid[i]))).toEqual(
-      ptys.map(() => ["\r"]),
-    );
+    const { d, pair, pty } = await held(r);
+    const typed = pty.writes.length;
+    const before = r.made.length;
+    audit.length = 0;
+    await tick(d, control(pair));
+    expect(r.made).toHaveLength(before + 1);
+    expect(pty.writes.length).toBe(typed);
+    expect(carryOns(r)).toHaveLength(1);
+    expect(audit).toEqual([`account restart be-dev ${pair}`]);
+    await tick(d, control(pair));
     expect(notes(r)).toEqual([]);
-  }, 30_000);
-});
+    expect(carryOns(r)).toHaveLength(1);
+  }, 60_000);
 
-describe("issue 2592: an undecided pair is one note with one Allow", () => {
-  it("the note carries the pair, nothing is typed, and Allow frees every agent", async () => {
+  it("a pair nobody allowed (the default) restarts nothing and leaves the note", async () => {
     const r = await rig();
-    const { ptys, d } = await two(r);
-    await show(ptys, HELD);
-    const typed = ptys.map((p) => p.writes.length);
-
-    await ops.accountTick(d, control([]));
-    await ops.accountTick(d, control([]));
-    expect(ptys.map((p) => p.writes.length)).toEqual(typed);
+    const { d } = await held(r);
+    const before = r.made.length;
+    await tick(d, control());
+    expect(r.made).toHaveLength(before);
     expect(notes(r)).toHaveLength(1);
-    expect(notes(r)[0].actions).toEqual([{ key: "allow", pair: PAIR }]);
+  }, 60_000);
 
-    const pairs = { allowed: [] as string[], declined: [] as string[] };
-    allowAccountPair(pairs, PAIR);
-    expect(pairs.allowed).toEqual([PAIR]);
+  it("a message already waiting still arrives, once", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    const outbox = sharedOutbox(d);
+    outbox.send("be-dev", "waiting-before-the-restart", { kind: "den" });
+    await outbox.tick("be-dev");
+    await tick(d, control(pair));
+    idle(r, "end_turn");
+    r.made.at(-1)!.emit(`${CLEAR}> `);
+    const typedIn = () =>
+      r.made
+        .map((p) => p.writes.join(""))
+        .join("")
+        .split("waiting-before-the-restart").length - 1;
+    for (let i = 0; i < 20 && typedIn() === 0; i++) {
+      await new Promise((done) => setTimeout(done, 500));
+      await outbox.tick("be-dev");
+    }
+    const carried = () =>
+      r.made
+        .map((p) => p.writes.join(""))
+        .join("")
+        .split("the Claude login moved").length - 1;
+    for (let i = 0; i < 20 && carried() === 0; i++) {
+      idle(r, "end_turn");
+      r.made.at(-1)!.emit(`${CLEAR}> `);
+      await new Promise((done) => setTimeout(done, 500));
+      await outbox.tick("be-dev");
+    }
+    await outbox.tick("be-dev");
+    expect(typedIn()).toBe(1);
+    expect(carried()).toBe(1);
+  }, 60_000);
 
-    await ops.accountTick(d, control(pairs.allowed));
-    expect(ptys.map((p) => p.writes.slice(typed[0]))).toEqual(
-      ptys.map(() => [ACCOUNT_NUDGE]),
-    );
-  }, 30_000);
+  it("once per account switch, also after a restart of Den", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    await tick(d, control(pair));
+    const after = r.made.length;
+    r.made.at(-1)!.emit(HELD);
+    await settle();
+    await tick(ops.resolveAgentsDeps(r.deps), control(pair));
+    expect(r.made).toHaveLength(after);
+    expect(notes(r)).toHaveLength(1);
+    expect(readRecord(r.stateDir, "be-dev")!.accountRestart?.to).toBe(hash(r));
+  }, 60_000);
 });
 
-describe("issue 2592: other dialogs are never answered", () => {
-  it("a sign-in dialog gets no key even when the pair is allowed", async () => {
+describe("issue 2592: who is never restarted", () => {
+  const none = async (r: Rig, d: never, pair: string) => {
+    const before = r.made.length;
+    await tick(d, control(pair));
+    expect(r.made).toHaveLength(before);
+    expect(carryOns(r)).toEqual([]);
+  };
+
+  it("an agent that is working", async () => {
     const r = await rig();
-    const { ptys, d } = await two(r);
-    await show(ptys, SIGN_IN);
-    const typed = ptys.map((p) => p.writes.length);
-    await ops.accountTick(d, control([PAIR]));
-    expect(ptys.map((p) => p.writes.length)).toEqual(typed);
-    expect(notes(r)).toEqual([]);
-  }, 30_000);
+    const { d, pair } = await held(r);
+    idle(r, "tool_use");
+    await none(r, d as never, pair);
+  }, 60_000);
+
+  it.each([
+    ["sign-in", "Sign in to continue"],
+    ["payment", "Add a payment method to continue"],
+    ["permission", "Do you want to proceed?"],
+  ])(
+    "an agent waiting on a %s dialog",
+    async (_k, title) => {
+      const r = await rig();
+      const { d, pair } = await held(r, dialog(title));
+      await none(r, d as never, pair);
+    },
+    60_000,
+  );
+
+  it("an agent not on the notice", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r, `${CLEAR}> `);
+    await none(r, d as never, pair);
+  }, 60_000);
+
+  it("an agent with no recorded account", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    const { account: _a, ...rest } = readRecord(r.stateDir, "be-dev")!;
+    writeRecord(r.stateDir, rest);
+    await none(r, d as never, pair);
+  }, 60_000);
+});
+
+describe("issue 2592: the setting", () => {
+  it("allowing a pair needs the person's Allow", () => {
+    expect(settingKind("agents.account_pairs", "personal").widens).toBe(true);
+    expect(settingKind("agents.account_pairs", "strict").widens).toBe(true);
+  });
 });
