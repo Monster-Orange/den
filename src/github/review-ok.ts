@@ -36,8 +36,12 @@ export interface ReviewOkAnswer {
   body: Record<string, unknown>;
 }
 
-export const signedText = (repo: string, pr: number, head: string): string =>
-  `${repo}#${pr} ${head}\n`;
+export const signedText = (
+  repo: string,
+  pr: number,
+  base: string,
+  head: string,
+): string => `${repo}#${pr} ${base} ${head}\n`;
 
 export function reviewerKey(
   stateDir: string,
@@ -191,6 +195,9 @@ export async function runReviewOk(
     return refuse(409, "review_ok_state", `${repo}#${pr} is not open`);
   if (!SHA_RE.test(head))
     return refuse(502, "review_ok_github", "GitHub gave no head sha");
+  const base = String(obj(pull.base).ref ?? "");
+  if (!/^\S+$/.test(base))
+    return refuse(502, "review_ok_github", "GitHub gave no base branch");
   if (seen !== head)
     return refuse(
       409,
@@ -215,7 +222,7 @@ export async function runReviewOk(
     );
   let signature: string;
   try {
-    signature = signOk(key.signingKey, signedText(full, pr, head));
+    signature = signOk(key.signingKey, signedText(full, pr, base, head));
   } catch (e) {
     return refuse(500, "review_ok_sign", (e as Error).message);
   }
