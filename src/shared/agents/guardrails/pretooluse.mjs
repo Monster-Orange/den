@@ -8,6 +8,7 @@ import {
   onOff,
   routeCommand,
 } from "./gate-route.mjs";
+import { ruleCouldMatch } from "./permission-rules.mjs";
 import {
   PUBLIC_TEXT_FAILED,
   looksLikeGhWrite,
@@ -655,7 +656,7 @@ export function routeSettings(file) {
   }
 }
 
-export function gateDecision(input, cli, settingsFile) {
+export function gateDecision(input, cli, settingsFile, rules = {}) {
   if (!cli || input?.tool_name !== "Bash") return null;
   const ti =
     input.tool_input && typeof input.tool_input === "object"
@@ -670,7 +671,16 @@ export function gateDecision(input, cli, settingsFile) {
         parse: parseShell,
       })
     : null;
-  if (r) return { input: { ...ti, command: r.command } };
+  if (
+    r &&
+    !ruleCouldMatch(ti.command.trim(), parseShell(ti.command)[0][0].words, {
+      cwd: typeof input.cwd === "string" ? input.cwd : process.cwd(),
+      env: process.env,
+      platform: process.platform,
+      ...rules,
+    })
+  )
+    return { input: { ...ti, command: r.command } };
   const h = heavyProgram(ti.command, {
     programs: s.programs,
     parse: parseShell,
@@ -777,6 +787,11 @@ async function main() {
         masked ? { ...parsed, tool_input: masked } : parsed,
         arg("--gate"),
         arg("--gate-settings"),
+        {
+          launch: arg("--launch-settings"),
+          managedDirs: [arg("--managed-dir")].filter(Boolean),
+          preferenceDirs: [arg("--preferences-dir")].filter(Boolean),
+        },
       );
     }
   } catch {
