@@ -7,6 +7,7 @@ import {
   endsAtLogout,
   sessionWarning,
 } from "../shared/launchd-session.js";
+import { nodePathRow, type NodePaths } from "./doctor-node-path.js";
 import { localDate } from "../shared/local-time.js";
 import type { AlwaysOnGap } from "../shared/agents/always-on-check.js";
 import type { SignInPick } from "../shared/agents/signin-accounts.js";
@@ -29,14 +30,19 @@ export interface ServiceJob {
 export interface WhereDeps {
   cli: string;
   platform: NodeJS.Platform;
-  server: () => Promise<{ launchd?: string | null } | null>;
+  server: () => Promise<{
+    launchd?: string | null;
+    node?: string | null;
+  } | null>;
   host: () => Promise<{
     launchd: string | null;
+    node?: string | null;
     pid?: number;
     startedAt?: string;
     access?: { exe: string; fullDiskAccess: boolean | null } | null;
   } | null>;
   service: () => ServiceJob | null;
+  jobNodes?: () => NodePaths["jobs"];
   hostJob?: () => number | null;
   hostJobInstalled?: () => boolean;
   signIn?: () => Promise<TokenStatus | null>;
@@ -57,7 +63,8 @@ export interface WhereRow {
     | "runtime sign-in"
     | "keep running"
     | "keychain token"
-    | "survives logout";
+    | "survives logout"
+    | "node";
   session: string;
   status: "ok" | "info" | "warn";
   detail?: string;
@@ -258,6 +265,15 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
     );
   }
   rows.push(serviceRow(svc, d.cli));
+  const jobs = d.jobNodes?.() ?? [];
+  const nodeRow =
+    server?.node || host?.node || jobs.length
+      ? nodePathRow(
+          { server: server?.node ?? null, host: host?.node ?? null, jobs },
+          d.cli,
+        )
+      : null;
+  if (nodeRow) rows.push(nodeRow);
   if (svc?.mode === "always") rows.push(...gapRows(d.alwaysGaps));
   let picks: SignInPick[] = [];
   if (svc?.mode === "always" && d.signInPicks)

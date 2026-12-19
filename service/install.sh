@@ -49,7 +49,19 @@ find_tsx() {
 
 STABLE_NODES="${DEN_SERVICE_STABLE_NODES:-/opt/homebrew/bin/node /usr/local/bin/node}"
 node_major() { "$1" -p "process.versions.node.split('.')[0]" 2>/dev/null; }
-pick_node() {
+stable_node() { # $1 node: Homebrew's Cellar/<formula>/<version> path -> its opt/<formula> link
+  case "$1" in
+    */Cellar/node/*/bin/node|*/Cellar/node@*/*/bin/node)
+      local prefix formula link
+      prefix="${1%%/Cellar/*}"
+      formula="${1#*/Cellar/}"; formula="${formula%%/*}"
+      link="$prefix/opt/$formula/bin/node"
+      if [ -x "$link" ]; then echo "$link"; return; fi ;;
+  esac
+  echo "$1"
+}
+pick_node() { stable_node "$(pick_node_raw "$@")"; }
+pick_node_raw() {
   if [ -n "${DEN_SERVICE_NODE:-}" ]; then
     [ -x "$DEN_SERVICE_NODE" ] || { echo "✗ DEN_SERVICE_NODE ($DEN_SERVICE_NODE) is not executable" >&2; exit 1; }
     echo "$DEN_SERVICE_NODE"; return

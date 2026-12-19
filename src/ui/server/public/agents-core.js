@@ -56,6 +56,7 @@ const st = {
   side: new Set(),
   focusOnOpen: null,
   focusSoon: null,
+  focusSeq: 0,
   focusIfIdle: false,
   claimOnOpen: false,
   picked: false,

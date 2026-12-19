@@ -850,6 +850,11 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/agents/self/issue-write",
     "issue_write: an agent (its own token only) writes a GitHub issue in its own project's repos; audited",
   ),
+  M(
+    ["POST"],
+    "/api/agents/self/review-ok",
+    "review_ok: an agent (its own token only) signs and posts its OK on a pull request's head in its own project's repos; audited",
+  ),
   R(
     "/api/agents/self/github-watches",
     "An agent's own watches in the shared GitHub watcher (its token only); reads Den's state, asks GitHub nothing",
