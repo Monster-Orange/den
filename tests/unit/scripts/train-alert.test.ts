@@ -41,7 +41,7 @@ const alert = (env: Record<string, string>, a: unknown) =>
       `const { raise } = await import("./scripts/train-alert.mjs");
        raise(${JSON.stringify(a)}, { ...process.env, ...${JSON.stringify(env)} });`,
     ],
-    { cwd: ROOT, encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf8" },
   );
 
 const flag = (args: string[], name: string) =>
@@ -115,7 +115,7 @@ describe("the train's alert path", () => {
         "-e",
         `const m = await import("./scripts/train-alert.mjs"); ${body}`,
       ],
-      { cwd: ROOT, encoding: "utf8" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf8" },
     );
 
   it("a dry run posts nothing", () => {

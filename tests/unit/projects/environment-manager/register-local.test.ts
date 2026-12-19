@@ -12,15 +12,15 @@ let registerLocalRepo: typeof import("../../../../src/projects/environment-manag
 function checkout(name: string, manifest: string | null): string {
   const dir = path.join(distRoot, "elsewhere", name);
   fs.mkdirSync(dir, { recursive: true });
-  execFileSync("git", ["init", "-q", dir]);
-  execFileSync("git", [
-    "-C",
-    dir,
-    "remote",
-    "add",
-    "origin",
-    `git@github.com:Acme/${name}.git`,
-  ]);
+  execFileSync("git", ["init", "-q", dir], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
+  execFileSync(
+    "git",
+    ["-C", dir, "remote", "add", "origin", `git@github.com:Acme/${name}.git`],
+    { timeout: 90_000, killSignal: "SIGKILL" },
+  );
   if (manifest) fs.writeFileSync(path.join(dir, ".den.yml"), manifest);
   return dir;
 }

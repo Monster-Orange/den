@@ -28,7 +28,7 @@ const git = (cwd: string, ...a: string[]) =>
       "commit.gpgsign=false",
       ...a,
     ],
-    { cwd, encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd, encoding: "utf8" },
   );
 
 function team() {

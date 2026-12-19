@@ -62,8 +62,14 @@ async function started(r: Rig, standing = false): Promise<void> {
 
 function onBranch(r: Rig, branch: string): void {
   const cwd = rec(r).cwd;
-  execFileSync("git", ["init", "-q"], { cwd });
+  execFileSync("git", ["init", "-q"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd,
+  });
   execFileSync("git", ["symbolic-ref", "HEAD", `refs/heads/${branch}`], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd,
   });
   fs.writeFileSync(path.join(cwd, ".git", "info", "exclude"), "*\n");
@@ -80,7 +86,7 @@ function git(cwd: string, ...args: string[]): void {
       "-c",
       "commit.gpgsign=false",
     ].concat(args),
-    { cwd },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd },
   );
 }
 
@@ -331,6 +337,8 @@ describe("a worker ends with its pull request", () => {
     commit(rec(r).cwd);
     const gh = github("MERGED");
     gh.more.head = execFileSync("git", ["rev-parse", "HEAD"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: rec(r).cwd,
     })
       .toString()

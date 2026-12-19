@@ -156,7 +156,7 @@ describe("tlsHandshake (real sockets)", () => {
         "-subj",
         "/CN=web.acme.localhost",
       ],
-      { stdio: "ignore" },
+      { timeout: 90_000, killSignal: "SIGKILL", stdio: "ignore" },
     );
     tlsServer = tls.createServer(
       {

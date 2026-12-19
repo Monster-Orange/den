@@ -8,6 +8,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { PANE_DRAWN, settledPane } from "./helpers/settings-popup.js";
+import { until } from "../helpers/find.js";
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
@@ -125,12 +126,9 @@ describe("2947: each plain-row settings pane is a React pane", () => {
       await p.waitForSelector(`${row}[data-dn-changed]`);
       expect(c.stored(await read(p))).not.toBe(c.want);
       await p.click("[data-dn-foot='save']");
-      await p.waitForFunction(
-        async ([get, want]) => {
-          const d = await (await fetch("/api/settings")).json();
-          return new Function("d", `return (${get})(d)`)(d) === want;
-        },
-        [c.stored.toString(), c.want] as [string, unknown],
+      await until(
+        `${c.row} to be saved`,
+        async () => c.stored(await read(p)) === c.want,
         { timeout: 15_000 },
       );
       await p.context().close();

@@ -37,6 +37,8 @@ function print(
     "bash",
     [path.join(ENGINE, "service/install.sh"), kind],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf8",
       env: {
         PATH: `${path.dirname(r.real)}:/usr/bin:/bin`,

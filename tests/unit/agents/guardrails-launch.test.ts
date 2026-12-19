@@ -203,6 +203,8 @@ describe("the hook commands in the settings file run as Claude Code runs them", 
   >;
   const sh = (command: string, input: unknown) =>
     spawnSync("/bin/sh", ["-c", command], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       input: JSON.stringify(input),
       encoding: "utf-8",
       env: { PATH: process.env.PATH ?? "", HOME: root },
@@ -345,6 +347,8 @@ describe("the server agent's launch (ON-6): it talks with the person, it hands n
   };
   const sh = (command: string, msg: string) =>
     spawnSync("/bin/sh", ["-c", command], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       input: JSON.stringify({
         hook_event_name: "Stop",
         stop_hook_active: false,

@@ -1287,7 +1287,10 @@ describe("issue 989: an agent can't reset projects with workspace seed or init",
 const sandboxTool =
   (process.platform === "darwin" && fs.existsSync("/usr/bin/sandbox-exec")) ||
   (process.platform === "linux" &&
-    spawnSync("bwrap", ["--dev-bind", "/", "/", "true"]).status === 0);
+    spawnSync("bwrap", ["--dev-bind", "/", "/", "true"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    }).status === 0);
 const itSandbox = sandboxTool ? it : it.skip;
 
 describe("issue 989: in the agent sandbox, with no server", () => {

@@ -31,6 +31,8 @@ function alwaysPlist(which: "print" | "print-host"): string {
     "bash",
     [path.join(ROOT, "service", "install.sh"), which],
     {
+      timeout: 300_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       env: {
         PATH: "/usr/bin:/bin:/usr/sbin:/sbin",

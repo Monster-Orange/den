@@ -133,6 +133,7 @@ describe("agents start", () => {
         "sandbox",
         "recordId",
         "skillPackDirs",
+        "claudeConfigDir",
       ].sort(),
     );
     const packs = rec.skillPackDirs as unknown[];
