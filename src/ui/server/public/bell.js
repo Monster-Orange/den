@@ -3,7 +3,7 @@ import { bellPanelHtml } from "/kit/shell-html.js";
 import { clickLike, hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
 import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
-import { agentLinks, multiClass, safeLink } from "/bell-links.js";
+import { agentLinks, focusKey, multiClass, safeLink } from "/bell-links.js";
 import { coachDot, coachNotesHtml } from "/bell-coach.js";
 
 const POLL_MS = 5000;
@@ -27,19 +27,6 @@ export function bellAgo(iso, now = Date.now()) {
   const h = Math.round(m / 60);
   if (h < 48) return tr("bell.h", { n: h });
   return formatTime(iso, { style: "date", now });
-}
-
-function focusKey(at) {
-  if (!at?.dataset?.bell) return "";
-  const rowId = at.closest?.(".den-bell-row")?.dataset.id;
-  return (
-    (rowId ? `.den-bell-row[data-id="${CSS.escape(rowId)}"] ` : "") +
-    `[data-bell="${at.dataset.bell}"]` +
-    (at.dataset.key ? `[data-key="${CSS.escape(at.dataset.key)}"]` : "") +
-    (at.dataset.sw ? `[data-sw="${at.dataset.sw}"]` : "") +
-    (at.dataset.ap ? `[data-ap="${CSS.escape(at.dataset.ap)}"]` : "") +
-    (at.dataset.scope ? `[data-scope="${CSS.escape(at.dataset.scope)}"]` : "")
-  );
 }
 
 function scopeLabel(scope, name) {
@@ -413,7 +400,8 @@ export function bellPanel(b, ui = {}) {
     titleId: "den-bell-h",
     actions,
     lead:
-      (u.ask ? askHtml(u.ask) : "") + coachNotesHtml(b, { tr, esc, noteText, bellAgo }),
+      (u.ask ? askHtml(u.ask) : "") +
+      coachNotesHtml(b, { tr, esc, noteText, bellAgo }),
   };
   const off = (b?.off ?? []).map(switchName);
   const updatesHtml = updates.count
@@ -429,8 +417,7 @@ export function bellPanel(b, ui = {}) {
     !done.length &&
     !seenDone.length
   ) {
-    if (b?.coach?.length)
-      return { ...panel, body: "<div></div>" };
+    if (b?.coach?.length) return { ...panel, body: "<div></div>" };
     return {
       ...panel,
       items: [],
