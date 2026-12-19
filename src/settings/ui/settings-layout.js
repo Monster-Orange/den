@@ -91,6 +91,7 @@ const PLANS = {
       /^agents\.(runtimes(\|[^|]+(\|path)?)?$|keep_running\|on)/,
     ),
     shown("howMany", exact("agents.max_concurrent agents.max_subagents")),
+    shown("", /^agents\.account_pairs(\||\.|$)/),
     shown("changes", /^agents\.settings_/),
     shown("skills", /^agents\.(skill_packs($|\.)|personas|coach$)/),
     shown(
@@ -99,7 +100,7 @@ const PLANS = {
     ),
     under("signIn", /^agents\.(runtimes|keep_running)/),
     under("fresh", /^agents\.(rotation|compaction)/),
-    under("restarts", /^agents\.(resume|restart_after|handoff|account_pairs)/),
+    under("restarts", /^agents\.(resume|restart_after|handoff)/),
     under("timing", /./),
   ],
   embed: [shown("", exact("embed.origins embed.app_keys")), under("", /./)],

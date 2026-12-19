@@ -7,7 +7,7 @@ const many = (n) => n.links?.length > 1;
 const tr = (k) => globalThis.window?.denShell?.t?.(k) ?? k;
 
 export const multiClass = (n) =>
-  many(n) || n.links?.some((l) => l.screen) ? " multi" : "";
+  many(n) || n.pair || n.links?.some((l) => l.screen) ? " multi" : "";
 
 export function agentLinks(n, esc) {
   return (n.links ?? [])
@@ -25,6 +25,11 @@ export function agentLinks(n, esc) {
 
 const CSS = [
   ".den-bell-row.multi { flex-wrap: wrap; }",
+  ".den-bell-row.multi > [data-bell=open] { flex: 1 1 60%; min-width: 0; }",
+  ".den-bell-acts { order: 1; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 16px; }",
+  ".den-bell-row .den-bell-acts a { flex: none; font-size: 12.5px; color: var(--accent-text); }",
+  ".den-bell-row.multi > .den-bell-one { order: 2; }",
+  ".den-bell-row .den-bell-acts ~ a.den-bell-one { flex: none; }",
   ".den-bell-one { flex-basis: 100%; padding-left: 16px; font-size: 12.5px; overflow-wrap: anywhere; }",
   ".den-bell-one pre { white-space: pre-wrap; max-height: 240px; overflow: auto; margin: 4px 0 0; }",
 ].join("\n");

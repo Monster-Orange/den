@@ -7,9 +7,10 @@ export function rowActsHtml(n, tr, esc) {
       ? `<button type="button" class="den-btn" data-bell="agent-resume" data-ws="${esc(n.resume.workspace)}" data-agent="${esc(n.resume.agent)}">${esc(tr("bell.resume"))}</button>`
       : "") +
     (n.pair
-      ? pairButton("allow", " primary", n.pair, tr, esc) +
+      ? `<span class="den-bell-acts">` +
+        pairButton("allow", " primary", n.pair, tr, esc) +
         pairButton("deny", "", n.pair, tr, esc) +
-        `<a href="/settings#agents.account_pairs" class="den-bell-page">${esc(tr("bell.accountPairSettings"))}</a>`
+        `<a href="/settings#agents.account_pairs" class="den-bell-page">${esc(tr("bell.accountPairSettings"))}</a></span>`
       : "")
   );
 }
