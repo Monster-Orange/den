@@ -25,6 +25,7 @@ import {
   MEMORY_NOT_MEASURED_WORDS,
   type MemoryHold,
   expectedStart,
+  releaseWaitsFor,
   GATE_DEFAULTS,
   loadHold,
   startHold,
@@ -89,6 +90,7 @@ import {
   PRIORITY_OFF_WARNING,
   LEFTOVER_WORDS,
   START_HOLD_WORDS,
+  RELEASE_WAIT_WORDS,
 } from "../meanings.js";
 import { descendsFrom } from "../../sign-in/peer-process.js";
 import {
@@ -132,6 +134,8 @@ export const GATE_HELP = {
     "    waits for a slot, runs <cmd>, gives the slot back when it ends",
     "    --priority release --reason <why>: a release run a person waits on",
     "    goes to the front of its kind's queue (one at a time; recorded)",
+    "    such a browser run starts alone here: it may wait longer than a plain",
+    "    one, until the unit test runs already going end",
     "    a browser run takes whichever browser slot frees first, here or on a",
     "    test box (DEN_PW_WS is set); --box local keeps it here, --box <name>",
     "    sends it to one box. One with no --base-url, its own browser, no box",
@@ -567,9 +571,13 @@ export function slotLine(
       : undefined;
   const cls = classOf(e, margin.classes);
   const win = windowHeld(all, margin.classes, now).get(e.id);
+  const waits = releaseWaitsFor(all, e.id, margin, now);
   const pri =
     priorityWords(e, all, margin) +
     (cls ? `  class ${cls}` : "") +
+    (waits
+      ? `  ${RELEASE_WAIT_WORDS[margin.lang ?? "en"](waits.ids.join(", "), hm(waits.at))}`
+      : "") +
     (win ? `  waits for its ${win.text} window` : "") +
     (hold ? `  ${holdWords(hold)}` : "") +
     (mem ? `  ${memoryHoldWords(mem)}` : "") +

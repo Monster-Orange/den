@@ -490,6 +490,7 @@ export function assign(
       out.push({ id: w.id });
     } else {
       used[at] = (used[at] ?? 0) + 1;
+      room.leaves(w.id);
       out.push({ id: w.id, box: at });
     }
   }
