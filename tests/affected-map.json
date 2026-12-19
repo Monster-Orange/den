@@ -3454,6 +3454,7 @@
         "tests/unit/cli/repo-add.integration.test.ts",
         "tests/unit/cli/up-multi-service-dep.integration.test.ts",
         "tests/unit/den-ui/attention-kit.test.ts",
+        "tests/unit/den-ui/mock-template-2996.test.ts",
         "tests/unit/den-ui/site-head-kit.test.ts",
         "tests/unit/den-ui/sketch-theme-788.test.ts",
         "tests/unit/edge/ca.test.ts",
@@ -4179,6 +4180,11 @@
         "tests/unit/test-infra/release-promote-workflow.test.ts"
       ],
       "why": "tests that run scripts/kit-version.mjs"
+    },
+    {
+      "when": ["scripts/mock-template.cjs"],
+      "run": ["tests/unit/den-ui/mock-template-2996.test.ts"],
+      "why": "tests that run scripts/mock-template.cjs"
     },
     {
       "when": ["scripts/no-close-keywords.mjs"],
