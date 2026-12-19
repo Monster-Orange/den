@@ -8,12 +8,9 @@ config and manifest changes a distribution must make to move to it under
 
 ### Migrations
 
-- `review_ok` now signs the pull request's base branch too: `<owner/repo>#<pr> <base branch> <head sha>`. For a repo that already lists reviewer keys: take the new `scripts/review-ok.mjs`, keep the same keys, and have the OKs on open pull requests signed again.
 - After the update, restart agents that are already running, or their heavy commands don't go through the test gate.
 
 ### Changed
-
-- A reviewer's signed OK names the base branch it approves the change into.
 
 ### Fixed
 
