@@ -8,6 +8,8 @@ const OUT = path.join(ROOT, "src/ui/server/public/islands");
 
 const run = (script: string, env: Record<string, string> = {}) =>
   spawnSync("node", [path.join(ROOT, "scripts", script)], {
+    timeout: 300_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     env: { ...process.env, ...env },
     encoding: "utf8",

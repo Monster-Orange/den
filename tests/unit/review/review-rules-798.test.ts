@@ -324,7 +324,14 @@ describe("in the layered manifest", () => {
 
   it("the rules that apply are the base branch's, never the PR head's", () => {
     const git = (...a: string[]) =>
-      execFileSync("git", a, { cwd: repo, stdio: "pipe" }).toString().trim();
+      execFileSync("git", a, {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd: repo,
+        stdio: "pipe",
+      })
+        .toString()
+        .trim();
     git("init", "-q", "-b", "main");
     git(
       "-c",

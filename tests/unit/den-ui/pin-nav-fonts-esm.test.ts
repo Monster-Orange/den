@@ -12,7 +12,7 @@ beforeAll(() => {
   const out = execFileSync(
     "npm",
     ["pack", "--silent", "--pack-destination", tmp],
-    { cwd: PKG, encoding: "utf-8" },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd: PKG, encoding: "utf-8" },
   ).trim();
   const tgz = path.join(tmp, out.split("\n").pop()!);
   const dest = path.join(
@@ -23,7 +23,10 @@ beforeAll(() => {
     "den-ui",
   );
   fs.mkdirSync(dest, { recursive: true });
-  execFileSync("tar", ["xzf", tgz, "-C", dest, "--strip-components=1"]);
+  execFileSync("tar", ["xzf", tgz, "-C", dest, "--strip-components=1"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
 }, 120_000);
 afterAll(() => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
@@ -50,6 +53,8 @@ function run(cwd: string): string {
   fs.writeFileSync(file, SCRIPT);
   try {
     return execFileSync(process.execPath, [file], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd,
       encoding: "utf-8",
       stdio: ["ignore", "pipe", "pipe"],
