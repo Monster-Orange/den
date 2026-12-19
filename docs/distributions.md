@@ -5786,9 +5786,13 @@ personas, with its files read as they are (a pack's own rules text stays in
 the file), and `doctor` and the health page say so. It stays until the issue
 2978 route exists and the installs that use it have moved. Den no longer
 ships a default pack, so `agents.default_pack` is read and ignored; base
-personas move to Hub starters. A running agent whose persona id is a Hub persona's slug moves to
-that Hub persona (`hub.<slug>`) and its record is updated; one whose persona
-is in neither place keeps running and is flagged in the log and the bell.
+personas move to Hub starters. Only a running agent on one of Den's old
+built-in personas moves by itself: when Hub has a persona with its id as the
+slug, it moves to `hub.<slug>` and its record is updated. An agent on a pack,
+project or local persona never moves, so a file that is missing for a moment
+changes nothing. A persona missing on two checks in a row is flagged in the
+log and the bell (a project persona in the log only,
+`persona_not_in_project`), and its agent keeps running.
 The starter ids map one to one: `be-dev`, `devops`, `fe-dev`, `orchestrator`,
 `planner`, `reviewer`, `tester` and `ux-designer` become `hub.<id>`. The
 `came-with-den` folder an older Den kept is no longer read: the first run
