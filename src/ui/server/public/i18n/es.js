@@ -6121,6 +6121,19 @@
     "ag.fullExit": "Salir de ventana completa",
     "ag.fullExitTip": "Salir de ventana completa (Esc)",
     "ag.startMore": "Más formas de iniciar un agente",
+    "ag.bar.by.need": "por necesidad",
+    "ag.bar.by.project": "por proyecto",
+    "ag.bar.by.mine": "mi orden",
+    "ag.bar.by.group": "por grupo",
+    "ag.bar.addLabel": "Iniciar agente o importar",
+    "ag.bar.start": "Iniciar agente",
+    "phm.search": "Buscar",
+    "phm.appearance": "Claro u oscuro",
+    "phm.health": "Estado de Den",
+    "phm.menu": "Menú",
+    "phm.menuBad": "Menú. Den tiene un problema",
+    "phm.healthBadOne": "Estado de Den · 1 problema",
+    "phm.healthBadMany": "Estado de Den · {n} problemas",
   };
 })((window.denMessages = window.denMessages || {}));
 
