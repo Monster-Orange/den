@@ -1,7 +1,19 @@
-import { atInputPrompt } from "../agents/screen-dialog.js";
+import { atInputPrompt, isClaudeRuntime } from "../agents/screen-dialog.js";
 import { listRecords } from "../shared/agents/records.js";
 import { WS_CLOSE, type acceptWebSocket } from "../shared/http/websocket.js";
 import type { HostClient } from "./client.js";
+
+export function claudePane(
+  id: string,
+  stateDir: () => string,
+): { claude?: true } {
+  try {
+    const rec = listRecords(stateDir()).find((r) => r.session?.id === id);
+    return rec && isClaudeRuntime(rec.runtime) ? { claude: true } : {};
+  } catch {
+    return {};
+  }
+}
 
 async function promptNow(
   client: HostClient,

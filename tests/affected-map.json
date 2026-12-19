@@ -3953,6 +3953,7 @@
       "when": ["tests/fixtures/claude-code-screens/**"],
       "run": [
         "tests/unit/agents/agent-input-state.test.ts",
+        "tests/unit/agents/input-box-3168.test.ts",
         "tests/unit/agents/screen-rules.test.ts",
         "tests/unit/agents/trust-prompt-capture.test.ts"
       ],

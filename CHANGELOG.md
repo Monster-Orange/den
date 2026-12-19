@@ -16,7 +16,7 @@ config and manifest changes a distribution must make to move to it under
 - The delivery journal now says which route carried a Hub delivery (issue 2886): a `typed` event carries `route` `socket` or `typing`, and `delivery_journal` shows it. Before, `typed` was written whenever the handover succeeded, so a delivery that went over the agent's session socket looked like keystrokes.
 - The failure notice the outbox sends back to an agent whose message could not be delivered (issue 3111) now goes through the outbox like every other notice, so it is no longer typed into the sender's input while the sender is busy.
 - CI: after a re-run, the summary check reads each test shard's newest results, not its first.
-- Text typed at a Claude agent's input prompt while its terminal reconnects is no longer lost: it is sent once it is back, only as plain text with at most one Enter, to the same prompt. Otherwise nothing is sent. Plain shell terminals and other agents still send nothing.
+- Text typed at a Claude agent's input prompt while its terminal reconnects is no longer lost: it is sent once it is back, only as plain text with at most one Enter, to the same prompt. Otherwise nothing is sent, including keys typed just after it reconnects while Claude is away from its prompt. Plain shell terminals and other agents do not keep keys typed while disconnected.
 
 ## [0.4.122] - 2026-12-18
 

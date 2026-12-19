@@ -48,7 +48,7 @@ function pane() {
     send: (t: string) => !!sent.push(t),
   });
   const name = `agent-${++panes}`;
-  keys.session({ id: "s1", name });
+  keys.session({ id: "s1", name, claude: true });
   const unsent = () =>
     unsentKeys(name).map(
       (e: { reason: string; text: string }): [string, string] => [
@@ -68,7 +68,7 @@ describe("keys kept while a pane reconnects", () => {
     const { keys, sent } = pane();
     expect(keys.keep("a", false)).toBe(true);
     expect(keys.keep("\r", true)).toBe(true);
-    keys.session({ id: "s1" });
+    keys.session({ id: "s1", claude: true });
     keys.caughtUp(true);
     keys.caughtUp(true);
     expect(sent).toEqual(["a\r"]);
@@ -259,6 +259,34 @@ describe("keys kept while a pane reconnects", () => {
     expect(moved.unsent()).toEqual([["screen", "y"]]);
   });
 
+  it("never hold what a pane that is not Claude types after reconnecting", () => {
+    const p = pane();
+    p.keys.session({ id: "s1", name: p.name });
+    p.keys.caughtUp(true);
+    p.keys.down();
+    p.keys.opened();
+    p.term.text = "";
+    const typed = ["e", "c", "h", "o", " ", "x".repeat(KEEP_BYTES + 1), "\r"];
+    const through = typed.filter((d) => !p.keys.keep(d, true));
+    p.keys.caughtUp(false);
+    expect(through).toEqual(typed);
+    expect(p.sent).toEqual([]);
+    expect(p.unsent()).toEqual([]);
+  });
+
+  it("keep such a pane's later keys with the ones typed while it was down", () => {
+    const p = pane();
+    p.keys.session({ id: "s1", name: p.name });
+    p.keys.caughtUp(true);
+    p.keys.down();
+    expect(p.keys.keep("echo ", false)).toBe(true);
+    p.keys.opened();
+    expect(p.keys.keep("x\r", true)).toBe(true);
+    p.keys.caughtUp(false);
+    expect(p.sent).toEqual([]);
+    expect(p.unsent()).toEqual([["question", "echo x\r"]]);
+  });
+
   it("never let a key typed during the replay overtake the held ones, nor go without them", () => {
     for (const same of [true, false]) {
       const { keys, sent, term, unsent } = pane();
@@ -279,7 +307,7 @@ describe("keys kept while a pane reconnects", () => {
     keys.caughtUp(true);
     keys.down();
     keys.opened();
-    keys.session({ id: "s2", name });
+    keys.session({ id: "s2", name, claude: true });
     keys.keep("y", true);
     keys.caughtUp(true);
     expect(sent).toEqual([]);

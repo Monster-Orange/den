@@ -1,5 +1,13 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "@jest/globals";
 import { atInputPrompt } from "../../../src/agents/screen-dialog.js";
+import { claudePane } from "../../../src/sessions/replay-end.js";
+import {
+  writeRecord,
+  type AgentRecord,
+} from "../../../src/shared/agents/records.js";
 
 const RULE = "\u2500".repeat(40);
 const at = (screen: string) =>
@@ -21,6 +29,22 @@ describe("where kept keys may go: Claude's own input box", () => {
       expect([s, at(s)]).toEqual([s, true]);
   });
 
+  it("is taken when Claude prints the agent's name in the top line", () => {
+    const raw = readFileSync(
+      "tests/fixtures/claude-code-screens/5-input-prompt-named.raw",
+      "utf8",
+    );
+    expect(raw).toContain("probe-3168");
+    expect(atInputPrompt(raw, "den-claude")).toBe(true);
+  });
+
+  it("is not another runtime's screen", () => {
+    expect(at(boxed("> "))).toBe(true);
+    expect(atInputPrompt(`\x1b[2J\x1b[H${boxed("> ")}`, "den-gemini")).toBe(
+      false,
+    );
+  });
+
   it("is not a question that only looks like a prompt", () => {
     for (const s of [
       `${RULE}\r\n Leave the page\r\n\r\n   Stay\r\n \u276f Leave\r\n`,
@@ -32,5 +56,28 @@ describe("where kept keys may go: Claude's own input box", () => {
       boxed("> ", "one\r\ntwo\r\nthree\r\nfour"),
     ])
       expect([s, at(s)]).toEqual([s, false]);
+  });
+});
+
+describe("what the pane is told it is", () => {
+  it("says Claude for a Claude agent's session only", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "den-3168-"));
+    try {
+      for (const [id, runtime] of [
+        ["one", "den-claude"],
+        ["two", "den-gemini"],
+      ])
+        writeRecord(dir, {
+          id,
+          runtime,
+          session: { backend: "den-pty", id: `s-${id}` },
+        } as AgentRecord);
+      const told = ["s-one", "s-two", "s-shell"].map((id) =>
+        claudePane(id, () => dir),
+      );
+      expect(told).toEqual([{ claude: true }, {}, {}]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

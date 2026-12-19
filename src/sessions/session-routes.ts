@@ -81,7 +81,7 @@ import { standingOf } from "../agents/standing-row.js";
 import { marksOf, rowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
-import { answerReplay } from "./replay-end.js";
+import { answerReplay, claudePane } from "./replay-end.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 import { agentOrderOf, inAgentOrder } from "../shared/agents/order.js";
@@ -1505,6 +1505,7 @@ export async function handleSessionUpgrade(
       type: "session",
       id: s.ref.id,
       name: s.name,
+      ...claudePane(s.ref.id, d.stateDir),
       workspace: p.workspace,
       label: p.name,
       viewers,

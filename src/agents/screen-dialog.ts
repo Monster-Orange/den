@@ -10,6 +10,7 @@ import {
 import { readRecord, type AgentRecord } from "../shared/agents/records.js";
 
 const RULE = /^[ \t]*[╭╰]?[─━═]{8,}[╮╯]?[ \t]*$/u;
+const TOP = /^[ \t]*╭?[─━═]{8,}(?: [^─━═]+ [─━═]+)?╮?[ \t]*$/u;
 const MARK = /^[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])(?:[\t\p{Zs}]|│|$)/u;
 const ASKS = /\[y\/n\]|\(y\/n\)|password|passphrase|[?:][ \t]*$/iu;
 const FOOTER_LINES = 3;
@@ -21,7 +22,7 @@ function inTheInputBox(out: string): boolean {
     at >= 0 &&
     !(
       MARK.test(lines[at]!) &&
-      RULE.test(lines[at - 1] ?? "") &&
+      TOP.test(lines[at - 1] ?? "") &&
       RULE.test(lines[at + 1] ?? "")
     )
   )
@@ -34,10 +35,14 @@ function inTheInputBox(out: string): boolean {
   );
 }
 
+export const isClaudeRuntime = (runtime: string | undefined): boolean =>
+  (runtime || "den-claude") === "den-claude";
+
 export function atInputPrompt(out: string, runtime: string): boolean {
   try {
     const rt = getRuntime(runtime);
     return (
+      isClaudeRuntime(runtime) &&
       !!rt?.inputPrompt &&
       typingCheck(out, rt) === "ok" &&
       dialogLine(out, rt) === null &&

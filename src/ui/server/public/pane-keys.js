@@ -93,7 +93,8 @@ export function paneKeys({ term, send }) {
   };
   const api = {
     keep(data, open) {
-      if ((open && !kept && !replaying) || !session || !term()) return false;
+      if (!session || !term()) return false;
+      if (open && !kept && !(replaying && session.claude)) return false;
       if (TERMINAL_REPORT.test(data)) return false;
       if (!kept) {
         const k = {
@@ -119,7 +120,12 @@ export function paneKeys({ term, send }) {
       return true;
     },
     session(msg) {
-      session = { id: msg.id, agent: msg.name ?? msg.id, exited: !!msg.exited };
+      session = {
+        id: msg.id,
+        agent: msg.name ?? msg.id,
+        claude: !!msg.claude,
+        exited: !!msg.exited,
+      };
     },
     down() {
       if (whole && term()) {
