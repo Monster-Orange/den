@@ -4,11 +4,30 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.121] - unreleased
+## [0.4.123] - unreleased
+
+### Changed
+
+### Fixed
 
 ### Added
 
 - On a phone, the Agents list shows one bar (issue 302): the menu button, the title with its view menu, the needs count and a + menu for Start agent and Bring in. The first agent row sits right under it. The menu button on every page on a phone now also holds Search, Report, Light or dark and Den's health.
+
+## [0.4.122] - unreleased
+
+### Changed
+
+- The restart bar and an agent's row now include agents whose session started on a different Claude account from the one signed in now (issue 2592). The row says "started on another Claude account", and the bar says "{n} agents need a restart." Den records, at each session start, a short hash of the Claude account and organization ids; no token or email is stored. Nothing is pressed on any agent's screen.
+
+### Fixed
+
+- A message that was sent once more after a restart and then lost without a trace no longer holds back the messages behind it (issue 2886). An old "queued" or "held" mark from before that send no longer counts.
+
+## [0.4.121] - unreleased
+
+### Added
+
 - A reviewer agent now gives its OK through the new `review_ok` tool (issue 2307): Den signs `<owner/repo>#<pr> <head sha>` with the reviewer's own key (made on first use, never the key workers sign commits with) and posts a comment whose first line is `Reviewer OK: <head sha>`, followed by the SSH signature. Any agent can call it, only on an open pull request in its own project, and only an OK signed with a key listed in `.den/reviewers.allowed_signers` counts; the answer gives the line for the repo's `.den/reviewers.allowed_signers`. Coach still reads the first line.
 - A project's lead agent can read `delivery_journal` for the agents of its own project, and the Den's own agent for any project (issue 3043): give `agent`. Anyone else asking for another agent's rows is refused, and the refusal is recorded. The rows hold no message text, links or thread ids, as before.
 - Codex agents now get the Den skill packs (issue 2974): each agent has its own Codex home that links your own Codex folder and adds the pack's skills, and your own skills win a clash. With no Codex folder of yours, Codex launches as before.
@@ -20,6 +39,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- On the Services page and the Test runs page's services view, starting a service that keeps running no longer leaves every Start, Stop and Restart button disabled until you reload (issue 2451). The buttons come back as soon as the service has started, and a start that fails at once says so.
 - A message handed to an agent whose session then ended no longer sits as "handed" forever and holds back every message behind it (issue 2886). Claude had only queued it, so Den sends it once more after two minutes, unless the agent had read it. A person's "/" line is never sent again.
 - A reviewer's OK on a pull request now has to be signed (issue 2307). `scripts/review-ok.mjs` checks an SSH signature in the namespace `den-review-ok`, over `<owner/repo>#<pr> <head sha>`, against the reviewer keys in `.den/reviewers.allowed_signers` (as the base branch has it), and refuses a key that signed one of the pull request's commits. It refuses the whole signers file for a wildcard, a marker or a repeated id, and counts two OKs from one key as one. `EVENT=merge_check` makes the same check at merge time. A plain `Reviewer OK: <sha>` line no longer sets the `review-ok` status.
 - On the Agents page, picking an agent's row right as the page restores its panes no longer leaves the keyboard on the row (issue 1992). Before, a restore's idle focus for the same pane, queued a frame earlier, could cancel the pick's own focus, so typing went nowhere until a click. Two flaky terminal tests that hid this are back in the suite.

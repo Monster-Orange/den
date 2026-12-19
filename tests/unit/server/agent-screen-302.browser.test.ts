@@ -11,6 +11,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
+import { stepsWithin } from "./helpers/named-step.js";
 
 const ENGINES = ["chromium", "webkit"] as const;
 type Engine = (typeof ENGINES)[number];
@@ -60,6 +61,20 @@ afterAll(async () => {
 
 const phoneScreen = (p: Page) =>
   p.evaluate(() => document.body.hasAttribute("data-phone-agent"));
+
+const pageLook = (p: Page, extra: () => string = () => "") => () =>
+  Promise.race([
+    p.evaluate(() =>
+      [
+        `phone=${document.body.hasAttribute("data-phone-agent")}`,
+        `dialogs=${document.querySelectorAll("dialog[open]").length}`,
+        `menu=${document.querySelectorAll("[data-menu-key]").length}`,
+        `keys=${document.querySelectorAll("[data-key]").length}`,
+        `active=${document.activeElement?.tagName ?? ""}`,
+      ].join(" "),
+    ).then((seen) => `${seen} ${extra()}`.trim()),
+    new Promise<string>((done) => setTimeout(() => done("the page did not answer"), 2000)),
+  ]);
 
 const rect = (p: Page, sel: string) =>
   p.evaluate((sel) => {
@@ -240,16 +255,25 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
 
     it("Terminal keys send Esc and the arrows, and no key takes the focus", async () => {
       if (!browsers.size) return;
-      if (!(await phoneScreen(p))) await openAgent(p);
-      await p
-        .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
-        .tap();
-      await p.locator("[data-menu-key='keys']").tap();
+      const began = pty.writes.length;
+      const step = stepsWithin(55_000, {
+        look: pageLook(p, () => `writes=${pty.writes.length - began}`),
+      });
+      if (!(await step("see the phone screen", () => phoneScreen(p))))
+        await step("open the agent", () => openAgent(p));
+      await step("tap the more button", () =>
+        p
+          .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
+          .tap(),
+      );
+      await step("tap the keys menu item", () =>
+        p.locator("[data-menu-key='keys']").tap(),
+      );
       const keys = p.locator(`[data-id="${sid}"] [data-key]`);
-      expect(await keys.count()).toBe(8);
+      expect(await step("count the keys", () => keys.count())).toBe(8);
       const tops = new Set<number>();
-      for (const k of await keys.all()) {
-        const b = (await k.boundingBox())!;
+      for (const k of await step("list the keys", () => keys.all())) {
+        const b = (await step("measure a key", () => k.boundingBox()))!;
         expect(b.height).toBeLessThanOrEqual(30);
         tops.add(Math.round(b.y));
       }
@@ -271,8 +295,10 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           }),
         );
       for (const w of [width, 375]) {
-        await p.setViewportSize({ width: w, height: HEIGHT });
-        expect(await fit()).toEqual(
+        await step(`set the viewport to ${w}`, () =>
+          p.setViewportSize({ width: w, height: HEIGHT }),
+        );
+        expect(await step(`measure the keys at ${w}`, fit)).toEqual(
           Array.from({ length: 8 }, () => ({
             inside: true,
             room: true,
@@ -280,9 +306,13 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           })),
         );
       }
-      await p.setViewportSize({ width, height: HEIGHT });
+      await step("set the viewport", () =>
+        p.setViewportSize({ width, height: HEIGHT }),
+      );
       const from = pty.writes.length;
-      await p.locator(`[data-id="${sid}"] form textarea`).focus();
+      await step("focus the message box", () =>
+        p.locator(`[data-id="${sid}"] form textarea`).focus(),
+      );
       const written = () =>
         Buffer.concat(pty.writes.slice(from)).toString("utf8");
       const arrived = new Promise<void>((done) => {
@@ -292,9 +322,13 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           if (written().length >= 4) done();
         };
       });
-      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
-      await p.locator(`[data-id="${sid}"] [data-key="up"]`).tap();
-      await arrived;
+      await step("tap the Esc key", () =>
+        p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap(),
+      );
+      await step("tap the Up key", () =>
+        p.locator(`[data-id="${sid}"] [data-key="up"]`).tap(),
+      );
+      await step("wait for the keys to reach the terminal", () => arrived);
       expect(
         await p.evaluate(
           () => document.activeElement?.matches("form textarea") ?? false,
