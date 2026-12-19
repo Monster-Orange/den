@@ -1624,6 +1624,7 @@ import { initLoginPath } from "../../shared/agents/runtime-search.js";
 import { commandEnv } from "../../shared/process/login-env.js";
 import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
 import { patchDefaultMode } from "./default-mode-setting.js";
+import { choiceRows, patchPairChoices } from "../../agents/account-pairs.js";
 import { inPersonRequest, readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
@@ -8998,6 +8999,26 @@ async function handleRequest(
     }
   }
 
+  if (pathname === "/api/agents/account-pairs/decide" && req.method === "POST") {
+    if (notAPersonOf(req) || fixturePersonOf(req))
+      return sendJson(
+        res,
+        { ok: false, error: "only a person can allow a login pair" },
+        403,
+      );
+    let body: unknown = null;
+    try {
+      body = JSON.parse((await readBodyCapped(req, GRANT_BODY_MAX)) ?? "null");
+    } catch {
+      body = null;
+    }
+    const user = readUserConfig();
+    const r = patchPairChoices(user, getStateDir(), [body]);
+    if (!r.ok) return send400(res, r.error);
+    writeUserConfig(user);
+    return sendJson(res, { ok: true });
+  }
+
   if (pathname === "/api/settings/undo" && req.method === "POST") {
     const opUndo = operatorActOf(req) === "setting-undo";
     if (!opUndo && (notAPersonOf(req) || fixturePersonOf(req)))
@@ -9096,6 +9117,7 @@ async function handleRequest(
         ui_languages: UI_LANGUAGES,
         time_zone: timeZonePref(user.time_zone),
         agents_default_mode: user.agents?.default_mode ?? null,
+        agents_account_pairs: choiceRows(getStateDir(), user),
         health_poll: healthPollSeconds(() => user),
         git_reads: { at_once: gitReadsAtOnce(() => user) },
         hub_groups: (() => {
@@ -9224,6 +9246,7 @@ async function handleRequest(
           approvals_critical?: unknown;
           approvals_settings?: unknown;
           install_mode?: unknown;
+          agents_account_pairs?: unknown;
         } & AgentPrefsBody;
         if (
           Object.prototype.hasOwnProperty.call(body, "test_install") ||
@@ -9306,6 +9329,12 @@ async function handleRequest(
         const mode = patchDefaultMode(user, body.agents_default_mode);
         if (!mode.ok) return send400(res, mode.error);
         const modesChanged = mode.changed;
+        const pairs = patchPairChoices(
+          user,
+          getStateDir(),
+          body.agents_account_pairs,
+        );
+        if (!pairs.ok) return send400(res, pairs.error);
         const own = patchUpdatePrefs(
           user,
           body.server_agent_self_update,
@@ -9570,6 +9599,7 @@ async function handleRequest(
           })(),
           gate_slots: gates().settings(),
           agents_default_mode: user.agents?.default_mode ?? null,
+          agents_account_pairs: choiceRows(getStateDir(), user),
           ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
