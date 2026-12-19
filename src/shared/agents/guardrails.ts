@@ -89,6 +89,7 @@ export interface InboxHookArgs {
 export interface GateRouteArgs {
   cli: string;
   settings: string;
+  launch?: string;
 }
 
 const inboxFlags = (inbox: InboxHookArgs): string[] => [
@@ -133,6 +134,7 @@ export function hookCommands(
           ? ["--api-only", apiOnly.rules, "--audit", apiOnly.audit]
           : []),
         ...(gate ? ["--gate", gate.cli, "--gate-settings", gate.settings] : []),
+        ...(gate?.launch ? ["--launch-settings", gate.launch] : []),
       ],
     }),
     stop: commandLine(
