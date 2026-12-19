@@ -1,4 +1,10 @@
 import { traceDump, tracePage } from "./helpers/page-trace.js";
+import {
+  browserLoadFailed,
+  PageNotLoaded,
+  retryUnloaded,
+  serverAnswers,
+} from "./helpers/page-load.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -27,6 +33,7 @@ let port = 0;
 let server: ChildProcess | undefined;
 
 beforeAll(async () => {
+  process.env.DEBUG ??= "pw:browser";
   try {
     const pw = await import("playwright");
     for (const b of BROWSERS) browsers[b] = await launchBrowser(pw[b]);
@@ -114,7 +121,8 @@ async function heightOf(
     const trace = tracePage(p);
     await p.goto(`http://localhost:${port}${url}`);
     await p.waitForSelector("#den-dock").catch(async (err: Error) => {
-      throw new Error(
+      const Failure = browserLoadFailed(trace) ? PageNotLoaded : Error;
+      throw new Failure(
         `${err.message}\nno dock (issue 2273)\n${await traceDump(p, trace)}`,
       );
     });
@@ -161,7 +169,11 @@ describe("issue 283: no page is taller than the window", () => {
       const seen: Record<string, number> = {};
       const why: Record<string, string[]> = {};
       for (const [url, w, h] of CASES) {
-        const m = await heightOf(browser, url, w, h);
+        const m = await retryUnloaded(
+          `${b} ${url} @${w}x${h}`,
+          () => heightOf(browser, url, w, h),
+          () => serverAnswers(server, `http://localhost:${port}/`),
+        );
         seen[`${url} @${w}x${h}`] = m.over;
         if (m.over) why[`${url} @${w}x${h}`] = m.past;
       }
