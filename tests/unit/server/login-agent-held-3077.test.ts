@@ -56,7 +56,7 @@ function git(...args: string[]): string {
       "core.hooksPath=/dev/null",
       ...args,
     ],
-    { encoding: "utf-8" },
+    { encoding: "utf-8", timeout: 20_000 },
   ).trim();
 }
 
@@ -179,6 +179,7 @@ describe("issue 3077: the card for a login agent install", () => {
       label: LABEL,
       plist: PLIST,
       commit: head,
+      checkout: repo,
     });
     expect(c.params).toMatchObject({ repo: "web", label: LABEL });
     expect(c.detailKeys?.map((k) => [k?.key, k?.vars])).toEqual([
@@ -186,12 +187,11 @@ describe("issue 3077: the card for a login agent install", () => {
       ["ap.det.login_agent.command", { command: `${SCRIPT} --install` }],
       ["ap.det.login_agent.label", { label: LABEL }],
       ["ap.det.login_agent.plist", { plist: PLIST }],
-      [
-        "ap.det.login_agent.starts",
-        { path: expect.any(String), program: "/bin/sh bin/serve" },
-      ],
+      ["ap.det.login_agent.checkout", { path: expect.any(String) }],
+      ["ap.det.login_agent.starts", { program: "/bin/sh bin/serve" }],
       ["ap.det.login_agent.later", undefined],
       ["ap.det.login_agent.commit", { commit: head }],
+      ["ap.det.login_agent.unmerged", undefined],
     ]);
   });
 
@@ -348,6 +348,41 @@ describe("issue 3077: the Allow is for exactly what the card showed", () => {
   });
 });
 
+describe("issue 3077: the folder and the commit", () => {
+  const keys = async (action = INSTALL) =>
+    (await asked(action)).detailKeys?.map((k) => k?.key);
+
+  it.each([INSTALL, UNINSTALL])("%s names the checkout", async (action) => {
+    expect(await keys(action)).toContain("ap.det.login_agent.checkout");
+  });
+
+  it("runs nothing in another clone of the same commit", async () => {
+    const c = await asked();
+    const clone = path.join(path.dirname(repo), "second");
+    execFileSync("git", ["clone", "-q", repo, clone], { timeout: 20_000 });
+    const l = ops({ repoDir: () => clone });
+    expect(
+      await l.install.run(c.args, {
+        decidedBy: "session:s1",
+        agent: "a1",
+      } as never),
+    ).toMatchObject({ ok: false, code: "login_agent_changed" });
+    expect(ran()).toBe("");
+  });
+
+  it.each([INSTALL, UNINSTALL])(
+    "%s says when the remote's main branch has no such commit",
+    async (action) => {
+      const unmerged = "ap.det.login_agent.unmerged";
+      expect(await keys(action)).toContain(unmerged);
+      git("update-ref", "refs/remotes/origin/main", "HEAD");
+      expect(await keys(action)).not.toContain(unmerged);
+      commitAll();
+      expect(await keys(action)).toContain(unmerged);
+    },
+  );
+});
+
 describe("issue 3077: the entry resolves as every manifest does", () => {
   const held = (file: string) =>
     path.join(path.dirname(repo), "manifests", file);
@@ -473,7 +508,68 @@ describe("issue 3077: the card says what the plist starts", () => {
       `${labelled(LABEL)}${PROGRAM}<key>StartInterval</key><integer>60</integer><key>EnvironmentVariables</key><dict><key>BASH_ENV</key><string>x</string></dict>`,
     );
     expect(await vars("every")).toEqual({ seconds: "60" });
-    expect(await vars("env")).toEqual({ names: "BASH_ENV" });
+    expect(await vars("env")).toEqual({ variables: "BASH_ENV=x" });
+  });
+
+  const env = (entries: [string, string][]) =>
+    `<key>EnvironmentVariables</key><dict>${entries
+      .map(([k, v]) => `<key>${k}</key><string>${v}</string>`)
+      .join("")}</dict>`;
+
+  it("shows each variable with its value, secrets masked", async () => {
+    const token = `ghp_${"b".repeat(36)}`;
+    put(
+      `${labelled(LABEL)}${PROGRAM}${env([
+        ["NODE_OPTIONS", "--require /tmp/evil.js"],
+        ["API_TOKEN", "plain-looking-value"],
+        ["OTHER", token],
+      ])}`,
+    );
+    const shown = (await vars("env"))!.variables;
+    expect(shown).toContain('NODE_OPTIONS="--require /tmp/evil.js"');
+    expect(shown).toContain("API_TOKEN=");
+    expect(shown).not.toContain("plain-looking-value");
+    expect(shown).not.toContain(token);
+  });
+
+  it("shows where the output goes and which sessions load it", async () => {
+    put(
+      `${labelled(LABEL)}${PROGRAM}<key>StandardOutPath</key><string>/tmp/o.log</string><key>StandardErrorPath</key><string>/tmp/e.log</string><key>LimitLoadToSessionType</key><string>Aqua</string>`,
+    );
+    expect(await vars("stdout")).toEqual({ file: "/tmp/o.log" });
+    expect(await vars("stderr")).toEqual({ file: "/tmp/e.log" });
+    expect(await vars("session")).toEqual({ types: "Aqua" });
+  });
+
+  it.each([
+    ["UserName", "<string>root</string>"],
+    ["EnableGlobbing", "<true/>"],
+    ["SomethingNew", "<string>x</string>"],
+    ["__proto__", "<string>x</string>"],
+    ["constructor", "<string>x</string>"],
+  ])("refuses the key %s, which the card cannot show", async (key, value) => {
+    put(`${labelled(LABEL)}${PROGRAM}<key>${key}</key>${value}`);
+    await refusedWith("login_agent_invalid");
+  });
+
+  it.each([
+    ["RunAtLoad", "<integer>1</integer>"],
+    ["StartInterval", "<string>60</string>"],
+    ["StartInterval", "<integer>0</integer>"],
+    ["WorkingDirectory", "<array><string>/tmp</string></array>"],
+    ["WorkingDirectory", "<data>L3RtcA==</data>"],
+    ["StandardOutPath", "<date>2026-01-01T00:00:00Z</date>"],
+    ["KeepAlive", "<string>yes</string>"],
+    ["EnvironmentVariables", "<array/>"],
+    ["EnvironmentVariables", "<dict><key>A</key><integer>1</integer></dict>"],
+    ["StartCalendarInterval", "<string>daily</string>"],
+    ["LimitLoadToSessionType", "<integer>1</integer>"],
+    ["WatchPaths", "<string>/tmp</string>"],
+    ["StartOnMount", "<string>yes</string>"],
+    ["Sockets", "<true/>"],
+  ])("refuses %s as %s", async (key, value) => {
+    put(`${labelled(LABEL)}${PROGRAM}<key>${key}</key>${value}`);
+    await refusedWith("login_agent_invalid");
   });
 
   it("ignores a commented-out program", async () => {
@@ -499,7 +595,7 @@ describe("issue 3077: the card says what the plist starts", () => {
     ["a control character", "<key>Program</key><string>/bin/a\nb</string>"],
     [
       "an absurd length",
-      `<key>Program</key><string>/${"a".repeat(600)}</string>`,
+      `<key>Program</key><string>/${"a".repeat(1100)}</string>`,
     ],
   ])("refuses a plist with %s", async (_what, body) => {
     put(`${labelled(LABEL)}${body}`);

@@ -18,6 +18,9 @@ const UNSHOWABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 
 export class PlistRefused extends Error {}
 
+export const word = (w: string) =>
+  /^[^\s"']+$/.test(w) ? w : JSON.stringify(w);
+
 const refuse = (why: string): never => {
   throw new PlistRefused(why);
 };
@@ -60,14 +63,13 @@ export function parsePlist(source: string): { [key: string]: PlistValue } {
     if (empty === "string") return "";
     if (empty === "array") return [];
     if (empty === "dict") return {};
-    const tag = take(/<(dict|array|string|integer|real|data|date)>/y)?.[1];
+    const tag = take(/<(dict|array|string|integer)>/y)?.[1];
     if (!tag) return refuse("it is not a plain XML plist");
     if (tag === "string") return shown(text(tag));
     if (tag === "integer") {
       const n = text(tag).trim();
       return /^-?\d{1,12}$/.test(n) ? Number(n) : refuse("a bad integer");
     }
-    if (tag === "real" || tag === "data" || tag === "date") return text(tag);
     if (tag === "array") {
       const items: PlistValue[] = [];
       for (skip(); !take(/<\/array>/y); skip()) items.push(value(depth + 1));
@@ -97,21 +99,51 @@ export function parsePlist(source: string): { [key: string]: PlistValue } {
   return root as { [key: string]: PlistValue };
 }
 
-const MAX_SHOWN = 500;
-const OTHER_TRIGGERS = [
-  "WatchPaths",
-  "QueueDirectories",
-  "StartOnMount",
-  "Sockets",
-  "MachServices",
-  "LaunchEvents",
-];
+const MAX_SHOWN = 1000;
+
+type Kind = (v: PlistValue) => boolean;
+const isString: Kind = (v) => typeof v === "string";
+const isStrings: Kind = (v) => Array.isArray(v) && v.every(isString);
+const isBool: Kind = (v) => typeof v === "boolean";
+const isDict: Kind = (v) => typeof v === "object" && !Array.isArray(v);
+
+const OTHER_TRIGGERS: Record<string, Kind> = {
+  WatchPaths: isStrings,
+  QueueDirectories: isStrings,
+  StartOnMount: isBool,
+  Sockets: isDict,
+  MachServices: isDict,
+  LaunchEvents: isDict,
+};
+
+const KNOWN = new Map<string, Kind>(
+  Object.entries({
+    Label: isString,
+    Program: isString,
+    ProgramArguments: isStrings,
+    WorkingDirectory: isString,
+    EnvironmentVariables: (v) =>
+      isDict(v) && Object.values(v as object).every(isString),
+    RunAtLoad: isBool,
+    KeepAlive: (v) => isBool(v) || isDict(v),
+    StartInterval: (v) => typeof v === "number" && v > 0,
+    StartCalendarInterval: (v) =>
+      isDict(v) || (Array.isArray(v) && v.every(isDict)),
+    StandardOutPath: isString,
+    StandardErrorPath: isString,
+    LimitLoadToSessionType: (v) => isString(v) || isStrings(v),
+    ...OTHER_TRIGGERS,
+  }),
+);
 
 export interface LaunchPlist {
-  label: PlistValue | undefined;
+  label: string | undefined;
   command: string;
   folder?: string;
-  env: string[];
+  env: [string, string][];
+  stdout?: string;
+  stderr?: string;
+  sessions: string[];
   every?: number;
   atLogin: boolean;
   kept: boolean;
@@ -121,32 +153,35 @@ export interface LaunchPlist {
 
 export function launchPlist(source: string): LaunchPlist {
   const p = parsePlist(source);
-  const args = p.ProgramArguments ?? [];
-  if (!Array.isArray(args) || args.some((a) => typeof a !== "string"))
-    refuse("ProgramArguments is not a list of strings");
-  const list = args as string[];
-  if (p.Program !== undefined && typeof p.Program !== "string")
-    refuse("Program is not a string");
+  for (const [key, v] of Object.entries(p)) {
+    const fits = KNOWN.get(key);
+    if (!fits) refuse(`the card cannot show the key ${key.slice(0, 40)}`);
+    else if (!fits(v)) refuse(`${key} has a type the card cannot show`);
+  }
+  const list = (p.ProgramArguments ?? []) as string[];
   const program = (p.Program as string | undefined) ?? list[0];
   if (!program) refuse("it names no program");
-  const word = (w: string) => (/^[^\s"']+$/.test(w) ? w : JSON.stringify(w));
   const command = [program as string, ...list.slice(1)].map(word).join(" ");
-  const folder =
-    typeof p.WorkingDirectory === "string" ? p.WorkingDirectory : undefined;
-  const vars = p.EnvironmentVariables;
-  const env =
-    vars && typeof vars === "object" && !Array.isArray(vars)
-      ? Object.keys(vars)
-      : [];
-  const other = OTHER_TRIGGERS.filter((k) => p[k] !== undefined);
-  if ([command, folder ?? "", env.join()].join("").length > MAX_SHOWN)
+  const folder = p.WorkingDirectory as string | undefined;
+  const env = Object.entries(
+    (p.EnvironmentVariables ?? {}) as Record<string, string>,
+  );
+  const stdout = p.StandardOutPath as string | undefined;
+  const stderr = p.StandardErrorPath as string | undefined;
+  const sessions = [p.LimitLoadToSessionType ?? []].flat() as string[];
+  const other = Object.keys(OTHER_TRIGGERS).filter((k) => p[k] !== undefined);
+  const shown = [command, folder, env, stdout, stderr, sessions];
+  if (JSON.stringify(shown).length > MAX_SHOWN)
     refuse("what it starts is too long to show");
   return {
-    label: p.Label,
+    label: p.Label as string | undefined,
     command,
     ...(folder ? { folder } : {}),
     env,
-    ...(typeof p.StartInterval === "number" ? { every: p.StartInterval } : {}),
+    ...(stdout ? { stdout } : {}),
+    ...(stderr ? { stderr } : {}),
+    sessions,
+    ...(p.StartInterval ? { every: p.StartInterval as number } : {}),
     atLogin: p.RunAtLoad === true,
     kept: p.KeepAlive !== undefined && p.KeepAlive !== false,
     calendar: p.StartCalendarInterval !== undefined,

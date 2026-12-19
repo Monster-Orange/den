@@ -559,15 +559,19 @@ login_agent:
 An agent asks with `host_login_agent_install` or
 `host_login_agent_uninstall` (project and repo, nothing else). It is
 always the person's own Allow: no approval policy and no setting lets it
-run by itself. The card shows the repo, the command, the label, the plist
-and the commit. On Allow Den runs `<script> --install` (or
+run by itself. The card shows the repo, the command, the label, the plist,
+the checkout folder and the commit, and says when the commit is not on the
+remote's main branch. For an install it also shows what the plist starts,
+each variable with its value (secrets masked), where its output goes and
+when it runs. A plist with a key or a type the card can't show is refused.
+On Allow Den runs `<script> --install` (or
 `--uninstall`) in the repo, with only `HOME`,
 `USER`, `LOGNAME`, `PATH`, `SHELL`, `TMPDIR`, `LANG` and `LC_ALL` in its
 environment, and answers the agent with the exit code and the last 30
 lines, secrets masked. It refuses, with a code that says why, unless the
 script and the plist are committed with no local changes, the plist
-carries the named label, and the entry, both files and the commit are
-still what the card showed.
+carries the named label, and the entry, both files, the commit and
+the checkout are still what the card showed.
 
 The script runs from the checkout. Only the script and the plist are
 checked, so keep it from reading other files of the repo.

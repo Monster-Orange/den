@@ -14,6 +14,7 @@ import { line, reviewLines } from "./review-lines.js";
 import {
   launchPlist,
   PlistRefused,
+  word,
   type LaunchPlist,
 } from "./launch-plist.js";
 
@@ -54,6 +55,7 @@ interface Asked {
   commit: string;
   scriptBlob: string;
   plistBlob: string;
+  checkout: string;
 }
 
 type Seen =
@@ -187,28 +189,73 @@ function look(
       commit,
       scriptBlob: s.blob,
       plistBlob: p.blob,
+      checkout: dir,
     },
   };
 }
 
-function startLines(dir: string, s: LaunchPlist) {
+const SECRET_NAME =
+  /(^|_)(TOKEN|SECRET|PASSWORD|PASSWD|KEY|APIKEY|CREDENTIALS?)(_|$)/i;
+
+const fromHome = (dir: string) => {
   const home = os.homedir();
-  const from = dir.startsWith(`${home}/`) ? `~${dir.slice(home.length)}` : dir;
-  const names = s.env.join(", ");
+  return dir.startsWith(`${home}/`) ? `~${dir.slice(home.length)}` : dir;
+};
+
+function onRemoteMain(dir: string, commit: string): boolean {
+  return ["origin/HEAD", "origin/main", "origin/master"].some((ref) => {
+    try {
+      git(dir, [
+        "merge-base",
+        "--is-ancestor",
+        commit,
+        `refs/remotes/${ref}`,
+      ]);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+function startLines(s: LaunchPlist) {
+  const variables = s.env
+    .map(([name, value]) => {
+      const safe = SECRET_NAME.test(name)
+        ? "••••"
+        : word(maskSecretValues(redactSecrets(value)));
+      return `${name}=${safe}`;
+    })
+    .join(" ");
+  const types = s.sessions.join(", ");
   const keys = s.other.join(", ");
   const seconds = String(s.every);
   return [
     line(
-      `The plist in ${from} starts: ${s.command}`,
+      `The plist starts: ${s.command}`,
       "ap.det.login_agent.starts",
-      { path: from, program: s.command },
+      { program: s.command },
     ),
     s.folder &&
       line(`In the folder ${s.folder}`, "ap.det.login_agent.folder", {
         folder: s.folder,
       }),
-    names &&
-      line(`With the variables ${names}`, "ap.det.login_agent.env", { names }),
+    variables &&
+      line(`With the variables ${variables}`, "ap.det.login_agent.env", {
+        variables,
+      }),
+    s.stdout &&
+      line(`Appends its output to ${s.stdout}`, "ap.det.login_agent.stdout", {
+        file: s.stdout,
+      }),
+    s.stderr &&
+      line(`Appends its errors to ${s.stderr}`, "ap.det.login_agent.stderr", {
+        file: s.stderr,
+      }),
+    types &&
+      line(`Only in ${types} sessions.`, "ap.det.login_agent.session", {
+        types,
+      }),
     s.atLogin && line("At every login.", "ap.det.login_agent.login"),
     s.every !== undefined &&
       line(`Every ${seconds} seconds.`, "ap.det.login_agent.every", {
@@ -324,10 +371,23 @@ function op(d: LoginAgentDeps, verb: "install" | "uninstall"): HeldOp {
           line(`Plist: ${a.plist}`, "ap.det.login_agent.plist", {
             plist: a.plist,
           }),
-          ...(verb === "install" ? startLines(seen.dir, seen.starts) : []),
+          line(
+            `Checkout: ${fromHome(seen.dir)}`,
+            "ap.det.login_agent.checkout",
+            { path: fromHome(seen.dir) },
+          ),
+          ...(verb === "install" ? startLines(seen.starts) : []),
           line(`Commit: ${a.commit}`, "ap.det.login_agent.commit", {
             commit: a.commit,
           }),
+          ...(onRemoteMain(seen.dir, a.commit)
+            ? []
+            : [
+                line(
+                  "This commit is not on the remote's main branch, so nobody may have reviewed it.",
+                  "ap.det.login_agent.unmerged",
+                ),
+              ]),
         ]),
       };
     },
