@@ -33,6 +33,7 @@ config and manifest changes a distribution must make to move to it under
 - CI: after a re-run, the summary check reads each test shard's newest results, not its first.
 - In Settings, pressing Clear while a save is still finishing no longer shows "Saved." over the new change: the footer counts it, so you can save it (issue 3151).
 - A screen reader now reads the help note of a settings field: text fields in a form, number, textarea and select fields name it in their description, before any error (issue 3183).
+- Den no longer takes a question on an agent's screen (a yes/no, a password or a choice marked with `❯`) for its input prompt, so it holds the message instead of typing it and Enter at the question (issue 3182).
 
 ## [0.4.122] - 2026-12-18
 
