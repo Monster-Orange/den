@@ -87,6 +87,17 @@ export async function refusalOf(id, words, timeoutMs = 10_000) {
   }
 }
 
+function parseText(data) {
+  try {
+    return { msg: JSON.parse(data) };
+  } catch {
+    return null;
+  }
+}
+
+const endsSession = (m) =>
+  m?.type === "exit" || (m?.type === "session" && !!m.exited);
+
 export function termPane(o) {
   let sock = null;
   let stopped = false;
@@ -146,6 +157,7 @@ export function termPane(o) {
     s.binaryType = "arraybuffer";
     sock = s;
     let opened = false;
+    let ended = false;
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (opened || sock !== s) return;
@@ -175,13 +187,10 @@ export function termPane(o) {
     s.onmessage = (e) => {
       if (sock !== s) return;
       if (typeof e.data === "string") {
-        let msg = null;
-        try {
-          msg = JSON.parse(e.data);
-        } catch {
-          return;
-        }
-        o.onText?.(msg);
+        const got = parseText(e.data);
+        if (!got) return;
+        if (endsSession(got.msg)) ended = true;
+        o.onText?.(got.msg);
         return;
       }
       o.term()?.write(new Uint8Array(e.data));
@@ -198,7 +207,7 @@ export function termPane(o) {
         if (stopped || sock) return;
       }
       o.onClose?.({ opened, refused, why });
-      rc.closed({ opened, refused, why });
+      if (!ended) rc.closed({ opened, refused, why });
     };
   }
   const c = {

@@ -36,6 +36,7 @@ process.env.DEN_GATE_FREE_MEM = "100";
 process.env.DEN_GATE_SWAP_GB = "0";
 process.env.DEN_GATE_VMS = "0";
 process.env.DEN_CLI_LINK = "off";
+process.env.DEN_OUTBOX_SOCKET_ROUTE = "off";
 
 if (!process.env.DEN_HOME)
   process.env.DEN_HOME = path.join(

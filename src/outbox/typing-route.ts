@@ -39,6 +39,7 @@ export const typingRoute = (deps: TypingDeps): Route => ({
         : { ok: false, reason: "agent-stopped", later: true };
     }
     if (await deps.waitingOnPerson?.(agent)) return { ok: false, reason: WAITING_ON_PERSON, later: true };
+    if (state === "busy") return { ok: false, reason: "agent-busy", later: true };
     const typed = await deps.type(agent, text, incarnation, id);
     return typed === true ? { ok: true } : { ok: false, reason: "typing-refused", later: true };
   },
