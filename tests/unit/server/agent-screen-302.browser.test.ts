@@ -286,7 +286,9 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         p.locator("[data-menu-key='keys']").tap(),
       );
       const keys = p.locator(`[data-id="${sid}"] [data-key]`);
-      await step("see the row of keys", () => keys.first().waitFor());
+      await step("see the row of keys", () =>
+        p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor(),
+      );
       expect(await step("count the keys", () => keys.count())).toBe(8);
       const tops = new Set<number>();
       for (const k of await step("list the keys", () => keys.all())) {
@@ -536,7 +538,7 @@ describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
       const keys = await askForKeys(p);
       expect(await keys.count()).toBe(0);
       release();
-      await keys.first().waitFor();
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor();
       expect(await keys.count()).toBe(8);
       await escThenUpArriveOnce(p);
     } finally {
@@ -557,7 +559,7 @@ describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
       });
       expect(await keys.count()).toBe(0);
       socket.open();
-      await keys.first().waitFor();
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor();
       await escThenUpArriveOnce(p);
     } finally {
       await p.context().close();
@@ -571,7 +573,7 @@ describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
       const socket = await holdSocket(p, "empty");
       await p.reload();
       const keys = await askForKeys(p);
-      await keys.first().waitFor();
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).waitFor();
       socket.hold();
       await closePaneSocket(p);
       expect(await keys.count()).toBe(8);
