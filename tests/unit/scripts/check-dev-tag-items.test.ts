@@ -9,6 +9,7 @@ const ZERO = "0".repeat(40);
 const MARKER = "scope: full";
 const BAD_ITEMS = "items: full";
 const FORM = "items: 2886, 2307";
+const CHILD_MS = 30_000;
 
 let repo: string;
 let head: string;
@@ -20,6 +21,8 @@ const git = (...args: string[]) =>
     {
       cwd: repo,
       encoding: "utf-8",
+      timeout: CHILD_MS,
+      killSignal: "SIGKILL",
       env: {
         ...process.env,
         GIT_AUTHOR_NAME: "t",
@@ -39,6 +42,8 @@ function push(lines: string[]) {
   return spawnSync("node", [SCRIPT], {
     cwd: repo,
     encoding: "utf-8",
+    timeout: CHILD_MS,
+    killSignal: "SIGKILL",
     input: lines.map((l) => `${l}\n`).join(""),
   });
 }
@@ -214,6 +219,8 @@ describe("the pre-push hook", () => {
     spawnSync("sh", [hook], {
       cwd: repo,
       encoding: "utf-8",
+      timeout: CHILD_MS,
+      killSignal: "SIGKILL",
       input: lines.map((l) => `${l}\n`).join(""),
       env: {
         ...process.env,
