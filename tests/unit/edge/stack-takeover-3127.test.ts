@@ -101,6 +101,8 @@ function docker(args: string[]) {
   const [kind, ...rest] = filter.split("=");
   const value = rest.join("=").replace(`${P}=`, "");
   const format = args[args.indexOf("--format") + 1] ?? "";
+  const label = (key: string, value: string) =>
+    format.includes(`.Label "${key}"`) ? value : "";
   if (args[0] === "compose") return compose(args);
   if (args[0] === "ps") {
     const all = args.includes("-a");
@@ -119,10 +121,14 @@ function docker(args: string[]) {
           if (args.includes("-q")) return name;
           if (format.includes(".Networks")) return b.network;
           if (format.includes("config_files"))
-            return `${name}\t${b.owner}\t${b.files}`;
+            return [
+              name,
+              label("den.stack.owner", b.owner),
+              label(`${P}.config_files`, b.files),
+            ].join("\t");
           if (format.startsWith("{{.Names}}"))
-            return `${name}\t${b.project}\t${b.running ? "running" : "exited"}`;
-          return b.project;
+            return `${name}\t${label(P, b.project)}\t${b.running ? "running" : "exited"}`;
+          return label(P, b.project);
         })
         .join("\n"),
     );
@@ -144,11 +150,7 @@ function docker(args: string[]) {
     return ok(
       [...volumes]
         .filter(([, v]) => v.project === value)
-        .map(([n, v]) =>
-          format.includes('"com.docker.compose.volume"')
-            ? `${n}\t${v.key}`
-            : `${n}\t`,
-        )
+        .map(([n, v]) => `${n}\t${label("com.docker.compose.volume", v.key)}`)
         .join("\n"),
     );
   if (args[0] === "volume" && args[1] === "inspect")
