@@ -799,7 +799,7 @@ describe("a gone project's data goes nowhere without a question (#3258)", () => 
     up(bare("shop-b"), "shop", undefined, lines);
     expect(volumeOf("shop-shop-b")).toBe("shop-shop-b_data");
     expect(lines.join("\n")).toContain(
-      "stack up shop -w shop-b --use-volumes-of shop-a",
+      `stack up shop -w shop-b --use-volumes-of ${"shop-a"}`,
     );
   });
 
