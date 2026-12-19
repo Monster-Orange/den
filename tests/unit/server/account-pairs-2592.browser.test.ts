@@ -16,10 +16,13 @@ const SHOTS = process.env.DEN_SHOTS ?? "";
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
 
-const links = ["ana", "bo", "cy"].map((id) => ({
+const agent = (id: string) => ({
   href: `/agents?project=north&agent=${id}`,
   label: id,
-}));
+});
+const ana = agent("ana");
+const bo = agent("bo");
+const links = [ana, bo, agent("cy")];
 
 beforeAll(async () => {
   try {
@@ -44,12 +47,10 @@ async function open(url: string, width: number, dark: boolean, lang = "en") {
     reducedMotion: "reduce",
     locale: lang,
   });
-  const latest =
-    (
-      (await (await fetch(`${s!.base}/api/changelog`)).json()) as {
-        version: string;
-      }[]
-    )[0]?.version ?? "";
+  const [top] = (await (await fetch(`${s!.base}/api/changelog`)).json()) as {
+    version: string;
+  }[];
+  const latest = top?.version ?? "";
   await ctx.addInitScript((v: string) => {
     for (const k of ["den-changelog-seen", "acme-changelog-seen"])
       globalThis.localStorage?.setItem(k, v);
@@ -71,15 +72,20 @@ const shot = async (p: Page, name: string) => {
 const choice = (pair: string, v: string) =>
   `[data-entry="agents.account_pairs|${pair}"] input[value="${v}"], [data-dn-id="agents.account_pairs|${pair}"] input[value="${v}"]`;
 
-const pairs = async () =>
-  (await s!.settingsGet()).agents_account_pairs as { choice: string }[];
+const firstPairChoice = async () =>
+  (
+    (await s!.settingsGet()).agents_account_pairs as {
+      from: number;
+      choice: string;
+    }[]
+  ).find((x) => x.from === 1)?.choice;
 
-const CELLS = [
+const CELLS: [number, boolean][] = [
   [1280, false],
   [1280, true],
   [390, false],
   [390, true],
-] as const;
+];
 
 describe("issue 2592: login pairs in Settings and the bell", () => {
   it.each(CELLS)(
@@ -91,21 +97,19 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
       });
       const p = await open("/?settings=agents", width, dark);
       const id = `${width}-${dark ? "dark" : "light"}`;
-      const allow = p.locator(choice("1-2", "allow")).first();
+      const allow = p.locator(choice("1-2", "allow"));
       await allow.waitFor({ state: "attached", timeout: 20_000 });
-      expect(await p.locator(choice("2-1", "ask")).first().isChecked()).toBe(
-        true,
-      );
+      expect(await p.locator(choice("2-1", "ask")).isChecked()).toBe(true);
       await shot(p, `pairs-first-${id}`);
       await allow.locator("xpath=..").scrollIntoViewIfNeeded();
       await shot(p, `pairs-${id}`);
       await allow.locator("xpath=..").click();
-      expect((await pairs())[0]!.choice).toBe("ask");
+      expect(await firstPairChoice()).toBe("ask");
       await shot(p, `changed-${id}`);
       await p.click("[data-dn-foot='save']");
       await until(
         "the save",
-        async () => (await pairs())[0]!.choice === "allow",
+        async () => (await firstPairChoice()) === "allow",
         { timeout: 20_000, every: 200 },
       );
       await p.context().close();
@@ -135,7 +139,7 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
           text: "3 agents stopped",
           msg: { key: "bell.m.accountPair", vars: { n: 3, from: 1, to: 2 } },
           pair: { from: 1, to: 2 },
-          link: links[0]!.href,
+          link: ana.href,
           links,
         });
         st.add({
@@ -144,8 +148,8 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
           scope: "workspace/den-server",
           text: "1 agent is still stopped",
           msg: { key: "bell.m.accountStill", vars: { n: 1 } },
-          link: links[1]!.href,
-          links: [links[1]!],
+          link: bo.href,
+          links: [bo],
         });
       };
       const bellRow = () =>
@@ -164,19 +168,22 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
         );
       await bellRow();
       await shot(p, `bell-${width}-${dark ? "dark" : "light"}`);
-      const named = p.locator(".den-bell-row a.den-bell-one");
+      const named = p.locator('[data-bell="open-one"]');
       expect(
         await named.evaluateAll((a) => a.map((x) => x.getAttribute("href"))),
       ).toEqual(expect.arrayContaining(links.map((l) => l.href)));
       expect(await named.count()).toBe(links.length + 1);
-      const solo = p.locator(".den-bell-row").filter({
-        has: p.locator("a.den-bell-one"),
-        hasNot: p.locator(".den-bell-acts"),
-      });
-      const note = await solo.locator("[data-bell=open]").boundingBox();
-      const under = await solo.locator("a.den-bell-one").boundingBox();
-      expect(under!.y).toBeGreaterThanOrEqual(note!.y + note!.height - 1);
-      await p.click("a.den-bell-page");
+      const note = await p
+        .locator(`[data-bell="open"][href="${bo.href}"]`)
+        .boundingBox();
+      const button = await allow.boundingBox();
+      const under = await p
+        .locator(`[data-bell="open-one"][href="${bo.href}"]`)
+        .evaluateAll((a) => a.map((x) => x.getBoundingClientRect().y));
+      expect(
+        under.filter((y) => y >= note!.y + note!.height - 1 && y < button!.y),
+      ).toHaveLength(1);
+      await p.click('a[href="/settings#agents.account_pairs"]');
       const pair = p.locator('[data-entry="agents.account_pairs|1-2"]');
       await pair.waitFor({ timeout: 20_000 });
       await until(
@@ -209,7 +216,7 @@ describe("issue 2592: login pairs in Settings and the bell", () => {
       );
       await until(
         "the answer",
-        async () => (await pairs())[0]!.choice === "allow",
+        async () => (await firstPairChoice()) === "allow",
         { timeout: 20_000, every: 200 },
       );
       await allow.waitFor({ state: "detached", timeout: 20_000 });

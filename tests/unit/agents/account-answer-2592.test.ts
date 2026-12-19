@@ -104,6 +104,7 @@ const manual = () => {
 const control = (...pairs: string[]) => ({
   queue: now() as Pick<RestartQueue, "add">,
   pairs: () => pairs,
+  declined: (): string[] => [],
   audit: (s: string) => void audit.push(s),
 });
 const tick = async (
@@ -267,7 +268,7 @@ describe("issue 2592: the setting", () => {
 describe("issue 2592: the pair to allow can be found", () => {
   it("records each unallowed pair once", async () => {
     const r = await rig();
-    const { d, pair } = await held(r);
+    const { d } = await held(r);
     audit.length = 0;
     await tick(d, control());
     await tick(d, control());

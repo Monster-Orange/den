@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { writeFileAtomic } from "../shared/atomic-write.js";
 import { pairKey } from "../shared/agents/account-dialog.js";
 
 export type PairChoice = "allow" | "ask" | "deny";
@@ -15,8 +16,7 @@ interface Seen {
   pairs: string[];
 }
 
-const fileOf = (stateDir: string) =>
-  path.join(stateDir, "account-logins.json");
+const fileOf = (stateDir: string) => path.join(stateDir, "account-logins.json");
 
 function load(stateDir: string): Seen {
   try {
@@ -36,8 +36,7 @@ export function seeLogins(stateDir: string, from: string, to: string): void {
     if (!s.logins.includes(login)) s.logins.push(login);
   s.pairs.push(pair);
   const file = fileOf(stateDir);
-  fs.writeFileSync(`${file}.tmp`, JSON.stringify(s), { mode: 0o600 });
-  fs.renameSync(`${file}.tmp`, file);
+  writeFileAtomic(file, JSON.stringify(s), { mode: 0o600 });
 }
 
 export function seenPairs(stateDir: string): SeenPair[] {
@@ -97,7 +96,11 @@ export function patchPairChoices(
   const agents = { ...(user.agents as Record<string, unknown> | undefined) };
   let allowed = list(agents.account_pairs);
   let declined = list(agents.account_pairs_declined);
-  for (const v of value as { from?: unknown; to?: unknown; choice?: unknown }[]) {
+  for (const v of value as {
+    from?: unknown;
+    to?: unknown;
+    choice?: unknown;
+  }[]) {
     const hit = seen.find((p) => p.from === v?.from && p.to === v?.to);
     if (!hit || !["allow", "ask", "deny"].includes(v.choice as string))
       return bad;

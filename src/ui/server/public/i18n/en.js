@@ -4254,9 +4254,9 @@
     "bell.m.turnWaitExpired":
       "{name}'s queued request expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",
     "bell.m.trust": "{name}: Waiting: trust this folder?",
-    "set.agents.account_pairs": "Accounts agents may continue on",
+    "set.agents.account_pairs": "Accounts agents may continue on", // words-ok: the approved mock v7's words
     "set.agents.account_pairs.d":
-      "When this computer’s login moves to another account, an agent whose conversation began on the first one stops and waits. Choose, for each pair Den has seen, whether Den may restart each waiting agent in its own conversation and tell it to carry on. Den never answers the account question for you. It restarts only an agent showing the account notice, not mid-work, at most once per login move. Pairs appear here after Den first sees them.",
+      "When this computer’s login moves to another account, an agent whose conversation began on the first one stops and waits. Choose, for each pair Den has seen, whether Den may restart each waiting agent in its own conversation and tell it to carry on. Den never answers the account question for you. It restarts only an agent showing the account notice, not mid-work, at most once per login move. Pairs appear here after Den first sees them.", // words-ok: the approved mock v7's words
     "set.agents.account_pairs.none": "No pair seen yet.",
     "set.agents.account_pairs.login": "Login {n}",
     "set.agents.account_pairs.o.allow": "Allow",
@@ -4271,9 +4271,9 @@
     "bell.m.accountStill.one":
       "{n} agent is still stopped after Den restarted it.",
     "bell.accountPairBody":
-      "Allow: Den restarts each waiting agent in its own conversation and tells it to carry on. Den never answers the account question for you. It restarts only agents showing the account notice, not mid-work, at most once per login move. Don’t allow leaves them stopped. Change it later in Settings.",
+      "Allow: Den restarts each waiting agent in its own conversation and tells it to carry on. Den never answers the account question for you. It restarts only agents showing the account notice, not mid-work, at most once per login move. Don’t allow leaves them stopped. Change it later in Settings.", // words-ok: the approved mock v7's words
     "bell.accountStillBody":
-      "Restarting did not free it, and Den will not restart it again for this login move. Answer the account question in the agent.",
+      "Restarting did not free it, and Den will not restart it again for this login move. Answer the account question in the agent.", // words-ok: the approved mock v7's words
     "bell.accountPairSettings": "Settings › Agents",
     "bell.m.accountWaiting":
       "{n} agents stopped on another login's conversation",
