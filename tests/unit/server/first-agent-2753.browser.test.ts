@@ -94,10 +94,14 @@ describe("a start that fails", () => {
     await why.waitFor({ timeout: 20_000 });
     expect(await why.getAttribute("data-kind")).toBe("login");
     expect(await p.locator('[data-note="starting"]').count()).toBe(0);
-    expect(await p.locator('[data-act="sign-in"]').isVisible()).toBe(true);
-    await p.click('[data-act="start"]');
+    const before = den.s().made.length;
+    await p.click('[data-act="sign-in"]');
     await p.waitForSelector("#sa-pane [data-id]", { timeout: 20_000 });
-    expect(den.s().made.length).toBeGreaterThan(1);
+    expect(den.s().made.length).toBe(before + 1);
+    expect(new URL(p.url()).search).toBe("");
+    await p.waitForFunction(
+      () => !!document.activeElement?.closest("#sa-pane [data-id]"),
+    );
     expect(errors).toEqual([]);
     await p.context().close();
   }, 90_000);
@@ -123,6 +127,14 @@ describe("a start that fails", () => {
     await p.goto(`${den.s().base}/server-agent`);
     const why = p.locator('[data-note="failed"]');
     await why.waitFor({ timeout: 20_000 });
+    expect(await why.textContent()).toContain("boom");
+    const reread = p.waitForResponse("**/api/server-agent");
+    await p.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await (await reread).finished();
+    await p.waitForTimeout(300);
+    expect(await why.textContent()).toContain("boom");
     expect(await p.locator('[data-note="starting"]').count()).toBe(0);
     expect(await p.locator('[data-act="start"]').isVisible()).toBe(true);
     await p.context().close();
@@ -150,7 +162,9 @@ describe("a start that fails", () => {
       });
     });
     await p.goto(`${den.s().base}/server-agent`);
-    await p.locator('[data-note="failed"]').waitFor({ timeout: 40_000 });
+    const why = p.locator('[data-note="failed"]');
+    await why.waitFor({ timeout: 40_000 });
+    expect(await why.getAttribute("data-why")).toBe("unknown");
     expect(await p.locator('[data-note="starting"]').count()).toBe(0);
     expect(await p.locator('[data-act="start"]').isVisible()).toBe(true);
     await p.context().close();

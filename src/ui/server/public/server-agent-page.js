@@ -105,10 +105,10 @@ function whyHtml(s, running) {
       ? ""
       : running
         ? `<button type="button" class="den-btn primary" data-act="sign-in">${esc(t("sa.signIn"))}</button> `
-        : `<a class="den-btn primary" data-act="sign-in" href="/server-agent?settings=agents">${esc(t("sa.signIn"))}</a> `;
-  const retry = running
+        : `<button type="button" class="den-btn primary" data-act="sign-in">${esc(t("sa.signIn"))}</button> `;
+  const retry = running || kind === "login"
     ? ""
-    : `<button type="button" class="den-btn${kind === "login" ? "" : " primary"}" data-act="start">${esc(t("sa.retry"))}</button>`;
+    : `<button type="button" class="den-btn primary" data-act="start">${esc(t("sa.retry"))}</button>`;
   return (
     `<div class="note bad" data-note="stopped-why" data-kind="${esc(kind)}" role="alert">` +
     `<p>${esc(line)}</p>${signIn}${retry}</div>`
@@ -172,6 +172,7 @@ const st = {
   starting: false,
   autoTried: false,
   rereads: 0,
+  failure: null,
   trustLater: false,
   lookTimer: 0,
   staleTimer: 0,
@@ -233,7 +234,8 @@ function paint() {
     popup: q.has("settings") || q.has("account"),
   });
   sub.textContent = v.sub;
-  body.innerHTML = v.body;
+  if (v.terminal) st.failure = null;
+  body.innerHTML = st.failure === null ? v.body : failedHtml(st.failure);
   const opts = runtimeOptionsHtml(s);
   pick.hidden = !opts;
   if (opts) pick.querySelector("select").innerHTML = opts;
@@ -273,24 +275,31 @@ async function refresh() {
     void start();
     return;
   }
-  if (st.autoTried && !v.terminal && v.autoStart) {
+  if (st.failure === null && st.autoTried && !v.terminal && v.autoStart) {
     if (st.rereads < REREADS) {
       st.rereads++;
       setTimeout(() => void refresh(), 1000);
-    } else failed(st.status?.state ?? "");
+    } else failed("");
   }
 }
 
+function failedHtml(why) {
+  const line = why ? t("sa.failed", { why }) : t("sa.why.silent");
+  return (
+    `<div class="note bad" data-note="failed" data-why="${why ? "error" : "unknown"}" role="alert"><p>${esc(line)}</p>` +
+    `<button type="button" class="den-btn primary" data-act="start">${esc(t("sa.retry"))}</button></div>`
+  );
+}
+
 function failed(why) {
-  const body = st.root.querySelector("#sa-body");
-  body.innerHTML =
-    `<div class="note bad" data-note="failed" role="alert"><p>${esc(t("sa.failed", { why, cli: CLI }))}</p>` +
-    `<button type="button" class="den-btn primary" data-act="start">${esc(t("sa.retry"))}</button></div>`;
+  st.failure = why;
+  st.root.querySelector("#sa-body").innerHTML = failedHtml(why);
 }
 
 async function start(button) {
   if (st.starting) return;
   st.starting = true;
+  st.failure = null;
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
@@ -343,6 +352,7 @@ async function startFresh(button) {
     return;
   }
   closeTerminal();
+  st.failure = null;
   await window.denShell.busyAction(
     "fresh-start",
     (headers) =>
@@ -569,7 +579,9 @@ export async function mountServerAgentPage(root) {
     if (b?.dataset.act === "start") void start(b);
     if (b?.dataset.act === "fresh") void startFresh(b);
     if (b?.dataset.act === "reread") void refresh();
-    if (b?.dataset.act === "sign-in") st.pane?.term?.focus();
+    if (b?.dataset.act === "sign-in")
+      if (st.pane) st.pane.term?.focus();
+      else void start(b);
     if (b?.dataset.act === "trust-yes" || b?.dataset.act === "trust-no")
       void answerTrust(b.dataset.act === "trust-yes" ? "yes" : "no", b);
   });

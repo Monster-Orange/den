@@ -4654,7 +4654,7 @@
     "sa.fresh.w": "Starting a new {name}…",
     "sa.fresh.done": "Done: a new {name} is running.",
     "sa.fresh.fail": "Couldn't start a new {name}.",
-    "sa.failed": "It didn't start: {why}. {cli} agents doctor says more.",
+    "sa.failed": "It didn't start: {why}.",
     "sa.unread": "Couldn't read the agent's status. Is the web server running?",
     "sa.none.h": "No runtime can run the agent yet",
     "sa.none":

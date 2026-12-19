@@ -4125,7 +4125,7 @@
     "sa.fresh.w": "Iniciando un nuevo {name}…",
     "sa.fresh.done": "Listo: un nuevo {name} está en marcha.",
     "sa.fresh.fail": "No se pudo iniciar un nuevo {name}.",
-    "sa.failed": "No se inició: {why}. {cli} agents doctor da más detalles.",
+    "sa.failed": "No se inició: {why}.",
     "sa.unread":
       "No se pudo leer el estado del agente. ¿Está en marcha el servidor web?",
     "sa.none.h": "Aún no hay ningún runtime para el agente",

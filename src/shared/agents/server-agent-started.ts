@@ -13,7 +13,7 @@ import {
 } from "./server-agent.js";
 
 export function noteServerAgentStarted(stateDir: string): void {
-  writeFileAtomic(path.join(stateDir, SERVER_AGENT_STARTED), "1\\n");
+  writeFileAtomic(path.join(stateDir, SERVER_AGENT_STARTED), "1\n");
 }
 
 const marked = (stateDir: string): boolean =>
