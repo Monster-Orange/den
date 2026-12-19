@@ -50,10 +50,12 @@ function pane() {
   const name = `agent-${++panes}`;
   keys.session({ id: "s1", name });
   const unsent = () =>
-    unsentKeys(name).map((e: { reason: string; text: string }) => [
-      e.reason,
-      e.text,
-    ]);
+    unsentKeys(name).map(
+      (e: { reason: string; text: string }): [string, string] => [
+        e.reason,
+        e.text,
+      ],
+    );
   return { term, sent, keys, name, unsent };
 }
 

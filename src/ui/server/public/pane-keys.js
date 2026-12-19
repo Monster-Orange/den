@@ -33,6 +33,31 @@ export function screenOf(term) {
   return rows.join("\n");
 }
 
+const size = new TextEncoder();
+const fitting = (text) => {
+  let out = text.slice(0, KEEP_BYTES);
+  while (size.encode(out).length > KEEP_BYTES) out = out.slice(0, -1);
+  return out;
+};
+const setAside = (k, reason, text) => {
+  const list = setAsideByAgent.get(k.agent) ?? [];
+  let entry = list.find((e) => e.of === k);
+  if (!entry) {
+    entry = { of: k, session: k.id, reason, text: "" };
+    list.push(entry);
+    if (list.length > UNSENT_MAX) list.shift();
+    setAsideByAgent.set(k.agent, list);
+  }
+  entry.text = fitting(entry.text + text);
+};
+const giveUp = (k, reason) => {
+  if (k.dead) return;
+  k.dead = reason;
+  setAside(k, reason, k.text);
+  k.text = "";
+  clearTimeout(k.timer);
+};
+
 export function paneKeys({ term, send }) {
   let session = null;
   let kept = null;
@@ -40,30 +65,6 @@ export function paneKeys({ term, send }) {
   let dropped = null;
   let replaying = false;
   let unsure = null;
-  const size = new TextEncoder();
-  const fitting = (text) => {
-    let out = text.slice(0, KEEP_BYTES);
-    while (size.encode(out).length > KEEP_BYTES) out = out.slice(0, -1);
-    return out;
-  };
-  const setAside = (k, reason, text) => {
-    const list = setAsideByAgent.get(k.agent) ?? [];
-    let entry = list.find((e) => e.of === k);
-    if (!entry) {
-      entry = { of: k, session: k.id, reason, text: "" };
-      list.push(entry);
-      if (list.length > UNSENT_MAX) list.shift();
-      setAsideByAgent.set(k.agent, list);
-    }
-    entry.text = fitting(entry.text + text);
-  };
-  const giveUp = (k, reason) => {
-    if (k.dead) return;
-    k.dead = reason;
-    setAside(k, reason, k.text);
-    k.text = "";
-    clearTimeout(k.timer);
-  };
   const settle = (k, prompt) => {
     if (kept !== k) return;
     kept = null;
@@ -118,7 +119,6 @@ export function paneKeys({ term, send }) {
     down() {
       if (whole && term()) dropped = screenOf(term());
       whole = false;
-      replaying = false;
       if (unsure) setAside(unsure, "unknown", unsure.text);
       unsure = null;
     },
@@ -146,27 +146,29 @@ export function paneKeys({ term, send }) {
       kept = null;
       session = null;
     },
-    watch(o) {
-      return {
-        ...o,
-        onText: (msg) => {
-          if (msg?.type === "session") api.session(msg);
-          if (msg?.type === "caught-up") api.caughtUp(msg.prompt === true);
-          if (msg?.type === "synced") api.synced();
-          if (msg?.type === "exit") api.ended();
-          o.onText?.(msg);
-        },
-        onOpen: (sock, again) => {
-          api.opened();
-          o.onOpen?.(sock, again);
-        },
-        onClose: (closed) => {
-          api.down();
-          if (closed.refused) api.ended();
-          o.onClose?.(closed);
-        },
-      };
-    },
+    watch: (o) => watching(api, o),
   };
   return api;
+}
+
+function watching(api, o) {
+  return {
+    ...o,
+    onText: (msg) => {
+      if (msg?.type === "session") api.session(msg);
+      if (msg?.type === "caught-up") api.caughtUp(msg.prompt === true);
+      if (msg?.type === "synced") api.synced();
+      if (msg?.type === "exit") api.ended();
+      o.onText?.(msg);
+    },
+    onOpen: (sock, again) => {
+      api.opened();
+      o.onOpen?.(sock, again);
+    },
+    onClose: (closed) => {
+      api.down();
+      if (closed.refused) api.ended();
+      o.onClose?.(closed);
+    },
+  };
 }
