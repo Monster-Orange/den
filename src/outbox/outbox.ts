@@ -63,6 +63,7 @@ export type Route = {
   queued?(agent: string, id: string): Promise<boolean>;
   held?(agent: string, id: string): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
+  restarted?(agent: string, sinceMs: number): Promise<boolean>;
 };
 
 export type OutboxOptions = {
@@ -271,8 +272,8 @@ const nextRoute = async (c: Ctx, agent: string, current: Route): Promise<Route |
   return undefined;
 };
 
-const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, first: Route): Promise<void> => {
-  const other = await nextRoute(c, agent, first);
+const sendAgain = async (c: Ctx, agent: string, msg: OutboxMsg, first: Route, sessionEnded: boolean): Promise<void> => {
+  const other = sessionEnded ? undefined : await nextRoute(c, agent, first);
   if (other) c.broken.mark(agent, first.id, "not-confirmed", c.unconfirmedBrokenMs);
   const route = other ?? first;
   if (!(await route.ready(agent))) {
@@ -370,8 +371,11 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
     c.book.fail(agent, id, "taken-back");
     return;
   }
-  if (route?.queued && (await route.queued(agent, id))) return;
-  if (route?.held && (await route.held(agent, id))) return checkDeclined(c, agent, id);
+  const gone = (await route?.restarted?.(agent, msg.handedAt ?? 0)) ?? false;
+  if (!gone) {
+    if (route?.queued && (await route.queued(agent, id))) return;
+    if (route?.held && (await route.held(agent, id))) return checkDeclined(c, agent, id);
+  }
   if (route && !route.canConfirm) {
     c.book.patch(agent, id, (m) => void (m.state = "sent-not-confirmed"));
     return;
@@ -381,7 +385,7 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
     c.book.fail(agent, id, "could-not-confirm");
     return;
   }
-  await sendAgain(c, agent, msg, route);
+  await sendAgain(c, agent, msg, route, gone);
 };
 
 const shareDetail = async (c: Ctx, agent: string): Promise<void> => {
