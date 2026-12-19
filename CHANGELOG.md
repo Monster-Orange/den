@@ -10,6 +10,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- CI: after a re-run, the summary check reads each test shard's newest results, not its first.
+
 ## [0.4.122] - unreleased
 
 ### Changed
