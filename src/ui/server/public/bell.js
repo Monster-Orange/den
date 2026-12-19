@@ -401,7 +401,7 @@ export function bellPanel(b, ui = {}) {
     actions,
     lead:
       (u.ask ? askHtml(u.ask) : "") +
-      coachNotesHtml(b, { tr, esc, noteText, bellAgo }),
+      coachNotesHtml(b, { tr, esc, noteText }),
   };
   const off = (b?.off ?? []).map(switchName);
   const updatesHtml = updates.count

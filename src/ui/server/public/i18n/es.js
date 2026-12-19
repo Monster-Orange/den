@@ -3541,6 +3541,7 @@
     "ag.sub.agent": "{n} agente",
     "ag.sub.shells": "{n} shells",
     "ag.sub.shell": "{n} shell",
+    "ag.sub.noneInProjects": "0 agentes en tus proyectos",
     "ag.all": "todos los proyectos",
     "ag.waiting": "en espera",
     "ag.waiting.approval": "necesita tu Permitir",
@@ -3803,6 +3804,7 @@
     "bell.coach.title.one": "Coach: {count} cosa que vale la pena",
     "bell.coach.biggest": "La mayor: {what}.",
     "bell.coach.open": "Abrir Coach",
+    "bell.coach.today": "Hoy, {time}",
     "bell.m.coachWorth":
       "El Coach encontró {count} cosas que conviene hacer; la mayor, en {agent}.",
     "bell.m.stuckDialog": "{name} te necesita: {line}",
@@ -4107,6 +4109,7 @@
     "ag.empty":
       "Elige un agente a la izquierda para abrir su terminal. Abre más para verlos en mosaico (hasta 4).",
     "ag.none.scope": "Aún no hay agentes en {scope}",
+    "ag.none.projects": "Aún no hay agentes en tus proyectos",
     "ag.detach": "Cerrar panel",
     "ag.to": "Para {name} · {ws}",
     "ag.toName": "Para {name}",

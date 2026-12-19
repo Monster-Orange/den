@@ -3446,6 +3446,7 @@
     "ag.sub.agent": "エージェント {n}",
     "ag.sub.shells": "シェル {n}",
     "ag.sub.shell": "シェル {n}",
+    "ag.sub.noneInProjects": "プロジェクトのエージェント 0",
     "ag.all": "すべてのプロジェクト",
     "ag.waiting": "対応待ち",
     "ag.waiting.approval": "許可待ち",
@@ -3693,6 +3694,7 @@
     "bell.coach.title": "コーチ：やる価値のあることが {count} 件",
     "bell.coach.biggest": "いちばん大きいもの：{what}。",
     "bell.coach.open": "コーチを開く",
+    "bell.coach.today": "今日 {time}",
     "bell.m.coachWorth":
       "Coach が、やる価値のあることを {count} 件見つけました。最も大きいのは {agent} です。",
     "bell.m.stuckDialog": "{name} があなたを待っています: {line}",
@@ -3955,6 +3957,7 @@
     "ag.empty":
       "左のエージェントを選ぶとターミナルが開きます。複数開くと並べて表示します（最大 4）。",
     "ag.none.scope": "{scope} にはまだエージェントはありません",
+    "ag.none.projects": "プロジェクトにはまだエージェントはありません",
     "ag.detach": "ペインを閉じる",
     "ag.to": "宛先: {name} · {ws}",
     "ag.toName": "宛先: {name}",

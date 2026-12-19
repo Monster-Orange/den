@@ -4133,6 +4133,7 @@
     "ag.sub.agent": "{n} agent",
     "ag.sub.shells": "{n} shells",
     "ag.sub.shell": "{n} shell",
+    "ag.sub.noneInProjects": "0 agents in your projects",
     "ag.all": "all projects",
     "ag.waiting": "waiting",
     "ag.waiting.approval": "needs your Allow",
@@ -4637,6 +4638,7 @@
     "ag.empty":
       "Pick an agent on the left to open its terminal. Open more to tile them (up to 4).",
     "ag.none.scope": "No agents in {scope} yet",
+    "ag.none.projects": "No agents in your projects yet",
     "ag.detach": "Close pane",
     "ag.to": "To {name} · {ws}",
     "ag.toName": "To {name}",
@@ -6110,6 +6112,7 @@
     "bell.coach.title.one": "Coach: {count} thing worth doing",
     "bell.coach.biggest": "The biggest: {what}.",
     "bell.coach.open": "Open Coach",
+    "bell.coach.today": "Today, {time}",
     "bell.m.coachWorth":
       "The Coach found {count} worth doing, the biggest on {agent}.",
     "bell.m.stuckDialog": "{name} needs you: {line}",

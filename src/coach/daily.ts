@@ -107,6 +107,7 @@ export function noteAfterRun(d: DailyDeps): boolean {
         id: biggest.id,
         agent: biggest.agent,
         kind: biggest.kind,
+        ...(page.run.lastAt ? { ranAt: page.run.lastAt } : {}),
         ...(biggest.detail?.perDay === undefined
           ? {}
           : { n: biggest.detail.perDay }),

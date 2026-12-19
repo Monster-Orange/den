@@ -41,6 +41,7 @@ function rig(
   o: {
     run_at?: string;
     enabled?: boolean;
+    lastAt?: string;
     unseen?: string[];
     worth?: ReturnType<typeof finding>[];
   } = {},
@@ -71,7 +72,12 @@ function rig(
       ({
         ok: true,
         state: "idle",
-        run: { lastAt: null, nextAt: null, progress: null, failed: null },
+        run: {
+          lastAt: o.lastAt ?? null,
+          nextAt: null,
+          progress: null,
+          failed: null,
+        },
         worth,
         also: [],
         earlier: [],
@@ -313,6 +319,15 @@ describe("issue 3137: the Coach's bell note", () => {
     expect(n.msg.vars).toMatchObject({ count: 2, id: "polling:a", agent: "a" });
     expect(n.link).toBe("/server-agent?tab=coach");
     expect(n.msg.key).toBe("bell.m.coachWorth");
+  });
+
+  it("the note carries the time the Coach ran, for the bell to show", async () => {
+    const lastAt = "2026-12-18T06:10:00.000Z";
+    const r = rig({ lastAt });
+    r.set(at(18, 6, 0));
+    await r.tick();
+    const n = r.notes[0] as { msg: { vars: Record<string, unknown> } };
+    expect(n.msg.vars.ranAt).toBe(lastAt);
   });
 
   it("the note is in the bell of a person who never touched the bell settings, without agents' finished turns", async () => {

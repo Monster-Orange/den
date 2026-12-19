@@ -171,7 +171,7 @@ function paintList() {
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
-  const none = `<div class="none" data-none>${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
+  const none = `<div class="none" data-none>${esc(neverAlone(inViewAll) ? t("ag.none.projects") : t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
   else if (byGroup)
@@ -519,6 +519,9 @@ async function showProject(ws) {
   await refresh();
 }
 
+const neverAlone = (rows) =>
+  st.scope === "all" && st.thisDen?.state === "none" && !rows.length;
+
 function paintSub() {
   const rows = visibleRows();
   const count = st.root.querySelector("#ag-count");
@@ -526,12 +529,14 @@ function paintSub() {
     count.textContent =
       PAGE === "terminal"
         ? terminalsCountText(rows.length, st.scopeLabel, t)
-        : attnSub(
-            rows.filter((r) => !inStopped(r)),
-            st.scopeLabel,
-            seenMap(),
-            viewSplit(rows).unpinned.filter(inStopped).length,
-          );
+        : neverAlone(rows)
+          ? t("ag.sub.noneInProjects")
+          : attnSub(
+              rows.filter((r) => !inStopped(r)),
+              st.scopeLabel,
+              seenMap(),
+              viewSplit(rows).unpinned.filter(inStopped).length,
+            );
   const url = st.root.querySelector("#ag-url");
   if (url) url.textContent = location.pathname + location.search;
   setPhoneNeeds(

@@ -1,7 +1,18 @@
-import { formatTitle } from "/kit/time.js";
+import { icon } from "/kit/icons.js";
+import { formatTime, formatTitle } from "/kit/time.js";
 import { safeLink } from "/bell-links.js";
 
-function noteHtml(n, { tr, esc, noteText, bellAgo }) {
+const day = (at) => formatTime(at, { style: "date" });
+
+function ranHtml(at, { tr, esc }) {
+  const today = day(at) === day(new Date());
+  const text = today
+    ? tr("bell.coach.today", { time: formatTime(at, { style: "time" }) })
+    : formatTime(at, { style: "datetime" });
+  return `<time datetime="${esc(at)}" data-today="${today}" title="${esc(formatTitle(at))}">${esc(text)}</time>`;
+}
+
+function noteHtml(n, { tr, esc, noteText }) {
   const link = safeLink(n.link);
   const v = n.msg?.vars ?? {};
   const title = v.kind
@@ -14,9 +25,8 @@ function noteHtml(n, { tr, esc, noteText, bellAgo }) {
     : "";
   return (
     `<div class="den-bell-row opens${n.read ? " read" : ""}" data-coach-note data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}">` +
-    `<span class="den-dot ${n.read ? "off" : "ok"}" aria-hidden="true"></span>` +
-    `<a href="${esc(link)}" data-bell="open"><b>${esc(title)}</b>${line ? `<span class="den-bell-sub">${esc(line)}</span>` : ""}</a>` +
-    `<time datetime="${esc(n.at)}" title="${esc(formatTitle(n.at))}">${esc(bellAgo(n.at))}</time>` +
+    `<span data-coach-icon aria-hidden="true">${icon("coach")}</span>` +
+    `<a href="${esc(link)}" data-bell="open"><b>${esc(title)}</b>${line ? `<span class="den-bell-sub">${esc(line)}</span>` : ""}${ranHtml(v.ranAt ?? n.at, { tr, esc })}</a>` +
     `<a class="den-btn sm" href="${esc(link)}" data-bell="open" data-coach-open>${esc(tr("bell.coach.open"))}</a>` +
     `</div>`
   );

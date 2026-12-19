@@ -163,6 +163,7 @@ describe("3137 Agents list: This Den band is first in every view", () => {
 
   it("the Coach's bell note stands outside Needs you, with an Open Coach button", async () => {
     if (!browser) return;
+    const ranAt = new Date(Date.now() - 1000).toISOString();
     new NotificationStore(s!.stateDir).add({
       kind: "finished",
       subject: "record:coach:worth",
@@ -170,7 +171,13 @@ describe("3137 Agents list: This Den band is first in every view", () => {
       text: "x",
       msg: {
         key: "bell.m.coachWorth",
-        vars: { count: 3, id: "polling:a", agent: "a", kind: "polling" },
+        vars: {
+          count: 3,
+          id: "polling:a",
+          agent: "a",
+          kind: "polling",
+          ranAt,
+        },
       },
       link: "/server-agent?tab=coach",
     });
@@ -186,6 +193,17 @@ describe("3137 Agents list: This Den band is first in every view", () => {
     expect(await button.getAttribute("href")).toBe("/server-agent?tab=coach");
     const note = (await p.locator("[data-coach-note]").boundingBox())!;
     expect((await button.boundingBox())!.width).toBeLessThan(note.width / 3);
+    expect(await p.locator("[data-coach-note] .den-dot").count()).toBe(0);
+    expect(
+      await p.locator("[data-coach-note] [data-coach-icon] svg").count(),
+    ).toBe(1);
+    const time = p.locator("[data-coach-note] a[data-bell=open] time");
+    expect(await time.getAttribute("datetime")).toBe(ranAt);
+    expect(await time.getAttribute("data-today")).toBe("true");
+    const title = (await p.locator("[data-coach-note] b").boundingBox())!;
+    expect((await time.boundingBox())!.y).toBeGreaterThanOrEqual(
+      title.y + title.height - 1,
+    );
     await p.context().close();
   }, 60_000);
 
