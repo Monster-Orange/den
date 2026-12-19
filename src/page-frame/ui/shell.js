@@ -4952,7 +4952,7 @@
     ".den-pop .den-mi { display: flex; width: 100%; align-items: center; gap: 8px; background: none;",
     "  border: 0; padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: left;",
     "  font: inherit; color: inherit; text-decoration: none; box-sizing: border-box; }",
-    ".den-pop .den-mi:hover, .den-pop .den-mi:focus { background: var(--sunken); }",
+    ".den-pop .den-mi:hover, .den-pop .den-mi:focus { background: var(--sunken); background: light-dark(var(--sunken), var(--border)); }",
     ".den-pop .den-mi[aria-checked='true']::after { content: '✓' / ''; margin-left: auto; color: var(--accent-text); }",
     ".den-pop .den-mi-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
     ".den-pop .den-mtag { font: 11px var(--mono); color: var(--muted); }",

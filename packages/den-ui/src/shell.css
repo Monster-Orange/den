@@ -1350,6 +1350,7 @@ body.den-has-shell .den-upd {
 .den-pop .den-mi:hover,
 .den-pop .den-mi:focus {
   background: var(--sunken);
+  background: light-dark(var(--sunken), var(--border));
 }
 .den-pop .den-mi[aria-checked="true"]::after,
 .den-pop .den-mi[aria-current="true"]::after {
