@@ -99,7 +99,7 @@ const PLANS = {
     ),
     under("signIn", /^agents\.(runtimes|keep_running)/),
     under("fresh", /^agents\.(rotation|compaction)/),
-    under("restarts", /^agents\.(resume|restart_after|handoff)/),
+    under("restarts", /^agents\.(resume|restart_after|handoff|account_pairs)/),
     under("timing", /./),
   ],
   embed: [shown("", exact("embed.origins embed.app_keys")), under("", /./)],

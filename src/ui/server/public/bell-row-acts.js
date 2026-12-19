@@ -5,11 +5,30 @@ export function rowActsHtml(n, tr, esc) {
       : "") +
     (n.resume?.agent
       ? `<button type="button" class="den-btn" data-bell="agent-resume" data-ws="${esc(n.resume.workspace)}" data-agent="${esc(n.resume.agent)}">${esc(tr("bell.resume"))}</button>`
+      : "") +
+    (n.pair
+      ? pairButton("allow", " primary", n.pair, tr, esc) +
+        pairButton("deny", "", n.pair, tr, esc) +
+        `<a href="/settings#agents.account_pairs" class="den-bell-page">${esc(tr("bell.accountPairSettings"))}</a>`
       : "")
   );
 }
 
+function pairButton(choice, cls, pair, tr, esc) {
+  return `<button type="button" class="den-btn${cls}" data-bell="account-pair" data-choice="${choice}" data-from="${esc(String(pair.from))}" data-to="${esc(String(pair.to))}">${esc(tr(`set.agents.account_pairs.o.${choice}`))}</button>`;
+}
+
 const ACTS = {
+  "account-pair": (el) => ({
+    name: "account-pair",
+    path: "/api/agents/account-pairs/decide",
+    body: {
+      from: Number(el.dataset.from),
+      to: Number(el.dataset.to),
+      choice: el.dataset.choice,
+    },
+    vars: {},
+  }),
   "setting-undo": (el) =>
     el.dataset.ap && {
       name: "setting-undo",

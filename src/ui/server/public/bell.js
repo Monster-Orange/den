@@ -106,11 +106,18 @@ export function noteText(n) {
   return n?.text ?? "";
 }
 
+const NOTE_BODY = {
+  "bell.m.pick": "bell.pickBody",
+  "bell.m.accountPair": "bell.accountPairBody",
+  "bell.m.accountStill": "bell.accountStillBody",
+};
+
 export function noteSub(n) {
   const m = n?.msg;
-  if (m?.key !== "bell.m.pick") return "";
-  const said = tr("bell.pickBody", { n: m.vars?.n ?? 0 });
-  return said && said !== "bell.pickBody" ? said : "";
+  const body = NOTE_BODY[m?.key];
+  if (!body) return "";
+  const said = tr(body, { n: m.vars?.n ?? 0 });
+  return said && said !== body ? said : "";
 }
 
 const KIND_SWITCH = {

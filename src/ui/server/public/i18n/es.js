@@ -3362,16 +3362,13 @@
       "Dejar que la persona de Hub {name} (v{version}) use su propio modo y sus órdenes",
     "ap.do.persona_hub_allow.text":
       "{name} v{version} tiene instrucciones nuevas",
-    "ap.det.persona_text_allow.added":
-      "«{text}»",
+    "ap.det.persona_text_allow.added": "«{text}»",
     "ap.det.persona_text_allow.only":
       "Solo cambia el texto. No pide ningún permiso nuevo.",
     "ap.det.persona_text_allow.until":
       "Hasta que lo permitas, {agents} arrancan con la v{on}.",
-    "ap.det.persona_text_allow.here":
-      "Se pregunta solo en este Den",
-    "pe.hub.what.text":
-      "instrucciones nuevas en la v{version}",
+    "ap.det.persona_text_allow.here": "Se pregunta solo en este Den",
+    "pe.hub.what.text": "instrucciones nuevas en la v{version}",
     "crit.k.persona_hub_allow":
       "Permitir el modo y las órdenes de una persona de Hub",
     "ap.det.persona_hub_allow.persona":
@@ -3687,6 +3684,28 @@
     "bell.m.unaskedExit":
       "{name} terminó sin que Den lo pidiera (salida {code}): {why}",
     "bell.m.trust": "{name}: En espera: ¿confiar en esta carpeta?",
+    "set.agents.account_pairs":
+      "Cuentas en las que los agentes pueden continuar",
+    "set.agents.account_pairs.d":
+      "Cuando el inicio de sesión de este equipo pasa a otra cuenta, un agente cuya conversación empezó en la primera se detiene y espera. Elige, para cada par que Den ha visto, si Den puede reiniciar cada agente en espera en su propia conversación y pedirle que continúe. Den nunca responde por ti a la pregunta sobre la cuenta. Solo reinicia un agente que muestra el aviso de cuenta, que no esté trabajando, como máximo una vez por cada cambio de sesión. Los pares aparecen aquí cuando Den los ve por primera vez.",
+    "set.agents.account_pairs.none": "Todavía no se ha visto ningún par.",
+    "set.agents.account_pairs.login": "Sesión {n}",
+    "set.agents.account_pairs.o.allow": "Permitir",
+    "set.agents.account_pairs.o.ask": "Preguntarme",
+    "set.agents.account_pairs.o.deny": "No permitir",
+    "bell.m.accountPair":
+      "{n} agentes detenidos: sus conversaciones empezaron en la Sesión {from} y este equipo está ahora en la Sesión {to}.",
+    "bell.m.accountPair.one":
+      "{n} agente detenido: su conversación empezó en la Sesión {from} y este equipo está ahora en la Sesión {to}.",
+    "bell.m.accountStill":
+      "{n} agentes siguen detenidos después de que Den los reiniciara.",
+    "bell.m.accountStill.one":
+      "{n} agente sigue detenido después de que Den lo reiniciara.",
+    "bell.accountPairBody":
+      "Permitir: Den reinicia cada agente en espera en su propia conversación y le pide que continúe. Den nunca responde por ti a la pregunta sobre la cuenta. Solo reinicia agentes que muestran el aviso de cuenta, que no estén trabajando, como máximo una vez por cada cambio de sesión. No permitir los deja detenidos. Puedes cambiarlo después en Ajustes.",
+    "bell.accountStillBody":
+      "El reinicio no lo liberó y Den no volverá a reiniciarlo por este cambio de sesión. Responde a la pregunta sobre la cuenta en el agente.",
+    "bell.accountPairSettings": "Ajustes › Agentes",
     "bell.m.accountWaiting":
       "{n} agentes detenidos: conversación de otro inicio de sesión",
     "bell.m.accountWaiting.one":
