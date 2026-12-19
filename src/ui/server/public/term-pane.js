@@ -1,4 +1,5 @@
 import { paneReconnect, reconnectOptions } from "/pane-reconnect.js";
+import { paneKeys } from "/pane-keys.js";
 
 export function cssVar(name) {
   const v = getComputedStyle(document.documentElement)
@@ -99,6 +100,28 @@ const endsSession = (m) =>
   m?.type === "exit" || (m?.type === "session" && !!m.exited);
 
 export function termPane(o) {
+  let pane = null;
+  const keys = paneKeys({
+    term: () => o.term(),
+    send: (text) => {
+      if (pane?.sock?.readyState !== WebSocket.OPEN) return false;
+      pane.sock.send(new TextEncoder().encode(text));
+      pane.sock.send(JSON.stringify({ type: "sync" }));
+      return true;
+    },
+  });
+  pane = socketPane(keys.watch(o));
+  const stop = pane.stop;
+  pane.stop = () => {
+    keys.drop();
+    stop();
+  };
+  pane.keep = (data) =>
+    keys.keep(data, pane.sock?.readyState === WebSocket.OPEN);
+  return pane;
+}
+
+function socketPane(o) {
   let sock = null;
   let stopped = false;
   let suspended = false;
