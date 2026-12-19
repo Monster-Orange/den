@@ -71,6 +71,13 @@ interface Old {
   namespace: string;
 }
 
+export interface Leaving {
+  namespace: string;
+  file: string;
+  volumes: Volumes;
+  run: (log?: (line: string) => void, keepClaim?: boolean) => void;
+}
+
 export interface Takeover {
   volumes: Volumes;
   chosen?: string;
@@ -173,28 +180,6 @@ function ownsRouteFile(
   const routers = routerHosts(text).map((r) => r.name);
   const prefix = `stack-${t.stack}-`;
   return routers.length > 0 && routers.every((r) => r.startsWith(prefix));
-}
-
-export function ownEdgeNetworks(edge: EdgeConfig): Set<string> {
-  return new Set([
-    edgeNames(edge.org).network,
-    ...(edge.networks ?? []),
-    ...(edge.dockerLabels ? [edge.dockerLabels.network] : []),
-  ]);
-}
-
-export function startStopped(
-  stack: string,
-  checked: boolean,
-  start: () => void,
-): void {
-  try {
-    start();
-  } catch (e) {
-    if (!checked && e instanceof Error)
-      e.message += `\nStack ${stack} is stopped now. Start it with \`stack up ${stack}\`.`;
-    throw e;
-  }
 }
 
 export function claimedBy(edge: EdgeConfig, stack: string): string | null {
@@ -309,7 +294,7 @@ function assertGone(
   assertOneReading(t, listed, project);
 }
 
-function assertRouteNotHeld(t: TakeoverTarget): void {
+export function heldBy(t: TakeoverTarget, except?: string) {
   const prefix = `stack-${t.stack}-`;
   const mine = new Set(t.routes.map((r) => `${prefix}${r}`));
   const listed = listedProjects();
@@ -319,18 +304,27 @@ function assertRouteNotHeld(t: TakeoverTarget): void {
     const project = /^stack-(.+)\.ya?ml$/.exec(name)?.[1];
     if (!project?.startsWith(`${t.stack}-`)) continue;
     const ns = project.slice(t.stack.length + 1);
-    if (ns === t.workspace || listed.namespaces.has(ns)) continue;
+    if (ns === t.workspace || ns === except || listed.namespaces.has(ns))
+      continue;
     if (inUse(t, listed, project)) continue;
     if (!routerHosts(text).some((r) => mine.has(r.name))) continue;
-    if (!ownsRouteFile(t, ns, text, header)) continue;
-    const run = `${product().cli} stack`;
-    throw new StackTakeoverError(
-      "stack_takeover.route_held",
-      t.stack,
-      `${name} of ${project} already has this stack's routes. If "${ns}" is a project you renamed or deleted, run \`${run} down ${t.stack} -w ${ns}\` and then \`${run} up ${t.stack}\`. That stops that stack's containers and keeps its data`,
-      { project, namespace: ns, file: name },
-    );
+    if (ownsRouteFile(t, ns, text, header))
+      return { project, namespace: ns, file: name };
   }
+  return undefined;
+}
+
+function assertRouteNotHeld(t: TakeoverTarget, except?: string): void {
+  const held = heldBy(t, except);
+  if (!held) return;
+  const run = `${product().cli} stack`;
+  const { project, namespace: ns, file } = held;
+  throw new StackTakeoverError(
+    "stack_takeover.route_held",
+    t.stack,
+    `${file} of ${project} already has this stack's routes. If "${ns}" is a project you renamed or deleted, run \`${run} down ${t.stack} -w ${ns}\` and then \`${run} up ${t.stack}\`. That stops that stack's containers and keeps its data`,
+    held,
+  );
 }
 
 function ownKeys(
@@ -408,7 +402,7 @@ function takenByAnother(p: Picking, name: string): boolean {
     );
 }
 
-function onlyCandidate(t: TakeoverTarget, listed: Listed): boolean {
+export function onlyCandidate(t: TakeoverTarget, listed: Listed): boolean {
   const holders = listed.holders.get(t.stack) ?? [];
   return holders.length === 1 && holders[0].has(t.workspace);
 }
@@ -527,6 +521,7 @@ function assertFreeToMount(
   project: string,
   name: string,
   kept: boolean,
+  leaving?: string,
 ): void {
   if (!kept && !keptElsewhere(t, project, name)) return;
   const others = rows(
@@ -543,6 +538,7 @@ function assertFreeToMount(
     .filter(
       ([, other = "", state = ""]) =>
         other !== project &&
+        other !== leaving &&
         (!!other || state === "running") &&
         (kept || keeps(t, other, name)),
     );
@@ -556,7 +552,7 @@ function assertFreeToMount(
   throw new StackTakeoverError(
     "stack_takeover.volume_in_use",
     t.stack,
-    `volume ${name} is in use by ${containers.join(", ")}, and two stacks never write one volume. ${free}`,
+    `volume ${name} is in use by ${others.map(([c, p]) => (p ? `${c} of ${p}` : c)).join(", ")}, and two stacks never write one volume. ${free}`,
     { volume: name, containers },
   );
 }
@@ -587,18 +583,35 @@ function oldDataLines(
   });
 }
 
+export function assertVolumesFree(
+  t: TakeoverTarget,
+  resolved: ResolvedProject,
+): void {
+  const project = `${t.stack}-${t.workspace}`;
+  const saved = readSaved(t, project).volumes;
+  const mounted = new Map(
+    overrideVolumes(t, project).map(({ key, name }) => [key, name]),
+  );
+  const keys = Object.keys(resolved.volumes ?? {});
+  for (const key of keys.filter(ownKeys(resolved, project))) {
+    const kept = mounted.get(key) ?? saved[key];
+    assertFreeToMount(t, project, kept ?? `${project}_${key}`, !!kept);
+  }
+}
+
 export function planTakeover(
   t: TakeoverTarget,
   resolved: ResolvedProject,
+  leaving?: Leaving | null,
 ): Takeover {
-  assertRouteNotHeld(t);
+  assertRouteNotHeld(t, leaving?.namespace);
   const project = `${t.stack}-${t.workspace}`;
   const saved = readSaved(t, project);
   const choice = namedChoice(t);
   const records = releasedRecords(t.stack).filter(
     (r) => r.namespace !== t.workspace,
   );
-  const offered = offeredVolumes(records);
+  const offered = offeredVolumes(leaving ? [...records, leaving] : records);
   const chosenVolumes =
     choice && choice !== t.workspace ? volumesOf(t, choice) : {};
   const picking = { t, project, saved, choice, chosenVolumes, offered };
@@ -633,6 +646,7 @@ export function planTakeover(
       project,
       volumes[key] ?? `${project}_${key}`,
       !!volumes[key],
+      leaving ? `${t.stack}-${leaving.namespace}` : undefined,
     );
   const chosen = choice ?? saved.chosen;
   return {
@@ -723,6 +737,10 @@ export function downOldProject(
   namespace: string,
   log: (line: string) => void = console.log,
 ): void {
+  planDown(target, namespace).run(log);
+}
+
+export function planDown(target: TakeoverTarget, namespace: string): Leaving {
   const t = { ...target, workspace: "" };
   const project = `${t.stack}-${namespace}`;
   const listed = readListed(t);
@@ -740,11 +758,40 @@ export function downOldProject(
       { file: `stack-${project}.yml` },
     );
   const containers = ownContainers(t, namespace);
-  if (!named.length && !containers.length && !startedByThisDen(t, namespace)) {
-    log(`  nothing of ${project} was found`);
-    return;
-  }
-  const volumes = volumesOf(t, namespace);
+  const found =
+    !!named.length || !!containers.length || startedByThisDen(t, namespace);
+  const volumes = found ? volumesOf(t, namespace) : {};
+  const run: Leaving["run"] = (log = console.log, keepClaim = false) => {
+    if (!found) return log(`  nothing of ${project} was found`);
+    takeDown(t, { namespace, listed, named, containers, volumes }, log);
+    if (!keepClaim) releaseUnrouted(t, listed);
+  };
+  return { namespace, file: `stack-${project}.yml`, volumes, run };
+}
+
+interface Down {
+  namespace: string;
+  listed: Listed;
+  named: { file: string }[];
+  containers: string[];
+  volumes: Volumes;
+}
+
+function releaseUnrouted(t: TakeoverTarget, listed: Listed): void {
+  const routed = [...listed.namespaces].some((ns) =>
+    fs.existsSync(
+      path.join(t.edge.stateDir, "dynamic", `stack-${t.stack}-${ns}.yml`),
+    ),
+  );
+  if (!routed) releaseClaim(t.edge, t.stack);
+}
+
+function takeDown(
+  t: TakeoverTarget,
+  { namespace, named, containers, volumes }: Down,
+  log: (line: string) => void,
+): void {
+  const project = `${t.stack}-${namespace}`;
   if (Object.keys(volumes).length) {
     const file = path.join(releasedDir(t.stack), `${namespace}.json`);
     const had = releasedRecords(t.stack).find((r) => r.file === file);
@@ -776,10 +823,4 @@ export function downOldProject(
   removeNetworks(t, networks, log);
   for (const [key, name] of Object.entries(volumes))
     log(`  volume ${name} ("${key}") is kept`);
-  const routed = [...listed.namespaces].some((ns) =>
-    fs.existsSync(
-      path.join(t.edge.stateDir, "dynamic", `stack-${t.stack}-${ns}.yml`),
-    ),
-  );
-  if (!routed) releaseClaim(t.edge, t.stack);
 }

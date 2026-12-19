@@ -37,12 +37,13 @@ export function assertRoutesFree(
   ctx: RouteContext,
   s: StackConfig,
   resolved: ResolvedProject,
+  leaving?: string,
 ): void {
   if (!Object.keys(s.routes).length) return;
   const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   assertStackRoutes(s.name, renderStackRoutes(ctx.edge, s, resolved), {
     dir: path.dirname(file),
-    file: path.basename(file),
+    file: [path.basename(file), leaving ?? ""],
   });
 }
 
