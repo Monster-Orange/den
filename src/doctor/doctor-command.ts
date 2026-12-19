@@ -56,6 +56,7 @@ import {
 import { approvalsState } from "../mcp/tools.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
 import { edgeModeProblem, leasedProofDir } from "../edge/server-peer.js";
+import { sharedEdgeProofLines } from "./doctor-edge-shared.js";
 import {
   ownStateDirProblem,
   stateDirShared,
@@ -1896,34 +1897,8 @@ export function edgeProofLines(
   leased: () => string | null = leasedProofDir,
   badMode: () => string | null = edgeModeProblem,
 ): { lines: string[]; check?: OnboardCheck } {
-  const wrong = badMode();
-  if (wrong)
-    return {
-      lines: [
-        "",
-        `${title} doctor: Edge proof`,
-        "",
-        `  edge setting  ⚠  ${wrong}. Set it in the config file, then run \`${cli} web restart\``,
-      ],
-      check: { id: "edge_server_setting", status: "warn", detail: wrong },
-    };
-  const leasedDir = leased();
-  if (leasedDir) {
-    const ok = !!readEdgeProof(leasedDir) && proofIsCurrent(leasedDir);
-    return {
-      lines: [
-        "",
-        `${title} doctor: Edge proof`,
-        "",
-        `  edge proof  ${ok ? "✓" : "⚠"}  ${ok ? `the shared edge gives ${title} its proof; requests through it are believed only with it` : `${title} has no current proof from the shared edge yet. Run \`${cli} web restart\``}`,
-      ],
-      check: {
-        id: "edge_proof",
-        status: ok ? "ok" : "warn",
-        detail: ok ? "shared edge proof" : "no current proof from the shared edge",
-      },
-    };
-  }
+  const shared = sharedEdgeProofLines(title, cli, leased, badMode);
+  if (shared) return shared;
   const dir = edgeDir();
   if (!dir) return { lines: [] };
   const yml = readEdgeDynamic(dir);
