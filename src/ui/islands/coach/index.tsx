@@ -3,7 +3,12 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useState, useSyncExternalStore, useCallback } from "react";
 import { denQuery } from "../query/entry.js";
 import { buttonClass } from "../../../../packages/den-ui/src/button.js";
-import type { CoachPage, CoachPageFinding } from "../../../coach/page-shape.js";
+import type {
+  CoachImprovedShape,
+  CoachPage,
+  CoachPageFinding,
+} from "../../../coach/page-shape.js";
+import { MEASURED_IN } from "./keys.js";
 import { COACH_CSS } from "./styles.js";
 
 type Vars = Record<string, unknown>;
@@ -28,6 +33,25 @@ export interface CoachMountOptions {
 
 const KEY = ["coach", "page"] as const;
 const RECHECK_MS = 3000;
+
+function changeText(
+  o: CoachMountOptions,
+  kind: string,
+  im: CoachImprovedShape,
+  earlier?: boolean,
+): string {
+  const when = o.when(im.at);
+  const { before: was, after: now } = im;
+  if (was === null) return o.t("co.pg.pending", { when });
+  if (now === null) return o.t("co.pg.cleared", { when });
+  if (now === was) return o.t("co.pg.same", { when, now });
+  const down = now < was;
+  const unit = MEASURED_IN[kind as keyof typeof MEASURED_IN];
+  const change = o.t(`co.pg.${down ? "down" : "up"}.${unit}`, { was, now });
+  if (earlier) return o.t("co.pg.earlier.line", { change, when });
+  const better = down !== (kind === "ask_r12");
+  return o.t(better ? "co.pg.improved" : "co.pg.worse", { change, when });
+}
 
 function Finding({
   f,
@@ -67,23 +91,23 @@ function Finding({
                 })
             : t(`co.pg.title.${f.kind}`, { agent: f.agent })}
         </b>
-        <p>
-          {t(`co.pg.cost.${f.cost.unit}`, {
-            n: f.cost.count,
-            ...(f.detail?.of === undefined ? {} : { of: f.detail.of }),
-            ...(f.detail?.limit === undefined ? {} : { limit: f.detail.limit }),
-          })}
-        </p>
+        {!earlier && (
+          <p>
+            {t(`co.pg.cost.${f.cost.unit}`, {
+              n: f.cost.count,
+              ...(f.detail?.of === undefined ? {} : { of: f.detail.of }),
+              ...(f.detail?.limit === undefined
+                ? {}
+                : { limit: f.detail.limit }),
+            })}
+          </p>
+        )}
         <small>
           {t("co.pg.where", { agent: f.agent, project: f.project })}
         </small>
         {im && (
           <p className="cp-im" data-improved="">
-            {t(earlier ? "co.pg.earlier.line" : "co.pg.improved", {
-              when: o.when(im.at),
-              was: im.before,
-              now: im.after,
-            })}
+            {changeText(o, f.kind, im, earlier)}
           </p>
         )}
         {applying && (

@@ -7,6 +7,7 @@ import {
   COST_UNITS,
   FINDING_KINDS,
 } from "../../../src/ui/islands/coach/keys.js";
+import { costOf } from "../../../src/coach/page.js";
 
 const root = process.cwd();
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
@@ -27,11 +28,28 @@ describe("3137: the Coach page's words are keys in en, es and ja", () => {
 
   it("every finding kind has a title and every cost unit a sentence", () => {
     expect(FINDING_KINDS.length).toBe(12);
-    expect(COST_UNITS.length).toBe(10);
+    expect(COST_UNITS.length).toBeGreaterThan(0);
     const cat = catalogOf("en");
     for (const k of FINDING_KINDS)
       expect(cat[`co.pg.title.${k}`]).toBeDefined();
     for (const u of COST_UNITS) expect(cat[`co.pg.cost.${u}`]).toBeDefined();
+  });
+});
+
+describe("3137: every unit the server sends has a sentence", () => {
+  it.each(["en", "es", "ja"])("%s", (lang) => {
+    const cat = catalogOf(lang);
+    const missing = FINDING_KINDS.map(
+      (kind) => costOf({ kind, evidence: {} }, 7).unit,
+    ).filter((u) => cat[`co.pg.cost.${u}`] === undefined);
+    expect(missing).toEqual([]);
+  });
+
+  it("lists exactly the units the server can send", () => {
+    const sent = FINDING_KINDS.map(
+      (kind) => costOf({ kind, evidence: {} }, 7).unit,
+    );
+    expect([...COST_UNITS].sort()).toEqual([...new Set(sent)].sort());
   });
 });
 

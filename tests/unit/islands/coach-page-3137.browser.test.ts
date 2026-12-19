@@ -275,11 +275,43 @@ describe("3137: the page's order and each state's parts", () => {
       "[data-finding='denials:night-tests'] [data-improved]",
     );
     expect(line).toContain("co.pg.improved");
-    expect(line).toContain('"was":41');
-    expect(line).toContain('"now":12');
-    const early = await p.textContent("[data-part=earlier]");
+    expect(line).toContain("co.pg.down.per_day");
+    expect(line).toMatch(/41.*12/);
+    const early = (await p.textContent("[data-part=earlier]"))!;
     expect(early).toContain("co.pg.earlier.line");
-    expect(early).toContain('"was":38');
+    expect(early).toContain("co.pg.down.mb");
+    expect(early).not.toContain("co.pg.cost.");
+    await p.context().close();
+  });
+
+  it("a change is worded by what is measured, and says when it got worse", async () => {
+    if (!browser) return;
+    const at = "2026-12-12T10:00:00Z";
+    const of = (kind: string, before: number, after: number | null) =>
+      f(`${kind}:a`, "a", true, { improved: { at, before, after } });
+    const p = await open({
+      ...base,
+      worth: [
+        of("subagent_opus", 90, 20),
+        of("ask_r12", 40, 80),
+        of("polling", 10, 30),
+        of("ask_wait", 15, 15),
+        of("msg_repeat", 9, 2),
+      ],
+    });
+    const line = (kind: string) =>
+      p.textContent(`[data-finding='${kind}:a'] [data-improved]`);
+    for (const [kind, head, change] of [
+      ["subagent_opus", "co.pg.improved", "co.pg.down.percent"],
+      ["ask_r12", "co.pg.improved", "co.pg.up.percent"],
+      ["polling", "co.pg.worse", "co.pg.up.per_day"],
+      ["ask_wait", "co.pg.same", "15"],
+      ["msg_repeat", "co.pg.improved", "co.pg.down.count"],
+    ]) {
+      const text = (await line(kind!))!;
+      expect(text.startsWith(`${head}|`)).toBe(true);
+      expect(text).toContain(change);
+    }
     await p.context().close();
   });
 

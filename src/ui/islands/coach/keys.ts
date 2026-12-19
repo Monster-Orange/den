@@ -1,3 +1,6 @@
+import type { CoachCostUnit } from "../../../coach/page-shape.js";
+import type { FindingKind } from "../../../coach/findings.js";
+
 export const FINDING_KINDS = [
   "subagent_opus",
   "polling",
@@ -13,18 +16,44 @@ export const FINDING_KINDS = [
   "relay",
 ] as const;
 
-export const COST_UNITS = [
-  "stops",
-  "extra_calls",
-  "unclear_asks",
-  "slow_answers",
-  "repeated_messages",
-  "unanswered_messages",
-  "big_files",
-  "wasted_asks",
-  "compactions",
-  "dear_calls",
-] as const;
+const UNITS: Record<CoachCostUnit, true> = {
+  stops: true,
+  extra_calls: true,
+  unclear_asks: true,
+  slow_answers: true,
+  repeated_messages: true,
+  unanswered_messages: true,
+  megabytes: true,
+  wasted_asks: true,
+  compactions: true,
+  dear_calls: true,
+};
+export const COST_UNITS = Object.keys(UNITS) as CoachCostUnit[];
+
+export const MEASURED_IN: Record<FindingKind, string> = {
+  subagent_opus: "percent",
+  ask_r12: "percent",
+  polling: "per_day",
+  denials: "per_day",
+  ask_wait: "minutes",
+  transcript_size: "mb",
+  no_rotation: "count",
+  msg_repeat: "count",
+  msg_no_reply: "count",
+  repeat_ask: "count",
+  trivial_ask: "count",
+  relay: "count",
+};
+
+const MEASURES = ["per_day", "percent", "minutes", "mb", "count"];
+const CHANGE_KEYS = [
+  ...MEASURES.map((m) => `co.pg.down.${m}`),
+  ...MEASURES.map((m) => `co.pg.up.${m}`),
+  "co.pg.worse",
+  "co.pg.same",
+  "co.pg.pending",
+  "co.pg.cleared",
+];
 
 export const FAIL_REASONS = [
   "file_being_written",
@@ -33,6 +62,7 @@ export const FAIL_REASONS = [
 ] as const;
 
 export const COACH_PAGE_KEYS: string[] = [
+  ...CHANGE_KEYS,
   "co.pg.h",
   "co.pg.sub",
   "co.pg.run.line",
