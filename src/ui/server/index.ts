@@ -1641,7 +1641,7 @@ import {
 import { readBrand } from "../../shared/brand.js";
 import { launchdSession } from "../../shared/launchd-session.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
-import { webRowsAndChanges } from "./setting-fields.js";
+import { webRowsAndChanges, signedInHead } from "./setting-fields.js";
 function readWebPortSafe(): number {
   try {
     return readWebPort();
@@ -8344,9 +8344,7 @@ async function handleRequest(
       const github = rec?.via === "github" && !!rec.login;
       const name = github ? githubSessionName(rec) : undefined;
       return sendJson(res, {
-        csrf: g.session.csrf,
-        actor: "person-browser",
-        signedIn: true,
+        ...signedInHead(g.session.csrf),
         identity: named
           ? {
               kind: "github",

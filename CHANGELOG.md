@@ -104,6 +104,10 @@ config and manifest changes a distribution must make to move to it under
 
 - `make setup` from a fresh clone no longer stops at a missing scripts/setup-deps.ts; the package ships the setup scripts the make targets call (issue 3058).
 
+### Changed
+
+- The line under each setting now says who changed it in plain words (issue 2979): "Changed by you just now" when you made the change, "Changed by <name> 2 minutes ago" for anyone else, and "Never changed" as before, in English, Spanish and Japanese. `/api/session` gives a signed-in person a new field `me`, the name a change made from this Den is stored under; the kit's history line (den-ui 0.37.0) takes a new `you` flag and the new words `kit.setrow.lastyou` and `kit.setrow.lastyounow`. Two people signed in on one machine both read as "you" for each other's changes.
+
 ## [0.4.117] - 2026-12-17
 
 ### Added

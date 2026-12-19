@@ -33,7 +33,7 @@ export function noteSettingChange(
   writeFileAtomic(fileIn(dir), JSON.stringify(all, null, 1) + "\n");
 }
 
-const writer = () =>
+export const settingWriter = () =>
   /^agent:(.+)$/.exec(process.env.DEN_AGENT ?? "")?.[1] ??
   os.userInfo().username;
 
@@ -61,7 +61,8 @@ export const changedPaths = (before: unknown, after: unknown): string[] =>
 function record(dir: () => string, keys: () => string[], by?: string): void {
   try {
     const changed = keys();
-    if (changed.length) noteSettingChange(dir(), changed, by ?? writer());
+    if (changed.length)
+      noteSettingChange(dir(), changed, by ?? settingWriter());
   } catch (err) {
     process.stderr.write(`setting-changes: not recorded: ${String(err)}\n`);
   }

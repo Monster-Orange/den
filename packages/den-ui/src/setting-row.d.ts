@@ -14,8 +14,8 @@ export interface SettingRowOptions {
   checked?: boolean;
   /** Who can change it, the host's words; [] is nobody. */
   who?: string[];
-  /** The last change: who (the host's words) and an ISO time; null: none yet. */
-  last?: { by: string; at: string } | null;
+  /** The last change: who (the host's words), an ISO time, and whether the viewer made it (then the line says "you"); null: none yet. */
+  last?: { by: string; at: string; you?: boolean } | null;
   /** This person can't change it: the box is disabled, no Save is drawn, and the line names who can. */
   readOnly?: boolean;
   state?: SettingRowState;
@@ -55,7 +55,7 @@ export declare function settingStateText(
 ): string;
 export interface SettingLineOptions {
   who?: string[];
-  last?: { by: string; at: string } | null;
+  last?: { by: string; at: string; you?: boolean } | null;
   readOnly?: boolean;
   lang?: string;
   now?: string | Date;
