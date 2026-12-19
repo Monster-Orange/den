@@ -8,6 +8,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- At phone width the kit's top bar draws search and Report as icon buttons and the theme switch as one drawn icon, and the logo has no ring (issue 3091).
+
 ### Fixed
 
 ## [0.4.122] - unreleased
