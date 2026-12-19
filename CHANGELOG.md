@@ -6,6 +6,8 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.122] - unreleased
 
+This release includes 0.4.121, which was not published.
+
 ### Changed
 
 - The restart bar and an agent's row now include agents whose session started on a different Claude account from the one signed in now (issue 2592). The row says "started on another Claude account", and the bar says "{n} agents need a restart." Den records, at each session start, a short hash of the Claude account and organization ids; no token or email is stored. Nothing is pressed on any agent's screen.
@@ -13,6 +15,10 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A message that was sent once more after a restart and then lost without a trace no longer holds back the messages behind it (issue 2886). An old "queued" or "held" mark from before that send no longer counts.
+
+### Known issues
+
+- On a phone, the row of terminal keys (Esc, Ctrl-C, the arrows) may stop answering in Safari. One automated test of it, in Safari's engine, sometimes hangs, and the cause is not known yet. If it happens to you, reload the page. (issue 3096)
 
 ## [0.4.121] - unreleased
 
