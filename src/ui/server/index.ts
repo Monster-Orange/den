@@ -1375,11 +1375,8 @@ import {
   syncHeldBell,
 } from "../../notifications/held-bell.js";
 import { bellGateOverruns } from "../../gate/gate-overrun-bell.js";
-import {
-  ISSUE_WRITE_PATH,
-  handleIssueWriteRoute,
-  type IssueWriteDeps,
-} from "../../github/issue-write-routes.js";
+import type { IssueWriteDeps } from "../../github/issue-write-routes.js";
+import { handleAgentGithubWrites } from "./agent-github-routes.js";
 import {
   IssueWriteLimit,
   issueWriteSettings,
@@ -5980,10 +5977,11 @@ async function handleRequest(
     if (req.method !== "POST") return sendMethodNotAllowed(res);
     return handleAgentViewRequest(req, res, guard);
   }
-  if (guard.ok && pathname === ISSUE_WRITE_PATH) {
-    await handleIssueWriteRoute(req, res, pathname, issueWriteDeps(req));
+  if (
+    guard.ok &&
+    (await handleAgentGithubWrites(req, res, pathname, issueWriteDeps(req)))
+  )
     return;
-  }
   if (guard.ok && isNotificationPath(pathname)) {
     await handleNotificationRoutes(req, res, pathname, {
       ...notificationDeps(),

@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock title</title>
+    <style data-den-ui="tokens">
+
+:where(:root) {
+  /* prettier-ignore */
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  /* prettier-ignore */
+  --display: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  /* prettier-ignore */
+  --ja: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+  --fs-xs: 12px;
+  --fs-s: 13px;
+  --fs-m: 14px;
+  --fs-l: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+  --lh: 1.45;
+
+  --radius: 8px;
+  --radius-button: 6px;
+  --radius-sheet: calc(var(--radius) * 2.5);
+  --r: var(--radius);
+  --r-btn: var(--radius-button);
+
+  --density: 1;
+  --space-1: calc(4px * var(--density));
+  --space-2: calc(8px * var(--density));
+  --space-3: calc(12px * var(--density));
+  --space-4: calc(16px * var(--density));
+  --space-5: calc(24px * var(--density));
+  --space-6: calc(32px * var(--density));
+
+  --shadow-menu: var(--shadow);
+  --shadow-dialog: var(--shadow);
+  --shadow-bar: 0 6px 18px color-mix(in srgb, var(--text) 14%, transparent);
+
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-cue: 400ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --z-menu: 10;
+  --z-bar: 30;
+  --z-drawer: 35;
+  --z-dialog: 40;
+  --z-palette: 45;
+  --z-toast: 50;
+
+  --tap: 44px;
+  --tap-min: 36px;
+
+  --edge-style: solid;
+  --primary-bg: var(--accent-fill);
+  --primary-border: var(--accent-fill);
+  --primary-text: var(--on-accent);
+  --danger-bg: var(--bad);
+  --danger-border: var(--bad);
+  --danger-text: var(--on-accent);
+
+  --kit-scrim: rgb(0 0 0 / 0.35);
+  --kit-scrim-over: rgb(0 0 0 / 0.55);
+  --kit-veil: rgba(0, 0, 0, 0.65);
+  --kit-backdrop: rgba(0, 0, 0, 0.3);
+  --den-mark-edge: rgba(244, 239, 232, 0.18);
+}
+
+:where(:root),
+:where(:root[data-mode="light"]) {
+  color-scheme: light;
+  --bg: #f2eee8;
+  --surface: #fbf9f6;
+  --raised: #ffffff;
+  --sunken: #e8e2d9;
+  --text: #241e18;
+  --muted: #5c5247;
+  --faint: #6d6358;
+  --border: #dcd3c7;
+  --border-strong: #8d7f6d;
+  --accent: #557a2a;
+  --accent-text: #415e1f;
+  --accent-fill: #4a6b23;
+  --on-accent: #ffffff;
+  --ok: #27613b;
+  --warn: #774c0e;
+  --bad: #983124;
+  --info: hsl(213 22% 36%);
+  --remote: #205d6e;
+  --violet: #6a4bc4;
+  --shadow: 0 8px 24px rgb(48 36 24 / 0.14);
+  --den-pop-shadow: 0 16px 40px rgb(0 0 0 / 0.25);
+  --upd-shadow:
+    0 2px 4px rgba(32, 38, 29, 0.07), 0 10px 28px rgba(32, 38, 29, 0.1),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent);
+  --bar: linear-gradient(90deg, #557a2a 0%, #8a6a48 100%);
+}
+
+:where(:root[data-mode="dark"]) {
+  color-scheme: dark;
+  --bg: #1a1612;
+  --surface: #221d18;
+  --raised: #2b251f;
+  --sunken: #14110e;
+  --text: #ede6dc;
+  --muted: #b5aa9b;
+  --faint: #978b7e;
+  --border: #3a322a;
+  --border-strong: #7a6d5d;
+  --accent: #9bbb63;
+  --accent-text: #a8c672;
+  --accent-fill: #9bbb63;
+  --on-accent: #1a1612;
+  --ok: #6fc28f;
+  --warn: #e0a84e;
+  --bad: #ef7f6a;
+  --info: hsl(213 30% 74%);
+  --remote: #74b8c8;
+  --violet: #a993ff;
+  --shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+  --den-pop-shadow: 0 16px 40px rgb(0 0 0 / 0.6);
+  --upd-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent);
+  --bar: linear-gradient(90deg, #9bbb63 0%, #a07c55 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-mode])) {
+    color-scheme: dark;
+    --bg: #1a1612;
+    --surface: #221d18;
+    --raised: #2b251f;
+    --sunken: #14110e;
+    --text: #ede6dc;
+    --muted: #b5aa9b;
+    --faint: #978b7e;
+    --border: #3a322a;
+    --border-strong: #7a6d5d;
+    --accent: #9bbb63;
+    --accent-text: #a8c672;
+    --accent-fill: #9bbb63;
+    --on-accent: #1a1612;
+    --ok: #6fc28f;
+    --warn: #e0a84e;
+    --bad: #ef7f6a;
+    --info: hsl(213 30% 74%);
+    --remote: #74b8c8;
+    --violet: #a993ff;
+    --shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+    --den-pop-shadow: 0 16px 40px rgb(0 0 0 / 0.6);
+    --upd-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent);
+    --bar: linear-gradient(90deg, #9bbb63 0%, #a07c55 100%);
+  }
+}
+    </style>
+    <style data-den-ui="base">
+
+@media (prefers-reduced-motion: reduce) {
+  :where(:root) {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-cue: 0ms;
+  }
+}
+
+:where(:lang(ja)) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  line-break: strict;
+}
+@supports (word-break: auto-phrase) {
+  :where(:lang(ja)) {
+    word-break: auto-phrase;
+  }
+}
+
+:where(body),
+:where(dialog) {
+  /* prettier-ignore */
+  font-family: var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
+}
+:where(dialog) {
+  color: inherit;
+}
+:where(button),
+:where(input),
+:where(select),
+:where(textarea) {
+  font: inherit;
+}
+
+:where(dialog:modal:not(.den-pop):not(.den-toplayer)) {
+  position: fixed;
+  inset-block: auto;
+  inset-inline: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0 auto;
+  height: auto;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+
+:where(.den-rb-top) {
+  flex: none;
+  margin: 0;
+}
+@media (max-width: 720px) {
+  :where(.den-rb-top kbd) {
+    display: none;
+  }
+}
+:where(.den-rb-in) {
+  order: -1;
+  margin-right: auto;
+}
+:where(.den-rb-foot) {
+  justify-content: flex-start;
+}
+    </style>
+    <style>
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-size: var(--fs-m);
+        line-height: var(--lh);
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 24px 16px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+      }
+      a {
+        color: var(--accent-text);
+      }
+      .primary {
+        background: var(--accent-fill);
+        color: var(--on-accent);
+        border: 0;
+        border-radius: var(--radius-button);
+        padding: 8px 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Mock title</h1>
+      <div class="card">
+        <p>
+          Build the mock here. Colours come from the kit's tokens only:
+          <code>var(--accent)</code>, <code>var(--text)</code>,
+          <code>var(--warn)</code> and the rest. Never write a hex or rgb
+          colour, a font, or your own palette.
+        </p>
+        <p>
+          <a href="#">A link</a>
+          <button class="primary" type="button">Primary</button>
+        </p>
+      </div>
+    </main>
+  </body>
+</html>
