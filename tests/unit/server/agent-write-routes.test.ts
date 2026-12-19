@@ -80,6 +80,8 @@ const AGENTS_MAY: Record<string, string> = {
     "issue 1008: withdraws the agent's own question; another agent's is refused and recorded",
   "POST /api/agents/self/view":
     "issue 796: a one-time link to the agent's own read-only view of these pages; it changes nothing",
+  "POST /api/agents/self/review-ok":
+    "review_ok: by a reviewer agent's own token only, in its own project's repos; signed with its own reviewer key and audited",
   "POST /api/agents/self/issue-write":
     "issue_write: by the agent's own token only, in its own project's repos; audited and rate-limited",
   "POST /hub/*": "D52: the agent's own Hub calls, with its own Hub token",
