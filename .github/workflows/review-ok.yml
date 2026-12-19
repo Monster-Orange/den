@@ -1,4 +1,6 @@
-# Sets the review-ok commit status when a reviewer comment names the head.
+# Sets the review-ok commit status when a reviewer's signed comment names the
+# head. The signature is checked against .den/reviewers.allowed_signers as it
+# is on the base branch.
 # A new push has no status until a new OK names it, which blocks the merge as
 # a required check that has not reported. A diff that changes only the
 # version fields is judged from the pull request's files through the API,
@@ -48,11 +50,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22.13.0"
-      - name: A comment whose first line names the head sets review-ok
+      - name: A signed comment from a listed reviewer sets review-ok
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.issue.number }}
-          COMMENT_BODY: ${{ github.event.comment.body }}
         run: node scripts/review-ok.mjs
