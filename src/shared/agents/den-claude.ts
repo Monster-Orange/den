@@ -747,6 +747,7 @@ function common(input: LaunchInput): {
             ],
           },
           ...(allHooks ? { hooks: allHooks } : {}),
+          crossSessionInbound: "accept",
           ...(noConnectors ? { disableClaudeAiConnectors: true } : {}),
           ...(strays
             ? {
