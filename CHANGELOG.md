@@ -6,10 +6,18 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.124] - unreleased
 
+### Migrations
+
+- After the update, restart agents that are already running, or their heavy commands don't go through the test gate.
+
 ### Changed
 
 ### Fixed
 
+- Settings no longer draw a pane twice after Save, which could close a list you had just opened.
+- Agents page: removing an agent or closing a terminal while its pane is still connecting no longer asks for the session that was just removed, so the page logs no 404 (issue 2224).
+- Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
+- Den no longer reroutes a command that a deny or ask rule could match.
 - A browser an agent gets from the gate on a test box can now open a page on the Hub Den is linked to (issue 2623). Before, it failed at once with net::ERR_BLOCKED_BY_CLIENT, because the gate's request guard refused every address on port 443. The gate now adds the linked Hub's exact https address to the run's allowed addresses (`DEN_GATE_ALLOW`), and nothing else: another https host, a look-alike name, a subdomain, plain http, an address with a user name or another port stay blocked. Signing in to a Hub page is not part of this change.
 
 ## [0.4.123] - unreleased
