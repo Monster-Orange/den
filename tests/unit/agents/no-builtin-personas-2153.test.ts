@@ -73,7 +73,7 @@ describe("2153: updating an install keeps every persona it had", () => {
     const by = new Map(listed(r).map((p) => [p.id, p]));
     expect(by.get("reviewer")).toMatchObject({ origin: "local" });
     expect(by.get("planner")).toMatchObject({
-      origin: "builtin",
+      origin: "kept",
       standing: true,
     });
   });
@@ -114,7 +114,7 @@ describe("2153: updating an install keeps every persona it had", () => {
     );
     expect(readRecord(r.stateDir, "be-dev")).toMatchObject({
       persona: "be-dev",
-      personaOrigin: "builtin",
+      personaOrigin: "kept",
     });
   });
 });

@@ -5886,6 +5886,19 @@
       "Reading from this machine needs sign-in",
     "set.access.local_reads_need_proof.d":
       "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
+    "pe.src.kept": "kept from an earlier Den",
+    "pe.src.kept.p": "Came with an earlier Den. Read-only here; duplicate it to customize it.",
+    "pe.copyAll": "Copy all to Hub",
+    "pe.copyAll.nothing": "Every persona is in Hub already.",
+    "ap.do.persona_copy_all": "Copy {count} personas to Hub",
+    "crit.k.persona_copy_all": "Copy all personas to Hub",
+    "ap.det.persona_copy_all.copy": "{id}: copy as {name}",
+    "ap.det.persona_copy_all.skip_match": "{id}: already in Hub, left alone",
+    "ap.det.persona_copy_all.rename":
+      "{id}: a different persona has this name, copy as {name}",
+    "ap.det.persona_copy_all.hub": "Copies to the Hub at {hub}.",
+    "ap.det.persona_copy_all.then":
+      "Each copy is private to you in Hub. Nothing in Hub is overwritten.",
     "keep.gap.store":
       "The always-on service can't open {store}'s token in the login keychain. Keep that token in a file, or turn this off.",
     "keep.gap.gh":

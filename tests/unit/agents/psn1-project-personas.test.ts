@@ -109,7 +109,7 @@ describe("PSN-3: the record keeps the persona it started with", () => {
       await agents(r, "start", "-w", "north", "--persona", "planner"),
     ).toBe(0);
     const rec = readRecord(r.stateDir, "planner")!;
-    expect(rec.personaOrigin).toBe("builtin");
+    expect(rec.personaOrigin).toBe("kept");
     expect(rec.personaHash).toMatch(/^[0-9a-f]{64}$/);
   });
 });
