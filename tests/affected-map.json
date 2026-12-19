@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/pane-keys-3168.browser.test.ts": [
+      "src/ui/server/public/pane-keys.js",
+      "src/ui/server/public/term-pane.js"
+    ],
     "tests/unit/server/poc-link-3117.browser.test.ts": [
       "src/ui/server/public/poc-card.js"
     ],
@@ -6227,6 +6231,14 @@
     {
       "when": ["src/shared/http/websocket.ts"],
       "run": ["tests/unit/server/pane-ime.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/pane-keys.js",
+        "src/ui/server/public/term-pane.js"
+      ],
+      "run": ["tests/unit/server/pane-keys-3168.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

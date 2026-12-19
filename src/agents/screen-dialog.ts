@@ -16,12 +16,16 @@ const FOOTER_LINES = 3;
 
 function inTheInputBox(out: string): boolean {
   const lines = screenText(out).split("\n");
-  const at = lines.findLastIndex(
-    (l, i) =>
-      MARK.test(l) &&
-      RULE.test(lines[i - 1] ?? "") &&
-      RULE.test(lines[i + 1] ?? ""),
-  );
+  let at = lines.length - 1;
+  while (
+    at >= 0 &&
+    !(
+      MARK.test(lines[at]!) &&
+      RULE.test(lines[at - 1] ?? "") &&
+      RULE.test(lines[at + 1] ?? "")
+    )
+  )
+    at--;
   if (at < 0) return false;
   const footer = lines.slice(at + 2).filter((l) => l.trim());
   return (
