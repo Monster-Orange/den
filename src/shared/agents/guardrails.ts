@@ -1,4 +1,5 @@
 import { ATTENTION_EVENTS } from "./guardrails/attention-hook.js";
+import { stableNode } from "../stable-node.js";
 import {
   HOOK_CALL_DEFAULT,
   hookCallBudgetSeconds,
@@ -102,7 +103,7 @@ export const PRETOOL_MATCHER_API_ONLY =
 
 export function hookCommands(
   dir: string = GUARDRAILS_DIR,
-  node: string = process.execPath,
+  node: string = stableNode(),
   rotation?: RotationArgs,
   known: readonly string[] = [],
   handback: boolean = true,
@@ -274,7 +275,7 @@ export function mergeHooks(
 
 export function envGuardHooks(
   dir: string = GUARDRAILS_DIR,
-  node: string = process.execPath,
+  node: string = stableNode(),
 ): Record<string, unknown[]> {
   return {
     PreToolUse: [
@@ -325,7 +326,7 @@ export function withoutEnvGuard(hooks: Record<string, unknown>): void {
 export function apiOnlyHooks(
   apiOnly: ApiOnlyArgs | undefined,
   dir: string = GUARDRAILS_DIR,
-  node: string = process.execPath,
+  node: string = stableNode(),
   inbox?: InboxHookArgs & { files: string },
 ): Record<string, unknown> {
   const stop = inbox

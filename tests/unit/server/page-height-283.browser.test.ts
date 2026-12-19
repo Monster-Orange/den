@@ -1,3 +1,4 @@
+import { traceDump, tracePage } from "./helpers/page-trace.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -110,8 +111,13 @@ async function heightOf(
       `http://localhost:${port}`,
     );
     const p = await ctx.newPage();
+    const trace = tracePage(p);
     await p.goto(`http://localhost:${port}${url}`);
-    await p.waitForSelector("#den-dock");
+    await p.waitForSelector("#den-dock").catch(async (err: Error) => {
+      throw new Error(
+        `${err.message}\nno dock (issue 2273)\n${await traceDump(p, trace)}`,
+      );
+    });
     await p.waitForLoadState("networkidle");
     if (url === "/")
       await p.waitForSelector("#agent-table", { state: "attached" });

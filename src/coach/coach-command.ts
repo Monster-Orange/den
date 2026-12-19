@@ -1,14 +1,11 @@
 import type { AgentRecord } from "../shared/agents/records.js";
 import type { CoachReport } from "./breakdown.js";
-import {
-  COACH_DEFAULTS,
-  type CoachSettings,
-} from "./settings.js";
-import {
-  openFindings,
-  type CoachFinding,
-} from "./findings.js";
+import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
+import { openFindings, type CoachFinding } from "./findings.js";
 import { runCoach } from "./run.js";
+import { COACH_PERSON_ONLY } from "./person-only.js";
+import { AGENT_ACTOR_ENV } from "../sessions/env-names.js";
+import { isAgentTokenEnv } from "../sign-in/actor-token.js";
 import { readCoachReport } from "./store.js";
 import { readAgentsConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
@@ -39,6 +36,7 @@ export interface CoachDeps {
   records?: (stateDir: string) => AgentRecord[];
   source?: (runtime: string) => UsageSource | undefined;
   rotateAfter?: () => number;
+  agent?: () => boolean;
 }
 
 class CoachUsageError extends Error {}
@@ -123,6 +121,15 @@ export async function cmdCoach(
       return 0;
     }
     if (sub === "run") {
+      const agent =
+        deps.agent ??
+        (() =>
+          isAgentTokenEnv(process.env) ||
+          !!process.env[AGENT_ACTOR_ENV]?.trim());
+      if (agent()) {
+        err(COACH_PERSON_ONLY.error);
+        return 1;
+      }
       const settings = (
         deps.settings ??
         (() => readAgentsConfig().coach ?? { ...COACH_DEFAULTS })

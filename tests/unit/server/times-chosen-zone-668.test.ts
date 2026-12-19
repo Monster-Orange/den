@@ -10,6 +10,8 @@ const ALLOW: Record<string, string> = {
   "../../../page-frame/ui/shell.js":
     "fallback before /kit/time.js loads, with data-den-tz",
   "logs.html": "fixed-width log clock in the kit's zone",
+  "islands/settings.js":
+    "the kit's own time module, bundled with the Settings island",
 };
 
 const FORMATS = /\.toLocale(?:Date|Time)?String\s*\(|Intl\.DateTimeFormat\s*\(/;

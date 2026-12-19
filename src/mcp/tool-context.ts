@@ -8,6 +8,7 @@ import type { ResolvedMcpConfig } from "../shared/den-config.js";
 import { type McpScope, ScopeRefusal } from "../ui/mcp/scope.js";
 import { GateStore } from "../gate/store.js";
 import { z } from "zod";
+import type { AgentFact } from "../hub-link/journal-reach.js";
 import { Refusal, type ServiceEntryLike } from "../ui/mcp/guards.js";
 import { gateView } from "../gate/view.js";
 import { gateWorkers } from "../gate/rules.js";
@@ -28,6 +29,7 @@ export interface ToolContext {
   gates?: GateStore;
   install?: string;
   hubDefault?: () => string;
+  agents?: () => Promise<AgentFact[]>;
 }
 
 export type Args = Record<string, unknown>;
@@ -410,6 +412,7 @@ export const ROUTE_SINCE: Readonly<Record<string, string>> = {
   "/api/server-agent/update": "0.4.64",
   "/api/agents/self/view": "0.4.82",
   "/api/agents/self/issue-write": "0.4.81",
+  "/api/agents/self/review-ok": "0.4.119",
 };
 
 export function versionBefore(a: string, b: string): boolean {
