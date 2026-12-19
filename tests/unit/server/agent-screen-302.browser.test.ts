@@ -475,6 +475,43 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
 );
 
 describe.each(ENGINES)("a terminal key that goes nowhere: %s", (engine) => {
+  it("the menu offers the terminal keys before the terminal has loaded, and they work once it has", async () => {
+    if (!browsers.size) return;
+    const p = await openList(engine, 430);
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    try {
+      await p.route("**/vendor/xterm.mjs*", async (route) => {
+        await held;
+        await route.continue();
+      });
+      await openAgent(p);
+      expect(
+        await p.locator(`[data-id="${sid}"] [data-term] textarea`).count(),
+      ).toBe(0);
+      await p
+        .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="more"]`)
+        .tap();
+      expect(await p.locator("[data-menu-key='keys']").count()).toBe(1);
+      await p.locator("[data-menu-key='keys']").tap();
+      const keys = p.locator(`[data-id="${sid}"] [data-key]`);
+      expect(await keys.count()).toBe(8);
+      release();
+      await p
+        .locator(`[data-id="${sid}"] [data-term] textarea`)
+        .waitFor({ state: "attached" });
+      await paneSocketOpen(p);
+      expect(await keys.count()).toBe(8);
+      await markPaneWire(p);
+      await p.locator(`[data-id="${sid}"] [data-key="esc"]`).tap();
+      await clickedPaneWire(p, "esc");
+      expect(await paneWire(p)).toMatch(/sock=open .*sends=1 clicks=esc$/);
+    } finally {
+      release();
+      await p.context().close();
+    }
+  });
+
   it("a failure line tells a key lost on a closed socket from a tap that missed", async () => {
     if (!browsers.size) return;
     const p = await openList(engine, 430);
