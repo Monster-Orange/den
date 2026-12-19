@@ -243,6 +243,8 @@ function fitListFloor() {
     agx.style.removeProperty("--agl-floor");
     return;
   }
+  const right = agx.querySelector("#agr");
+  const pane = right?.querySelector(".pane:not([hidden])");
   const top = el.getBoundingClientRect().top - el.scrollTop;
   const card = el.parentElement;
   const border = card.offsetHeight - card.clientHeight;
@@ -254,11 +256,9 @@ function fitListFloor() {
         top +
         above +
         border -
-        (den && !den.contains(r) ? den.offsetHeight : 0),
+        (pane && den && !den.contains(r) ? den.offsetHeight : 0),
     );
   let px = upTo(rows[Math.min(LIST_FLOOR_ROWS, rows.length) - 1]);
-  const right = agx.querySelector("#agr");
-  const pane = right?.querySelector(".pane:not([hidden])");
   if (pane) {
     if (document.querySelector(".den-dock.open"))
       px = Math.max(LIST_FLOOR_MIN_PX, upTo(rows[0]));
