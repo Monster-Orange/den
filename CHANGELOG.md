@@ -12,6 +12,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- The gate now takes `node --test`, `eslint`, `npm run typecheck` and `npm run lint*` runs too, by default. A list you set stays as you set it.
+
 ### Fixed
 
 - Den no longer brings an agent back after you answer No to the folder trust question; it waits until you start it.
