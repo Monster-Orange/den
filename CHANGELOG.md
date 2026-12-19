@@ -17,7 +17,9 @@ config and manifest changes a distribution must make to move to it under
 - The failure notice the outbox sends back to an agent whose message could not be delivered (issue 3111) now goes through the outbox like every other notice, so it is no longer typed into the sender's input while the sender is busy.
 - CI: after a re-run, the summary check reads each test shard's newest results, not its first.
 
-## [0.4.122] - unreleased
+## [0.4.122] - 2026-12-18
+
+This release includes 0.4.121, which was not published.
 
 ### Changed
 
@@ -26,6 +28,10 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A message that was sent once more after a restart and then lost without a trace no longer holds back the messages behind it (issue 2886). An old "queued" or "held" mark from before that send no longer counts.
+
+### Known issues
+
+- On a phone, the row of terminal keys (Esc, Ctrl-C, the arrows) may stop answering in Safari. One automated test of it, in Safari's engine, sometimes hangs, and the cause is not known yet. If it happens to you, reload the page. (issue 3096)
 
 ## [0.4.121] - unreleased
 
