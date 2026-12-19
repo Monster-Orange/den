@@ -4,26 +4,40 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.119] - unreleased
+## [0.4.122] - unreleased
+
+### Changed
+
+- The restart bar and an agent's row now include agents whose session started on a different Claude account from the one signed in now (issue 2592). The row says "started on another Claude account", and the bar says "{n} agents need a restart." Den records, at each session start, a short hash of the Claude account and organization ids; no token or email is stored. Nothing is pressed on any agent's screen.
+
+### Fixed
+
+- A message that was sent once more after a restart and then lost without a trace no longer holds back the messages behind it (issue 2886). An old "queued" or "held" mark from before that send no longer counts.
+
+## [0.4.121] - unreleased
 
 ### Added
 
+- A reviewer agent now gives its OK through the new `review_ok` tool (issue 2307): Den signs `<owner/repo>#<pr> <head sha>` with the reviewer's own key (made on first use, never the key workers sign commits with) and posts a comment whose first line is `Reviewer OK: <head sha>`, followed by the SSH signature. Any agent can call it, only on an open pull request in its own project, and only an OK signed with a key listed in `.den/reviewers.allowed_signers` counts; the answer gives the line for the repo's `.den/reviewers.allowed_signers`. Coach still reads the first line.
 - A project's lead agent can read `delivery_journal` for the agents of its own project, and the Den's own agent for any project (issue 3043): give `agent`. Anyone else asking for another agent's rows is refused, and the refusal is recorded. The rows hold no message text, links or thread ids, as before.
 - Codex agents now get the Den skill packs (issue 2974): each agent has its own Codex home that links your own Codex folder and adds the pack's skills, and your own skills win a clash. With no Codex folder of yours, Codex launches as before.
 - Gemini agents now get the Den skill packs (issue 2974), the same way as Codex: each agent has its own Gemini home that links your own .gemini folder and adds the pack's skills.
 - Grok agents now get the Den skill packs (issue 2974): Den passes each verified pack folder to Grok with --plugin-dir, only when that Grok's own --help lists the flag (otherwise it starts as before, with a warning).
 - Skills from Den Hub now reach Codex, Gemini and Grok agents too (issue 2974): the Hub skills an agent is offered go in the same way as its skill packs (linked into the per-agent home for Codex and Gemini, passed as plugin folders for Grok), a skill held back is named at launch, and a Claude plugin of the same name no longer holds a Hub skill back from a runtime that does not read Claude plugins.
 - Every release now has to pass the core journey: start a set of services, restart one and stop them all, from Den's pages, Den's CLI and an agent. The check can't be quarantined or waived. (issue 2451)
+- Every Den mock now starts from one template, `docs/den-mock-template.html`, that carries den-ui's own tokens and base styles inline, copied from the installed package by a script, and defines no colours or fonts of its own (issue 2996). Mocks had come out orange because a page pasted the kit's tokens and then laid an old palette over them. The server agent's pack and the Hub doc say so, and a test fails if the template defines a colour of its own, if its inlined styles differ from the package, or if it uses a token the kit does not define.
 
 ### Fixed
 
+- On the Services page and the Test runs page's services view, starting a service that keeps running no longer leaves every Start, Stop and Restart button disabled until you reload (issue 2451). The buttons come back as soon as the service has started, and a start that fails at once says so.
+- A message handed to an agent whose session then ended no longer sits as "handed" forever and holds back every message behind it (issue 2886). Claude had only queued it, so Den sends it once more after two minutes, unless the agent had read it. A person's "/" line is never sent again.
+- A reviewer's OK on a pull request now has to be signed (issue 2307). `scripts/review-ok.mjs` checks an SSH signature in the namespace `den-review-ok`, over `<owner/repo>#<pr> <head sha>`, against the reviewer keys in `.den/reviewers.allowed_signers` (as the base branch has it), and refuses a key that signed one of the pull request's commits. It refuses the whole signers file for a wildcard, a marker or a repeated id, and counts two OKs from one key as one. `EVENT=merge_check` makes the same check at merge time. A plain `Reviewer OK: <sha>` line no longer sets the `review-ok` status.
 - On the Agents page, picking an agent's row right as the page restores its panes no longer leaves the keyboard on the row (issue 1992). Before, a restore's idle focus for the same pane, queued a frame earlier, could cancel the pick's own focus, so typing went nowhere until a click. Two flaky terminal tests that hid this are back in the suite.
 - A terminal pane no longer redials a session that has ended (issue 2224). Before, when a session ended, Den sent the page an exit message and then closed the socket, but the pane took that for a dropped link and dialled again every second or more: each try logged a 404 for the socket and a second 404 for its follow-up check, so the page's console filled with errors. Now a pane that has been told the session exited stays quiet after the close. A manual reconnect still dials again.
 - In Settings, a choice you make just after a Save, while the pane is redrawing, is no longer put back to the old value; it stays marked as not saved and Save stays on (issue 3084).
 - A Hub comment held for an agent that is asking for permission now says so (issue 3037). The held status sent to Hub and the line on the agent's row read "asking for permission" and link to that agent in Den, where the Allow is, instead of "not at its prompt". Den still types nothing into the question.
 - A merged pull request no longer ends a worker whose GitHub issue is still open (issue 2619). Den reads the issue from the worker's branch name (`w/<issue>-<slug>`); the list says "issue still open", and if GitHub can't be read the worker stays, as it does for any saved work Den can't check.
 - An agent is now told at most once when Hub's tools change (issue 2977). The notice goes through the message queue and is never typed into the agent's input, so it can no longer pile up unsent. When the install's restart setting is off, the agent is not asked to have a person press Restart. When Den restarts an agent to load the new Hub tools and the restart fails, it tries again after 10 minutes, up to 3 times for one tool change.
-- Den no longer types a notice after words a person has typed but not sent (issue 2849). It reads the box before it types: if the box holds words Den didn't type itself, the notice waits until they are sent or deleted, however the words got there (the web page, `den sessions attach`, or before a Den restart). An empty box that shows grey hint text still gets its notice at once.
 - Den no longer types a gate overrun notice for a slot that was already released (issue 2843). A notice held back while the agent was busy is now dropped once its slot is gone.
 - On a phone or tablet, a finger drag scrolls back through an agent's terminal, and your place stays while the agent writes; flick down to reach the newest line again. A finger tap opens a web link, with no key held; a mouse click on a link still needs ⌘ or Ctrl (issue 302).
 - On the Agents page, the Hub record link on a working agent's row now uses the kit's link colour in light and dark, visited or not, instead of the browser's default blue and purple (issue 3038).
@@ -41,6 +55,11 @@ config and manifest changes a distribution must make to move to it under
 - A gate slot notice is dropped when it stopped being true before it was typed (issues 2845 and 2841): a grant for a slot that was released or already claimed, a "passed to the next in line" for an ask that is gone, an overrun warning for a slot a finished gate run released. A notice that was held back and is still true now says how old it is.
 - Deleting a project: the check for work that exists only on this computer now also finds a repo inside a folder git ignores and Den leaves out, such as `build/`, and counts the commits of a bare repo that has no remote (issue 2908). A bare repo that has a remote still shows as "Den couldn't check it". Submodules that are not checked out are still not shown.
 - After you sign in to switch Hubs, the open Settings dialog's Hub row now shows the new company. A redraw asked for while another was running used to join it, so the row could stay on the old company (issue 3078).
+- The Change persona and Bring in pop-ups now show the Skills field, as Start agent does (issue 2838). In Change persona it shows the skills the agent already had turned off, and the choice is saved with the agent; it is kept on resume and restart. Bring in sends the choice with the new agent. A skill that carries code stays held and can't be ticked.
+- A Homebrew Node upgrade no longer breaks a running Den (issue 2984). Den's launch paths now name Homebrew's stable `opt/node` link, never a `Cellar/<version>` path. The terminal host reports its node, restarts onto one that is there, and rewrites its login item when it does. `den doctor` has a node row for the server, the session host and the login items.
+- Opening a stopped server agent resumes its conversation again, even when a rotation is ready (issue 2859). Den had relaunched it from its handoff instead. The rotation stays ready and still happens at the next normal point; the handoff is kept.
+- The coach run command now refuses an agent, as Run now on the page already did (issue 2906): only a person starts a coach run. coach show stays open to agents.
+- The Coach no longer keeps every prompt text in memory while a run lasts (issue 2928). It keeps the newest 1000 per agent. Counts are unchanged: five large agents peaked at about 2.2 GB before and about 1.2 GB after.
 - Den no longer ships personas of its own (issue 2350). Personas come from Den Hub, your own folder and a project's `.den/personas`; with no Hub link the list says to connect one and shows none. An agent whose persona id is in Hub moves to the Hub version (`hub.<slug>`) and its record is updated; one whose persona is in neither place keeps running and is flagged in the log (`persona_gone_everywhere`) and the bell. Agents on the Hub version run with Den's hooks and shared instructions on, as for any Hub persona. A starter id (be-dev, devops, fe-dev, orchestrator, planner, reviewer, tester, ux-designer) maps to `hub.<id>`, and a record that still says the plain id resolves to it until it moves. The carried `came-with-den` folder (and its done-file) is renamed aside to `came-with-den.bak-<date>` on the first run, never deleted; an agent on a copy there moves only where Hub has that id approved, and is flagged otherwise. An agent's own tools read (`persona`, `personaOrigin`) now say which persona it runs. Copy to Hub now finds a persona only a project has. `agents.persona_packs` still loads a listed pack, rules text and all, ahead of Hub's personas; it is deprecated, with no removal date, and `doctor` and the health page say so (`persona_packs_deprecated`). Den no longer ships a default pack, and `agents.default_pack` is read and ignored.
 
 ### Changed
@@ -50,6 +69,25 @@ config and manifest changes a distribution must make to move to it under
 - The Settings dialog's Agents pane now draws its plain rows (on/off switches, numbers, text and pickers) from a React island that reads through one shared query client (issue 2947, step 1). The rows look and act exactly as before, one footer Save still saves them, and a value saved in one place shows in every other place with no reload. den-ui gains React row components (`SettingRow`, `RowMeta`, `SettingRowView`) that match the classic rows tag for tag, checked by a parity test. The build adds `npm run build:islands` and a size check (the shared client stays under 10 KB gzipped, the Settings island under 75 KB), and a check that no page fetches outside the client.
 - On a phone (a touch screen 480 px wide or less), tapping an agent opens it on its own full screen (issue 302): a bar with Back, the name and a ⋯ menu, the terminal, and an always-present message box. Back returns to the list where it was. The ⋯ menu has Stop (it asks first), Terminal keys (Esc, Ctrl-C, Tab, Enter and the four arrows, in one small row) and Attach. With the on-screen keyboard up the bar and keys step aside and the last lines stay in view. The reading area has 2 px margins on all four sides, and the buttons on a phone are much smaller: 32 px on the agent screen, and 28 px for Start agent on the list. On the list, reordering is one way only, dragging the handle: the Reorder button and Up, Down and Done are gone on a phone. Desktop is unchanged.
 - On a phone, the approval question (an agent asks to do something) is a sheet at the bottom of the screen: Allow and Deny are full width, one under the other, 32 px high, with Later as a plain line under them (issue 302). On a desktop nothing changes.
+
+## [0.4.120] - 2026-12-18
+
+### Added
+
+- Every message Den types to an agent now goes through the outbox (issue 2886): a person's Say message and an app's message, the first instruction after a start, and the note after a host restart no longer write to the terminal on their own. A Say message to a busy agent with a session socket goes over the socket and is never typed. A test fails on any new direct terminal write outside `src/outbox`. A person's own words (a Say message, the first instruction, a shared page) arrive exactly as typed, with no `[den:<id>]` in front, so `/help` still runs; a line that starts with `/` goes by typing only, once.
+
+### Fixed
+
+- Den's notices now reach every agent without a "Held message from another session" prompt (issue 2886): Den writes `crossSessionInbound: "accept"` into each agent's own settings file, so an agent in any permission mode, auto-approve all included, takes Den's messages at once.
+- After a restart or update, Den tells its own agent that it is back every time, and also tells the project agent that asked for it (issue 2886). Before, a restart a project agent asked for told nobody. Each outbox row now records whether its receiver was idle or busy when it was handed over.
+- A busy agent that is due to rotate gets one rotation notice at a time (issue 2886): while one is waiting for it to reach its prompt, Den no longer queues a second copy, and a waiting notice is not counted as asked.
+
+## [0.4.119] - 2026-12-18
+
+### Fixed
+
+- Messages to agents, including Den's own notices, go by the direct route; typing is only the fallback.
+- Den no longer types a notice after words a person has typed but not sent (issue 2849). It reads the box before it types: if the box holds words Den didn't type itself, the notice waits until they are sent or deleted, however the words got there (the web page, `den sessions attach`, or before a Den restart). An empty box that shows grey hint text still gets its notice at once.
 
 ## [0.4.118] - 2026-12-17
 

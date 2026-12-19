@@ -25,12 +25,12 @@ import {
   restartStateOf,
   restartWaitOf,
   resumeOrRelaunch,
-  sendFirstInstruction,
   setAgentFolder,
   setAgentPermission,
   setAgentRepo,
   setAgentResumeOnRestart,
   startAgent,
+  typeIntoAgent,
   startFresh,
   stopAgent,
   workspaceRepoFolders,
@@ -95,6 +95,7 @@ import {
 } from "./agent-config-routes.js";
 import {
   PERSONA_KEYS,
+  skillsOffOf,
   conversations,
   forgetWait,
   guard,
@@ -684,22 +685,11 @@ export async function handleAgentRoutes(
       sendStarted(res, s, d, instruction ? { instruction: "pending" } : {});
       if (instruction && !s.early) {
         const id = s.rec.id;
-        let dialog = false;
-        let notAtPrompt = false;
-        void sendFirstInstruction(
+        void (deps.firstInstruction ?? typeIntoAgent)(
           d,
-          s.info.ref.id,
-          s.rec.runtime,
+          id,
           instruction,
-          {
-            ...(deps.instruction ?? {}),
-            onDialog: () => {
-              dialog = true;
-            },
-            onNotAtPrompt: () => {
-              notAtPrompt = true;
-            },
-          },
+          { sender: { kind: "person" } },
         ).then((sent) =>
           recordAction(
             actor,
@@ -710,11 +700,7 @@ export async function handleAgentRoutes(
                 ? {}
                 : {
                     outcome: "refused" as const,
-                    reason: dialog
-                      ? "not typed: a dialog waits for its person in its terminal"
-                      : notAtPrompt
-                        ? "not typed: the agent wasn't at its prompt"
-                        : "the agent ended, or no terminal host",
+                    reason: "not queued: the agent ended, or no terminal host",
                   }),
             },
             principalOf(req),
@@ -921,6 +907,7 @@ export async function handleAgentRoutes(
       const persona = str("persona");
       if (!persona)
         throw new AgentError("persona is required", { usage: true });
+      const skillsOff = skillsOffOf(body.skillsOff);
       const when = str("when");
       if (when !== undefined && when !== "now" && when !== "after-turn")
         throw new AgentError("when must be now or after-turn", {
@@ -941,6 +928,7 @@ export async function handleAgentRoutes(
               ? { version: str("version") }
               : {}),
             ...(when ? { when: when as "now" | "after-turn" } : {}),
+            ...(skillsOff ? { skillsOff } : {}),
             by,
           },
           deps.personaWait ?? {},

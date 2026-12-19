@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { stableNode } from "../../shared/stable-node.js";
 import * as os from "os";
 import * as path from "path";
 import { createInterface } from "readline/promises";
@@ -267,7 +268,7 @@ export function machineLayout(platform: NodeJS.Platform): OsUserLayout {
     personHome: realOr(os.homedir()),
     root: OS_USER_ROOT,
     runtime: {
-      bin: realOr(process.execPath),
+      bin: stableNode(realOr(process.execPath)),
       script: realOr(path.join(getEngineRoot(), "dist/src/ui/cli/index.js")),
       engineRoot: realOr(getEngineRoot()),
     },

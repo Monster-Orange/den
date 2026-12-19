@@ -8,6 +8,7 @@ import type {
 } from "./findings.js";
 import type { CoachSettings } from "./settings.js";
 import { redactSecrets } from "../secrets/redact.js";
+import { COACH_PERSON_ONLY } from "./person-only.js";
 
 export const COACH_ROUTES = [
   "/api/coach",
@@ -95,11 +96,7 @@ export async function handleCoachRoute(
     return true;
   };
   if (d.notAPerson(req))
-    return refuse(
-      403,
-      "person_only",
-      "Only a person runs the Coach, from the Coach tab: an agent can't.",
-    );
+    return refuse(403, COACH_PERSON_ONLY.code, COACH_PERSON_ONLY.error);
   if (!d.settings().enabled)
     return refuse(
       409,

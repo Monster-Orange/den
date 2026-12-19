@@ -289,6 +289,9 @@ export async function startAgentsPageServer(
     DEN_NO_OPEN: "1",
     ACME_NO_OPEN: "1",
     NO_COLOR: "1",
+    ...(process.env.DEN_OUTBOX_SOCKET_ROUTE === undefined
+      ? {}
+      : { DEN_OUTBOX_SOCKET_ROUTE: process.env.DEN_OUTBOX_SOCKET_ROUTE }),
     ...(opts.testInstall ? { ACME_TEST_INSTALL: "1" } : {}),
   };
   const startWeb = (pickPort?: () => Promise<number>) =>

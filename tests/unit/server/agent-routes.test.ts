@@ -5,7 +5,14 @@ import type { AddressInfo } from "net";
 import * as path from "path";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import { hubPersonaRoute } from "../../../src/agents/hub-persona-routes.js";
-import { resolveAgentsDeps } from "../../../src/agents/agent-ops.js";
+import { resolveAgentsDeps, type typeIntoAgent } from "../../../src/agents/agent-ops.js";
+import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
+
+const rawFirst = (quietMs: number, maxMs: number) =>
+  (async (d, id, text) => {
+    const rec = readRecord(d.stateDir(), id)!;
+    return sendFirstInstruction(d, rec.session.id, rec.runtime, text, { quietMs, maxMs });
+  }) as typeof typeIntoAgent;
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   jsonApiErrors,
@@ -65,7 +72,7 @@ async function api(): Promise<Api> {
           mine ||
           handleAgentRoutes(req, res, p, {
             agents: r.deps,
-            instruction: { quietMs: 30, maxMs: 1500 },
+            firstInstruction: rawFirst(30, 1500),
           }),
       )
       .then((handled) => {
