@@ -42,6 +42,8 @@ export {
   defaultHubNow,
   mcpStaleOf,
   staleAgents,
+  restartReasons,
+  loginAccount,
   agentTools,
   ROW_HELPERS_SENT,
   rowHelpers,
