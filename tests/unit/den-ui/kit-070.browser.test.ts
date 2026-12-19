@@ -615,7 +615,7 @@ for (const engine of ["chromium", "webkit"]) {
       await q.context().close();
     });
 
-    it("◐ ▾: the button, its menu, a pick, Esc and focus back", async () => {
+    it("the theme button: one drawn icon, its menu, a pick, Esc and focus back", async () => {
       const b = browsers[engine];
       if (!b) return;
       const p = await open(b);
@@ -632,7 +632,7 @@ for (const engine of ["chromium", "webkit"]) {
         "Appearance",
         "Appearance and theme",
         "menu",
-        [2, ""],
+        [1, ""],
         true,
       ]);
       await btn.click();

@@ -1,4 +1,3 @@
-
 import { readFileSync, existsSync } from "node:fs";
 import * as path from "node:path";
 import { FONTS_DIR } from "#den-ui-fonts-dir";
@@ -457,7 +456,7 @@ export function searchSlot(viewportW) {
     const left = Math.max(0, Math.min(444, room - slot));
     return { x: pad + left + gap, w: Math.min(SEARCH_W, slot) };
   }
-  return { x: pad + (viewportW < 480 ? 62 : 200) + gap, w: 54 };
+  return { x: pad + (viewportW < 480 ? 62 : 200) + gap, w: 32 };
 }
 
 const TOP_LEFT_KEY = "header.den-top > div.den-left";
@@ -469,7 +468,8 @@ export function topCrowding(snap, tolerance = 2) {
   );
   const left = snap.elements.find((e) => e.key === TOP_LEFT_KEY && e.box);
   const gap = top ? parseFloat(top.style?.["column-gap"]) || 8 : 8;
-  const after = left && snap.viewport.w > 720 ? left.box.x + left.box.w + gap : 0;
+  const after =
+    left && snap.viewport.w > 720 ? left.box.x + left.box.w + gap : 0;
   const fit = top?.fit != null;
   const pushed = after > slot.x + tolerance;
   return {
@@ -496,7 +496,8 @@ export function searchSlotDiffs(snap, tolerance = 2) {
         actual: String(e.box.x),
       });
     const fits = crowded
-      ? e.box.w >= SEARCH_MIN - tolerance && e.box.w <= slot.w + tolerance
+      ? e.box.w >= Math.min(SEARCH_MIN, slot.w) - tolerance &&
+        e.box.w <= slot.w + tolerance
       : near(e.box.w, slot.w);
     if (!fits)
       out.push({
@@ -934,7 +935,6 @@ export function formatNavDiffs(diffs) {
     )
     .join("\n");
 }
-
 
 const PIN_SANS = [
   "-apple-system",
