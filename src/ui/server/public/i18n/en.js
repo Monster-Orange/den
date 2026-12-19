@@ -3419,7 +3419,7 @@
     "ap.det.login_agent.checkout": "Checkout: {path}",
     "ap.det.login_agent.stdout": "Appends its output to {file}",
     "ap.det.login_agent.stderr": "Appends its errors to {file}",
-    "ap.det.login_agent.session": "Only in {types} sessions.",
+    "ap.det.login_agent.session": "Loads only for these macOS login types: {types}.",
     "ap.det.login_agent.unmerged": "This commit is not on the remote's main branch, so nobody may have reviewed it.",
     "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart": "Restart the terminal host when agents are idle",

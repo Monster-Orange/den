@@ -253,7 +253,7 @@ function startLines(s: LaunchPlist) {
         file: s.stderr,
       }),
     types &&
-      line(`Only in ${types} sessions.`, "ap.det.login_agent.session", {
+      line(`Loads only for these macOS login types: ${types}.`, "ap.det.login_agent.session", {
         types,
       }),
     s.atLogin && line("At every login.", "ap.det.login_agent.login"),

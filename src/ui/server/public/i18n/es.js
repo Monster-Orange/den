@@ -2719,7 +2719,7 @@
     "ap.det.login_agent.checkout": "Copia local: {path}",
     "ap.det.login_agent.stdout": "Añade su salida a {file}",
     "ap.det.login_agent.stderr": "Añade sus errores a {file}",
-    "ap.det.login_agent.session": "Solo en sesiones {types}.",
+    "ap.det.login_agent.session": "Solo se carga en estos tipos de inicio de macOS: {types}.",
     "ap.det.login_agent.unmerged": "Este commit no está en la rama principal del remoto, así que quizá nadie lo ha revisado.",
     "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart":

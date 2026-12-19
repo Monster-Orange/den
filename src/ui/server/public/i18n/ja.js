@@ -2635,7 +2635,7 @@
     "ap.det.login_agent.checkout": "チェックアウト: {path}",
     "ap.det.login_agent.stdout": "出力を {file} に追記します",
     "ap.det.login_agent.stderr": "エラー出力を {file} に追記します",
-    "ap.det.login_agent.session": "{types} セッションでのみ実行します。",
+    "ap.det.login_agent.session": "macOS のログイン種別が {types} のときだけ読み込みます。",
     "ap.det.login_agent.unmerged": "このコミットはリモートのメインブランチにないため、誰もレビューしていない可能性があります。",
     "ap.det.login_agent.commit": "コミット: {commit}",
     "ap.do.host_restart": "エージェントの手が空いたらターミナルホストを再起動",
