@@ -15,7 +15,7 @@ export interface CoachMountOptions {
   load: () => Promise<CoachPage>;
   refresh: () => Promise<void>;
   run: () => Promise<unknown>;
-  turnOn: () => Promise<unknown>;
+  turnOn: (button: HTMLElement) => Promise<unknown>;
   dismiss: (button: HTMLElement) => Promise<unknown>;
   tell: (button: HTMLElement) => Promise<unknown>;
   improve: (button: HTMLElement) => void;
@@ -210,7 +210,10 @@ function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
           className={buttonClass("primary")}
           data-act="turn-on"
           disabled={busy}
-          onClick={() => void go(o.turnOn)}
+          onClick={(e) => {
+            const button = e.currentTarget;
+            void go(() => o.turnOn(button));
+          }}
         >
           {t("co.pg.turnOn")}
         </button>

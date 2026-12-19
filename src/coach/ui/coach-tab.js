@@ -787,8 +787,12 @@ export async function mountCoachTab(root) {
     load: () => sh().api("GET", "/api/coach/page"),
     refresh: load,
     run: () => runNow(null),
-    turnOn: () =>
-      sh().api("POST", "/api/settings", { coach: { enabled: true } }),
+    turnOn: (button) =>
+      sh().busyAction(
+        "coach-turn-on",
+        (headers) => sh().api("POST", "/api/coach/turn-on", {}, { headers }),
+        { button },
+      ),
     dismiss: (button) => dismiss(button),
     tell: (button) => tellAgent(button),
     improve: (button) => void improve(button),

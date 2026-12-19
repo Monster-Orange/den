@@ -490,15 +490,14 @@ function followAgentRestarts() {
 }
 
 async function startThisDen(button) {
-  button.disabled = true;
-  try {
-    await window.denShell.api("POST", "/api/server-agent/start", {});
-    st.thisDenAt = 0;
-    await refresh();
-  } catch (err) {
-    window.denShell?.errorToast?.(err);
-    button.disabled = false;
-  }
+  await window.denShell.busyAction(
+    "start-this-den",
+    (headers) =>
+      window.denShell.api("POST", "/api/server-agent/start", {}, { headers }),
+    { button, vars: { name: st.thisDen?.name ?? "" } },
+  );
+  st.thisDenAt = 0;
+  await refresh();
 }
 
 async function restartAllForTools(button) {
