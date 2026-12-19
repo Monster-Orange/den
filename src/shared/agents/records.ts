@@ -44,6 +44,7 @@ export interface AgentRecord {
   resumedAt?: string;
   denVersion?: string;
   resumeToken?: string;
+  claudeConfigDir?: string;
   recordId?: string;
   broughtInAt?: string;
   outside?: boolean;

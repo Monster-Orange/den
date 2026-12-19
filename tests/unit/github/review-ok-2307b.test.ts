@@ -101,7 +101,12 @@ function commitSignature(stateDir: string, agent: string): string {
   const r = spawnSync(
     "ssh-keygen",
     ["-Y", "sign", "-f", k.signingKey, "-n", "git"],
-    { input: "a commit", encoding: "utf8" },
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      input: "a commit",
+      encoding: "utf8",
+    },
   );
   return r.stdout.trim();
 }
@@ -138,7 +143,7 @@ function verify(
       "-s",
       sig,
     ],
-    { input: text, encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", input: text, encoding: "utf8" },
   ).status;
 }
 

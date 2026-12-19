@@ -153,6 +153,8 @@ afterAll(async () => {
         timeout: 60_000,
       });
       execFileSync("docker", ["volume", "rm", "-f", `${NAME}-live`], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         stdio: "ignore",
       });
     } catch {

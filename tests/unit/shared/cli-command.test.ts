@@ -119,7 +119,11 @@ describe("cliPrefix: <cli>, or the absolute path", () => {
       });
       const line = cliCommand(prefix, "web", "approve", "K7Q-42M");
       expect(line).toBe(`'${dist}/bin/acme' web approve K7Q-42M`);
-      const r = spawnSync("/bin/sh", ["-c", line], { encoding: "utf-8" });
+      const r = spawnSync("/bin/sh", ["-c", line], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        encoding: "utf-8",
+      });
       expect([r.status, r.stdout.trim()]).toEqual([
         0,
         "ran web approve K7Q-42M",
@@ -164,7 +168,7 @@ describe("quoting", () => {
     const r = spawnSync(
       "/bin/sh",
       ["-c", line.replace(/^ssh box\.example /, "printf '%s' ")],
-      { encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
     );
     expect(r.stdout).toBe(remote);
   });

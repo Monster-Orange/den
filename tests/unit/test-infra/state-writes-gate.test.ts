@@ -29,7 +29,11 @@ function tree(files: Record<string, string>, allow: unknown = {}): string {
 }
 
 const run = (root: string) =>
-  spawnSync(process.execPath, [SCRIPT, "--root", root], { encoding: "utf8" });
+  spawnSync(process.execPath, [SCRIPT, "--root", root], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    encoding: "utf8",
+  });
 
 const PLAIN = 'import * as fs from "fs";\nfs.writeFileSync(f, "x");\n';
 const SAFE =

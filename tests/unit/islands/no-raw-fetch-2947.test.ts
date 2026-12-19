@@ -11,6 +11,8 @@ const check = (...dirs: string[]) =>
     "node",
     [path.join(ROOT, "scripts/check-no-raw-fetch.mjs"), ...dirs],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf8",
     },
