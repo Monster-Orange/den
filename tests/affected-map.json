@@ -4301,7 +4301,10 @@
     },
     {
       "when": ["scripts/review-ok.mjs"],
-      "run": ["tests/unit/scripts/review-ok.test.ts"],
+      "run": [
+        "tests/unit/scripts/review-ok-signed.test.ts",
+        "tests/unit/scripts/review-ok.test.ts"
+      ],
       "why": "tests that run scripts/review-ok.mjs"
     },
     {

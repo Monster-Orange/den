@@ -190,9 +190,42 @@ export const DIRECT_WRITE_TOOLS: DenTool[] = [
       }
     },
   },
+  {
+    name: "review_ok",
+    title: "Sign and post your Reviewer OK",
+    description:
+      "Give your OK on a pull request's head, as a reviewer. Den signs the text `<owner/repo>#<pr> <head sha>` with your own reviewer key (made on first use, never the key workers sign commits with; you never handle it) and posts a comment whose first line is `Reviewer OK: <head sha>`, then the armored signature. `repo` (owner/name) must be one of your project's repos and `pr` an open pull request's number. `head` (the full sha you reviewed) is required, and Den refuses when the pull request has moved on. Den refuses an OK when your reviewer key itself signed a commit in the pull request. It does not know who wrote the change: that the author and the commit signers' keys can't give a counted OK is checked by the verifier against the repo's .den/reviewers.allowed_signers, not here. The answer carries your key's fingerprint and `signerLine`, the line for the repo's .den/reviewers.allowed_signers (added by a reviewed pull request, never by you).",
+    action: true,
+    shape: {
+      repo: z.string().describe("The GitHub repo, owner/name"),
+      pr: z.number().int().positive().describe("The pull request's number"),
+      head: z.string().describe("The full 40-hex head sha you reviewed"),
+    },
+    async run(a, ctx) {
+      const repo = needArg("review_ok", a, "repo", "owner/name");
+      try {
+        return await ctx.api.get(REVIEW_OK_ROUTE, {}, "POST", {
+          repo,
+          pr: a.pr,
+          head: str(a.head),
+        });
+      } catch (e) {
+        if (!(e instanceof DenHttpError) || e.status === 404) throw e;
+        let said = e.body;
+        try {
+          const j = JSON.parse(e.body) as { error?: unknown };
+          if (typeof j.error === "string") said = j.error;
+        } catch {
+          said = e.body;
+        }
+        throw new ServerRefusal(`review_ok: ${said} (${e.status})`);
+      }
+    },
+  },
 ];
 
 const ISSUE_WRITE_ROUTE = "/api/agents/self/issue-write";
+const REVIEW_OK_ROUTE = "/api/agents/self/review-ok";
 
 export const DIRECT_WRITE_TOOL_NAMES: readonly string[] =
   DIRECT_WRITE_TOOLS.map((t) => t.name);

@@ -30,6 +30,7 @@ import {
 } from "../sign-in/request-guard.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { readMcpConfig } from "../shared/den-config.js";
+import { checkSkillsOff } from "./skills-at-launch.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { rememberOperatorShell } from "../test-installs/test-operator.js";
 import {
@@ -46,8 +47,30 @@ export async function forgetWait(id: string): Promise<void> {
   agentGone(id);
 }
 
-const IMPORT_KEYS = ["persona", "runtime", "id", "model", "version", "outside"];
-export const PERSONA_KEYS = ["persona", "model", "version", "when"];
+const IMPORT_KEYS = [
+  "persona",
+  "runtime",
+  "id",
+  "model",
+  "version",
+  "outside",
+  "skillsOff",
+];
+export const PERSONA_KEYS = [
+  "persona",
+  "model",
+  "version",
+  "when",
+  "skillsOff",
+];
+
+export function skillsOffOf(v: unknown): string[] | undefined {
+  try {
+    return checkSkillsOff(v);
+  } catch (e) {
+    throw new AgentError((e as Error).message, { usage: true });
+  }
+}
 
 export async function conversations(
   req: http.IncomingMessage,
@@ -132,6 +155,7 @@ export async function conversations(
         );
     }
     const outside = typeof out === "string" && out ? out : undefined;
+    const skillsOff = skillsOffOf(body.skillsOff);
     const s = await importAgent(d, {
       workspace: ws,
       session,
@@ -141,6 +165,7 @@ export async function conversations(
       ...(str("model") !== undefined ? { model: str("model") } : {}),
       ...(str("version") !== undefined ? { version: str("version") } : {}),
       ...(outside ? { outside } : {}),
+      ...(skillsOff?.length ? { skillsOff } : {}),
     });
     what = `bring in ${session} as ${s.rec.id} (${s.rec.persona}, ${s.rec.runtime}) in ${ws}${outside ? `, from outside the project (${outside})` : ""}`;
     audit(s.early ? "exited at once" : undefined);
