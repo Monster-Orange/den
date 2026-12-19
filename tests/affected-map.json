@@ -4050,6 +4050,11 @@
       "why": "tests that read tests/fixtures/hub-coverage/"
     },
     {
+      "when": ["tests/fixtures/outbox/**"],
+      "run": ["tests/unit/outbox/wrapped-text-3203.test.ts"],
+      "why": "tests that read tests/fixtures/outbox/"
+    },
+    {
       "when": ["tests/fixtures/plugins/**"],
       "run": [
         "tests/unit/plugins/plugin-command.test.ts",
