@@ -289,12 +289,17 @@ for (const engine of ["chromium", "webkit"])
       await p.keyboard.press("Alt+ArrowDown");
       await expect(waitOpen(p)).resolves.toBe(true);
       await p.keyboard.press("Escape");
+      await p.waitForFunction(
+        (open) => !document.querySelector(open),
+        OPEN,
+        { timeout: 3_000 },
+      );
       await p.keyboard.press("Escape");
-      await expect(
-        p.evaluate(
-          () => (document.getElementById("dlg") as HTMLDialogElement).open,
-        ),
-      ).resolves.toBe(false);
+      await p.waitForFunction(
+        () => !(document.getElementById("dlg") as HTMLDialogElement).open,
+        null,
+        { timeout: 3_000 },
+      );
       await p.evaluate(() => {
         (document.getElementById("dlg") as HTMLDialogElement).showModal();
         (document.getElementById("dta") as HTMLTextAreaElement).value = "";

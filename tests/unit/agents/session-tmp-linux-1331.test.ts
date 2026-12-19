@@ -18,7 +18,12 @@ afterAll(cleanupRigs);
 
 function bwrapWorks(): boolean {
   if (process.platform !== "linux") return false;
-  return spawnSync("bwrap", ["--dev-bind", "/", "/", "true"]).status === 0;
+  return (
+    spawnSync("bwrap", ["--dev-bind", "/", "/", "true"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    }).status === 0
+  );
 }
 const itLinux = bwrapWorks() ? it : it.skip;
 
@@ -105,6 +110,8 @@ describe("issue 1331: on Linux, a session's temp folder keeps other sessions out
         );
         expect(w.applied).toBe(true);
         const res = spawnSync(w.argv[0]!, w.argv.slice(1), {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           encoding: "utf-8",
           env: { ...process.env, ...w.env },
         });

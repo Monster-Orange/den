@@ -7,6 +7,7 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
@@ -70,14 +71,9 @@ describe("2947: the Tests settings pane is a React pane", () => {
     await p.waitForSelector(`${ROW}[data-dn-changed]`);
     expect((await stored(p)).gate_slots?.cpuSlots).not.toBe(5);
     await p.click(SAVE);
-    await p.waitForFunction(
-      async () =>
-        (
-          (await (await fetch("/api/settings")).json()) as {
-            gate_slots?: { cpuSlots?: number };
-          }
-        ).gate_slots?.cpuSlots === 5,
-      null,
+    await until(
+      "gate_slots.cpuSlots to be saved",
+      async () => (await stored(p)).gate_slots?.cpuSlots === 5,
       { timeout: 15_000 },
     );
     await p.context().close();

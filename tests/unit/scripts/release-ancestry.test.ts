@@ -16,11 +16,17 @@ const env = {
   GIT_COMMITTER_EMAIL: "t@example.test",
 };
 const git = (...args: string[]) => {
-  const r = spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", ...args], {
-    cwd: repo,
-    env,
-    encoding: "utf8",
-  });
+  const r = spawnSync(
+    "git",
+    ["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", ...args],
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      cwd: repo,
+      env,
+      encoding: "utf8",
+    },
+  );
   if (r.status !== 0) throw new Error(r.stderr);
   return r.stdout.trim();
 };
@@ -29,7 +35,13 @@ const commit = (msg: string) => {
   return git("rev-parse", "HEAD");
 };
 const check = (version: string, sha: string) =>
-  spawnSync("sh", [SCRIPT, version, sha], { cwd: repo, env, encoding: "utf8" });
+  spawnSync("sh", [SCRIPT, version, sha], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: repo,
+    env,
+    encoding: "utf8",
+  });
 
 beforeEach(() => {
   repo = fs.mkdtempSync(path.join(os.tmpdir(), "den-ancestry-"));
@@ -72,7 +84,9 @@ describe("release-ancestry.sh", () => {
     const rel = commit("Den 1.2.0");
     const r = check("1.2.0", rel);
     expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/::warning::no gated candidate tagged for 1\.2\.0/);
+    expect(r.stdout).toMatch(
+      /::warning::no gated candidate tagged for 1\.2\.0/,
+    );
   });
 
   it("refuses bad arguments", () => {

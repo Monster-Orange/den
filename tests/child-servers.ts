@@ -131,6 +131,8 @@ export async function stopServer(
 export function describeGroup(pgid: number): string {
   try {
     const out = execFileSync("ps", ["-axo", "pid=,pgid=,command="], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       maxBuffer: 32 << 20,
     });

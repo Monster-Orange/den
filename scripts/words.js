@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+
 
 export const NEVER_SHOWN = {
   en: [
@@ -174,4 +176,16 @@ export function movedLines(diff) {
     }
   }
   return moved;
+}
+
+export function wordsOkCount(root = "src") {
+  const out = execFileSync("git", ["grep", "-c", "words-ok:", "--", root], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    encoding: "utf-8",
+  });
+  return out
+    .split("\n")
+    .filter(Boolean)
+    .reduce((n, l) => n + Number(l.slice(l.lastIndexOf(":") + 1)), 0);
 }
