@@ -367,8 +367,12 @@ export function keptHubSlug(
   if (!rec.personaPin || !rec.personaHash) return null;
   const key = hubKey(`${hub.url.replace(/\/+$/, "")} ${hub.company ?? ""}`);
   const offer = { slug, version: rec.personaPin };
-  const p = readKept(path.join(dirOf(stateDir), key, textName(offer)));
-  return p?.hash === rec.personaHash ? slug : null;
+  const dir = path.join(dirOf(stateDir), key);
+  const kept = keptTags(dir, slug, offer.version).some(
+    (tag) =>
+      readKept(path.join(dir, textName(offer, tag)))?.hash === rec.personaHash,
+  );
+  return kept ? slug : null;
 }
 
 export function offeredByTheSameHub(

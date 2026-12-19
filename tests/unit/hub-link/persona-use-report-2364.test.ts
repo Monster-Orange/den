@@ -35,7 +35,7 @@ interface Sent {
   body: { personas: { slug: string; version: number; agents: number }[] };
 }
 
-function hub(offered: Record<string, number> = {}) {
+function hub(offered: Record<string, number> = {}, withIds = false) {
   const sent: Sent[] = [];
   const answer: { put: number | "down" } = { put: 200 };
   const f = (async (input: string | URL, init: RequestInit) => {
@@ -55,6 +55,7 @@ function hub(offered: Record<string, number> = {}) {
       version,
       name: slug,
       summary: slug,
+      ...(withIds ? { id: `id-${slug}` } : {}),
     }));
     if (u.pathname === "/api/personas")
       return Response.json({ personas: rows });
@@ -269,7 +270,7 @@ describe("2364: the Den tells its Hub which Hub personas it uses", () => {
 
   it("the persona refresh sends the list after reading the personas", async () => {
     const dir = state();
-    const h = hub({ reviewer: 2 });
+    const h = hub({ reviewer: 2 }, true);
     await syncAndReport(dir, HUB, { fetch: h.f });
     agent(dir, "ag-1", "reviewer");
     await syncAndReport(dir, HUB, { fetch: h.f });
