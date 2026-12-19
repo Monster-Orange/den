@@ -1503,7 +1503,7 @@
       "Activado, Den quita los contenedores de prueba desechables cuya ejecución en la cola ha terminado, y detiene los conservados que están inactivos. Desactivado, Den nunca ejecuta docker para ellos: se quedan hasta que los quites, y Doctor dice que la limpieza está desactivada. __DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "Programas que pasan por la cola",
     "set.server.gate_route_commands.d":
-      'Nombres de programas separados por comas, o npm test y npm run test* (* vale por cualquier final). Vacío: jest, vitest, tsc, playwright, npm test, npm run test*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Nombres de programas separados por comas, o npm test y npm run test* (* vale por cualquier final). Vacío: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint* y node --test (el ejecutor de pruebas de Node). __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "Ejecuciones fuera de la cola hoy",
     "set.server.gate_outside.d":
       "Pruebas, comprobaciones de tipos y pruebas de navegador de los agentes que hoy no tomaron un turno: un comando de varias partes, o el envío a la cola desactivado. Se guardan el programa y el agente, nunca los argumentos.",
@@ -2701,6 +2701,27 @@
       "Los runners de la máquina solo arrancan en un repositorio privado: si {repo} es público, no arranca ninguno salvo que una persona permita los repositorios públicos en este proyecto.",
     "ap.det.gate_runner_entry_set.remove":
       "Puedes quitarla cuando quieras en Ajustes, en Entradas de runners de CI.",
+    "ap.do.host_login_agent_install": "Instalar el agente de inicio {label} de {repo}",
+    "ap.do.host_login_agent_uninstall": "Quitar el agente de inicio {label} de {repo}",
+    "ap.det.login_agent.repo": "Repositorio: {repo}",
+    "ap.det.login_agent.command": "Comando: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.starts": "El plist inicia: {program}",
+    "ap.det.login_agent.folder": "En la carpeta {folder}",
+    "ap.det.login_agent.env": "Con las variables {variables}",
+    "ap.det.login_agent.login": "En cada inicio de sesión de tu Mac.",
+    "ap.det.login_agent.every": "Cada {seconds} segundos.",
+    "ap.det.login_agent.calendar": "En las fechas que fija el plist.",
+    "ap.det.login_agent.kept": "macOS lo vuelve a iniciar si se detiene.",
+    "ap.det.login_agent.other": "También cuando lo indica {keys}.",
+    "ap.det.login_agent.later": "Los cambios posteriores en lo que ejecuta se aplican sin volver a preguntarte.",
+    "ap.det.login_agent.checkout": "Copia local: {path}",
+    "ap.det.login_agent.stdout": "Añade su salida a {file}",
+    "ap.det.login_agent.stderr": "Añade sus errores a {file}",
+    "ap.det.login_agent.session": "Solo se carga en estos tipos de inicio de macOS: {types}.",
+    "ap.det.login_agent.unmerged": "Este commit no está en la rama principal del remoto, así que quizá nadie lo ha revisado.",
+    "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart":
       "Reiniciar el host de terminales cuando los agentes estén libres",
     "ap.det.host_restart.wait":
@@ -3236,6 +3257,8 @@
     "crit.k.approval_policy": "Cambiar qué necesita tu permiso",
     "crit.k.den_update": "Actualizar Den",
     "crit.k.den_restart": "Reiniciar Den",
+    "crit.k.host_login_agent_install": "Instalar un agente de inicio",
+    "crit.k.host_login_agent_uninstall": "Quitar un agente de inicio",
     "crit.k.host_restart": "Reiniciar el host de terminales",
     "crit.k.den_pin_commit": "Fijar Den en una versión",
     "crit.k.den_sandbox_on": "Activar el aislamiento de Den",
@@ -3362,16 +3385,13 @@
       "Dejar que la persona de Hub {name} (v{version}) use su propio modo y sus órdenes",
     "ap.do.persona_hub_allow.text":
       "{name} v{version} tiene instrucciones nuevas",
-    "ap.det.persona_text_allow.added":
-      "«{text}»",
+    "ap.det.persona_text_allow.added": "«{text}»",
     "ap.det.persona_text_allow.only":
       "Solo cambia el texto. No pide ningún permiso nuevo.",
     "ap.det.persona_text_allow.until":
       "Hasta que lo permitas, {agents} arrancan con la v{on}.",
-    "ap.det.persona_text_allow.here":
-      "Se pregunta solo en este Den",
-    "pe.hub.what.text":
-      "instrucciones nuevas en la v{version}",
+    "ap.det.persona_text_allow.here": "Se pregunta solo en este Den",
+    "pe.hub.what.text": "instrucciones nuevas en la v{version}",
     "crit.k.persona_hub_allow":
       "Permitir el modo y las órdenes de una persona de Hub",
     "ap.det.persona_hub_allow.persona":
@@ -3687,6 +3707,28 @@
     "bell.m.unaskedExit":
       "{name} terminó sin que Den lo pidiera (salida {code}): {why}",
     "bell.m.trust": "{name}: En espera: ¿confiar en esta carpeta?",
+    "set.agents.account_pairs":
+      "Accesos con los que los agentes pueden continuar",
+    "set.agents.account_pairs.d":
+      "Cuando el acceso de este ordenador pasa a otro, un agente cuya conversación empezó con el primero se detiene y espera. Elige, para cada par que Den ha visto, si Den puede reiniciar cada agente en espera en su propia conversación y pedirle que continúe. Den nunca responde por ti a la pregunta sobre el acceso. Solo reinicia un agente que muestra el aviso de acceso, que no esté trabajando, como máximo una vez por cada cambio de acceso. Los pares aparecen aquí cuando Den los ve por primera vez.",
+    "set.agents.account_pairs.none": "Todavía no se ha visto ningún par.",
+    "set.agents.account_pairs.login": "Acceso {n}",
+    "set.agents.account_pairs.o.allow": "Permitir",
+    "set.agents.account_pairs.o.ask": "Preguntarme",
+    "set.agents.account_pairs.o.deny": "No permitir",
+    "bell.m.accountPair":
+      "{n} agentes detenidos: sus conversaciones empezaron en el Acceso {from} y este ordenador está ahora en el Acceso {to}.",
+    "bell.m.accountPair.one":
+      "{n} agente detenido: su conversación empezó en el Acceso {from} y este ordenador está ahora en el Acceso {to}.",
+    "bell.m.accountStill":
+      "{n} agentes siguen detenidos después de que Den los reiniciara.",
+    "bell.m.accountStill.one":
+      "{n} agente sigue detenido después de que Den lo reiniciara.",
+    "bell.accountPairBody":
+      "Permitir: Den reinicia cada agente en espera en su propia conversación y le pide que continúe. Den nunca responde por ti a la pregunta sobre el acceso. Solo reinicia agentes que muestran el aviso de acceso, que no estén trabajando, como máximo una vez por cada cambio de acceso. No permitir los deja detenidos. Puedes cambiarlo después en Ajustes.",
+    "bell.accountStillBody":
+      "El reinicio no lo liberó y Den no volverá a reiniciarlo por este cambio de acceso. Responde a la pregunta sobre el acceso en el agente.",
+    "bell.accountPairSettings": "Ajustes › Agentes",
     "bell.m.accountWaiting":
       "{n} agentes detenidos: conversación de otro inicio de sesión",
     "bell.m.accountWaiting.one":
@@ -3761,6 +3803,8 @@
     "bell.go.h": "Turnos de prueba pasados de su estimación",
     "bell.go.row": "{who} tiene el turno de prueba {kind}: {label}",
     "bell.go.sub": "Desde {time} · estimación {est} min · {over} min de más",
+    "bell.go.subUsual":
+      "Desde {time} · pedidos {est} min, suele tardar {usual} min · {over} min de más",
     "bell.go.end": "Terminar",
     "bell.go.ended":
       "Turno de prueba terminado. Empieza el siguiente en la fila.",
@@ -4510,6 +4554,9 @@
     "gate.removed.one": "{n} contenedor de {label} ({images})",
     "gate.removedBare": "{n} contenedores de {label}",
     "gate.removedBare.one": "{n} contenedor de {label}",
+    "busy.pairW": "Guardando tu respuesta…",
+    "busy.pairS": "Tu respuesta está guardada.",
+    "busy.pairF": "No se pudo guardar tu respuesta.",
     "busy.setUndoW": "Devolviendo el ajuste…",
     "busy.setUndoS": "El ajuste vuelve a estar como antes.",
     "busy.setUndoF": "No se pudo devolver el ajuste.",
@@ -6121,6 +6168,19 @@
     "ag.fullExit": "Salir de ventana completa",
     "ag.fullExitTip": "Salir de ventana completa (Esc)",
     "ag.startMore": "Más formas de iniciar un agente",
+    "ag.bar.by.need": "por necesidad",
+    "ag.bar.by.project": "por proyecto",
+    "ag.bar.by.mine": "mi orden",
+    "ag.bar.by.group": "por grupo",
+    "ag.bar.addLabel": "Iniciar agente o importar",
+    "ag.bar.start": "Iniciar agente",
+    "phm.search": "Buscar",
+    "phm.appearance": "Claro u oscuro",
+    "phm.health": "Estado de Den",
+    "phm.menu": "Menú",
+    "phm.menuBad": "Menú. Den tiene un problema",
+    "phm.healthBadOne": "Estado de Den · 1 problema",
+    "phm.healthBadMany": "Estado de Den · {n} problemas",
   };
 })((window.denMessages = window.denMessages || {}));
 

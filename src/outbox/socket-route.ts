@@ -8,6 +8,7 @@ export type SocketDeps = {
   copies?(agent: string, id: string): Promise<number>;
   countText?(agent: string, text: string, afterMs: number): Promise<number>;
   queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
+  queuedText?(agent: string, text: string, sinceMs: number): Promise<number>;
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
   running(agent: string): Promise<boolean>;
@@ -35,6 +36,7 @@ const writeLines = (sock: string, lines: string[], settleMs: number, timeoutMs: 
 export const socketRoute = (deps: SocketDeps): Route => ({
   id: "socket",
   canConfirm: true,
+  together: true,
   async available(agent: string): Promise<boolean> {
     return deps.locate(agent) !== null && (await deps.running(agent));
   },
@@ -61,6 +63,12 @@ export const socketRoute = (deps: SocketDeps): Route => ({
     ? {
         seenText: async (agent: string, text: string, afterMs: number, nth: number) =>
           (await deps.countText!(agent, text, afterMs)) >= nth + 1,
+      }
+    : {}),
+  ...(deps.queuedText
+    ? {
+        queuedText: async (agent: string, text: string, sinceMs: number, nth: number) =>
+          (await deps.queuedText!(agent, text, sinceMs)) >= nth + 1,
       }
     : {}),
   ...(deps.takenBack ? { takenBack: (agent: string, id: string) => deps.takenBack!(agent, id) } : {}),
