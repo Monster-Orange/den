@@ -165,6 +165,14 @@ async function pressTyped(
 ): Promise<boolean> {
   const { rt, runtime, text, now, dir } = x;
   const before = underPrompt(now);
+  const last = await screenOf(c, sessionId);
+  const at = typedCheck(last, rt, text, x.footer);
+  const unmarked = x.lenient && at === "not_at_prompt" && !markOnScreen(last);
+  const inBox = !sameBox(now, text, before) || sameBox(last, text, before);
+  if (!unmarked && (at !== "ok" || !inBox)) {
+    if (x.mine) keepTyped(dir, sessionId, { ...x.mine, seen: true });
+    return false;
+  }
   if (x.mine)
     keepTyped(dir, sessionId, {
       ...x.mine,
@@ -179,11 +187,6 @@ async function pressTyped(
     !rt?.inputPrompt ||
     agentScreenCheck(runtime, y) === "dialog" ||
     !sameBox(y, text, before);
-  const last = await screenOf(c, sessionId);
-  const at = typedCheck(last, rt, text, x.footer);
-  const unmarked = x.lenient && at === "not_at_prompt" && !markOnScreen(last);
-  const inBox = !sameBox(now, text, before) || sameBox(last, text, before);
-  if (!unmarked && (at !== "ok" || !inBox)) return false;
   if (await pressEnter(c, sessionId, x.enter, gone, rt)) {
     x.forget();
     return true;
@@ -223,7 +226,7 @@ export async function sendFirstInstruction(
       !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
     const look = (s: string): TypingCheck => {
       if (resume) return lax(typedCheck(s, rt, text, left?.footer));
-      const c = agentScreenCheck(runtime, s, text);
+      const c = agentScreenCheck(runtime, s, left ? text : "");
       return markOnScreen(s) ? c : lax(c);
     };
     const seen = await settledScreen(c, sessionId, { quiet, max }, look);

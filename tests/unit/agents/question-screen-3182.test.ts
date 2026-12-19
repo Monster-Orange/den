@@ -347,3 +347,107 @@ describe("issue 3182: a list in an answer does not hold an idle agent", () => {
     expect(typingCheck(drawn(lines.join("\r\n")), getRuntime(name))).toBe("ok");
   });
 });
+
+describe("issue 3182: a menu under Den's own typed text gets no Enter", () => {
+  const echoed = boxed("> hello agent");
+  it.each([
+    ["indented_menu", "  Stay\r\n\u276f Leave"],
+    ["radio_menu", "( ) Stay\r\n(\u25cf) Leave"],
+    ["yes_no", "\u276f Yes   No"],
+  ])("%s", async (_name, menu) => {
+    const under = drawn(`${echoed}\r\n${menu}`);
+    expect(typingCheck(under, claude(), "hello agent")).toBe("dialog");
+    for (const lenient of [false, true]) {
+      const written = await typedInto(drawn(boxed("> ")), lenient, under);
+      expect(written).not.toContain("\r");
+    }
+  });
+});
+
+describe("issue 3182: Den's own lines are never read as a question", () => {
+  it.each(["codex", "gemini", "grok"])("%s", (name) => {
+    for (const own of [
+      "do this:\n\u25cb step one\nthanks",
+      "go (y/n)?",
+      "plan\n( ) open item",
+    ]) {
+      const screen = `done\r\n\r\n\u203a ${own.split("\n").join("\r\n  ")}`;
+      expect(typingCheck(drawn(screen), getRuntime(name), own)).toBe("ok");
+    }
+  });
+});
+
+describe("issue 3182: text held before Enter is never joined to the next one", () => {
+  const MENU = "\r\n  Stay\r\n\u276f Leave";
+
+  function pane(menuFromRead = 0) {
+    const dir = mkdtempSync(path.join(tmpdir(), "den-3182-"));
+    const id = `s${++sessions}`;
+    const p = { box: "", menu: "", reads: 0, readsAtEnter: 0, menuFromRead };
+    const sent: string[] = [];
+    const client = {
+      list: async () => [{ ref: { id }, exited: false }],
+      scrollback: async () => {
+        if (p.menuFromRead && ++p.reads >= p.menuFromRead) p.menu = MENU;
+        else if (!p.menuFromRead) p.reads++;
+        return Buffer.from(drawn(`${boxed(`> ${p.box}`)}${p.menu}`), "utf-8");
+      },
+      write: (_id: string, b: Buffer) => {
+        const k = b.toString("utf-8");
+        if (k === "\x15") p.box = "";
+        else if (k === "\r") {
+          p.readsAtEnter ||= p.reads;
+          sent.push(p.box);
+          p.box = "";
+        } else p.box += k;
+      },
+      close: () => undefined,
+    };
+    const send = (text: string) =>
+      sendFirstInstruction(
+        {
+          connectExisting: async () => client,
+          stateDir: () => dir,
+        } as unknown as Parameters<typeof sendFirstInstruction>[0],
+        id,
+        "den-claude",
+        text,
+        { quietMs: 5, maxMs: 40 },
+      );
+    const done = () => rmSync(dir, { recursive: true, force: true });
+    return { p, sent, send, done };
+  }
+
+  it("a menu at the last look: the next message replaces the held text", async () => {
+    const plain = pane();
+    await plain.send("first message");
+    plain.done();
+    const t = pane(plain.p.readsAtEnter);
+    try {
+      expect(await t.send("first message")).toBe(false);
+      expect(t.sent).toEqual([]);
+      t.p.menu = "";
+      t.p.menuFromRead = 0;
+      expect(await t.send("second message")).toBe(true);
+      expect(t.sent).toEqual(["second message"]);
+    } finally {
+      t.done();
+    }
+  }, 60_000);
+
+  it("a menu right after the text: nothing is added while it stays", async () => {
+    const t = pane();
+    t.p.menu = MENU;
+    t.p.box = "first message";
+    try {
+      expect(await t.send("second message")).toBe(false);
+      expect(t.p.box).toBe("first message");
+      t.p.menu = "";
+      t.p.box = "";
+      expect(await t.send("second message")).toBe(true);
+      expect(t.sent).toEqual(["second message"]);
+    } finally {
+      t.done();
+    }
+  }, 60_000);
+});

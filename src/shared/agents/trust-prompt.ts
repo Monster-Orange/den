@@ -266,6 +266,7 @@ const ENDS_ASKING = /[?:][ \t]*$/u;
 const BARE_MARK = /^[ \t│┃]*[>❯›][ \t│┃]*$/u;
 const INPUT_LINE = /^[ \t]*(?:[│┃|][ \t]*)?[>❯›](?:[\t\p{Zs}]|[│┃|]|$)/u;
 const MENU_REACH = 5;
+const OWN_EDGES = /^[\s│┃|>❯›]+|[\s│┃|]+$/gu;
 const OWN_LINE_MIN = 8;
 
 const isQuestion = (line: string): boolean =>
@@ -273,7 +274,9 @@ const isQuestion = (line: string): boolean =>
 
 function isOurs(line: string, own: string): boolean {
   const said = alnum(line);
-  return said.length >= OWN_LINE_MIN && alnum(own).includes(said);
+  if (said.length >= OWN_LINE_MIN && alnum(own).includes(said)) return true;
+  const bare = line.replace(OWN_EDGES, "");
+  return !!bare && own.split("\n").some((l) => l.trim() === bare);
 }
 
 function lastLineAsks(lines: readonly string[], own: string): boolean {
@@ -294,7 +297,7 @@ function endsInQuestion(screen: string, own: string): boolean {
   );
 }
 
-function menuAtEnd(screen: string): boolean {
+function menuAtEnd(screen: string, own: string): boolean {
   const full = screen.split("\n").filter((l) => l.trim());
   let from = full.length;
   while (
@@ -305,7 +308,14 @@ function menuAtEnd(screen: string): boolean {
   return full
     .slice(from)
     .slice(-MENU_REACH)
-    .some((l) => RADIO.test(l) || RADIO_NUMBERED.test(l));
+    .some((l) => (RADIO.test(l) || RADIO_NUMBERED.test(l)) && !isOurs(l, own));
+}
+
+function asksBelow(lines: readonly string[], own: string): boolean {
+  return (
+    lastLineAsks(lines, own) ||
+    lines.some((l) => isQuestion(l) || RADIO.test(l) || CHOICE_BELOW.test(l))
+  );
 }
 
 function underOwnBox(screen: string, own: string): string[] | null {
@@ -335,13 +345,12 @@ function questionAroundPrompt(
   const above = screen.slice(0, at).trimEnd().split("\n").pop() ?? "";
   if (end < screen.length) {
     if (CHOSEN.test(m[0]) && OPTION_ABOVE.test(above)) return true;
-    const below = screen
-      .slice(end + 1)
-      .split("\n")
-      .slice(1);
-    return (
-      lastLineAsks(below, own) ||
-      below.some((l) => isQuestion(l) || RADIO.test(l) || CHOICE_BELOW.test(l))
+    return asksBelow(
+      screen
+        .slice(end + 1)
+        .split("\n")
+        .slice(1),
+      own,
     );
   }
   const empty = BARE_MARK.test(m[0].replace(/^\n/u, ""));
@@ -375,7 +384,7 @@ export function typingCheck(
       return "dialog";
   const ip = rt?.inputPrompt;
   if (!ip) {
-    if (menuAtEnd(screen) || endsInQuestion(screen, own)) return "dialog";
+    if (menuAtEnd(screen, own) || endsInQuestion(screen, own)) return "dialog";
     return rt ? "ok" : "not_at_prompt";
   }
   const re = new RegExp(ip.match.source, ip.match.flags.replace("g", "") + "g");
@@ -385,8 +394,7 @@ export function typingCheck(
     if (x[0] === "") re.lastIndex++;
   }
   const below = underOwnBox(screen, own);
-  if (below)
-    return lastLineAsks(below, own) || below.some(isQuestion) ? "dialog" : "ok";
+  if (below) return asksBelow(below, own) ? "dialog" : "ok";
   if (dialogLine(output, rt) !== null) return "dialog";
   if (!m) {
     const radios = screen
