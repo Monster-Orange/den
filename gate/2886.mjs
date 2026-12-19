@@ -82,7 +82,9 @@ async function start(ctx, a) {
   a.start("tester");
   if ((await a.running(60000)) == null) return null;
   await ctx.sleep(3000);
-  const st = (ctx.stubLog(ID, { k: "start" }) ?? []).at(-1);
+  const st = (ctx.stubLog(ID, { k: "start" }) ?? []).findLast(
+    (x) => x?.v?.filesDir,
+  );
   return st?.v?.filesDir ?? null;
 }
 
@@ -120,7 +122,7 @@ async function busy(ctx, a, dir, stamp) {
     () => reads(ctx, ID, rowFor(ctx, ID, name)).length > 0,
     ARRIVE_MS,
   );
-  const first = reads(ctx, ID, rowFor(ctx, ID, name))[0];
+  const [first] = reads(ctx, ID, rowFor(ctx, ID, name));
   await ctx.sleep(SETTLE_MS);
   const row = rowFor(ctx, ID, name);
   return {
@@ -154,7 +156,10 @@ async function lost(ctx, a, dir, stamp) {
   );
   await ctx.sleep(SETTLE_MS);
   const rows = names.map((n) => rowFor(ctx, ID, n));
-  const sent = enqueued(ctx, ID, rows[0]).map((r) => Date.parse(r.timestamp));
+  const [leading] = names;
+  const sent = enqueued(ctx, ID, rowFor(ctx, ID, leading)).map((r) =>
+    Date.parse(r.timestamp),
+  );
   return {
     ...before,
     running,
