@@ -9,6 +9,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser, type BrowserEngine } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 const ENGINES: BrowserEngine[] = ["chromium", "webkit"];
 type Layout = "none" | "focus" | "tabs" | "tile";
@@ -245,9 +246,10 @@ async function caseOn(pages: Page[], body: () => Promise<void>): Promise<void> {
 }
 
 const spills = async (p: Page, followMs = 5_000) => {
-  await p
-    .waitForFunction(
-      () => {
+  await until(
+    "the panes to take their size",
+    () =>
+      p.evaluate(() => {
         const panes = Array.from(
           document.querySelectorAll<HTMLElement>(".pane"),
         ).filter(
@@ -269,18 +271,17 @@ const spills = async (p: Page, followMs = 5_000) => {
           if (panes.length) panes.forEach((e) => ro.observe(e));
           else requestAnimationFrame(() => done(true));
         });
-      },
-      null,
-      { timeout: 90_000, polling: 100 },
-    )
-    .catch(async (err: Error) => {
-      const at = await p.evaluate(() =>
-        Array.from(document.querySelectorAll<HTMLElement>(".pane")).map(
-          (e) => ({ ...e.dataset, w: e.offsetWidth }),
-        ),
-      );
-      throw new Error(`${err.message} ${JSON.stringify(at)}`);
-    });
+      }),
+    { timeout: 90_000, every: 100 },
+  ).catch(async (err: Error) => {
+    const at = await p.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>(".pane")).map((e) => ({
+        ...e.dataset,
+        w: e.offsetWidth,
+      })),
+    );
+    throw new Error(`${err.message} ${JSON.stringify(at)}`);
+  });
   await p
     .waitForFunction(
       () =>
