@@ -33,6 +33,7 @@ import * as workspaces from "../../../src/projects/environment-manager/workspace
 import * as manifests from "../../../src/projects/manifest/read-manifest.js";
 import * as status from "../../../src/projects/stacks/status.js";
 import { stackCleanup } from "../../../src/projects/stacks/project-delete.js";
+import { product } from "../../../src/shared/product.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
 
@@ -444,6 +445,40 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(code(() => stackRestartService(ctx, ctx.stacks.shop, "web"))).toBe(
       "stack_takeover.volume_in_use",
     );
+  });
+
+  it("refuses while a second old project's route file holds the routes too", () => {
+    renamed();
+    startedBy("shop-old");
+    const dynamic = path.join(stateDir, "dynamic");
+    fs.copyFileSync(
+      path.join(dynamic, "stack-shop-shop-old.yml"),
+      path.join(dynamic, "stack-shop-shop-two.yml"),
+    );
+    const before = snapshot();
+    expect(code(() => up(context("shop-new")))).toBe(
+      "stack_takeover.route_held",
+    );
+    expect(snapshot()).toBe(before);
+  });
+
+  it("says the old stack is stopped when the new one then fails to start", () => {
+    renamed();
+    startedBy("shop-old");
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      return args[0] === "compose" && args.includes("up")
+        ? fail("no room")
+        : docker(args);
+    });
+    let message = "";
+    try {
+      up(context("shop-new"));
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toContain(`${product().cli} stack up shop`);
+    expect(message).toContain('"shop-old"');
   });
 
   it("says which project's stack it is stopping", () => {
