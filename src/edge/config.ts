@@ -218,9 +218,34 @@ function readTls(team: RawEdge, user: RawEdge, root: string): ResolvedTls {
   };
 }
 
+function checkManaged(v: unknown): void {
+  if (![undefined, true, false].includes(v as boolean | undefined))
+    throw new Error("edge.managed must be true or false");
+}
+
+function sharing(
+  team: RawEdge | undefined,
+  user: RawEdge | undefined,
+): { shared: boolean; org?: string; local: boolean } {
+  checkManaged(user?.managed);
+  if (user?.managed === false) {
+    const dir: unknown = user.state_dir;
+    if (!(user.org ?? team?.org) || typeof dir !== "string" || !dir.trim())
+      throw new Error(
+        "edge.managed: false in config/local/user.yml needs edge.org and edge.state_dir there, the keys that name the shared edge and its state folder",
+      );
+    return { shared: true, org: user.org ?? team?.org, local: true };
+  }
+  return { shared: team?.managed === false, org: team?.org, local: false };
+}
+
 export function hasEdgeBlock(root: string = getDistRoot()): boolean {
-  const edge = layers(root).team.edge as RawEdge | undefined;
-  return edge !== undefined && edge.managed !== false;
+  const { team, user } = layers(root);
+  const edge = team.edge as RawEdge | undefined;
+  return (
+    edge !== undefined &&
+    !sharing(edge, user.edge as RawEdge | undefined).shared
+  );
 }
 
 const NOT_MANAGED =
@@ -247,25 +272,33 @@ export function readUnmanagedEdge(
 }
 
 function computeUnmanagedEdge(root: string): UnmanagedEdge | null {
-  const { team: t } = layers(root);
-  const edge = t.edge as RawEdge | undefined;
-  if (edge === undefined || edge.managed === undefined || edge.managed === true)
-    return null;
-  if (edge.managed !== false)
-    throw new Error("edge.managed must be true or false");
+  const { team: t, user: u } = layers(root);
+  const rawEdge = t.edge as RawEdge | undefined;
+  const userEdge = u.edge as RawEdge | undefined;
+  checkManaged(rawEdge?.managed);
+  const share = sharing(rawEdge, userEdge);
+  if (!share.shared) return null;
+  const edge = { ...rawEdge, org: share.org } as RawEdge;
   if (!edge.org || !edge.domain)
     throw new Error("edge.managed: false still needs edge.org and edge.domain");
   assertDomain(edge.domain);
-  const aliases = edge.aliases ?? [];
-  aliases.forEach(assertDomain);
+  const aliases = aliasesOf(edge, userEdge);
   const name = webRouteName(t);
   return {
     org: edge.org,
-    stateDir: stateDirOf(edge, {}),
+    stateDir: stateDirOf(edge, share.local ? (userEdge as RawEdge) : {}),
     hosts: [...new Set([edge.domain, ...aliases])].map((d) =>
       `${name}.${d}`.toLowerCase(),
     ),
   };
+}
+
+function aliasesOf(team: RawEdge, user: RawEdge | undefined): string[] {
+  const aliases = user?.aliases ?? team.aliases ?? [];
+  if (!Array.isArray(aliases))
+    throw new Error("edge.aliases must be a list of domains");
+  aliases.forEach(assertDomain);
+  return aliases;
 }
 
 function stateDirOf(team: RawEdge, user: RawEdge): string {
@@ -344,11 +377,12 @@ export function readStackEdge(root: string = getDistRoot()): EdgeConfig {
 
 function computeEdgeConfig(root: string, shared = false): EdgeConfig {
   const { team: t, user: u } = layers(root);
-  const team = (t.edge ?? {}) as RawEdge;
+  const rawTeam = (t.edge ?? {}) as RawEdge;
   const user = (u.edge ?? {}) as RawEdge;
-  if (team.managed === false && !shared) throw new Error(NOT_MANAGED);
-  if (![undefined, true, false].includes(team.managed as boolean | undefined))
-    throw new Error("edge.managed must be true or false");
+  checkManaged(rawTeam.managed);
+  const share = sharing(rawTeam, user);
+  if (share.shared && !shared) throw new Error(NOT_MANAGED);
+  const team: RawEdge = share.shared ? { ...rawTeam, org: share.org } : rawTeam;
   if (!team.org || !team.domain)
     throw new Error(
       `${product().configFile} has no \`edge:\` block with \`org\` and \`domain\` — ` +
@@ -359,10 +393,7 @@ function computeEdgeConfig(root: string, shared = false): EdgeConfig {
       `edge.org "${team.org}" must be lowercase letters, digits and dashes`,
     );
   assertDomain(team.domain);
-  const aliases = user.aliases ?? team.aliases ?? [];
-  if (!Array.isArray(aliases))
-    throw new Error("edge.aliases must be a list of domains");
-  aliases.forEach(assertDomain);
+  const aliases = aliasesOf(team, user);
   const publish = user.publish ?? team.publish ?? true;
   const publishAddresses = parsePublishAddresses(
     user.publish_addresses ?? team.publish_addresses,
