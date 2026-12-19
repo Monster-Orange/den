@@ -22,6 +22,8 @@ function call(cases: Case[]): {
   WORKERS_FLAG: string;
 } {
   const r = spawnSync(process.execPath, [RUN], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: JSON.stringify(cases),
     encoding: "utf8",
   });

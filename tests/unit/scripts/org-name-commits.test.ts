@@ -15,13 +15,20 @@ let clean: string;
 let bad: string;
 
 function git(...args: string[]): string {
-  const r = spawnSync("git", args, { cwd: repo, encoding: "utf-8" });
+  const r = spawnSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: repo,
+    encoding: "utf-8",
+  });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
   return r.stdout.trim();
 }
 
 function check(args: string[], env: Record<string, string>) {
   return spawnSync("node", [SCRIPT, ...args], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: repo,
     encoding: "utf-8",
     env: { PATH: process.env.PATH ?? "", ...env },
@@ -93,6 +100,8 @@ describe("commit-msg hook", () => {
     const f = path.join(dir, "MSG");
     fs.writeFileSync(f, msg);
     return spawnSync("sh", [hook, f], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
       env: { PATH: process.env.PATH ?? "", ...env },
@@ -147,6 +156,8 @@ describe("pre-push hook", () => {
   const Z = "0".repeat(40);
   const push = (lines: string, env: Record<string, string>) =>
     spawnSync("sh", [hook, "origin", "git@example.com:x/y.git"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: repo,
       input: lines,
       encoding: "utf-8",
@@ -209,6 +220,8 @@ describe("pre-push hook", () => {
     let shared: string;
     const agentPush = (lines: string) =>
       spawnSync("sh", [hook, "origin", "git@example.com:x/y.git"], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: repo,
         input: lines,
         encoding: "utf-8",

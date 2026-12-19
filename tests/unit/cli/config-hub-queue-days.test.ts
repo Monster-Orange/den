@@ -49,6 +49,8 @@ describe("config: the hub queue days key", () => {
             ...arg.split(" "),
           ],
           {
+            timeout: 90_000,
+            killSignal: "SIGKILL",
             cwd: root,
             encoding: "utf-8",
             env: {

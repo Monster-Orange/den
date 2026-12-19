@@ -19,7 +19,12 @@ export function gitRepo(dir: string, origin: string): void {
     ["init", "-q"],
     ["remote", "add", "origin", origin],
   ]) {
-    const r = spawnSync("git", args, { cwd: dir, stdio: "ignore" });
+    const r = spawnSync("git", args, {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      cwd: dir,
+      stdio: "ignore",
+    });
     if (r.status !== 0) throw new Error(`git ${args.join(" ")} failed`);
   }
 }

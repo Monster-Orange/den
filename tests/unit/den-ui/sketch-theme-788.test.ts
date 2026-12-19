@@ -96,7 +96,11 @@ describe("issue 788: themes without the new keys draw as before", () => {
       const left: string[] = [];
       for (const l of css.split("\n")) {
         if (/^\S.*\{\s*$/.test(l)) rule = l.replace(/\s*\{\s*$/, "");
-        if (/\bsolid var\(--border/.test(l) && !ROW_DIVIDERS.has(`${f} ${rule}`)) left.push(l.trim());
+        if (
+          /\bsolid var\(--border/.test(l) &&
+          !ROW_DIVIDERS.has(`${f} ${rule}`)
+        )
+          left.push(l.trim());
       }
       expect({ f, left }).toEqual({ f, left: [] });
       for (const m of css.matchAll(/var\(--edge-style([^)]*)\)/g))
@@ -162,7 +166,7 @@ describe("issue 788: the sketch theme", () => {
       execFileSync(
         path.join(ROOT, "node_modules/.bin/tsx"),
         [path.join(ROOT, "scripts/build-sketch-theme.ts"), "--check"],
-        { cwd: ROOT, stdio: "pipe" },
+        { timeout: 300_000, killSignal: "SIGKILL", cwd: ROOT, stdio: "pipe" },
       ),
     ).not.toThrow();
   }, 60_000);

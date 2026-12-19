@@ -1,8 +1,15 @@
 import type { AgentsResolved } from "./deps-cli.js";
 import { sessionOf } from "./start-cli.js";
+import {
+  accountRestarting,
+  restartIfAllowed,
+  type AccountRestartControl,
+} from "./account-restart.js";
+import { loginAccount } from "../shared/agents/login-account.js";
 import type { HostClient } from "../sessions/client.js";
 import {
   listRecords,
+  readRecord,
   writeRecord,
   type AgentRecord,
 } from "../shared/agents/records.js";
@@ -47,13 +54,19 @@ function note(
   });
 }
 
-export async function accountTick(d: AgentsResolved): Promise<string[]> {
+export async function accountTick(
+  d: AgentsResolved,
+  control: AccountRestartControl = {},
+): Promise<string[]> {
   let c: HostClient | null = null;
   try {
     c = await d.connectExisting();
     if (!c) return [];
     const sessions = await c.list();
     const held: AgentRecord[] = [];
+    const screens = new Map<string, string>();
+    const fresh = new Set<string>();
+    const account = loginAccount(d.env);
     let joined = false;
     let changed = false;
     for (const rec of listRecords(d.stateDir())) {
@@ -61,9 +74,11 @@ export async function accountTick(d: AgentsResolved): Promise<string[]> {
       let on = false;
       if (s && !s.exited && !rec.stoppedAt)
         try {
-          on = accountDialogOnScreen(
-            (await c.scrollback(s.ref.id, 16 * 1024)).toString("utf-8"),
+          const screen = (await c.scrollback(s.ref.id, 16 * 1024)).toString(
+            "utf-8",
           );
+          on = accountDialogOnScreen(screen);
+          if (on) screens.set(rec.id, screen);
         } catch {
           on = Boolean(rec.accountHeld);
         }
@@ -75,9 +90,35 @@ export async function accountTick(d: AgentsResolved): Promise<string[]> {
         on ? { ...rest, accountHeld: new Date().toISOString() } : rest,
       );
       changed = true;
-      joined ||= on;
+      if (on) fresh.add(rec.id);
     }
-    if (changed) note(new NotificationStore(d.stateDir()), held, joined);
+    for (const rec of listRecords(d.stateDir())) {
+      if (!account || !rec.accountPairNoted) continue;
+      if (rec.accountPairNoted.endsWith(`>${account}`)) continue;
+      const { accountPairNoted: _old, ...rest } = rec;
+      writeRecord(d.stateDir(), rest);
+    }
+    for (const rec of held) {
+      const screen = screens.get(rec.id);
+      if (screen) await restartIfAllowed(d, rec, screen, account, control);
+    }
+    const mine = held.filter((r) => !accountRestarting(d, r.id));
+    for (const r of mine) {
+      const cur = readRecord(d.stateDir(), r.id);
+      const mark = cur?.accountRestart;
+      if (mark && account && mark.to !== account) {
+        delete cur.accountRestart;
+        writeRecord(d.stateDir(), cur);
+      } else if (mark && !mark.told) {
+        writeRecord(d.stateDir(), {
+          ...cur,
+          accountRestart: { ...mark, told: true },
+        });
+        changed = joined = true;
+      }
+      joined ||= fresh.has(r.id);
+    }
+    if (changed) note(new NotificationStore(d.stateDir()), mine, joined);
     return held.map((r) => r.id).sort();
   } finally {
     c?.close();
