@@ -50,3 +50,48 @@ export async function retryUnloaded<T>(
     return attempt();
   }
 }
+
+interface Failing {
+  url(): string;
+  failure(): { errorText: string } | null;
+}
+
+export interface Watchable {
+  on?(event: "requestfailed", listener: (r: Failing) => void): unknown;
+  off?(event: "requestfailed", listener: (r: Failing) => void): unknown;
+}
+
+export function openLoaded<T>(
+  page: Watchable,
+  base: string,
+  what: string,
+  open: () => Promise<T>,
+): Promise<T> {
+  return retryUnloaded(
+    what,
+    async () => {
+      const trace: string[] = [];
+      const note = (r: Failing) =>
+        trace.push(`requestfailed ${r.url()} ${r.failure()?.errorText ?? ""}`);
+      page.on?.("requestfailed", note);
+      try {
+        const opened = await open();
+        if (browserLoadFailed(trace)) throw new PageNotLoaded(trace.join("\n"));
+        return opened;
+      } catch (err) {
+        if (err instanceof PageNotLoaded || !browserLoadFailed(trace))
+          throw err;
+        throw new PageNotLoaded(
+          `${(err as Error).message}\n${trace.join("\n")}`,
+        );
+      } finally {
+        page.off?.("requestfailed", note);
+      }
+    },
+    () =>
+      serverAnswers(
+        { exitCode: null, signalCode: null },
+        new URL("/login", base).href,
+      ),
+  );
+}
