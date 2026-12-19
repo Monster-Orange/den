@@ -4953,7 +4953,7 @@
     "  border: 0; padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: left;",
     "  font: inherit; color: inherit; text-decoration: none; box-sizing: border-box; }",
     ".den-pop .den-mi:hover, .den-pop .den-mi:focus { background: var(--sunken); }",
-    "@supports (color: light-dark(#000, #fff)) {",
+    "@supports (color: light-dark(currentColor, currentColor)) {",
     "  .den-pop { --den-mi-hl: light-dark(var(--sunken), color-mix(in srgb, var(--text) 12%, var(--raised)));",
     "    --den-mi-hl-bad: light-dark(var(--bad), color-mix(in srgb, var(--bad) 80%, var(--text))); }",
     "  .den-pop .den-mi:hover, .den-pop .den-mi:focus { background: var(--den-mi-hl); --bad: var(--den-mi-hl-bad); }",
