@@ -27,7 +27,7 @@ export function agentLinks(n, esc) {
     .join("");
 }
 
-const CSS = [
+const ROW_STYLES = [
   ".den-bell-row[data-coach-note] > a.den-btn { flex: 0 0 auto; align-self: flex-start; }",
   "@media (max-width: 640px) { .den-bell-row[data-coach-note] { flex-wrap: wrap; } .den-bell-row[data-coach-note] > a[data-bell=open]:not(.den-btn) { flex: 1 1 calc(100% - 100px); } .den-bell-row[data-coach-note] > a.den-btn { margin-left: 26px; min-height: 44px; } }",
   "#den-bell [data-coach-dot] { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-fill); }",
@@ -46,7 +46,7 @@ const CSS = [
 ].join("\n");
 const style = globalThis.document?.createElement?.("style");
 if (style) {
-  style.textContent = CSS;
+  style.textContent = ROW_STYLES;
   globalThis.document.head?.append(style);
 }
 
