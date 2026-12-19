@@ -104,6 +104,36 @@ describe("a session's socket is looked up where Claude Code writes it (issue 288
     return lines.filter((l) => l.includes(marker)).length;
   };
 
+  const stateAfterTranscript = async (id: string, folder: "cfg" | "den") => {
+    const own = path.join(dir, `own-${id}`);
+    const den = path.join(dir, `den-${id}`);
+    fs.cpSync(path.join(dir, "cfg", "sessions"), path.join(own, "sessions"), {
+      recursive: true,
+    });
+    await send(id, `marker-${id}`, own, den);
+    const d = {
+      stateDir: () => path.join(dir, `state-${id}`),
+    } as unknown as AgentsResolved;
+    const outbox = sharedOutbox(d);
+    const [msg] = outbox.status(id);
+    const project = path.join(folder === "cfg" ? own : den, "projects", "p");
+    fs.mkdirSync(project, { recursive: true });
+    fs.writeFileSync(
+      path.join(project, `${TOKEN}.jsonl`),
+      `${JSON.stringify({ type: "user", message: { content: `[den:${msg.id}] marker-${id}` } })}\n`,
+    );
+    await outbox.tick(id);
+    return outbox.status(id).find((m) => m.id === msg.id)?.state;
+  };
+
+  it("a message in the transcript under the agent's own folder counts as delivered", async () => {
+    expect(await stateAfterTranscript("t1", "cfg")).toBe("delivered");
+  });
+
+  it("a transcript only under Den's folder doesn't count for that agent", async () => {
+    expect(await stateAfterTranscript("t2", "den")).toBe("handed");
+  });
+
   it("an agent's own folder wins over Den's, when they differ", async () => {
     expect(
       await send(
@@ -129,6 +159,10 @@ describe("a session's socket is looked up where Claude Code writes it (issue 288
   });
 
   it("a record from before this field uses Den's folder", async () => {
+    fs.rmSync(path.join(dir, "home", ".claude"), {
+      recursive: true,
+      force: true,
+    });
     expect(
       await send("a3", "old-record-marker", undefined, path.join(dir, "cfg")),
     ).toBe(1);
