@@ -131,6 +131,21 @@ function styleCard() {
   document.head.append(style);
 }
 
+let linkUsed = false;
+
+function openFromLink(host, ws) {
+  const q = new URLSearchParams(location.search);
+  if (linkUsed || q.get("edit") !== "poc" || q.get("project") !== ws) return;
+  const pick = host.querySelector("[data-poc-pick]");
+  if (!pick) return;
+  linkUsed = true;
+  pick.closest("[data-panel]").hidden = false;
+  host
+    .querySelector('[data-act="poc-change"]')
+    .setAttribute("aria-expanded", "true");
+  pick.focus();
+}
+
 export async function mountPocCard(host, ws) {
   styleCard();
   const base = `/api/workspaces/${encodeURIComponent(ws)}`;
@@ -196,4 +211,5 @@ export async function mountPocCard(host, ws) {
     if (sent) input.value = "";
   };
   await draw();
+  openFromLink(host, ws);
 }
