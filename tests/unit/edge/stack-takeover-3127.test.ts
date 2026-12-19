@@ -384,6 +384,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
 
   it.each([
     ["a starter is still listed", ["shop-new"], ["shop-new"]],
+    ["one of its starters is listed", ["shop-old", "shop-new"], ["shop-new"]],
     ["two listed projects have the stack", ["shop-old"], ["shop-new", "b"]],
   ])("does not take over when %s", (_, starters, listed) => {
     renamed();

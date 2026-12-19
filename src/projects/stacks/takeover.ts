@@ -50,7 +50,9 @@ export class StackTakeoverError extends Error {
     what: string,
     readonly facts: Record<string, unknown> = {},
   ) {
-    super(`stack ${stack}: ${what}. Nothing was changed (${code})`);
+    const unchanged =
+      code === "stack_takeover.docker" ? "" : ". Nothing was changed";
+    super(`stack ${stack}: ${what}${unchanged} (${code})`);
   }
 }
 
