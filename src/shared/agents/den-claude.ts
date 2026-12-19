@@ -592,7 +592,8 @@ function common(input: LaunchInput): {
   const inbox = inboxBase
     ? { base: inboxBase, ...(call ? { call } : {}) }
     : undefined;
-  const gate = input.persona.guardrails?.hooks ? gateRouteArgs() : undefined;
+  const route = input.persona.guardrails?.hooks ? gateRouteArgs() : undefined;
+  const gate = route && { ...route, launch: settingsPath(input) };
   const baseHooks = input.persona.guardrails?.hooks
     ? guardrailHooks(
         GUARDRAILS_DIR,
