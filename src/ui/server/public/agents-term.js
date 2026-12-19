@@ -203,8 +203,19 @@ const PANE_WORDS = {
   notAnswering: () => t("ag.notAnswering"),
 };
 
+function holdDial(p) {
+  if (!p) return () => {};
+  p.leaving = true;
+  p.conn?.suspend();
+  return () => {
+    p.leaving = false;
+    p.conn?.resume();
+    if (p.term) void connect(p);
+  };
+}
+
 function connect(p) {
-  if (p.closed) return;
+  if (p.closed || p.leaving) return;
   p.conn ??= termPane({
     id: p.id,
     view: () => paneView(p.id),
@@ -524,4 +535,4 @@ function pathAnchor(p, e) {
   return a;
 }
 
-export { EDITOR_NAMES, MAX_ASK, MIN_COLS, MIN_ROWS, PANE_WORDS, PERSON_INPUT_MS, SOFT_NEWLINE_DEFAULT, VIEWS_KEY, claimSize, connect, copyPath, downloadPath, follow, followPty, keepInTab, linkHint, markSize, newViewId, openPath, openWeb, outOfStep, paintFollow, paneShown, paneText, paneView, pathAnchor, pathLinks, personTyped, loadWebLinks, providePathLinks, reconnectHtml, refit, remeasure, send, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb };
+export { EDITOR_NAMES, MAX_ASK, MIN_COLS, MIN_ROWS, PANE_WORDS, PERSON_INPUT_MS, SOFT_NEWLINE_DEFAULT, VIEWS_KEY, claimSize, connect, copyPath, downloadPath, follow, followPty, holdDial, keepInTab, linkHint, markSize, newViewId, openPath, openWeb, outOfStep, paintFollow, paneShown, paneText, paneView, pathAnchor, pathLinks, personTyped, loadWebLinks, providePathLinks, reconnectHtml, refit, remeasure, send, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb };
