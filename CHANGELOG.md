@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
 - Den no longer reroutes a command that a deny or ask rule could match.
 
 ## [0.4.123] - unreleased
