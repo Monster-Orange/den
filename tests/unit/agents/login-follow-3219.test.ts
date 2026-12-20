@@ -597,4 +597,51 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     await ops.accountTick(d, control());
     expect(pairNotes(r)).toEqual([]);
   }, 60_000);
+
+  const noSessions = (d: ReturnType<typeof ops.resolveAgentsDeps>) => ({
+    ...d,
+    connectExisting: async () => {
+      const c = (await d.connectExisting())!;
+      c.list = async () => [];
+      return c;
+    },
+  });
+
+  it("a note Den removed for one empty session list comes back", async () => {
+    const r = await rig();
+    const d = await asked(r);
+    await ops.accountTick(noSessions(d), control());
+    expect(pairNotes(r)).toEqual([]);
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toHaveLength(1);
+  }, 60_000);
+
+  it("asks again when an Allow is taken back before the move", async () => {
+    const r = await rig();
+    const d = await running(r);
+    const pair = allowed[0]!;
+    allowed = [];
+    turn(r, "tool_use");
+    await changed(r, d);
+    await tick(d, 2000);
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toHaveLength(1);
+    allowed = [pair];
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toEqual([]);
+    allowed = [];
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toHaveLength(1);
+  }, 60_000);
+
+  it("a cleared note stays cleared through an empty session list", async () => {
+    const r = await rig();
+    const d = await asked(r);
+    await noticed(r);
+    await ops.accountTick(d, control());
+    expect(clear(r)).toBe(1);
+    await ops.accountTick(noSessions(d), control());
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toEqual([]);
+  }, 60_000);
 });

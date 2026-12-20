@@ -137,8 +137,9 @@ function reconcile(
   const there = store.list().filter(mine);
   if (!asked && there.some((x) => x.pair)) return;
   const keep = new Set(notes.map((w) => w.subject));
-  if (there.some((x) => !keep.has(x.subject)))
-    store.remove((x) => mine(x) && !keep.has(x.subject));
+  const gone = there.filter((x) => !keep.has(x.subject));
+  if (gone.length) store.remove((x) => mine(x) && !keep.has(x.subject));
+  asked?.drop(gone.map((x) => x.subject));
   for (const w of notes) {
     const links = linksOf(w.held);
     const old = there.find((x) => x.subject === w.subject);

@@ -49,6 +49,10 @@ export function askedNotes(stateDir: string, login: string) {
       const more = entries.filter((x) => !list().includes(x));
       if (more.length) put([...list(), ...more]);
     },
+    drop: (subjects: readonly string[]) => {
+      const kept = list().filter((x) => !subjects.includes(x.split(" ")[0]!));
+      if (kept.length !== list().length) put(kept);
+    },
   };
 }
 
