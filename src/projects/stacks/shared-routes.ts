@@ -8,11 +8,18 @@ import { StackTakeoverError } from "./takeover.js";
 import type { StackConfig } from "./types.js";
 
 export async function assertSharedRoutesFree(
-  ctx: { edge: EdgeConfig; workspace: string; server?: StackServer },
-  stacks: StackConfig[],
+  ctx: {
+    edge: EdgeConfig;
+    workspace: string;
+    stacks: Record<string, StackConfig>;
+    server?: StackServer;
+  },
+  names: string[],
 ): Promise<void> {
   if (!ctx.server) return;
-  const routed = stacks.filter((s) => Object.keys(s.routes).length);
+  const routed = names
+    .map((n) => ctx.stacks[n])
+    .filter((s) => Object.keys(s.routes).length);
   if (!routed.length) return;
   let held: Awaited<ReturnType<StackServer["holders"]>>;
   try {

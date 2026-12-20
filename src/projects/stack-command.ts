@@ -156,10 +156,7 @@ async function stackServiceCommand(
   }
   const secrets =
     known ?? (await resolveStacksSecretEnv(names.map((n) => stacks[n])));
-  await assertSharedRoutesFree(
-    ctx,
-    names.map((n) => stacks[n]),
-  );
+  await assertSharedRoutesFree(ctx, names);
   if (verb === "up") await ensureEdge(ctx);
   for (const n of names) {
     const opts = { secretEnv: secrets.get(n) };
@@ -254,10 +251,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
     case "up": {
       if (service) return stackServiceCommand(ctx, "up", pick(), service);
       const order = startOrder(pick(), stacks);
-      await assertSharedRoutesFree(
-        ctx,
-        order.map((n) => stacks[n]),
-      );
+      await assertSharedRoutesFree(ctx, order);
       const secrets = await resolveStacksSecretEnv(order.map((n) => stacks[n]));
       const shared = claims(order);
       await ensureEdge(ctx);
@@ -290,10 +284,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       );
       if (service)
         return stackServiceCommand(ctx, "restart", pick(), service, secrets);
-      await assertSharedRoutesFree(
-        ctx,
-        pick().map((n) => stacks[n]),
-      );
+      await assertSharedRoutesFree(ctx, pick());
       const shared = claims(pick());
       await ensureEdge(ctx);
       await rejoin(ctx);
