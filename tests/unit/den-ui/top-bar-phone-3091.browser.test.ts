@@ -217,7 +217,13 @@ const NAMES = ["Northwind Trading Company", "storefront-redesign-and-search"];
 
 async function named(p: Page): Promise<void> {
   await p.locator("#ws-pill").waitFor({ timeout: 15_000 });
+  await p.waitForFunction(() =>
+    document.getElementById("org-crumb")!.textContent!.includes("acme"),
+  );
   await p.evaluate(([company, project]) => {
+    (
+      window as unknown as { denShell: { setOrg(o: unknown): void } }
+    ).denShell.setOrg({ id: "acme", title: company });
     const rename = (id: string, to: string) => {
       const walk = document.createTreeWalker(
         document.getElementById(id)!,
@@ -230,7 +236,6 @@ async function named(p: Page): Promise<void> {
       }
       words.pop()!.textContent = to;
     };
-    rename("org-crumb", company!);
     rename("ws-pill", project!);
     document.querySelector<HTMLElement>("#org-crumb")!.hidden = false;
     const n = document.querySelector<HTMLElement>("#den-bell .den-bell-n")!;
@@ -372,7 +377,6 @@ describe("the phone bar is one row (issue 3091, approved mock version 7)", () =>
         .boundingBox())!;
       expect(box.y + box.height).toBeLessThanOrEqual(account.y + 1);
       await btn.click();
-      const radios = p.locator('[role="menuitemradio"]');
       await p.waitForFunction(
         () => document.querySelectorAll('[role="menuitemradio"]').length >= 3,
       );
