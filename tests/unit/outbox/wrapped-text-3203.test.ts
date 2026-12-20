@@ -273,4 +273,33 @@ describe("issue 3203: a line the record shows queued waits for the agent", () =>
     await r.tick(45 * MINUTES);
     expect(r.states()).toEqual(["delivered", "handed"]);
   });
+
+  it("takes a remove for the line with the same words, not the oldest", async () => {
+    const r = rig();
+    r.send();
+    await r.tick();
+    r.write(queued("enqueue", "a task finished"));
+    r.write(queued("enqueue", SAID));
+    r.write(queued("remove", SAID));
+    await r.tick(3 * MINUTES);
+    expect(r.states()).toEqual(["sent-not-confirmed"]);
+  });
+
+  const FILLER = `${JSON.stringify({ type: "assistant", text: "x".repeat(1000) })}\n`.repeat(3000);
+
+  it("finds the queued line however much the agent wrote after it", async () => {
+    const r = rig();
+    r.send();
+    await r.tick();
+    r.write(queued("enqueue", SAID));
+    r.write(FILLER);
+    await r.tick(45 * MINUTES);
+    expect(r.states()).toEqual(["handed"]);
+    r.write(FILLER);
+    await r.tick(45 * MINUTES);
+    expect(r.states()).toEqual(["handed"]);
+    r.write(queued("remove", SAID));
+    await r.tick(3 * MINUTES);
+    expect(r.states()).toEqual(["sent-not-confirmed"]);
+  });
 });
