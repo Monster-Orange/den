@@ -6,7 +6,7 @@ import { readRecord } from "../shared/agents/records.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { fileLedger, fileStore } from "./outbox-file-store.js";
 import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
-import { recordCountId, recordCountText, recordHasId, recordHeldId, recordQueuedId, recordTakenBackId } from "./record-reader.js";
+import { recordCountId, recordCountText, recordHasId, recordHeldId, recordQueuedId, recordQueuedText, recordTakenBackId } from "./record-reader.js";
 import { outboxRoutes } from "./routes.js";
 import { locateSessionById } from "./session-files.js";
 import { socketRouteEnabled } from "./socket-switch.js";
@@ -39,6 +39,11 @@ const build = (d: AgentsResolved, home: string) => {
   const files = outboxFiles(d.stateDir());
   const store = fileStore(files.messages);
   const token = (agent: string): string => readRecord(d.stateDir(), agent)?.resumeToken ?? "";
+  const claudeEnv = (agent: string): NodeJS.ProcessEnv => ({
+    HOME: home,
+    CLAUDE_CONFIG_DIR: readRecord(d.stateDir(), agent)?.claudeConfigDir ?? process.env.CLAUDE_CONFIG_DIR,
+  });
+  const transcript = (agent: string): string | null => transcriptFile(token(agent), claudeEnv(agent));
   const lastState = new Map<string, string>();
   const stateOf = async (agent: string) => {
     const state = await inputStateOf(d, agent);
@@ -59,30 +64,34 @@ const build = (d: AgentsResolved, home: string) => {
       socketOn: () => socketRouteEnabled(readUserConfig),
       typing: typingRoute({ ...typingDeps(d), state: stateOf }),
       socket: {
-        locate: (agent) => locateSessionById(home, token(agent)),
+        locate: (agent) => locateSessionById(home, token(agent), undefined, claudeEnv(agent)),
         hasId: async (agent, id) => {
-          const file = transcriptFile(token(agent));
+          const file = transcript(agent);
           return file ? recordHasId(file, id) : false;
         },
         takenBack: async (agent, id) => {
-          const file = transcriptFile(token(agent));
+          const file = transcript(agent);
           return file ? recordTakenBackId(file, id) : false;
         },
         held: async (agent, id, sinceMs) => {
-          const file = transcriptFile(token(agent));
+          const file = transcript(agent);
           return file ? recordHeldId(file, id, sinceMs) : false;
         },
         queued: async (agent, id, sinceMs) => {
-          const file = transcriptFile(token(agent));
+          const file = transcript(agent);
           return file ? recordQueuedId(file, id, sinceMs) : false;
         },
         copies: async (agent, id) => {
-          const file = transcriptFile(token(agent));
+          const file = transcript(agent);
           return file ? recordCountId(file, id) : 0;
         },
         countText: async (agent, text, afterMs) => {
-          const file = transcriptFile(token(agent));
+          const file = transcript(agent);
           return file ? recordCountText(file, text, afterMs) : 0;
+        },
+        queuedText: async (agent, text, sinceMs) => {
+          const file = transcript(agent);
+          return file ? recordQueuedText(file, text, sinceMs) : 0;
         },
         running: async (agent) => {
           const state = await stateOf(agent);

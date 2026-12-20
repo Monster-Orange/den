@@ -88,6 +88,7 @@ export function navItemHtml(n, navRole, lang) {
   const extra = b
     ? '<span class="den-bdg' +
       (b.bad ? " bad" : b.warn ? (b.soft ? " warn soft" : " warn") : "") +
+      (b.ok && !b.bad && !b.warn ? " ok" : "") +
       '" data-badge="' +
       (b.bad ? "bad" : b.warn ? "warn" : "") +
       '" aria-hidden="true">' +

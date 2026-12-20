@@ -12,3 +12,17 @@ export const esc = (s) =>
   );
 export const fmtDate = (iso, style) => formatTime(iso, { style }) || "";
 export const when = (iso) => fmtDate(iso, "datetime");
+export const turnOn = (button) =>
+  sh().busyAction(
+    "coach-turn-on",
+    (headers) => sh().api("POST", "/api/coach/turn-on", {}, { headers }),
+    { button },
+  );
+export const numbersHead = (r) =>
+  r
+    ? t("co.pg.numbers", {
+        from: fmtDate(r.window.from, "date"),
+        to: fmtDate(r.window.to, "date"),
+        n: r.agents?.length ?? 0,
+      })
+    : "";

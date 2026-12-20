@@ -106,6 +106,7 @@ async function openPane(id, { front = true } = {}) {
   imeOnce(el, typeIn);
   term.onData(typeIn);
   p.typeIn = typeIn;
+  p.askedKeys?.();
   wireDrop(el, dropOpts(p));
   term.attachCustomKeyEventHandler((e) => {
     if (e.ctrlKey && e.shiftKey && /^Digit[123]$/.test(e.code ?? ""))

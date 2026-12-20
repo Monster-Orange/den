@@ -23,6 +23,7 @@ import {
 import { z } from "zod";
 import { ScopeRefusal } from "../ui/mcp/scope.js";
 import { gateBoxTools } from "../ui/mcp/gate-box-tools.js";
+import { hostTools } from "./host-tools.js";
 import { Refusal } from "../ui/mcp/guards.js";
 import { NOTHING_RAN_EXIT } from "../gate/run-outcome.js";
 import { agentImportTool } from "./action-tools.js";
@@ -119,14 +120,20 @@ export const APPROVAL_TOOLS: DenTool[] = [
     action: true,
     shape: {
       url: z
-        .string().optional()
-        .describe("Hub's address (https://…), none to clear it, or left out for the default"),
+        .string()
+        .optional()
+        .describe(
+          "Hub's address (https://…), none to clear it, or left out for the default",
+        ),
       note: noteArg,
       ask: askArg,
     },
     async run(a, ctx) {
       refuseScoped("hub_connect", ctx.scope);
-      const url = (await import("../hub-link/hub-default.js")).hubUrlArg(a.url, ctx.hubDefault);
+      const url = (await import("../hub-link/hub-default.js")).hubUrlArg(
+        a.url,
+        ctx.hubDefault,
+      );
       return askPerson("hub_connect", "hub_connect", { url }, a, ctx);
     },
   },
@@ -886,22 +893,7 @@ export const APPROVAL_TOOLS: DenTool[] = [
     },
   },
   ...gateBoxTools({ ask: askPerson, noteArg, askArg, held: HELD }),
-  {
-    name: "host_restart",
-    title: "Restart the terminal host when agents are idle",
-    description:
-      "Issue 731: doctor's fix when its terminal host row says a restart is needed and Den's own restart of it failed or is not known to have run. On the person's Allow, Den waits until no agent is mid-turn (at most sessions.host_restart_wait_seconds), restarts the terminal host on the installed Den, resumes the agents it ran and records it in the activity trail (terminal-host). Open terminals end. Never stop the terminal host any other way: that stops every agent at once. Refused while Den is already waiting to restart it (doctor says since when). Den's own agent only; always the person's own Allow." +
-      HELD,
-    action: true,
-    shape: {
-      note: noteArg,
-      ask: askArg,
-    },
-    async run(a, ctx) {
-      refuseScoped("host_restart", ctx.scope);
-      return askPerson("host_restart", "host_restart", {}, a, ctx);
-    },
-  },
+  ...hostTools(),
   {
     name: "web_url_set",
     title: "Propose this install's address",

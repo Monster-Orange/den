@@ -254,6 +254,11 @@ Held (each waits for the person's Allow):
   person set (its labels, routing variable, slots, heavy or light, who
   answers for it). It waits for the person's Allow. Nothing starts a
   runner yet: it is a setting.
+- `host_login_agent_install`: install the macOS login agent a repo names
+  in its manifest (project and repo), when a service has to come back
+  after a restart of the Mac. It waits for the person's Allow, every
+  time, and runs only the repo's committed script.
+- `host_login_agent_uninstall`: remove that login agent, the same way.
 - `host_restart`: when doctor's terminal host row says a restart
   is needed and offers it (Den's own restart failed or never ran). It
   waits for the person's Allow, then for no agent mid-turn, restarts the

@@ -170,7 +170,10 @@ describe("the store", () => {
   });
 
   it("a real process that has exited holds nothing", () => {
-    const exited = spawnSync(process.execPath, ["-e", "0"]).pid!;
+    const exited = spawnSync(process.execPath, ["-e", "0"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    }).pid!;
     const s = new GateStore({ dir: tmp() });
     ask(s, "browser", exited);
     expect(s.list()).toEqual([]);

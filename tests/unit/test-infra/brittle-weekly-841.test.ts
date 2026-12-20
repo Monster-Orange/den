@@ -18,6 +18,8 @@ GIT_ENV.GIT_AUTHOR_EMAIL = GIT_ENV.GIT_COMMITTER_EMAIL = "test@example.invalid";
 
 function git(dir: string, ...args: string[]): string {
   const r = spawnSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     env: GIT_ENV,
     encoding: "utf8",
@@ -42,6 +44,8 @@ function commit(dir: string, files: Record<string, string | null>): string {
 
 function run(dir: string, args: string[]) {
   const r = spawnSync(process.execPath, [SCRIPT, "--root", dir, ...args], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     env: GIT_ENV,
     encoding: "utf8",

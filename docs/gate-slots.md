@@ -6,6 +6,13 @@ Browser and cpu runs wait in separate lines, first come, first served within
 each: a cpu run never waits behind a browser run, and a browser run never
 waits behind a cpu run. A run is never stopped by another.
 
+## Which of an agent's commands go through the gate
+
+Den sends these through `gate run` by default: `jest`, `vitest`, `tsc`,
+`playwright`, `npm test`, `npm run test*`, `node --test`, `eslint`,
+`npm run typecheck` and `npm run lint*` (`*` matches any end). Set your own
+list with `gate.route_commands`; a list you set stays as you set it.
+
 ## cpu runs beside a browser run
 
 Up to `cpu_slots_beside_browser` cpu runs (default 2, never more than
@@ -753,6 +760,8 @@ run opened itself, never 80 or 443. A box run pins `localhost` and
 allowed `127.0.0.1:*` reaches `localhost:<its port>` (where Den's test
 servers listen), and the reverse. `::1` and the rest of `127.0.0.0/8` are
 not the same host:
+
+One address beyond loopback is allowed: the Hub Den is linked to (`hub.url`). A box run's browser may open that Hub's exact https address (and its `wss` twin) on the default port, so an agent can load a Hub page; any other https host, a look-alike name, a subdomain, plain http, an address with a user name, or another port stays blocked. Signing in to a Hub page is separate.
 
 ```sh
 den gate run --kind browser --box mini --base-url 'http://127.0.0.1:*' -- npx jest tests/unit/server/x.browser.test.ts
