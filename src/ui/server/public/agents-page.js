@@ -1,3 +1,4 @@
+import { phoneBarHooks } from "/phone-bar.js";
 import { followRestarts, restartAllAnswer, restartAllText, restartNow, syncRestarts, waitsOnPerson } from "/updates/ui/restart-result.js";
 import {
   quarantinedHtml,
@@ -80,7 +81,7 @@ import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
 import { phoneHooks, rememberList, toggleTermKeys } from "/agents-phone.js";
 import { twoScreens } from "/phone-screen.js";
-import { VIEWS_KEY, claimSize, connect, keepInTab, refit, remeasure } from "/agents-term.js";
+import { VIEWS_KEY, claimSize, connect, holdDial, keepInTab, refit, remeasure } from "/agents-term.js";
 import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal } from "/agents-panes.js";
 export { deepLinkOf, layoutFromUrl, openFromUrl };
 
@@ -835,6 +836,7 @@ async function removeRow(r, button) {
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
+  const dial = holdDial(st.panes.get(r.id));
   try {
     const out = await api("POST", agentPath(r, "remove"));
     if (st.panes.has(r.id)) closePane(r.id, { quiet: true });
@@ -845,6 +847,7 @@ async function removeRow(r, button) {
       ids.length ? ids : [r.agent],
     );
   } catch (err) {
+    dial();
     window.denShell?.errorToast?.(err);
     await refresh();
   } finally {
@@ -857,11 +860,13 @@ async function removeShell(r, button) {
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
+  const dial = holdDial(st.panes.get(r.id));
   try {
     await api("POST", `/api/sessions/${encodeURIComponent(r.id)}/close`);
     if (st.panes.has(r.id)) closePane(r.id, { quiet: true });
     window.denShell?.toast?.(t("ag.removed", { id: r.label || r.name }));
   } catch (err) {
+    dial();
     window.denShell?.errorToast?.(err);
   } finally {
     void release();
@@ -912,14 +917,20 @@ async function removeStoppedInView(opener) {
     opener,
     t,
     remove: async (r) => {
-      // busy-ok: Remove all stopped holds its button until all answer
-      const out = await api("POST", agentPath(r, "remove"), {
-        skipBlocked: true,
-      });
-      const removed = (out?.removed ?? []).map((x) => x.agent);
-      if (removed.length && st.panes.has(r.id))
-        closePane(r.id, { quiet: true });
-      return { removed, blockers: out?.skipped?.[0]?.blockers };
+      const dial = holdDial(st.panes.get(r.id));
+      let removed = [];
+      try {
+        // busy-ok: Remove all stopped holds its button until all answer
+        const out = await api("POST", agentPath(r, "remove"), {
+          skipBlocked: true,
+        });
+        removed = (out?.removed ?? []).map((x) => x.agent);
+        if (removed.length && st.panes.has(r.id))
+          closePane(r.id, { quiet: true });
+        return { removed, blockers: out?.skipped?.[0]?.blockers };
+      } finally {
+        if (!removed.length) dial();
+      }
     },
     done: async (ids) => {
       await refresh();
@@ -2966,6 +2977,8 @@ export async function mountAgentsPage(root) {
       items: [{ label: t("ag.import"), onSelect: () => void openStart(true) }],
     });
   });
+  phoneBarHooks.setBy = setBy;
+  phoneBarHooks.start = (imp) => void openStart(imp);
   wireStartDialog(root);
   root.querySelector("#ag-cancel").addEventListener("click", () => {
     root.querySelector("#ag-dlg").close?.();

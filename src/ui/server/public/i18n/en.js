@@ -2545,7 +2545,7 @@
       "On, Den removes throwaway test containers whose gate run has ended, and stops idle kept ones. Off, Den never runs docker for them: they stay until you remove them, and Doctor says the sweep is off. __DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "Programs sent through the gate",
     "set.server.gate_route_commands.d":
-      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint*, and node --test (Node’s own test runner). __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "Runs outside the gate today",
     "set.server.gate_outside.d":
       "Agents' test, typecheck and browser runs that didn't take a gate slot today: a command with more than one part, or routing off. The program and the agent are recorded, never the arguments.",
@@ -3401,6 +3401,27 @@
       "Box runners start only for a private repo: if {repo} is public, none starts unless a person allows public repos for this project.",
     "ap.det.gate_runner_entry_set.remove":
       "You can remove it any time in Settings, under CI runner entries.",
+    "ap.do.host_login_agent_install": "Install the login agent {label} from {repo}",
+    "ap.do.host_login_agent_uninstall": "Remove the login agent {label} from {repo}",
+    "ap.det.login_agent.repo": "Repo: {repo}",
+    "ap.det.login_agent.command": "Command: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.starts": "The plist starts: {program}",
+    "ap.det.login_agent.folder": "In the folder {folder}",
+    "ap.det.login_agent.env": "With the variables {variables}",
+    "ap.det.login_agent.login": "At every login.",
+    "ap.det.login_agent.every": "Every {seconds} seconds.",
+    "ap.det.login_agent.calendar": "On the calendar times the plist sets.",
+    "ap.det.login_agent.kept": "macOS starts it again if it stops.",
+    "ap.det.login_agent.other": "Also when {keys} says so.",
+    "ap.det.login_agent.later": "Later changes to what it runs take effect without asking you again.",
+    "ap.det.login_agent.checkout": "Checkout: {path}",
+    "ap.det.login_agent.stdout": "Appends its output to {file}",
+    "ap.det.login_agent.stderr": "Appends its errors to {file}",
+    "ap.det.login_agent.session": "Loads only for these macOS login types: {types}.",
+    "ap.det.login_agent.unmerged": "This commit is not on the remote's main branch, so nobody may have reviewed it.",
+    "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart": "Restart the terminal host when agents are idle",
     "ap.det.host_restart.wait":
       "Waits until no agent is mid-turn (at most {min} min), then restarts the terminal host on the installed Den.",
@@ -3915,6 +3936,8 @@
     "crit.k.approval_policy": "Change what needs your Allow",
     "crit.k.den_update": "Update Den",
     "crit.k.den_restart": "Restart Den",
+    "crit.k.host_login_agent_install": "Install a login agent",
+    "crit.k.host_login_agent_uninstall": "Remove a login agent",
     "crit.k.host_restart": "Restart the terminal host",
     "crit.k.den_pin_commit": "Pin Den to a version",
     "crit.k.den_sandbox_on": "Turn on Den's sandbox",
@@ -4254,6 +4277,27 @@
     "bell.m.turnWaitExpired":
       "{name}'s queued request expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",
     "bell.m.trust": "{name}: Waiting: trust this folder?",
+    "set.agents.account_pairs": "Logins agents may continue on",
+    "set.agents.account_pairs.d":
+      "When this computer’s login moves to another one, an agent whose conversation began on the first one stops and waits. Choose, for each pair Den has seen, whether Den may restart each waiting agent in its own conversation and tell it to carry on. Den never answers the login question for you. It restarts only an agent showing the login notice, not mid-work, at most once per login move. Pairs appear here after Den first sees them.",
+    "set.agents.account_pairs.none": "No pair seen yet.",
+    "set.agents.account_pairs.login": "Login {n}",
+    "set.agents.account_pairs.o.allow": "Allow",
+    "set.agents.account_pairs.o.ask": "Ask me",
+    "set.agents.account_pairs.o.deny": "Don’t allow",
+    "bell.m.accountPair":
+      "{n} agents stopped: their conversations began on Login {from}, and this computer is now on Login {to}.",
+    "bell.m.accountPair.one":
+      "{n} agent stopped: its conversation began on Login {from}, and this computer is now on Login {to}.",
+    "bell.m.accountStill":
+      "{n} agents are still stopped after Den restarted them.",
+    "bell.m.accountStill.one":
+      "{n} agent is still stopped after Den restarted it.",
+    "bell.accountPairBody":
+      "Allow: Den restarts each waiting agent in its own conversation and tells it to carry on. Den never answers the login question for you. It restarts only agents showing the login notice, not mid-work, at most once per login move. Don’t allow leaves them stopped. Change it later in Settings.",
+    "bell.accountStillBody":
+      "Restarting did not free it, and Den will not restart it again for this login move. Answer the login question in the agent.",
+    "bell.accountPairSettings": "Settings › Agents",
     "bell.m.accountWaiting":
       "{n} agents stopped on another login's conversation",
     "bell.m.accountWaiting.one":
@@ -4315,6 +4359,8 @@
     "bell.go.h": "Test slots past their estimate",
     "bell.go.row": "{who} holds the {kind} test slot: {label}",
     "bell.go.sub": "Since {time} · estimate {est} min · {over} min over",
+    "bell.go.subUsual":
+      "Since {time} · asked for {est} min, usually {usual} min · {over} min over",
     "bell.go.end": "End",
     "bell.go.ended": "Ended the test slot. The next in line starts.",
     "bell.ap.h": "Waiting for your Allow",
@@ -4340,8 +4386,7 @@
     "rs.barJob": "Restarting {done} of {total} ({n} waiting on a job)…",
     "rs.load":
       "Den is waiting for this computer to be less busy. Queued to restart: {n}.",
-    "rs.idle":
-      "{id}: waiting its turn to restart, in the same conversation.",
+    "rs.idle": "{id}: waiting its turn to restart, in the same conversation.",
     "rs.allName": "the agents",
     "rs.done": "{id}: restarted, in the same conversation.",
     "rs.timedOut":
@@ -5028,6 +5073,9 @@
     "gate.removed.one": "{n} container of {label} ({images})",
     "gate.removedBare": "{n} containers of {label}",
     "gate.removedBare.one": "{n} container of {label}",
+    "busy.pairW": "Saving your answer…",
+    "busy.pairS": "Your answer is saved.",
+    "busy.pairF": "Couldn't save your answer.",
     "busy.setUndoW": "Putting the setting back…",
     "busy.setUndoS": "The setting is back as it was.",
     "busy.setUndoF": "Couldn't put the setting back.",
@@ -5656,18 +5704,14 @@
       "The email on commits Den makes itself and on agents' commits. Empty: they keep the git email of the repo or the person, and the agents' key still signs them.",
     "ap.do.persona_hub_allow":
       "Let the Hub persona {name} (v{version}) use its own mode and commands",
-    "ap.do.persona_hub_allow.text":
-      "{name} v{version} has new instructions",
-    "ap.det.persona_text_allow.added":
-      "“{text}”",
+    "ap.do.persona_hub_allow.text": "{name} v{version} has new instructions",
+    "ap.det.persona_text_allow.added": "“{text}”",
     "ap.det.persona_text_allow.only":
       "Only the text changes. It asks for no new permission.",
     "ap.det.persona_text_allow.until":
       "Until you allow it, {agents} start on v{on}.",
-    "ap.det.persona_text_allow.here":
-      "Asked on this Den only",
-    "pe.hub.what.text":
-      "new instructions in v{version}",
+    "ap.det.persona_text_allow.here": "Asked on this Den only",
+    "pe.hub.what.text": "new instructions in v{version}",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
     "ap.det.persona_hub_allow.persona":
       "Persona: {name}, version {version}, from Hub",
@@ -5871,6 +5915,19 @@
     "ag.fullExit": "Exit full window",
     "ag.fullExitTip": "Exit full window (Esc)",
     "ag.startMore": "More ways to start an agent",
+    "ag.bar.by.need": "by need",
+    "ag.bar.by.project": "by project",
+    "ag.bar.by.mine": "my order",
+    "ag.bar.by.group": "by group",
+    "ag.bar.addLabel": "Start agent or import",
+    "ag.bar.start": "Start agent",
+    "phm.search": "Search",
+    "phm.appearance": "Light or dark",
+    "phm.health": "Den’s health",
+    "phm.menu": "Menu",
+    "phm.menuBad": "Menu. Den has a problem",
+    "phm.healthBadOne": "Den’s health · 1 problem",
+    "phm.healthBadMany": "Den’s health · {n} problems",
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
       "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",

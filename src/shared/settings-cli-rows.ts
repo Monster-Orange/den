@@ -42,6 +42,7 @@ import { SERVER_LOG_LIMITS } from "../logs-audit/server-log-file.js";
 
 export const PERSON_ONLY_SETTINGS = [
   "agents_default_mode",
+  "agents_account_pairs",
   "skill_packs",
   "local_dev",
   "cli_tabs",

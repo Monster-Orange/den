@@ -178,6 +178,7 @@ export type AgentPrefsBody = {
   agents_pins?: unknown;
   agents_mine?: unknown;
   coach_counts?: unknown;
+  agents_account_pairs?: unknown;
 };
 
 export function patchAgentPrefs(

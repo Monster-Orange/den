@@ -14,6 +14,7 @@ export interface GateOverrunWaiting {
   label: string;
   since: string;
   estimateMin: number;
+  askedMin?: number;
   overMin: number;
   agent?: string;
 }
@@ -40,6 +41,9 @@ export function gateOverrunWaiting(
         label: e.label,
         since: e.grantedAt!,
         estimateMin: queueMinOf(e),
+        ...(e.padded && e.expectedMin !== undefined
+          ? { askedMin: e.estimateMin }
+          : {}),
         overMin: Math.max(1, Math.round(held - est)),
         ...(agent ? { agent } : {}),
       };

@@ -14,12 +14,35 @@ describe("counting a person's line in the record by its exact text (issue 2886)"
     fs.writeFileSync(
       file,
       [
-        line({ type: "user", timestamp: "2026-12-18T10:00:00.000Z", message: { role: "user", content: "same" } }),
-        line({ type: "user", timestamp: "2026-12-18T10:00:10.000Z", message: { role: "user", content: "same" } }),
-        line({ type: "user", timestamp: "2026-12-18T10:00:11.000Z", message: { role: "user", content: [{ type: "text", text: "same" }] } }),
-        line({ type: "user", timestamp: "2026-12-18T10:00:12.000Z", message: { role: "user", content: "same and more" } }),
-        line({ type: "assistant", timestamp: "2026-12-18T10:00:13.000Z", message: { content: "same" } }),
-        line({ type: "attachment", attachment: { type: "queued_command", prompt: "same" } }),
+        line({
+          type: "user",
+          timestamp: "2026-12-18T10:00:00.000Z",
+          message: { role: "user", content: "same" },
+        }),
+        line({
+          type: "user",
+          timestamp: "2026-12-18T10:00:10.000Z",
+          message: { role: "user", content: "same" },
+        }),
+        line({
+          type: "user",
+          timestamp: "2026-12-18T10:00:11.000Z",
+          message: { role: "user", content: [{ type: "text", text: "same" }] },
+        }),
+        line({
+          type: "user",
+          timestamp: "2026-12-18T10:00:12.000Z",
+          message: { role: "user", content: "same and more" },
+        }),
+        line({
+          type: "assistant",
+          timestamp: "2026-12-18T10:00:13.000Z",
+          message: { content: "same" },
+        }),
+        line({
+          type: "attachment",
+          attachment: { type: "queued_command", prompt: "same" },
+        }),
       ].join("\n"),
     );
     const at = Date.parse("2026-12-18T10:00:05.000Z");

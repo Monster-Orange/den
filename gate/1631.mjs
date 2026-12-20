@@ -133,12 +133,14 @@ async function settingsRow(ctx) {
 }
 
 export async function teardown(ctx) {
-  await ctx.cli(["config", "rm", KEY]).catch(() => undefined);
+  const a = ctx.agent(ID);
   try {
-    ctx.agent(ID).remove();
-  } catch {
-    return;
+    a.remove();
+  } finally {
+    await ctx.cli(["config", "rm", KEY]);
   }
+  const left = a.state();
+  if (left) throw new Error(`teardown: agent ${ID} is still ${left}`);
 }
 
 export function expect(cells) {
