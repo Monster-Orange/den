@@ -317,7 +317,7 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     const flaky: typeof d = {
       ...d,
       connect: async () => {
-        if (broken && rec(r).loginMoved) {
+        if (broken && (rec(r).loginTries?.n ?? 0) > failures) {
           failures++;
           throw new Error("host gone");
         }
@@ -328,7 +328,6 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     await changed(r, flaky);
     await tick(flaky, 2000);
     expect(failures).toBe(1);
-    expect(rec(r).loginMoved).toBeUndefined();
     await tick(flaky, 2000);
     await tick(flaky, 2000);
     await tick(flaky, 2000);
@@ -368,7 +367,6 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     });
     await loginFollowSettled();
     expect(rec(r).stoppedAt).toBe(stoppedAt);
-    expect(rec(r).loginMoved).toBeUndefined();
     expect(r.made).toHaveLength(before);
   }, 60_000);
 
@@ -485,5 +483,118 @@ describe("issue 3219: a running agent moves to the new Claude login", () => {
     const all = linked(r);
     expect(all).toHaveLength(2);
     expect(new Set(all.flat()).size).toBe(all.flat().length);
+  }, 60_000);
+
+  const dies = (r: Rig) => {
+    const pty = r.made.at(-1)!;
+    const kill = pty.kill.bind(pty);
+    pty.kill = (sig: string) => {
+      kill(sig);
+      setTimeout(() => pty.exit(0), 10);
+    };
+  };
+  const noticed = async (r: Rig) => {
+    r.made
+      .at(-1)!
+      .emit(
+        "\x1b[2J\x1b[HThis session belongs to another account, so nothing was sent.\r\nSend a message to choose which account to use.\r\n> ",
+      );
+    await settle();
+  };
+
+  it("moves it again after it came back to the first login", async () => {
+    const r = await rig();
+    const d = await running(r);
+    await changed(r, d);
+    await tick(d, 2000);
+    dies(r);
+    login(r, "first");
+    await ops.restartAgent(d, "be-dev", rec(r).workspace, "after-turn");
+    await settle();
+    dies(r);
+    const before = r.made.length;
+    await tick(d);
+    await tick(d, 2000);
+    login(r, "second");
+    await tick(d);
+    await tick(d, 2000);
+    expect(r.made).toHaveLength(before + 1);
+    expect(rec(r).account).toBe(hash(r));
+    expect(rec(r).loginTries).toBeUndefined();
+  }, 60_000);
+
+  it("moves it after Den stopped in the middle of a move", async () => {
+    const r = await rig();
+    const d = await running(r);
+    const before = r.made.length;
+    await changed(r, d);
+    const left = { loginMoved: hash(r), loginTries: { to: hash(r), n: 1 } };
+    patch(r, left);
+    await tick(d, 2000);
+    expect(r.made).toHaveLength(before + 1);
+  }, 60_000);
+
+  it("forgets a notice restart's mark once the login is another one", async () => {
+    const r = await rig();
+    const d = await running(r);
+    await changed(r, d);
+    patch(r, { accountRestart: { to: hash(r), told: true } });
+    login(r, "first");
+    await ops.accountTick(d, control());
+    expect(rec(r).accountRestart).toBeUndefined();
+  }, 60_000);
+
+  async function asked(r: Rig) {
+    const d = await running(r);
+    allowed = [];
+    await changed(r, d);
+    await tick(d, 2000);
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toHaveLength(1);
+    return d;
+  }
+  const clear = (r: Rig) =>
+    new NotificationStore(r.stateDir).remove((n) =>
+      n.subject.startsWith(PAIR_NOTE),
+    );
+
+  it("a login that can't be read leaves the pair note", async () => {
+    const r = await rig();
+    const d = await asked(r);
+    const file = path.join(cfg(r), ".claude.json");
+    const was = fs.readFileSync(file);
+    fs.writeFileSync(file, "{");
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toHaveLength(1);
+    fs.writeFileSync(file, was);
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toHaveLength(1);
+  }, 60_000);
+
+  it("a cleared note comes back once when an agent stops on that pair", async () => {
+    const r = await rig();
+    const d = await asked(r);
+    expect(clear(r)).toBe(1);
+    await noticed(r);
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toHaveLength(1);
+    expect(clear(r)).toBe(1);
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toEqual([]);
+  }, 60_000);
+
+  it("no note comes back after Don't Allow", async () => {
+    const r = await rig();
+    const d = await running(r);
+    const pair = allowed[0]!;
+    allowed = [];
+    await changed(r, d);
+    await tick(d, 2000);
+    await ops.accountTick(d, control());
+    declined = [pair];
+    await ops.accountTick(d, control());
+    await noticed(r);
+    await ops.accountTick(d, control());
+    expect(pairNotes(r)).toEqual([]);
   }, 60_000);
 });

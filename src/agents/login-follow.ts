@@ -97,19 +97,13 @@ async function restartOnto(
   const n = rec.loginTries?.to === account ? rec.loginTries.n : 0;
   writeRecord(d.stateDir(), {
     ...rec,
-    loginMoved: account,
     loginTries: { to: account, n: n + 1 },
   });
-  let s;
-  try {
-    s = await restartAgent(d, rec.id, rec.workspace, "after-turn");
-  } catch (e) {
-    const cur = readRecord(d.stateDir(), rec.id);
-    if (cur) {
-      const { loginMoved: _mark, ...rest } = cur;
-      writeRecord(d.stateDir(), rest);
-    }
-    throw e;
+  const s = await restartAgent(d, rec.id, rec.workspace, "after-turn");
+  const after = readRecord(d.stateDir(), rec.id);
+  if (after) {
+    const { loginTries: _done, ...rest } = after;
+    writeRecord(d.stateDir(), rest);
   }
   audit(`moved ${rec.id} to the new Claude login`);
   if (!cutOff) return;

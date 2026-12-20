@@ -28,7 +28,7 @@ export function onOldLogin(
   wanted: (pair: string) => boolean,
 ): boolean {
   if (rec.stoppedAt || rec.endedAt || rec.accountHeld) return false;
-  if (!usesLoginAccount(rec) || rec.loginMoved === account) return false;
+  if (!usesLoginAccount(rec)) return false;
   if (rec.accountRestart?.to === account) return false;
   if (rec.loginTries?.to === account && rec.loginTries.n >= TRIES_MAX)
     return false;

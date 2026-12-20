@@ -135,13 +135,19 @@ function reconcile(
   const mine = (x: { subject: string }) =>
     x.subject.startsWith(ACCOUNT_SUBJECT);
   const there = store.list().filter(mine);
+  if (!asked && there.some((x) => x.pair)) return;
   const keep = new Set(notes.map((w) => w.subject));
   if (there.some((x) => !keep.has(x.subject)))
     store.remove((x) => mine(x) && !keep.has(x.subject));
   for (const w of notes) {
     const links = linksOf(w.held);
     const old = there.find((x) => x.subject === w.subject);
-    if (!old && w.pair && asked?.has(w.subject)) continue;
+    const stops = w.held
+      .filter((r) => r.accountHeld)
+      .map((r) => `${w.subject} ${r.id}`);
+    const cleared = !old && w.pair && asked?.has(w.subject);
+    if (cleared && stops.every((x) => asked?.has(x))) continue;
+    if (w.pair) asked?.add(w.subject, ...stops);
     const has = new Set(old?.links?.map((l) => l.href));
     const news = links.some((l) => !has.has(l.href));
     const same = !news && has.size === links.length;
@@ -157,9 +163,21 @@ function reconcile(
       link: links[0]!.href,
       links,
     });
-    if (w.pair) asked?.add(w.subject);
   }
-  asked?.keep(keep);
+}
+
+function forget(d: AgentsResolved, rec: AgentRecord, account: string): void {
+  const pair =
+    rec.accountPairNoted && !rec.accountPairNoted.endsWith(`>${account}`);
+  const mark =
+    rec.accountRestart &&
+    rec.accountRestart.to !== account &&
+    !accountRestarting(d, rec.id);
+  if (!pair && !mark) return;
+  const next = { ...rec };
+  if (pair) delete next.accountPairNoted;
+  if (mark) delete next.accountRestart;
+  writeRecord(d.stateDir(), next);
 }
 
 export async function accountTick(
@@ -195,12 +213,8 @@ export async function accountTick(
         on ? { ...rest, accountHeld: new Date().toISOString() } : rest,
       );
     }
-    for (const rec of listRecords(d.stateDir())) {
-      if (!account || !rec.accountPairNoted) continue;
-      if (rec.accountPairNoted.endsWith(`>${account}`)) continue;
-      const { accountPairNoted: _old, ...rest } = rec;
-      writeRecord(d.stateDir(), rest);
-    }
+    for (const rec of listRecords(d.stateDir()))
+      if (account) forget(d, rec, account);
     for (const rec of held) {
       const screen = screens.get(rec.id);
       if (screen) await restartIfAllowed(d, rec, screen, account, control);
@@ -210,10 +224,7 @@ export async function accountTick(
       if (accountRestarting(d, r.id)) continue;
       const cur = readRecord(d.stateDir(), r.id) ?? r;
       const mark = cur.accountRestart;
-      if (mark && account && mark.to !== account) {
-        delete cur.accountRestart;
-        writeRecord(d.stateDir(), cur);
-      } else if (mark && !mark.told) {
+      if (mark && !mark.told) {
         cur.accountRestart = { ...mark, told: true };
         writeRecord(d.stateDir(), cur);
       }
@@ -231,7 +242,7 @@ export async function accountTick(
     reconcile(
       new NotificationStore(d.stateDir()),
       wanted(d, [...mine, ...running], account, control),
-      account ? askedNotes(d.stateDir()) : null,
+      account ? askedNotes(d.stateDir(), account) : null,
     );
     return held.map((r) => r.id).sort();
   } finally {
