@@ -59,6 +59,7 @@ export interface NavItem {
     bad?: boolean;
     warn?: boolean;
     soft?: boolean;
+    ok?: boolean;
     what?: BadgeWhat;
   } | null;
   /** HTML in place of the icon (a status dot). */

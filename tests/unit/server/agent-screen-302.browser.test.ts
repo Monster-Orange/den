@@ -210,15 +210,20 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         await p
           .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="back"]`)
           .tap();
-      await p.evaluate(() => {
+      await p.evaluate((id) => {
         const l = document.querySelector<HTMLElement>("#agl")!;
         l.style.maxHeight = "120px";
         l.style.overflow = "auto";
         const pad = document.createElement("div");
         pad.style.height = "1500px";
         l.append(pad);
-        l.scrollTop = 25;
-      });
+        const row = l.querySelector(`[data-id="${id}"]`)!;
+        l.scrollTop =
+          row.getBoundingClientRect().top -
+          l.getBoundingClientRect().top +
+          l.scrollTop -
+          10;
+      }, sid);
       const before = await p.evaluate(
         () => document.querySelector<HTMLElement>("#agl")!.scrollTop,
       );

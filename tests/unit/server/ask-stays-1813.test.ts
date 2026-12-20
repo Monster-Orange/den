@@ -195,6 +195,16 @@ describe("what does end a question", () => {
     gone(a, store);
   });
 
+  it("dismissed, then the turn ends before the next sweep: it is a finish", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    store.markRead({ subject: "agent:ag-1" });
+    store.clearRead({ subject: "agent:ag-1" });
+    await finished(a);
+    expect(store.list().map((n) => n.kind)).toContain("finished");
+    gone(a, store);
+  });
+
   it("the agent stops after an answer Den couldn't see", async () => {
     const { store, a } = mk();
     await ask(a);

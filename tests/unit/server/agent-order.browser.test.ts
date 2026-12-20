@@ -233,7 +233,7 @@ describe.each(ENGINES)(
         await p.$$eval("#agl div[data-band]", (bs) =>
           bs.map((b) => (b as HTMLElement).dataset.band),
         ),
-      ).toEqual(["idle"]);
+      ).toEqual(["this-den", "idle"]);
       await p.reload();
       await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
       await until(p, ["cy", "bo", "ada"]);

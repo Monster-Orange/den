@@ -1,4 +1,5 @@
 import { attnSub, bandsOf, byNeed, needsCount } from "/agent-bands.js";
+import { splitThisDen, thisDenHtml } from "/agent-this-den.js";
 import { setPhoneNeeds } from "/phone-bar.js";
 import { groupsLineHtml, groupsOffered, groupsViewHtml, viewSwitchHtml } from "/agent-groups.js";
 import { toolsBarHtml } from "/agents-bar.js";
@@ -92,7 +93,7 @@ function paintList() {
   );
   const shown = [
     ...new Set([
-      ...(visibleRows().some((r) => r.server)
+      ...(PAGE === "terminal" && visibleRows().some((r) => r.server)
         ? [SERVER_WS]
         : []),
       ...viewWorkspaces(),
@@ -148,9 +149,12 @@ function paintList() {
         ` · <button type="button" class="lnk" data-act="review">${esc(t("ag.review"))}</button></div>`,
     );
   if (PAGE !== "terminal") notes.push(movedNote());
-  const inView = shown.flatMap((ws) =>
+  const inViewAll = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
   );
+  const den = PAGE === "terminal" ? null : splitThisDen(visibleRows()).den;
+  const inView =
+    PAGE === "terminal" ? inViewAll : splitThisDen(inViewAll).rest;
   const { pinned, unpinned } = viewSplit(inView);
   const stopped = unpinned.filter(inStopped);
   if (PAGE !== "terminal") {
@@ -167,7 +171,7 @@ function paintList() {
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
-  const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
+  const none = `<div class="none" data-none>${esc(neverAlone(inViewAll) ? t("ag.none.projects") : t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
   else if (byGroup)
@@ -196,6 +200,16 @@ function paintList() {
         : none;
   }
   if (pinned.length) body = pinnedBandHtml(pinned) + (body === none ? "" : body);
+  if (PAGE !== "terminal")
+    body =
+      thisDenHtml({
+        den,
+        status: st.thisDen,
+        worth: st.coachWorth,
+        t,
+        esc,
+        rowHtml,
+      }) + (body === none && den ? "" : body);
   setList(
     el,
     notes.join("") +
@@ -219,23 +233,32 @@ function fitListFloor() {
     agx.style.removeProperty("--agl-floor");
     return;
   }
-  const rows = Array.from(el.querySelectorAll(".agr")).filter(
+  const shownRows = Array.from(el.querySelectorAll(".agr")).filter(
     (r) => !r.closest("details:not([open])") && r.getClientRects().length > 0,
   );
+  const den = el.querySelector('[data-band="this-den"]');
+  const others = shownRows.filter((r) => !den?.contains(r));
+  const rows = others.length ? others : shownRows;
   if (!rows.length) {
     agx.style.removeProperty("--agl-floor");
     return;
   }
+  const right = agx.querySelector("#agr");
+  const pane = right?.querySelector(".pane:not([hidden])");
   const top = el.getBoundingClientRect().top - el.scrollTop;
   const card = el.parentElement;
   const border = card.offsetHeight - card.clientHeight;
   const above =
     el.getBoundingClientRect().top - card.getBoundingClientRect().top;
   const upTo = (r) =>
-    Math.ceil(r.getBoundingClientRect().bottom - top + above + border);
+    Math.ceil(
+      r.getBoundingClientRect().bottom -
+        top +
+        above +
+        border -
+        (pane && den && !den.contains(r) ? den.offsetHeight : 0),
+    );
   let px = upTo(rows[Math.min(LIST_FLOOR_ROWS, rows.length) - 1]);
-  const right = agx.querySelector("#agr");
-  const pane = right?.querySelector(".pane:not([hidden])");
   if (pane) {
     if (document.querySelector(".den-dock.open"))
       px = Math.max(LIST_FLOOR_MIN_PX, upTo(rows[0]));
@@ -496,6 +519,9 @@ async function showProject(ws) {
   await refresh();
 }
 
+const neverAlone = (rows) =>
+  st.scope === "all" && st.thisDen?.state === "none" && !rows.length;
+
 function paintSub() {
   const rows = visibleRows();
   const count = st.root.querySelector("#ag-count");
@@ -503,12 +529,14 @@ function paintSub() {
     count.textContent =
       PAGE === "terminal"
         ? terminalsCountText(rows.length, st.scopeLabel, t)
-        : attnSub(
-            rows.filter((r) => !inStopped(r)),
-            st.scopeLabel,
-            seenMap(),
-            viewSplit(rows).unpinned.filter(inStopped).length,
-          );
+        : neverAlone(rows)
+          ? t("ag.sub.noneInProjects")
+          : attnSub(
+              rows.filter((r) => !inStopped(r)),
+              st.scopeLabel,
+              seenMap(),
+              viewSplit(rows).unpinned.filter(inStopped).length,
+            );
   const url = st.root.querySelector("#ag-url");
   if (url) url.textContent = location.pathname + location.search;
   setPhoneNeeds(

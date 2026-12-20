@@ -101,7 +101,7 @@ async function typeInto(r: Rig, id: string, text: string): Promise<void> {
 describe("the host job started again (KeepAlive), then the web job (RunAtLoad)", () => {
   it("the agents that were running come back on their own, with no person action", async () => {
     const r = await rig();
-    const packs = path.join(r.dir, "personas");
+    const packs = path.join(r.stateDir, "personas");
     fs.mkdirSync(packs, { recursive: true });
     for (const id of ["planner", "helper"]) {
       fs.writeFileSync(
@@ -109,7 +109,6 @@ describe("the host job started again (KeepAlive), then the web job (RunAtLoad)",
         `---\nname: ${id}\n---\nYou work.\n`,
       );
     }
-    r.config.personaPacks = ["personas"];
     for (const id of ["planner", "helper"]) {
       expect(await agents(r, "start", "-w", "north", "--persona", id)).toBe(0);
       await typeInto(r, id, "go\r");
