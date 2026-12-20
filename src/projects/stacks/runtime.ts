@@ -712,6 +712,19 @@ export function stackRestart(
   startStopped(s.name, checked, () => stackUp(ctx, s, { ...how, checked }));
 }
 
+export function assertNoQuestion(
+  ctx: StackContext,
+  s: StackConfig,
+  opts: { secretEnv?: Record<string, string>; useVolumesOf?: string } = {},
+): void {
+  const env = {
+    ...composeEnv(ctx, s),
+    ...secretComposeEnv(s, opts.secretEnv),
+  };
+  const target = takeoverTarget(ctx, s, opts.useVolumesOf);
+  planTakeover(target, resolve(ctx, s, env), deletedHolder(target));
+}
+
 export function checkStackBeforeRestart(
   ctx: StackContext,
   s: StackConfig,

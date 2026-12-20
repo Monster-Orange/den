@@ -28,6 +28,8 @@ import { noteLinksSeen } from "../../hub-link/hub-links-seen.js";
 
 import { product } from "../../shared/product.js";
 import { ownWorkspacesRoot } from "./workspaces-root.js";
+import { retireChoices } from "../stacks/retire-choices.js";
+import { stackWorkspace } from "../stacks/render.js";
 const ROOT = getDistRoot();
 const WORKSPACES_PATH = path.join(ROOT, "config", "local", "workspaces.yml");
 export const DEN_WORKSPACES_DIR = ownWorkspacesRoot(
@@ -520,8 +522,14 @@ export function renameWorkspace(slug: string, name: string): void {
   writeWorkspacesFile(file);
 }
 
+const stackNames = (slug: string, config?: WorkspaceConfig) =>
+  [slug, stackWorkspace(slug), config?.stack_namespace].filter(
+    (n): n is string => !!n,
+  );
+
 export function deleteWorkspaceConfig(name: string): void {
   const file = readWorkspacesFile();
+  const gone = stackNames(name, file.workspaces[name]);
   delete file.workspaces[name];
   if (!Object.keys(file.workspaces).length) file.seed_declined = true;
   file.active = file.active.filter((n) => n !== name);
@@ -533,6 +541,10 @@ export function deleteWorkspaceConfig(name: string): void {
     file.focus = file.active[0];
   }
   writeWorkspacesFile(file);
+  retireChoices(
+    gone,
+    Object.entries(file.workspaces).flatMap(([slug, c]) => stackNames(slug, c)),
+  );
 }
 
 export function parseAddress(

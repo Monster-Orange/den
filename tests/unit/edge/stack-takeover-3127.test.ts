@@ -26,6 +26,8 @@ import {
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
 import { cmdStack } from "../../../src/projects/stack-command.js";
+import * as stackStatus from "../../../src/projects/stacks/status.js";
+import * as edgeRuntime from "../../../src/edge/runtime.js";
 import {
   downOldProject,
   OWN_DATA,
@@ -1128,6 +1130,9 @@ describe("a gone project's data goes nowhere without a question (#3258)", () => 
       message = (e as Error).message;
     }
     expect(message).toContain(`${OWN_DATA[words]}: \``);
+    expect(message).toContain(
+      words === "empty" ? "new, empty data: `" : "this project's own data: `",
+    );
   });
 
   it("neither asks about nor offers a volume someone removed", () => {
@@ -1154,5 +1159,93 @@ describe("a gone project's data goes nowhere without a question (#3258)", () => 
     expect(message).toContain("stack up shop -w web --use-volumes-of webns`");
     up(ctx, "shop", "shop-a");
     expect(volumeOf("shop-webns")).toBe("shop-shop-a_data");
+  });
+});
+
+describe("what Den asks before it starts anything (#3258)", () => {
+  const two = (workspace: string): StackContext => {
+    const ctx = bare(workspace);
+    ctx.stacks.cart = { ...stack("cart"), routes: {} };
+    return ctx;
+  };
+
+  const leftData = () => {
+    declare("shop", "cart");
+    projects("shop-a", "shop-b");
+    up(two("shop-a"), "cart");
+    up(two("shop-b"), "shop");
+    projects("shop-b");
+    downOld("shop-a", "cart");
+    jest.spyOn(stackStatus, "loadStackContext").mockReturnValue(two("shop-b"));
+    jest.spyOn(edgeRuntime, "edgeUp").mockResolvedValue(undefined as never);
+  };
+
+  it.each(["up", "restart"])(
+    "changes no stack on %s when a later one has a question",
+    async (verb) => {
+      leftData();
+      const before = snapshot();
+      mockSpawnSync.mockClear();
+      await expect(cmdStack([verb, "shop", "cart"])).rejects.toMatchObject({
+        code: "stack_takeover.choice_needed",
+      });
+      expect(changes()).toEqual([]);
+      expect(snapshot()).toBe(before);
+    },
+  );
+
+  it("leaves -w naming the namespace when Den has no project name", () => {
+    projects("shop-a", "shop-b");
+    up(bare("shop-a"));
+    projects("shop-b");
+    downOld("shop-a");
+    let message = "";
+    try {
+      up({ ...bare("shop-b"), denWorkspace: "" });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toContain(`-w ${"shop-b"} --use-volumes-of shop-a\``);
+  });
+
+  it("asks a new project that took the name of a deleted one", () => {
+    projects("shop-a", "shop-b");
+    up(bare("shop-a"));
+    volumes.get("shop-shop-a_data")!.data = "row-a";
+    projects("shop-b");
+    downOld("shop-a");
+    up(bare("shop-b"), "shop", "shop-a");
+    down(bare("shop-b"));
+    jest.isolateModules(() => {
+      jest
+        .requireActual<
+          typeof import("../../../src/projects/environment-manager/workspaces.js")
+        >("../../../src/projects/environment-manager/workspaces.js")
+        .deleteWorkspaceConfig("shop-b");
+    });
+    projects("shop-b");
+    const before = snapshot();
+    expect(code(() => up(bare("shop-b")))).toBe("stack_takeover.choice_needed");
+    expect(snapshot()).toBe(before);
+    up(bare("shop-b"), "shop", "shop-b");
+    up(bare("shop-b"));
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-b_data");
+    expect(volumes.get("shop-shop-a_data")!.data).toBe("row-a");
+  });
+
+  it("names no old volume that only a saved list still knows", () => {
+    projects("shop-a", "shop-b");
+    up(bare("shop-a"));
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "shop-shop-a.json"),
+      JSON.stringify({ volumes: { data: "shop-removed_data" } }),
+    );
+    projects("shop-b");
+    downOld("shop-a");
+    const lines: string[] = [];
+    up(bare("shop-b"), "shop", "shop-b", lines);
+    expect(lines.join("\n")).not.toContain("shop-removed_data");
   });
 });
