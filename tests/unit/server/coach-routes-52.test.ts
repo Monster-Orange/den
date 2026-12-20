@@ -57,6 +57,10 @@ describe("the Coach's routes", () => {
     expect(COACH_ROUTES).toEqual([
       "/api/coach",
       "/api/coach/run",
+      "/api/coach/worth",
+      "/api/coach/page",
+      "/api/coach/seen",
+      "/api/coach/turn-on",
       "/api/coach/dismiss",
       "/api/coach/undismiss",
     ]);
