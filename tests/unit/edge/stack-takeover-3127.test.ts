@@ -1269,4 +1269,57 @@ describe("what Den asks before it starts anything (#3258)", () => {
     expect(retired("web-old-old-shop")).toBe(true);
     expect(retired("web-old-shop-x")).toBe(false);
   });
+
+  it("retires the choices of a deleted project whose stack namespace differs from its name", () => {
+    declare("web");
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ["web-gone-ns", "web-kept"])
+      fs.writeFileSync(
+        path.join(dir, `${f}.json`),
+        JSON.stringify({ volumes: {}, chosen: f }),
+      );
+    retireChoices(
+      "gone",
+      { services: {}, stack_namespace: "gone-ns" } as never,
+      {
+        kept: { services: {} } as never,
+      },
+    );
+    const retired = (f: string) =>
+      JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
+        .retired === true;
+    expect(retired("web-gone-ns")).toBe(true);
+    expect(retired("web-kept")).toBe(false);
+  });
+
+  it("answers both stacks' questions with one --use-volumes-of", async () => {
+    declare("shop", "cart");
+    projects("shop-a", "shop-b");
+    up(two("shop-a"), "shop");
+    up(two("shop-a"), "cart");
+    projects("shop-b");
+    downOld("shop-a", "shop");
+    downOld("shop-a", "cart");
+    jest.spyOn(stackStatus, "loadStackContext").mockReturnValue(two("shop-b"));
+    jest.spyOn(edgeRuntime, "edgeUp").mockResolvedValue(undefined as never);
+    await cmdStack(["up", "shop", "cart", "--use-volumes-of", "shop-a"]);
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-a_data");
+    expect(volumeOf("cart-shop-b")).toBe("cart-shop-a_data");
+  });
+
+  it("starts clean when a retired choice leaves no question and the map names an old volume", () => {
+    projects("shop-a", "shop-b");
+    up(bare("shop-a"));
+    projects("shop-b");
+    downOld("shop-a");
+    up(bare("shop-b"), "shop", "shop-a");
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.writeFileSync(
+      path.join(dir, "shop-shop-b.json"),
+      JSON.stringify({ volumes: {}, retired: true }),
+    );
+    fs.rmSync(path.join(dir, "released"), { recursive: true, force: true });
+    expect(code(() => up(bare("shop-b")))).toBeNull();
+  });
 });
