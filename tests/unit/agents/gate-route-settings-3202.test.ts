@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import "../../../src/shared/agents/den-claude.js";
-import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
+import { STARTER_PERSONAS } from "./helpers/starter-personas.js";
 import { loadPersonas } from "../../../src/shared/agents/personas.js";
 import { getRuntime } from "../../../src/shared/agents/runtimes.js";
 
@@ -189,7 +189,7 @@ describe("issue 3202: what the gate leaves as the agent wrote it", () => {
     const spaced = path.join(root, "work", "My Projects", "repo");
     const files = path.join(spaced, "files");
     fs.mkdirSync(files, { recursive: true });
-    const persona = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!;
+    const persona = loadPersonas(STARTER_PERSONAS).get("planner")!;
     const out = getRuntime("den-claude")!.launch({
       persona,
       workspace: { name: "north", dir: spaced },
