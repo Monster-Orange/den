@@ -448,6 +448,11 @@ export function isOpenAsk(
   );
 }
 
+function trimmed(items: Notification[]): Notification[] {
+  let spare = items.length - MAX_NOTIFICATIONS;
+  return items.filter((x) => isOpenAsk(x) || spare-- <= 0);
+}
+
 export class NotificationStore {
   private readonly file: string;
 
@@ -533,7 +538,9 @@ export class NotificationStore {
           !x.posted &&
           x.subject === n.subject &&
           x.kind === n.kind &&
-          (!isOpenAsk(x) || isOpenAsk({ kind: n.kind, msg })),
+          (!isOpenAsk(x) ||
+            (isOpenAsk({ kind: n.kind, msg }) &&
+              x.msg?.vars.text === msg?.vars.text)),
       );
       if (n.subject === COACH_NOTE_SUBJECT)
         f.items = f.items.filter((x) => x === same || x.subject !== n.subject);
@@ -562,8 +569,7 @@ export class NotificationStore {
         f.items.push(out);
       }
       f.items.sort((a, b) => a.at.localeCompare(b.at));
-      if (f.items.length > MAX_NOTIFICATIONS)
-        f.items = f.items.slice(-MAX_NOTIFICATIONS);
+      if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       return { out: { ...out } as Notification | null, changed: true };
     });
   }
@@ -603,8 +609,7 @@ export class NotificationStore {
         at,
         read: false,
       });
-      if (f.items.length > MAX_NOTIFICATIONS)
-        f.items = f.items.slice(-MAX_NOTIFICATIONS);
+      if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       return { out: { id, duplicate: false }, changed: true };
     });
   }
@@ -685,8 +690,7 @@ export class NotificationStore {
       if (f.items.length !== before) changed = true;
       if (changed) {
         f.items.sort((a, b) => a.at.localeCompare(b.at));
-        if (f.items.length > MAX_NOTIFICATIONS)
-          f.items = f.items.slice(-MAX_NOTIFICATIONS);
+        if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       }
       return { out: push, changed };
     });
