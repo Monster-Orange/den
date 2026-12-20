@@ -381,7 +381,7 @@ export class Attention {
     if (
       !looking &&
       (ev.why === "permission" || ev.why === "asked") &&
-      prev?.why !== ev.why
+      (prev?.why !== ev.why || (ev.why === "asked" && prev.text !== text))
     )
       try {
         this.d.alert?.({ agent, workspace, why: ev.why });

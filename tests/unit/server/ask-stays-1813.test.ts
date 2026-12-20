@@ -308,3 +308,33 @@ describe("what the reviewers found", () => {
     expect(sendsLine(Buffer.from("\r"))).toBe(true);
   });
 });
+
+describe("a later question still alerts the person", () => {
+  it("alerts for each new question or dialog, once for a repeat", async () => {
+    const alerts: string[] = [];
+    const store = new NotificationStore(dir, () => new Date(clock));
+    const a = new Attention({
+      store,
+      outputMark: async () => marks,
+      nameOf: () => "Builder",
+      now: () => clock,
+      hooked: () => true,
+      alert: (n) => alerts.push(n.why),
+    });
+    const say = async (text: string, dialog?: boolean) => {
+      await a.event("ag-1", "web", {
+        event: "waiting",
+        why: "asked",
+        text,
+        ...(dialog ? { dialog } : {}),
+      });
+      clock += 3_600_000;
+    };
+    await say(FIRST);
+    await say(FIRST);
+    expect(alerts).toHaveLength(1);
+    await say(SECOND);
+    await say("third", true);
+    expect(alerts).toHaveLength(3);
+  });
+});
