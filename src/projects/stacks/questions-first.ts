@@ -40,7 +40,8 @@ export function assertNoQuestions(
   ctx: StackContext,
   order: string[],
   secrets: Map<string, Record<string, string>>,
-  choiceFor: (name: string) => string | undefined = () => undefined,
+  named: string[] = [],
+  choice?: string,
 ): void {
   if (order.length < 2) return;
   for (const n of order) {
@@ -49,7 +50,11 @@ export function assertNoQuestions(
       ...composeEnv(ctx, s),
       ...secretComposeEnv(s, secrets.get(n)),
     };
-    const target = takeoverTarget(ctx, s, choiceFor(n));
+    const target = takeoverTarget(
+      ctx,
+      s,
+      named.includes(n) ? choice : undefined,
+    );
     if (!maybeAsks(target)) continue;
     planTakeover(target, resolve(ctx, s, env), deletedHolder(target));
   }

@@ -257,9 +257,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       const shared = claims(order);
       await ensureEdge(ctx);
       await rejoin(ctx);
-      assertNoQuestions(ctx, order, secrets, (n) =>
-        names.includes(n) ? useVolumesOf : undefined,
-      );
+      assertNoQuestions(ctx, order, secrets, names, useVolumesOf);
       for (const n of order) {
         console.log(chalk.cyan(`\n▶ ${n} (${projectName(n, ctx.workspace)})`));
         if (shared.get(n)?.length)
