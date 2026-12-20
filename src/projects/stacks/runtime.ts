@@ -532,6 +532,7 @@ export function takeoverTarget(
     stack: s.name,
     routes: Object.keys(s.routes),
     workspace: ctx.workspace,
+    project: ctx.denWorkspace,
     stacks: Object.keys(ctx.stacks),
     ownerOf: (workspace) => stackOwner({ ...ctx, workspace }, s),
     claimedBefore: claimedBy(ctx.edge, s.name),

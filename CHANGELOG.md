@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.125] - 2026-12-19
+
+### Fixed
+
+- A deleted project's stack data is no longer handed to another project without asking (issue 3258). When a project Den no longer has left data for a stack, `stack up` in another project refuses once, before it changes anything, and prints both choices: use the old project's data, or start with this project's own. Neither deletes anything, and Den remembers the choice. This also applies after a project was renamed by hand in the projects file: Den can't tell that from a delete. A stack that already took its data over on 0.4.124 is not asked. A project that already has its own data is asked once too, and its running stack keeps running.
+
 ## [0.4.124] - 2026-12-19
 
 ### Fixed
