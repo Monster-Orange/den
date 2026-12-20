@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-gaps-3137.integration.test.ts": [
+      "src/coach/web.ts",
+      "src/notifications/notification-routes.ts",
+      "src/notifications/notifications.ts"
+    ],
     "tests/unit/server/account-pairs-2592.browser.test.ts": [
       "src/ui/server/public/bell-row-acts.js",
       "src/ui/server/public/bell-links.js",
@@ -5954,6 +5959,15 @@
     {
       "when": ["src/coach/coach-apply-routes.ts"],
       "run": ["tests/unit/server/coach-apply.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/web.ts",
+        "src/notifications/notification-routes.ts",
+        "src/notifications/notifications.ts"
+      ],
+      "run": ["tests/unit/server/coach-gaps-3137.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
