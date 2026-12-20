@@ -41,6 +41,8 @@ import {
 import { READ_TOOLS } from "./read-tools.js";
 import { readFeatures } from "../shared/read-features.js";
 import { HUB_FILE_TOOLS, DIRECT_WRITE_TOOLS } from "./hub-write-tools.js";
+import { DEN_ASK_TOOLS } from "./den-ask-tool.js";
+export { DEN_ASK_TOOL_NAMES } from "./den-ask-tool.js";
 import { ACTION_TOOLS } from "./action-tools.js";
 export {
   streamFailed,
@@ -86,6 +88,7 @@ export function toolsFor(cfg: ResolvedMcpConfig, scope?: McpScope): DenTool[] {
     ...READ_TOOLS,
     ...HUB_FILE_TOOLS,
     ...DIRECT_WRITE_TOOLS,
+    ...DEN_ASK_TOOLS,
     ...held,
     ...MCP_ACTIONS.filter((a) => cfg.actions.includes(a))
       .map((a) => ACTION_TOOLS[a])

@@ -58,6 +58,13 @@ if (!process.env.DEN_GATE_DIR)
     "gate-slots",
   );
 
+if (!process.env.DEN_ASK_DIR)
+  process.env.DEN_ASK_DIR = path.join(
+    os.tmpdir(),
+    `den-test-${process.pid}`,
+    "asks",
+  );
+
 if (!process.env.DEN_INSTALLS_DIR)
   process.env.DEN_INSTALLS_DIR = path.join(
     os.tmpdir(),

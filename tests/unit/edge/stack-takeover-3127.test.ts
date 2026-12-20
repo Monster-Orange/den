@@ -26,6 +26,9 @@ import {
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
 import { cmdStack } from "../../../src/projects/stack-command.js";
+import * as stackStatus from "../../../src/projects/stacks/status.js";
+import * as serverRoutes from "../../../src/edge/server-routes.js";
+import { thisDen } from "../../../src/projects/stacks/claims.js";
 import {
   downOldProject,
   OWN_DATA,
@@ -1217,5 +1220,66 @@ describe("a gone project's data goes nowhere without a question (#3258)", () => 
     expect(message).toContain("stack up shop -w web --use-volumes-of webns`");
     up(ctx, "shop", "shop-a");
     expect(volumeOf("shop-webns")).toBe("shop-shop-a_data");
+  });
+});
+
+describe("who the shared edge says holds a stack's routes (#3127)", () => {
+  const HOST = "app.shop.acme.test";
+
+  const shared = (holders: () => Promise<object[]>) => {
+    renamed();
+    fs.rmSync(path.join(stateDir, "dynamic", "stack-shop-shop-old.yml"));
+    jest.spyOn(serverRoutes, "stackServer").mockResolvedValue({
+      container: "den-edge",
+      pending: new Map(),
+      flush: async () => [],
+      remove: async () => [],
+      holders,
+    } as never);
+    const ctx = context("shop-new");
+    jest.spyOn(stackStatus, "loadStackContext").mockReturnValue(ctx);
+    mockSpawnSync.mockClear();
+  };
+
+  const refusal = async (verb: string) => {
+    const before = snapshot();
+    const e = (await cmdStack([verb, "shop"]).then(
+      () => null,
+      (x: unknown) => x,
+    )) as { code?: string; message: string } | null;
+    expect(changes()).toEqual([]);
+    expect(snapshot()).toBe(before);
+    return e!;
+  };
+
+  it.each(["up", "restart"])(
+    "starts nothing on %s when another project holds them",
+    async (verb) => {
+      shared(async () => [
+        { host: HOST, owner: thisDen().id, set: "shop-shop-old" },
+      ]);
+      const e = await refusal(verb);
+      expect(e.code).toBe("stack_takeover.route_held");
+      expect(e.message).toContain(`stack down shop -w ${"shop-old"}\``);
+    },
+  );
+
+  it("gets the old data once the old stack is taken down", async () => {
+    shared(async () => []);
+    downOld("shop-old");
+    await cmdStack(["up", "shop", "--use-volumes-of", "shop-old"]);
+    expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
+  });
+
+  it("starts nothing when another Den holds them", async () => {
+    shared(async () => [{ host: HOST, owner: "other", set: "shop-shop-new" }]);
+    expect((await refusal("up")).code).toBe("stack_takeover.route_held");
+  });
+
+  it("starts nothing when the shared edge can't say who holds them", async () => {
+    shared(async () => {
+      throw new Error("no answer");
+    });
+    expect((await refusal("up")).code).toBe("stack_takeover.route_unknown");
   });
 });

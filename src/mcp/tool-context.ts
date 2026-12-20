@@ -30,6 +30,7 @@ export interface ToolContext {
   install?: string;
   hubDefault?: () => string;
   agents?: () => Promise<AgentFact[]>;
+  ask?: { dir: string; den: string; now?: () => number };
 }
 
 export type Args = Record<string, unknown>;
