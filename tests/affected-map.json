@@ -4072,6 +4072,7 @@
         "tests/unit/test-infra/gate-expect-shape.test.ts",
         "tests/unit/test-infra/gate-fixture-project-1215.test.ts",
         "tests/unit/test-infra/gate-json-fail-840.test.ts",
+        "tests/unit/test-infra/gate-legacy-default-dialog-2474.test.ts",
         "tests/unit/test-infra/gate-readonly-modules.test.ts"
       ],
       "why": "the live checks' own tests (runners, shape, clauses)"

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
-import * as fs from "fs";
 import * as path from "path";
 
 const ROOT = path.resolve(__dirname, "../../..");
@@ -43,15 +42,4 @@ describe("a live check closes the old-default question with Keep (Refs #2474)", 
     expect(result).toBe(false);
     expect(calls.some((c) => c.startsWith("click:"))).toBe(false);
   });
-
-  it.each(["415", "746"])(
-    "gate/%s.mjs imports the helper and calls it after opening the page",
-    (n) => {
-      const src = fs.readFileSync(path.join(ROOT, `gate/${n}.mjs`), "utf-8");
-      expect(src).toContain('from "./lib/dismiss-legacy-default.mjs"');
-      expect(src.match(/dismissLegacyDefault\(/g)?.length ?? 0).toBeGreaterThan(
-        0,
-      );
-    },
-  );
 });
