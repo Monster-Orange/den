@@ -12,6 +12,8 @@ import { typeMessage } from "../../../src/ui/server/agent-say";
 import { notificationDeps } from "../../../src/notifications/notification-service";
 import { sendsLine } from "../../../src/sessions/sends-line";
 
+const FIRST = "A or B?";
+const SECOND = "Pick a colour?";
 let dir = "";
 let clock = Date.parse("2026-01-02T03:04:05.000Z");
 let marks = "m";
@@ -34,7 +36,7 @@ const ask = async (a: Attention) => {
   await a.event("ag-1", "web", {
     event: "waiting",
     why: "asked",
-    text: "A or B?",
+    text: FIRST,
   });
   clock += 20_000;
 };
@@ -222,7 +224,7 @@ describe("what the reviewers found", () => {
     a.event("ag-1", "web", {
       event: "waiting",
       why: "asked",
-      text: "Pick a colour?",
+      text: SECOND,
       dialog: true,
       hooked: true,
     });
@@ -235,11 +237,11 @@ describe("what the reviewers found", () => {
       openAsks(store)
         .map((n) => n.msg?.vars.text)
         .sort(),
-    ).toEqual(["A or B?", "Pick a colour?"]);
+    ).toEqual([FIRST, SECOND]);
     clock += 5_000;
     await tool(a);
     kept(a, store);
-    expect(openAsks(store)[0].msg?.vars.text).toBe("A or B?");
+    expect(openAsks(store)[0].msg?.vars.text).toBe(FIRST);
   });
 
   it("after a Den restart, dismissing it clears the waiting mark", async () => {
