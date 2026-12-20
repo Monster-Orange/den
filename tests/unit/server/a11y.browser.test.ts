@@ -265,7 +265,7 @@ const SURFACES: {
     name: "the server agent's page",
     async run(scheme, z) {
       const p = await page("/server-agent", scheme, z);
-      await p.waitForSelector('[data-note="idle"]', { timeout: 20_000 });
+      await p.waitForSelector('[data-note="never"]', { timeout: 20_000 });
       const r = await scan(p, "#den-content");
       await p.context().close();
       return r;

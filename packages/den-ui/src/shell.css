@@ -556,6 +556,12 @@ button.den-gh > .den-bdg {
   background: color-mix(in srgb, var(--bad) 16%, transparent);
   color: var(--bad);
 }
+.den-bdg.ok,
+.den-ni .den-bdg.ok {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font-weight: 600;
+}
 .den-bdg.warn {
   background: var(--warn);
   color: var(--bg);

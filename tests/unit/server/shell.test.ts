@@ -139,6 +139,7 @@ describe("the shell's source", () => {
     expect(all.filter((h) => h.includes("?")).sort()).toEqual([
       "/?account=profile",
       "/?settings=agents.hub",
+      "/server-agent?tab=coach",
     ]);
     expect(hrefs.sort()).toEqual(
       [
@@ -150,6 +151,7 @@ describe("the shell's source", () => {
         "/local-dev",
         "/logs",
         "/release",
+        "/server-agent",
         "/services",
         "/test-runs",
         "/verify",
