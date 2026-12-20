@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-gaps-3137.integration.test.ts": [
+      "src/coach/web.ts",
+      "src/notifications/notification-routes.ts",
+      "src/notifications/notifications.ts"
+    ],
     "tests/unit/server/account-pairs-2592.browser.test.ts": [
       "src/ui/server/public/bell-row-acts.js",
       "src/ui/server/public/bell-links.js",
@@ -523,6 +528,10 @@
     ],
     "tests/unit/den-ui/den-topbar-kit.browser.test.ts": [
       "src/page-frame/ui/header.js"
+    ],
+    "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts": [
+      "packages/den-ui/src/shell-html.js",
+      "packages/den-ui/src/shell.css"
     ],
     "tests/unit/edge/edge-proof-traefik.integration.test.ts": [
       "src/edge/proof.ts",
@@ -1908,6 +1917,7 @@
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
@@ -2458,6 +2468,7 @@
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
@@ -2768,6 +2779,7 @@
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
@@ -3120,6 +3132,7 @@
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
@@ -3720,6 +3733,7 @@
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
@@ -5131,6 +5145,14 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "packages/den-ui/src/shell-html.js",
+        "packages/den-ui/src/shell.css"
+      ],
+      "run": ["tests/unit/den-ui/top-bar-phone-3091.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/edge/proof.ts", "src/edge/render.ts"],
       "run": ["tests/unit/edge/edge-proof-traefik.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5975,6 +5997,15 @@
     {
       "when": ["src/coach/coach-apply-routes.ts"],
       "run": ["tests/unit/server/coach-apply.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/web.ts",
+        "src/notifications/notification-routes.ts",
+        "src/notifications/notifications.ts"
+      ],
+      "run": ["tests/unit/server/coach-gaps-3137.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

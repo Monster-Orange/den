@@ -175,6 +175,23 @@ const firstLine = (p: Page) =>
     return m ? Number(m[1]) : -1;
   });
 
+const watchLine = (p: Page) =>
+  p.evaluate(() => {
+    const w = window as unknown as { __at: number; __now: () => number };
+    const line = () => {
+      const m = /L(\d{5})/.exec(
+        document.querySelector<HTMLElement>('[data-term="screen"]')!.innerText,
+      );
+      return m ? Number(m[1]) : -1;
+    };
+    w.__now = line;
+    w.__at = 0;
+    document.addEventListener("touchend", () => (w.__at = line()), {
+      capture: true,
+      once: true,
+    });
+  });
+
 const shows = (p: Page, mark: string) =>
   p.waitForFunction(
     (m) =>
@@ -219,12 +236,18 @@ async function drag(
   };
   await phone.touch("touchstart", [start]);
   let at = start;
+  const sent: Promise<void>[] = [];
   for (let i = 1; i <= steps; i++) {
     at = { x: start.x + (dx * i) / steps, y: start.y + (dy * i) / steps };
-    await phone.touch("touchmove", [at]);
+    sent.push(phone.touch("touchmove", [at]));
   }
-  await frames(phone.p, Math.round(hold / 16));
-  await phone.touch("touchend", [at]);
+  if (hold) {
+    await Promise.all(sent);
+    await frames(phone.p, Math.round(hold / 16));
+    sent.length = 0;
+  }
+  sent.push(phone.touch("touchend", [at]));
+  await Promise.all(sent);
   await frame(phone.p);
 }
 
@@ -274,10 +297,15 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
     it("a flick keeps going after the finger lifts, and a touch stops it", async () => {
       if (!browsers.size) return;
       await screen(phone, lines(1, 2000));
+      await watchLine(phone.p);
       await drag(phone, 200, { steps: 4, hold: 0 });
-      const lifted = await firstLine(phone.p);
       await frames(phone.p, 19);
-      expect(await firstLine(phone.p)).toBeLessThan(lifted);
+      const { atLift, now } = await phone.p.evaluate(() => {
+        const w = window as unknown as { __at: number; __now: () => number };
+        return { atLift: w.__at, now: w.__now() };
+      });
+      expect(atLift).toBeGreaterThan(0);
+      expect(now).toBeLessThan(atLift);
       const b = await box(phone.p);
       const mid = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
       await phone.touch("touchstart", [mid]);
