@@ -2,6 +2,8 @@ import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getStateDir } from "../../shared/paths.js";
+import type { WorkspaceConfig } from "../../shared/types/index.js";
+import { stackWorkspace } from "./render.js";
 
 function retire(file: string): void {
   let saved: object;
@@ -13,7 +15,18 @@ function retire(file: string): void {
   writeFileAtomic(file, JSON.stringify({ ...saved, retired: true }) + "\n");
 }
 
-export function retireChoices(gone: string[], kept: string[]): void {
+const namesOf = (slug: string, config?: WorkspaceConfig) =>
+  [slug, stackWorkspace(slug), config?.stack_namespace].filter(
+    (n): n is string => !!n,
+  );
+
+export function retireChoices(
+  slug: string,
+  config: WorkspaceConfig | undefined,
+  remaining: Record<string, WorkspaceConfig>,
+): void {
+  const gone = namesOf(slug, config);
+  const kept = Object.entries(remaining).flatMap(([k, c]) => namesOf(k, c));
   const dir = path.join(getStateDir(), "stack-volumes");
   if (!fs.existsSync(dir)) return;
   const files = (fs.readdirSync(dir) ?? []).filter((f) => f.endsWith(".json"));
