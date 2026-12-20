@@ -97,6 +97,7 @@ const build = (d: AgentsResolved, home: string) => {
           const state = await stateOf(agent);
           return state === "idle" || state === "busy";
         },
+        idle: async (agent) => (await stateOf(agent)) === "idle",
       },
     }),
   });
