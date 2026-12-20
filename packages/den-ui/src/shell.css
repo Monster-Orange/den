@@ -1342,13 +1342,6 @@ body.den-has-shell .den-upd {
     margin: 0;
     padding: 0;
   }
-  .den-top[data-onerow] .den-title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
   .den-top[data-onerow] .den-scope > .den-sep,
   .den-top[data-onerow] .den-scope .den-k,
   .den-top[data-onerow] .den-scope .den-vtag,
@@ -1509,6 +1502,13 @@ body.den-has-shell .den-upd {
     min-height: 44px;
     border: 0;
     background: none;
+  }
+}
+@media (min-width: 480px) and (max-width: 720px) {
+  .den-top[data-onerow] .den-brand {
+    width: auto;
+    padding-inline: 8px;
+    gap: 8px;
   }
 }
 .den-menu-org {

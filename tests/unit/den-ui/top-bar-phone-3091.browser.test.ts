@@ -385,4 +385,20 @@ describe("the phone bar is one row (issue 3091, approved mock version 7)", () =>
       await inBar.waitFor({ timeout: 10_000 });
       await p.context().close();
     }, 90_000);
+
+  for (const name of BROWSERS)
+    for (const width of [400, 480, 600])
+      it(`${name} ${width} px: the logo link keeps its name, shown from 480 up`, async () => {
+        const p = await open(browsers[name]!, "light", width);
+        const title = p.locator('[data-nav-role="brand-title"]');
+        const word = (await title.textContent())!.trim();
+        const link = p.getByRole("link", { name: word, exact: true });
+        await expect(link.count()).resolves.toBe(1);
+        const box = (await title.boundingBox())!;
+        expect(box.width > 1 && box.height > 1).toBe(width >= 480);
+        const mark = (await link.boundingBox())!;
+        const scope = (await p.locator("#ws-pill").boundingBox())!;
+        expect(mark.x + mark.width).toBeLessThanOrEqual(scope.x + 1);
+        await p.context().close();
+      }, 90_000);
 });

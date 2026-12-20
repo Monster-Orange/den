@@ -727,9 +727,11 @@ describe("the scope breadcrumb (R4)", () => {
     await p.setViewportSize({ width: 700, height: 700 });
     expect(await p.isVisible("#ws-pill")).toBe(true);
     expect((await p.innerText("#org-crumb")).trim()).toBe("Acme");
-    const bottom = (sel: string) =>
-      p.$eval(sel, (e) => e.getBoundingClientRect().bottom);
-    expect(await bottom("#ws-pill")).toBeLessThanOrEqual(48);
+    await p.waitForFunction(
+      () =>
+        document.getElementById("ws-pill")!.getBoundingClientRect().bottom <=
+        48,
+    );
     expect(await p.isVisible("#env-btn")).toBe(false);
     await p.context().close();
   });
