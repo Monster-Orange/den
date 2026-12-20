@@ -185,7 +185,7 @@ describe("issue 2224: Close shell with its pane's first dial still to come", () 
     const asked = new Promise<Route>((r) => (held = r));
     await p.route("**/api/session", (r) => held(r));
     await p.goto(`${s!.base}/agents?ws=north&open=${encodeURIComponent(id)}`);
-    const button = p.locator(`.pane[data-id="${id}"] [data-act="close-shell"]`);
+    const button = p.locator(`[data-id="${id}"] [data-act="close-shell"]`);
     await button.waitFor();
     const session = await asked;
     expect(dials).toEqual([]);
