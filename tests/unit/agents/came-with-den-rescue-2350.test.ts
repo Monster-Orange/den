@@ -53,8 +53,19 @@ const own = (r: Rig): Record<string, string> =>
       )
     : {};
 
+const repoPersonas = (r: Rig) =>
+  path.join(r.wsDir("north"), "shop", ".den", "personas");
+
 async function setup(): Promise<Rig> {
-  const r = await rig();
+  let wsDir = (_: string) => "";
+  const r = await rig({
+    workspaceServices: (ws) =>
+      ws === "north"
+        ? [{ address: "shop", path: path.join(wsDir("north"), "shop") }]
+        : [],
+  });
+  wsDir = r.wsDir;
+  fs.mkdirSync(path.join(r.wsDir("north"), "shop"), { recursive: true });
   fs.rmSync(ownDir(r), { recursive: true });
   return r;
 }
@@ -118,7 +129,7 @@ describe("2350: a person's changes in came-with-den are kept", () => {
   });
 
   it.each([
-    ["a project's", (r: Rig) => path.join(r.wsDir("north"), ".den/personas")],
+    ["a project's", repoPersonas],
     [
       "a pack's",
       (r: Rig) => {
@@ -165,7 +176,7 @@ describe("2350: a person's changes in came-with-den are kept", () => {
       personaOrigin: "project",
     });
     const before = readRecord(r.stateDir, "a1");
-    put(path.join(r.wsDir("north"), ".den/personas"), "reviewer.md", EDITED);
+    put(repoPersonas(r), "reviewer.md", EDITED);
     put(carriedDir(r), "reviewer.md", `${EDITED}More.\n`);
     run(r);
     expect(readRecord(r.stateDir, "a1")).toEqual(before);
@@ -174,11 +185,7 @@ describe("2350: a person's changes in came-with-den are kept", () => {
   it("a crash between the copy and the rename makes no second copy", async () => {
     const r = await setup();
     await onBuiltin(r, "reviewer", "a1");
-    put(
-      path.join(r.wsDir("north"), ".den/personas"),
-      "reviewer.md",
-      "---\nname: reviewer\n---\nTheirs.\n",
-    );
+    put(repoPersonas(r), "reviewer.md", "---\nname: reviewer\n---\nTheirs.\n");
     put(carriedDir(r), "reviewer.md", EDITED);
     run(r);
     const after = own(r);

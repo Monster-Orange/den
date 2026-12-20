@@ -18,7 +18,7 @@ import {
 } from "../../../src/shared/agents/records.js";
 import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
+import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 jest.setTimeout(60_000);
 afterEach(cleanupRigs);
@@ -72,9 +72,12 @@ function dropLocal(r: Rig): void {
 const carried = (r: Rig) => {
   const dir = path.join(r.stateDir, "came-with-den");
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(
+  fs.copyFileSync(
+    path.join(
+      process.cwd(),
+      "tests/unit/agents/fixtures/shipped-starters/planner.d393b12f.md",
+    ),
     path.join(dir, "planner.md"),
-    "---\nname: planner\n---\nx\n",
   );
   fs.writeFileSync(path.join(r.stateDir, "came-with-den.json"), "{}\n");
 };
@@ -127,6 +130,8 @@ describe("2350: a starter id moves to hub.<id>", () => {
     reconcileAgentPersonas(d);
     expect(personaUse(r.stateDir, HUB)).toEqual([]);
     expect(await cmdAgents(["stop", "a1"], r.deps)).toBe(0);
+    r.made[0].exit(0);
+    await settle(200);
     const code = await cmdAgents(["resume", "a1"], r.deps);
     expect([code, r.err]).toEqual([0, []]);
     expect(readRecord(r.stateDir, "a1")).toMatchObject({ personaPin: 1 });

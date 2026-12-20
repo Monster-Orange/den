@@ -13,7 +13,7 @@ import { listRecords, writeRecord } from "../shared/agents/records.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentsResolved } from "./agent-ops.js";
-import { rescueCameWithDen, type Rescue } from "./came-with-den-rescue.js";
+import { rescueCameWithDen, type Rescue } from "./persona-rescue.js";
 import { personas } from "./personas-cli.js";
 
 export interface PersonaMoved {

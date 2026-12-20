@@ -12,7 +12,7 @@ import { followsToHub } from "../shared/agents/hub-personas.js";
 import { listRecords, writeRecord } from "../shared/agents/records.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import type { AgentsResolved } from "./agent-ops.js";
-import { SHIPPED_STARTER_HASHES } from "./came-with-den-shipped.js";
+import { SHIPPED_STARTER_HASHES } from "./shipped-starter-hashes.js";
 import { projectPersonaDirs } from "./personas-cli.js";
 
 export interface Rescue {
