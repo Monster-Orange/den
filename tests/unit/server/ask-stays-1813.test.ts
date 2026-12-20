@@ -179,6 +179,25 @@ describe("what does end a question", () => {
     expect(openAsks(store).filter((n) => !n.settled)).toHaveLength(0);
   });
 
+  it("the person dismisses it by hand, after answering where Den can't see", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    await prompt(a);
+    kept(a, store);
+    store.markRead({ subject: "agent:ag-1" });
+    store.clearRead({ subject: "agent:ag-1" });
+    await a.check();
+    gone(a, store);
+  });
+
+  it("the agent stops after an answer Den couldn't see", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    await prompt(a);
+    a.gone("ag-1");
+    gone(a, store);
+  });
+
   it("the agent stops", async () => {
     const { store, a } = mk();
     await ask(a);

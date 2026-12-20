@@ -152,6 +152,7 @@ interface Waiting {
   lead?: string;
   turn?: boolean;
   dialog?: boolean;
+  rowed?: boolean;
 }
 
 export class Attention {
@@ -469,7 +470,7 @@ export class Attention {
       } catch {
         /* empty */
       }
-    this.d.store.add({
+    const added = this.d.store.add({
       kind: ev.why === "input" && ev.status !== true ? "finished" : "waiting",
       subject,
       scope,
@@ -477,6 +478,8 @@ export class Attention {
       msg,
       link,
     });
+    const now = this.waiting.get(agent);
+    if (added && now) now.rowed = true;
   }
 
   private async toLead(
@@ -728,6 +731,7 @@ export class Attention {
   async check(): Promise<void> {
     await this.reconcile();
     await this.sweepEnded();
+    this.sweepDismissed();
     for (const [agent, w] of [...this.waiting]) {
       if (w.byHook || w.byStatus || openAsk(w)) continue;
       const m = await this.d.outputMark(agent);
@@ -737,6 +741,16 @@ export class Attention {
         continue;
       }
       this.clear(agent);
+    }
+  }
+
+  private sweepDismissed(): void {
+    for (const [agent, w] of [...this.waiting]) {
+      if (!openAsk(w) || !w.rowed) continue;
+      const kept = this.d.store
+        .list()
+        .some((n) => n.subject === `agent:${agent}` && isOpenAsk(n));
+      if (!kept) this.waiting.delete(agent);
     }
   }
 
@@ -852,6 +866,7 @@ function markFrom(n: Notification, hooked: boolean): Waiting {
     mark: null,
     workspace: n.scope.replace(/^workspace\//, ""),
     byHook: hooked,
+    rowed: true,
   };
 }
 
