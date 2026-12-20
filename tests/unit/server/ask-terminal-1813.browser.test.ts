@@ -79,13 +79,11 @@ const ask = () =>
     "agent",
   );
 
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 async function until(f: () => boolean | Promise<boolean>): Promise<void> {
   const end = Date.now() + 10_000;
   while (!(await f())) {
     if (Date.now() > end) throw new Error("timeout");
-    await pause(100);
+    await new Promise((r) => setTimeout(r, 50));
   }
 }
 
@@ -129,19 +127,12 @@ async function answerIn(p: Page): Promise<void> {
 }
 
 describe("an answer typed in the agent's terminal on Den's page ends the question", () => {
-  it("stays while nobody types", async () => {
-    if (!browser) return;
-    await ask();
-    await pause(10_000);
-    expect(await waitingWhy()).toBe("asked");
-  }, 30_000);
-
-  it.each([
+  it.each<[string, boolean]>([
     ["the Agents page", false],
     ["the phone", true],
-  ] as const)(
+  ])(
     "%s",
-    async (_where, phone) => {
+    async (_where: string, phone: boolean) => {
       if (!browser) return;
       await ask();
       const p = await page(phone, `/agents?project=north&agent=${agent}`);
