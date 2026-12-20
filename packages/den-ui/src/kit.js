@@ -213,6 +213,7 @@ export function hydrate(root, opts = {}) {
     if (acct) shell.account = acct;
   }
   const um = root.querySelector(".appearance-btn");
+  if (um) um.denAppearance = opts.appearance?.menu;
   if (um && opts.appearance)
     shell.appearance = hydrateAppearance(um, { lang, ...opts.appearance });
   const chip = root.querySelector("#version-pill");

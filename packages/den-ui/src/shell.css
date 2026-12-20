@@ -167,16 +167,10 @@ body.den-has-shell > #den-content {
 #den-shell .den-mark-rounded {
   border-radius: 6px;
 }
-:root[data-mode="dark"] .den-mark:not(:empty) {
-  box-shadow: 0 0 0 1px var(--den-mark-edge);
-}
 :root[data-mode="dark"] .den-mark-svg {
   border-radius: 22%;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-mode]) .den-mark:not(:empty) {
-    box-shadow: 0 0 0 1px var(--den-mark-edge);
-  }
   :root:not([data-mode]) .den-mark-svg {
     border-radius: 22%;
   }
@@ -858,7 +852,6 @@ body.den-has-shell .den-upd {
   pointer-events: none;
 }
 
-
 .den-scope {
   display: flex;
   align-items: center;
@@ -1282,15 +1275,37 @@ body.den-has-shell .den-upd {
   .den-top[data-fit="stack"] .den-scope .den-ib {
     max-width: 100%;
   }
-  .den-search {
+  .den-search,
+  .den-top[data-search="icon"] .den-search {
     flex: none;
+    box-sizing: border-box;
     width: 32px;
+    height: 32px;
     min-width: 0;
+    padding: 0;
+    justify-content: center;
     background: none;
     border-color: transparent;
   }
   .den-search-ph,
   .den-search kbd {
+    display: none;
+  }
+  .den-top .den-rb-top {
+    box-sizing: border-box;
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .den-top .den-rb-top > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .den-top .den-rb-top kbd {
     display: none;
   }
 }
@@ -1306,6 +1321,198 @@ body.den-has-shell .den-upd {
     min-height: 32px;
     min-width: 32px;
   }
+}
+
+@media (max-width: 720px) {
+  body.den-has-shell:has(.den-top[data-onerow]) {
+    --den-top-h: 48px;
+  }
+  .den-top[data-onerow] {
+    flex-wrap: nowrap;
+    align-content: center;
+    column-gap: 0;
+    padding-inline: 0;
+  }
+  .den-top[data-onerow] .den-left {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    min-width: 0;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .den-top[data-onerow] .den-scope > .den-sep,
+  .den-top[data-onerow] .den-scope .den-k,
+  .den-top[data-onerow] .den-scope .den-vtag,
+  .den-top[data-onerow] .den-scope > [data-scope="env"],
+  .den-top[data-onerow] .den-scope > #den-scope-env,
+  .den-top[data-onerow] .den-chips > .v-pill,
+  .den-top[data-onerow] .den-chips > .den-user {
+    display: none;
+  }
+  .den-top[data-onerow] .den-scope {
+    order: 0;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    position: relative;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+  }
+  .den-top[data-onerow] .den-scope > .den-ib {
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    height: 18px;
+    min-height: 0;
+    min-width: 0;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    line-height: 18px;
+    text-align: left;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+  .den-top[data-onerow] .den-scope > button.den-ib,
+  .den-top[data-onerow] .den-scope > span.den-ib {
+    flex: none;
+    height: 18px;
+    min-height: 0;
+  }
+  .den-top[data-onerow] .den-scope > .den-ib[hidden],
+  .den-top[data-onerow] .den-scope > .den-ib[data-scope="env"] {
+    display: none;
+  }
+  .den-top[data-onerow] .den-scope > button.den-ib[data-scope="ws"] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 44px;
+    padding-block: 4px;
+    font-size: var(--fs-s);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .den-top[data-onerow] .den-scope > button.den-ib[data-scope="ws"][hidden] {
+    display: none;
+  }
+  .den-top[data-onerow]
+    .den-scope:has(> :is([data-scope="org"], span.den-ib):not([hidden]))
+    > button.den-ib[data-scope="ws"] {
+    justify-content: flex-end;
+  }
+  .den-top[data-onerow] .den-scope > :is([data-scope="org"], span.den-ib) {
+    position: absolute;
+    z-index: 1;
+    top: 4px;
+    inset-inline: 0;
+    pointer-events: none;
+  }
+  .den-top[data-onerow] .den-scope .den-v {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    height: 18px;
+  }
+  .den-top[data-onerow] .den-scope .den-org-name,
+  .den-top[data-onerow] .den-scope .den-vn {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    height: 18px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    line-height: 18px;
+  }
+  .den-top[data-onerow] .den-chips {
+    flex: none;
+    min-height: 0;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .den-top[data-onerow] .den-menu-btn,
+  .den-top[data-onerow] .den-brand,
+  .den-top[data-onerow] .den-search,
+  .den-top[data-onerow] .den-chips > .den-chipfold,
+  .den-top[data-onerow] .den-chips > .den-rb-top,
+  .den-top[data-onerow] .den-chips > #den-bell {
+    display: inline-flex;
+    box-sizing: border-box;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+  }
+  .den-top[data-onerow] .den-chips > .den-chipfold:not(:has(svg)),
+  .den-top[data-onerow]:not([data-fold]) .den-chips > .den-chipfold {
+    display: none;
+  }
+  .den-top[data-onerow] .den-chips > .den-chipfold,
+  .den-top[data-onerow] .den-chips > .den-rb-top {
+    position: relative;
+    border-color: transparent;
+    background: transparent;
+  }
+  .den-top[data-onerow] .den-chips > .den-chipfold::before,
+  .den-top[data-onerow] .den-chips > .den-rb-top::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    box-sizing: border-box;
+    border: 1px var(--edge-style, solid) var(--border);
+    border-radius: 8px;
+    pointer-events: none;
+  }
+  .den-top[data-onerow] .den-chips > .den-rb-top::before {
+    border-color: var(--border-strong);
+  }
+  .den-top[data-onerow] #den-bell {
+    position: relative;
+  }
+  .den-top[data-onerow] #den-bell .den-bell-n {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    left: auto;
+  }
+  .den-rail #appearance-btn {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    background: none;
+  }
+}
+@media (min-width: 480px) and (max-width: 720px) {
+  .den-top[data-onerow] .den-brand {
+    width: auto;
+    padding-inline: 8px;
+    gap: 8px;
+  }
+}
+.den-menu-org {
+  font-weight: 600;
 }
 
 .den-pop {
@@ -1359,8 +1566,14 @@ body.den-has-shell .den-upd {
 }
 @supports (color: light-dark(currentColor, currentColor)) {
   .den-pop {
-    --den-mi-hl: light-dark(var(--sunken), color-mix(in srgb, var(--text) 12%, var(--raised)));
-    --den-mi-hl-bad: light-dark(var(--bad), color-mix(in srgb, var(--bad) 80%, var(--text)));
+    --den-mi-hl: light-dark(
+      var(--sunken),
+      color-mix(in srgb, var(--text) 12%, var(--raised))
+    );
+    --den-mi-hl-bad: light-dark(
+      var(--bad),
+      color-mix(in srgb, var(--bad) 80%, var(--text))
+    );
   }
   .den-pop .den-mi:hover,
   .den-pop .den-mi:focus {
