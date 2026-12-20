@@ -85,7 +85,6 @@ export interface ScopeMenuModel {
   label?: string;
   items: unknown[];
 }
-/** On a one-row phone bar, the project menu with the organization on top. */
 export declare function withOrgMenu<M extends ScopeMenuModel | null>(
   kind: string,
   menu: M,
