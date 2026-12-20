@@ -100,7 +100,7 @@ function tooLong(socketPath: string): Error | null {
   if (bytes <= MAX_SOCKET_PATH) return null;
   return Object.assign(
     new Error(
-      `the shared edge server's socket path is ${bytes} bytes, over the ${MAX_SOCKET_PATH}-byte limit for a unix socket: ${socketPath}`,
+      `the shared edge socket path is ${bytes} bytes, over the ${MAX_SOCKET_PATH}-byte limit for a unix socket: ${socketPath}`,
     ),
     { code: "socket_path_too_long", path: socketPath, bytes },
   );
