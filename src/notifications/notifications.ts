@@ -436,6 +436,18 @@ export function notificationsSaved(stateDir: string): Promise<void> {
   return p ? new Promise((r) => p.waiters.push(r)) : Promise.resolve();
 }
 
+export function isOpenAsk(
+  n: Pick<Notification, "kind" | "msg" | "settled">,
+): boolean {
+  return (
+    n.kind === "waiting" &&
+    !n.settled &&
+    n.msg?.key === "bell.m.asked" &&
+    !n.msg.vars.turn &&
+    !n.msg.vars.dialog
+  );
+}
+
 export class NotificationStore {
   private readonly file: string;
 
@@ -517,7 +529,11 @@ export class NotificationStore {
     return this.change((f) => {
       const same = f.items.find(
         (x) =>
-          !x.read && !x.posted && x.subject === n.subject && x.kind === n.kind,
+          !x.read &&
+          !x.posted &&
+          x.subject === n.subject &&
+          x.kind === n.kind &&
+          (!isOpenAsk(x) || isOpenAsk({ kind: n.kind, msg })),
       );
       if (n.subject === COACH_NOTE_SUBJECT)
         f.items = f.items.filter((x) => x === same || x.subject !== n.subject);

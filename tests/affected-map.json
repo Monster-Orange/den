@@ -1544,6 +1544,11 @@
       "src/page-frame/ui/shell.js",
       "src/ui/server/public/persona-ui.css"
     ],
+    "tests/unit/server/ask-terminal-1813.browser.test.ts": [
+      "src/sessions/session-routes.ts",
+      "src/sessions/sends-line.ts",
+      "src/ui/server/public/term-pane.js"
+    ],
     "tests/unit/server/coach-menu-v4a.browser.test.ts": [
       "src/coach/ui/coach-count.js",
       "src/coach/coach-routes.ts",
@@ -1658,6 +1663,7 @@
         "tests/unit/server/agents-terminal.browser.test.ts",
         "tests/unit/server/agents-where.browser.test.ts",
         "tests/unit/server/alerts.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
@@ -2140,6 +2146,7 @@
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/alerts.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
@@ -2328,6 +2335,7 @@
         "tests/unit/server/agents-terminal.browser.test.ts",
         "tests/unit/server/agents-where.browser.test.ts",
         "tests/unit/server/alerts.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
@@ -2530,6 +2538,7 @@
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/ask-sheet-302.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -2840,6 +2849,7 @@
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/ask-sheet-302.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -3192,6 +3202,7 @@
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/ask-sheet-302.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -3793,6 +3804,7 @@
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/ask-sheet-302.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -5867,6 +5879,15 @@
         "src/ui/server/public/persona-ui.css"
       ],
       "run": ["tests/unit/server/ask-sheet-302.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/sessions/sends-line.ts",
+        "src/sessions/session-routes.ts",
+        "src/ui/server/public/term-pane.js"
+      ],
+      "run": ["tests/unit/server/ask-terminal-1813.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
