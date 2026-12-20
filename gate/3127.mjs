@@ -9,7 +9,7 @@ export const issue = 3127;
 export const items = [3127];
 export const clauses = [
   "with no record of who started a renamed project's stack, stack up refuses and changes nothing",
-  "with that record, stack up under the new name, asked which data or not, stops the old containers and reads the same database rows",
+  "with that record, stack up under the new name, asks which data to use and changes nothing until told, then stops the old containers and reads the same database rows",
 ];
 export const timeoutMs = 900000;
 
@@ -224,11 +224,19 @@ export async function run(ctx, s) {
 
   fs.writeFileSync(record, kept);
   const up = ["stack", "up", SHOP, "-w", NEW];
-  let taken = cli(den, outside, ...up);
-  const asked = taken.said.includes("stack_takeover.choice_needed");
-  if (asked) taken = cli(den, outside, ...up, "--use-volumes-of", OLD);
+  const unasked = snapshot(edgeDir);
+  const question = cli(den, outside, ...up);
+  const asked =
+    question.code !== 0 &&
+    question.said.includes("stack_takeover.choice_needed");
+  const waited = JSON.stringify(snapshot(edgeDir)) === JSON.stringify(unasked);
+  const taken = asked
+    ? cli(den, outside, ...up, "--use-volumes-of", OLD)
+    : question;
   out.taken = {
     asked,
+    waited,
+    question: question.said,
     code: taken.code,
     old: containers(OLD),
     rows: taken.code === 0 ? rows(NEW) : null,
@@ -260,7 +268,12 @@ export function expect(result) {
     ),
     row(
       clauses[1],
-      yes && yes.code === 0 && yes.old.length === 0 && yes.rows === ROWS,
+      yes &&
+        yes.asked &&
+        yes.waited &&
+        yes.code === 0 &&
+        yes.old.length === 0 &&
+        yes.rows === ROWS,
       { before: r.before, taken: yes },
     ),
   ];

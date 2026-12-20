@@ -66,6 +66,23 @@ describe("gate 3127's changes-nothing row (issue 3127)", () => {
     expect(snapshot(env)).not.toBe(snapshot());
   });
 
+  it.each([
+    ["asked, with nothing changed", { asked: true, waited: true }, true],
+    ["did not ask", { asked: false, waited: true }, false],
+    ["asked but had changed something", { asked: true, waited: false }, false],
+  ])("passes the takeover row only when Den %s", (_, how, ok) => {
+    const rows = "1|alpha\n2|beta\n3|gamma";
+    const result = {
+      before: rows,
+      taken: { code: 0, old: [], rows, ...how },
+    };
+    const out = node(
+      `const g = await import("./gate/3127.mjs");
+       process.stdout.write(JSON.stringify(g.expect(${JSON.stringify(result)})[1]));`,
+    );
+    expect(JSON.parse(out).ok).toBe(ok);
+  });
+
   it("closes the second Den when setup fails", () => {
     const out = node(
       `const g = await import("./gate/3127.mjs");
