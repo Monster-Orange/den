@@ -927,7 +927,7 @@
           "</div>";
       else if (it.hr) html += '<div class="den-hr" role="separator"></div>';
       else if (it.note != null)
-        html += '<p class="den-mnote" role="status">' + esc(it.note) + "</p>";
+        html += '<p class="den-mnote' + (it.org ? ' den-menu-org" data-den-menu-org' : '"') + ' role="status">' + esc(it.note) + "</p>";
       else if (it.slot != null)
         html +=
           '<div class="den-mslot" data-slot="' +
@@ -1260,7 +1260,7 @@
     },
   });
   var nav = host.querySelector(".den-rail");
-  nav.innerHTML = "";
+  nav.innerHTML = ""; host.querySelector(".den-top").setAttribute("data-org-in-menu", "");
 
   var scopeMenus = {
     org: null,
@@ -1286,7 +1286,7 @@
   };
   function scopeMenu(kind) {
     var m = scopeMenus[kind];
-    return typeof m === "function" ? m() : m;
+    return DUI.withOrgMenu(kind, typeof m === "function" ? m() : m, host, scopeMenus.org, t(orgWord));
   }
   DUI.hydrateScope(host, {
     onOpen: function (key, b) {

@@ -60,7 +60,7 @@ import {
 } from "../../updates/update-check.js";
 import { applyKeepAlive } from "../../shared/http/keep-alive.js";
 import { deliveryHeld, typingHeld } from "../../notifications/attention.js";
-import { pausedAgents, startContextWatch } from "./context-watch-service.js";
+import { pausedAgents, startAgentWatches } from "./context-watch-service.js";
 import { contextWatchSettings } from "../../shared/agents/context-watch.js";
 import {
   crashLoopSettings,
@@ -10517,7 +10517,7 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.starting = false;
       EDGE_TRUST.held = (e as Error).message;
     });
-    startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
+    startAgentWatches(product().cli, serverLog);
     startCopyRetry(readEdgeConfig);
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {

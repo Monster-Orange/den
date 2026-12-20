@@ -1,10 +1,25 @@
 import { agentPagePath } from "../shared/agent-links.js";
-import type {
-  NoteMsg,
-  Notification,
-  NotificationStore,
+import {
+  isOpenAsk,
+  type Notification,
+  type NotificationStore,
 } from "./notifications.js";
 import { trimWhat } from "../shared/agents/guardrails/attention-hook.js";
+import {
+  askedVersions,
+  keptWhat,
+  markFrom,
+  namesKey,
+  openAsk,
+  ownRun,
+  rowWhy,
+  settledSay,
+  type Waiting,
+  waitingNote,
+  type WaitingWhy,
+} from "./attention-rows.js";
+
+export { keptWhat, ownRun, rowWhy, type WaitingWhy };
 import { leadAskText } from "../ui/server/lead-routing.js";
 import { STATUS_STATES, type StatusState } from "../sessions/bell.js";
 import { fromTerm, type TermStatus } from "../shared/agents/detect/index.js";
@@ -14,33 +29,6 @@ export interface StatusReport {
   workspace: string;
   state: StatusState;
   at: string;
-}
-
-export type WaitingWhy = "permission" | "input" | "asked";
-
-export function rowWhy(n: Notification): "permission" | "asked" | null {
-  const k = n.msg?.key;
-  if (k === "bell.m.permission" || k === "bell.m.permissionWhat")
-    return "permission";
-  if (k === "bell.m.asked") return "asked";
-  if (k) return null;
-  if (/ needs your permission(:|$)/.test(n.text)) return "permission";
-  if (/ asked: /.test(n.text)) return "asked";
-  return null;
-}
-
-const KEPT_WHAT: Record<string, string> = {
-  "bell.m.permissionWhat": "what",
-  "bell.m.asked": "text",
-};
-
-export function keptWhat(n: Notification): string {
-  if (n.msg?.key) {
-    const v = n.msg.vars[KEPT_WHAT[n.msg.key] ?? ""];
-    return typeof v === "string" ? trimWhat(v) : "";
-  }
-  const m = / needs your permission: (.+)$| asked: (.+)$/s.exec(n.text);
-  return trimWhat(m?.[1] ?? m?.[2] ?? "");
 }
 
 export function typingHeld(
@@ -90,18 +78,6 @@ export interface AttentionDeps {
 export const SETTLE_MS = 4000;
 export const RESUME_AFTER_MS = 1000;
 
-export function ownRun(
-  w: { why: WaitingWhy; what: string; input?: string },
-  run: { what: string; input?: string },
-): boolean {
-  return (
-    w.why === "permission" &&
-    !!w.what &&
-    w.what === run.what &&
-    (!w.input || !run.input || w.input === run.input)
-  );
-}
-
 export interface WaitingDetail {
   why: WaitingWhy;
   what: string;
@@ -114,43 +90,6 @@ interface SettledAsk {
   name: string;
   question: string;
   typed: boolean;
-}
-
-function settledSay(
-  how: "agent" | "person" | "late",
-  v: { name: string; question: string; reason: string },
-): { text: string; msg: NoteMsg } {
-  const vars = { name: v.name, text: v.question, reason: v.reason };
-  if (how === "late")
-    return {
-      text: `${v.name}'s question was settled: ${v.reason}; your answer came after it and was passed on (${v.question})`,
-      msg: { key: "bell.m.settledLate", vars },
-    };
-  if (how === "person")
-    return {
-      text: `You withdrew ${v.name}'s question, settled: ${v.reason} (${v.question})`,
-      msg: { key: "bell.m.settledYou", vars },
-    };
-  return {
-    text: `${v.name} withdrew its question, settled: ${v.reason} (${v.question})`,
-    msg: { key: "bell.m.settled", vars },
-  };
-}
-
-interface Waiting {
-  why: WaitingWhy;
-  text: string;
-  what: string;
-  at: number;
-  mark: string | null;
-  workspace: string;
-  byHook: boolean;
-  byStatus?: boolean;
-  fromStatus?: boolean;
-  input?: string;
-  lead?: string;
-  turn?: boolean;
-  dialog?: boolean;
 }
 
 export class Attention {
@@ -275,6 +214,9 @@ export class Attention {
       /* empty */
     }
     const arrived = this.now();
+    this.sweepDismissed();
+    const under = this.waiting.get(agent);
+    if (under && ev.event !== "waiting") delete under.behind;
     if (ev.event === "resumed") {
       const run =
         ev.from === "tool" && ev.what
@@ -295,7 +237,7 @@ export class Attention {
         if (w.why !== "asked" || w.dialog) this.clear(agent);
         return;
       }
-      if (this.now() - w.at < RESUME_AFTER_MS) return;
+      if (openAsk(w) || this.now() - w.at < RESUME_AFTER_MS) return;
       if (w.why === "asked" && ev.from !== "prompt" && !w.dialog) return;
       this.clear(agent);
       return;
@@ -303,6 +245,7 @@ export class Attention {
     if (ev.event === "finished") {
       this.working.delete(agent);
       const prior = this.waiting.get(agent);
+      if (openAsk(prior)) return this.turnEnd(agent);
       if (prior?.why === "asked" && !prior.turn && !prior.dialog) return;
       const q =
         ev.question ||
@@ -312,6 +255,7 @@ export class Attention {
       if (this.waiting.get(agent) !== prior) return;
       if (prior?.turn && q && prior.text === `${name} asked: ${q}`) return;
       this.clear(agent);
+      if (openAsk(this.waiting.get(agent))) return this.turnEnd(agent);
       if (q)
         return this.event(agent, workspace, {
           event: "waiting",
@@ -363,30 +307,7 @@ export class Attention {
       prev?.why === ev.why && prev.what
         ? prev.what
         : trimWhat(ev.what ?? ev.text ?? "");
-    const text =
-      ev.why === "permission"
-        ? what
-          ? `${name} needs your permission: ${what}`
-          : `${name} needs your permission`
-        : ev.why === "asked"
-          ? `${name} asked: ${ev.text ?? ""}`
-          : `${name} is waiting for you`;
-    const msg: NoteMsg =
-      ev.why === "permission"
-        ? what
-          ? { key: "bell.m.permissionWhat", vars: { name, what } }
-          : { key: "bell.m.permission", vars: { name } }
-        : ev.why === "asked"
-          ? {
-              key: "bell.m.asked",
-              vars: {
-                name,
-                text: ev.text ?? "",
-                ...(ev.turn ? { turn: 1 } : {}),
-                ...(ev.dialog ? { dialog: 1 } : {}),
-              },
-            }
-          : { key: "bell.m.input", vars: { name } };
+    const { text, msg } = waitingNote(name, what, ev);
     if (prev?.why === "asked" && ev.why === "input") return;
     const hooked =
       ev.hooked === true || prev?.byHook === true || !!this.d.hooked?.(agent);
@@ -413,7 +334,9 @@ export class Attention {
       if (this.waiting.has(agent)) this.clear(agent);
       return;
     }
-    const cur = this.waiting.get(agent);
+    const before = this.waiting.get(agent);
+    const another = ev.why !== "asked" || ev.dialog || ev.turn;
+    const cur = openAsk(before) && another ? undefined : before;
     if (ev.why === "asked") this.settledAsks.delete(agent);
     this.waiting.set(agent, {
       why: ev.why,
@@ -459,14 +382,14 @@ export class Attention {
     if (
       !looking &&
       (ev.why === "permission" || ev.why === "asked") &&
-      prev?.why !== ev.why
+      (prev?.why !== ev.why || (ev.why === "asked" && prev.text !== text))
     )
       try {
         this.d.alert?.({ agent, workspace, why: ev.why });
       } catch {
         /* empty */
       }
-    this.d.store.add({
+    const added = this.d.store.add({
       kind: ev.why === "input" && ev.status !== true ? "finished" : "waiting",
       subject,
       scope,
@@ -474,6 +397,8 @@ export class Attention {
       msg,
       link,
     });
+    const now = this.waiting.get(agent);
+    if (added && now) now.rowed = true;
   }
 
   private async toLead(
@@ -493,10 +418,18 @@ export class Attention {
     return told ? lead : undefined;
   }
 
-  typed(agent: string): void {
+  typed(agent: string, sent = true): void {
     const s = this.settledAsks.get(agent);
     if (s) s.typed = true;
-    if (this.waiting.has(agent)) this.clear(agent);
+    const w = this.waiting.get(agent);
+    if (!w) return;
+    if (openAsk(w)) {
+      if (sent && !w.behind) this.drop(agent);
+      return;
+    }
+    this.clear(agent);
+    const back = this.waiting.get(agent);
+    if (back && openAsk(back)) back.behind = true;
   }
 
   hasSettled(): boolean {
@@ -566,6 +499,7 @@ export class Attention {
   answered(agent: string): void {
     const s = this.settledAsks.get(agent);
     if (s) s.typed = true;
+    this.d.store.remove((n) => n.subject === `agent:${agent}` && isOpenAsk(n));
     if (this.waiting.get(agent)?.why === "asked") this.clear(agent);
   }
 
@@ -588,10 +522,15 @@ export class Attention {
         (asked.size > 1 || !asked.has(version))
       )
         continue;
-      this.clear(a);
+      this.drop(a);
       out.push({ agent: a, key });
     }
     return out;
+  }
+
+  private drop(agent: string): void {
+    this.d.store.remove((n) => n.subject === `agent:${agent}` && isOpenAsk(n));
+    this.clear(agent);
   }
 
   private clear(agent: string): void {
@@ -599,9 +538,18 @@ export class Attention {
     this.waiting.delete(agent);
     const subject = `agent:${agent}`;
     this.d.store.remove(
-      (n) => n.subject === subject && n.kind === "waiting" && !n.settled,
+      (n) =>
+        n.subject === subject &&
+        n.kind === "waiting" &&
+        !n.settled &&
+        !isOpenAsk(n),
     );
     if (w?.why === "input") this.d.store.withdraw(`agent:${agent}`, "finished");
+    const asked = this.d.store
+      .list()
+      .find((n) => n.subject === subject && isOpenAsk(n));
+    if (asked)
+      this.waiting.set(agent, markFrom(asked, !!this.d.hooked?.(agent)));
   }
 
   hubFinished(
@@ -703,8 +651,9 @@ export class Attention {
   async check(): Promise<void> {
     await this.reconcile();
     await this.sweepEnded();
+    this.sweepDismissed();
     for (const [agent, w] of [...this.waiting]) {
-      if (w.byHook || w.byStatus) continue;
+      if (w.byHook || w.byStatus || openAsk(w)) continue;
       const m = await this.d.outputMark(agent);
       if (m === null || m === w.mark) continue;
       if (w.mark === null || this.now() - w.at < SETTLE_MS) {
@@ -712,6 +661,16 @@ export class Attention {
         continue;
       }
       this.clear(agent);
+    }
+  }
+
+  private sweepDismissed(): void {
+    for (const [agent, w] of [...this.waiting]) {
+      if (!openAsk(w) || !w.rowed) continue;
+      const kept = this.d.store
+        .list()
+        .some((n) => n.subject === `agent:${agent}` && isOpenAsk(n));
+      if (!kept) this.waiting.delete(agent);
     }
   }
 
@@ -723,7 +682,7 @@ export class Attention {
         .list()
         .filter(
           (n) =>
-            !n.read &&
+            (!n.read || isOpenAsk(n)) &&
             n.kind === "waiting" &&
             n.source === "den" &&
             n.subject.startsWith("agent:") &&
@@ -780,6 +739,7 @@ export class Attention {
           byHook: !!this.d.hooked?.(agent),
           ...(why === "asked" && n.msg?.vars.turn === 1 ? { turn: true } : {}),
           ...(dialog ? { dialog: true } : {}),
+          rowed: true,
         });
       }
     } catch {
@@ -793,7 +753,7 @@ export class Attention {
     this.working.delete(agent);
     this.status.delete(agent);
     this.statusAt.delete(agent);
-    this.clear(agent);
+    this.drop(agent);
   }
 
   private async sweepEnded(): Promise<void> {
@@ -808,22 +768,8 @@ export class Attention {
       const w = this.waiting.get(agent);
       if (!w) continue;
       if (how === "exited" && w.why === "asked" && !w.dialog) continue;
-      this.clear(agent);
+      if (how === "stopped") this.drop(agent);
+      else this.clear(agent);
     }
   }
-}
-
-function namesKey(text: string, key: string): boolean {
-  const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^A-Za-z0-9_-])${esc}($|[^A-Za-z0-9_-])`, "i").test(
-    text,
-  );
-}
-
-function askedVersions(text: string): Set<number> {
-  const plain = text.replace(/\bhttps?:\/\/\S+/gi, " ");
-  const out = new Set<number>();
-  for (const m of plain.matchAll(/\b(?:v|version\s+)(\d+)\b/gi))
-    out.add(Number(m[1]));
-  return out;
 }

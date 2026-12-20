@@ -22,6 +22,7 @@ export type OutboxMsg = {
   behind?: true;
   spared?: number;
   heldAt?: number;
+  expiresAt?: number;
   createdAt: number;
   handedAt?: number;
   queuedAt?: number;
@@ -110,6 +111,8 @@ export const AGAIN_RULE =
 
 const CONFIRM_SLACK_MS = 1000;
 
+const expired = (m: OutboxMsg, at: number): boolean => m.expiresAt !== undefined && at >= m.expiresAt;
+
 const bare = (m: OutboxMsg): boolean => m.sender?.kind === "person";
 const isCommand = (m: OutboxMsg): boolean => bare(m) && m.text.startsWith("/");
 
@@ -135,6 +138,8 @@ const brokenTracker = (now: () => number, brokenMs: number): Broken => {
       void forAgent(agent).set(route, { reason, at: now(), ...(ms === undefined ? {} : { ms }) }),
   };
 };
+
+export type SendOpts = { id?: string; expiresAt?: number };
 
 const messageBook = (opts: OutboxOptions, now: () => number) => {
   const newId = opts.newId ?? (() => crypto.randomUUID());
@@ -163,9 +168,14 @@ const messageBook = (opts: OutboxOptions, now: () => number) => {
       return;
     }
   };
-  const send = (agent: string, text: string, sender: Sender): string => {
+  const send = (agent: string, text: string, sender: Sender, o: SendOpts = {}): string => {
     const state = opts.store.load();
-    const id = newId();
+    if (o.id !== undefined) {
+      const same = state[agent]?.find((m) => m.id === o.id);
+      if (same && same.state !== "failed") return same.id;
+      if (same) state[agent] = state[agent]!.filter((m) => m !== same);
+    }
+    const id = o.id ?? newId();
     const incarnation = opts.incarnation?.(agent);
     (state[agent] ??= []).push({
       id,
@@ -174,6 +184,7 @@ const messageBook = (opts: OutboxOptions, now: () => number) => {
       state: "waiting",
       handovers: 0,
       createdAt: now(),
+      ...(o.expiresAt === undefined ? {} : { expiresAt: o.expiresAt }),
       ...(incarnation === undefined ? {} : { incarnation }),
     });
     opts.store.save(state);
@@ -240,6 +251,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean):
     }
     const msg = book.read(agent, id);
     if (!msg || msg.state !== "waiting") return;
+    if (expired(msg, c.now())) return book.fail(agent, id, "expired");
     book.patch(agent, id, (m) => {
       m.route = route.id;
       m.handovers = 1;
@@ -417,7 +429,7 @@ const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): 
   }
   if (c.now() - (msg.handedAt ?? 0) < c.confirmMs) return;
   const used = msg.handovers - (msg.spared ?? 0) - (gone && msg.behind ? 1 : 0);
-  if (!route || used >= (gone ? MAX_ENDED_HANDOVERS : MAX_HANDOVERS)) {
+  if (!route || used >= (gone ? MAX_ENDED_HANDOVERS : MAX_HANDOVERS) || expired(msg, c.now())) {
     c.book.fail(agent, id, "could-not-confirm");
     return;
   }
@@ -575,6 +587,10 @@ export const createOutbox = (opts: OutboxOptions) => {
       const current = opts.incarnation?.(agent);
       if (next.incarnation !== undefined && current !== undefined && current !== next.incarnation) {
         book.fail(agent, next.id, "agent-replaced");
+        continue;
+      }
+      if (next.state === "waiting" && expired(next, now())) {
+        book.fail(agent, next.id, "expired");
         continue;
       }
       if (next.state === "handed") await checkHanded(c, agent, next.id, passed.size > 0);

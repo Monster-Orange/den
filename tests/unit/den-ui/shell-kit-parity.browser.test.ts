@@ -178,29 +178,9 @@ function geoDiff(want: Measure[], got: Measure[], tol: number): string[] {
   return out;
 }
 
-const ALLOWED_STYLES: Record<string, Array<[string, string]>> = {
-  "header.den-top position": [["relative", "fixed"]],
-  "header.den-top margin-left": [["-233px", "0px"]],
-  "header.den-top display": [["grid", "flex"]],
-};
+const ALLOWED_STYLES: Record<string, Array<[string, string]>> = {};
 
-const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {
-  "shell-1280 .den-chips": [-62.52, 0, 62.52, 0],
-  "shell-1280 .den-rb-top": [-12.53, 0, 0, 0],
-  "shell-1280 #den-bell": [-12.53, 0, 0, 0],
-  "shell-1280 #version-pill": [-12.53, 0, 0, 0],
-  "shell-1280 #version-pill .v-txt": [-12.53, 0, 0, 0],
-  "shell-390 .den-rb-top": [-12.53, 0, 0, 0],
-  "shell-390 #den-bell": [-12.53, 0, 0, 0],
-  "version-1280 #version-pill": [-12.53, 0, 0, 0],
-  "version-1280 #version-pill .v-txt": [-12.53, 0, 0, 0],
-  "shell-390 header.den-top": [0, 0, 0, 44],
-  "shell-390 #den-rail": [0, 44, 0, -44],
-  "shell-390 .den-rail .den-ni": [0, 44, 0, 0],
-  "shell-390 .den-chips": [0, -6, 0, 12],
-  "update-390 .den-upd": [0, 22, 0, 0],
-  "update-390 .den-upd .upd-pill": [0, 22, 0, 0],
-};
+const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {};
 
 const ADDED_COUNTS: Record<string, number> = { ".den-rail .den-ni": 2 };
 

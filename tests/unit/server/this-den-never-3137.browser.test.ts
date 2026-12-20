@@ -94,6 +94,38 @@ describe("3137: the Den agent never started", () => {
     await p.context().close();
   }, 60_000);
 
+  it("with the Den agent started and no other agents, the usual empty words show", async () => {
+    if (!browser) return;
+    const p = await open("/agents", 1280);
+    await p.route("**/api/server-agent", async (route) => {
+      const real = await route.fetch();
+      await route.fulfill({
+        response: real,
+        json: { ...(await real.json()), state: "idle" },
+      });
+    });
+    const answered = p.waitForResponse("**/api/server-agent");
+    await p.reload();
+    await answered;
+    await p.waitForSelector("#agl [data-none]");
+    await p.locator('#agl [data-state="never"]').waitFor({ state: "detached" });
+    const t = (key: string) =>
+      p.evaluate(
+        (k) =>
+          (
+            window as unknown as { denShell: { t: (k: string) => string } }
+          ).denShell.t(k),
+        key,
+      );
+    expect(await p.locator("#agl [data-none]").textContent()).not.toBe(
+      await t("ag.none.projects"),
+    );
+    expect(await p.locator("#ag-count").textContent()).not.toBe(
+      await t("ag.sub.noneInProjects"),
+    );
+    await p.context().close();
+  }, 60_000);
+
   for (const [name, path, box] of CASES) {
     it(`${name}: Start is 44 px high on a phone`, async () => {
       if (!browser) return;
