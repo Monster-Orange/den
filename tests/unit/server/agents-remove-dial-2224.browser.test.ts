@@ -4,6 +4,8 @@ import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { loadPty } from "../../../src/sessions/pty.js";
 import { signInPage } from "./helpers/signed-in.js";
+import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -134,5 +136,87 @@ describe("issue 2224: Remove with its pane's first dial still to come", () => {
   it("dials again when the Remove never answers", async () => {
     if (!browser || !PTY) return;
     expect((await removeBeforeDial("waiter", "silent")).dials).toBe(1);
+  }, 60_000);
+});
+
+describe("issue 2224: Close shell with its pane's first dial still to come", () => {
+  async function closeBeforeDial(answer: "closed" | "refused") {
+    const made = (await asPerson(s!.stateDir, () =>
+      fetch(`${s!.base}/api/workspaces/north/sessions`, {
+        method: "POST",
+        headers: {
+          ...denAuth(s!.stateDir),
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }),
+    ).then((r) => r.json())) as { session: { id: string } };
+    const id = made.session.id;
+    const pty = s!.made.at(-1)!;
+    const kill = pty.kill.bind(pty);
+    pty.kill = (sig: string) => {
+      kill(sig);
+      if (sig === "SIGHUP") setTimeout(() => pty.exit(129), 10);
+    };
+    const ctx = await browser!.newContext({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: "reduce",
+    });
+    const [newest] = (await (
+      await fetch(`${s!.base}/api/changelog`)
+    ).json()) as { version: string }[];
+    await ctx.addInitScript((v) => {
+      for (const k of ["den-changelog-seen", "acme-changelog-seen"])
+        localStorage.setItem(k, v ?? "");
+    }, newest?.version);
+    const p = await ctx.newPage();
+    const errors: string[] = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("console", (m) => {
+      if (m.type() === "error") errors.push(`console: ${m.text()}`);
+    });
+    const dials: string[] = [];
+    p.on("websocket", (w) => {
+      if (w.url().includes(`/api/sessions/${encodeURIComponent(id)}/io`))
+        dials.push(w.url());
+    });
+    await signInPage(p, s!.stateDir, s!.base, "/agents?ws=north");
+    let held: (r: Route) => void;
+    const asked = new Promise<Route>((r) => (held = r));
+    await p.route("**/api/session", (r) => held(r));
+    await p.goto(`${s!.base}/agents?ws=north&open=${encodeURIComponent(id)}`);
+    const button = p.locator(`.pane[data-id="${id}"] [data-act="close-shell"]`);
+    await button.waitFor();
+    const session = await asked;
+    expect(dials).toEqual([]);
+
+    await p.route("**/close", async (r) => {
+      const done = answer === "closed" ? await r.fetch() : null;
+      await p.unroute("**/api/session");
+      const answered = p.waitForResponse("**/api/session");
+      await session.continue();
+      await answered;
+      await p.evaluate(() => fetch("/api/session"));
+      if (done) await r.fulfill({ response: done });
+      else await r.fulfill({ status: 500, json: { ok: false, error: "no" } });
+    });
+    const redial =
+      answer === "refused" ? p.waitForEvent("websocket") : Promise.resolve();
+    await button.click();
+    await redial;
+    if (answer === "closed") await button.waitFor({ state: "detached" });
+    await p.evaluate(() => fetch("/api/session"));
+    await ctx.close();
+    return { dials: dials.length, errors };
+  }
+
+  it("dials no shell the server has just closed", async () => {
+    if (!browser || !PTY) return;
+    expect(await closeBeforeDial("closed")).toEqual({ dials: 0, errors: [] });
+  }, 60_000);
+
+  it("dials again when the close is refused", async () => {
+    if (!browser || !PTY) return;
+    expect((await closeBeforeDial("refused")).dials).toBe(1);
   }, 60_000);
 });
