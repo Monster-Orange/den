@@ -76,8 +76,8 @@ function fitScope(root, top, lang) {
   let ro = null;
   const theme = appearanceRow(root, top, lang);
   const oneRow = () => {
-    if (!phone() || !top.querySelector('.den-scope > [data-scope="ws"]'))
-      return false;
+    if (!phone() || document.body.hasAttribute("data-phone-bar")) return false;
+    if (!top.querySelector('.den-scope > [data-scope="ws"]')) return false;
     return (
       !top.querySelector('.den-scope > [data-scope="org"]') ||
       top.hasAttribute("data-org-in-menu")

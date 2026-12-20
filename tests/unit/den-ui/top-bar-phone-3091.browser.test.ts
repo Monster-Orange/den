@@ -284,6 +284,7 @@ const row = (p: Page) =>
       countSeen: (rect("#den-bell .den-bell-n")?.width ?? 0) > 0,
       spoken: q("#ws-pill")!.getAttribute("aria-label") ?? "",
       sideways: document.documentElement.scrollWidth - w,
+      envW: rect("#env-btn")?.width ?? 0,
     };
   });
 
@@ -316,6 +317,7 @@ describe("the phone bar is one row (issue 3091, approved mock version 7)", () =>
         expect(d.company).toEqual(["12px", expect.any(String), 18]);
         expect(d.project).toEqual(["13px", "600", 18]);
         expect(d.clipped).toEqual([]);
+        expect(d.envW).toBe(0);
         expect(d.countSeen).toBe(true);
         expect(d.countGap).toBeGreaterThanOrEqual(4);
         for (const n of NAMES) expect(d.spoken).toContain(n);

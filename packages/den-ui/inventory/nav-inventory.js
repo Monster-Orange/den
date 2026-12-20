@@ -479,15 +479,23 @@ export function topCrowding(snap, tolerance = 2) {
   };
 }
 
+const oneRow = (snap) =>
+  snap.viewport.w <= 720 &&
+  snap.elements.some(
+    (e) =>
+      e.slot === "top" && e.box?.h >= 44 && e.classes.includes("den-scope-btn"),
+  );
+
 export function searchSlotDiffs(snap, tolerance = 2) {
   const out = [];
+  const single = oneRow(snap);
   const slot = searchSlot(snap.viewport.w);
   const { crowded, x } = topCrowding(snap, tolerance);
   for (const e of snap.elements) {
     if (e.slot !== "top" || !e.classes.includes("den-search") || !e.box)
       continue;
     const near = (a, b) => Math.abs(a - b) <= tolerance;
-    if (!near(e.box.x, x))
+    if (!single && !near(e.box.x, x))
       out.push({
         key: e.key,
         slot: e.slot,
@@ -495,16 +503,18 @@ export function searchSlotDiffs(snap, tolerance = 2) {
         reference: String(x),
         actual: String(e.box.x),
       });
-    const fits = crowded
-      ? e.box.w >= Math.min(SEARCH_MIN, slot.w) - tolerance &&
-        e.box.w <= slot.w + tolerance
-      : near(e.box.w, slot.w);
+    const fits = single
+      ? near(e.box.w, SEARCH_MIN)
+      : crowded
+        ? e.box.w >= Math.min(SEARCH_MIN, slot.w) - tolerance &&
+          e.box.w <= slot.w + tolerance
+        : near(e.box.w, slot.w);
     if (!fits)
       out.push({
         key: e.key,
         slot: e.slot,
         property: "slot.w",
-        reference: String(slot.w),
+        reference: String(single ? SEARCH_MIN : slot.w),
         actual: String(e.box.w),
       });
   }

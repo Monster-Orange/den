@@ -46,7 +46,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- At phone width the kit's top bar draws search and Report as icon buttons and the theme switch as one drawn icon, and the logo has no ring (issue 3091).
 - A link to `/local-dev?project=<name>&edit=poc` opens the project page with the point of contact picker open and the focus in it (issue 3117). It saves nothing until you pick.
 - Tests: when the phone terminal-keys test stops, its failure line now shows the terminal's connection, what was sent and which keys were tapped.
 

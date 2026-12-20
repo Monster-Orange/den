@@ -1500,7 +1500,7 @@ for (const engine of ["chromium", "webkit"]) {
       }
     });
 
-    it("at 390 the search sits at the same x, short or long names, with or without host chips", async () => {
+    it("at 390 the search sits at the same x, short or long names", async () => {
       const b = browsers[engine];
       if (!b) return;
       const got: Record<string, Awaited<ReturnType<typeof measure>>> = {};
@@ -1509,10 +1509,12 @@ for (const engine of ["chromium", "webkit"]) {
         got[q || "short"] = await measure(p);
         await p.context().close();
       }
-      const at = got.short!.search;
-      expect(at![0]).toBe(82);
+      for (const [q, like] of [
+        ["?long", "short"],
+        ["?long&chips", "?chips"],
+      ] as const)
+        expect([q, got[q]!.search]).toEqual([q, got[like]!.search]);
       for (const q of ["?long", "?chips", "?long&chips"]) {
-        expect([q, got[q]!.search]).toEqual([q, at]);
         expect([q, got[q]!.overflow]).toEqual([q, false]);
         expect(got[q]!.gap).toBeGreaterThanOrEqual(8);
       }

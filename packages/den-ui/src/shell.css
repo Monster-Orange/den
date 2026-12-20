@@ -1324,16 +1324,16 @@ body.den-has-shell .den-upd {
 }
 
 @media (max-width: 720px) {
-  body.den-has-shell:has(.den-top[data-onerow]):not([data-phone-bar]) {
+  body.den-has-shell:has(.den-top[data-onerow]) {
     --den-top-h: 48px;
   }
-  body:not([data-phone-bar]) .den-top[data-onerow] {
+  .den-top[data-onerow] {
     flex-wrap: nowrap;
     align-content: center;
     column-gap: 0;
     padding-inline: 0;
   }
-  body:not([data-phone-bar]) .den-top[data-onerow] .den-left {
+  .den-top[data-onerow] .den-left {
     display: flex;
     flex: 1 1 0;
     align-items: center;
@@ -1352,7 +1352,7 @@ body.den-has-shell .den-upd {
   .den-top[data-onerow] .den-chips > .den-user {
     display: none;
   }
-  body:not([data-phone-bar]) .den-top[data-onerow] .den-scope {
+  .den-top[data-onerow] .den-scope {
     order: 0;
     display: flex;
     flex: 1 1 0;
@@ -1387,19 +1387,38 @@ body.den-has-shell .den-upd {
     height: 18px;
     min-height: 0;
   }
-  .den-top[data-onerow] .den-scope > .den-ib[hidden] {
+  .den-top[data-onerow] .den-scope > .den-ib[hidden],
+  .den-top[data-onerow] .den-scope > .den-ib[data-scope="env"] {
     display: none;
   }
-  .den-top[data-onerow] .den-scope > [data-scope="ws"] {
-    position: static;
+  .den-top[data-onerow] .den-scope > button.den-ib[data-scope="ws"] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 44px;
+    padding-block: 4px;
     font-size: var(--fs-s);
     font-weight: 600;
     color: var(--text);
   }
-  .den-top[data-onerow] .den-scope > [data-scope="ws"]::after {
-    content: "";
+  .den-top[data-onerow] .den-scope > button.den-ib[data-scope="ws"][hidden] {
+    display: none;
+  }
+  .den-top[data-onerow]
+    .den-scope:has(> :is([data-scope="org"], span.den-ib):not([hidden]))
+    > button.den-ib[data-scope="ws"] {
+    justify-content: flex-end;
+  }
+  .den-top[data-onerow] .den-scope > :is([data-scope="org"], span.den-ib) {
     position: absolute;
-    inset: 0;
+    z-index: 1;
+    top: 4px;
+    inset-inline: 0;
+    pointer-events: none;
   }
   .den-top[data-onerow] .den-scope .den-v {
     display: flex;
@@ -1419,7 +1438,7 @@ body.den-has-shell .den-upd {
     text-overflow: ellipsis;
     line-height: 18px;
   }
-  body:not([data-phone-bar]) .den-top[data-onerow] .den-chips {
+  .den-top[data-onerow] .den-chips {
     flex: none;
     min-height: 0;
     gap: 0;

@@ -316,6 +316,27 @@ describe("nav inventory: red cases on the reference", () => {
     expect(ids(s, ref)).toContain("#den-search box.right");
   });
 
+  it("a one-row phone bar: the search is 44 wide wherever the names leave it", () => {
+    const el = (
+      key: string,
+      classes: string[],
+      x: number,
+      w: number,
+      h: number,
+    ) => ({ key, classes, slot: "top", box: { x, y: 0, w, h } });
+    const snap = (w: number) => ({
+      viewport: { w: 390, h: 844 },
+      elements: [
+        el("#ws-pill", ["den-ib", "den-scope-btn"], 88, 126, 44),
+        el("#den-search", ["den-search"], 214, w, 44),
+      ],
+    });
+    expect(searchSlotDiffs(snap(44))).toEqual([]);
+    expect(searchSlotDiffs(snap(32)).map((d) => d.property)).toEqual([
+      "slot.w",
+    ]);
+  });
+
   it("searchSlot: the search's x and width for a viewport, the same in any host", () => {
     expect(searchSlot(1280)).toEqual({ x: 464, w: 240 });
     expect(searchSlot(1100)).toEqual({ x: 396, w: 240 });
