@@ -9,7 +9,7 @@ export const issue = 3127;
 export const items = [3127];
 export const clauses = [
   "with no record of who started a renamed project's stack, stack up refuses and changes nothing",
-  "with that record, stack up under the new name stops the old containers and reads the same database rows",
+  "with that record, stack up under the new name, asked which data or not, stops the old containers and reads the same database rows",
 ];
 export const timeoutMs = 900000;
 
@@ -126,42 +126,76 @@ function rename(d) {
   );
 }
 
-const state = (edgeDir) => ({
-  containers: containers(OLD),
-  added: containers(NEW),
+const lines = (...args) =>
+  docker(...args)
+    .split("\n")
+    .filter(Boolean)
+    .sort();
+
+function made(ws) {
+  const label = `label=com.docker.compose.project=${project(ws)}`;
+  const ids = containers(ws);
+  return {
+    containers: ids.length
+      ? lines(
+          "inspect",
+          "-f",
+          "{{.Id}} {{.State.Status}} {{.State.StartedAt}}",
+          ...ids,
+        )
+      : [],
+    networks: lines("network", "ls", "-q", "--filter", label),
+    volumes: lines("volume", "ls", "-q", "--filter", label),
+  };
+}
+
+export const snapshot = (edgeDir) => ({
+  old: made(OLD),
+  added: made(NEW),
   routes: fs
     .readdirSync(path.join(edgeDir, "dynamic"))
     .filter((f) => f.includes(SHOP))
+    .sort()
     .map((f) => [f, fs.readFileSync(path.join(edgeDir, "dynamic", f), "utf8")]),
 });
 
 export async function setup(ctx) {
   if (!ctx.den2) return { skip: "needs-den2" };
   const den = await ctx.den2({ product: { testInstall: true } });
-  const edgeDir = path.join(den.o.bed, "shared-edge");
-  const root = den.o.bed;
-  const bin = path.join(root, "bin", den.o.productName);
-  if (!fs.existsSync(bin)) fs.symlinkSync("den-gate", bin);
-  fs.appendFileSync(
-    path.join(root, "config", `${den.o.productName}.yml`),
-    [
-      "edge:",
-      `  org: ${ORG}`,
-      `  domain: ${DOMAIN}`,
-      "  tls: none",
-      `  state_dir: ${edgeDir}`,
-      "",
-    ].join("\n"),
-  );
-  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "gate-3127-outside-"));
-  const s = { den, edgeDir, outside };
-  const repo = remote(path.join(root, "remotes"), `.${den.o.productName}.yml`);
-  s.added = readJson(
-    den.cli(["repo", "add", repo, "-w", OLD, "--json"], { timeout: 120000 }),
-    "repo add",
-  );
-  s.edgeUp = cli(den, outside, "edge", "up");
-  return s;
+  let outside;
+  try {
+    const edgeDir = path.join(den.o.bed, "shared-edge");
+    const root = den.o.bed;
+    const bin = path.join(root, "bin", den.o.productName);
+    if (!fs.existsSync(bin)) fs.symlinkSync("den-gate", bin);
+    fs.appendFileSync(
+      path.join(root, "config", `${den.o.productName}.yml`),
+      [
+        "edge:",
+        `  org: ${ORG}`,
+        `  domain: ${DOMAIN}`,
+        "  tls: none",
+        `  state_dir: ${edgeDir}`,
+        "",
+      ].join("\n"),
+    );
+    outside = fs.mkdtempSync(path.join(os.tmpdir(), "gate-3127-outside-"));
+    const s = { den, edgeDir, outside };
+    const repo = remote(
+      path.join(root, "remotes"),
+      `.${den.o.productName}.yml`,
+    );
+    s.added = readJson(
+      den.cli(["repo", "add", repo, "-w", OLD, "--json"], { timeout: 120000 }),
+      "repo add",
+    );
+    s.edgeUp = cli(den, outside, "edge", "up");
+    return s;
+  } catch (e) {
+    if (outside) fs.rmSync(outside, { recursive: true, force: true });
+    await den.close();
+    throw e;
+  }
 }
 
 export async function run(ctx, s) {
@@ -178,19 +212,23 @@ export async function run(ctx, s) {
   const record = path.join(edgeDir, "stacks", project(OLD), "owners.json");
   const kept = fs.readFileSync(record, "utf8");
   fs.rmSync(record);
-  const untouched = state(edgeDir);
+  const untouched = snapshot(edgeDir);
   const refused = cli(den, outside, "stack", "up", SHOP, "-w", NEW);
   out.refused = {
     code: refused.code,
     as: refused.said.includes("stack_takeover.route_held"),
-    same: JSON.stringify(state(edgeDir)) === JSON.stringify(untouched),
+    same: JSON.stringify(snapshot(edgeDir)) === JSON.stringify(untouched),
     rows: rows(OLD),
     said: refused.said,
   };
 
   fs.writeFileSync(record, kept);
-  const taken = cli(den, outside, "stack", "up", SHOP, "-w", NEW);
+  const up = ["stack", "up", SHOP, "-w", NEW];
+  let taken = cli(den, outside, ...up);
+  const asked = taken.said.includes("stack_takeover.choice_needed");
+  if (asked) taken = cli(den, outside, ...up, "--use-volumes-of", OLD);
   out.taken = {
+    asked,
     code: taken.code,
     old: containers(OLD),
     rows: taken.code === 0 ? rows(NEW) : null,
@@ -232,7 +270,7 @@ export async function teardown(ctx, s) {
   if (!s?.den) return;
   try {
     const left = [...containers(OLD), ...containers(NEW)];
-    if (left.length) docker("rm", "-f", ...left);
+    if (left.length) quiet("rm", "-f", ...left);
     quiet("rm", "-f", EDGE);
     for (const ws of [OLD, NEW]) {
       quiet("network", "rm", `${project(ws)}_default`);
