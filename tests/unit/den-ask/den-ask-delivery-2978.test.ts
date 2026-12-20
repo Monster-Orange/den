@@ -4,6 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import {
   ASK_NO_ANSWER_MS,
+  readOpen,
   sendAsk,
   type AskRecord,
 } from "../../../src/shared/den-ask/store.js";
@@ -188,5 +189,28 @@ describe("issue 2978: the refusal gives no command to run", () => {
     expect(asker.typed[0]!.split('"release"').join("")).not.toContain(
       "release",
     );
+  });
+});
+
+describe("issue 2978: the open record around typing", () => {
+  const open = () => readOpen(d, "release", "a1");
+
+  it("is not written back when the lead answered during typing", async () => {
+    sendAsk(d, ask("a1"));
+    const r = rig("release", {
+      type: async () => {
+        expect(reply("a1", "done")).toMatchObject({ ok: true });
+        return true;
+      },
+    });
+    await r.w.tick();
+    expect(open()).toBeFalsy();
+  });
+
+  it("is removed when the lead did not take the ask", async () => {
+    sendAsk(d, ask("a1"));
+    const r = rig("release", { type: async () => false });
+    await r.w.tick();
+    expect(open()).toBeFalsy();
   });
 });
