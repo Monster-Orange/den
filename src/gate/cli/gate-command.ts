@@ -1,4 +1,5 @@
 import { realExec, signalCode, type GateRun } from "./gate-exec.js";
+import { readHubConfig } from "../../hub-link/hub.js";
 export {
   GATE_HOLD_NEVER_STARTED,
   GATE_HOLD_SHIM,
@@ -93,6 +94,7 @@ import {
 import { descendsFrom } from "../../sign-in/peer-process.js";
 import {
   allowOf,
+  allowOfHub,
   checkBaseUrl,
   isLoopbackHost,
 } from "../pw-guard.js";
@@ -179,11 +181,24 @@ export const GATE_HELP = {
     '    [--browser-host-only "<project>, label:<pattern>"]   browser runs kept here ("" clears)',
     "    [--route-agents 0|1]   agents' heavy runs go through the gate (0: run as written, counted)",
     "    [--throwaway-sweep 0|1]   Den removes throwaway test containers whose run ended (0: never runs docker for them)",
-    '    [--route-commands "jest, vitest, tsc, playwright, npm test, npm run test*"]   the programs routed ("" clears)',
+    '    [--route-commands "jest, vitest, tsc, playwright, npm test, npm run test*, node --test, eslint, npm run typecheck, npm run lint*"]   the programs routed ("" clears)',
     "A CI job in a runner VM takes a slot over HTTP with a gate-only runner",
     "token (an agent asks for one; you allow it): docs/gate-slots.md.",
   ],
 };
+
+function hubAllow(d: GateDeps): string[] {
+  const hub = allowOfHub((d.hubUrl ?? linkedHubUrl)());
+  return hub ? [hub] : [];
+}
+
+function linkedHubUrl(): string | null {
+  try {
+    return readHubConfig()?.url ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export interface GateDeps {
   store: GateStore;
@@ -210,6 +225,7 @@ export interface GateDeps {
   server?: PersonServer;
   docker?: Docker;
   browserRead?: BrowserRead;
+  hubUrl?: () => string | null;
 }
 
 async function viaServer(
@@ -905,7 +921,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
         ...(endpoint !== undefined ? { value: endpoint } : {}),
       }),
     );
-  const allow: string[] = [];
+  const allow: string[] = where && where !== "local" ? hubAllow(d) : [];
   if (where && where !== "local") {
     if (!urls.length)
       throw new GateUsage(

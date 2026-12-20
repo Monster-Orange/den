@@ -7,6 +7,7 @@ import {
   termTheme,
 } from "/term-pane.js";
 import { imeOnce } from "/term-input.js";
+import { neverStarted } from "/agent-this-den.js";
 import { touchScroll } from "/term-touch.js";
 import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
@@ -66,7 +67,7 @@ export function serverAgentView(s, o = {}) {
       autoStart: false,
       terminal: null,
     };
-  if (s.neverStarted && s.state === "none" && o.home)
+  if (neverStarted(s) && o.home)
     return {
       sub,
       body: `<p class="note" data-note="starting">${esc(t("sa.starting"))}</p>${readsOnly}`,
@@ -80,13 +81,14 @@ export function serverAgentView(s, o = {}) {
       autoStart: false,
       terminal: null,
     };
+  const never = neverStarted(s);
   return {
     sub,
     body:
-      `<div class="sa-idle" data-note="idle"><p>${esc(t("sa.idle", { name: s.name }))}</p>` +
+      `<div class="sa-idle" data-note="${never ? "never" : "idle"}"><p>${esc(never ? t("sa.never", { name: s.name }) : t("sa.idle", { name: s.name }))}</p>` +
       `<button type="button" class="den-btn primary" data-act="start">${esc(t("sa.start"))}</button></div>` +
       readsOnly +
-      freshBtn,
+      (never ? "" : freshBtn),
     autoStart: false,
     terminal: null,
   };

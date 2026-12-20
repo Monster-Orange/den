@@ -35,7 +35,10 @@ beforeAll(async () => {
   stub = http.createServer((_q, r) => r.end("ok"));
   await new Promise<void>((r) => stub!.listen(0, "localhost", r));
   const stubUrl = `http://localhost:${(stub.address() as AddressInfo).port}`;
-  s = await startAgentsPageServer({ health: { notes: `${stubUrl}/health` } });
+  s = await startAgentsPageServer({
+    serverAgent: "never",
+    health: { notes: `${stubUrl}/health` },
+  });
   expect(await s.settings({ shell: { pins: ["notes"] } })).toBe(200);
   latest =
     (
@@ -265,7 +268,7 @@ const SURFACES: {
     name: "the server agent's page",
     async run(scheme, z) {
       const p = await page("/server-agent", scheme, z);
-      await p.waitForSelector('[data-note="idle"]', { timeout: 20_000 });
+      await p.waitForSelector('[data-note="never"]', { timeout: 20_000 });
       const r = await scan(p, "#den-content");
       await p.context().close();
       return r;

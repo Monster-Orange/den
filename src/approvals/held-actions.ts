@@ -1,5 +1,6 @@
 import { line, reviewLines, type ReviewLine } from "./review-lines.js";
 import { heldOpAction as op, type HeldOp } from "./held-op.js";
+import * as host from "./host-held-actions.js";
 import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import { isPersonal } from "../shared/agents/sandbox-rollout.js";
@@ -43,7 +44,7 @@ export interface TryResult {
   lines: string[];
 }
 
-export interface HeldActionDeps {
+export interface HeldActionDeps extends host.HostHeldDeps {
   rules: () => PathRules;
   validate: ManifestValidator;
   workspaceCreateRefusal: (name: string | undefined) => string | null;
@@ -104,7 +105,6 @@ export interface HeldActionDeps {
   gateRunnerToken?: HeldOp;
   gateBoxSet?: HeldOp;
   gateBoxRemove?: HeldOp;
-  terminalHostRestart?: HeldOp;
   webUrlSet?: HeldAction;
   gateRunnerEntry?: HeldOp;
   agentImport?: (args: {
@@ -160,7 +160,7 @@ export const CRITICAL_HELD_ACTIONS: ReadonlySet<string> = new Set([
   "gate_runner_token_create",
   "gate_box_set",
   "gate_box_remove",
-  "host_restart",
+  ...host.HOST_HELD_ACTIONS,
   "den_env_hold_on",
   "den_env_allow_keep",
   "test_person_setup",
@@ -663,11 +663,6 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     d.gateRunnerEntry,
     "this Den can't set CI runner entries here",
   );
-  const terminalHostRestart = op(
-    d.terminalHostRestart,
-    "this Den can't restart its terminal host here",
-  );
-
   const repoClone: HeldAction = {
     check(a, who): HeldCheck {
       if (!d.reposRoot)
@@ -1103,7 +1098,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     gate_box_set: gateBoxSet,
     gate_settings_set: gateSettings,
     gate_box_remove: gateBoxRemove,
-    host_restart: terminalHostRestart,
+    ...host.hostHeldActions(d),
     test_person_setup: d.testPersonSetup ?? {
       check: () => ({
         ok: false,

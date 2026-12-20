@@ -1509,16 +1509,14 @@ import {
 } from "../../shared/agents/hub-mcp-connect.js";
 import {
   handleAgentRoutes,
-  refreshTerminalHost,
   startAgentUpkeep,
-  terminalHostRefreshing,
   startLogoutWatch,
   webDeps as agentWebDeps,
 } from "../../agents/agent-routes.js";
 import { handleStandingRoutes } from "../../agents/standing-routes.js";
 import { SUBAGENT_START_PATH, handleSubagentStart } from "./subagent-routes.js";
 import { SubagentGate } from "../../shared/agents/subagent-gate.js";
-import { hostRestartOp } from "../../updates/host-restart-held.js";
+import { hostHeldOps } from "../../updates/host-held-ops.js";
 import {
   agentInputState,
   checkAgentCreate,
@@ -1549,8 +1547,6 @@ import {
   policyResolver,
   restartResolver,
   modeResolver,
-  busyAgentHolds,
-  runningAgentIds,
   runningSubagents,
 } from "../../agents/agent-ops.js";
 import { personaHeldOps } from "../../agents/persona-held-ops.js";
@@ -1623,7 +1619,7 @@ import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
 import { commandEnv } from "../../shared/process/login-env.js";
 import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
-import { patchDefaultMode } from "./default-mode-setting.js";
+import { agentData, patchDefaultMode } from "./default-mode-setting.js";
 import { inPersonRequest, readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
@@ -4722,27 +4718,9 @@ function approvalDeps(): ApprovalDeps {
     })(),
     webUrlSet: webUrlSetAction(webUrlSetDeps()),
     gateRunnerEntry: gateRunnerEntryOp({ store: () => gates() }),
-    terminalHostRestart: hostRestartOp({
-      refreshing: terminalHostRefreshing,
+    ...hostHeldOps({
+      web: agentWebDeps,
       personal: isPersonalInstall,
-      turnsRunning: async () => {
-        const d = agentWebDeps();
-        return (await busyAgentHolds(d, await runningAgentIds(d))).length > 0;
-      },
-      waitSeconds: () => {
-        try {
-          return readSessionsConfig().hostRestartWaitSeconds;
-        } catch {
-          return 900;
-        }
-      },
-      start: (o) =>
-        refreshTerminalHost(
-          agentWebDeps(),
-          (line) => serverLog(line, "lifecycle"),
-          "held",
-          o ?? {},
-        ),
       log: (line) => serverLog(line, "lifecycle"),
       hold: (card, agent) =>
         holdForPerson("host_restart", card as HeldCheck, agent),
@@ -5540,15 +5518,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
-    coach: (() => {
-      try {
-        return {
-          enabled: readAgentsConfig(undefined, user).coach?.enabled !== false,
-        };
-      } catch {
-        return null;
-      }
-    })(),
+    coach: coachWeb.row(user),
     agent_issue_writes: (() => {
       try {
         const c = issueWriteSettings(() => user, readDenConfig);
@@ -9094,7 +9064,7 @@ async function handleRequest(
         language: uiLanguage(user.language),
         ui_languages: UI_LANGUAGES,
         time_zone: timeZonePref(user.time_zone),
-        agents_default_mode: user.agents?.default_mode ?? null,
+        ...agentData(user),
         health_poll: healthPollSeconds(() => user),
         git_reads: { at_once: gitReadsAtOnce(() => user) },
         hub_groups: (() => {
@@ -9302,7 +9272,7 @@ async function handleRequest(
           if (!g.ok) return send400(res, g.error);
           gatePatch = g.patch;
         }
-        const mode = patchDefaultMode(user, body.agents_default_mode);
+        const mode = patchDefaultMode(user, body.agents_default_mode, body.agents_account_pairs);
         if (!mode.ok) return send400(res, mode.error);
         const modesChanged = mode.changed;
         const own = patchUpdatePrefs(
@@ -9538,7 +9508,7 @@ async function handleRequest(
           }
         }
         personSetCaps(readUserConfig(), user, denForCaps());
-        writeUserConfig(user, auditActorOf(req)?.agent);
+        writeUserConfig(user, auditActorOf(req)?.agent); mode.audit();
         if (hubSaved) {
           const saved = hubSaved;
           const m = await import("../../hub-link/hub-change.js");
@@ -9568,7 +9538,7 @@ async function handleRequest(
             }
           })(),
           gate_slots: gates().settings(),
-          agents_default_mode: user.agents?.default_mode ?? null,
+          ...agentData(user),
           ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
@@ -10719,6 +10689,7 @@ void CRASH_GATE.then(() => {
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
         });
+        coachWeb.startDaily(() => notificationDeps().store);
         (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
       });
     void hubChecked

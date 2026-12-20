@@ -125,7 +125,16 @@ describe("the rail", () => {
       {
         heading: "Develop",
         tag: null,
-        items: ["local-dev", "graph", "agents", "terminal", "services", "logs"],
+        items: [
+          "local-dev",
+          "graph",
+          "agents",
+          "server-agent",
+          "coach",
+          "terminal",
+          "services",
+          "logs",
+        ],
       },
       { heading: "Verify", tag: null, items: ["verify", "tests"] },
       { heading: "Ship", tag: null, items: ["environments", "release"] },
@@ -231,7 +240,16 @@ describe("the rail", () => {
       [
         "Develop",
         null,
-        ["local-dev", "graph", "agents", "terminal", "services", "logs"],
+        [
+          "local-dev",
+          "graph",
+          "agents",
+          "server-agent",
+          "coach",
+          "terminal",
+          "services",
+          "logs",
+        ],
       ],
       ["Verify", null, ["verify", "tests"]],
       ["Ship", null, ["environments", "release"]],
@@ -270,6 +288,39 @@ describe("the rail", () => {
     expect(await p.getAttribute('[data-nav="logs"]', "aria-label")).toBe(
       "Logs, 3 open",
     );
+    await p.context().close();
+  });
+
+  it("has the Den agent and Coach entries, which open the server agent's page", async () => {
+    if (!browser) return;
+    const { p } = await mount("logs");
+    expect(await p.getAttribute('[data-nav="server-agent"]', "href")).toBe(
+      "/server-agent",
+    );
+    expect(await p.getAttribute('[data-nav="coach"]', "href")).toBe(
+      "/server-agent?tab=coach",
+    );
+    const shots = process.env.DEN_COACH_A_SHOTS;
+    if (shots) {
+      await p.evaluate(() =>
+        (
+          window as unknown as { denShell: { setState(s: unknown): void } }
+        ).denShell.setState({ coachNew: 3 }),
+      );
+      for (const scheme of ["light", "dark"] as const) {
+        await p.emulateMedia({ colorScheme: scheme });
+        for (const w of [1280, 390]) {
+          await p.setViewportSize({ width: w, height: w === 390 ? 844 : 800 });
+          if (w === 390) {
+            const burger = p.locator("#den-menu-btn");
+            if (await burger.count()) await burger.click();
+          }
+          await p.screenshot({
+            path: path.join(shots, `menu-${w}-${scheme}.png`),
+          });
+        }
+      }
+    }
     await p.context().close();
   });
 
@@ -1043,7 +1094,16 @@ describe("Navigation prefs (R21)", () => {
       {
         heading: "Develop",
         tag: null,
-        items: ["logs", "local-dev", "graph", "agents", "terminal", "services"],
+        items: [
+          "logs",
+          "local-dev",
+          "graph",
+          "agents",
+          "server-agent",
+          "coach",
+          "terminal",
+          "services",
+        ],
       },
       { heading: "Ship", tag: null, items: ["environments", "release"] },
       "den-rail-grow",

@@ -210,15 +210,20 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         await p
           .locator(`[data-id="${sid}"] [data-pane-bar] [data-act="back"]`)
           .tap();
-      await p.evaluate(() => {
+      await p.evaluate((id) => {
         const l = document.querySelector<HTMLElement>("#agl")!;
         l.style.maxHeight = "120px";
         l.style.overflow = "auto";
         const pad = document.createElement("div");
         pad.style.height = "1500px";
         l.append(pad);
-        l.scrollTop = 25;
-      });
+        const row = l.querySelector(`[data-id="${id}"]`)!;
+        l.scrollTop =
+          row.getBoundingClientRect().top -
+          l.getBoundingClientRect().top +
+          l.scrollTop -
+          10;
+      }, sid);
       const before = await p.evaluate(
         () => document.querySelector<HTMLElement>("#agl")!.scrollTop,
       );
@@ -380,7 +385,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(msg!.top).toBeGreaterThanOrEqual(box!.bottom - 1);
     });
 
-    it("Start agent is small, and the agent screen runs edge to edge with small buttons", async () => {
+    it("the agent screen runs edge to edge with small buttons", async () => {
       if (!browsers.size) return;
       if (await phoneScreen(p)) {
         await p
@@ -388,15 +393,6 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
           .tap();
       }
       await p.locator(`#agl [data-id="${sid}"]`).waitFor();
-      for (const id of ["#ag-start", "#ag-start-more"]) {
-        const start = await rect(p, id);
-        expect(start!.bottom - start!.top).toBeLessThanOrEqual(32);
-      }
-      const title = await rect(p, "#ag-h");
-      const head = await rect(p, "#ag-start");
-      const chevron = await rect(p, "#ag-start-more");
-      expect(chevron!.right).toBeGreaterThanOrEqual(width - 26);
-      expect(Math.abs(head!.top - title!.top)).toBeLessThanOrEqual(6);
       await openAgent(p);
       const at = (sel: string) => rect(p, `[data-id="${sid}"] ${sel}`);
       const term = await at("[data-term]");

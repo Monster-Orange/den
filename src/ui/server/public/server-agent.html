@@ -138,9 +138,23 @@
         align-items: center;
         gap: 12px;
         margin-bottom: 10px;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
       }
       .sa-idle p {
         margin: 0;
+        flex: 1;
+        min-width: 0;
+      }
+      .sa-idle .den-btn {
+        flex: none;
+      }
+      @media (max-width: 720px) {
+        .sa-idle .den-btn {
+          min-height: 44px;
+        }
       }
       /* The terminal is the page: it takes what is left. */
       #sa-pane {
