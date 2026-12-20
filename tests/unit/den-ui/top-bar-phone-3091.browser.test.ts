@@ -103,7 +103,7 @@ const probe = (p: Page): Promise<Probe> =>
     const top = document.querySelector("header")!;
     const search = top.querySelector<HTMLElement>("#den-search")!;
     const report = top.querySelector<HTMLElement>("[data-den-report]");
-    const theme = top.querySelector<HTMLElement>("#appearance-btn")!;
+    const theme = document.querySelector<HTMLElement>("#appearance-btn")!;
     const svgIn = (e: Element) => [...e.querySelectorAll("svg")];
     const controls = [
       ...top.querySelectorAll<HTMLElement>("button, a[href], input, select"),
@@ -181,7 +181,6 @@ describe("the kit's top bar at phone width draws search, Report and the theme sw
         expect(d.theme.glyphs).toBe(false);
         expect(d.theme.named).toBe(true);
         expect(d.theme.popup).toBe("menu");
-        expect(d.viewport - d.theme.r).toBeGreaterThanOrEqual(4);
         for (const c of d.controls)
           expect(c.box.r).toBeLessThanOrEqual(d.viewport);
         for (let i = 0; i < d.controls.length; i++)
@@ -212,4 +211,153 @@ describe("the kit's top bar at phone width draws search, Report and the theme sw
         expect(d.logoShadows).toEqual([]);
         await p.context().close();
       }, 90_000);
+});
+
+const NAMES = ["Northwind Trading Company", "storefront-redesign-and-search"];
+
+async function named(p: Page): Promise<void> {
+  await p.locator("#ws-pill").waitFor({ timeout: 15_000 });
+  await p.evaluate(([company, project]) => {
+    document.querySelector("header .den-org-name")!.textContent = company!;
+    document.querySelector("#ws-pill .den-vn")!.textContent = project!;
+    document.querySelector<HTMLElement>("#org-crumb")!.hidden = false;
+    const n = document.querySelector<HTMLElement>("#den-bell .den-bell-n")!;
+    n.hidden = false;
+    n.textContent = "99+";
+  }, NAMES);
+  await p.waitForTimeout(400);
+}
+
+const row = (p: Page) =>
+  p.evaluate(() => {
+    const q = (sel: string) => document.querySelector<HTMLElement>(sel);
+    const rect = (sel: string) => q(sel)?.getBoundingClientRect();
+    const parts = [
+      "#den-menu-btn",
+      "header .den-brand",
+      "header .den-scope",
+      "#den-search",
+      "#den-chip-fold",
+      "header [data-den-report]",
+      "#den-bell",
+    ]
+      .map((sel) => ({ sel, r: rect(sel) }))
+      .filter((a) => a.r && a.r.width > 0)
+      .map((a) => ({
+        sel: a.sel,
+        l: a.r!.left,
+        r: a.r!.right,
+        w: a.r!.width,
+        h: a.r!.height,
+        mid: a.r!.top + a.r!.height / 2,
+      }));
+    const text = (sel: string) => {
+      const el = q(sel)!;
+      const css = getComputedStyle(el);
+      return [css.fontSize, css.fontWeight, el.getBoundingClientRect().height];
+    };
+    const clipped: string[] = [];
+    for (const sel of ["header .den-org-name", "#ws-pill .den-vn"]) {
+      const el = q(sel)!;
+      const was = el.textContent;
+      el.textContent = "gpy 開発 Ẅ gpy";
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const t = range.getBoundingClientRect();
+      for (let b: HTMLElement | null = el; b; b = b.parentElement) {
+        if (b.matches("header")) break;
+        if (getComputedStyle(b).overflowY === "visible") continue;
+        const r = b.getBoundingClientRect();
+        if (t.top < r.top - 0.25 || t.bottom > r.bottom + 0.25)
+          clipped.push(`${sel} in ${b.id || b.className}`);
+      }
+      el.textContent = was;
+    }
+    const w = document.documentElement.clientWidth;
+    return {
+      header: rect("header.den-top")!.height,
+      parts,
+      company: text("header .den-org-name"),
+      project: text("#ws-pill .den-vn"),
+      clipped,
+      countGap: w - (rect("#den-bell .den-bell-n")?.right ?? w),
+      countSeen: (rect("#den-bell .den-bell-n")?.width ?? 0) > 0,
+      spoken: q("#ws-pill")!.getAttribute("aria-label") ?? "",
+      sideways: document.documentElement.scrollWidth - w,
+    };
+  });
+
+describe("the phone bar is one row (issue 3091, approved mock version 7)", () => {
+  for (const name of BROWSERS)
+    for (const width of [390, 360])
+      it(`${name} ${width} px: one 48 px row with 44 px tap areas and both names`, async () => {
+        const p = await open(browsers[name]!, "light", width);
+        await named(p);
+        const d = await row(p);
+        expect(d.header).toBeLessThanOrEqual(49);
+        expect(d.parts.map((a) => a.sel)).toEqual(
+          expect.arrayContaining([
+            "#den-menu-btn",
+            "header .den-brand",
+            "header .den-scope",
+            "#den-search",
+            "header [data-den-report]",
+            "#den-bell",
+          ]),
+        );
+        for (const a of d.parts) {
+          expect([a.sel, Math.round(a.w) >= 44]).toEqual([a.sel, true]);
+          expect([a.sel, Math.round(a.h) >= 44]).toEqual([a.sel, true]);
+          expect(Math.abs(a.mid - d.parts[0]!.mid)).toBeLessThanOrEqual(2);
+        }
+        const inOrder = [...d.parts].sort((a, b) => a.l - b.l);
+        for (let i = 1; i < inOrder.length; i++)
+          expect(inOrder[i]!.l).toBeGreaterThanOrEqual(inOrder[i - 1]!.r - 0.5);
+        expect(d.company).toEqual(["12px", expect.any(String), 18]);
+        expect(d.project).toEqual(["13px", "600", 18]);
+        expect(d.clipped).toEqual([]);
+        expect(d.countSeen).toBe(true);
+        expect(d.countGap).toBeGreaterThanOrEqual(4);
+        for (const n of NAMES) expect(d.spoken).toContain(n);
+        expect(d.sideways).toBeLessThanOrEqual(0);
+        await p.context().close();
+      }, 90_000);
+
+  for (const name of BROWSERS)
+    it(`${name}: a tap on the company opens the menu, which shows it in full`, async () => {
+      const p = await open(browsers[name]!, "light", 390);
+      const company = await p.locator("header .den-org-name").textContent();
+      const at = (await p.locator("#org-crumb").boundingBox())!;
+      await p.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+      const menu = p.locator("#den-pop-ws");
+      await menu.waitFor({ timeout: 10_000 });
+      expect(await menu.locator("[data-den-menu-org]").textContent()).toContain(
+        company!,
+      );
+      await p.context().close();
+    }, 90_000);
+
+  for (const name of BROWSERS)
+    it(`${name}: the theme switch is in the menu on a phone and back in the bar on a laptop`, async () => {
+      const p = await open(browsers[name]!, "light", 390);
+      const inBar = p.locator("header.den-top #appearance-btn");
+      await expect(inBar.count()).resolves.toBe(0);
+      await p.click("#den-menu-btn");
+      const btn = p.locator("#den-rail #appearance-btn");
+      await btn.waitFor({ timeout: 10_000 });
+      const box = (await btn.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      const account = (await p
+        .locator("#den-rail [data-den-account]")
+        .boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(account.y + 1);
+      await btn.click();
+      const radios = p.locator('[role="menuitemradio"]');
+      await radios.first().waitFor({ timeout: 10_000 });
+      expect(await radios.count()).toBeGreaterThanOrEqual(3);
+      await p.keyboard.press("Escape");
+      await p.setViewportSize({ width: 1280, height: 844 });
+      await inBar.waitFor({ timeout: 10_000 });
+      await p.context().close();
+    }, 90_000);
 });
