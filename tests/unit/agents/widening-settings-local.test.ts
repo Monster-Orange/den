@@ -68,14 +68,13 @@ describe("agents.<id>.grants (issue 1072)", () => {
       [{}, { agents: { planner: { grants: ["south"] } } }, ["south"]],
     ] as const) {
       const r = await rig();
-      const packs = path.join(r.dir, "personas");
+      const packs = path.join(r.stateDir, "personas");
       fs.mkdirSync(packs, { recursive: true });
       fs.writeFileSync(
         path.join(packs, "planner.md"),
         "---\nname: planner\n---\nYou plan.\n",
       );
       const read = readAgentsConfig(org(o), user(u));
-      r.config.personaPacks = ["personas"];
       r.config.agents = read.agents;
       expect(
         await cmdAgents(

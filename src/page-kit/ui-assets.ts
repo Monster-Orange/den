@@ -231,6 +231,7 @@ const KIT_SHELL_NAMES = [
   "shellHtml",
   "topBarHtml",
   "markHtml",
+  "withOrgMenu",
   "railHtml",
   "railGroupHtml",
   "navItemHtml",
