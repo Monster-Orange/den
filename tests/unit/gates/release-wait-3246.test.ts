@@ -1,4 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import { assign } from "../../../src/gate/boxes.js";
 import {
   expectedStart,
@@ -7,6 +10,9 @@ import {
   releaseWaitsFor,
   type GateEntry,
 } from "../../../src/gate/rules.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { slotLine } from "../../../src/gate/cli/gate-command.js";
 
 const at = (hhmmss: string) => Date.parse(`2026-12-19T${hhmmss}Z`);
 const entry = (
@@ -64,10 +70,13 @@ describe("issue 3246: the 2026-12-19 entries", () => {
 
   it("when the release run ends or is withdrawn, held cpu runs start at once, oldest first", () => {
     const newer = entry("newer", "cpu", "19:40:00");
-    const holding = { ...rel, grantedAt: new Date(at("19:41:00")).toISOString() };
-    expect(grants([holding, newer, old], GATE_DEFAULTS, at("19:42:00"))).toEqual(
-      [],
-    );
+    const holding = {
+      ...rel,
+      grantedAt: new Date(at("19:41:00")).toISOString(),
+    };
+    expect(
+      grants([holding, newer, old], GATE_DEFAULTS, at("19:42:00")),
+    ).toEqual([]);
     expect(grants([newer, old], GATE_DEFAULTS, at("19:45:00"))).toEqual([
       "old",
       "newer",
@@ -114,5 +123,40 @@ describe("issue 3246: the 2026-12-19 entries", () => {
     expect(
       grants([yielding, old, other], GATE_DEFAULTS, at("19:30:00")),
     ).toEqual(["old"]);
+  });
+});
+
+describe("issue 3246: gate status says what a release run waits for", () => {
+  it("names the cpu run going in the status line and in the view", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-gate3246-"));
+    try {
+      const now = at("19:30:00");
+      const store = new GateStore({
+        dir,
+        alive: () => true,
+        now: () => now,
+        load: () => 0,
+        cores: () => 8,
+        free: () => null,
+        swap: () => null,
+      });
+      const ask = { who: "w", pid: 1, estimateMin: 4 };
+      const going = store.ask({ ...ask, kind: "cpu", label: "c" });
+      const rel = store.ask({
+        ...ask,
+        kind: "browser",
+        label: "r",
+        priority: { reason: "r" },
+      });
+      const all = store.list();
+      const waiting = all.find((e) => e.id === rel.id)!;
+      expect(waiting.grantedAt).toBeUndefined();
+      expect(slotLine(waiting, all, now, store.settings())).toContain(going.id);
+      expect(
+        gateView(store, now).slots.find((v) => v.id === rel.id)?.waitsFor,
+      ).toEqual([going.id]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
