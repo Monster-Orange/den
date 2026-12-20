@@ -5518,15 +5518,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
-    coach: (() => {
-      try {
-        return {
-          enabled: readAgentsConfig(undefined, user).coach?.enabled !== false,
-        };
-      } catch {
-        return null;
-      }
-    })(),
+    coach: coachWeb.row(user),
     agent_issue_writes: (() => {
       try {
         const c = issueWriteSettings(() => user, readDenConfig);
@@ -10698,6 +10690,7 @@ void CRASH_GATE.then(() => {
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
         });
+        coachWeb.startDaily(() => notificationDeps().store);
         (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
       });
     void hubChecked
