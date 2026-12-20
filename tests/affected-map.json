@@ -4607,6 +4607,11 @@
       "why": "tests that load gate/2567.mjs"
     },
     {
+      "when": ["gate/3127.mjs"],
+      "run": ["tests/unit/gates/gate-3127-state.test.ts"],
+      "why": "tests that load gate/3127.mjs"
+    },
+    {
       "when": ["gate/335.mjs"],
       "run": ["tests/unit/test-infra/brittle-prose-2208.test.ts"],
       "why": "tests that load gate/335.mjs"
