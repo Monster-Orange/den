@@ -324,13 +324,14 @@ describe("nav inventory: red cases on the reference", () => {
       w: number,
       h: number,
     ) => ({ key, classes, slot: "top", box: { x, y: 0, w, h } });
-    const snap = (w: number) => ({
-      viewport: { w: 390, h: 844 },
-      elements: [
-        el("#ws-pill", ["den-ib", "den-scope-btn"], 88, 126, 44),
-        el("#den-search", ["den-search"], 214, w, 44),
-      ],
-    });
+    const snap = (w: number) =>
+      ({
+        viewport: { w: 390, h: 844 },
+        elements: [
+          el("#ws-pill", ["den-ib", "den-scope-btn"], 88, 126, 44),
+          el("#den-search", ["den-search"], 214, w, 44),
+        ],
+      }) as unknown as Parameters<typeof searchSlotDiffs>[0];
     expect(searchSlotDiffs(snap(44))).toEqual([]);
     expect(searchSlotDiffs(snap(32)).map((d) => d.property)).toEqual([
       "slot.w",
