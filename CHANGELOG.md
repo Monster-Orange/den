@@ -23,7 +23,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- Test gate (issue 3246): while a release-priority browser run waits for this machine, no new unit test run starts here, however early it asked, and browser runs on test boxes no longer count against it. `den gate status` names the runs it waits for and when. Such a run still starts alone, so it can wait longer than a plain one. `release_pass_other_kind_minutes` now only orders the queue.
 - In dark, the highlighted row in Den's menus now stands out from the menu, so it can be seen (issue 3228).
 - When Den can't read the owner's public name from GitHub at start, the log now says why (issue 1555): the cause's code and message, never headers or tokens. A connection that was refused or reset, or a name lookup that failed for now, is tried once more before giving up.
 - Den no longer brings an agent back after you answer No to the folder trust question; it waits until you start it.
