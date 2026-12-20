@@ -104,6 +104,9 @@ export async function typeMessage(
       status: 409,
       code: "not_running",
     });
+  const { notificationDeps } =
+    await import("../../notifications/notification-service.js");
+  notificationDeps().attention.answered(rec.id);
 }
 
 export async function sayToAgent(

@@ -110,3 +110,38 @@ export function ownRun(
     (!w.input || !run.input || w.input === run.input)
   );
 }
+
+export interface Waiting {
+  why: WaitingWhy;
+  text: string;
+  what: string;
+  at: number;
+  mark: string | null;
+  workspace: string;
+  byHook: boolean;
+  byStatus?: boolean;
+  fromStatus?: boolean;
+  input?: string;
+  lead?: string;
+  turn?: boolean;
+  dialog?: boolean;
+  rowed?: boolean;
+  behind?: boolean;
+}
+
+export const openAsk = (w: Waiting | undefined): boolean =>
+  w?.why === "asked" && !w.turn && !w.dialog && !w.lead;
+
+export function markFrom(n: Notification, hooked: boolean): Waiting {
+  const at = Date.parse(n.at);
+  return {
+    why: "asked",
+    text: n.text,
+    what: keptWhat(n),
+    at: Number.isFinite(at) ? at : 0,
+    mark: null,
+    workspace: n.scope.replace(/^workspace\//, ""),
+    byHook: hooked,
+    rowed: true,
+  };
+}

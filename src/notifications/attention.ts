@@ -1,7 +1,6 @@
 import { agentPagePath } from "../shared/agent-links.js";
 import {
   isOpenAsk,
-  type NoteMsg,
   type Notification,
   type NotificationStore,
 } from "./notifications.js";
@@ -9,10 +8,13 @@ import { trimWhat } from "../shared/agents/guardrails/attention-hook.js";
 import {
   askedVersions,
   keptWhat,
+  markFrom,
   namesKey,
+  openAsk,
   ownRun,
   rowWhy,
   settledSay,
+  type Waiting,
   waitingNote,
   type WaitingWhy,
 } from "./attention-rows.js";
@@ -88,23 +90,6 @@ interface SettledAsk {
   name: string;
   question: string;
   typed: boolean;
-}
-
-interface Waiting {
-  why: WaitingWhy;
-  text: string;
-  what: string;
-  at: number;
-  mark: string | null;
-  workspace: string;
-  byHook: boolean;
-  byStatus?: boolean;
-  fromStatus?: boolean;
-  input?: string;
-  lead?: string;
-  turn?: boolean;
-  dialog?: boolean;
-  rowed?: boolean;
 }
 
 export class Attention {
@@ -229,6 +214,8 @@ export class Attention {
       /* empty */
     }
     const arrived = this.now();
+    const under = this.waiting.get(agent);
+    if (under && ev.event !== "waiting") delete under.behind;
     if (ev.event === "resumed") {
       const run =
         ev.from === "tool" && ev.what
@@ -257,6 +244,7 @@ export class Attention {
     if (ev.event === "finished") {
       this.working.delete(agent);
       const prior = this.waiting.get(agent);
+      if (openAsk(prior)) return this.turnEnd(agent);
       if (prior?.why === "asked" && !prior.turn && !prior.dialog) return;
       const q =
         ev.question ||
@@ -346,7 +334,8 @@ export class Attention {
       return;
     }
     const before = this.waiting.get(agent);
-    const cur = openAsk(before) && ev.why !== "asked" ? undefined : before;
+    const another = ev.why !== "asked" || ev.dialog || ev.turn;
+    const cur = openAsk(before) && another ? undefined : before;
     if (ev.why === "asked") this.settledAsks.delete(agent);
     this.waiting.set(agent, {
       why: ev.why,
@@ -433,8 +422,13 @@ export class Attention {
     if (s) s.typed = true;
     const w = this.waiting.get(agent);
     if (!w) return;
-    if (!openAsk(w)) this.clear(agent);
-    else if (sent) this.drop(agent);
+    if (openAsk(w)) {
+      if (sent && !w.behind) this.drop(agent);
+      return;
+    }
+    this.clear(agent);
+    const back = this.waiting.get(agent);
+    if (back && openAsk(back)) back.behind = true;
   }
 
   hasSettled(): boolean {
@@ -744,6 +738,7 @@ export class Attention {
           byHook: !!this.d.hooked?.(agent),
           ...(why === "asked" && n.msg?.vars.turn === 1 ? { turn: true } : {}),
           ...(dialog ? { dialog: true } : {}),
+          rowed: true,
         });
       }
     } catch {
@@ -776,21 +771,4 @@ export class Attention {
       else this.clear(agent);
     }
   }
-}
-
-const openAsk = (w: Waiting | undefined): boolean =>
-  w?.why === "asked" && !w.turn && !w.dialog && !w.lead;
-
-function markFrom(n: Notification, hooked: boolean): Waiting {
-  const at = Date.parse(n.at);
-  return {
-    why: "asked",
-    text: n.text,
-    what: keptWhat(n),
-    at: Number.isFinite(at) ? at : 0,
-    mark: null,
-    workspace: n.scope.replace(/^workspace\//, ""),
-    byHook: hooked,
-    rowed: true,
-  };
 }

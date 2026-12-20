@@ -8,6 +8,9 @@ import {
   bellView,
 } from "../../../src/notifications/notifications";
 import { Attention } from "../../../src/notifications/attention";
+import { typeMessage } from "../../../src/ui/server/agent-say";
+import { notificationDeps } from "../../../src/notifications/notification-service";
+import { sendsLine } from "../../../src/sessions/session-routes";
 
 let dir = "";
 let clock = Date.parse("2026-01-02T03:04:05.000Z");
@@ -211,5 +214,95 @@ describe("what does end a question", () => {
     ended = new Map([["ag-1", "stopped"]]);
     await a.check();
     gone(a, store);
+  });
+});
+
+describe("what the reviewers found", () => {
+  const dialog = (a: Attention) =>
+    a.event("ag-1", "web", {
+      event: "waiting",
+      why: "asked",
+      text: "Pick a colour?",
+      dialog: true,
+      hooked: true,
+    });
+
+  it("a question dialog later doesn't overwrite it; its answer ends only the dialog", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    await dialog(a);
+    expect(
+      openAsks(store)
+        .map((n) => n.msg?.vars.text)
+        .sort(),
+    ).toEqual(["A or B?", "Pick a colour?"]);
+    clock += 5_000;
+    await tool(a);
+    kept(a, store);
+    expect(openAsks(store)[0].msg?.vars.text).toBe("A or B?");
+  });
+
+  it("after a Den restart, dismissing it clears the waiting mark", async () => {
+    const first = mk();
+    await ask(first.a);
+    const { store, a } = mk();
+    await a.check();
+    store.markRead({ subject: "agent:ag-1" });
+    store.clearRead({ subject: "agent:ag-1" });
+    await a.check();
+    gone(a, store);
+  });
+
+  it("arrow then Enter on a permission prompt leaves the question", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    await permission(a);
+    a.typed("ag-1", false);
+    a.typed("ag-1", true);
+    kept(a, store);
+    await tool(a);
+    a.typed("ag-1", true);
+    gone(a, store);
+  });
+
+  it("a turn that ends while it is open is still reported ended", async () => {
+    const turns: string[] = [];
+    const store = new NotificationStore(dir, () => new Date(clock));
+    const a = new Attention({
+      store,
+      outputMark: async () => marks,
+      nameOf: () => "Builder",
+      now: () => clock,
+      hooked: () => true,
+      turnEnded: (agent) => turns.push(agent),
+    });
+    await ask(a);
+    await finished(a);
+    expect(turns).toEqual(["ag-1"]);
+  });
+
+  it("a message from Den's message box answers it", async () => {
+    const answered: string[] = [];
+    const attention = notificationDeps().attention;
+    const real = attention.answered.bind(attention);
+    attention.answered = (agent: string) => void answered.push(agent);
+    try {
+      await typeMessage(
+        {} as never,
+        { id: "ag-1" } as never,
+        "A",
+        async () => true,
+        async () => null,
+      );
+    } finally {
+      attention.answered = real;
+    }
+    expect(answered).toEqual(["ag-1"]);
+  });
+
+  it("pasting several lines isn't sending them", () => {
+    expect(sendsLine(Buffer.from("\u001b[200~a\rb\r\u001b[201~"))).toBe(false);
+    expect(sendsLine(Buffer.from("\u001b\r"))).toBe(false);
+    expect(sendsLine(Buffer.from("\r"))).toBe(true);
   });
 });

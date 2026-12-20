@@ -436,7 +436,9 @@ export function notificationsSaved(stateDir: string): Promise<void> {
   return p ? new Promise((r) => p.waiters.push(r)) : Promise.resolve();
 }
 
-export function isOpenAsk(n: Notification): boolean {
+export function isOpenAsk(
+  n: Pick<Notification, "kind" | "msg" | "settled">,
+): boolean {
   return (
     n.kind === "waiting" &&
     !n.settled &&
@@ -531,7 +533,7 @@ export class NotificationStore {
           !x.posted &&
           x.subject === n.subject &&
           x.kind === n.kind &&
-          (!isOpenAsk(x) || msg?.key === "bell.m.asked"),
+          (!isOpenAsk(x) || isOpenAsk({ kind: n.kind, msg })),
       );
       let out: Notification;
       if (same) {
