@@ -121,6 +121,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "agents_list.host_timeout_seconds",
   "agents_list.refresh_timeout_seconds",
   "agents.coach.enabled",
+  "agents.coach.run_at",
   ...AGENTS_USER_LIMIT_KEYS.map((k) => `agents.${k}`),
   "agents.shell_path_timeout_seconds",
   "agents.draft_hold_max_minutes",

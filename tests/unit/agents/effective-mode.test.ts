@@ -67,13 +67,12 @@ const agents = (r: Rig, ...args: string[]) =>
   cmdAgents(args, { ...r.deps, loginPath: async () => {} });
 
 function persona(r: Rig, name: string, extra = ""): void {
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, `${name}.md`),
     `---\nname: ${name}\n${extra}---\nYou work.\n`,
   );
-  r.config.personaPacks = ["personas"];
 }
 
 describe("issue 225: effectiveMode on a record", () => {

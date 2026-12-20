@@ -61,6 +61,7 @@ function metaOf(r: Record<string, unknown>): HubPersonaMeta {
     ...(owner ? { owner } : {}),
     ...(shared.length ? { shared } : {}),
     ...(by.you === true ? { you: true } : {}),
+    ...(r.draft === true ? { draft: true } : {}),
   };
 }
 
