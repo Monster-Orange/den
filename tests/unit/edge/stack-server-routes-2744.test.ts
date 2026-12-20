@@ -173,6 +173,26 @@ describe("stacks through the edge server (#2744)", () => {
     expect(sharedEdgeSilent()).toBe(false);
   });
 
+  it("says who holds each route, and passes on the server's refusal of another owner's", async () => {
+    const via = (await stackServer())!;
+    const held = {
+      host: "app.webapp.acme.localhost",
+      owner: "other",
+      set: "s",
+    };
+    answer = { status: 200, body: { routes: [held] } };
+    expect(await via.holders()).toEqual([held]);
+    writeStackRoutes(ctx(via), stack, resolved);
+    answer = {
+      status: 409,
+      body: { error: { code: "name_taken", host: held.host, owner: "other" } },
+    };
+    await expect(via.flush()).rejects.toMatchObject({
+      code: "name_taken",
+      owner: "other",
+    });
+  });
+
   it("reports docker_down as a problem and throws any other refusal", async () => {
     const via = (await stackServer())!;
     writeStackRoutes(ctx(via), stack, resolved);

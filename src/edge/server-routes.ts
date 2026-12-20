@@ -5,6 +5,7 @@ import {
   connectEdge,
   EdgeError,
   type EdgeErrorCode,
+  type OwnedRoute,
   type Route,
 } from "./server-client.js";
 import { leaseToken, serverLease } from "./server-lease.js";
@@ -13,6 +14,7 @@ export interface StackServer {
   container: string;
   pending: Map<string, Route[] | null>;
   flush(): Promise<EdgeErrorCode[]>;
+  holders(): Promise<OwnedRoute[]>;
   remove(set: string): Promise<EdgeErrorCode[]>;
 }
 
@@ -55,6 +57,7 @@ export async function stackServer(
     container: up.container,
     pending,
     flush,
+    holders: () => client.routes(),
     remove: async (set) => {
       pending.set(set, null);
       try {

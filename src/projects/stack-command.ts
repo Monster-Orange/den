@@ -32,6 +32,7 @@ import {
 } from "./stacks/owners.js";
 import { resolveStackNamespace } from "./stacks/namespace.js";
 import { downOldProject } from "./stacks/takeover.js";
+import { assertSharedRoutesFree } from "./stacks/shared-routes.js";
 import { getWorkspaceByName } from "./environment-manager/workspaces.js";
 import type { StackConfig } from "./stacks/types.js";
 import { sharedEdgeSilent, stackServer } from "../edge/server-routes.js";
@@ -155,6 +156,10 @@ async function stackServiceCommand(
   }
   const secrets =
     known ?? (await resolveStacksSecretEnv(names.map((n) => stacks[n])));
+  await assertSharedRoutesFree(
+    ctx,
+    names.map((n) => stacks[n]),
+  );
   if (verb === "up") await ensureEdge(ctx);
   for (const n of names) {
     const opts = { secretEnv: secrets.get(n) };
@@ -249,6 +254,10 @@ export async function cmdStack(argv: string[]): Promise<void> {
     case "up": {
       if (service) return stackServiceCommand(ctx, "up", pick(), service);
       const order = startOrder(pick(), stacks);
+      await assertSharedRoutesFree(
+        ctx,
+        order.map((n) => stacks[n]),
+      );
       const secrets = await resolveStacksSecretEnv(order.map((n) => stacks[n]));
       const shared = claims(order);
       await ensureEdge(ctx);
@@ -281,6 +290,10 @@ export async function cmdStack(argv: string[]): Promise<void> {
       );
       if (service)
         return stackServiceCommand(ctx, "restart", pick(), service, secrets);
+      await assertSharedRoutesFree(
+        ctx,
+        pick().map((n) => stacks[n]),
+      );
       const shared = claims(pick());
       await ensureEdge(ctx);
       await rejoin(ctx);
