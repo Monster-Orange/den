@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
+import { MAX_SOCKET_PATH } from "../sessions/paths.js";
 
 export const API_VERSION = 1;
 
@@ -130,6 +131,17 @@ export type ServerStatus = EdgeStatus & {
 export type Applied = { applied: boolean; problem?: EdgeErrorCode };
 export type Registration = Lease & Applied & { conflicts: string[] };
 
+function tooLong(socketPath: string): Error | null {
+  const bytes = Buffer.byteLength(socketPath);
+  if (bytes <= MAX_SOCKET_PATH) return null;
+  return Object.assign(
+    new Error(
+      `the shared edge socket path is ${bytes} bytes, over the ${MAX_SOCKET_PATH}-byte limit for a unix socket: ${socketPath}`,
+    ),
+    { code: "socket_path_too_long", path: socketPath, bytes },
+  );
+}
+
 export function connectEdge(options: EdgeClientOptions = {}) {
   const socketPath = options.socket ?? edgeSocket();
   const timeout = options.timeoutMs ?? 30_000;
@@ -141,6 +153,8 @@ export function connectEdge(options: EdgeClientOptions = {}) {
     token?: string,
   ): Promise<T> =>
     new Promise((resolve, reject) => {
+      const refused = tooLong(socketPath);
+      if (refused) return reject(refused);
       const headers = {
         ...(body === undefined ? {} : { "content-type": "application/json" }),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
