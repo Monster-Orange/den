@@ -17,7 +17,7 @@ import { product } from "../../shared/product.js";
 import { LEGACY_DEFAULT } from "../workspace-name.js";
 
 export const DEN_OWNER_LABEL = "den.stack.owner";
-const NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
+export const NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 
 export function assertStackName(n: string): void {
   if (!NAME_RE.test(n))

@@ -1,5 +1,9 @@
 import { attnSub, bandsOf, byNeed, needsCount } from "/agent-bands.js";
-import { splitThisDen, thisDenHtml } from "/agent-this-den.js";
+import {
+  neverStarted,
+  splitThisDen,
+  thisDenHtml,
+} from "/agent-this-den.js";
 import { setPhoneNeeds } from "/phone-bar.js";
 import { groupsLineHtml, groupsOffered, groupsViewHtml, viewSwitchHtml } from "/agent-groups.js";
 import { toolsBarHtml } from "/agents-bar.js";
@@ -171,7 +175,7 @@ function paintList() {
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
-  const none = `<div class="none" data-none>${esc(neverAlone(inViewAll) ? t("ag.none.projects") : t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
+  const none = emptyHtml(neverAlone(inViewAll));
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
   else if (byGroup)
@@ -456,6 +460,22 @@ function stoppedGroupHtml(rows) {
   );
 }
 
+function emptyHtml(never) {
+  const any = st.data.sessions.some((s) => s.kind === "agent" && !s.server);
+  const ws = pickedWorkspace() ? viewWorkspaces()[0] : st.data.workspaces?.[0];
+  const line = never
+    ? t("ag.none.projects")
+    : any
+    ? t("ag.none.scope", { scope: st.scopeLabel })
+    : ws
+      ? t("ag.none.den", { ws: typeof ws === "string" ? ws : ws.name })
+      : t("ag.none.yet");
+  return (
+    `<div class="none" data-none data-empty="agents"><p>${esc(line)}</p>` +
+    `<button type="button" class="den-btn${neverStarted(st.thisDen) ? "" : " primary"}" data-act="new-agent">${esc(t("ag.new"))}</button></div>`
+  );
+}
+
 function inView(s) {
   if (!s) return false;
   if (!belongsOn(PAGE, s)) return false;
@@ -520,7 +540,7 @@ async function showProject(ws) {
 }
 
 const neverAlone = (rows) =>
-  st.scope === "all" && st.thisDen?.state === "none" && !rows.length;
+  st.scope === "all" && neverStarted(st.thisDen) && !rows.length;
 
 function paintSub() {
   const rows = visibleRows();

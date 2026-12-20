@@ -29,7 +29,7 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer({});
+  s = await startAgentsPageServer({ serverAgent: "never" });
   host = await connectHost(sessionPaths(s.stateDir).socket);
   await run("ada", "2026-11-15T01:00:00.000Z");
   await run("bo", "2026-11-15T02:00:00.000Z");

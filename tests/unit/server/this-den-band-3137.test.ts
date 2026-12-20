@@ -89,7 +89,7 @@ describe("3137 Agents list: the Den agent's own band", () => {
   it("never started: one line and Start, no row; Coach still shows", () => {
     const html = thisDenHtml({
       den: null,
-      status: { state: "none", name: "Acme agent" },
+      status: { state: "none", neverStarted: true, name: "Acme agent" },
       worth: 2,
       t,
       esc,

@@ -4728,7 +4728,7 @@
     "sa.fresh.w": "Starting a new {name}…",
     "sa.fresh.done": "Done: a new {name} is running.",
     "sa.fresh.fail": "Couldn't start a new {name}.",
-    "sa.failed": "It didn't start: {why}. {cli} agents doctor says more.",
+    "sa.failed": "It didn't start: {why}.",
     "sa.unread": "Couldn't read the agent's status. Is the web server running?",
     "sa.none.h": "No runtime can run the agent yet",
     "sa.none":
@@ -5946,6 +5946,15 @@
     "pj.poc.reach":
       "Messages sent to this name reach whichever conversation is running.",
     "pj.poc.send": "Send",
+    "ag.new": "New agent",
+    "ag.none.yet": "No agents yet",
+    "ag.none.den":
+      "This __DEN_TITLE__ has no agents yet. Start one to ask it to set up {ws}.",
+    "sa.why.login": "Claude needs a login.",
+    "sa.why.stopped": "It stopped: {why}",
+    "sa.why.silent": "It stopped without saying why.",
+    "sa.signIn": "Sign in",
+    "sa.retry": "Try again",
   };
 })((window.denMessages = window.denMessages || {}));
 

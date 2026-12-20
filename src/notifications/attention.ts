@@ -304,7 +304,7 @@ export class Attention {
       return;
     }
     const what =
-      prev?.why === ev.why && prev.what
+      prev?.why === ev.why && prev.what && !openAsk(prev)
         ? prev.what
         : trimWhat(ev.what ?? ev.text ?? "");
     const { text, msg } = waitingNote(name, what, ev);
@@ -382,7 +382,10 @@ export class Attention {
     if (
       !looking &&
       (ev.why === "permission" || ev.why === "asked") &&
-      (prev?.why !== ev.why || (ev.why === "asked" && prev.text !== text))
+      (prev?.why !== ev.why ||
+        (ev.why === "asked" &&
+          prev.text !== text &&
+          !(prev.dialog && ev.dialog)))
     )
       try {
         this.d.alert?.({ agent, workspace, why: ev.why });
@@ -418,18 +421,19 @@ export class Attention {
     return told ? lead : undefined;
   }
 
-  typed(agent: string, sent = true): void {
+  typed(agent: string, sent = true, moved = false): void {
     const s = this.settledAsks.get(agent);
     if (s) s.typed = true;
     const w = this.waiting.get(agent);
     if (!w) return;
     if (openAsk(w)) {
       if (sent && !w.behind) this.drop(agent);
+      else if (sent) delete w.behind;
       return;
     }
     this.clear(agent);
     const back = this.waiting.get(agent);
-    if (back && openAsk(back)) back.behind = true;
+    if (moved && back && openAsk(back)) back.behind = true;
   }
 
   hasSettled(): boolean {

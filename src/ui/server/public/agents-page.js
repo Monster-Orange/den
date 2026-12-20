@@ -1695,6 +1695,12 @@ function openPersonaChange(r) {
   });
 }
 
+const ROW_ACTS = {
+  "show-all": () => showAllActive(),
+  "switch-back": () => switchBack(),
+  "new-agent": () => openStart(),
+};
+
 async function openStart(bring = false, change = null) {
   const dlg = $d("#ag-dlg");
   if (!dlg || dlg.open) return;
@@ -2798,8 +2804,7 @@ export async function mountAgentsPage(root) {
       if (which === "resume-all") return void resumeAll(act);
       if (which === "review") return review();
       if (which === "switch-ws") return void switchWorkspace(act);
-      if (which === "show-all") return void showAllActive();
-      if (which === "switch-back") return void switchBack();
+      if (ROW_ACTS[which]) return void ROW_ACTS[which](act);
       if (which === "retry-list") return void refresh();
       if (which === "start-this-den") return void startThisDen(act);
       if (which === "helpers-toggle") return void toggleHelpers(act);
