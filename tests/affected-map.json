@@ -524,6 +524,10 @@
     "tests/unit/den-ui/den-topbar-kit.browser.test.ts": [
       "src/page-frame/ui/header.js"
     ],
+    "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts": [
+      "packages/den-ui/src/shell-html.js",
+      "packages/den-ui/src/shell.css"
+    ],
     "tests/unit/edge/edge-proof-traefik.integration.test.ts": [
       "src/edge/proof.ts",
       "src/edge/render.ts"
@@ -1902,6 +1906,7 @@
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
@@ -2450,6 +2455,7 @@
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
@@ -2759,6 +2765,7 @@
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
@@ -3110,6 +3117,7 @@
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
@@ -3709,6 +3717,7 @@
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
@@ -5116,6 +5125,14 @@
         "src/reports/ui/report-den.js"
       ],
       "run": ["tests/unit/den-ui/shell-kit-parity.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/shell-html.js",
+        "packages/den-ui/src/shell.css"
+      ],
+      "run": ["tests/unit/den-ui/top-bar-phone-3091.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

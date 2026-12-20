@@ -710,7 +710,7 @@ describe("the scope breadcrumb (R4)", () => {
     await p.context().close();
   });
 
-  it("narrow: the names stay; ≤720px gives them their own line, without the env", async () => {
+  it("narrow: the names stay; ≤720px is one row, without the env", async () => {
     if (!browser) return;
     const { p } = await mount("services");
     await shell(p, "setOrg", { id: "acme", title: "Acme" });
@@ -727,11 +727,12 @@ describe("the scope breadcrumb (R4)", () => {
     await p.setViewportSize({ width: 700, height: 700 });
     expect(await p.isVisible("#ws-pill")).toBe(true);
     expect((await p.innerText("#org-crumb")).trim()).toBe("Acme");
-    const bottom = (sel: string) =>
-      p.$eval(sel, (e) => e.getBoundingClientRect().bottom);
-    expect(await bottom("#ws-pill")).toBeGreaterThan(
-      await bottom("#den-menu-btn + a"),
+    await p.waitForFunction(
+      () =>
+        document.getElementById("ws-pill")!.getBoundingClientRect().bottom <=
+        48,
     );
+    expect(await p.isVisible("#env-btn")).toBe(false);
     await p.context().close();
   });
 });
