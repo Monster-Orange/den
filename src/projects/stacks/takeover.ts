@@ -50,7 +50,9 @@ export class StackTakeoverError extends Error {
     what: string,
     readonly facts: Record<string, unknown> = {},
   ) {
-    super(`stack ${stack}: ${what}. Nothing was changed (${code})`);
+    const unchanged =
+      code === "stack_takeover.docker" ? "" : ". Nothing was changed";
+    super(`stack ${stack}: ${what}${unchanged} (${code})`);
   }
 }
 
@@ -270,12 +272,14 @@ const volumesOf = (t: TakeoverTarget, namespace: string): Volumes => ({
 });
 
 function readListed(t: TakeoverTarget): Listed {
-  const listed = listedProjects();
+  let bad = { what: "the projects file", reason: "" };
+  const listed = listedProjects(undefined, undefined, (b) => (bad = b));
   if (!listed)
     throw new StackTakeoverError(
       "stack_takeover.unknown_projects",
       t.stack,
-      "the projects file, or a project's stack config, can't be read",
+      `can't read ${bad.what}: ${bad.reason}`,
+      bad,
     );
   return listed;
 }
@@ -284,6 +288,7 @@ function assertGone(
   t: TakeoverTarget,
   listed: Listed,
   namespace: string,
+  recorded = false,
 ): void {
   const project = `${t.stack}-${namespace}`;
   if (listed.namespaces.has(namespace) || inUse(t, listed, project))
@@ -293,7 +298,7 @@ function assertGone(
       `${project} belongs to a project this Den still has`,
       { project },
     );
-  assertOneReading(t, listed, project);
+  if (!recorded) assertOneReading(t, listed, project);
 }
 
 export function heldBy(t: TakeoverTarget, except?: string) {
@@ -442,7 +447,10 @@ function namedChoice(t: TakeoverTarget): string | undefined {
       `--use-volumes-of ${t.choice} names neither this project (${t.workspace}) nor an old one with volumes`,
       { choice: t.choice },
     );
-  assertGone(t, listed, namespace);
+  const recorded = releasedRecords(t.stack).some(
+    (r) => r.namespace === namespace,
+  );
+  assertGone(t, listed, namespace, recorded);
   return namespace;
 }
 

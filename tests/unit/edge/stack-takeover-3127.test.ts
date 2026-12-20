@@ -40,6 +40,7 @@ import { recordStackOwner } from "../../../src/projects/stacks/owners.js";
 import * as denConfig from "../../../src/shared/den-config.js";
 import * as workspaces from "../../../src/projects/environment-manager/workspaces.js";
 import * as manifests from "../../../src/projects/manifest/read-manifest.js";
+import { product } from "../../../src/shared/product.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
 
@@ -398,6 +399,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
 
   it.each([
     ["a starter is still listed", ["shop-new"], ["shop-new"]],
+    ["one of its starters is listed", ["shop-old", "shop-new"], ["shop-new"]],
     ["two listed projects have the stack", ["shop-old"], ["shop-new", "b"]],
   ])("does not take over when %s", (_, starters, listed) => {
     renamed();
@@ -457,6 +459,40 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(code(() => stackRestartService(ctx, ctx.stacks.shop, "web"))).toBe(
       "stack_takeover.volume_in_use",
     );
+  });
+
+  it("refuses while a second old project's route file holds the routes too", () => {
+    renamed();
+    startedBy("shop-old");
+    const dynamic = path.join(stateDir, "dynamic");
+    fs.copyFileSync(
+      path.join(dynamic, "stack-shop-shop-old.yml"),
+      path.join(dynamic, "stack-shop-shop-two.yml"),
+    );
+    const before = snapshot();
+    expect(code(() => up(context("shop-new")))).toBe(
+      "stack_takeover.route_held",
+    );
+    expect(snapshot()).toBe(before);
+  });
+
+  it("says the old stack is stopped when the new one then fails to start", () => {
+    renamed();
+    startedBy("shop-old");
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      return args[0] === "compose" && args.includes("up")
+        ? fail("no room")
+        : docker(args);
+    });
+    let message = "";
+    try {
+      up(context("shop-new"), "shop", "shop-old");
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toContain(`${product().cli} stack up shop`);
+    expect(message).toContain('"shop-old"');
   });
 
   it("says which project's stack it is stopping", () => {
@@ -715,6 +751,33 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
         ),
       ),
     ).toBeNull();
+  });
+
+  it("names the config it can't read", () => {
+    renamed();
+    fs.writeFileSync(
+      path.join(tmp, "root", "config", "den.yml"),
+      "stacks:\n  shop: {}\n",
+    );
+    let facts: { what?: string } = {};
+    try {
+      downOld("shop-old");
+    } catch (e) {
+      facts = (e as { facts: typeof facts }).facts;
+    }
+    expect(facts.what).toContain("shop-new");
+  });
+
+  it("takes a chosen old volume even if its name later reads two ways", () => {
+    declare("a");
+    declared = ["data"];
+    projects("b-c");
+    up(bare("b-c", "a"), "a");
+    projects("x");
+    downOld("b-c", "a");
+    declare("a", "a-b");
+    expect(code(() => up(bare("x", "a"), "a", "b-c"))).toBeNull();
+    expect(volumeOf("a-x")).toBe("a-b-c_data");
   });
 
   it("starts on its own data and names the old volume when nothing clashes", () => {
