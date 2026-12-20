@@ -214,6 +214,7 @@ export class Attention {
       /* empty */
     }
     const arrived = this.now();
+    this.sweepDismissed();
     const under = this.waiting.get(agent);
     if (under && ev.event !== "waiting") delete under.behind;
     if (ev.event === "resumed") {
