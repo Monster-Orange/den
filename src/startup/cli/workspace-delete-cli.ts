@@ -2,6 +2,7 @@ import chalk from "chalk";
 import { cliPrompts } from "../../shared/cli/prompts.js";
 import { product } from "../../shared/product.js";
 import { personServerFor } from "../../sign-in/person-server-cli.js";
+import { retireChoicesAfter } from "../../projects/stacks/retire-choices.js";
 import { deleteWorkspaceConfig } from "../../projects/environment-manager/workspaces.js";
 import { deleteWorkspaceDirectory } from "../../projects/environment-manager/workspace-manager.js";
 import {
@@ -90,6 +91,8 @@ export async function deleteProjectCli(
       return;
     }
   }
+  const retired = retireChoicesAfter(name);
   deleteWorkspaceConfig(name);
+  retired();
   console.log(chalk.green(`\n  ✓ Deleted project: ${name}\n`));
 }

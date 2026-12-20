@@ -44,6 +44,7 @@ import type { EditorManager } from "./editor-manager.js";
 import type { GitHubService } from "../github/github-service.js";
 import { JETBRAINS_EDITORS } from "./editor-manager.js";
 import { stackNamespaceRows } from "./stacks/namespace.js";
+import { retireChoicesAfter } from "./stacks/retire-choices.js";
 import {
   readWorkspacesFile,
   writeWorkspacesFile,
@@ -725,7 +726,9 @@ export async function handleWorkspaceRoutes(
         const failed = await removeChosen(name, targetsNow(), flags);
         if (failed) return sendJson(res, failed.body, failed.status);
 
+        const retired = retireChoicesAfter(name);
         deleteWorkspaceConfig(name);
+        retired();
         if (cliDefault) setActiveWorkspace(cliDefault);
         auditProject(req, "delete", name);
         return sendJson(res, { ok: true, ...agentsDone });

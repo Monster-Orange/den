@@ -25,7 +25,8 @@ import {
   takeoverTarget,
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
-import { retireChoices } from "../../../src/projects/stacks/retire-choices.js";
+import { retireChoicesAfter } from "../../../src/projects/stacks/retire-choices.js";
+import * as stacksConfig from "../../../src/projects/stacks/config.js";
 import { cmdStack } from "../../../src/projects/stack-command.js";
 import * as stackStatus from "../../../src/projects/stacks/status.js";
 import * as edgeRuntime from "../../../src/edge/runtime.js";
@@ -1212,6 +1213,7 @@ describe("what Den asks before it starts anything (#3258)", () => {
   });
 
   it("asks a new project that took the name of a deleted one", () => {
+    declare("shop");
     projects("shop-a", "shop-b");
     up(bare("shop-a"));
     volumes.get("shop-shop-a_data")!.data = "row-a";
@@ -1219,13 +1221,9 @@ describe("what Den asks before it starts anything (#3258)", () => {
     downOld("shop-a");
     up(bare("shop-b"), "shop", "shop-a");
     down(bare("shop-b"));
-    jest.isolateModules(() => {
-      jest
-        .requireActual<
-          typeof import("../../../src/projects/environment-manager/workspaces.js")
-        >("../../../src/projects/environment-manager/workspaces.js")
-        .deleteWorkspaceConfig("shop-b");
-    });
+    const retired = retireChoicesAfter("shop-b");
+    projects();
+    retired();
     projects("shop-b");
     const before = snapshot();
     expect(code(() => up(bare("shop-b")))).toBe("stack_takeover.choice_needed");
@@ -1252,6 +1250,23 @@ describe("what Den asks before it starts anything (#3258)", () => {
     expect(lines.join("\n")).not.toContain("shop-removed_data");
   });
 
+  const deleteProject = (
+    gone: string,
+    goneConfig: object,
+    rest: Record<string, object>,
+  ) => {
+    const write = (all: Record<string, object>) =>
+      jest.spyOn(workspaces, "readWorkspacesFile").mockReturnValue({
+        workspaces: Object.fromEntries(
+          Object.entries(all).map(([k, c]) => [k, { services: {}, ...c }]),
+        ),
+      } as never);
+    write({ [gone]: goneConfig, ...rest });
+    const retired = retireChoicesAfter(gone);
+    write(rest);
+    retired();
+  };
+
   it("keeps a kept project's choice when a file name reads as two projects", () => {
     declare("web", "web-old");
     const dir = path.join(tmp, "home", "stack-volumes");
@@ -1261,9 +1276,7 @@ describe("what Den asks before it starts anything (#3258)", () => {
         path.join(dir, `${f}.json`),
         JSON.stringify({ volumes: {}, chosen: f }),
       );
-    retireChoices("old-shop", { services: {} } as never, {
-      shop: { services: {} } as never,
-    });
+    deleteProject("old-shop", {}, { shop: {} });
     const retired = (f: string) =>
       JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
         .retired === true;
@@ -1281,17 +1294,32 @@ describe("what Den asks before it starts anything (#3258)", () => {
         path.join(dir, `${f}.json`),
         JSON.stringify({ volumes: {}, chosen: f }),
       );
-    retireChoices(
-      "gone",
-      { services: {}, stack_namespace: "gone-ns" } as never,
-      {
-        kept: { services: {} } as never,
-      },
-    );
+    deleteProject("gone", { stack_namespace: "gone-ns" }, { kept: {} });
     const retired = (f: string) =>
       JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
         .retired === true;
     expect(retired("web-gone-ns")).toBe(true);
+    expect(retired("web-kept")).toBe(false);
+  });
+
+  it("retires the choices of a deleted project whose stack its repo manifest declares", () => {
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ["web-gone", "web-kept"])
+      fs.writeFileSync(
+        path.join(dir, `${f}.json`),
+        JSON.stringify({ volumes: {}, chosen: f }),
+      );
+    jest
+      .spyOn(stacksConfig, "readManifestStacks")
+      .mockImplementation((workspace) =>
+        workspace === "gone" ? ({ web: stack("web") } as never) : {},
+      );
+    deleteProject("gone", {}, { kept: {} });
+    const retired = (f: string) =>
+      JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
+        .retired === true;
+    expect(retired("web-gone")).toBe(true);
     expect(retired("web-kept")).toBe(false);
   });
 
@@ -1334,9 +1362,7 @@ describe("what Den asks before it starts anything (#3258)", () => {
         path.join(dir, `${f}.json`),
         JSON.stringify({ volumes: {}, chosen: f }),
       );
-    retireChoices("shop", { services: {} } as never, {
-      "old-shop": { services: {} } as never,
-    });
+    deleteProject("shop", {}, { "old-shop": {} });
     const retired = (f: string) =>
       JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
         .retired === true;
