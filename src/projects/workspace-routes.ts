@@ -723,10 +723,10 @@ export async function handleWorkspaceRoutes(
           );
         }
 
+        const retired = retireChoicesAfter(name);
         const failed = await removeChosen(name, targetsNow(), flags);
         if (failed) return sendJson(res, failed.body, failed.status);
 
-        const retired = retireChoicesAfter(name);
         deleteWorkspaceConfig(name);
         retired();
         if (cliDefault) setActiveWorkspace(cliDefault);

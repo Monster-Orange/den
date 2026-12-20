@@ -78,6 +78,7 @@ export async function deleteProjectCli(
     ));
   if (!confirmed) return;
   if (await throughServer(name, choice)) return;
+  const retired = retireChoicesAfter(name);
   if (choice.deleteFiles) {
     try {
       await deleteWorkspaceDirectory(name, {
@@ -91,7 +92,6 @@ export async function deleteProjectCli(
       return;
     }
   }
-  const retired = retireChoicesAfter(name);
   deleteWorkspaceConfig(name);
   retired();
   console.log(chalk.green(`\n  ✓ Deleted project: ${name}\n`));
