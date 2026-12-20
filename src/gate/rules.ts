@@ -214,7 +214,7 @@ function besideReleaseOf(s: Partial<QueueSettings>): number {
 }
 
 type RoomRun = Pick<GateEntry, "kind" | "priority"> &
-  Partial<Pick<GateEntry, "estimateMin" | "boxTimeScale">>;
+  Partial<Pick<GateEntry, "id" | "estimateMin" | "boxTimeScale">>;
 
 function localBrowserOf(s: Partial<QueueSettings>): number {
   const n = s.localBrowserSlots ?? GATE_DEFAULTS.localBrowserSlots;
@@ -314,7 +314,11 @@ export function localRoom(
       if (browser >= browserSlots) return false;
       return r.priority ? cpuRuns <= besideRelease : cpu <= beside;
     },
-    take(r: RoomRun): void {
+    take(r: RoomRun, place = "local"): void {
+      if (place !== "local") {
+        waiting.delete(r.id!);
+        return;
+      }
       if (r.kind === "browser") {
         browser++;
         browserEnds.push(runEnd(r));
@@ -323,9 +327,6 @@ export function localRoom(
         cpu++;
         cpuRuns++;
       }
-    },
-    leaves(id: string): void {
-      waiting.delete(id);
     },
     wait(r: RoomRun): void {
       if (r.kind !== "browser") return;
