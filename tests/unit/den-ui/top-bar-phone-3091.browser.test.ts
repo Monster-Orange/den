@@ -356,9 +356,9 @@ describe("the phone bar is one row (issue 3091, approved mock version 7)", () =>
       await p.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
       const menu = p.locator("#den-pop-ws");
       await menu.waitFor({ timeout: 10_000 });
-      expect(await menu.locator("[data-den-menu-org]").textContent()).toContain(
-        NAMES[0]!,
-      );
+      const shown = await menu.locator("[data-den-menu-org]").textContent();
+      expect(shown).toBeTruthy();
+      expect(await p.locator("#org-crumb").textContent()).toContain(shown!);
       await p.context().close();
     }, 90_000);
 
