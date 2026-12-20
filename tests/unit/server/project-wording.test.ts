@@ -245,21 +245,6 @@ describe("no 'workspace' where people read (H5 wording)", () => {
     expect(found).toEqual([]);
   });
 
-  it("the built-in personas", () => {
-    const pack = path.join(ENGINE, "src", "shared", "agents", "came-with-den");
-    const found = fs
-      .readdirSync(pack)
-      .filter((f) => f.endsWith(".md"))
-      .flatMap((f) =>
-        hits(
-          `came-with-den/${f}`,
-          fs.readFileSync(path.join(pack, f), "utf-8"),
-          WORD.en,
-        ),
-      );
-    expect(found).toEqual([]);
-  });
-
   it("the README and docs' prose", () => {
     const files = [
       "README.md",

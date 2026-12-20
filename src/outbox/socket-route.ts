@@ -12,6 +12,7 @@ export type SocketDeps = {
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
   running(agent: string): Promise<boolean>;
+  idle?(agent: string): Promise<boolean>;
   settleMs?: number;
   timeoutMs?: number;
 };
@@ -67,8 +68,8 @@ export const socketRoute = (deps: SocketDeps): Route => ({
     : {}),
   ...(deps.queuedText
     ? {
-        queuedText: async (agent: string, text: string, sinceMs: number, nth: number) =>
-          (await deps.queuedText!(agent, text, sinceMs)) >= nth + 1,
+        queuedText: async (agent: string, text: string, sinceMs: number) =>
+          !(await deps.idle?.(agent)) && (await deps.queuedText!(agent, text, sinceMs)) > 0,
       }
     : {}),
   ...(deps.takenBack ? { takenBack: (agent: string, id: string) => deps.takenBack!(agent, id) } : {}),

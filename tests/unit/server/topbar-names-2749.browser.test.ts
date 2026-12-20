@@ -272,12 +272,14 @@ describe("2749: the top bar shows full company and project names", () => {
     await p.context().close();
   });
 
-  it("on a phone the names take their own line and the search is a bare icon", async () => {
+  it("on a phone the names sit in the one row, spoken in full, and the search is a bare icon", async () => {
     if (!browser) return;
     const p = await mount(390, { company: COMPANY, project: PROJECT });
     const m = await measure(p);
-    expect(hiddenOrCut(m, ["companyName", "projectName"])).toEqual([]);
-    expect(m.companyName!.top).toBeGreaterThan(m.search!.top + 20);
+    expect(m.companyName!.top).toBeLessThan(48);
+    const spoken = await p.getAttribute("#ws-pill", "aria-label");
+    expect(spoken).toContain(COMPANY);
+    expect(spoken).toContain(PROJECT);
     expect(await p.isVisible("#den-search > span:not([aria-hidden])")).toBe(
       false,
     );

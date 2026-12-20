@@ -214,6 +214,7 @@ import { hostLabel } from "../projects/service-command.js";
 import { loginEnvRows } from "./doctor-login-env.js";
 import { denWebBase } from "../edge/web-dial.js";
 import { opAccessRow } from "./doctor-op-access.js";
+import { personaPacksRow } from "./doctor-persona-packs.js";
 import { stateCredentialsPresent } from "./doctor-state-credentials.js";
 import { unknownKeyChecks } from "./doctor-agent-commits.js";
 import { agentGitBlockInForce } from "../shared/agents/agent-commit-env.js";
@@ -2555,7 +2556,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
         }
       }
       r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks, ...loginEnvRows().checks);
-      r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks);
+      r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks, ...personaPacksRow(readConfigOrNull()).checks);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
       if (bx.lines.length) r.checks.push(bx.check);
@@ -2711,7 +2712,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
   for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines, ...loginEnvRows().lines]) console.log(l);
-  for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines]) console.log(l);
+  for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines, ...personaPacksRow(readConfigOrNull()).lines]) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);
   for (const l of (await gateVmRows()).lines) console.log(l);

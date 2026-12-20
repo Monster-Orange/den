@@ -21,13 +21,12 @@ const after = (min: number) => new Date(Date.now() + min * 60_000);
 const send = async () => true;
 
 async function started(r: Rig): Promise<void> {
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "planner.md"),
     `---\nname: planner\nstanding: true\nden_hooks: true\n---\nYou plan.\n`,
   );
-  r.config.personaPacks = ["personas"];
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
   r.deps.stopWaitMs = 2000;
   expect(

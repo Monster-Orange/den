@@ -25,3 +25,10 @@ export function rolePreset(data, role) {
 }
 
 export const noHubPersonas = (ps) => !ps.some((p) => p.origin === "hub");
+
+export const CONNECT_HUB_HREF = "/settings#agents.hub";
+
+export const hubNoteHtml = (data, t, esc) =>
+  data?.personasNote === "personas_connect_hub"
+    ? `<a data-hub-link="connect" href="${CONNECT_HUB_HREF}">${esc(t("pe.connectHub"))}</a>`
+    : esc(t("pe.noHub"));
