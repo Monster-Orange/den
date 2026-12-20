@@ -218,9 +218,20 @@ const NAMES = ["Northwind Trading Company", "storefront-redesign-and-search"];
 async function named(p: Page): Promise<void> {
   await p.locator("#ws-pill").waitFor({ timeout: 15_000 });
   await p.evaluate(([company, project]) => {
-    document.querySelector("#org-crumb span:last-child")!.textContent =
-      company!;
-    document.querySelector("#ws-pill > span > span")!.textContent = project!;
+    const rename = (id: string, to: string) => {
+      const walk = document.createTreeWalker(
+        document.getElementById(id)!,
+        NodeFilter.SHOW_TEXT,
+      );
+      const words: Node[] = [];
+      while (walk.nextNode()) {
+        const text = walk.currentNode.textContent!.trim();
+        if (text && text !== "▾") words.push(walk.currentNode);
+      }
+      words.pop()!.textContent = to;
+    };
+    rename("org-crumb", company!);
+    rename("ws-pill", project!);
     document.querySelector<HTMLElement>("#org-crumb")!.hidden = false;
     const n = document.querySelector<HTMLElement>("#den-bell .den-bell-n")!;
     n.hidden = false;
@@ -336,15 +347,12 @@ describe("the phone bar is one row (issue 3091, approved mock version 7)", () =>
   for (const name of BROWSERS)
     it(`${name}: a tap on the company opens the menu, which shows it in full`, async () => {
       const p = await open(browsers[name]!, "light", 390);
-      const company = await p
-        .locator("#org-crumb span:last-child")
-        .textContent();
       const at = (await p.locator("#org-crumb").boundingBox())!;
       await p.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
       const menu = p.locator("#den-pop-ws");
       await menu.waitFor({ timeout: 10_000 });
       expect(await menu.locator("[data-den-menu-org]").textContent()).toContain(
-        company!,
+        NAMES[0]!,
       );
       await p.context().close();
     }, 90_000);
@@ -352,7 +360,7 @@ describe("the phone bar is one row (issue 3091, approved mock version 7)", () =>
   for (const name of BROWSERS)
     it(`${name}: the theme switch is in the menu on a phone and back in the bar on a laptop`, async () => {
       const p = await open(browsers[name]!, "light", 390);
-      const inBar = p.locator("header.den-top #appearance-btn");
+      const inBar = p.locator("header #appearance-btn");
       await expect(inBar.count()).resolves.toBe(0);
       await p.click("#den-menu-btn");
       const btn = p.locator("#den-rail #appearance-btn");
