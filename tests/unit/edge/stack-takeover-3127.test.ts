@@ -1322,4 +1322,23 @@ describe("what Den asks before it starts anything (#3258)", () => {
     fs.rmSync(path.join(dir, "released"), { recursive: true, force: true });
     expect(code(() => up(bare("shop-b")))).toBeNull();
   });
+
+  it("keeps the choice of a listed project whose name ends in a deleted one's", () => {
+    declare("db");
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ["db-old-shop", "db-shop"])
+      fs.writeFileSync(
+        path.join(dir, `${f}.json`),
+        JSON.stringify({ volumes: {}, chosen: f }),
+      );
+    retireChoices("shop", { services: {} } as never, {
+      "old-shop": { services: {} } as never,
+    });
+    const retired = (f: string) =>
+      JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
+        .retired === true;
+    expect(retired("db-old-shop")).toBe(false);
+    expect(retired("db-shop")).toBe(true);
+  });
 });
