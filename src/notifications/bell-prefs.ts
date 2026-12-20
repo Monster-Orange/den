@@ -1,8 +1,4 @@
-import {
-  BELL_FOLD_DAYS,
-  BELL_SWITCHES,
-  bellPrefs,
-} from "./notifications.js";
+import { BELL_FOLD_DAYS, BELL_SWITCHES, bellPrefs } from "./notifications.js";
 import { readNotificationConfig } from "./notification-config.js";
 import { readDenConfig, type UserConfig } from "../shared/den-config.js";
 

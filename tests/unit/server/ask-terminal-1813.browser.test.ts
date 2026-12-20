@@ -86,10 +86,17 @@ async function page(phone: boolean, path: string): Promise<Page> {
   return p;
 }
 
-async function answerIn(p: Page, scope: string): Promise<void> {
-  const area = p.locator(`${scope} .xterm-helper-textarea`).first();
+async function answerIn(p: Page): Promise<void> {
+  const area = p.getByRole("textbox", { name: "Terminal input" });
   await area.waitFor({ state: "attached", timeout: 15_000 });
-  await area.focus();
+  const before = pty.writes.length;
+  const live = Date.now() + 20_000;
+  while (!Buffer.concat(pty.writes.slice(before)).toString().includes("a")) {
+    if (Date.now() > live) throw new Error("terminal-not-live");
+    await area.focus();
+    await p.keyboard.type("a");
+    await new Promise((r) => setTimeout(r, 200));
+  }
   let at = pty.writes.length;
   const sent = () => Buffer.concat(pty.writes.slice(at)).toString();
   await p.keyboard.type("b");
@@ -113,7 +120,7 @@ describe("an answer typed in the agent's terminal on Den's page ends the questio
       if (!browser) return;
       await ask();
       const p = await page(phone, PLANNER);
-      await answerIn(p, ".pane");
+      await answerIn(p);
       await p.context().close();
     },
     60_000,
@@ -128,10 +135,9 @@ describe("an answer typed in the agent's terminal on Den's page ends the questio
       .locator(
         '#den-bell-pop [data-kind="waiting"]:has(a[data-peek="planner"]) a[data-bell="open"]',
       )
-      .first()
       .click();
     await p.locator("dialog#den-peek[open]").waitFor({ timeout: 10_000 });
-    await answerIn(p, "dialog#den-peek");
+    await answerIn(p);
     await p.context().close();
   }, 60_000);
 });

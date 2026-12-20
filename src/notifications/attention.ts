@@ -6,6 +6,17 @@ import {
   type NotificationStore,
 } from "./notifications.js";
 import { trimWhat } from "../shared/agents/guardrails/attention-hook.js";
+import {
+  askedVersions,
+  keptWhat,
+  namesKey,
+  rowWhy,
+  settledSay,
+  waitingNote,
+  type WaitingWhy,
+} from "./attention-rows.js";
+
+export { keptWhat, rowWhy, type WaitingWhy };
 import { leadAskText } from "../ui/server/lead-routing.js";
 import { STATUS_STATES, type StatusState } from "../sessions/bell.js";
 import { fromTerm, type TermStatus } from "../shared/agents/detect/index.js";
@@ -15,33 +26,6 @@ export interface StatusReport {
   workspace: string;
   state: StatusState;
   at: string;
-}
-
-export type WaitingWhy = "permission" | "input" | "asked";
-
-export function rowWhy(n: Notification): "permission" | "asked" | null {
-  const k = n.msg?.key;
-  if (k === "bell.m.permission" || k === "bell.m.permissionWhat")
-    return "permission";
-  if (k === "bell.m.asked") return "asked";
-  if (k) return null;
-  if (/ needs your permission(:|$)/.test(n.text)) return "permission";
-  if (/ asked: /.test(n.text)) return "asked";
-  return null;
-}
-
-const KEPT_WHAT: Record<string, string> = {
-  "bell.m.permissionWhat": "what",
-  "bell.m.asked": "text",
-};
-
-export function keptWhat(n: Notification): string {
-  if (n.msg?.key) {
-    const v = n.msg.vars[KEPT_WHAT[n.msg.key] ?? ""];
-    return typeof v === "string" ? trimWhat(v) : "";
-  }
-  const m = / needs your permission: (.+)$| asked: (.+)$/s.exec(n.text);
-  return trimWhat(m?.[1] ?? m?.[2] ?? "");
 }
 
 export function typingHeld(
@@ -115,27 +99,6 @@ interface SettledAsk {
   name: string;
   question: string;
   typed: boolean;
-}
-
-function settledSay(
-  how: "agent" | "person" | "late",
-  v: { name: string; question: string; reason: string },
-): { text: string; msg: NoteMsg } {
-  const vars = { name: v.name, text: v.question, reason: v.reason };
-  if (how === "late")
-    return {
-      text: `${v.name}'s question was settled: ${v.reason}; your answer came after it and was passed on (${v.question})`,
-      msg: { key: "bell.m.settledLate", vars },
-    };
-  if (how === "person")
-    return {
-      text: `You withdrew ${v.name}'s question, settled: ${v.reason} (${v.question})`,
-      msg: { key: "bell.m.settledYou", vars },
-    };
-  return {
-    text: `${v.name} withdrew its question, settled: ${v.reason} (${v.question})`,
-    msg: { key: "bell.m.settled", vars },
-  };
 }
 
 interface Waiting {
@@ -366,30 +329,7 @@ export class Attention {
       prev?.why === ev.why && prev.what
         ? prev.what
         : trimWhat(ev.what ?? ev.text ?? "");
-    const text =
-      ev.why === "permission"
-        ? what
-          ? `${name} needs your permission: ${what}`
-          : `${name} needs your permission`
-        : ev.why === "asked"
-          ? `${name} asked: ${ev.text ?? ""}`
-          : `${name} is waiting for you`;
-    const msg: NoteMsg =
-      ev.why === "permission"
-        ? what
-          ? { key: "bell.m.permissionWhat", vars: { name, what } }
-          : { key: "bell.m.permission", vars: { name } }
-        : ev.why === "asked"
-          ? {
-              key: "bell.m.asked",
-              vars: {
-                name,
-                text: ev.text ?? "",
-                ...(ev.turn ? { turn: 1 } : {}),
-                ...(ev.dialog ? { dialog: 1 } : {}),
-              },
-            }
-          : { key: "bell.m.input", vars: { name } };
+    const { text, msg } = waitingNote(name, what, ev);
     if (prev?.why === "asked" && ev.why === "input") return;
     const hooked =
       ev.hooked === true || prev?.byHook === true || !!this.d.hooked?.(agent);
@@ -575,9 +515,7 @@ export class Attention {
   answered(agent: string): void {
     const s = this.settledAsks.get(agent);
     if (s) s.typed = true;
-    this.d.store.remove(
-      (n) => n.subject === `agent:${agent}` && isOpenAsk(n),
-    );
+    this.d.store.remove((n) => n.subject === `agent:${agent}` && isOpenAsk(n));
     if (this.waiting.get(agent)?.why === "asked") this.clear(agent);
   }
 
@@ -607,9 +545,7 @@ export class Attention {
   }
 
   private drop(agent: string): void {
-    this.d.store.remove(
-      (n) => n.subject === `agent:${agent}` && isOpenAsk(n),
-    );
+    this.d.store.remove((n) => n.subject === `agent:${agent}` && isOpenAsk(n));
     this.clear(agent);
   }
 
@@ -868,19 +804,4 @@ function markFrom(n: Notification, hooked: boolean): Waiting {
     byHook: hooked,
     rowed: true,
   };
-}
-
-function namesKey(text: string, key: string): boolean {
-  const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^A-Za-z0-9_-])${esc}($|[^A-Za-z0-9_-])`, "i").test(
-    text,
-  );
-}
-
-function askedVersions(text: string): Set<number> {
-  const plain = text.replace(/\bhttps?:\/\/\S+/gi, " ");
-  const out = new Set<number>();
-  for (const m of plain.matchAll(/\b(?:v|version\s+)(\d+)\b/gi))
-    out.add(Number(m[1]));
-  return out;
 }
