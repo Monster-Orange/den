@@ -343,12 +343,16 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
     await ctx.routeWebSocket(/\/api\/sessions\/[^/]+\/io/, () => connect());
     await ctx.route("**/api/server-agent", async (r) => {
       if (r.request().method() !== "GET") return r.continue();
-      const res = await r.fetch();
-      const b = (await res.json()) as object;
-      await r.fulfill({
-        response: res,
-        json: t.late ? { ...b, state: "running", sessionId: "late-1" } : b,
-      });
+      try {
+        const res = await r.fetch();
+        const b = (await res.json()) as object;
+        await r.fulfill({
+          response: res,
+          json: t.late ? { ...b, state: "running", sessionId: "late-1" } : b,
+        });
+      } catch {
+        return;
+      }
     });
     return t;
   }
