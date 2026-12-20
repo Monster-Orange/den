@@ -69,6 +69,30 @@ describe("agent_restart: the check", () => {
     expect(c.ok).toBe(false);
   });
 
+  it("an asker in another project can't reach north's agent by naming the project", async () => {
+    const { ids, d } = await ready(1);
+    const south = { agent: "lead", project: "south" };
+    const reason = "x";
+    const forms = [
+      { agents: [{ agent: ids[0], reason }], project: "north" },
+      { agents: [{ agent: ids[0], reason, project: "north" }] },
+    ];
+    for (const form of forms)
+      expect((await checkAgentRestart(d, form, south)).ok).toBe(false);
+    expect((await checkAgentRestart(d, forms[0]!, lead)).ok).toBe(true);
+  });
+
+  it("one agent listed twice is refused", async () => {
+    const { ids, d } = await ready(1);
+    const twice = {
+      agents: [
+        { agent: ids[0], reason: "a" },
+        { agent: ids[0], reason: "b" },
+      ],
+    };
+    expect((await checkAgentRestart(d, twice, lead)).ok).toBe(false);
+  });
+
   it("Den's own agent is never named, and each agent needs a reason", async () => {
     const { ids, d } = await ready(1);
     for (const bad of [
