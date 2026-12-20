@@ -4408,11 +4408,9 @@
     )
       return;
     function paintNewAgent(none) {
-      var a = document.getElementById("den-new-agent"),
-        next = document.getElementById("den-status");
+      var a = document.getElementById("den-new-agent"), next = document.getElementById("den-status");
       if (a && !none) a.remove();
-      else if (!a && none && next)
-        next.insertAdjacentHTML("beforebegin", '<a class="den-btn primary sm" id="den-new-agent" style="white-space:nowrap" href="/agents?start=1">' + esc(t("ag.new")) + "</a>");
+      else if (!a && none && next) next.insertAdjacentHTML("beforebegin", '<a class="den-btn primary sm" id="den-new-agent" style="white-space:nowrap" href="/agents?start=1">' + esc(t("ag.new")) + "</a>");
     }
     function poll() {
       if (configInvalid()) return;
