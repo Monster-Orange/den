@@ -218,14 +218,22 @@ const NAMES = ["Northwind Trading Company", "storefront-redesign-and-search"];
 async function named(p: Page): Promise<void> {
   await p.locator("#ws-pill").waitFor({ timeout: 15_000 });
   await p.evaluate(([company, project]) => {
-    document.querySelector("header .den-org-name")!.textContent = company!;
-    document.querySelector("#ws-pill .den-vn")!.textContent = project!;
+    document.querySelector("#org-crumb span:last-child")!.textContent =
+      company!;
+    document.querySelector("#ws-pill > span > span")!.textContent = project!;
     document.querySelector<HTMLElement>("#org-crumb")!.hidden = false;
     const n = document.querySelector<HTMLElement>("#den-bell .den-bell-n")!;
     n.hidden = false;
     n.textContent = "99+";
   }, NAMES);
-  await p.waitForTimeout(400);
+  await p.waitForFunction(
+    (project) =>
+      document
+        .getElementById("ws-pill")!
+        .getAttribute("aria-label")
+        ?.includes(project!),
+    NAMES[1],
+  );
 }
 
 const row = (p: Page) =>
@@ -328,7 +336,9 @@ describe("the phone bar is one row (issue 3091, approved mock version 7)", () =>
   for (const name of BROWSERS)
     it(`${name}: a tap on the company opens the menu, which shows it in full`, async () => {
       const p = await open(browsers[name]!, "light", 390);
-      const company = await p.locator("header .den-org-name").textContent();
+      const company = await p
+        .locator("#org-crumb span:last-child")
+        .textContent();
       const at = (await p.locator("#org-crumb").boundingBox())!;
       await p.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
       const menu = p.locator("#den-pop-ws");
@@ -355,8 +365,9 @@ describe("the phone bar is one row (issue 3091, approved mock version 7)", () =>
       expect(box.y + box.height).toBeLessThanOrEqual(account.y + 1);
       await btn.click();
       const radios = p.locator('[role="menuitemradio"]');
-      await radios.first().waitFor({ timeout: 10_000 });
-      expect(await radios.count()).toBeGreaterThanOrEqual(3);
+      await p.waitForFunction(
+        () => document.querySelectorAll('[role="menuitemradio"]').length >= 3,
+      );
       await p.keyboard.press("Escape");
       await p.setViewportSize({ width: 1280, height: 844 });
       await inBar.waitFor({ timeout: 10_000 });

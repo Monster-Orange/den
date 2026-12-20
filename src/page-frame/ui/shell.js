@@ -453,12 +453,8 @@
   function pinToggles(root) {
     DUI.syncPinToggles(root, isPinned, lang);
   }
-  var editedPrefs = {},
-    kept = function (k, v) {
-      return editedPrefs[k] ? state[k] : v;
-    };
-  function saveShell(patch) {
-    for (var k in patch) editedPrefs[k] = true;
+  var editedPrefs = {}, kept = function (k, v) { return editedPrefs[k] ? state[k] : v; };
+  function saveShell(patch) { for (var k in patch) editedPrefs[k] = true;
     remember();
     if (typeof fetch !== "function") return Promise.resolve();
     // busy-ok: pins and the rail's fold save in the background; the page shows them at once
@@ -931,12 +927,7 @@
           "</div>";
       else if (it.hr) html += '<div class="den-hr" role="separator"></div>';
       else if (it.note != null)
-        html += '<p class="den-mnote" role="status">' + esc(it.note) + "</p>";
-      else if (it.org != null)
-        html +=
-          '<p class="den-mnote den-menu-org" data-den-menu-org>' +
-          esc(it.org) +
-          "</p>";
+        html += '<p class="den-mnote' + (it.org ? ' den-menu-org" data-den-menu-org' : '"') + ' role="status">' + esc(it.note) + "</p>";
       else if (it.slot != null)
         html +=
           '<div class="den-mslot" data-slot="' +
@@ -1109,27 +1100,8 @@
           : null;
       },
     },
-    {
-      id: "server-agent",
-      label: "n.denAgent",
-      icon: "assistant",
-      group: "develop",
-      order: 17.1,
-      href: "/server-agent",
-      keywords: ["agent", "update", "onboarding"],
-    },
-    {
-      id: "coach",
-      label: "n.coach",
-      icon: "coach",
-      group: "develop",
-      order: 17.2,
-      href: "/server-agent?tab=coach",
-      keywords: ["coach", "improve", "findings"],
-      badge: function (s) {
-        return s.coachNew > 0 ? { n: s.coachNew, ok: true } : null;
-      },
-    },
+    { id: "server-agent", label: "n.denAgent", icon: "assistant", group: "develop", order: 17.1, href: "/server-agent", keywords: ["agent", "update", "onboarding"] },
+    { id: "coach", label: "n.coach", icon: "coach", group: "develop", order: 17.2, href: "/server-agent?tab=coach", keywords: ["coach", "improve", "findings"], badge: function (s) { return s.coachNew > 0 ? { n: s.coachNew, ok: true } : null; } },
     {
       id: "terminal",
       label: "n.terminal",
@@ -1288,8 +1260,7 @@
     },
   });
   var nav = host.querySelector(".den-rail");
-  nav.innerHTML = "";
-  host.querySelector(".den-top").setAttribute("data-org-in-menu", "");
+  nav.innerHTML = ""; host.querySelector(".den-top").setAttribute("data-org-in-menu", "");
 
   var scopeMenus = {
     org: null,
@@ -1315,23 +1286,7 @@
   };
   function scopeMenu(kind) {
     var m = scopeMenus[kind];
-    var menu = typeof m === "function" ? m() : m;
-    return kind === "ws" && menu ? withOrg(menu) : menu;
-  }
-  function withOrg(menu) {
-    var top = host.querySelector(".den-top");
-    var org = document.getElementById("org-crumb");
-    if (!top.hasAttribute("data-onerow") || !org || org.hidden) return menu;
-    var head = scopeMenus.org
-      ? scopeMenus.org.items
-      : [
-          { heading: t(orgWord) },
-          { org: org.querySelector(".den-org-name").textContent },
-        ];
-    return {
-      label: menu.label,
-      items: head.concat([{ hr: true }], menu.items),
-    };
+    return DUI.withOrgMenu(kind, typeof m === "function" ? m() : m, host, scopeMenus.org, t(orgWord));
   }
   DUI.hydrateScope(host, {
     onOpen: function (key, b) {
@@ -1907,10 +1862,7 @@
     ].forEach(function (p) {
       if (p[1]) return parts.push(p[1]);
       var b = document.getElementById(p[0]);
-      var v =
-        b && !b.hidden && !("empty" in b.dataset)
-          ? b.querySelector(".den-vn")
-          : null;
+      var v = b && !b.hidden && !("empty" in b.dataset) ? b.querySelector(".den-vn") : null;
       if (v && v.textContent) parts.push(v.textContent);
     });
     return parts.join(" / ");
@@ -3753,8 +3705,7 @@
     };
     wrapped.__denShell = true;
     window.fetch = wrapped;
-    if (window.denWrapEventSource)
-      window.denWrapEventSource(csrfToken, sameOrigin);
+    if (window.denWrapEventSource) window.denWrapEventSource(csrfToken, sameOrigin);
     if (!apiOffPage) csrfToken(false);
   }
 
@@ -3850,27 +3801,20 @@
   var kitDialog = null;
   function kitDlg() {
     if (!kitDialog)
-      kitDialog = Promise.all([
-        import("/kit/dialog.js"),
-        import("/page-kit/ui/dialog-den.js"),
-      ]).then(function (r) {
+      kitDialog = Promise.all([import("/kit/dialog.js"), import("/page-kit/ui/dialog-den.js")]).then(function (r) {
         r[1].useDenWords();
         return r[0];
       });
     return kitDialog;
   }
   function frameOf(m, spec, onLater) {
-    return m.mountDialog(
-      m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)),
-      {
-        show: false,
-        remove: false,
-        onTop: true,
-        onClose: function (v) {
-          if (v === "close" || v === "cancel") onLater();
-        },
+    return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)), {
+      show: false,
+      remove: false, onTop: true,
+      onClose: function (v) {
+        if (v === "close" || v === "cancel") onLater();
       },
-    );
+    });
   }
   function apDialog(m) {
     if (ap.dlg) return ap.dlg;
@@ -4279,10 +4223,7 @@
           function (e) {
             var gone = pr.parts.gone(e && e.code, t);
             err.textContent =
-              gone ||
-              pr.parts.why(e && e.code, t) ||
-              (e && e.message) ||
-              String(e);
+              gone || pr.parts.why(e && e.code, t) || (e && e.message) || String(e);
             err.hidden = false;
             if (gone) {
               allow.hidden = true;
@@ -4375,15 +4316,14 @@
     if (document.hidden || pr.polling || pr.off) return;
     if (ap.dlg && ap.dlg.open) return;
     pr.polling = true;
-    window
-      .denTokenGet(csrfToken, rawFetch, "/api/web/waiting", {
-        cache: "no-store",
-        credentials: "same-origin",
-        signal:
-          typeof AbortSignal !== "undefined" && AbortSignal.timeout
-            ? AbortSignal.timeout(20000)
-            : undefined,
-      })
+    window.denTokenGet(csrfToken, rawFetch, "/api/web/waiting", {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal:
+        typeof AbortSignal !== "undefined" && AbortSignal.timeout
+          ? AbortSignal.timeout(20000)
+          : undefined,
+    })
       .then(function (r) {
         if (r.status === 401 || r.status === 403) pr.off = true;
         return r.ok ? r.json() : null;
@@ -4419,8 +4359,7 @@
             })[0];
           if (same) {
             if (pr.dlg)
-              pr.dlg.querySelector("#den-pair-when").textContent =
-                pr.parts.when(same, t, localTime);
+              pr.dlg.querySelector("#den-pair-when").textContent = pr.parts.when(same, t, localTime);
             return;
           }
           prLoad().then(function () {
@@ -4493,12 +4432,7 @@
     }
     setTimeout(poll, 1500);
   })();
-  import("/coach/ui/coach-count.js").then(
-    function (m) {
-      m.mountCoachCount(configInvalid);
-    },
-    function () {},
-  );
+  import("/coach/ui/coach-count.js").then(function (m) { m.mountCoachCount(configInvalid); }, function () {});
 
   (function () {
     if (typeof rawFetch !== "function") return;
@@ -4828,10 +4762,7 @@
         return;
       var to = a.hasAttribute("data-acct-open") ? "account" : "settings";
       var from = to === "account" ? "settings" : "account";
-      if (
-        !a.closest(".dn").querySelector ||
-        !document.querySelector("dialog#dn-" + from + "[open]")
-      )
+      if (!a.closest(".dn").querySelector || !document.querySelector("dialog#dn-" + from + "[open]"))
         return;
       e.preventDefault();
       e.stopPropagation();
@@ -4840,11 +4771,7 @@
       var u = new URL(location.href);
       u.searchParams.delete(from);
       if (from === "settings") u.searchParams.delete("project");
-      u.searchParams.set(
-        to,
-        new URLSearchParams(at).get(to) ||
-          (to === "account" ? "profile" : "general"),
-      );
+      u.searchParams.set(to, new URLSearchParams(at).get(to) || (to === "account" ? "profile" : "general"));
       u.hash = "";
       location.assign(u.pathname + u.search);
     },
@@ -4892,8 +4819,7 @@
         var m = mods[0];
         var api = window.denShell;
         if (api) mods[1].registerDenSettings(api);
-        var cats =
-          (api && api.settingsCategories && api.settingsCategories()) || [];
+        var cats = (api && api.settingsCategories && api.settingsCategories()) || [];
         var isCat = cats.some(function (c) {
           return c.id === want;
         });
@@ -4901,10 +4827,7 @@
           m.movedCategory(want) ||
           (isCat
             ? null
-            : m.accountPaneFor(
-                want,
-                (api && api.settings && api.settings()) || [],
-              ));
+            : m.accountPaneFor(want, (api && api.settings && api.settings()) || []));
         if (!pane) return openSettings(want);
         var u = new URL(location.href);
         u.searchParams.delete("settings");
@@ -4990,23 +4913,11 @@
           pinList: pinTuples(s.shell.pins),
           pinsLoaded: true,
           collapsed: kept("collapsed", s.shell.collapsed === true),
-          hidden: kept(
-            "hidden",
-            Array.isArray(s.shell.hidden) ? s.shell.hidden : [],
-          ),
-          order: kept(
-            "order",
-            Array.isArray(s.shell.order) ? s.shell.order : [],
-          ),
-          folded: kept(
-            "folded",
-            Array.isArray(s.shell.folded) ? s.shell.folded : [],
-          ),
+          hidden: kept("hidden", Array.isArray(s.shell.hidden) ? s.shell.hidden : []),
+          order: kept("order", Array.isArray(s.shell.order) ? s.shell.order : []),
+          folded: kept("folded", Array.isArray(s.shell.folded) ? s.shell.folded : []),
           dock: kept("dock", s.shell.dock === true),
-          dockHeight: kept(
-            "dockHeight",
-            typeof s.shell.dockHeight === "number" ? s.shell.dockHeight : 0,
-          ),
+          dockHeight: kept("dockHeight", typeof s.shell.dockHeight === "number" ? s.shell.dockHeight : 0),
         });
         remember();
         dockFromPrefs();

@@ -712,6 +712,20 @@ export function attachMenuFilter(menu, o = {}) {
   return field;
 }
 
+export function withOrgMenu(kind, menu, host, orgs, orgWord) {
+  const top = host.querySelector(".den-top");
+  const org = host.ownerDocument.getElementById("org-crumb");
+  if (kind !== "ws" || !menu) return menu;
+  if (!top.hasAttribute("data-onerow") || !org || org.hidden) return menu;
+  const head = orgs
+    ? orgs.items
+    : [
+        { heading: orgWord },
+        { note: org.querySelector(".den-org-name").textContent, org: true },
+      ];
+  return { label: menu.label, items: head.concat([{ hr: true }], menu.items) };
+}
+
 export function hydrateScope(root, opts = {}) {
   let open = null;
   const menuOf = (btn) => {
