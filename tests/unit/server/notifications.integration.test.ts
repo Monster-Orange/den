@@ -6,6 +6,7 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
+import { notificationDeps } from "../../../src/notifications/notification-service.js";
 
 let s: AgentsPageServer;
 let agentToken = "";
@@ -210,6 +211,7 @@ describe("NT: the bell on the real server", () => {
       target: "agent:planner",
       minutes: 0,
     });
+    notificationDeps().attention.answered("planner");
     await new Promise((r) => setTimeout(r, 1100));
     await call(
       "POST",

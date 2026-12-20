@@ -179,7 +179,7 @@ interface Resolved {
   waitingAgents: () => ReadonlySet<string>;
   waitingWhy: () => ReadonlyMap<string, string>;
   activity: () => ReadonlyMap<string, "working" | "idle">;
-  typed: (id: string) => void;
+  typed: (id: string, sent: boolean) => void;
   draftWaiting: (agent: string) => number;
   rotationPolicy?: SessionRouteDeps["rotationPolicy"];
   restartResume?: SessionRouteDeps["restartResume"];
@@ -250,9 +250,9 @@ function resolve(d: SessionRouteDeps = {}): Resolved {
     activity: d.activity ?? (() => new Map<string, "working" | "idle">()),
     typed:
       d.typed ??
-      ((id) =>
+      ((id, sent) =>
         void import("../notifications/notification-service.js")
-          .then((m) => m.personTyped(id))
+          .then((m) => m.personTyped(id, sent))
           .catch(() => undefined)),
     draftWaiting: d.draftWaiting ?? defaultDraftWaiting,
     hubNow: d.hubNow ?? (() => defaultHubNow()),
@@ -1542,7 +1542,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id);
+          d.typed(s.ref.id, data.includes(13));
           noteInput(s.ref.id, data);
         }
       }
@@ -1579,7 +1579,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id);
+          d.typed(s.ref.id, data.includes(13));
           noteInput(s.ref.id, data);
         }
       }

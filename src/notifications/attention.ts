@@ -1,8 +1,9 @@
 import { agentPagePath } from "../shared/agent-links.js";
-import type {
-  NoteMsg,
-  Notification,
-  NotificationStore,
+import {
+  isOpenAsk,
+  type NoteMsg,
+  type Notification,
+  type NotificationStore,
 } from "./notifications.js";
 import { trimWhat } from "../shared/agents/guardrails/attention-hook.js";
 import { leadAskText } from "../ui/server/lead-routing.js";
@@ -295,7 +296,7 @@ export class Attention {
         if (w.why !== "asked" || w.dialog) this.clear(agent);
         return;
       }
-      if (this.now() - w.at < RESUME_AFTER_MS) return;
+      if (openAsk(w) || this.now() - w.at < RESUME_AFTER_MS) return;
       if (w.why === "asked" && ev.from !== "prompt" && !w.dialog) return;
       this.clear(agent);
       return;
@@ -312,6 +313,7 @@ export class Attention {
       if (this.waiting.get(agent) !== prior) return;
       if (prior?.turn && q && prior.text === `${name} asked: ${q}`) return;
       this.clear(agent);
+      if (openAsk(this.waiting.get(agent))) return this.turnEnd(agent);
       if (q)
         return this.event(agent, workspace, {
           event: "waiting",
@@ -413,7 +415,8 @@ export class Attention {
       if (this.waiting.has(agent)) this.clear(agent);
       return;
     }
-    const cur = this.waiting.get(agent);
+    const before = this.waiting.get(agent);
+    const cur = openAsk(before) && ev.why !== "asked" ? undefined : before;
     if (ev.why === "asked") this.settledAsks.delete(agent);
     this.waiting.set(agent, {
       why: ev.why,
@@ -493,10 +496,13 @@ export class Attention {
     return told ? lead : undefined;
   }
 
-  typed(agent: string): void {
+  typed(agent: string, sent = true): void {
     const s = this.settledAsks.get(agent);
     if (s) s.typed = true;
-    if (this.waiting.has(agent)) this.clear(agent);
+    const w = this.waiting.get(agent);
+    if (!w) return;
+    if (!openAsk(w)) this.clear(agent);
+    else if (sent) this.drop(agent);
   }
 
   hasSettled(): boolean {
@@ -566,6 +572,9 @@ export class Attention {
   answered(agent: string): void {
     const s = this.settledAsks.get(agent);
     if (s) s.typed = true;
+    this.d.store.remove(
+      (n) => n.subject === `agent:${agent}` && isOpenAsk(n),
+    );
     if (this.waiting.get(agent)?.why === "asked") this.clear(agent);
   }
 
@@ -588,10 +597,17 @@ export class Attention {
         (asked.size > 1 || !asked.has(version))
       )
         continue;
-      this.clear(a);
+      this.drop(a);
       out.push({ agent: a, key });
     }
     return out;
+  }
+
+  private drop(agent: string): void {
+    this.d.store.remove(
+      (n) => n.subject === `agent:${agent}` && isOpenAsk(n),
+    );
+    this.clear(agent);
   }
 
   private clear(agent: string): void {
@@ -599,9 +615,18 @@ export class Attention {
     this.waiting.delete(agent);
     const subject = `agent:${agent}`;
     this.d.store.remove(
-      (n) => n.subject === subject && n.kind === "waiting" && !n.settled,
+      (n) =>
+        n.subject === subject &&
+        n.kind === "waiting" &&
+        !n.settled &&
+        !isOpenAsk(n),
     );
     if (w?.why === "input") this.d.store.withdraw(`agent:${agent}`, "finished");
+    const asked = this.d.store
+      .list()
+      .find((n) => n.subject === subject && isOpenAsk(n));
+    if (asked)
+      this.waiting.set(agent, markFrom(asked, !!this.d.hooked?.(agent)));
   }
 
   hubFinished(
@@ -704,7 +729,7 @@ export class Attention {
     await this.reconcile();
     await this.sweepEnded();
     for (const [agent, w] of [...this.waiting]) {
-      if (w.byHook || w.byStatus) continue;
+      if (w.byHook || w.byStatus || openAsk(w)) continue;
       const m = await this.d.outputMark(agent);
       if (m === null || m === w.mark) continue;
       if (w.mark === null || this.now() - w.at < SETTLE_MS) {
@@ -723,7 +748,7 @@ export class Attention {
         .list()
         .filter(
           (n) =>
-            !n.read &&
+            (!n.read || isOpenAsk(n)) &&
             n.kind === "waiting" &&
             n.source === "den" &&
             n.subject.startsWith("agent:") &&
@@ -793,7 +818,7 @@ export class Attention {
     this.working.delete(agent);
     this.status.delete(agent);
     this.statusAt.delete(agent);
-    this.clear(agent);
+    this.drop(agent);
   }
 
   private async sweepEnded(): Promise<void> {
@@ -808,9 +833,26 @@ export class Attention {
       const w = this.waiting.get(agent);
       if (!w) continue;
       if (how === "exited" && w.why === "asked" && !w.dialog) continue;
-      this.clear(agent);
+      if (how === "stopped") this.drop(agent);
+      else this.clear(agent);
     }
   }
+}
+
+const openAsk = (w: Waiting | undefined): boolean =>
+  w?.why === "asked" && !w.turn && !w.dialog && !w.lead;
+
+function markFrom(n: Notification, hooked: boolean): Waiting {
+  const at = Date.parse(n.at);
+  return {
+    why: "asked",
+    text: n.text,
+    what: keptWhat(n),
+    at: Number.isFinite(at) ? at : 0,
+    mark: null,
+    workspace: n.scope.replace(/^workspace\//, ""),
+    byHook: hooked,
+  };
 }
 
 function namesKey(text: string, key: string): boolean {

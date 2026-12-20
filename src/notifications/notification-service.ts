@@ -459,13 +459,13 @@ export function agentStateDeps(): AgentStateDeps {
   };
 }
 
-export function personTyped(sessionId: string): void {
+export function personTyped(sessionId: string, sent = true): void {
   if (!attention?.waitingNow().size && !attention?.hasSettled()) return;
   try {
     const rec = listRecords(getStateDir()).find(
       (r) => r.session.id === sessionId,
     );
-    if (rec) attention.typed(rec.id);
+    if (rec) attention.typed(rec.id, sent);
   } catch {
     /* empty */
   }

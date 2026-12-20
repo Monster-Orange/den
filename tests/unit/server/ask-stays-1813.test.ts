@@ -1,0 +1,196 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  NotificationStore,
+  bellPrefs,
+  bellView,
+} from "../../../src/notifications/notifications";
+import { Attention } from "../../../src/notifications/attention";
+
+let dir = "";
+let clock = Date.parse("2026-01-02T03:04:05.000Z");
+let marks = "m";
+let ended = new Map<string, "stopped" | "exited">();
+
+function mk(hooked = true) {
+  const store = new NotificationStore(dir, () => new Date(clock));
+  const a = new Attention({
+    store,
+    outputMark: async () => marks,
+    nameOf: () => "Builder",
+    now: () => clock,
+    hooked: () => hooked,
+    ended: async () => ended,
+  });
+  return { store, a };
+}
+
+const ask = async (a: Attention) => {
+  await a.event("ag-1", "web", {
+    event: "waiting",
+    why: "asked",
+    text: "A or B?",
+  });
+  clock += 20_000;
+};
+
+const openAsks = (store: NotificationStore) =>
+  bellView(store.list(), bellPrefs(null), clock).recent.filter(
+    (n) => n.subject === "agent:ag-1" && n.msg?.key === "bell.m.asked",
+  );
+
+const prompt = (a: Attention) =>
+  a.event("ag-1", "web", { event: "resumed", from: "prompt" });
+const tool = (a: Attention) =>
+  a.event("ag-1", "web", { event: "resumed", from: "tool", what: "Bash" });
+const permission = (a: Attention) =>
+  a.event("ag-1", "web", {
+    event: "waiting",
+    why: "permission",
+    hooked: true,
+    what: "Bash",
+  });
+const finished = (a: Attention) =>
+  a.event("ag-1", "web", { event: "finished" });
+
+function kept(a: Attention, store: NotificationStore) {
+  expect(a.waitingNow().get("ag-1")).toBe("asked");
+  expect(openAsks(store)).toHaveLength(1);
+}
+
+function gone(a: Attention, store: NotificationStore) {
+  expect(a.waitingNow().has("ag-1")).toBe(false);
+  expect(openAsks(store)).toHaveLength(0);
+}
+
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-ask-stays-"));
+  clock = Date.parse("2026-01-02T03:04:05.000Z");
+  marks = "m";
+  ended = new Map();
+});
+afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+describe("an ask_human question stays until it is answered", () => {
+  it("another agent's message starts two more turns", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    for (let turn = 0; turn < 2; turn++) {
+      await prompt(a);
+      await tool(a);
+      await finished(a);
+      clock += 60_000;
+    }
+    kept(a, store);
+  });
+
+  it("more tool calls in the same turn, then the turn ends", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    await tool(a);
+    await tool(a);
+    await finished(a);
+    kept(a, store);
+  });
+
+  it("a permission prompt comes and goes after it", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    await permission(a);
+    expect(a.waitingNow().get("ag-1")).toBe("permission");
+    expect(openAsks(store)).toHaveLength(1);
+    clock += 5_000;
+    await tool(a);
+    kept(a, store);
+  });
+
+  it("the person answers a permission prompt in the terminal", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    await permission(a);
+    a.typed("ag-1", true);
+    kept(a, store);
+  });
+
+  it("the person only presses keys, without sending", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    a.typed("ag-1", false);
+    kept(a, store);
+  });
+
+  it("output moves in an agent without hooks", async () => {
+    const { store, a } = mk(false);
+    await ask(a);
+    marks = "moved";
+    await a.check();
+    marks = "moved again";
+    await a.check();
+    kept(a, store);
+  });
+
+  it("Den restarts after the person opened the bell", async () => {
+    const first = mk();
+    await ask(first.a);
+    first.store.markRead({ all: true });
+    const { store, a } = mk();
+    await a.check();
+    await prompt(a);
+    kept(a, store);
+  });
+
+  it("the agent restarts", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    ended = new Map([["ag-1", "exited"]]);
+    await a.check();
+    ended = new Map();
+    await a.event("ag-1", "web", { event: "resumed", from: "session" });
+    await prompt(a);
+    kept(a, store);
+  });
+});
+
+describe("what does end a question", () => {
+  it("the person sends an answer in the terminal", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    await prompt(a);
+    a.typed("ag-1", true);
+    gone(a, store);
+  });
+
+  it("the person answers from Hub, even during a permission prompt", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    await permission(a);
+    a.answered("ag-1");
+    expect(openAsks(store)).toHaveLength(0);
+  });
+
+  it("the agent withdraws it", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    const id = openAsks(store)[0].id;
+    a.settle("ag-1", id, { reason: "done another way", by: "agent" });
+    expect(a.waitingNow().has("ag-1")).toBe(false);
+    expect(openAsks(store).filter((n) => !n.settled)).toHaveLength(0);
+  });
+
+  it("the agent stops", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    a.gone("ag-1");
+    gone(a, store);
+  });
+
+  it("the agent is found stopped", async () => {
+    const { store, a } = mk();
+    await ask(a);
+    ended = new Map([["ag-1", "stopped"]]);
+    await a.check();
+    gone(a, store);
+  });
+});
