@@ -107,9 +107,7 @@ async function open(width: number, persona: string) {
     await r.continue();
   });
   await signInPage(p, s!.stateDir, s!.base, "/server-agent?tab=coach");
-  await p
-    .locator('[data-note="coach-findings-table"]')
-    .waitFor({ state: "attached", timeout: 20_000 });
+  await p.waitForSelector("[data-finding]", { timeout: 20_000 });
   return { p, release };
 }
 
@@ -132,11 +130,8 @@ describe("Coach Apply", () => {
       if (!browser) return;
       const persona = `opus-user-${width}`;
       const { p, release } = await open(width, persona);
-      const scope =
-        width < 600
-          ? '[data-note="coach-finding-cards"]'
-          : '[data-note="coach-findings-table"]';
-      const apply = p.locator(`${scope} [data-act="coach-improve"]`);
+      const scope = `[data-finding]`;
+      const apply = p.locator(`${scope} [data-act="improve"]`);
       await expect(apply.textContent()).resolves.toBe("Improve");
       if (width < 600) expect(await under44(p, scope)).toEqual([]);
       const file = path.join(s!.stateDir, "personas", `${persona}.md`);

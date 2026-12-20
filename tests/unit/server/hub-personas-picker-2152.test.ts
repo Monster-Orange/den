@@ -63,7 +63,7 @@ describe("2152: the start picker and Hub personas", () => {
   it("says there are none from Hub, and leaves the person's own startable", () => {
     const f = startForm([mine]);
     expect(f.none.hidden).toBe(false);
-    expect(f.none.textContent).toBe("pe.noHub");
+    expect(f.none.innerHTML).toBe("pe.noHub");
     expect(f.go.disabled).toBe(false);
   });
 

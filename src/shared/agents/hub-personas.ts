@@ -27,6 +27,7 @@ export interface HubPersonaMeta {
   owner?: string;
   shared?: string[];
   you?: boolean;
+  draft?: boolean;
 }
 
 export interface HubPersonaText extends HubPersonaMeta {
@@ -295,7 +296,7 @@ export function writeHubOffers(
   const next = `${JSON.stringify({
     hub: key,
     personas: personas.map(
-      ({ slug, version, id, visibility, owner, shared, you }) => ({
+      ({ slug, version, id, visibility, owner, shared, you, draft }) => ({
         slug,
         version,
         id,
@@ -303,6 +304,7 @@ export function writeHubOffers(
         owner,
         shared,
         you,
+        draft,
       }),
     ),
     ...(retired.length ? { retired } : {}),
@@ -352,6 +354,11 @@ export function offeredHubPersonas(stateDir: string): OfferedHubPersona[] {
     return p ? [{ offer, ...settled(stateDir, offered.hub, offer, p) }] : [];
   });
 }
+
+export const isHubDraft = (stateDir: string, personaId: string): boolean =>
+  offeredHubPersonas(stateDir).some(
+    (o) => o.persona.id === personaId && o.offer.draft === true,
+  );
 
 export function loadHubPersonas(stateDir: string): Persona[] {
   return offeredHubPersonas(stateDir).map((o) => o.persona);
@@ -426,3 +433,6 @@ export function pinnedHubPersona(
   }
   return null;
 }
+
+export const followsToHub = (origin: string | undefined) =>
+  !origin || origin === "builtin";

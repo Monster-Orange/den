@@ -16,10 +16,7 @@ import {
   scriptedFactory,
   type ScriptedPty,
 } from "../../sessions/helpers/fake-pty.js";
-import {
-  CAME_WITH_DEN_SOURCE,
-  cameWithDenDir,
-} from "../../../../src/shared/agents/came-with-den.js";
+import { STARTER_PERSONAS } from "./starter-personas.js";
 
 export interface Rig {
   dir: string;
@@ -77,10 +74,9 @@ export const CLAUDE_SHIM = (
 export const DEN_BASE = "http://localhost:4100";
 
 export function keptPersonas(stateDir: string): void {
-  fs.cpSync(CAME_WITH_DEN_SOURCE, cameWithDenDir(stateDir), {
+  fs.cpSync(STARTER_PERSONAS, path.join(stateDir, "personas"), {
     recursive: true,
   });
-  fs.writeFileSync(path.join(stateDir, "came-with-den.json"), "{}\n");
 }
 
 export async function rig(over: Partial<AgentsDeps> = {}): Promise<Rig> {

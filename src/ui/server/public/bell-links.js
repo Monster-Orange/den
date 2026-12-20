@@ -27,7 +27,12 @@ export function agentLinks(n, esc) {
     .join("");
 }
 
-const CSS = [
+const ROW_STYLES = [
+  ".den-bell-row[data-coach-note] > a.den-btn { flex: 0 0 auto; align-self: flex-start; }",
+  "@media (max-width: 640px) { .den-bell-row[data-coach-note] { flex-wrap: wrap; } .den-bell-row[data-coach-note] > a[data-bell=open]:not(.den-btn) { flex: 1 1 calc(100% - 100px); } .den-bell-row[data-coach-note] > a.den-btn { margin-left: 26px; min-height: 44px; } }",
+  "[data-coach-note] [data-coach-icon] { flex: 0 0 16px; align-self: flex-start; margin-top: 2px; color: var(--accent-text); } [data-coach-note].read [data-coach-icon] { color: var(--muted); } [data-coach-icon] svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }",
+  "[data-coach-note] a[data-bell=open] > time { display: block; margin: 2px 0 0; font-size: 12px; color: var(--muted); }",
+  "#den-bell [data-coach-dot] { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-fill); }",
   ".den-bell-row.multi { flex-wrap: wrap; }",
   ".den-bell-row.multi > [data-bell=open] { flex: 1 1 60%; min-width: 0; }",
   ".den-bell-acts { order: 1; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 16px; }",
@@ -43,6 +48,19 @@ const CSS = [
 ].join("\n");
 const style = globalThis.document?.createElement?.("style");
 if (style) {
-  style.textContent = CSS;
+  style.textContent = ROW_STYLES;
   globalThis.document.head?.append(style);
+}
+
+export function focusKey(at) {
+  if (!at?.dataset?.bell) return "";
+  const rowId = at.closest?.(".den-bell-row")?.dataset.id;
+  return (
+    (rowId ? `.den-bell-row[data-id="${CSS.escape(rowId)}"] ` : "") +
+    `[data-bell="${at.dataset.bell}"]` +
+    (at.dataset.key ? `[data-key="${CSS.escape(at.dataset.key)}"]` : "") +
+    (at.dataset.sw ? `[data-sw="${at.dataset.sw}"]` : "") +
+    (at.dataset.ap ? `[data-ap="${CSS.escape(at.dataset.ap)}"]` : "") +
+    (at.dataset.scope ? `[data-scope="${CSS.escape(at.dataset.scope)}"]` : "")
+  );
 }

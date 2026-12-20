@@ -29,7 +29,6 @@ import {
   loadPersonas,
   parsePersona,
 } from "../../../src/shared/agents/personas.js";
-import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 import {
   allowRules,
   DEN_CLAUDE_MODELS,
@@ -249,14 +248,9 @@ describe("a person's own personas (AG-10.7)", () => {
   it("a local persona is read after the packs, with its origin", () => {
     const dir = tmp();
     writeLocalPersona(dir, "mine", checkPersonaInput(INPUT, CHOICES));
-    const all = loadPersonas(
-      [],
-      CAME_WITH_DEN_SOURCE,
-      undefined,
-      path.join(dir, "personas"),
-    );
+    const all = loadPersonas(path.join(dir, "personas"));
     expect(all.get("mine")?.origin).toBe("local");
-    expect(all.get("planner")?.origin).toBe("builtin");
+    expect([...all.keys()]).toEqual(["mine"]);
   });
 
   it("a new persona's id comes from its name, made unique", () => {

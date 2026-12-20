@@ -7,18 +7,25 @@ import type {
   UndismissResult,
 } from "./findings.js";
 import type { CoachSettings } from "./settings.js";
-import { redactSecrets } from "../secrets/redact.js";
+import type { Improved } from "./improved.js";
+import { buildCoachPage } from "./page.js";
+import type { CoachPage } from "./page-shape.js";
+import { coachRunTracker, type RunTracker } from "./run-state.js";
 import { COACH_PERSON_ONLY } from "./person-only.js";
 
 export const COACH_ROUTES = [
   "/api/coach",
   "/api/coach/run",
+  "/api/coach/worth",
+  "/api/coach/page",
+  "/api/coach/seen",
+  "/api/coach/turn-on",
   "/api/coach/dismiss",
   "/api/coach/undismiss",
 ] as const;
 
 export interface CoachAuditEntry {
-  verb: "coach-run" | "coach-dismiss" | "coach-undismiss";
+  verb: "coach-run" | "coach-dismiss" | "coach-undismiss" | "coach-turn-on" | "coach-seen";
   detail: string;
   outcome?: "refused";
   reason?: string;
@@ -42,11 +49,25 @@ export interface CoachRouteDeps {
   dismiss: (id: string, reason: string) => DismissResult;
   undismiss: (id: string) => UndismissResult;
   readBody: (req: http.IncomingMessage) => Promise<string>;
+  tracker?: RunTracker;
+  seen?: { read: () => string[]; mark: (ids: readonly string[]) => void };
+  nextAt?: () => number | null;
+  turnOn?: () => void;
 }
 
-let running: Promise<unknown> | null = null;
-let progress: { done: number; total: number } | null = null;
-let failed: { at: string; error: string } | null = null;
+export function coachPageOf(d: CoachRouteDeps): CoachPage {
+  const report = d.latest();
+  const f = d.findings(report);
+  return buildCoachPage({
+    settings: d.settings(),
+    report,
+    open: f.open,
+    improved: (f.improved ?? {}) as Record<string, Improved>,
+    run: (d.tracker ?? coachRunTracker).snapshot(),
+    seen: d.seen?.read() ?? [],
+    nextAt: d.nextAt?.() ?? null,
+  });
+}
 
 export async function handleCoachRoute(
   req: http.IncomingMessage,
@@ -55,6 +76,7 @@ export async function handleCoachRoute(
   d: CoachRouteDeps,
 ): Promise<boolean> {
   const method = (req.method ?? "GET").toUpperCase();
+  const tracker = d.tracker ?? coachRunTracker;
   if (pathname === "/api/coach") {
     if (method !== "GET" && method !== "HEAD") {
       res.setHeader?.("Allow", "GET, HEAD");
@@ -63,19 +85,56 @@ export async function handleCoachRoute(
     }
     const report = d.latest();
     const f = d.findings(report);
+    const run = tracker.snapshot();
     d.sendJson(res, {
       ok: true,
       settings: d.settings(),
       report,
-      running: running !== null,
-      progress: running ? progress : null,
-      failed,
+      running: run.running,
+      progress: run.progress,
+      failed: run.failed,
       findings: f.open,
       dismissed: f.dismissed,
       improved: f.improved ?? {},
     });
     return true;
   }
+  if (pathname === "/api/coach/worth") {
+    if (method !== "GET" && method !== "HEAD") {
+      res.setHeader?.("Allow", "GET, HEAD");
+      d.sendJson(res, { ok: false, error: "use GET" }, 405);
+      return true;
+    }
+    const on = d.settings().enabled;
+    const report = d.latest();
+    const worth =
+      on && report
+        ? d
+            .findings(report)
+            .open.filter((f) => f.apply)
+            .map((f) => f.id)
+        : [];
+    const seen = new Set(d.seen?.read() ?? []);
+    d.sendJson(res, {
+      ok: true,
+      on,
+      ranAt: report?.ranAt ?? null,
+      worth,
+      unseen: worth.filter((id) => !seen.has(id)),
+    });
+    return true;
+  }
+  if (pathname === "/api/coach/page") {
+    if (method !== "GET" && method !== "HEAD") {
+      res.setHeader?.("Allow", "GET, HEAD");
+      d.sendJson(res, { ok: false, error: "use GET" }, 405);
+      return true;
+    }
+    d.sendJson(res, coachPageOf(d));
+    return true;
+  }
+  if (pathname === "/api/coach/seen") return markSeenRoute(req, res, method, d);
+  if (pathname === "/api/coach/turn-on") return turnOn(req, res, method, d);
   if (pathname === "/api/coach/dismiss") return dismiss(req, res, method, d);
   if (pathname === "/api/coach/undismiss")
     return undismiss(req, res, method, d);
@@ -103,41 +162,26 @@ export async function handleCoachRoute(
       "coach_off",
       "The Coach is off. Turn it on in Settings › Agents › Coach.",
     );
-  if (running)
+  if (tracker.snapshot().running)
     return refuse(
       409,
       "already_running",
       "The Coach is running now. Its report shows here when it ends.",
     );
-  progress = null;
-  const run = d.run((done, total) => {
-    progress = { done, total };
-  });
-  running = run;
-  try {
-    const report = await run;
-    failed = null;
+  const out = await tracker.start(d.run, d.now ?? Date.now);
+  if (out.ok) {
     d.audit(req, { verb: "coach-run", detail: "Coach run (read-only)" });
-    d.sendJson(res, { ok: true, report });
-  } catch (e) {
-    const message = redactSecrets(String((e as Error)?.message ?? e));
-    failed = {
-      at: new Date((d.now ?? Date.now)()).toISOString(),
-      error: message.slice(0, 300),
-    };
+    d.sendJson(res, { ok: true, report: out.report });
+  } else
     d.sendJson(
       res,
       {
         ok: false,
         code: "run_failed",
-        error: `The Coach run failed: ${message}`,
+        error: `The Coach run failed: ${out.error}`,
       },
       500,
     );
-  } finally {
-    running = null;
-    progress = null;
-  }
   return true;
 }
 
@@ -266,5 +310,76 @@ async function undismiss(
     detail: `Coach finding ${body.id} dismissal taken back`,
   });
   d.sendJson(res, { ok: true });
+  return true;
+}
+
+function personOnly(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  d: CoachRouteDeps,
+  verb: CoachAuditEntry["verb"],
+  error: string,
+): boolean {
+  if (!d.notAPerson(req)) return false;
+  d.audit(req, {
+    verb,
+    detail: `${verb} refused`,
+    outcome: "refused",
+    reason: "person_only",
+  });
+  d.sendJson(res, { ok: false, code: "person_only", error }, 403);
+  return true;
+}
+
+async function markSeenRoute(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  method: string,
+  d: CoachRouteDeps,
+): Promise<boolean> {
+  if (method !== "POST") {
+    res.setHeader?.("Allow", "POST");
+    d.sendJson(res, { ok: false, error: "use POST" }, 405);
+    return true;
+  }
+  if (
+    personOnly(
+      req,
+      res,
+      d,
+      "coach-seen",
+      "Only a person marks Coach findings seen: an agent can't.",
+    )
+  )
+    return true;
+  d.seen?.mark(coachPageOf(d).worth.map((f) => f.id));
+  d.sendJson(res, { ok: true });
+  return true;
+}
+
+async function turnOn(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  method: string,
+  d: CoachRouteDeps,
+): Promise<boolean> {
+  if (method !== "POST") {
+    res.setHeader?.("Allow", "POST");
+    d.sendJson(res, { ok: false, error: "use POST" }, 405);
+    return true;
+  }
+  if (
+    personOnly(
+      req,
+      res,
+      d,
+      "coach-turn-on",
+      "Only a person turns the Coach on from the Coach page: an agent can't.",
+    )
+  )
+    return true;
+  d.turnOn?.();
+  d.audit(req, { verb: "coach-turn-on", detail: "Coach turned on" });
+  d.sendJson(res, { ok: true, enabled: true });
   return true;
 }

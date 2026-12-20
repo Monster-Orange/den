@@ -6,12 +6,15 @@ import {
   resolveAgentsDeps,
   runPersonaUpdate,
 } from "../../../src/agents/agent-ops.js";
+import { hubOffers } from "./helpers/hub-offers.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
 
 async function shipped() {
-  const d = resolveAgentsDeps((await rig()).deps);
+  const r = await rig();
+  await hubOffers(r, ["reviewer"]);
+  const d = resolveAgentsDeps(r.deps);
   const p = listPersonas(d).find((x) => x.origin !== "local")!;
   const was = personaDetail(d, p.id);
   return { d, id: p.id, instructions: `${was.instructions}\n\nMore.` };
