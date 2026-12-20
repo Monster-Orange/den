@@ -224,3 +224,20 @@ describe("a project's Mark read (issue 1339)", () => {
     expect(b.unread).toBe(2);
   });
 });
+
+describe("the Coach's note and Clear (issue 3137)", () => {
+  it("Clear shows when the Coach's note is the only read item", async () => {
+    const { bellPanel } = await import("../../../src/ui/server/public/bell.js");
+    const only = (read: boolean) => ({
+      unread: 0,
+      groups: [],
+      updates: { count: 0, unread: 0, groups: [] },
+      older: { count: 0, groups: [] },
+      coach: [{ ...item("coach", "finished", read), msg: { vars: {} } }],
+    });
+    expect(bellPanel(only(true), {}).actions).toContain('data-bell="clear"');
+    expect(bellPanel(only(false), {}).actions).not.toContain(
+      'data-bell="clear"',
+    );
+  });
+});
