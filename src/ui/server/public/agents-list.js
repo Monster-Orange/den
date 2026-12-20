@@ -472,7 +472,7 @@ function emptyHtml(never) {
       : t("ag.none.yet");
   return (
     `<div class="none" data-none data-empty="agents"><p>${esc(line)}</p>` +
-    `<button type="button" class="den-btn primary" data-act="new-agent">${esc(t("ag.new"))}</button></div>`
+    `<button type="button" class="den-btn${neverStarted(st.thisDen) ? "" : " primary"}" data-act="new-agent">${esc(t("ag.new"))}</button></div>`
   );
 }
 

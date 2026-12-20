@@ -194,6 +194,9 @@ describe("Den agent opened from the menu or the Agents list", () => {
     await p.locator('[data-note="never"]').waitFor({ timeout: 20_000 });
     expect(await p.locator(startButton).isVisible()).toBe(true);
     expect(await p.locator('[data-act="fresh"]').count()).toBe(0);
+    const topNew = p.locator("#den-new-agent");
+    await topNew.waitFor({ timeout: 20_000 });
+    expect(await topNew.getAttribute("class")).not.toContain("primary");
     expect(den.s().made).toHaveLength(0);
     await p.context().close();
   }, 90_000);
@@ -206,6 +209,9 @@ describe("Den agent opened from the menu or the Agents list", () => {
     expect(
       await row.locator('[data-act="start-this-den"]').isVisible(),
     ).toBe(true);
+    const newAgent = p.locator('[data-empty="agents"] [data-act="new-agent"]');
+    expect(await newAgent.getAttribute("class")).not.toContain("primary");
+    expect(await newAgent.getAttribute("class")).toContain("den-btn");
     expect(den.s().made).toHaveLength(0);
     await p.context().close();
   }, 90_000);
