@@ -259,7 +259,7 @@ describe("what the reviewers found", () => {
     const { store, a } = mk();
     await ask(a);
     await permission(a);
-    a.typed("ag-1", false);
+    a.typed("ag-1", false, true);
     a.typed("ag-1", true);
     kept(a, store);
     await tool(a);

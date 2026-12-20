@@ -9,3 +9,9 @@ export function sendsLine(data: Buffer): boolean {
     .slice(0, -1)
     .some((before) => !before.endsWith("\u001b"));
 }
+
+export function typedAs(data: Buffer): [sent: boolean, moved: boolean] {
+  const keys = data.toString("latin1");
+  const moved = ["\u001b[A", "\u001b[B", "\u001bOA", "\u001bOB", "\t"];
+  return [sendsLine(data), moved.some((k) => keys.includes(k))];
+}
