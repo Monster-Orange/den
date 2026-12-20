@@ -840,3 +840,5 @@ export function stackHealth(
     service ? [] : upServiceNames(s),
   );
 }
+
+export { composeEnv, resolve, secretComposeEnv };

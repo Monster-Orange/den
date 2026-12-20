@@ -32,6 +32,7 @@ import {
 } from "./stacks/owners.js";
 import { resolveStackNamespace } from "./stacks/namespace.js";
 import { downOldProject } from "./stacks/takeover.js";
+import { assertNoQuestions } from "./stacks/questions-first.js";
 import { assertSharedRoutesFree } from "./stacks/shared-routes.js";
 import { getWorkspaceByName } from "./environment-manager/workspaces.js";
 import type { StackConfig } from "./stacks/types.js";
@@ -256,6 +257,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       const shared = claims(order);
       await ensureEdge(ctx);
       await rejoin(ctx);
+      assertNoQuestions(ctx, order, secrets, names, useVolumesOf);
       for (const n of order) {
         console.log(chalk.cyan(`\n▶ ${n} (${projectName(n, ctx.workspace)})`));
         if (shared.get(n)?.length)
@@ -288,6 +290,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       const shared = claims(pick());
       await ensureEdge(ctx);
       await rejoin(ctx);
+      assertNoQuestions(ctx, pick(), secrets);
       for (const n of pick()) {
         console.log(chalk.cyan(`↻ ${n}`));
         if (shared.get(n)?.length)

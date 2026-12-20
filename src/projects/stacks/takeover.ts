@@ -59,6 +59,7 @@ type Volumes = Record<string, string>;
 interface Saved {
   volumes: Volumes;
   chosen?: string;
+  retired?: boolean;
 }
 
 interface Released {
@@ -133,7 +134,7 @@ function readSaved(t: TakeoverTarget, project: string): Saved {
       ? parsed
       : null;
   }, null);
-  if (saved) return saved;
+  if (saved) return saved.retired ? { volumes: {}, retired: true } : saved;
   throw new StackTakeoverError(
     "stack_takeover.map_unreadable",
     t.stack,
@@ -364,7 +365,7 @@ interface Picking {
 }
 
 const upWith = (t: TakeoverTarget, namespace: string) =>
-  `\`${product().cli} stack up ${t.stack} -w ${t.project ?? t.workspace} --use-volumes-of ${namespace}\``;
+  `\`${product().cli} stack up ${t.stack} -w ${t.project || t.workspace} --use-volumes-of ${namespace}\``;
 
 function takenByListed(t: TakeoverTarget, listed: Listed, name: string) {
   return [...listed.namespaces].some(
@@ -468,7 +469,8 @@ function overrideVolumes(t: TakeoverTarget, project: string) {
 }
 
 function assertMapKept(p: Picking, volumes: Volumes): void {
-  if (p.choice || p.saved.chosen || Object.keys(p.saved.volumes).length) return;
+  if (p.choice || p.saved.chosen || p.saved.retired) return;
+  if (Object.keys(p.saved.volumes).length) return;
   const lost = overrideVolumes(p.t, p.project).filter(
     ({ key, name }) => volumes[key] !== name,
   );

@@ -25,8 +25,11 @@ import {
   takeoverTarget,
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
+import { retireChoicesAfter } from "../../../src/projects/stacks/retire-choices.js";
+import * as stacksConfig from "../../../src/projects/stacks/config.js";
 import { cmdStack } from "../../../src/projects/stack-command.js";
 import * as stackStatus from "../../../src/projects/stacks/status.js";
+import * as edgeRuntime from "../../../src/edge/runtime.js";
 import * as serverRoutes from "../../../src/edge/server-routes.js";
 import { thisDen } from "../../../src/projects/stacks/claims.js";
 import {
@@ -1131,6 +1134,9 @@ describe("a gone project's data goes nowhere without a question (#3258)", () => 
       message = (e as Error).message;
     }
     expect(message).toContain(`${OWN_DATA[words]}: \``);
+    expect(message).toContain(
+      words === "empty" ? "new, empty data: `" : "this project's own data: `",
+    );
   });
 
   it("neither asks about nor offers a volume someone removed", () => {
@@ -1157,6 +1163,211 @@ describe("a gone project's data goes nowhere without a question (#3258)", () => 
     expect(message).toContain("stack up shop -w web --use-volumes-of webns`");
     up(ctx, "shop", "shop-a");
     expect(volumeOf("shop-webns")).toBe("shop-shop-a_data");
+  });
+});
+
+describe("what Den asks before it starts anything (#3258)", () => {
+  const two = (workspace: string): StackContext => {
+    const ctx = bare(workspace);
+    ctx.stacks.cart = { ...stack("cart"), routes: {} };
+    return ctx;
+  };
+
+  const leftData = () => {
+    declare("shop", "cart");
+    projects("shop-a", "shop-b");
+    up(two("shop-a"), "cart");
+    up(two("shop-b"), "shop");
+    projects("shop-b");
+    downOld("shop-a", "cart");
+    jest.spyOn(stackStatus, "loadStackContext").mockReturnValue(two("shop-b"));
+    jest.spyOn(edgeRuntime, "edgeUp").mockResolvedValue(undefined as never);
+  };
+
+  it.each(["up", "restart"])(
+    "changes no stack on %s when a later one has a question",
+    async (verb) => {
+      leftData();
+      const before = snapshot();
+      mockSpawnSync.mockClear();
+      await expect(cmdStack([verb, "shop", "cart"])).rejects.toMatchObject({
+        code: "stack_takeover.choice_needed",
+      });
+      expect(changes()).toEqual([]);
+      expect(snapshot()).toBe(before);
+    },
+  );
+
+  it("leaves -w naming the namespace when Den has no project name", () => {
+    projects("shop-a", "shop-b");
+    up(bare("shop-a"));
+    projects("shop-b");
+    downOld("shop-a");
+    let message = "";
+    try {
+      up({ ...bare("shop-b"), denWorkspace: "" });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toContain(`-w ${"shop-b"} --use-volumes-of shop-a\``);
+  });
+
+  it("asks a new project that took the name of a deleted one", () => {
+    declare("shop");
+    projects("shop-a", "shop-b");
+    up(bare("shop-a"));
+    volumes.get("shop-shop-a_data")!.data = "row-a";
+    projects("shop-b");
+    downOld("shop-a");
+    up(bare("shop-b"), "shop", "shop-a");
+    down(bare("shop-b"));
+    const retired = retireChoicesAfter("shop-b");
+    projects();
+    retired();
+    projects("shop-b");
+    const before = snapshot();
+    expect(code(() => up(bare("shop-b")))).toBe("stack_takeover.choice_needed");
+    expect(snapshot()).toBe(before);
+    up(bare("shop-b"), "shop", "shop-b");
+    up(bare("shop-b"));
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-b_data");
+    expect(volumes.get("shop-shop-a_data")!.data).toBe("row-a");
+  });
+
+  it("names no old volume that only a saved list still knows", () => {
+    projects("shop-a", "shop-b");
+    up(bare("shop-a"));
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "shop-shop-a.json"),
+      JSON.stringify({ volumes: { data: "shop-removed_data" } }),
+    );
+    projects("shop-b");
+    downOld("shop-a");
+    const lines: string[] = [];
+    up(bare("shop-b"), "shop", "shop-b", lines);
+    expect(lines.join("\n")).not.toContain("shop-removed_data");
+  });
+
+  const deleteProject = (
+    gone: string,
+    goneConfig: object,
+    rest: Record<string, object>,
+  ) => {
+    const write = (all: Record<string, object>) =>
+      jest.spyOn(workspaces, "readWorkspacesFile").mockReturnValue({
+        workspaces: Object.fromEntries(
+          Object.entries(all).map(([k, c]) => [k, { services: {}, ...c }]),
+        ),
+      } as never);
+    write({ [gone]: goneConfig, ...rest });
+    const retired = retireChoicesAfter(gone);
+    write(rest);
+    retired();
+  };
+
+  it("keeps a kept project's choice when a file name reads as two projects", () => {
+    declare("web", "web-old");
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ["web-old-shop", "web-old-old-shop", "web-old-shop-x"])
+      fs.writeFileSync(
+        path.join(dir, `${f}.json`),
+        JSON.stringify({ volumes: {}, chosen: f }),
+      );
+    deleteProject("old-shop", {}, { shop: {} });
+    const retired = (f: string) =>
+      JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
+        .retired === true;
+    expect(retired("web-old-shop")).toBe(false);
+    expect(retired("web-old-old-shop")).toBe(true);
+    expect(retired("web-old-shop-x")).toBe(false);
+  });
+
+  it("retires the choices of a deleted project whose stack namespace differs from its name", () => {
+    declare("web");
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ["web-gone-ns", "web-kept"])
+      fs.writeFileSync(
+        path.join(dir, `${f}.json`),
+        JSON.stringify({ volumes: {}, chosen: f }),
+      );
+    deleteProject("gone", { stack_namespace: "gone-ns" }, { kept: {} });
+    const retired = (f: string) =>
+      JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
+        .retired === true;
+    expect(retired("web-gone-ns")).toBe(true);
+    expect(retired("web-kept")).toBe(false);
+  });
+
+  it("retires the choices of a deleted project whose stack its repo manifest declares", () => {
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ["web-gone", "web-kept"])
+      fs.writeFileSync(
+        path.join(dir, `${f}.json`),
+        JSON.stringify({ volumes: {}, chosen: f }),
+      );
+    jest
+      .spyOn(stacksConfig, "readManifestStacks")
+      .mockImplementation((workspace) =>
+        workspace === "gone" ? ({ web: stack("web") } as never) : {},
+      );
+    deleteProject("gone", {}, { kept: {} });
+    const retired = (f: string) =>
+      JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
+        .retired === true;
+    expect(retired("web-gone")).toBe(true);
+    expect(retired("web-kept")).toBe(false);
+  });
+
+  it("answers both stacks' questions with one --use-volumes-of", async () => {
+    declare("shop", "cart");
+    projects("shop-a", "shop-b");
+    up(two("shop-a"), "shop");
+    up(two("shop-a"), "cart");
+    projects("shop-b");
+    downOld("shop-a", "shop");
+    downOld("shop-a", "cart");
+    jest.spyOn(stackStatus, "loadStackContext").mockReturnValue(two("shop-b"));
+    jest.spyOn(edgeRuntime, "edgeUp").mockResolvedValue(undefined as never);
+    await cmdStack(["up", "shop", "cart", "--use-volumes-of", "shop-a"]);
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-a_data");
+    expect(volumeOf("cart-shop-b")).toBe("cart-shop-a_data");
+  });
+
+  it("starts clean when a retired choice leaves no question and the map names an old volume", () => {
+    projects("shop-a", "shop-b");
+    up(bare("shop-a"));
+    projects("shop-b");
+    downOld("shop-a");
+    up(bare("shop-b"), "shop", "shop-a");
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.writeFileSync(
+      path.join(dir, "shop-shop-b.json"),
+      JSON.stringify({ volumes: {}, retired: true }),
+    );
+    fs.rmSync(path.join(dir, "released"), { recursive: true, force: true });
+    expect(code(() => up(bare("shop-b")))).toBeNull();
+  });
+
+  it("keeps the choice of a listed project whose name ends in a deleted one's", () => {
+    declare("db");
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ["db-old-shop", "db-shop"])
+      fs.writeFileSync(
+        path.join(dir, `${f}.json`),
+        JSON.stringify({ volumes: {}, chosen: f }),
+      );
+    deleteProject("shop", {}, { "old-shop": {} });
+    const retired = (f: string) =>
+      JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
+        .retired === true;
+    expect(retired("db-old-shop")).toBe(false);
+    expect(retired("db-shop")).toBe(true);
   });
 });
 
