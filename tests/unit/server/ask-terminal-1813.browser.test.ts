@@ -82,6 +82,7 @@ async function page(phone: boolean, path: string): Promise<Page> {
     reducedMotion: "reduce",
   });
   const p = await ctx.newPage();
+  pty.emit("ready-1813\r\n$ ");
   await signInPage(p, s.stateDir, s.base, path);
   return p;
 }
@@ -89,14 +90,10 @@ async function page(phone: boolean, path: string): Promise<Page> {
 async function answerIn(p: Page): Promise<void> {
   const area = p.getByRole("textbox", { name: "Terminal input" });
   await area.waitFor({ state: "attached", timeout: 15_000 });
-  const before = pty.writes.length;
-  const live = Date.now() + 20_000;
-  while (!Buffer.concat(pty.writes.slice(before)).toString().includes("a")) {
-    if (Date.now() > live) throw new Error("terminal-not-live");
-    await area.focus();
-    await p.keyboard.type("a");
-    await new Promise((r) => setTimeout(r, 200));
-  }
+  await p.waitForFunction(() =>
+    document.body.textContent?.includes("ready-1813"),
+  );
+  await area.focus();
   let at = pty.writes.length;
   const sent = () => Buffer.concat(pty.writes.slice(at)).toString();
   await p.keyboard.type("b");

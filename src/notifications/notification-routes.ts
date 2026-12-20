@@ -443,10 +443,7 @@ export async function handleNotificationRoutes(
     if (method !== "GET" && method !== "HEAD")
       return (refuse(res, 405, "method", "GET only."), true);
     const prefs = (deps.prefs ?? bellPrefs)(null);
-    const all = bellView(
-      agent ? withoutScreens(deps.store.list()) : deps.store.list(),
-      prefs,
-    );
+    const all = bellView(agent ? withoutScreens(deps.store.list()) : deps.store.list(), prefs);
     let done: DoneAgent[] = [];
     if (!prefs.finishedChosenOff)
       try {

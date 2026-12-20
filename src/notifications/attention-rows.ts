@@ -98,3 +98,15 @@ export function askedVersions(text: string): Set<number> {
     out.add(Number(m[1]));
   return out;
 }
+
+export function ownRun(
+  w: { why: WaitingWhy; what: string; input?: string },
+  run: { what: string; input?: string },
+): boolean {
+  return (
+    w.why === "permission" &&
+    !!w.what &&
+    w.what === run.what &&
+    (!w.input || !run.input || w.input === run.input)
+  );
+}

@@ -10,13 +10,14 @@ import {
   askedVersions,
   keptWhat,
   namesKey,
+  ownRun,
   rowWhy,
   settledSay,
   waitingNote,
   type WaitingWhy,
 } from "./attention-rows.js";
 
-export { keptWhat, rowWhy, type WaitingWhy };
+export { keptWhat, ownRun, rowWhy, type WaitingWhy };
 import { leadAskText } from "../ui/server/lead-routing.js";
 import { STATUS_STATES, type StatusState } from "../sessions/bell.js";
 import { fromTerm, type TermStatus } from "../shared/agents/detect/index.js";
@@ -74,18 +75,6 @@ export interface AttentionDeps {
 
 export const SETTLE_MS = 4000;
 export const RESUME_AFTER_MS = 1000;
-
-export function ownRun(
-  w: { why: WaitingWhy; what: string; input?: string },
-  run: { what: string; input?: string },
-): boolean {
-  return (
-    w.why === "permission" &&
-    !!w.what &&
-    w.what === run.what &&
-    (!w.input || !run.input || w.input === run.input)
-  );
-}
 
 export interface WaitingDetail {
   why: WaitingWhy;

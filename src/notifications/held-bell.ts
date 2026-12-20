@@ -1,4 +1,7 @@
-import type { Notification, NotificationStore } from "./notifications.js";
+import type {
+  Notification,
+  NotificationStore,
+} from "./notifications.js";
 import { claimantIsPerson, type Approval } from "../approvals/approvals.js";
 import { allowPath } from "../shared/agent-links.js";
 
