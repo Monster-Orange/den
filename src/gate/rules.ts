@@ -214,7 +214,7 @@ function besideReleaseOf(s: Partial<QueueSettings>): number {
 }
 
 type RoomRun = Pick<GateEntry, "kind" | "priority"> &
-  Partial<Pick<GateEntry, "id" | "estimateMin" | "boxTimeScale">>;
+  Partial<Pick<GateEntry, "id" | "estimateMin" | "boxTimeScale" | "mcp">>;
 
 function localBrowserOf(s: Partial<QueueSettings>): number {
   const n = s.localBrowserSlots ?? GATE_DEFAULTS.localBrowserSlots;
@@ -227,18 +227,21 @@ function mayRunHere(e: GateEntry): boolean {
 }
 
 const releaseWaitsHere = (e: GateEntry): boolean =>
-  !e.grantedAt && e.kind === "browser" && !!e.priority && mayRunHere(e);
+  !e.grantedAt &&
+  e.kind === "browser" &&
+  keepsPriority(e) &&
+  mayRunHere(e);
 
 function releaseWaiting(
   entries: GateEntry[],
   s: Partial<PrioritySettings>,
   now: number,
-): Set<string> {
+): Map<string, string[]> {
   const held = windowHeld(entries, s.classes, now);
-  return new Set(
+  return new Map(
     entries
       .filter((e) => releaseWaitsHere(e) && !held.has(e.id))
-      .map((e) => e.id),
+      .map((e) => [e.id, yieldedTo(e, entries)]),
   );
 }
 
@@ -302,7 +305,10 @@ export function localRoom(
       else any = Math.min(any, beside);
     }
     if (overlapsFree(r)) {
-      if (waiting.size) alone = Math.min(alone, besideRelease);
+      const heldBack =
+        !keepsPriority(r) &&
+        [...waiting.values()].some((to) => !to.includes(r.id!));
+      if (heldBack) alone = Math.min(alone, besideRelease);
       if (draining !== undefined) any = Math.min(any, draining);
       if (drainingAlone !== undefined) alone = Math.min(alone, drainingAlone);
     }

@@ -13,7 +13,13 @@ const entry = (
   id: string,
   kind: "browser" | "cpu",
   asked: string,
-  o: { granted?: string; release?: boolean; box?: string } = {},
+  o: {
+    granted?: string;
+    release?: boolean;
+    box?: string;
+    passes?: number;
+    yieldsTo?: string;
+  } = {},
 ): GateEntry => ({
   id,
   kind,
@@ -25,6 +31,10 @@ const entry = (
   ...(o.granted ? { grantedAt: new Date(at(o.granted)).toISOString() } : {}),
   ...(o.release ? { priority: { for: "release" as const, reason: "r" } } : {}),
   ...(o.box ? { box: o.box } : {}),
+  ...(o.passes ? { mcp: { install: "i", passes: o.passes } } : {}),
+  ...(o.yieldsTo
+    ? { yields: [{ to: o.yieldsTo, at: new Date(at(asked)).toISOString() }] }
+    : {}),
 });
 
 describe("issue 3246: the 2026-12-19 entries", () => {
@@ -73,5 +83,36 @@ describe("issue 3246: the 2026-12-19 entries", () => {
       at: end,
     });
     expect(expectedStart(q, "rel", at("19:30:00"), GATE_DEFAULTS)).toBe(end);
+  });
+
+  it("a release cpu run that asked first starts before a later release browser run", () => {
+    const first = entry("relcpu", "cpu", "19:00:00", { release: true });
+    expect(grants([first, rel], GATE_DEFAULTS, at("19:30:00"))).toEqual([
+      "relcpu",
+    ]);
+  });
+
+  it("a release browser run nobody claimed, back in its normal place, holds no earlier cpu run", () => {
+    const plain = entry("plain", "browser", "19:00:00", {
+      granted: "19:29:00",
+    });
+    const unclaimed = entry("rel", "browser", "19:29:33", {
+      release: true,
+      passes: 5,
+    });
+    expect(
+      grants([plain, unclaimed, old], GATE_DEFAULTS, at("19:30:00")),
+    ).toEqual(["old"]);
+  });
+
+  it("a cpu run the release browser run yielded to starts", () => {
+    const yielding = entry("rel", "browser", "19:29:33", {
+      release: true,
+      yieldsTo: "old",
+    });
+    const other = entry("other", "cpu", "17:30:00");
+    expect(
+      grants([yielding, old, other], GATE_DEFAULTS, at("19:30:00")),
+    ).toEqual(["old"]);
   });
 });
