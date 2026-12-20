@@ -25,6 +25,7 @@ import {
   takeoverTarget,
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
+import { retireChoices } from "../../../src/projects/stacks/retire-choices.js";
 import { cmdStack } from "../../../src/projects/stack-command.js";
 import * as stackStatus from "../../../src/projects/stacks/status.js";
 import * as edgeRuntime from "../../../src/edge/runtime.js";
@@ -1247,5 +1248,25 @@ describe("what Den asks before it starts anything (#3258)", () => {
     const lines: string[] = [];
     up(bare("shop-b"), "shop", "shop-b", lines);
     expect(lines.join("\n")).not.toContain("shop-removed_data");
+  });
+
+  it("keeps a kept project's choice when a file name reads as two projects", () => {
+    declare("web", "web-old");
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ["web-old-shop", "web-old-old-shop", "web-old-shop-x"])
+      fs.writeFileSync(
+        path.join(dir, `${f}.json`),
+        JSON.stringify({ volumes: {}, chosen: f }),
+      );
+    retireChoices("old-shop", { services: {} } as never, {
+      shop: { services: {} } as never,
+    });
+    const retired = (f: string) =>
+      JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), "utf-8"))
+        .retired === true;
+    expect(retired("web-old-shop")).toBe(false);
+    expect(retired("web-old-old-shop")).toBe(true);
+    expect(retired("web-old-shop-x")).toBe(false);
   });
 });
