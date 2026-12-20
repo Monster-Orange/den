@@ -81,8 +81,20 @@ async function mount(
       ),
     });
   });
+  const settingsIn = p.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === "/api/settings" &&
+      r.request().method() === "GET",
+  );
   await p.goto("http://den.test/x");
   await p.waitForSelector(".den-rail .den-ni");
+  await settingsIn;
+  await p.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
   return { p, posts, warnings };
 }
 
