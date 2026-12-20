@@ -2,6 +2,7 @@ export {
   allowedUrl,
   allowFromEnv,
   allowOf,
+  allowOfHub,
   checkBaseUrl,
   connectGuarded,
   type ConnectGuard,
