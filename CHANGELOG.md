@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.126] - unreleased
+
+### Fixed
+
+- An agent's question to you no longer disappears from Needs you before you answer it (issue 1813). Another agent's message, a Hub notice, a later permission request or a restart of Den used to clear it. It now leaves only when you answer, approve or dismiss it, when the agent withdraws it, or when the agent stops. An answer typed through `den sessions attach` is not seen by Den yet: dismiss the question yourself then (issue 3266).
+
 ## [0.4.125] - 2026-12-19
 
 ### Fixed
