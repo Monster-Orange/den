@@ -26,13 +26,14 @@ import {
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
 import { cmdStack } from "../../../src/projects/stack-command.js";
-import { downOldProject } from "../../../src/projects/stacks/takeover.js";
+import {
+  downOldProject,
+  OWN_DATA,
+} from "../../../src/projects/stacks/takeover.js";
 import { recordStackOwner } from "../../../src/projects/stacks/owners.js";
 import * as denConfig from "../../../src/shared/den-config.js";
 import * as workspaces from "../../../src/projects/environment-manager/workspaces.js";
 import * as manifests from "../../../src/projects/manifest/read-manifest.js";
-import * as status from "../../../src/projects/stacks/status.js";
-import { stackCleanup } from "../../../src/projects/stacks/project-delete.js";
 import { product } from "../../../src/shared/product.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
@@ -377,7 +378,14 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
   it("takes over by itself when the project that started the stack is gone", () => {
     renamed();
     startedBy("shop-old");
-    expect(code(() => up(context("shop-new")))).toBeNull();
+    const before = snapshot();
+    mockSpawnSync.mockClear();
+    expect(code(() => up(context("shop-new")))).toBe(
+      "stack_takeover.choice_needed",
+    );
+    expect(changes()).toEqual([]);
+    expect(snapshot()).toBe(before);
+    up(context("shop-new"), "shop", "shop-old");
     expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
     expect(boxes.has("shop-shop-old-web-1")).toBe(false);
     expect(routes()).toEqual(["stack-shop-shop-new.yml"]);
@@ -399,7 +407,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
   });
 
   it.each([
-    ["stack_takeover.both_volumes", undefined, true],
+    ["stack_takeover.choice_needed", undefined, true],
     ["stack_takeover.unknown_choice", "shop-odl", false],
   ])("leaves the old stack running on %s", (expected, choice, both) => {
     renamed();
@@ -436,7 +444,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
   it("restarts no service on a mounted volume when the saved list is gone", () => {
     renamed(bare);
     downOld("shop-old");
-    up(bare("shop-new"));
+    up(bare("shop-new"), "shop", "shop-old");
     down(bare("shop-new"));
     projects("shop-old", "shop-new");
     up(bare("shop-old"));
@@ -473,7 +481,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     });
     let message = "";
     try {
-      up(context("shop-new"));
+      up(context("shop-new"), "shop", "shop-old");
     } catch (e) {
       message = (e as Error).message;
     }
@@ -485,14 +493,14 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     renamed();
     startedBy("shop-old");
     const lines: string[] = [];
-    up(context("shop-new"), "shop", undefined, lines);
+    up(context("shop-new"), "shop", "shop-old", lines);
     expect(lines.join("\n")).toContain('"shop-old"');
   });
 
   it("restarts no service on a volume another stack runs on", () => {
     renamed(bare);
     downOld("shop-old");
-    up(bare("shop-new"));
+    up(bare("shop-new"), "shop", "shop-old");
     down(bare("shop-new"));
     projects("shop-old", "shop-new");
     up(bare("shop-old"));
@@ -559,7 +567,10 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(boxes.size).toBe(0);
     expect(networks.size).toBe(0);
     const lines: string[] = [];
-    up(context("shop-new"), "shop", undefined, lines);
+    expect(code(() => up(context("shop-new")))).toBe(
+      "stack_takeover.choice_needed",
+    );
+    up(context("shop-new"), "shop", "shop-old", lines);
     expect(lines.join("\n")).toContain("shop-shop-old_data");
     const used = () => volumeOf("shop-shop-new");
     expect(used()).toBe("shop-shop-old_data");
@@ -585,7 +596,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     downOld("shop-old");
     expect(routes()).toEqual([]);
     expect(fs.existsSync(claim)).toBe(false);
-    up(context("shop-new"));
+    up(context("shop-new"), "shop", "shop-old");
     expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
     expect(volumes.get("shop-shop-old_data")!.data).toBe("row-1");
   });
@@ -609,7 +620,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     networks.set("shop-shop-old_default", "shop-shop-old");
     downOld("shop-old");
     expect(networks.size).toBe(0);
-    up(context("shop-new"));
+    up(context("shop-new"), "shop", "shop-old");
     expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
   });
 
@@ -633,7 +644,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
   it("asks when another project uses the old data, also after down ran twice", () => {
     renamed(bare);
     downOld("shop-old");
-    up(bare("shop-new"));
+    up(bare("shop-new"), "shop", "shop-old");
     down(bare("shop-new"));
     downOld("shop-old");
     projects("other");
@@ -643,7 +654,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
   it("honours a choice of the project just renamed, after a second rename", () => {
     renamed(bare);
     downOld("shop-old");
-    up(bare("shop-new"));
+    up(bare("shop-new"), "shop", "shop-old");
     projects("third");
     downOld("shop-new");
     expect(code(() => up(bare("third")))).toBe("stack_takeover.choice_needed");
@@ -656,7 +667,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
   it("needs no projects list again once a project has its data", () => {
     renamed(bare);
     downOld("shop-old");
-    up(bare("shop-new"));
+    up(bare("shop-new"), "shop", "shop-old");
     fs.writeFileSync(
       path.join(tmp, "root", "config", "local", "workspaces.yml"),
       "",
@@ -685,7 +696,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
       volume: "shop-shop-old_data",
       running: false,
     });
-    up(bare("shop-new"));
+    up(bare("shop-new"), "shop", "shop-old");
     expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
   });
 
@@ -704,7 +715,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     downOld("shop-old");
     const before = snapshot();
     expect(code(() => up(context("shop-new")))).toBe(
-      "stack_takeover.both_volumes",
+      "stack_takeover.choice_needed",
     );
     expect(snapshot()).toBe(before);
     up(context("shop-new"), "shop", "shop-old");
@@ -723,7 +734,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     downOld("shop-old");
     vol("shop-shop-new");
     expect(code(() => up(bare("shop-new")))).toBe(
-      "stack_takeover.both_volumes",
+      "stack_takeover.choice_needed",
     );
     expect(
       code(() =>
@@ -734,28 +745,6 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
         ),
       ),
     ).toBeNull();
-  });
-
-  it("takes a deleted project's stacks down and keeps the data", () => {
-    projects("shop-old");
-    up(context("shop-old"));
-    jest.spyOn(status, "loadStackContext").mockReturnValue(context("shop-old"));
-    const clean = stackCleanup("shop-old", () => undefined);
-    projects("shop-new");
-    clean();
-    expect(boxes.size).toBe(0);
-    expect(routes()).toEqual([]);
-    expect(volumes.has("shop-shop-old_data")).toBe(true);
-  });
-
-  it("leaves the stacks of a project that is still listed", () => {
-    projects("shop-old");
-    up(context("shop-old"));
-    jest.spyOn(status, "loadStackContext").mockReturnValue(context("shop-old"));
-    const clean = stackCleanup("shop-old", () => undefined);
-    const before = snapshot();
-    clean();
-    expect(snapshot()).toBe(before);
   });
 
   it("names the config it can't read", () => {
@@ -807,6 +796,8 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     renamed(bare);
     downOld("shop-old");
     mockSpawnSync.mockClear();
+    up(bare("shop-new"), "shop", "shop-old");
+    down(bare("shop-new"));
     const ctx = withDatabase(bare("shop-new"));
     code(() => stackRestart(ctx, ctx.stacks.shop, {}));
     expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
@@ -866,7 +857,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
   it("refuses the own name while another project runs on its volume", () => {
     renamed(bare);
     downOld("shop-old");
-    up(bare("shop-new"));
+    up(bare("shop-new"), "shop", "shop-old");
     projects("shop-new", "shop-old");
     expect(code(() => up(bare("shop-old")))).toBe(
       "stack_takeover.volume_in_use",
@@ -971,7 +962,7 @@ describe("a kept volume after a rename (#3127)", () => {
   const kept = () => {
     renamed(bare);
     downOld("shop-old");
-    up(bare("shop-new"));
+    up(bare("shop-new"), "shop", "shop-old");
     expect(volumeOf("shop-shop-new")).toBe("shop-shop-old_data");
     expect(fs.existsSync(map())).toBe(true);
   };
@@ -1028,5 +1019,203 @@ describe("a kept volume after a rename (#3127)", () => {
     projects("shop-old", "shop-new");
     up(bare("shop-new"));
     expect(volumeOf("shop-shop-new")).toBe("shop-shop-new_data");
+  });
+});
+
+describe("a gone project's data goes nowhere without a question (#3258)", () => {
+  const ran = (make: (w: string) => StackContext, ...also: string[]) => {
+    projects("shop-a", ...also);
+    up(make("shop-a"));
+    volumes.get("shop-shop-a_data")!.data = "row-a";
+  };
+
+  const asks = (fn: () => unknown, ...olds: string[]) => {
+    const before = snapshot();
+    mockSpawnSync.mockClear();
+    let error: { code?: string; message?: string } = {};
+    try {
+      fn();
+    } catch (e) {
+      error = e as typeof error;
+    }
+    expect(error.code).toBe(
+      olds.length > 1
+        ? "stack_takeover.two_old_volumes"
+        : "stack_takeover.choice_needed",
+    );
+    for (const name of [...olds, "shop-b"])
+      expect(error.message).toContain(
+        `stack up shop -w shop-b --use-volumes-of ${name}\``,
+      );
+    expect(changes()).toEqual([]);
+    expect(snapshot()).toBe(before);
+    expect(volumes.get("shop-shop-a_data")!.data).toBe("row-a");
+  };
+
+  const gone = (...left: string[]) => {
+    projects(...left);
+    downOld("shop-a");
+  };
+
+  it.each([
+    [
+      "listed beside it, deleted then down",
+      bare,
+      ["shop-b"],
+      () => gone("shop-b"),
+    ],
+    [
+      "listed beside it, down, deleted, down again",
+      bare,
+      ["shop-b"],
+      () => {
+        down(bare("shop-a"));
+        gone("shop-b");
+      },
+    ],
+    [
+      "deleted while it runs, with routes",
+      context,
+      ["shop-b"],
+      () => gone("shop-b"),
+    ],
+    [
+      "made only after the delete",
+      bare,
+      [],
+      () => {
+        gone();
+        projects("shop-b");
+      },
+    ],
+  ])("asks a project %s", (_, make, also, order) => {
+    ran(make, ...also);
+    order();
+    asks(() => up(make("shop-b")), "shop-a");
+    up(make("shop-b"), "shop", "shop-a");
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-a_data");
+    up(make("shop-b"));
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-a_data");
+  });
+
+  it("remembers that the project chose its own data", () => {
+    ran(bare, "shop-b", "shop-c");
+    gone("shop-b", "shop-c");
+    up(bare("shop-b"), "shop", "shop-b");
+    projects("shop-b");
+    const lines: string[] = [];
+    up(bare("shop-b"), "shop", undefined, lines);
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-b_data");
+    expect(lines.join("\n")).toContain(
+      `stack up shop -w shop-b --use-volumes-of ${"shop-a"}`,
+    );
+  });
+
+  it("asks a project on its own data once after its stack down", () => {
+    projects("shop-a", "shop-b");
+    up(bare("shop-b"));
+    down(bare("shop-b"));
+    up(bare("shop-a"));
+    volumes.get("shop-shop-a_data")!.data = "row-a";
+    gone("shop-b");
+    asks(() => up(bare("shop-b")), "shop-a");
+    up(bare("shop-b"), "shop", "shop-b");
+    down(bare("shop-b"));
+    up(bare("shop-b"));
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-b_data");
+  });
+
+  it("leaves a running project running when its restart is refused", () => {
+    projects("shop-a", "shop-b");
+    up(bare("shop-b"));
+    up(bare("shop-a"));
+    volumes.get("shop-shop-a_data")!.data = "row-a";
+    gone("shop-b");
+    asks(
+      () => stackRestart(bare("shop-b"), bare("shop-b").stacks.shop, {}),
+      "shop-a",
+    );
+    expect(boxes.get("shop-shop-b-web-1")?.running).toBe(true);
+  });
+
+  it("starts a third project on new data once another has taken it", () => {
+    ran(bare, "shop-b");
+    gone("shop-b");
+    up(bare("shop-b"), "shop", "shop-a");
+    projects("shop-b", "shop-c");
+    up(bare("shop-c"));
+    expect(volumeOf("shop-shop-c")).toBe("shop-shop-c_data");
+  });
+
+  it("names every gone project that left data", () => {
+    ran(bare, "shop-d");
+    up(bare("shop-d"));
+    gone();
+    downOld("shop-d");
+    projects("shop-b");
+    asks(() => up(bare("shop-b")), "shop-a", "shop-d");
+  });
+
+  it("does not ask after a takeover that saved no choice", () => {
+    ran(bare, "shop-b");
+    gone("shop-b");
+    const dir = path.join(tmp, "home", "stack-volumes");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "shop-shop-b.json"),
+      JSON.stringify({ volumes: { data: "shop-shop-a_data" } }),
+    );
+    up(bare("shop-b"));
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-a_data");
+  });
+
+  it("does not offer the data of a project that is listed again", () => {
+    ran(bare, "shop-b");
+    gone("shop-b");
+    projects("shop-a", "shop-b");
+    up(bare("shop-b"));
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-b_data");
+  });
+
+  it.each<["empty" | "existing", boolean]>([
+    ["empty", false],
+    ["existing", true],
+  ])("says what the other choice starts: %s", (words, own) => {
+    ran(bare, "shop-b");
+    if (own) vol("shop-shop-b");
+    gone("shop-b");
+    let message = "";
+    try {
+      up(bare("shop-b"));
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toContain(`${OWN_DATA[words]}: \``);
+  });
+
+  it("neither asks about nor offers a volume someone removed", () => {
+    ran(bare, "shop-b");
+    gone("shop-b");
+    volumes.delete("shop-shop-a_data");
+    const lines: string[] = [];
+    up(bare("shop-b"), "shop", undefined, lines);
+    expect(volumeOf("shop-shop-b")).toBe("shop-shop-b_data");
+    expect(lines.join("\n")).not.toContain("shop-shop-a_data");
+  });
+
+  it("names the project, not its stack namespace, after -w", () => {
+    ran(bare, "shop-b");
+    gone("shop-b");
+    const ctx = { ...bare("webns"), denWorkspace: "web" };
+    let message = "";
+    try {
+      up(ctx);
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toContain("stack up shop -w web --use-volumes-of shop-a`");
+    expect(message).toContain("stack up shop -w web --use-volumes-of webns`");
+    up(ctx, "shop", "shop-a");
+    expect(volumeOf("shop-webns")).toBe("shop-shop-a_data");
   });
 });
