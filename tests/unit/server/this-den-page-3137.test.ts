@@ -25,6 +25,7 @@ const never = {
     { id: "den-claude", available: true, denTools: true, usable: true },
   ],
   state: "none",
+  neverStarted: true,
   manual: [],
 };
 
@@ -39,6 +40,22 @@ describe("3137: the Den agent's page when it was never started", () => {
     expect(v.body).not.toContain('data-act="fresh"');
   });
 
+  it("a removed Den agent is not 'never' (issue 2753)", () => {
+    const v = serverAgentView({ ...never, neverStarted: false });
+    expect(v.body).toContain('data-note="idle"');
+    expect(v.body).not.toContain('data-note="never"');
+    expect(v.autoStart).toBe(false);
+    const row = thisDenHtml({
+      den: null,
+      status: { state: "none", neverStarted: false, name: "Acme agent" },
+      worth: 0,
+      t: (k: string) => k,
+      esc: (x: string) => x,
+      rowHtml: () => "",
+    });
+    expect(row).toBe("");
+  });
+
   it("a stopped Den agent that ran before is not 'never'", () => {
     const v = serverAgentView({ ...never, state: "stopped" });
     expect(v.body).not.toContain('data-note="never"');
@@ -50,7 +67,7 @@ describe("3137: the never-started row in Agents", () => {
   it("names the agent, says it never started, what it does, and Start", () => {
     const html = thisDenHtml({
       den: null,
-      status: { state: "none", name: "Acme agent" },
+      status: { state: "none", neverStarted: true, name: "Acme agent" },
       worth: 0,
       t: (k: string) => `[${k}]`,
       esc: (x: string) => x,

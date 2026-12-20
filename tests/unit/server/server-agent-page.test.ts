@@ -12,6 +12,7 @@ const base = {
   scope: "den-server",
   persona: "server",
   fresh: true,
+  neverStarted: true,
   runtime: { id: "den-claude", label: "Claude Code" },
   runtimes: [
     {
@@ -35,7 +36,7 @@ const base = {
 
 describe("the server agent's page", () => {
   it("a fresh Den with a runtime: it starts by itself and only reads until allowed", () => {
-    const v = serverAgentView(base);
+    const v = serverAgentView(base, { home: true });
     expect(v.autoStart).toBe(true);
     expect(v.terminal).toBeNull();
     expect(v.sub).toBe("sa.sub.fresh");

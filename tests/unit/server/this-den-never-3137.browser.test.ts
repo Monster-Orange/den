@@ -20,7 +20,7 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer({});
+  s = await startAgentsPageServer({ serverAgent: "never" });
 }, 120_000);
 
 afterAll(async () => {
@@ -85,7 +85,7 @@ describe("3137: the Den agent never started", () => {
           ).denShell.t(key),
         k,
       );
-    expect(await p.locator("#agl [data-none]").textContent()).toBe(
+    expect(await p.locator("#agl [data-none] p").textContent()).toBe(
       await t("ag.none.projects"),
     );
     expect(await p.locator("#ag-count").textContent()).toBe(

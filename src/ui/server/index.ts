@@ -1552,7 +1552,7 @@ import {
 import { personaHeldOps } from "../../agents/persona-held-ops.js";
 import { hubPersonaRoute } from "../../agents/hub-persona-routes.js";
 import { handleServerAgentRoutes } from "./server-agent-routes.js";
-import { freshDen } from "../cli/server-agent-ops.js";
+import { freshDen, homePage } from "../cli/server-agent-ops.js";
 import { loggedPath } from "../../logs-audit/logged-path.js";
 import {
   lastRunsByRepo,
@@ -6119,9 +6119,8 @@ async function handleRequest(
       res.end();
       return;
     }
-    if (pathname === "/" && (await freshDen()))
-      return serveFile(res, path.join(PUBLIC_DIR, "server-agent.html"));
-    return serveFile(res, path.join(PUBLIC_DIR, "local-dev.html"));
+    const page = pathname === "/" ? await homePage(agentWebDeps()) : null;
+    return serveFile(res, path.join(PUBLIC_DIR, page ?? "local-dev.html"));
   }
 
   if (pathname === "/server-agent" || pathname === "/server-agent.html") {

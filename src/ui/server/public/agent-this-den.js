@@ -3,6 +3,9 @@ const COACH_HREF = "/server-agent?tab=coach";
 
 const isDen = (r) => !!r && (r.server === true || r.workspace === SERVER_WS);
 
+export const neverStarted = (s) =>
+  s?.state === "none" && s.neverStarted === true;
+
 export function splitThisDen(rows) {
   const list = rows ?? [];
   return {
@@ -18,7 +21,7 @@ export function thisDenHtml({ den, status, worth, t, esc, rowHtml }) {
       : "";
   let inner = "";
   if (den) inner = rowHtml(den) + coach;
-  else if (status?.state === "none")
+  else if (neverStarted(status))
     inner =
       `<div class="agnote" data-state="never" role="status"><b><span class="den-dot off hollow" data-ring aria-hidden="true"></span> <span translate="no">${esc(status.name ?? "")}</span></b>` +
       `<small>${esc(t("ag.thisDen.neverState"))}</small>` +

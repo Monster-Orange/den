@@ -28,7 +28,13 @@ async function loadThisDen() {
     api("GET", "/api/server-agent").catch(() => null),
     api("GET", "/api/coach/worth").catch(() => null),
   ]);
-  st.thisDen = status ? { state: status.state, name: status.name } : null;
+  st.thisDen = status
+    ? {
+        state: status.state,
+        name: status.name,
+        neverStarted: status.neverStarted,
+      }
+    : null;
   st.coachWorth = worth?.on && worth?.ranAt ? (worth.worth?.length ?? 0) : 0;
   if (st.data) paintList();
 }

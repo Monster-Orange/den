@@ -32,7 +32,7 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer();
+  s = await startAgentsPageServer({ serverAgent: "never" });
   const host = await connectHost(sessionPaths(s.stateDir).socket);
   const info = await host.start({
     name: "acme-north:scout",

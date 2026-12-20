@@ -199,6 +199,7 @@ describe("after setup", () => {
   beforeAll(async () => {
     if (browser)
       s = await startAgentsPageServer({
+        serverAgent: "never",
         userYml: "agents:\n  unasked_exit_window_minutes: 0\n",
       });
   }, 60_000);
