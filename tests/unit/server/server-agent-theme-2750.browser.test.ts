@@ -45,7 +45,7 @@ async function open(scheme: Scheme, width = 1280, height = 800) {
   });
   await signInPage(p, s!.stateDir, s!.base, "/server-agent");
   const startIt = p.locator('#sa-body [data-act="start"]');
-  await p.locator(`${PANE}, #sa-body [data-act="start"]`).first().waitFor();
+  await p.waitForSelector(`${PANE}, #sa-body [data-act="start"]`);
   if (await startIt.isVisible()) await startIt.click();
   return { p, release };
 }

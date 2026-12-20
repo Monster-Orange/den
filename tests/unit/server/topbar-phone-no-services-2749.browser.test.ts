@@ -51,10 +51,9 @@ async function open(
   });
   if (ready.startsWith("#sa-")) {
     const startIt = p.locator('#sa-body [data-act="start"]');
-    await p
-      .locator(`${ready}, #sa-body [data-act="start"]`)
-      .first()
-      .waitFor({ state: "attached" });
+    await p.waitForSelector(`${ready}, #sa-body [data-act="start"]`, {
+      state: "attached",
+    });
     if (await startIt.count()) await startIt.dispatchEvent("click");
   }
   await p.waitForSelector(ready, { state: "attached", timeout: 30_000 });

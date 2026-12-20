@@ -220,7 +220,7 @@ describe("Den agent opened from the menu or the Agents list", () => {
       expect(await p.locator('[data-note="never"]').count()).toBe(0);
     }
     await p.goto(`${den.s().base}/agents`);
-    await p.waitForSelector('[data-empty="agents"], [data-none], .agrow');
+    await p.waitForSelector('[data-none]');
     expect(await p.locator('[data-state="never"]').count()).toBe(0);
     expect(den.s().made).toHaveLength(0);
     await p.context().close();
