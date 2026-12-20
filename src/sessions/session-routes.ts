@@ -449,6 +449,9 @@ export interface ListedSession extends BlockedRow {
   };
 }
 
+const sendsLine = (data: Buffer): boolean =>
+  data.some((b, i) => b === 13 && data[i - 1] !== 27);
+
 export function contextFields(
   stateDir: string,
   id: string,
@@ -1542,7 +1545,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id, data.includes(13));
+          d.typed(s.ref.id, sendsLine(data));
           noteInput(s.ref.id, data);
         }
       }
@@ -1579,7 +1582,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id, data.includes(13));
+          d.typed(s.ref.id, sendsLine(data));
           noteInput(s.ref.id, data);
         }
       }
