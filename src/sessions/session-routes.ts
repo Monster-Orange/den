@@ -1,4 +1,5 @@
 import { apiOnlyNames } from "../shared/agents/api-only.js";
+import { typedAs } from "./sends-line.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
 import * as fs from "fs";
@@ -179,7 +180,7 @@ interface Resolved {
   waitingAgents: () => ReadonlySet<string>;
   waitingWhy: () => ReadonlyMap<string, string>;
   activity: () => ReadonlyMap<string, "working" | "idle">;
-  typed: (id: string) => void;
+  typed: (id: string, sent: boolean, moved: boolean) => void;
   draftWaiting: (agent: string) => number;
   rotationPolicy?: SessionRouteDeps["rotationPolicy"];
   restartResume?: SessionRouteDeps["restartResume"];
@@ -250,9 +251,9 @@ function resolve(d: SessionRouteDeps = {}): Resolved {
     activity: d.activity ?? (() => new Map<string, "working" | "idle">()),
     typed:
       d.typed ??
-      ((id) =>
+      ((id, ...keys) =>
         void import("../notifications/notification-service.js")
-          .then((m) => m.personTyped(id))
+          .then((m) => m.personTyped(id, ...keys))
           .catch(() => undefined)),
     draftWaiting: d.draftWaiting ?? defaultDraftWaiting,
     hubNow: d.hubNow ?? (() => defaultHubNow()),
@@ -1542,7 +1543,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id);
+          d.typed(s.ref.id, ...typedAs(data));
           noteInput(s.ref.id, data);
         }
       }
@@ -1579,7 +1580,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id);
+          d.typed(s.ref.id, ...typedAs(data));
           noteInput(s.ref.id, data);
         }
       }

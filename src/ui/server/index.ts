@@ -60,7 +60,7 @@ import {
 } from "../../updates/update-check.js";
 import { applyKeepAlive } from "../../shared/http/keep-alive.js";
 import { deliveryHeld, typingHeld } from "../../notifications/attention.js";
-import { pausedAgents, startContextWatch } from "./context-watch-service.js";
+import { pausedAgents, startAgentWatches } from "./context-watch-service.js";
 import { contextWatchSettings } from "../../shared/agents/context-watch.js";
 import {
   crashLoopSettings,
@@ -5518,15 +5518,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
-    coach: (() => {
-      try {
-        return {
-          enabled: readAgentsConfig(undefined, user).coach?.enabled !== false,
-        };
-      } catch {
-        return null;
-      }
-    })(),
+    coach: coachWeb.row(user),
     agent_issue_writes: (() => {
       try {
         const c = issueWriteSettings(() => user, readDenConfig);
@@ -10526,7 +10518,7 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.starting = false;
       EDGE_TRUST.held = (e as Error).message;
     });
-    startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
+    startAgentWatches(product().cli, serverLog);
     startCopyRetry(readEdgeConfig);
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
@@ -10698,6 +10690,7 @@ void CRASH_GATE.then(() => {
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
         });
+        coachWeb.startDaily(() => notificationDeps().store);
         (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
       });
     void hubChecked

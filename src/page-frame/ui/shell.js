@@ -360,6 +360,7 @@
     openLogs: 0,
     helpersRunning: 0,
     agentsNeedYou: 0,
+    coachNew: 0,
     hub: null,
     pins: [],
     collapsed: false,
@@ -926,7 +927,7 @@
           "</div>";
       else if (it.hr) html += '<div class="den-hr" role="separator"></div>';
       else if (it.note != null)
-        html += '<p class="den-mnote" role="status">' + esc(it.note) + "</p>";
+        html += '<p class="den-mnote' + (it.org ? ' den-menu-org" data-den-menu-org' : '"') + ' role="status">' + esc(it.note) + "</p>";
       else if (it.slot != null)
         html +=
           '<div class="den-mslot" data-slot="' +
@@ -1099,6 +1100,8 @@
           : null;
       },
     },
+    { id: "server-agent", label: "n.denAgent", icon: "assistant", group: "develop", order: 17.1, href: "/server-agent", keywords: ["agent", "update", "onboarding"] },
+    { id: "coach", label: "n.coach", icon: "coach", group: "develop", order: 17.2, href: "/server-agent?tab=coach", keywords: ["coach", "improve", "findings"], badge: function (s) { return s.coachNew > 0 ? { n: s.coachNew, ok: true } : null; } },
     {
       id: "terminal",
       label: "n.terminal",
@@ -1257,7 +1260,7 @@
     },
   });
   var nav = host.querySelector(".den-rail");
-  nav.innerHTML = "";
+  nav.innerHTML = ""; host.querySelector(".den-top").setAttribute("data-org-in-menu", "");
 
   var scopeMenus = {
     org: null,
@@ -1283,7 +1286,7 @@
   };
   function scopeMenu(kind) {
     var m = scopeMenus[kind];
-    return typeof m === "function" ? m() : m;
+    return DUI.withOrgMenu(kind, typeof m === "function" ? m() : m, host, scopeMenus.org, t(orgWord));
   }
   DUI.hydrateScope(host, {
     onOpen: function (key, b) {
@@ -4429,6 +4432,7 @@
     }
     setTimeout(poll, 1500);
   })();
+  import("/coach/ui/coach-count.js").then(function (m) { m.mountCoachCount(configInvalid); }, function () {});
 
   (function () {
     if (typeof rawFetch !== "function") return;

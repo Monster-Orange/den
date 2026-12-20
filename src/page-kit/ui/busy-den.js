@@ -333,6 +333,24 @@ export const DEN_ACTIONS = {
       failure: "co.undo.fail",
     },
   },
+  "coach-turn-on": {
+    who: "Den",
+    autoClose: true,
+    keys: {
+      working: "co.on.w",
+      success: "co.on.done",
+      failure: "co.on.fail",
+    },
+  },
+  "start-this-den": {
+    who: "Den",
+    autoClose: true,
+    keys: {
+      working: "ag.thisDen.startW",
+      success: "ag.thisDen.startS",
+      failure: "ag.thisDen.startF",
+    },
+  },
   "coach-counts": {
     who: "Den",
     autoClose: true,

@@ -382,13 +382,12 @@ describe("agents persona (CLI)", () => {
 
   it("a runtime that can't resume can't; its row doesn't offer it", async () => {
     const r = await rig();
-    const packs = path.join(r.dir, "personas");
-    fs.mkdirSync(packs);
+    const packs = path.join(r.stateDir, "personas");
+    fs.mkdirSync(packs, { recursive: true });
     fs.writeFileSync(
       path.join(packs, "shell.md"),
       '---\nname: shell\nruntime: generic\nargv: ["sh", "-c", "true"]\n---\nA shell.\n',
     );
-    r.config.personaPacks = ["personas"];
     expect(
       await agents(
         r,

@@ -12,7 +12,7 @@ import {
   loadPersonas,
   type Persona,
 } from "../../../src/shared/agents/personas.js";
-import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
+import { STARTER_PERSONAS } from "./helpers/starter-personas.js";
 import {
   getRuntime,
   type LaunchInput,
@@ -65,7 +65,7 @@ function launch(
   };
 }
 
-const planner = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!;
+const planner = loadPersonas(STARTER_PERSONAS).get("planner")!;
 const bare: Persona = {
   ...planner,
   id: "bare",

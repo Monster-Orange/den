@@ -1,7 +1,6 @@
 import chalk from "chalk";
 import { routeUrl } from "../edge/render.js";
 import { edgeUp } from "../edge/runtime.js";
-import type { EdgeConfig } from "../edge/types.js";
 import { releaseStackByName } from "./stacks/claims.js";
 import { getSecretsProvider } from "../secrets/stores/index.js";
 import type { SecretsProvider } from "../secrets/stores/types.js";
@@ -34,8 +33,10 @@ import {
 import { resolveStackNamespace } from "./stacks/namespace.js";
 import { downOldProject } from "./stacks/takeover.js";
 import { assertNoQuestions } from "./stacks/questions-first.js";
+import { assertSharedRoutesFree } from "./stacks/shared-routes.js";
 import { getWorkspaceByName } from "./environment-manager/workspaces.js";
 import type { StackConfig } from "./stacks/types.js";
+import { sharedEdgeSilent, stackServer } from "../edge/server-routes.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
 
 function serviceFlag(args: string[]): {
@@ -107,8 +108,36 @@ function stackHealthCommand(args: string[], service?: string): void {
   process.exitCode = failed ? 1 : unknown ? STACK_HEALTH_UNKNOWN_EXIT : 0;
 }
 
-async function ensureEdge(edge: EdgeConfig): Promise<void> {
-  if (edge.managed !== false) await edgeUp(edge);
+async function ensureEdge(ctx: StackContext): Promise<void> {
+  if (!ctx.server && sharedEdgeSilent())
+    throw new Error(
+      "the shared edge holds a lease for this Den but is not answering, so no stack is started (this Den's own edge would not serve it). Start the shared edge, or turn it off in Settings",
+    );
+  if (!ctx.server && ctx.edge.managed !== false) await edgeUp(ctx.edge);
+}
+
+async function removeRoutes(ctx: StackContext, s: StackConfig): Promise<void> {
+  if (!ctx.server) return;
+  for (const problem of await ctx.server.remove(
+    projectName(s.name, ctx.workspace),
+  ))
+    console.log(
+      chalk.yellow(`  ! the edge has not applied the removal yet (${problem})`),
+    );
+}
+
+async function rejoin(ctx: StackContext): Promise<void> {
+  rejoinRunningStacks(console.log, ctx.server);
+  await flushRoutes(ctx);
+}
+
+async function flushRoutes(ctx: StackContext): Promise<void> {
+  for (const problem of (await ctx.server?.flush()) ?? [])
+    console.log(
+      chalk.yellow(
+        `  ! the edge saved the routes but has not applied them (${problem})`,
+      ),
+    );
 }
 
 async function stackServiceCommand(
@@ -128,7 +157,8 @@ async function stackServiceCommand(
   }
   const secrets =
     known ?? (await resolveStacksSecretEnv(names.map((n) => stacks[n])));
-  if (verb === "up") await ensureEdge(ctx.edge);
+  await assertSharedRoutesFree(ctx, names);
+  if (verb === "up") await ensureEdge(ctx);
   for (const n of names) {
     const opts = { secretEnv: secrets.get(n) };
     if (verb === "restart") {
@@ -141,10 +171,11 @@ async function stackServiceCommand(
       ? assertStackClaim(ctx, stacks[n], ctx.denWorkspace)
       : [];
     stackUp(ctx, stacks[n], { ...opts, service });
+    await flushRoutes(ctx);
     if (stackRefcounted(ctx) && !claimed.length)
       recordStackOwner(ctx, stacks[n], ctx.denWorkspace);
   }
-  if (verb === "up") rejoinRunningStacks();
+  if (verb === "up") await rejoin(ctx);
 }
 
 function releaseClaims(stateDir: string, names: string[]): void {
@@ -156,13 +187,17 @@ function releaseClaims(stateDir: string, names: string[]): void {
     );
 }
 
-function downOldProjectStacks(ctx: StackContext, names: string[]): boolean {
+async function downOldProjectStacks(
+  ctx: StackContext,
+  names: string[],
+): Promise<boolean> {
   const slug = ctx.denWorkspace;
   if (!slug || getWorkspaceByName(slug)) return false;
   for (const n of names) {
     console.log(chalk.cyan(`▼ ${n} of project ${slug}`));
     const s = ctx.stacks[n] ?? { name: n, routes: {} };
     downOldProject(takeoverTarget(ctx, s as StackConfig), slug);
+    await removeRoutes({ ...ctx, workspace: slug }, s as StackConfig);
   }
   return true;
 }
@@ -186,6 +221,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
   const [sub = "ls", ...args] = rest;
   if (sub === "health") return stackHealthCommand(args, service);
   const ctx = loadStackContext();
+  ctx.server = (await stackServer()) ?? undefined;
   const { edge, stacks } = ctx;
   const names = args.filter((a) => !a.startsWith("-"));
   if (ctx.denWorkspace && ctx.namespaceSource === "workspace")
@@ -208,7 +244,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
   };
   if (useVolumesOf && (sub !== "up" || service))
     throw new Error("--use-volumes-of goes with a whole stack up");
-  if (sub === "down" && downOldProjectStacks(ctx, pick())) return;
+  if (sub === "down" && (await downOldProjectStacks(ctx, pick()))) return;
   switch (sub) {
     case "ls":
       printStacks(ctx);
@@ -216,10 +252,11 @@ export async function cmdStack(argv: string[]): Promise<void> {
     case "up": {
       if (service) return stackServiceCommand(ctx, "up", pick(), service);
       const order = startOrder(pick(), stacks);
+      await assertSharedRoutesFree(ctx, order);
       const secrets = await resolveStacksSecretEnv(order.map((n) => stacks[n]));
       const shared = claims(order);
-      await ensureEdge(edge);
-      rejoinRunningStacks();
+      await ensureEdge(ctx);
+      await rejoin(ctx);
       assertNoQuestions(ctx, order, secrets, (n) =>
         names.includes(n) ? useVolumesOf : undefined,
       );
@@ -236,12 +273,13 @@ export async function cmdStack(argv: string[]): Promise<void> {
           secretEnv: secrets.get(n),
           useVolumesOf: names.includes(n) ? useVolumesOf : undefined,
         });
+        await flushRoutes(ctx);
         if (stackRefcounted(ctx))
           recordStackOwner(ctx, stacks[n], ctx.denWorkspace);
         for (const route of Object.keys(stacks[n].routes))
           console.log(chalk.green(`  ✓ ${routeUrl(`${route}.${n}`, edge)}`));
       }
-      rejoinRunningStacks();
+      await rejoin(ctx);
       return;
     }
     case "restart": {
@@ -250,9 +288,10 @@ export async function cmdStack(argv: string[]): Promise<void> {
       );
       if (service)
         return stackServiceCommand(ctx, "restart", pick(), service, secrets);
+      await assertSharedRoutesFree(ctx, pick());
       const shared = claims(pick());
-      await ensureEdge(edge);
-      rejoinRunningStacks();
+      await ensureEdge(ctx);
+      await rejoin(ctx);
       assertNoQuestions(ctx, pick(), secrets);
       for (const n of pick()) {
         console.log(chalk.cyan(`↻ ${n}`));
@@ -266,10 +305,11 @@ export async function cmdStack(argv: string[]): Promise<void> {
           build: args.includes("--build"),
           secretEnv: secrets.get(n),
         });
+        await flushRoutes(ctx);
         if (stackRefcounted(ctx))
           recordStackOwner(ctx, stacks[n], ctx.denWorkspace);
       }
-      rejoinRunningStacks();
+      await rejoin(ctx);
       return;
     }
     case "down":
@@ -289,10 +329,11 @@ export async function cmdStack(argv: string[]): Promise<void> {
           }
         }
         console.log(chalk.cyan(`▼ ${n}`));
+        await removeRoutes(ctx, stacks[n]);
         stackDown(ctx, stacks[n]);
         forgetStackOwners(ctx, stacks[n]);
       }
-      rejoinRunningStacks();
+      await rejoin(ctx);
       return;
     case "ps":
       for (const n of pick())

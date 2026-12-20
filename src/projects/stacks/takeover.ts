@@ -29,6 +29,7 @@ export interface TakeoverTarget {
 
 export type TakeoverCode =
   | "stack_takeover.route_held"
+  | "stack_takeover.route_unknown"
   | "stack_takeover.unknown_projects"
   | "stack_takeover.project_listed"
   | "stack_takeover.not_ours"
