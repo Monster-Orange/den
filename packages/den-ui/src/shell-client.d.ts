@@ -81,6 +81,18 @@ export interface ScopeHandle {
   close(): void;
   isOpen(): boolean;
 }
+export interface ScopeMenuModel {
+  label?: string;
+  items: unknown[];
+}
+/** On a one-row phone bar, the project menu with the organization on top. */
+export declare function withOrgMenu<M extends ScopeMenuModel | null>(
+  kind: string,
+  menu: M,
+  host: ParentNode & { ownerDocument: Document },
+  orgs: ScopeMenuModel | null,
+  orgWord: string,
+): M;
 export declare function hydrateScope(
   root: ParentNode & EventTarget,
   opts?: ScopeHydrateOptions,
