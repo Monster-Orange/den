@@ -10,7 +10,7 @@ import {
 import { Attention } from "../../../src/notifications/attention";
 import { typeMessage } from "../../../src/ui/server/agent-say";
 import { notificationDeps } from "../../../src/notifications/notification-service";
-import { sendsLine } from "../../../src/sessions/session-routes";
+import { sendsLine } from "../../../src/sessions/sends-line";
 
 let dir = "";
 let clock = Date.parse("2026-01-02T03:04:05.000Z");

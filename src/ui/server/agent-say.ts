@@ -9,6 +9,7 @@ import {
 import type { AgentRecord } from "../../shared/agents/records.js";
 import { readUserConfig } from "../../shared/den-config.js";
 import { embedSettings } from "../../apps/embed-settings.js";
+import { said } from "../../notifications/said.js";
 import { readBody } from "./http-helpers.js";
 import {
   MAX_SHARED,
@@ -104,9 +105,7 @@ export async function typeMessage(
       status: 409,
       code: "not_running",
     });
-  const { notificationDeps } =
-    await import("../../notifications/notification-service.js");
-  notificationDeps().attention.answered(rec.id);
+  said(rec.id);
 }
 
 export async function sayToAgent(
