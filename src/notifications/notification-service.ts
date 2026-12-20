@@ -1,3 +1,4 @@
+import { onSaid } from "./said.js";
 import { projectDisplayName } from "../projects/workspace-name.js";
 import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import crypto from "node:crypto";
@@ -370,6 +371,7 @@ export function notificationDeps(): {
       ),
     tell: tellLead,
   });
+  onSaid((agent) => attention?.answered(agent));
   if (!timer) {
     let busy = false;
     let stuckAt = 0;
@@ -459,13 +461,13 @@ export function agentStateDeps(): AgentStateDeps {
   };
 }
 
-export function personTyped(sessionId: string): void {
+export function personTyped(sessionId: string, sent = true): void {
   if (!attention?.waitingNow().size && !attention?.hasSettled()) return;
   try {
     const rec = listRecords(getStateDir()).find(
       (r) => r.session.id === sessionId,
     );
-    if (rec) attention.typed(rec.id);
+    if (rec) attention.typed(rec.id, sent);
   } catch {
     /* empty */
   }

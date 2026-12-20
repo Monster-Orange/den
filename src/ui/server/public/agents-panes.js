@@ -4,7 +4,7 @@ import { knowAgent, refresh } from "/agents-data.js";
 import { csrf, cssVar, focusTerm, loadXterm, paintLayout, termTheme } from "/agents-layout.js";
 import { paintList, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { isStopped, markOpened, paneName } from "/agents-rows.js";
-import { claimSize, connect, linkHint, openWeb, outOfStep, personTyped, loadWebLinks, providePathLinks, refit, remeasure, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb } from "/agents-term.js";
+import { claimSize, connect, holdDial, linkHint, openWeb, outOfStep, personTyped, loadWebLinks, providePathLinks, refit, remeasure, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb } from "/agents-term.js";
 import { markShellUsed, shellUsed, urlWorkspace, writeUrl } from "/agents-url.js";
 import { terminalFailText } from "/pty-refusal.js";
 import { latestShell } from "/shell-pick.js";
@@ -82,6 +82,7 @@ async function openPane(id, { front = true } = {}) {
   p.fit = fit;
   const enc = new TextEncoder();
   const typeIn = (d) => {
+    if (p.conn?.keep(d)) return;
     if (p.sock?.readyState !== WebSocket.OPEN) return;
     if (personTyped(p) && (p.following || outOfStep(p))) claimSize(p, true);
     p.sock.send(enc.encode(d));
@@ -105,6 +106,7 @@ async function openPane(id, { front = true } = {}) {
   imeOnce(el, typeIn);
   term.onData(typeIn);
   p.typeIn = typeIn;
+  p.askedKeys?.();
   wireDrop(el, dropOpts(p));
   term.attachCustomKeyEventHandler((e) => {
     if (e.ctrlKey && e.shiftKey && /^Digit[123]$/.test(e.code ?? ""))
@@ -218,12 +220,14 @@ async function closeShell(p, button) {
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
+  const dial = holdDial(p);
   try {
     await api("POST", `/api/sessions/${encodeURIComponent(r.id)}/close`);
     closePane(p.id, { quiet: true });
     window.denShell?.toast?.(t("ag.shellClosed", { id: r.label ?? r.name }));
   } catch (err) {
     window.denShell?.errorToast?.(err);
+    dial();
   } finally {
     void release();
   }

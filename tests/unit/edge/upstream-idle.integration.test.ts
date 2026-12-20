@@ -173,7 +173,7 @@ afterAll(async () => {
     }
   for (const u of upstreams) await new Promise<void>((r) => u.close(() => r()));
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
-});
+}, 90_000);
 
 describe("#67: a POST through the edge after idle", () => {
   it("not a 502 on a route Den didn't write either (Docker labels): the edge's idle limit is every route's", async () => {

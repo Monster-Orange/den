@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import { openLoaded } from "./page-load.js";
 
 export const PANE_DRAWN = `(() => {
   const pane = document.querySelector("dialog[open] section[data-pane]:not([hidden])");
@@ -23,8 +24,10 @@ export async function openSettingsAt(
   const u = new URL("/", base);
   u.searchParams.set("settings", pane);
   if (o.project) u.searchParams.set("project", o.project);
-  await p.goto(u.href);
-  await settledPane(p, o.timeout);
+  await openLoaded(p, base, u.pathname + u.search, async () => {
+    await p.goto(u.href);
+    await settledPane(p, o.timeout);
+  });
   return openPaneOf(p);
 }
 

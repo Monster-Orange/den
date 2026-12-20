@@ -535,6 +535,7 @@ async function attach(st) {
       true,
     );
   const typeIn = (data) => {
+    if (st.pane?.keep(data)) return;
     if (st.sock?.readyState !== WebSocket.OPEN) return;
     const person =
       st.inputAt !== undefined &&

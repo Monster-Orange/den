@@ -10,7 +10,13 @@ function packedFiles(): string[] {
   const r = spawnSync(
     "npm",
     ["pack", "--dry-run", "--json", "--ignore-scripts"],
-    { cwd: ROOT, encoding: "utf-8", maxBuffer: 1 << 28 },
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      cwd: ROOT,
+      encoding: "utf-8",
+      maxBuffer: 1 << 28,
+    },
   );
   expect(r.status).toBe(0);
   const [pack] = packJson(r.stdout);

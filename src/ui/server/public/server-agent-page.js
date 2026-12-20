@@ -71,13 +71,14 @@ export function serverAgentView(s, o = {}) {
       autoStart: true,
       terminal: null,
     };
+  const never = s.state === "none";
   return {
     sub,
     body:
-      `<div class="sa-idle" data-note="idle"><p>${esc(t("sa.idle", { name: s.name }))}</p>` +
+      `<div class="sa-idle" data-note="${never ? "never" : "idle"}"><p>${esc(never ? t("sa.never", { name: s.name }) : t("sa.idle", { name: s.name }))}</p>` +
       `<button type="button" class="den-btn primary" data-act="start">${esc(t("sa.start"))}</button></div>` +
       readsOnly +
-      freshBtn,
+      (never ? "" : freshBtn),
     autoStart: false,
     terminal: null,
   };
@@ -439,6 +440,7 @@ async function openTerminal(id) {
   p.observer.observe(el);
   const enc = new TextEncoder();
   const typeIn = (d) => {
+    if (p.conn?.keep(d)) return;
     if (p.sock?.readyState === WebSocket.OPEN) p.sock.send(enc.encode(d));
   };
   imeOnce(el, typeIn);

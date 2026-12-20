@@ -20,6 +20,7 @@ import {
 const REPO = "Acme/widgets";
 const HEAD = "a".repeat(40);
 const OTHER = "b".repeat(40);
+const BASE = "next/queue";
 const dirs: string[] = [];
 
 afterEach(() => {
@@ -42,6 +43,7 @@ function rig(
     agents?: Record<string, string | undefined>;
     commitSigs?: string[];
     commitsFail?: true;
+    base?: string | null;
   } = {},
 ) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-rok-"));
@@ -66,7 +68,10 @@ function rig(
           stdout: JSON.stringify({
             state: o.state ?? "open",
             head: { sha: o.head ?? HEAD },
-            base: { repo: { full_name: REPO } },
+            base: {
+              repo: { full_name: REPO },
+              ...(o.base === null ? {} : { ref: o.base ?? BASE }),
+            },
           }),
         };
       if (/^api repos\/.+\/pulls\/\d+\/commits/.test(a))
@@ -101,7 +106,12 @@ function commitSignature(stateDir: string, agent: string): string {
   const r = spawnSync(
     "ssh-keygen",
     ["-Y", "sign", "-f", k.signingKey, "-n", "git"],
-    { input: "a commit", encoding: "utf8" },
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      input: "a commit",
+      encoding: "utf8",
+    },
   );
   return r.stdout.trim();
 }
@@ -138,13 +148,13 @@ function verify(
       "-s",
       sig,
     ],
-    { input: text, encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", input: text, encoding: "utf8" },
   ).status;
 }
 
 describe("issue 2307 (b): Den's review tool signs and posts the OK", () => {
-  it("signs exactly '<owner/repo>#<pr> <head sha>' and a newline", () => {
-    expect(signedText(REPO, 7, HEAD)).toBe(`${REPO}#7 ${HEAD}\n`);
+  it("signs exactly '<owner/repo>#<pr> <base branch> <head sha>' and a newline", () => {
+    expect(signedText(REPO, 7, BASE, HEAD)).toBe(`${REPO}#7 ${BASE} ${HEAD}\n`);
   });
 
   it("posts line 1 'Reviewer OK: <sha>' then the armored signature, which ssh-keygen verifies", async () => {
@@ -164,7 +174,7 @@ describe("issue 2307 (b): Den's review tool signs and posts the OK", () => {
     const ok = verify(
       signersLine(a, "rev-1"),
       "rev-1",
-      signedText(REPO, 7, HEAD),
+      signedText(REPO, 7, BASE, HEAD),
       t.posted[0].body,
       t.stateDir,
     );
@@ -181,20 +191,65 @@ describe("issue 2307 (b): Den's review tool signs and posts the OK", () => {
     const signers = signersLine(a, "rev-1");
     const body = t.posted[0].body;
     expect(
-      verify(signers, "rev-1", signedText(REPO, 8, HEAD), body, t.stateDir),
-    ).not.toBe(0);
-    expect(
-      verify(signers, "rev-1", signedText(REPO, 7, OTHER), body, t.stateDir),
+      verify(
+        signers,
+        "rev-1",
+        signedText(REPO, 8, BASE, HEAD),
+        body,
+        t.stateDir,
+      ),
     ).not.toBe(0);
     expect(
       verify(
         signers,
         "rev-1",
-        signedText("Acme/other", 7, HEAD),
+        signedText(REPO, 7, BASE, OTHER),
         body,
         t.stateDir,
       ),
     ).not.toBe(0);
+    expect(
+      verify(
+        signers,
+        "rev-1",
+        signedText("Acme/other", 7, BASE, HEAD),
+        body,
+        t.stateDir,
+      ),
+    ).not.toBe(0);
+  });
+
+  it("issue 3206: a signature made for one base branch does not verify for another", async () => {
+    const t = rig({ base: "main" });
+    const a = await runReviewOk(t.d, as("rev-1"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
+    const signers = signersLine(a, "rev-1");
+    const body = t.posted[0].body;
+    const on = (base: string) =>
+      verify(
+        signers,
+        "rev-1",
+        signedText(REPO, 7, base, HEAD),
+        body,
+        t.stateDir,
+      );
+    expect(on("main")).toBe(0);
+    expect(on(BASE)).not.toBe(0);
+  });
+
+  it("issue 3206: posts nothing when GitHub gives no base branch", async () => {
+    const t = rig({ base: null });
+    const a = await runReviewOk(t.d, as("rev-1"), {
+      repo: REPO,
+      pr: 7,
+      head: HEAD,
+    });
+    expect(a.status).toBe(502);
+    expect(a.body.code).toBe("review_ok_github");
+    expect(t.posted).toHaveLength(0);
   });
 
   it("two reviewer agents get two different keys, each verifying only as itself", async () => {
@@ -212,7 +267,7 @@ describe("issue 2307 (b): Den's review tool signs and posts the OK", () => {
     expect(a1.body.publicKey).not.toBe(a2.body.publicKey);
     expect(a1.body.fingerprint).not.toBe(a2.body.fingerprint);
     const both = signersLine(a1, "rev-1") + signersLine(a2, "rev-2");
-    const text = signedText(REPO, 7, HEAD);
+    const text = signedText(REPO, 7, BASE, HEAD);
     expect(verify(both, "rev-1", text, t.posted[0].body, t.stateDir)).toBe(0);
     expect(verify(both, "rev-2", text, t.posted[1].body, t.stateDir)).toBe(0);
     expect(verify(both, "rev-2", text, t.posted[0].body, t.stateDir)).not.toBe(

@@ -45,6 +45,9 @@ describe("item 3: the landing after a sign-in stays on this site", () => {
       landingAfterSignIn(at("/signin", "?next=%2Fsettings%3Ftab%3Daccess")),
     ).toBe("/settings?tab=access");
     expect(safeLanding("/agents#north", ORIGIN)).toBe("/agents#north");
+    expect(
+      landingAfterSignIn(at("/local-dev", "?project=north&edit=poc")),
+    ).toBe("/local-dev?project=north&edit=poc");
   });
 });
 

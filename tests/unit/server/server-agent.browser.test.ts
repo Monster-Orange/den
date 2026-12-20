@@ -208,15 +208,13 @@ describe("after setup", () => {
     });
   });
 
-  it("is off the rail (0.4.45); its page never starts it by itself; Start runs it", async () => {
+  it("is on the rail (issue 3137); its page never starts it by itself; Start runs it", async () => {
     if (!browser) return;
     const p = await open(s!, "/local-dev");
     await p.locator('.den-rail [data-nav="agents"]').waitFor();
-    expect(await p.locator('.den-rail [data-nav="server-agent"]').count()).toBe(
-      0,
-    );
+    await p.locator('#den-rail [data-nav="server-agent"]').waitFor();
     await p.goto(`${s!.base}/server-agent`);
-    await p.waitForSelector('[data-note="idle"]', { timeout: 20_000 });
+    await p.waitForSelector('[data-note="never"]', { timeout: 20_000 });
     expect(s!.made).toHaveLength(0);
     await p.locator('button[data-act="start"]').click();
     await p.waitForSelector(".sa-term .xterm", { timeout: 20_000 });
@@ -259,7 +257,7 @@ describe("after setup", () => {
     await p.context().close();
   }, 60_000);
 
-  it("Agents ranks it by its state like any agent, tagged Server (issue 773)", async () => {
+  it("Agents shows it under This Den, tagged Server (issues 773, 3137)", async () => {
     if (!browser) return;
     const p = await open(s!, "/agents");
     const row = p.locator("#agl div[data-band] button[data-kind]", {
@@ -278,7 +276,7 @@ describe("after setup", () => {
     const band = await row.evaluate((e) =>
       e.closest("[data-band]")?.getAttribute("data-band"),
     );
-    expect(["needs", "done", "working", "idle"]).toContain(band);
+    expect(band).toBe("this-den");
     await p.context().close();
   }, 60_000);
 

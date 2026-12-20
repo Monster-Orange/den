@@ -60,7 +60,6 @@
   --kit-scrim-over: rgb(0 0 0 / 0.55);
   --kit-veil: rgba(0, 0, 0, 0.65);
   --kit-backdrop: rgba(0, 0, 0, 0.3);
-  --den-mark-edge: rgba(244, 239, 232, 0.18);
 }
 
 :where(:root),

@@ -1,13 +1,30 @@
 import type { AgentsResolved } from "./deps-cli.js";
 import { sessionOf } from "./start-cli.js";
+import {
+  accountRestarting,
+  accountRestartPending,
+  allowedAccountPairs,
+  declinedAccountPairs,
+  restartIfAllowed,
+  type AccountRestartControl,
+} from "./account-restart.js";
+import {
+  loginAccount,
+  usesLoginAccount,
+} from "../shared/agents/login-account.js";
+import { loginNumbers, seeLogins } from "./account-pairs.js";
 import type { HostClient } from "../sessions/client.js";
 import {
   listRecords,
+  readRecord,
   writeRecord,
   type AgentRecord,
 } from "../shared/agents/records.js";
 import { agentPagePath } from "../shared/agent-links.js";
-import { accountDialogOnScreen } from "../shared/agents/account-dialog.js";
+import {
+  accountDialogOnScreen,
+  pairKey,
+} from "../shared/agents/account-dialog.js";
 import { NotificationStore } from "../notifications/notifications.js";
 
 export const ACCOUNT_SUBJECT = "record:agents-account-dialog";
@@ -21,49 +38,127 @@ function linksOf(held: readonly AgentRecord[]) {
     }));
 }
 
-function note(
-  store: NotificationStore,
+interface Wanted {
+  subject: string;
+  held: AgentRecord[];
+  text: string;
+  msg: { key: string; vars: Record<string, number> };
+  pair?: { from: number; to: number };
+}
+
+const plural = (n: number) => `${n} agent${n === 1 ? "" : "s"}`;
+
+function wanted(
+  d: AgentsResolved,
   held: readonly AgentRecord[],
-  joined: boolean,
-): void {
-  const n = held.length;
-  const mine = (x: { subject: string; read?: unknown }) =>
-    x.subject === ACCOUNT_SUBJECT;
-  if (n === 0) {
-    store.remove(mine);
-    return;
+  account: string | null,
+  control: AccountRestartControl,
+): Wanted[] {
+  const out = new Map<string, Wanted>();
+  const allowed = (control.pairs ?? allowedAccountPairs)();
+  const declined = (control.declined ?? declinedAccountPairs)();
+  const join = (rec: AgentRecord, w: Omit<Wanted, "held" | "text" | "msg">) => {
+    const one = out.get(w.subject) ?? { ...w, held: [], text: "", msg: null! };
+    one.held.push(rec);
+    out.set(w.subject, one);
+  };
+  for (const rec of held) {
+    if (account && rec.accountRestart?.to === account) {
+      join(rec, { subject: `${ACCOUNT_SUBJECT}-still` });
+      continue;
+    }
+    if (!account || !rec.account || rec.account === account) {
+      join(rec, { subject: ACCOUNT_SUBJECT });
+      continue;
+    }
+    const pair = pairKey(rec.account, account);
+    if (usesLoginAccount(rec)) seeLogins(d.stateDir(), rec.account, account);
+    const n = loginNumbers(d.stateDir(), pair);
+    if (declined.includes(pair)) continue;
+    if (allowed.includes(pair)) {
+      if (!accountRestartPending(d, rec.id))
+        join(rec, { subject: ACCOUNT_SUBJECT });
+      continue;
+    }
+    if (!n) join(rec, { subject: ACCOUNT_SUBJECT });
+    else
+      join(rec, {
+        subject: `${ACCOUNT_SUBJECT}-${n.from}-${n.to}`,
+        pair: { from: n.from, to: n.to },
+      });
   }
-  if (!joined && !store.remove((x) => mine(x) && !x.read)) return;
-  if (joined) store.remove(mine);
-  const links = linksOf(held);
-  store.add({
-    kind: "waiting",
-    subject: ACCOUNT_SUBJECT,
-    scope: "workspace/den-server",
-    text: `${n} agent${n === 1 ? "" : "s"} stopped: the conversation belongs to another login. Answer in each agent.`,
-    msg: { key: "bell.m.accountWaiting", vars: { n } },
-    link: links[0].href,
-    links,
+  return [...out.values()].map((w) => {
+    const n = w.held.length;
+    if (w.pair)
+      return {
+        ...w,
+        text: `${plural(n)} stopped: their conversations began on Login ${w.pair.from}, and this computer is now on Login ${w.pair.to}.`,
+        msg: { key: "bell.m.accountPair", vars: { n, ...w.pair } },
+      };
+    if (w.subject.endsWith("-still"))
+      return {
+        ...w,
+        text: `${plural(n)} still stopped after Den restarted ${n === 1 ? "it" : "them"}.`,
+        msg: { key: "bell.m.accountStill", vars: { n } },
+      };
+    return {
+      ...w,
+      text: `${plural(n)} stopped: the conversation belongs to another login. Answer in each agent.`,
+      msg: { key: "bell.m.accountWaiting", vars: { n } },
+    };
   });
 }
 
-export async function accountTick(d: AgentsResolved): Promise<string[]> {
+function reconcile(store: NotificationStore, notes: readonly Wanted[]): void {
+  const mine = (x: { subject: string }) =>
+    x.subject.startsWith(ACCOUNT_SUBJECT);
+  const there = store.list().filter(mine);
+  const keep = new Set(notes.map((w) => w.subject));
+  if (there.some((x) => !keep.has(x.subject)))
+    store.remove((x) => mine(x) && !keep.has(x.subject));
+  for (const w of notes) {
+    const links = linksOf(w.held);
+    const old = there.find((x) => x.subject === w.subject);
+    const has = new Set(old?.links?.map((l) => l.href));
+    const news = links.some((l) => !has.has(l.href));
+    const same = !news && has.size === links.length;
+    if (old && (same || (old.read && !news))) continue;
+    store.remove((x) => x.subject === w.subject);
+    store.add({
+      kind: "waiting",
+      subject: w.subject,
+      scope: "workspace/den-server",
+      text: w.text,
+      msg: w.msg,
+      ...(w.pair ? { pair: w.pair } : {}),
+      link: links[0]!.href,
+      links,
+    });
+  }
+}
+
+export async function accountTick(
+  d: AgentsResolved,
+  control: AccountRestartControl = {},
+): Promise<string[]> {
   let c: HostClient | null = null;
   try {
     c = await d.connectExisting();
     if (!c) return [];
     const sessions = await c.list();
     const held: AgentRecord[] = [];
-    let joined = false;
-    let changed = false;
+    const screens = new Map<string, string>();
+    const account = loginAccount(d.env);
     for (const rec of listRecords(d.stateDir())) {
       const s = sessionOf(sessions, rec);
       let on = false;
       if (s && !s.exited && !rec.stoppedAt)
         try {
-          on = accountDialogOnScreen(
-            (await c.scrollback(s.ref.id, 16 * 1024)).toString("utf-8"),
+          const screen = (await c.scrollback(s.ref.id, 16 * 1024)).toString(
+            "utf-8",
           );
+          on = accountDialogOnScreen(screen);
+          if (on) screens.set(rec.id, screen);
         } catch {
           on = Boolean(rec.accountHeld);
         }
@@ -74,10 +169,35 @@ export async function accountTick(d: AgentsResolved): Promise<string[]> {
         d.stateDir(),
         on ? { ...rest, accountHeld: new Date().toISOString() } : rest,
       );
-      changed = true;
-      joined ||= on;
     }
-    if (changed) note(new NotificationStore(d.stateDir()), held, joined);
+    for (const rec of listRecords(d.stateDir())) {
+      if (!account || !rec.accountPairNoted) continue;
+      if (rec.accountPairNoted.endsWith(`>${account}`)) continue;
+      const { accountPairNoted: _old, ...rest } = rec;
+      writeRecord(d.stateDir(), rest);
+    }
+    for (const rec of held) {
+      const screen = screens.get(rec.id);
+      if (screen) await restartIfAllowed(d, rec, screen, account, control);
+    }
+    const mine: AgentRecord[] = [];
+    for (const r of held) {
+      if (accountRestarting(d, r.id)) continue;
+      const cur = readRecord(d.stateDir(), r.id) ?? r;
+      const mark = cur.accountRestart;
+      if (mark && account && mark.to !== account) {
+        delete cur.accountRestart;
+        writeRecord(d.stateDir(), cur);
+      } else if (mark && !mark.told) {
+        cur.accountRestart = { ...mark, told: true };
+        writeRecord(d.stateDir(), cur);
+      }
+      mine.push(cur);
+    }
+    reconcile(
+      new NotificationStore(d.stateDir()),
+      wanted(d, mine, account, control),
+    );
     return held.map((r) => r.id).sort();
   } finally {
     c?.close();

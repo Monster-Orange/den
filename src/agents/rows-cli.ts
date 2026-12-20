@@ -72,8 +72,7 @@ import {
 import { agentRecord } from "./import-create-cli.js";
 import { type Persona, serverPersona } from "../shared/agents/personas.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import {
-} from "../shared/agents/den-tools-version.js";
+import {} from "../shared/agents/den-tools-version.js";
 import * as fs from "fs";
 import * as path from "path";
 import { HUB_SERVER } from "../hub-link/hub.js";
@@ -165,7 +164,7 @@ export function rowState(
       : "running";
   if (rec?.stoppedAt) return "stopped";
   if (rec?.restartFailed) return "interrupted";
-  if (rec?.endedAt)
+  if (rec?.endedAt || rec?.trustDeclined)
     return rec.exitCode === undefined ? "exited" : `exited (${rec.exitCode})`;
   if (s && s.exitCode !== undefined) return sessionsCli.state(s);
   return "interrupted";
@@ -397,7 +396,7 @@ export function personaLookup(
     if (isServerScope(rec.workspace)) return serverPersona();
     if (!byWs.has(rec.workspace)) {
       try {
-        byWs.set(rec.workspace, personas(d, agentsConfig(d), rec.workspace));
+        byWs.set(rec.workspace, personas(d, rec.workspace));
       } catch {
         byWs.set(rec.workspace, null);
       }
@@ -512,6 +511,8 @@ export async function staleAgents(
 export interface AgentTools {
   agent: string;
   workspace: string;
+  persona: string;
+  personaOrigin?: string;
   hub: {
     connected: boolean;
     loaded: boolean;
@@ -563,6 +564,8 @@ export async function agentTools(
   return {
     agent: rec.id,
     workspace: rec.workspace,
+    persona: rec.persona,
+    ...(rec.personaOrigin ? { personaOrigin: rec.personaOrigin } : {}),
     hub: { connected, loaded, restart },
     note,
     webUrl,

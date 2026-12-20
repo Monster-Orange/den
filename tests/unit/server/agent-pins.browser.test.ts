@@ -175,11 +175,10 @@ describe.each(ENGINES)("Issue 2546 in %s: pins and My order", (engine) => {
     await chooseItem(p, "cy", 0);
     await until(p, "pinned", ["cy"]);
     expect(
-      await p.$$eval(
-        "#agl [data-band]",
-        (bs) => (bs[0] as HTMLElement).dataset.band,
+      await p.$$eval("#agl [data-band]", (bs) =>
+        bs.slice(0, 2).map((b) => (b as HTMLElement).dataset.band),
       ),
-    ).toBe("pinned");
+    ).toEqual(["this-den", "pinned"]);
     expect(
       await p
         .locator(`#agl [data-band="pinned"] button[data-id="${sid.cy}"]`)

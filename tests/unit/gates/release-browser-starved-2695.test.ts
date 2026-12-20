@@ -57,12 +57,12 @@ describe("issue 2695: a waiting release browser run is not starved by cpu runs",
     expect(assign(q, GATE_DEFAULTS, at(40))).toEqual([]);
   });
 
-  it("before that, an older cpu ask keeps its place, as before", () => {
+  it("an older cpu ask waits at once too, so the release run starts first", () => {
     const q = [
       entry("old", "cpu", 0),
       entry("rel", "browser", 35, { release: true }),
     ];
-    expect(grants(q, GATE_DEFAULTS, at(40))).toEqual(["old"]);
+    expect(grants(q, GATE_DEFAULTS, at(40))).toEqual(["rel"]);
   });
 
   it("cpu_slots_beside_release_browser still lets that many run", () => {

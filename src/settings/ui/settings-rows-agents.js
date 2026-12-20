@@ -2,9 +2,11 @@ import { personasPane } from "/persona-pane.js";
 import { L, distRow, seg } from "./settings-common.js";
 import { AGENT_LIMIT_ROWS } from "./settings-rows-agent-limits.js";
 import { SIGNIN_ROWS } from "./settings-rows-signin.js";
+import { COACH_ROWS } from "./settings-rows-coach.js";
 import { drawOpToken } from "./settings-ui-op-token.js";
 import { drawGithubToken } from "./settings-ui-github-token.js";
 import { renderDenWideMode } from "./settings-ui-projects.js";
+import { accountPairsRow } from "./settings-ui-account-pairs.js";
 import {
   drawSkillPack,
   skillPackAct,
@@ -251,6 +253,7 @@ export const AGENT_ROWS = [
     read: (ctx) => ctx.data.agent_issue_writes?.public !== false,
     write: (v, ctx) => ctx.post({ agent_issue_writes: { public: !!v } }),
   },
+  accountPairsRow,
   {
     id: "agents.default_mode",
     category: "defaults",
@@ -624,22 +627,7 @@ export const AGENT_ROWS = [
     read: (ctx) => ctx.data.coach?.enabled !== false,
     write: (v, ctx) => ctx.post({ coach: { enabled: !!v } }),
   },
-  {
-    id: "agents.coach_counts",
-    category: "agents",
-    label: "Coach tab: show counts as",
-    description:
-      "Total shows the window's counts; Per day divides them by its days. Percents and averages stay the same. The Coach tab's switch sets it too.",
-    keywords: ["coach", "counts", "total", "per day", "usage", "tokens"],
-    scope: "user",
-    control: seg([
-      { value: "total", label: "Total" },
-      { value: "per_day", label: "Per day" },
-    ]),
-    keys: ["coach_counts"],
-    read: (ctx) => ctx.data.coach_counts ?? "total",
-    write: (v, ctx) => ctx.post({ coach_counts: v }),
-  },
+  ...COACH_ROWS,
   ...bellRows(),
   {
     id: "agents.helpers_shown",
@@ -933,7 +921,7 @@ export const AGENT_ROWS = [
     category: "cli",
     label: "Your web port",
     description:
-      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts.",
+      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts. While the shared edge holds a lease, the lease decides the port.", // words-ok: the Settings row's text, the same words as en.js
     keywords: ["port", "web", "server", "url"],
     scope: "user",
     control: { type: "readonly" },

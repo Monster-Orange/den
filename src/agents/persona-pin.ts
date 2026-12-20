@@ -2,7 +2,10 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import { DEFAULT_PACK_GUARDRAILS } from "../shared/agents/guardrails.js";
 import {
+  followsToHub,
   hubGrantAllowed,
+  hubPersonaId,
+  isHubDraft,
   offeredByTheSameHub,
   offeredHubPersonas,
   pinnedHubPersona,
@@ -62,6 +65,9 @@ function pinnedPersona(
     : undefined;
 }
 
+const hubOnly = (stateDir: string, p: Persona | undefined) =>
+  p?.origin === "hub" && !isHubDraft(stateDir, p.id) ? p : undefined;
+
 const movesWithHub = (p: Persona) => p.origin === "hub";
 
 const rank = (m: string | undefined) =>
@@ -102,7 +108,12 @@ export function personaFor(
   asked = rec?.persona ?? "",
   cfg?: TextVersionCfg,
 ): Persona | undefined {
-  const now = all.get(rec?.persona ?? asked);
+  const id = rec?.persona ?? asked;
+  const now =
+    all.get(id) ??
+    (id.startsWith("hub.") || !followsToHub(rec?.personaOrigin)
+      ? undefined
+      : hubOnly(d.stateDir(), all.get(hubPersonaId(id))));
   const kept = pinnedPersona(d.stateDir(), rec);
   if (!rec || !kept) return now;
   const moves =

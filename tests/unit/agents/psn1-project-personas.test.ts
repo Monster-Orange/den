@@ -26,6 +26,7 @@ async function repoRig(): Promise<Rig> {
         : [],
   });
   wsDir = r.wsDir;
+  fs.rmSync(path.join(r.stateDir, "personas"), { recursive: true });
   for (const repo of ["notes", "shop"])
     fs.mkdirSync(path.join(r.wsDir("north"), repo), { recursive: true });
   return r;
@@ -64,7 +65,7 @@ describe("PSN-1: a project's personas, from its repos", () => {
     ).not.toBe(0);
   });
 
-  it("per id: local over project over built-in; two repos: the first repo's", async () => {
+  it("per id: local over project; two repos: the first repo's", async () => {
     const r = await repoRig();
     persona(repoPersonas(r, "shop"), "planner", "The shop's planner.");
     persona(repoPersonas(r, "notes"), "planner", "The notes planner.");
@@ -103,13 +104,14 @@ describe("PSN-3: the record keeps the persona it started with", () => {
     });
   });
 
-  it("a built-in persona's too", async () => {
+  it("a local persona's too", async () => {
     const r = await repoRig();
+    persona(path.join(r.stateDir, "personas"), "planner", "My planner.");
     expect(
       await agents(r, "start", "-w", "north", "--persona", "planner"),
     ).toBe(0);
     const rec = readRecord(r.stateDir, "planner")!;
-    expect(rec.personaOrigin).toBe("builtin");
+    expect(rec.personaOrigin).toBe("local");
     expect(rec.personaHash).toMatch(/^[0-9a-f]{64}$/);
   });
 });
