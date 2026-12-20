@@ -156,23 +156,78 @@ export const recordCountText = (file: string, text: string, afterMs: number): nu
   return n;
 };
 
-export const recordQueuedText = (file: string, text: string, sinceMs: number): number => {
-  if (!text) return 0;
-  const queue: { content: unknown; counts: boolean }[] = [];
-  for (const line of (tail(file) ?? "").split("\n")) {
-    if (!line.startsWith("{") || !line.includes('"queue-operation"')) continue;
+type QueueScan = { at: number; queue: { content: unknown; counts: boolean }[] };
+const MAX_SCANS = 64;
+const scans = new Map<string, QueueScan>();
+
+const readAt = (fd: number, at: number, length: number): Buffer => {
+  const buf = Buffer.alloc(length);
+  return buf.subarray(0, fs.readSync(fd, buf, 0, length, at));
+};
+
+const firstStamp = (chunk: string): number => {
+  for (const line of chunk.split("\n").slice(1)) {
     try {
-      const o = JSON.parse(line) as { type?: unknown; operation?: unknown; content?: unknown; timestamp?: unknown };
-      if (o.type !== "queue-operation") continue;
-      if (o.operation === "enqueue") {
-        queue.push({ content: o.content, counts: o.content === text && !beforeHandover(o.timestamp, sinceMs) });
-        continue;
-      }
-      const taken = typeof o.content === "string" ? queue.findIndex((q) => q.content === o.content) : 0;
-      if (taken >= 0) queue.splice(taken, 1);
+      const at = Date.parse((JSON.parse(line) as { timestamp?: string }).timestamp ?? "");
+      if (!Number.isNaN(at)) return at;
     } catch {
       continue;
     }
   }
-  return queue.filter((q) => q.counts).length;
+  return Number.NaN;
+};
+
+const scanStart = (fd: number, size: number, sinceMs: number): number => {
+  let at = size;
+  while (at > 0) {
+    const end = at;
+    at = Math.max(0, at - TAIL_BYTES);
+    if (firstStamp(readAt(fd, at, end - at).toString("utf8")) < sinceMs - HANDOVER_SLACK_MS) break;
+  }
+  return Math.max(0, at - TAIL_BYTES);
+};
+
+const replay = (scan: QueueScan, line: string, text: string, sinceMs: number): void => {
+  if (!line.startsWith("{") || !line.includes('"queue-operation"')) return;
+  try {
+    const o = JSON.parse(line) as { type?: unknown; operation?: unknown; content?: unknown; timestamp?: unknown };
+    if (o.type !== "queue-operation") return;
+    if (o.operation === "enqueue") {
+      scan.queue.push({ content: o.content, counts: o.content === text && !beforeHandover(o.timestamp, sinceMs) });
+      return;
+    }
+    const taken = typeof o.content === "string" ? scan.queue.findIndex((q) => q.content === o.content) : 0;
+    if (taken >= 0) scan.queue.splice(taken, 1);
+  } catch {
+    return;
+  }
+};
+
+const scanFrom = (key: string, fd: number, size: number, sinceMs: number): QueueScan => {
+  const known = scans.get(key);
+  if (known && known.at <= size) return known;
+  const scan: QueueScan = { at: scanStart(fd, size, sinceMs), queue: [] };
+  scans.delete(key);
+  scans.set(key, scan);
+  if (scans.size > MAX_SCANS) scans.delete(scans.keys().next().value as string);
+  return scan;
+};
+
+export const recordQueuedText = (file: string, text: string, sinceMs: number): number => {
+  if (!text) return 0;
+  let fd: number | undefined;
+  try {
+    fd = fs.openSync(file, "r");
+    const size = fs.fstatSync(fd).size;
+    const scan = scanFrom(`${file}\0${sinceMs}\0${text}`, fd, size, sinceMs);
+    const fresh = readAt(fd, scan.at, size - scan.at);
+    const whole = fresh.subarray(0, fresh.lastIndexOf(10) + 1);
+    for (const line of whole.toString("utf8").split("\n")) replay(scan, line, text, sinceMs);
+    scan.at += whole.length;
+    return scan.queue.filter((q) => q.counts).length;
+  } catch {
+    return 0;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
 };

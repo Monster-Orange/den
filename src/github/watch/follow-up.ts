@@ -130,6 +130,8 @@ export class WatchFollowUps {
         error: "file: a file's absolute path, with no .. in it",
       };
     const mine = this.files.filter((w) => w.agent === a.agent && !w.doneAt);
+    const open = mine.find((w) => w.file === f);
+    if (open) return { ok: true, watch: this.view(open) };
     if (mine.length >= FILES_PER_AGENT)
       return {
         ok: false,

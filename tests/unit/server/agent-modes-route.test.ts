@@ -29,13 +29,12 @@ async function api() {
   const home = path.join(r.dir, "home");
   r.deps.env = { ...r.deps.env, HOME: home };
   seedScout(r.stateDir, r.wsDir("north"), home);
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "builder.md"),
     "---\nname: builder\n---\nYou build.\n",
   );
-  r.config.personaPacks = ["personas"];
   const file = (id: string) => path.join(r.stateDir, "agents", `${id}.json`);
   const rec = JSON.parse(fs.readFileSync(file("scout"), "utf-8"));
   writeRecord(r.stateDir, {
