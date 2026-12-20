@@ -90,13 +90,12 @@ describe("issue 2472: saving the 1Password token", () => {
 });
 
 function planner(r: Rig) {
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "planner.md"),
     "---\nname: planner\n---\nYou plan.\n",
   );
-  r.config.personaPacks = ["personas"];
 }
 
 async function startPlanner(source: () => string | undefined) {
