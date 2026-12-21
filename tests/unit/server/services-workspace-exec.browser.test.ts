@@ -8,6 +8,7 @@ import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -28,6 +29,7 @@ const manifest = (name: string) =>
     "    commands:",
     "      local:",
     `        setup: "echo ${name}-setup-ran"`,
+    "        up: sleep 90",
     "",
   ].join("\n");
 
@@ -40,7 +42,7 @@ beforeAll(async () => {
   });
   write(
     path.join(root, "config", "local", "service-catalog.yml"),
-    "shop:\n  gh: acme/shop\nbank:\n  gh: acme/bank\ncfg:\n  gh: acme/cfg\n",
+    "shop:\n  gh: acme/shop\nbank:\n  gh: acme/bank\ncfg:\n  gh: acme/cfg\nbroken:\n  gh: acme/broken\nhandoff:\n  gh: acme/handoff\nrelay:\n  gh: acme/relay\n",
   );
   write(
     path.join(root, "config", "local", "workspaces.yml"),
@@ -61,12 +63,30 @@ beforeAll(async () => {
       "      cfg:",
       "        mode: dev-managed",
       `        path: ${path.join(repos, "cfg")}`,
+      "      broken:",
+      "        mode: dev-managed",
+      `        path: ${path.join(repos, "broken")}`,
+      "      handoff:",
+      "        mode: dev-managed",
+      `        path: ${path.join(repos, "handoff")}`,
+      "      relay:",
+      "        mode: dev-managed",
+      `        path: ${path.join(repos, "relay")}`,
       "",
     ].join("\n"),
   );
   write(path.join(repos, "shop", ".acme.yml"), manifest("shop"));
   write(path.join(repos, "bank", ".acme.yml"), manifest("bank"));
   write(path.join(repos, "cfg", ".acme.yml"), "name: cfg\nservices: {}\n");
+  write(
+    path.join(repos, "broken", ".acme.yml"),
+    manifest("broken").replace("up: sleep 90", "up: exit 3"),
+  );
+  for (const name of ["handoff", "relay"])
+    write(
+      path.join(repos, name, ".acme.yml"),
+      manifest(name).replace("up: sleep 90", "up: exit 0"),
+    );
   const started = await startDenServer(
     path.join(ENGINE, "node_modules", ".bin", "tsx"),
     [path.join(ENGINE, "src", "ui", "server", "index.ts")],
@@ -155,6 +175,128 @@ async function runOutput(p: Page): Promise<string> {
     ).denShell.runs.text(),
   );
 }
+
+describe("starting a service that keeps running (issue 2451)", () => {
+  const button = (p: Page, repo: string, cmd: string) =>
+    p.locator(`button[data-repo="${repo}"][data-cmd="${cmd}"]`);
+  const pages = [
+    { url: "/services", kept: "bank", other: "shop", handed: "handoff" },
+    {
+      url: "/test-runs#services",
+      kept: "shop",
+      other: "bank",
+      handed: "relay",
+    },
+  ];
+
+  for (const { url, kept, other } of pages)
+    it(`${url}: the buttons work again once it has started, and Stop stops it`, async () => {
+      if (!browser) return;
+      const { p, execs } = await open(url);
+      await button(p, kept, "up").click();
+      await button(p, other, "setup").click({ timeout: 10_000 });
+      expect(await runOutput(p)).toContain(`${other}-setup-ran`);
+      await button(p, kept, "down").click({ timeout: 10_000 });
+      await button(p, kept, "up").click({ timeout: 20_000, trial: true });
+      expect(execs.map((q) => new URLSearchParams(q).get("cmd"))).toEqual([
+        "up",
+        "setup",
+        "down",
+      ]);
+      await p.context().close();
+    }, 60_000);
+
+  for (const { url } of pages)
+    it(`${url}: a start that fails at once says so and gives the buttons back`, async () => {
+      if (!browser) return;
+      const { p } = await open(url);
+      await button(p, "broken", "up").click();
+      await p.waitForFunction(
+        (said) =>
+          (
+            window as unknown as { denShell: { runs: { text: () => string } } }
+          ).denShell.runs
+            .text()
+            .includes(said),
+        enText("svc.failed").replace("{time}", "").trim(),
+        { timeout: 15_000 },
+      );
+      expect(await button(p, "broken", "up").isEnabled()).toBe(true);
+      await p.context().close();
+    }, 60_000);
+
+  const dot = (p: Page, url: string, repo: string) =>
+    p.locator(`#${url === "/services" ? "dot" : "svc-dot"}-${repo}-${repo}`);
+  const dotStates = async (p: Page, url: string, repo: string) =>
+    ((await dot(p, url, repo).getAttribute("class")) ?? "")
+      .split(/\s+/)
+      .filter((c) => c && c !== "dot");
+  const noRunRunning = (p: Page) =>
+    p.waitForFunction(
+      () =>
+        (
+          window as unknown as {
+            denShell: { runs: { running: () => number } };
+          }
+        ).denShell.runs.running() === 0,
+      undefined,
+      { timeout: 15_000 },
+    );
+
+  for (const { url, handed } of pages)
+    it(`${url}: a start command that exits 0 leaves the buttons usable and no failure (issue 3218)`, async () => {
+      if (!browser) return;
+      const { p } = await open(url);
+      await button(p, handed, "up").click();
+      await noRunRunning(p);
+      expect(await button(p, handed, "up").isEnabled()).toBe(true);
+      expect(await button(p, "bank", "setup").isEnabled()).toBe(true);
+      expect(await dotStates(p, url, handed)).toEqual([]);
+      const out = await p.evaluate(() =>
+        (
+          window as unknown as { denShell: { runs: { text: () => string } } }
+        ).denShell.runs.text(),
+      );
+      expect(out).not.toContain(
+        enText("svc.failed").replace("{time}", "").trim(),
+      );
+      await p.context().close();
+    }, 60_000);
+
+  for (const { url } of pages)
+    it(`${url}: a stream that drops after "started" keeps the buttons usable and says nothing of the service (issue 3218)`, async () => {
+      if (!browser) return;
+      const { p, execs } = await open(url);
+      await p.route("**/api/service/exec**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "text/event-stream",
+          body: 'data: {"type":"started","detached":true}\n\n',
+        }),
+      );
+      await button(p, "bank", "up").click();
+      await noRunRunning(p);
+      expect(await button(p, "bank", "up").isEnabled()).toBe(true);
+      expect(await button(p, "shop", "setup").isEnabled()).toBe(true);
+      const states = await dotStates(p, url, "bank");
+      expect(states).not.toContain("err");
+      expect(states).not.toContain("ok");
+      expect(execs).toHaveLength(1);
+      if (url === "/services") {
+        await p.evaluate(() =>
+          document.dispatchEvent(
+            new CustomEvent("acme:health-update", {
+              detail: [{ repo: "bank", service: "bank", ok: true }],
+            }),
+          ),
+        );
+        expect(await dotStates(p, url, "bank")).toEqual(["ok"]);
+      } else {
+        expect(states).toEqual([]);
+      }
+      await p.context().close();
+    }, 60_000);
+});
 
 describe("a service's command runs in its own workspace", () => {
   it("the Services page: bank's setup runs in south, the focus's shop in north", async () => {

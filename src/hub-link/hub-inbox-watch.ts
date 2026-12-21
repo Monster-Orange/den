@@ -342,7 +342,10 @@ export class InboxWatcher {
     };
     if (!Number.isFinite(e.at)) return pass("Hub gave it no time");
     if (e.at < this.since) return pass("from before the watcher first ran");
-    if (this.d.feedCarries?.().has(e.kind))
+    if (
+      this.d.feedCarries?.().has(e.kind) &&
+      (e.kind !== "comment" || !e.thread || l.coveredThread(e.thread, e.at))
+    )
       return pass(`Hub's feed carries ${e.kind}`);
     if (e.kind === "comment" && e.thread && l.coveredThread(e.thread, e.at))
       return pass(

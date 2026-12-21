@@ -10,6 +10,8 @@ import { localPersonasDir } from "../shared/agents/persona-store.js";
 import { SERVER_AGENT_ID } from "../shared/agents/server-agent.js";
 import { readAgentsConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
+import { patchCoachEnabled } from "./settings.js";
+import { readUserConfig, writeUserConfig } from "../shared/den-config.js";
 import {
   auditActorOf,
   notAPersonOf,
@@ -38,6 +40,15 @@ import {
 } from "./findings.js";
 import { improvedOf } from "./improved.js";
 import { runCoach } from "./run.js";
+import { coachPageOf } from "./coach-routes.js";
+import {
+  nextRunAt,
+  startDailyCoach,
+  DEFAULT_RUN_AT,
+  type DailyDeps,
+} from "./daily.js";
+import { coachRunTracker } from "./run-state.js";
+import { markSeen, readSeen, runThenForget } from "./seen.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
 import { readCoachReport } from "./store.js";
 import { coachUndo } from "./undo.js";
@@ -227,11 +238,17 @@ function routeDeps(look: Lookups): CoachRouteDeps {
     settings: coachSettingsNow,
     latest: () => readCoachReport(getStateDir()),
     run: (progress) =>
-      runCoach({
-        stateDir: getStateDir(),
-        settings: coachSettingsNow(),
-        ...(progress ? { progress } : {}),
-      }),
+      runThenForget(
+        getStateDir(),
+        () =>
+          runCoach({
+            stateDir: getStateDir(),
+            settings: coachSettingsNow(),
+            ...(progress ? { progress } : {}),
+          }),
+        (report) =>
+          openFindings(getStateDir(), report.findings ?? []).map((f) => f.id),
+      ),
     audit: (req, e) =>
       void recordAction(auditActorOf(req), e, principalOf(req)),
     findings: (report) => ({
@@ -253,6 +270,18 @@ function routeDeps(look: Lookups): CoachRouteDeps {
         : dismissFinding(getStateDir(), id, reason, "person"),
     undismiss: (id) => undismissFinding(getStateDir(), id),
     readBody,
+    tracker: coachRunTracker,
+    seen: {
+      read: () => readSeen(getStateDir()),
+      mark: (ids) => markSeen(getStateDir(), ids),
+    },
+    nextAt: () =>
+      nextRunAt(Date.now(), coachSettingsNow().run_at ?? DEFAULT_RUN_AT),
+    turnOn: () => {
+      const user = readUserConfig();
+      patchCoachEnabled(user as Record<string, unknown>, true);
+      writeUserConfig(user);
+    },
   };
 }
 
@@ -306,6 +335,32 @@ export function createCoachWeb(host: CoachWebHost) {
   const look = lookups(host);
   return {
     routeDeps: () => routeDeps(look),
+    row: (user: ReturnType<typeof readUserConfig>) => {
+      try {
+        const c = readAgentsConfig(undefined, user).coach;
+        return {
+          enabled: c?.enabled !== false,
+          run_at: c?.run_at ?? DEFAULT_RUN_AT,
+        };
+      } catch {
+        return null;
+      }
+    },
+    startDaily(bell: DailyDeps["bell"]) {
+      startDailyCoach(this.dailyDeps(bell));
+    },
+    dailyDeps: (bell: DailyDeps["bell"]): DailyDeps => {
+      const deps = routeDeps(look);
+      return {
+        stateDir: getStateDir(),
+        settings: coachSettingsNow,
+        now: Date.now,
+        tracker: coachRunTracker,
+        run: deps.run,
+        page: () => coachPageOf(deps),
+        bell,
+      };
+    },
     applyDeps: (guard: Extract<GuardResult, { ok: true }>) =>
       applyDeps(host, look, guard),
   };

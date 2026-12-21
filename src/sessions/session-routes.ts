@@ -1,5 +1,5 @@
-import { denToolsOld } from "../shared/agents/den-tools-version.js";
 import { apiOnlyNames } from "../shared/agents/api-only.js";
+import { typedAs } from "./sends-line.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
 import * as fs from "fs";
@@ -71,7 +71,8 @@ import {
   defaultHubNow,
   isStoppedState,
   mcpStaleOf,
-  withDenTools,
+  restartReasons,
+  loginAccount,
   newerOf,
   noteEnded,
   rowHelpers,
@@ -81,6 +82,7 @@ import { standingOf } from "../agents/standing-row.js";
 import { marksOf, rowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
+import { answerReplay, claudePane } from "./replay-end.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 import { agentOrderOf, inAgentOrder } from "../shared/agents/order.js";
@@ -178,7 +180,7 @@ interface Resolved {
   waitingAgents: () => ReadonlySet<string>;
   waitingWhy: () => ReadonlyMap<string, string>;
   activity: () => ReadonlyMap<string, "working" | "idle">;
-  typed: (id: string) => void;
+  typed: (id: string, sent: boolean, moved: boolean) => void;
   draftWaiting: (agent: string) => number;
   rotationPolicy?: SessionRouteDeps["rotationPolicy"];
   restartResume?: SessionRouteDeps["restartResume"];
@@ -249,9 +251,9 @@ function resolve(d: SessionRouteDeps = {}): Resolved {
     activity: d.activity ?? (() => new Map<string, "working" | "idle">()),
     typed:
       d.typed ??
-      ((id) =>
+      ((id, ...keys) =>
         void import("../notifications/notification-service.js")
-          .then((m) => m.personTyped(id))
+          .then((m) => m.personTyped(id, ...keys))
           .catch(() => undefined)),
     draftWaiting: d.draftWaiting ?? defaultDraftWaiting,
     hubNow: d.hubNow ?? (() => defaultHubNow()),
@@ -394,6 +396,7 @@ export interface ListedSession extends BlockedRow {
   modeRunning?: string;
   modeOwn?: boolean;
   skillPacks?: "off" | "on" | string[];
+  skillsOff?: string[];
   modeFollowed?: string;
   allow?: string[];
   overrides?: Override[];
@@ -525,10 +528,12 @@ export function listedSessions(
         id: string,
       ) => import("../hub-link/hub-delivery-loop.js").AgentHubWork | null;
       helpersOf?: HelpersOf;
+      env?: NodeJS.ProcessEnv;
     },
   also?: string,
   hubUrl?: string | null,
 ): ListedSession[] {
+  const account = loginAccount(d.env ?? process.env);
   const dist = d.dist();
   const active = new Set(d.activeWorkspaces());
   if (also) active.add(also);
@@ -640,6 +645,7 @@ export function listedSessions(
           : {};
       })(),
       ...skillPacksOf(ownPacks[rec.id]?.skillPacks),
+      ...(rec.skillsOff?.length ? { skillsOff: [...rec.skillsOff] } : {}),
       ...(rec.allow?.length ? { allow: [...rec.allow] } : {}),
       ...(rec.overrides?.length ? { overrides: [...rec.overrides] } : {}),
       ...(rec.resumeOnRestart !== undefined
@@ -698,10 +704,7 @@ export function listedSessions(
             : mcpStaleOf(agentFilesDir(d.stateDir(), rec.id), hubUrl, {
                 waiting: hubUrl === null && hubTokenProblem() !== null,
               });
-        const st = withDenTools(
-          hub,
-          denToolsOld(rec, r.startedAt, d.stateDir()),
-        );
+        const st = restartReasons(hub, rec, r.startedAt, d.stateDir(), account);
         return st ? { mcpStale: st } : {};
       })(),
       ...(() => {
@@ -1503,6 +1506,7 @@ export async function handleSessionUpgrade(
       type: "session",
       id: s.ref.id,
       name: s.name,
+      ...claudePane(s.ref.id, d.stateDir),
       workspace: p.workspace,
       label: p.name,
       viewers,
@@ -1532,17 +1536,14 @@ export async function handleSessionUpgrade(
       );
     },
   });
-  att.ready.catch((e: Error) => {
-    ws.send(JSON.stringify({ type: "error", error: e.message }));
-    ws.close(WS_CLOSE.internal, "attach failed");
-  });
+  answerReplay(att.ready, ws, client, s.ref.id, d.stateDir);
   ws.on("message", (data: Buffer, binary: boolean) => {
     if (binary) {
       if (!exited && data.length) {
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id);
+          d.typed(s.ref.id, ...typedAs(data));
           noteInput(s.ref.id, data);
         }
       }
@@ -1579,7 +1580,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id);
+          d.typed(s.ref.id, ...typedAs(data));
           noteInput(s.ref.id, data);
         }
       }
@@ -1666,7 +1667,10 @@ async function helpersRunning(
   let needs = 0;
   for (const r of keep ? rows.filter((x) => keep(x.workspace)) : rows)
     if (isNeedsYouRow(r)) needs += 1;
-  sendJson(res, { running: helpersRunningIn(rows, keep), needs });
+  const agents = listRecords(d.stateDir()).filter(
+    (r) => !isServerScope(r.workspace) && (!keep || keep(r.workspace)),
+  ).length;
+  sendJson(res, { running: helpersRunningIn(rows, keep), needs, agents });
   return true;
 }
 

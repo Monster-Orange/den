@@ -15,7 +15,11 @@ import {
 } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import { stackCertificate } from "../../../src/projects/stacks/stack-cert.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  publishedPort,
+} from "./helpers/docker-edge.js";
 
 const tag = crypto.randomBytes(3).toString("hex");
 const NAME = `den-test-edge-shared-${process.pid}-${tag}`;
@@ -37,7 +41,9 @@ const FAKE_MKCERT = [
   'rm -f "$key.csr" "$key.ext"',
   "",
 ].join("\n");
-const haveOpenssl = spawnSync("openssl", ["version"]).status === 0;
+const haveOpenssl =
+  spawnSync("openssl", ["version"], { timeout: 90_000, killSignal: "SIGKILL" })
+    .status === 0;
 const can = dockerOk() && haveOpenssl;
 if (!can)
   console.warn(
@@ -49,8 +55,16 @@ const upstream = http.createServer((_req, res) => res.end("ok"));
 afterAll(async () => {
   process.env.PATH = PATH_BEFORE;
   if (started) {
-    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
-    spawnSync("docker", ["volume", "rm", "-f", VOL], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "-f", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
+    spawnSync("docker", ["volume", "rm", "-f", VOL], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
   }
   await new Promise<void>((r) => upstream.close(() => r()));
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
@@ -96,7 +110,7 @@ describe("two Dens share one edge: the second Den's new stack is served over htt
     async () => {
       await new Promise<void>((r) => upstream.listen(0, "0.0.0.0", r));
       const up = (upstream.address() as AddressInfo).port;
-      const httpsPort = await freePort();
+      let httpsPort = 0;
       dir = dockerShareTmp("edge-shared-");
       const ca = path.join(dir, "throwaway-ca");
       fs.mkdirSync(ca);
@@ -115,14 +129,23 @@ describe("two Dens share one edge: the second Den's new stack is served over htt
           path.join(dir, "seed-key.pem"),
           "seed.shared.localhost",
         ],
-        { env: { ...process.env, CAROOT: ca }, stdio: "ignore" },
+        {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+          env: { ...process.env, CAROOT: ca },
+          stdio: "ignore",
+        },
       );
       const owner = base(dir, ca);
       fs.writeFileSync(
         path.join(dir, "dynamic", "000-den.yml"),
         renderEdgeDynamic(owner),
       );
-      execFileSync("docker", ["volume", "create", VOL], { stdio: "ignore" });
+      execFileSync("docker", ["volume", "create", VOL], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        stdio: "ignore",
+      });
       started = true;
       execFileSync(
         "docker",
@@ -134,7 +157,7 @@ describe("two Dens share one edge: the second Den's new stack is served over htt
           "--label",
           `${EDGE_ROOT_LABEL}=${dir}`,
           "-p",
-          `127.0.0.1:${httpsPort}:443`,
+          `127.0.0.1::443`,
           "--add-host",
           "host.docker.internal:host-gateway",
           "-v",
@@ -148,6 +171,7 @@ describe("two Dens share one edge: the second Den's new stack is served over htt
         ],
         { stdio: "ignore", timeout: 180_000 },
       );
+      httpsPort = publishedPort(NAME, 443);
       expect(safeSyncRoutes(NAME, dir)).toBe("synced");
 
       const sharing = { ...base(dir, ca), managed: false } as EdgeConfig;

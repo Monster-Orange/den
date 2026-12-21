@@ -1,8 +1,13 @@
-import { agentPagePath } from "../shared/agent-links.js";
+import {
+  agentLinks,
+  agentPagePath,
+  peopleWebUrl,
+} from "../shared/agent-links.js";
 import { setLineRelay } from "./queued-line.js";
 import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
 import path from "node:path";
+import type { Sender } from "../outbox/outbox.js";
 import type * as AgentOps from "../agents/agent-ops.js";
 import type { AgentsResolved } from "../agents/agent-ops.js";
 import {
@@ -40,6 +45,7 @@ import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { embedSettings } from "../apps/embed-settings.js";
 import { deliveryMaxQueueDays, HUB_QUEUE_DAYS } from "./hub-loop.js";
+import { lastRoute } from "../outbox/send.js";
 import { fixtureTestInstall } from "../test-installs/fixture-projects.js";
 
 const PUMP_MS = 2000;
@@ -86,6 +92,25 @@ function queueMaxAgeMs(): number {
   } catch {
     return HUB_QUEUE_DAYS.def * 86_400_000;
   }
+}
+
+const heldOps = (
+  ops: Pick<typeof AgentOps, "heldNotAtPrompt" | "busyReasonOf">,
+) => ({
+  notAtPrompt: (id: string) => ops.heldNotAtPrompt(id),
+  busyReason: (id: string) => ops.busyReasonOf(id),
+});
+
+async function ownsAgent(id: string, project: string): Promise<boolean> {
+  const rec = readRecord(getStateDir(), id);
+  return !!rec && (rec.workspace === project || rec.project === project);
+}
+
+function agentDenLink(id: string): string | null {
+  const rec = readRecord(getStateDir(), id);
+  return rec
+    ? (agentLinks(peopleWebUrl(), rec.workspace, id)?.agent ?? null)
+    : null;
 }
 
 export async function heldWhyOf(
@@ -163,7 +188,10 @@ async function* chunks(res: Response): AsyncIterable<string> {
 }
 
 export function agentHubWork(agent: string): AgentHubWork | null {
-  return loop?.work(agent) ?? null;
+  const w = loop?.work(agent);
+  if (!w) return null;
+  const rec = readRecord(getStateDir(), agent);
+  return { ...w, link: agentPagePath(rec?.workspace, agent) };
 }
 
 export function stopDeliveries(): void {
@@ -430,6 +458,19 @@ function streamLimits(
   };
 }
 
+export const typeFor =
+  (
+    ops: Pick<typeof import("../agents/agent-ops.js"), "typeIntoAgent">,
+    d: Parameters<typeof ops.typeIntoAgent>[0],
+  ) =>
+  (id: string, text: string, sender?: Sender, deliveryId?: string) =>
+    ops.typeIntoAgent(d, id, text, {
+      onDraft: "refuse",
+      ...(deliveryId ? { deliveryId } : {}),
+      ...(lastOpts?.log ? { log: lastOpts.log } : {}),
+      ...(sender ? { sender } : {}),
+    });
+
 function heldItemsFor(
   ops: typeof import("../agents/agent-ops.js"),
   d: Parameters<typeof ops.agentInputState>[0],
@@ -479,14 +520,13 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     agents: {
       state: (id) => ops.agentInputState(d, id, o.waiting()),
-      type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
-      notAtPrompt: (id) => ops.heldNotAtPrompt(id),
+      type: typeFor(ops, d),
+      route: lastRoute,
+      ...heldOps(ops),
       instance: agentInstance,
-      owns: async (id, project) => {
-        const rec = readRecord(getStateDir(), id);
-        return !!rec && (rec.workspace === project || rec.project === project);
-      },
+      owns: ownsAgent,
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
+      agentLink: agentDenLink,
       hubTools: (id) => {
         const rec = readRecord(getStateDir(), id);
         return rec && hubToolsFailed(getStateDir(), rec) ? false : null;

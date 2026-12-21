@@ -92,6 +92,8 @@ const gitEnv = {
 
 function git(...args: string[]): string {
   return execFileSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: work,
     encoding: "utf-8",
     env: { ...process.env, ...gitEnv },
@@ -169,6 +171,8 @@ function promote(
   const outFile = path.join(tmp, `out-${Math.random().toString(36).slice(2)}`);
   fs.writeFileSync(outFile, "");
   const r = spawnSync("sh", [SCRIPT, at], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: work,
     encoding: "utf-8",
     env: {
@@ -209,17 +213,11 @@ beforeAll(() => {
   key = path.join(tmp, "signer");
   otherKey = path.join(tmp, "other");
   for (const k of [key, otherKey])
-    execFileSync("ssh-keygen", [
-      "-q",
-      "-t",
-      "ed25519",
-      "-N",
-      "",
-      "-C",
-      "",
-      "-f",
-      k,
-    ]);
+    execFileSync(
+      "ssh-keygen",
+      ["-q", "-t", "ed25519", "-N", "", "-C", "", "-f", k],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
   signers = path.join(tmp, "allowed-signers");
   fs.writeFileSync(
     signers,

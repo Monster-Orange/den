@@ -154,15 +154,22 @@ describe("relocate", () => {
   it("refuses a checkout whose GitHub remote names another repo", () => {
     const clone = path.join(repos, "fork", "shop");
     manifest(clone, "shop");
-    spawnSync("git", ["init", "-q", clone]);
-    spawnSync("git", [
-      "-C",
-      clone,
-      "remote",
-      "add",
-      "origin",
-      "https://github.com/other/shop.git",
-    ]);
+    spawnSync("git", ["init", "-q", clone], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
+    spawnSync(
+      "git",
+      [
+        "-C",
+        clone,
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/other/shop.git",
+      ],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
     const r = den("relocate", "shop", clone);
     expect(r.code).toBe(1);
     expect(r.out).toMatch(
@@ -191,15 +198,22 @@ describe("relocate needs something that names the repo", () => {
   it("a matching GitHub remote alone is enough", () => {
     const clone = path.join(repos, "bare-clone");
     fs.mkdirSync(clone, { recursive: true });
-    spawnSync("git", ["init", "-q", clone]);
-    spawnSync("git", [
-      "-C",
-      clone,
-      "remote",
-      "add",
-      "origin",
-      "https://github.com/acme/shop.git",
-    ]);
+    spawnSync("git", ["init", "-q", clone], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
+    spawnSync(
+      "git",
+      [
+        "-C",
+        clone,
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/acme/shop.git",
+      ],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
     const r = den("relocate", "shop", clone, "--dry-run");
     expect(r.code).toBe(0);
     expect(r.out).toMatch(/Would point at .*bare-clone/);
@@ -214,15 +228,15 @@ describe("relocate with no gh in the catalog", () => {
     const clone = (dir: string, slug: string): string => {
       const p = path.join(repos, dir);
       fs.mkdirSync(p, { recursive: true });
-      spawnSync("git", ["init", "-q", p]);
-      spawnSync("git", [
-        "-C",
-        p,
-        "remote",
-        "add",
-        "origin",
-        `https://github.com/${slug}.git`,
-      ]);
+      spawnSync("git", ["init", "-q", p], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+      });
+      spawnSync(
+        "git",
+        ["-C", p, "remote", "add", "origin", `https://github.com/${slug}.git`],
+        { timeout: 90_000, killSignal: "SIGKILL" },
+      );
       return p;
     };
     try {

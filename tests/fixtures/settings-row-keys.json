@@ -95,6 +95,12 @@
       "coach.enabled"
     ]
   },
+  "agents.coach_run_at": {
+    "scope": "user",
+    "keys": [
+      "coach.run_at"
+    ]
+  },
   "agents.coach_counts": {
     "scope": "user",
     "keys": [
@@ -117,6 +123,12 @@
     "scope": "user",
     "keys": [
       "agent_context.pause_after_loop"
+    ]
+  },
+  "agents.account_pairs": {
+    "scope": "user",
+    "keys": [
+      "agents_account_pairs"
     ]
   },
   "agents.context_tokens": {
@@ -211,6 +223,12 @@
   "agents.hub_link_all": {
     "scope": "user",
     "keys": []
+  },
+  "agents.hub_new_text_versions": {
+    "scope": "user",
+    "keys": [
+      "hub_new_text_versions"
+    ]
   },
   "agents.hub_skills": {
     "scope": "user",

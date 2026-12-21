@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import type { HostClient } from "./client.js";
 import { fileIdentity, type PtyModuleInfo } from "./pty.js";
+import { stableNode, versionedNode } from "../shared/stable-node.js";
 import type { SessionInfo } from "./types.js";
 
 export const HOST_RESTART_NOTE =
@@ -10,16 +11,19 @@ export interface HostRuns {
   den: string | null | undefined;
   code?: string | null;
   pty: PtyModuleInfo | null;
+  node?: string | null;
+  launchd?: string | null;
 }
 
 export interface Installed {
   den: string | null;
   code: string | null;
   pty: PtyModuleInfo | null;
+  node?: string | null;
 }
 
 export interface HostRestartNeed {
-  restart: "code" | "module";
+  restart: "code" | "module" | "node";
   why: string;
 }
 
@@ -40,6 +44,7 @@ export function hostCheck(
 ): HostRestartNeed | null {
   const code = (why: string): HostRestartNeed => ({ restart: "code", why });
   const mod = (why: string): HostRestartNeed => ({ restart: "module", why });
+  const node = (why: string): HostRestartNeed => ({ restart: "node", why });
   if (h.den === undefined || h.code === undefined)
     return code(
       "the terminal host is from an older version that can't say what code it runs",
@@ -48,6 +53,15 @@ export function hostCheck(
     return code(
       `the terminal host runs code ${short(h.code)}, ${short(inst.code)} is installed`,
     );
+  if (h.node && inst.node) {
+    if (!fs.existsSync(h.node))
+      return node(`the terminal host runs node ${h.node}, which is gone`);
+    const lands = !h.launchd || stableNode(h.node) !== h.node;
+    if (lands && versionedNode(h.node) && real(h.node) !== real(inst.node))
+      return node(
+        `the terminal host runs node ${h.node}, ${inst.node} is installed`,
+      );
+  }
   if (!h.pty) return null;
   if (fileIdentity(h.pty.path) === null)
     return mod(
@@ -77,7 +91,13 @@ export function hostStale(h: HostRuns, inst: Installed): string | null {
 }
 
 export function hostRuns(c: HostClient): HostRuns {
-  return { den: c.hostDen, code: c.hostCode, pty: c.hostPty };
+  return {
+    den: c.hostDen,
+    code: c.hostCode,
+    pty: c.hostPty,
+    node: c.hostNode,
+    launchd: c.hostLaunchd,
+  };
 }
 
 export async function stopHost(
@@ -114,6 +134,7 @@ export interface RefreshDeps {
   onWait?(w: { why: string; waitMs: number }): void;
   pollMs?: number;
   resume(id: string, note: string | null): Promise<void>;
+  reregister?: () => Promise<void>;
   cutNote?: string | null;
   log(line: string): void;
   idleOnly?: boolean;
@@ -137,6 +158,17 @@ export type RefreshResult =
   | { did: "failed"; why: string }
   | { did: "held"; busy: string[] };
 
+async function reregisterLoginItem(d: RefreshDeps): Promise<void> {
+  if (!d.reregister) return;
+  try {
+    await d.reregister();
+  } catch (e) {
+    d.log(
+      `terminal host: login item not re-registered: ${(e as Error).message}`,
+    );
+  }
+}
+
 export async function refreshSessionHost(
   d: RefreshDeps,
 ): Promise<RefreshResult> {
@@ -152,8 +184,7 @@ export async function refreshSessionHost(
   const inst = d.installed();
   const need = hostCheck(runs, inst);
   if (!need) {
-    const from = runs.den ?? null;
-    if (!inst.den || from === inst.den) {
+    if (!inst.den || runs.den === inst.den) {
       c.close();
       return { did: "current" };
     }
@@ -166,7 +197,7 @@ export async function refreshSessionHost(
     } finally {
       c.close();
     }
-    return { did: "kept", from, to: inst.den };
+    return { did: "kept", from: runs.den ?? null, to: inst.den };
   }
   c.close();
   const why = need.why;
@@ -223,6 +254,7 @@ export async function refreshSessionHost(
     stopped = await stopHost(now, d.socket);
     if (d.agentsOf)
       add(await d.agentsOf(stopped.live).catch(() => [] as string[]));
+    await reregisterLoginItem(d);
     const back = await d.connect();
     to = back.hostPid;
     const after = hostStale(hostRuns(back), d.installed());

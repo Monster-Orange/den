@@ -436,6 +436,23 @@ export function notificationsSaved(stateDir: string): Promise<void> {
   return p ? new Promise((r) => p.waiters.push(r)) : Promise.resolve();
 }
 
+export function isOpenAsk(
+  n: Pick<Notification, "kind" | "msg" | "settled">,
+): boolean {
+  return (
+    n.kind === "waiting" &&
+    !n.settled &&
+    n.msg?.key === "bell.m.asked" &&
+    !n.msg.vars.turn &&
+    !n.msg.vars.dialog
+  );
+}
+
+function trimmed(items: Notification[]): Notification[] {
+  let spare = items.length - MAX_NOTIFICATIONS;
+  return items.filter((x) => isOpenAsk(x) || spare-- <= 0);
+}
+
 export class NotificationStore {
   private readonly file: string;
 
@@ -517,8 +534,16 @@ export class NotificationStore {
     return this.change((f) => {
       const same = f.items.find(
         (x) =>
-          !x.read && !x.posted && x.subject === n.subject && x.kind === n.kind,
+          !x.read &&
+          !x.posted &&
+          x.subject === n.subject &&
+          x.kind === n.kind &&
+          (!isOpenAsk(x) ||
+            (isOpenAsk({ kind: n.kind, msg }) &&
+              x.msg?.vars.text === msg?.vars.text)),
       );
+      if (n.subject === COACH_NOTE_SUBJECT)
+        f.items = f.items.filter((x) => x === same || x.subject !== n.subject);
       let out: Notification;
       if (same) {
         same.text = text;
@@ -544,8 +569,7 @@ export class NotificationStore {
         f.items.push(out);
       }
       f.items.sort((a, b) => a.at.localeCompare(b.at));
-      if (f.items.length > MAX_NOTIFICATIONS)
-        f.items = f.items.slice(-MAX_NOTIFICATIONS);
+      if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       return { out: { ...out } as Notification | null, changed: true };
     });
   }
@@ -585,8 +609,7 @@ export class NotificationStore {
         at,
         read: false,
       });
-      if (f.items.length > MAX_NOTIFICATIONS)
-        f.items = f.items.slice(-MAX_NOTIFICATIONS);
+      if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       return { out: { id, duplicate: false }, changed: true };
     });
   }
@@ -667,8 +690,7 @@ export class NotificationStore {
       if (f.items.length !== before) changed = true;
       if (changed) {
         f.items.sort((a, b) => a.at.localeCompare(b.at));
-        if (f.items.length > MAX_NOTIFICATIONS)
-          f.items = f.items.slice(-MAX_NOTIFICATIONS);
+        if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       }
       return { out: push, changed };
     });
@@ -859,6 +881,8 @@ export class AskLimit {
   }
 }
 
+export const COACH_NOTE_SUBJECT = "record:coach:worth";
+
 export const BELL_SWITCHES = [
   "waiting",
   "finished",
@@ -920,6 +944,7 @@ export function needsYou(kind: NotificationKind): boolean {
 export interface BellView {
   unread: number;
   recent: Notification[];
+  coach: Notification[];
   updates: Notification[];
   older: Notification[];
   off: BellSwitch[];
@@ -932,16 +957,21 @@ export function bellView(
   now = Date.now(),
 ): BellView {
   const off = new Set(prefs.off);
-  const shown = items.filter((n) => !off.has(switchOf(n.kind)));
+  const isCoach = (n: Notification) => n.subject === COACH_NOTE_SUBJECT;
+  const shown = items.filter((n) =>
+    isCoach(n) ? !prefs.finishedChosenOff : !off.has(switchOf(n.kind)),
+  );
   const from = now - prefs.foldDays * 86_400_000;
   const old = (n: Notification) => Date.parse(n.at) < from;
   const fresh = shown.filter((n) => !old(n));
   const needs = (n: Notification) => needsYou(n.kind) && !n.settled;
   const recent = fresh.filter(needs);
+  const coach = fresh.filter(isCoach);
   return {
     unread: recent.filter((n) => !n.read).length,
     recent,
-    updates: fresh.filter((n) => !needs(n)),
+    coach,
+    updates: fresh.filter((n) => !needs(n) && !isCoach(n)),
     older: shown.filter(old),
     off: prefs.off,
     foldDays: prefs.foldDays,

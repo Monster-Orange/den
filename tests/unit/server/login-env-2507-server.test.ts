@@ -4,15 +4,14 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { spawnServer, stopServer } from "../../child-servers.js";
+import { listLive } from "../../live-listing.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp: string;
 let server: ChildProcess | undefined;
 
 const statusFile = (): string | undefined =>
-  (fs.readdirSync(tmp, { recursive: true }) as string[]).find(
-    (f) => path.basename(f) === "login-env.json",
-  );
+  listLive(tmp).find((f) => path.basename(f) === "login-env.json");
 
 beforeAll(() => {
   tmp = fs.realpathSync(

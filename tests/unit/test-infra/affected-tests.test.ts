@@ -47,6 +47,8 @@ function child(code: string, input: unknown): string {
         file,
       ],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
         stdio: ["ignore", "pipe", "pipe"],
         maxBuffer: 64 * 1024 * 1024,
@@ -202,7 +204,7 @@ describe("selectTests (fixtures)", () => {
         "-e",
         `const m = await import(${JSON.stringify(AFFECTED)}); m.validateMap({ everything: [], smoke: [], rules: [{ when: ["x"] }] });`,
       ],
-      { encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
     );
     expect(r.status).not.toBe(0);
     expect(r.stderr).toMatch(/rules\[0\]: needs when, run and why/);
@@ -499,6 +501,7 @@ describe("tests that start Den as a process (issue 708)", () => {
     ).toEqual(
       [
         "src/hub-link/hub-delivery-gone.ts",
+        "src/hub-link/hub-delivery-held-journal.ts",
         "src/hub-link/hub-delivery-journal.ts",
         "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-service.ts",
@@ -648,14 +651,24 @@ describe("the replay's real failures stay caught", () => {
       const r = spawnSync(
         process.execPath,
         [REPLAY, "--recheck", CASES_FILE, "--map", mapFile],
-        { encoding: "utf-8", env: { ...process.env, PATH: "" } },
+        {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+          encoding: "utf-8",
+          env: { ...process.env, PATH: "" },
+        },
       );
       expect(r.status).toBe(1);
       expect(r.stderr).toMatch(/the subset misses \d+ real failure/);
       const ok = spawnSync(
         process.execPath,
         [REPLAY, "--recheck", CASES_FILE, "--map", MAP_FILE],
-        { encoding: "utf-8", env: { ...process.env, PATH: "" } },
+        {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+          encoding: "utf-8",
+          env: { ...process.env, PATH: "" },
+        },
       );
       expect([ok.status, ok.stderr]).toEqual([0, ""]);
     } finally {

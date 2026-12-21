@@ -50,7 +50,7 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
-import { noPersonaError } from "./persona-missing.js";
+import { noPersonaError, refuseRetired } from "./persona-missing.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import { relaunchAgent, permissionNow } from "./relaunch-cli.js";
 import {
@@ -252,10 +252,17 @@ async function resumeLaunchAt(
 }
 
 async function resumable(d: AgentsResolved, rec: AgentRecord): Promise<void> {
+  refuseRetired(d, rec);
   await notQuarantined(d, rec.runtime, rec.workspace);
   const cfg = agentsConfig(d);
   const rt = runtimeFor(rec.runtime);
-  const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
+  const persona = personaFor(
+    d,
+    rec,
+    personas(d, rec.workspace),
+    rec.persona,
+    cfg,
+  );
   if (!persona) return;
   let at;
   try {
@@ -283,9 +290,16 @@ export async function resumeAgent(
       throw refused(why, [
         `Start fresh: ${d.cli} agents start -w ${rec.workspace} --persona ${rec.persona} --id ${rec.id}`,
       ]);
+    refuseRetired(d, rec);
     const cfg = agentsConfig(d);
     const grants = resumeGrants(rec, cfg);
-    const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
+    const persona = personaFor(
+      d,
+      rec,
+      personas(d, rec.workspace),
+      rec.persona,
+      cfg,
+    );
     if (!persona)
       throw noPersonaError(
         d.stateDir(),
@@ -388,7 +402,9 @@ export async function resumeAgent(
           {
             rec: {
               ...base,
-              ...(rec.personaPin ? recordedPersonaFields(persona) : {}),
+              ...(rec.personaPin || persona.origin === "hub"
+                ? recordedPersonaFields(persona)
+                : {}),
               ...(permission ? { permission } : {}),
               ...subagentsField(rt, persona, cfg),
               skillPackDirs: (input.skillPacks ?? []).map((x) => x.dir),
@@ -495,6 +511,7 @@ export interface PersonaRequest {
   model?: string;
   version?: string;
   when?: "now" | "after-turn";
+  skillsOff?: string[];
   by?: string;
 }
 
@@ -751,6 +768,12 @@ export function personaChangeRefusal(rec: AgentRecord): string | null {
   return resumeRefusal(rec);
 }
 
+const sameSkills = (a: string[] = [], b: string[] = []) =>
+  a.length === b.length && a.every((x) => b.includes(x));
+
+const skillsOffChanges = (rec: AgentRecord, req: PersonaRequest) =>
+  req.skillsOff !== undefined && !sameSkills(rec.skillsOff, req.skillsOff);
+
 export async function changePersona(
   d: AgentsResolved,
   id: string,
@@ -760,13 +783,16 @@ export async function changePersona(
 ): Promise<PersonaChanged> {
   const where = "agents persona";
   const rec = agentRecord(d, id, ws);
-  const cfg = agentsConfig(d);
-  const all = personas(d, cfg, rec.workspace);
+  const all = personas(d, rec.workspace);
   if (!all.get(req.persona))
     throw usage(
       `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,
     );
-  if (req.persona === rec.persona && req.model === undefined)
+  if (
+    req.persona === rec.persona &&
+    req.model === undefined &&
+    !skillsOffChanges(rec, req)
+  )
     throw usage(`${where}: agent ${rec.id} is already ${rec.persona}`);
   const why = personaChangeRefusal(rec);
   if (why) throw refused(why, [], 422);
@@ -1164,15 +1190,19 @@ async function switchPersona(
     pendingPersona: _pp,
     personaHash: _ph,
     personaPin: _pin,
+    skillsOff: _so,
+    personaHubTag: _tag,
     ...base
   } = stopped.rec;
-  const to = personas(d, agentsConfig(d), rec.workspace).get(req.persona);
+  const skillsOff = req.skillsOff ?? _so;
+  const to = personas(d, rec.workspace).get(req.persona);
   const keptOverrides = (rec.overrides ?? []).filter(
     (o) => o === "runtime" || o === "model" || o === "version",
   );
   const next: AgentRecord = {
     ...base,
     persona: req.persona,
+    ...(skillsOff?.length ? { skillsOff } : {}),
     ...(to ? recordedPersonaFields(to) : {}),
     ...(req.model !== undefined
       ? { model: req.model, version: req.version ?? "latest" }

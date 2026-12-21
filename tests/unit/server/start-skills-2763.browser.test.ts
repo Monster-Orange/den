@@ -53,7 +53,7 @@ beforeAll(async () => {
   }
   s = await startAgentsPageServer({
     userYml: `hub:\n  url: ${HUB}\n  skills: true\n`,
-    bins: { codex: "codex-cli 0.50.0" },
+    bins: { codex: "codex-cli 0.50.0", agy: "antigravity 1.0.0" },
   });
   writeHubSkills(s.stateDir, {
     skills: [
@@ -190,6 +190,20 @@ describe("2763: the Skills field in Start agent", () => {
     await p.context().close();
   });
 
+  it("Codex gets Hub skills, so it lists them and shows no not-used note", async () => {
+    if (!browser || !PTY) return;
+    const p = await open(1280);
+    await p.evaluate(() => {
+      const sel = document.querySelector("#ag-runtime") as HTMLSelectElement;
+      sel.value = "codex";
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await p.waitForSelector("#ag-skills:not([hidden]) [data-skill]");
+    expect(await p.$$("#ag-skills [data-skills-runtime]")).toHaveLength(0);
+    expect((await p.$$("#ag-skills [data-skill]")).length).toBeGreaterThan(0);
+    await p.context().close();
+  });
+
   it("a runtime that gets no skills says so and lists none", async () => {
     if (!browser || !PTY) return;
     for (const dark of [false, true])
@@ -199,7 +213,7 @@ describe("2763: the Skills field in Start agent", () => {
           const sel = document.querySelector(
             "#ag-runtime",
           ) as HTMLSelectElement;
-          sel.value = "codex";
+          sel.value = "antigravity";
           sel.dispatchEvent(new Event("change", { bubbles: true }));
         });
         await p.waitForSelector("#ag-skills [data-skills-runtime]");

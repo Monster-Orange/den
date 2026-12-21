@@ -3,7 +3,11 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { toolsRestartDeps } from "../../../src/hub-link/hub-tools-service.js";
-import { noteHubMcpInit } from "../../../src/shared/agents/hub-mcp-connect.js";
+import {
+  noteHubMcpAnswer,
+  noteHubMcpInit,
+  noteHubMcpProof,
+} from "../../../src/shared/agents/hub-mcp-connect.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2276-deps-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));
@@ -52,6 +56,18 @@ describe("issue 2276: what Den's tools watch restarts with", () => {
       d.missing!("fine"),
       d.missing!("gone"),
     ]).toEqual([true, false, false]);
+  });
+
+  it("a tool call that fails later does not undo that the agent loaded the tools at this launch", () => {
+    const launched = "2026-01-01T00:00:00.000Z";
+    record("used");
+    noteHubMcpProof(stateDir, "used");
+    noteHubMcpAnswer(stateDir, "used", { ok: false, error: "hub (502)" });
+    const { d } = deps();
+    expect([
+      d.loadedSince!("used", launched),
+      d.loadedSince!("used", "2999-01-01T00:00:00.000Z"),
+    ]).toEqual([true, false]);
   });
 
   it("the queued restart runs only if still needed when its turn comes", async () => {

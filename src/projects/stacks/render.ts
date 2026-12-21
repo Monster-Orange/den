@@ -17,7 +17,7 @@ import { product } from "../../shared/product.js";
 import { LEGACY_DEFAULT } from "../workspace-name.js";
 
 export const DEN_OWNER_LABEL = "den.stack.owner";
-const NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
+export const NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 
 export function assertStackName(n: string): void {
   if (!NAME_RE.test(n))
@@ -119,6 +119,7 @@ export function renderOverride(
   resolved: ResolvedProject,
   ws: string,
   owner?: string,
+  volumes: Record<string, string> = {},
 ): string {
   const links = stack.uses.map((p) => ({
     net: linkNetwork(stack.name, p, ws),
@@ -174,6 +175,16 @@ export function renderOverride(
       lines.push(
         `  ${JSON.stringify(n)}:`,
         `    name: ${JSON.stringify(n)}`,
+        "    external: true",
+      );
+  }
+  const kept = Object.entries(volumes).sort();
+  if (kept.length) {
+    lines.push("volumes:");
+    for (const [key, name] of kept)
+      lines.push(
+        `  ${JSON.stringify(key)}: !override`,
+        `    name: ${JSON.stringify(name)}`,
         "    external: true",
       );
   }
@@ -239,7 +250,7 @@ export function renderStackRoutes(
 export function assertStackRoutes(
   stack: string,
   text: string,
-  where?: { dir: string; file: string },
+  where?: { dir: string; file: string | readonly string[] },
 ): void {
   const problem =
     (yaml.parse(text) as { http?: unknown } | null)?.http === undefined

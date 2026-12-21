@@ -62,6 +62,8 @@ describe("nav inventory: the pinned browser and theme", () => {
     expect(NAV_BROWSER_IMAGE).toMatch(/:v[\d.]+-\w+@sha256:[0-9a-f]{64}$/);
     expect(navJobMisses(ci)).toEqual([]);
     const listed = execFileSync("node", ["scripts/visual-tests.mjs"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
     }).split("\n");
@@ -314,6 +316,28 @@ describe("nav inventory: red cases on the reference", () => {
     expect(ids(s, ref)).toContain("#den-search box.right");
   });
 
+  it("a one-row phone bar: the search is 44 wide wherever the names leave it", () => {
+    const el = (
+      key: string,
+      classes: string[],
+      x: number,
+      w: number,
+      h: number,
+    ) => ({ key, classes, slot: "top", box: { x, y: 0, w, h } });
+    const snap = (w: number) =>
+      ({
+        viewport: { w: 390, h: 844 },
+        elements: [
+          el("#ws-pill", ["den-ib", "den-scope-btn"], 88, 126, 44),
+          el("#den-search", ["den-search"], 214, w, 44),
+        ],
+      }) as unknown as Parameters<typeof searchSlotDiffs>[0];
+    expect(searchSlotDiffs(snap(44))).toEqual([]);
+    expect(searchSlotDiffs(snap(32)).map((d) => d.property)).toEqual([
+      "slot.w",
+    ]);
+  });
+
   it("searchSlot: the search's x and width for a viewport, the same in any host", () => {
     expect(searchSlot(1280)).toEqual({ x: 464, w: 240 });
     expect(searchSlot(1100)).toEqual({ x: 396, w: 240 });
@@ -323,8 +347,8 @@ describe("nav inventory: red cases on the reference", () => {
     expect(searchSlot(800)).toEqual({ x: 240, w: 160 });
     expect(searchSlot(768)).toEqual({ x: 240, w: 128 });
     expect(searchSlot(721)).toEqual({ x: 240, w: 81 });
-    expect(searchSlot(390)).toEqual({ x: 82, w: 54 });
-    expect(searchSlot(600)).toEqual({ x: 220, w: 54 });
+    expect(searchSlot(390)).toEqual({ x: 82, w: 32 });
+    expect(searchSlot(600)).toEqual({ x: 220, w: 32 });
   });
 
   const rightGroup = (vw: number, report: number) => {
@@ -411,6 +435,7 @@ describe("nav inventory: the top bar's no-rail shape (issue 694)", () => {
   const ref = read("chromium", 390);
   const TOP = "header.den-top";
   const head = (s: NavSnapshot) => s.elements.find((e) => e.key === TOP)!;
+  delete (head(ref) as unknown as { fit?: string }).fit;
   const noRail = () => {
     const s = copy(ref);
     s.elements = s.elements.filter(

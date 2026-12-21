@@ -728,6 +728,21 @@
     "dlg.close": "閉じる",
     "dlg.keep": "残す",
     "dlg.delete": "削除",
+    "dlg.delStacks": "スタックは停止し、データは残ります。",
+    "dlg.stkMayN":
+      "「{ws}」はまだ削除されていません。{n} 個のスタックが実行中の可能性があります。",
+    "dlg.stkMay1":
+      "「{ws}」はまだ削除されていません。スタックが 1 個実行中の可能性があります。",
+    "dlg.stkRunN":
+      "「{ws}」はまだ削除されていません。{n} 個のスタックが実行中です。",
+    "dlg.stkRun1":
+      "「{ws}」はまだ削除されていません。スタックが 1 個実行中です。",
+    "dlg.stkLineN": "次のスタックを停止できませんでした: {names}。",
+    "dlg.stkLine1": "スタック {names} を停止できませんでした。",
+    "dlg.stkDocker": "Docker が応答しませんでした。",
+    "dlg.stkDataN": "データはそのままです。",
+    "dlg.stkData1": "データはそのままです。",
+    "dlg.stkRetry": "もう一度試す",
     "dlg.delProjT": "「{ws}」を削除しますか?",
     "dlg.delEmpty": "リポジトリもエージェントもありません。",
     "dlg.delRest":
@@ -739,7 +754,8 @@
     "dlg.wStashes": "スタッシュ {n} 件",
     "dlg.wUnreadable":
       "Den が確認できなかったため、未プッシュの作業がある可能性があります",
-    "dlg.wNever": "ブランチ {branch} は一度もプッシュされていません（{n} コミット）",
+    "dlg.wNever":
+      "ブランチ {branch} は一度もプッシュされていません（{n} コミット）",
     "dlg.wTick": "この作業も削除する: {names}",
     "dlg.wLoose": "どのリポジトリにも入っていないファイル: {names}",
     "dlg.wNeedTick":
@@ -748,7 +764,8 @@
       "今確認しました: このフォルダーの作業はすべて、このコンピューターが最後にフェッチした {age}の時点でプッシュ済みです。",
     "dlg.wCleanRepos":
       "今確認しました: これらのリポジトリーの作業はすべて、このコンピューターが最後にフェッチした {age}の時点でプッシュ済みです。",
-    "dlg.wNoRepos": "今確認しました: このフォルダーに Git リポジトリーはありません。",
+    "dlg.wNoRepos":
+      "今確認しました: このフォルダーに Git リポジトリーはありません。",
     "dlg.wIgnored": "Git が無視しているファイル: {names}",
     "dlg.wMore": "ほか {n} 件",
     "dlg.wTrees": "未保存の作業がある連携ワークツリー {n} 件",
@@ -1446,7 +1463,7 @@
       "オンなら、順番待ちの実行が終わった使い捨てのテスト用コンテナを Den が削除し、使われていない保持中のコンテナを止めます。オフなら、Den はそのために docker を実行しません。手で削除するまで残り、Doctor はこの片付けがオフだと表示します。__DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "順番待ちに通すプログラム",
     "set.server.gate_route_commands.d":
-      'カンマ区切りのプログラム名、または npm test と npm run test*(* は任意の末尾)。空なら jest, vitest, tsc, playwright, npm test, npm run test*。__DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'カンマ区切りのプログラム名、または npm test と npm run test*(* は任意の末尾)。空なら jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint*、node --test（Node のテストランナー）。__DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "今日、順番待ちの外で実行されたもの",
     "set.server.gate_outside.d":
       "今日、順番待ちの枠を使わなかったエージェントのテスト、型チェック、ブラウザテスト。複数の部分からなるコマンドか、順番待ちに通す設定がオフの場合です。記録するのはプログラムとエージェントだけで、引数は記録しません。",
@@ -1953,6 +1970,11 @@
     "set.agents.hub_skills": "Hub のスキル",
     "set.agents.hub_skills.d":
       "オンにすると、Den は Hub で承認されたスキルのコピーを保持し、Claude Code エージェントに次の起動時に渡します。コードを含むバージョンは保留されます。オフの場合、Den は何も取得せず、何も渡しません。",
+    "set.agents.hub_new_text_versions": "新しいテキストのバージョン",
+    "set.agents.hub_new_text_versions.d":
+      "共有ペルソナのテキストに、承認された新しいバージョンが出たときの Den の動作です。承認されたら使う: エージェントは次の起動で取り込みます。先に確認する: 新しいバージョンを許可するまで、Den はエージェントを今のバージョンのままにします。より多くの権限を求めるバージョンは、常にあなたの許可を待ちます。__DEN_CLI__ config hub.new_text_versions=auto",
+    "set.agents.hub_new_text_versions.o.auto": "承認されたら使う",
+    "set.agents.hub_new_text_versions.o.ask": "先に確認する",
     "set.agents.hub_delivery_max_queue_days": "Hub の項目を保持する日数",
     "set.agents.hub_delivery_max_queue_days.d":
       "まだ受け取れないエージェント(停止中、作業中、またはあなたの返事待ち)を待っている Hub のコメントやメッセージを、Den が何日保持するか: 1〜365 日。それを過ぎると Den は破棄し、届かなかったことを知らせます。Den を再起動すると、この日数の数え直しが始まります。__DEN_CLI__ config hub.delivery_max_queue_days=7",
@@ -2110,6 +2132,23 @@
     "ag.state.exited": "終了済み",
     "ag.state.exitedCode": "終了済み ({code})",
     "ag.stop": "停止",
+    "ag.back": "戻る",
+    "ag.stopAsk.title": "{id} を停止しますか？",
+    "ag.stopAsk.message": "再開するまで停止したままです。",
+    "ag.keys.show": "ターミナルのキー",
+    "ag.keys.hide": "ターミナルのキーを隠す",
+    "ag.keys.esc": "エスケープ",
+    "ag.keys.escKey": "Esc",
+    "ag.keys.ctrlc": "コントロール C",
+    "ag.keys.ctrlcKey": "Ctrl-C",
+    "ag.keys.tab": "タブ",
+    "ag.keys.tabKey": "Tab",
+    "ag.keys.enter": "エンター",
+    "ag.keys.enterKey": "Enter",
+    "ag.keys.up": "上矢印",
+    "ag.keys.down": "下矢印",
+    "ag.keys.left": "左矢印",
+    "ag.keys.right": "右矢印",
     "ag.closeShell": "シェルを閉じる",
     "ag.closeShellTip": "このシェルと、その中で動いているものを終了します",
     "ag.newShell": "新しいターミナル",
@@ -2387,6 +2426,9 @@
     "ag.mcp.failed": "Hub のツールを読み込めませんでした",
     "ag.mcp.failedTip":
       "このエージェントは起動時に Hub のツールを読み込めませんでした（{error}）。そのため Hub からは連絡できません。再起動しても会話は続き、ターンの終わりを待ちます。",
+    "ag.mcp.account": "別の Claude アカウントで開始",
+    "ag.mcp.accountTip":
+      "このエージェントは、現在の Claude ログインとは別のログインで開始されました。",
     "ag.mcp.den": "再起動で Den {to} のツールが入ります",
     "ag.mcp.denTip":
       "このエージェントの開始後に Den が {to} に更新されたため、Den のツールはまだ {from} のコードで動いています。再起動すると、次のアイドル時に同じ会話のまま {to} のツールを読み込みます。",
@@ -2407,6 +2449,7 @@
     "ag.keep.why.question": "あなたへの質問",
     "ag.keep.why.watch": "未完了の監視",
     "ag.keep.why.work": "未マージの変更",
+    "ag.keep.why.issue": "Issue が未完了",
     "ag.keep.why.unreadable": "保存された作業を確認できません",
     "ag.grp.noHub": "グループは Den Hub の機能です。",
     "ag.grp.connect": "Den Hub に接続",
@@ -2517,6 +2560,7 @@
       "プロジェクト {project} のモードを変更: {from} → {to}",
     "ap.do.agent_folder": "エージェント {agent} を {where} に移動",
     "ap.do.agent_stop": "{project} のエージェント {count} 件を停止",
+    "ap.do.agent_restart": "{project} のエージェント {count} 件を再起動",
     "ap.do.embed_key_create":
       "{origin} が {project} の {agent} にメッセージを送り、状態を読めるようにする",
     "ap.do.embed_key_revoke":
@@ -2591,6 +2635,32 @@
       "マシンのランナーは非公開リポジトリでのみ起動します。{repo} が公開リポジトリなら、人がこのプロジェクトで公開リポジトリを許可しない限り起動しません。",
     "ap.det.gate_runner_entry_set.remove":
       "設定の「CI ランナーのエントリ」でいつでも削除できます。",
+    "ap.do.host_login_agent_install":
+      "{repo} のログインエージェント {label} をインストール",
+    "ap.do.host_login_agent_uninstall":
+      "{repo} のログインエージェント {label} を削除",
+    "ap.det.login_agent.repo": "リポジトリ: {repo}",
+    "ap.det.login_agent.command": "コマンド: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.starts": "plist が起動するもの: {program}",
+    "ap.det.login_agent.folder": "実行フォルダー: {folder}",
+    "ap.det.login_agent.env": "設定する環境変数: {variables}",
+    "ap.det.login_agent.login": "ログインのたびに実行します。",
+    "ap.det.login_agent.every": "{seconds} 秒ごとに実行します。",
+    "ap.det.login_agent.calendar": "plist が指定する日時に実行します。",
+    "ap.det.login_agent.kept": "停止すると macOS が再び起動します。",
+    "ap.det.login_agent.other": "{keys} の条件でも実行します。",
+    "ap.det.login_agent.later":
+      "実行されるファイルを後で変更しても、再び確認は求められません。",
+    "ap.det.login_agent.checkout": "チェックアウト: {path}",
+    "ap.det.login_agent.stdout": "出力を {file} に追記します",
+    "ap.det.login_agent.stderr": "エラー出力を {file} に追記します",
+    "ap.det.login_agent.session":
+      "macOS のログイン種別が {types} のときだけ読み込みます。",
+    "ap.det.login_agent.unmerged":
+      "このコミットはリモートのメインブランチにないため、誰もレビューしていない可能性があります。",
+    "ap.det.login_agent.commit": "コミット: {commit}",
     "ap.do.host_restart": "エージェントの手が空いたらターミナルホストを再起動",
     "ap.det.host_restart.wait":
       "ターンの途中のエージェントがいなくなるまで待ち（最大 {min} 分）、インストール済みの Den でターミナルホストを再起動します。",
@@ -2739,6 +2809,12 @@
     "ap.det.agent_stop.resumable": "それぞれ再開できます: 削除ではありません。",
     "ap.det.agent_stop.self":
       "この一覧には依頼したエージェント自身が含まれます: それも停止し、あなたへの返答はそこで終わります。",
+    "ap.det.agent_restart.reason": "理由: {v}",
+    "ap.det.agent_restart.stopped": "停止しています: 再起動では起動しません。",
+    "ap.det.agent_restart.midturn":
+      "ターンの途中です: ターンが終わったら Den が再起動します。",
+    "ap.det.agent_restart.idle": "待機中です: Den が今すぐ再起動します。",
+    "ap.det.agent_restart.conversation": "それぞれ会話は引き継がれます。",
     "ap.det.agent_mode.loosens":
       "これにより、{agent} はあなたに確認せずに動けるようになります。",
     "ap.det.agent_mode.now": "現在: 独自のモード、{mode}",
@@ -3112,6 +3188,7 @@
     "crit.k.agent_mode": "エージェントのモードを変更",
     "crit.k.agent_folder": "エージェントのフォルダーを変更",
     "crit.k.agent_stop": "エージェントを停止",
+    "crit.k.agent_restart": "エージェントを再起動",
     "crit.k.agent_sandbox_set": "エージェントのサンドボックスを変更",
     "crit.k.agent_import": "他の場所からエージェントを取り込む",
     "crit.k.persona_create": "ペルソナを作成",
@@ -3120,6 +3197,8 @@
     "crit.k.approval_policy": "許可が必要なものを変更",
     "crit.k.den_update": "Den を更新",
     "crit.k.den_restart": "Den を再起動",
+    "crit.k.host_login_agent_install": "ログインエージェントをインストール",
+    "crit.k.host_login_agent_uninstall": "ログインエージェントを削除",
     "crit.k.host_restart": "ターミナルホストを再起動",
     "crit.k.den_pin_commit": "Den をあるバージョンに固定",
     "crit.k.den_sandbox_on": "Den のサンドボックスをオンにする",
@@ -3200,6 +3279,7 @@
       "ディストリビューションに含まれています。ここでは読み取り専用です。複製してカスタマイズしてください。",
     "pe.src.local.p": "このマシン上のあなたのものです。",
     "pe.noHub": "Den Hub のペルソナはありません。",
+    "pe.connectHub": "ペルソナを使うには Hub に接続してください。",
     "pe.noneYet": "ペルソナはまだありません。",
     "pe.src.hub.p": "Den Hub で共有されています。ここでは読み取り専用です。",
     "pe.src.project.p":
@@ -3235,6 +3315,14 @@
     "pe.editB": "編集",
     "ap.do.persona_hub_allow":
       "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
+    "ap.do.persona_hub_allow.text": "{name} v{version} に新しい指示があります",
+    "ap.det.persona_text_allow.added": "「{text}」",
+    "ap.det.persona_text_allow.only":
+      "変わるのは本文だけです。新しい権限は求めません。",
+    "ap.det.persona_text_allow.until":
+      "許可するまで、{agents} は v{on} で起動します。",
+    "ap.det.persona_text_allow.here": "この Den だけで確認します",
+    "pe.hub.what.text": "v{version} の新しい指示",
     "crit.k.persona_hub_allow": "Hub のペルソナのモードとコマンドを許可",
     "ap.det.persona_hub_allow.persona":
       "ペルソナ: {name}、バージョン {version}（Hub）",
@@ -3247,6 +3335,13 @@
       "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
     "pe.whatHub":
       "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
+    "ap.do.persona_copy_all": "{count} 件のペルソナを Hub にコピー",
+    "crit.k.persona_copy_all": "すべてのペルソナを Hub にコピー",
+    "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",
+    "ap.det.persona_copy_all.skip_match": "{id}: すでに Hub にあるため変更しません",
+    "ap.det.persona_copy_all.rename": "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
+    "ap.det.persona_copy_all.hub": "コピー先の Hub: {hub}",
+    "ap.det.persona_copy_all.then": "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
     "pe.f.label": "表示",
     "pe.f.all": "すべて",
     "pe.f.hub": "Hub から",
@@ -3349,6 +3444,8 @@
     "set.agents.rotation": "交代",
     "set.agents.hub": "Hub",
     "n.agents": "エージェント",
+    "n.denAgent": "__DEN_TITLE__ エージェント",
+    "n.coach": "Coach",
     "n.terminal": "ターミナル",
     "n.terminalTip":
       "ターミナルの一覧。それぞれプロジェクトのフォルダーで開きます",
@@ -3385,6 +3482,7 @@
     "ag.sub.agent": "エージェント {n}",
     "ag.sub.shells": "シェル {n}",
     "ag.sub.shell": "シェル {n}",
+    "ag.sub.noneInProjects": "プロジェクトのエージェント 0",
     "ag.all": "すべてのプロジェクト",
     "ag.waiting": "対応待ち",
     "ag.waiting.approval": "許可待ち",
@@ -3397,6 +3495,17 @@
     "ag.band.done": "完了・未確認",
     "ag.band.working": "作業中",
     "ag.band.idle": "待機中",
+    "ag.band.thisDen": "この Den",
+    "ag.thisDen.coach": "Coach: 実行する価値のある提案 {n} 件 ›",
+    "ag.thisDen.neverState": "一度も起動していません",
+    "ag.thisDen.what":
+      "この __DEN_TITLE__ についての質問に答え、許可した変更を行います。",
+    "ag.thisDen.start": "開始",
+    "ag.thisDen.startW": "{name} を開始しています…",
+    "ag.thisDen.startS": "{name} を開始しました",
+    "ag.thisDen.startF": "{name} を開始できませんでした",
+    "sa.never":
+      "{name} はまだ起動していません。Coach は起動しなくても動きます。",
     "ag.chip.needs": "対応が必要",
     "ag.chip.needsWhy": "対応が必要 · {why}",
     "ag.chip.done": "完了",
@@ -3551,6 +3660,23 @@
     "bell.m.unaskedExit":
       "{name} は Den が求めていないのに終了しました (終了コード {code}): {why}",
     "bell.m.trust": "{name}: 待機中: このフォルダを信頼しますか?",
+    "set.agents.account_pairs": "エージェントが続行してよいログイン",
+    "set.agents.account_pairs.d":
+      "このコンピュータのログインが別のログインに移ると、最初のログインで会話を始めたエージェントは停止して待ちます。Den が確認した組み合わせごとに、待っている各エージェントを同じ会話で再起動して続行させてよいかを選びます。ログインの質問に Den が代わりに答えることはありません。再起動するのはログインの通知を表示していて作業中でないエージェントだけで、ログインの移行ごとに最大 1 回です。組み合わせは Den が初めて確認した後にここに表示されます。",
+    "set.agents.account_pairs.none": "まだ組み合わせはありません。",
+    "set.agents.account_pairs.login": "ログイン {n}",
+    "set.agents.account_pairs.o.allow": "許可",
+    "set.agents.account_pairs.o.ask": "毎回確認",
+    "set.agents.account_pairs.o.deny": "許可しない",
+    "bell.m.accountPair":
+      "{n} 件のエージェントが停止中です。会話はログイン {from} で始まり、このコンピュータは現在ログイン {to} です。",
+    "bell.m.accountStill":
+      "{n} 件のエージェントは Den が再起動した後も停止中です。",
+    "bell.accountPairBody":
+      "許可: Den は待っている各エージェントを同じ会話で再起動し、続行するよう伝えます。ログインの質問に Den が代わりに答えることはありません。再起動するのはログインの通知を表示していて作業中でないエージェントだけで、ログインの移行ごとに最大 1 回です。許可しない場合は停止したままになります。後で設定で変更できます。",
+    "bell.accountStillBody":
+      "再起動しても解除されませんでした。このログインの移行では、Den はもう再起動しません。エージェントでログインの質問に答えてください。",
+    "bell.accountPairSettings": "設定 › エージェント",
     "bell.m.accountWaiting": "{n}件のエージェントが別ログインの会話で停止中",
     "bell.m.trustDeclined":
       "{name}: 開始しませんでした: このフォルダは信頼されていません。再開して Yes を選んでください。",
@@ -3558,6 +3684,10 @@
     "bell.m.heldAllow": "{name} があなたの許可を待っています: {what}",
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",
+    "bell.m.personaUnapproved":
+      "{name} には現在、会社で承認されたバージョンがありません。使用中のエージェントは今のバージョンのままになります。",
+    "bell.m.personaGone":
+      "{name} は Den Hub にもこのマシンにもありません。使っているエージェントは、持っているテキストのまま動き続けます。",
     "bell.m.trainStopped":
       "リリーストレインは {step} で停止しました（{code}）。",
     "bell.m.trainStoppedAgent":
@@ -3601,6 +3731,12 @@
       "プロモート {id} は {minutes} 分間 npm バージョンがありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckWaiting":
       "{owner} はリリース手順 {id} を持ったまま {minutes} 分あなたを待っています。開く: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.coach.title": "コーチ：やる価値のあることが {count} 件",
+    "bell.coach.biggest": "いちばん大きいもの：{what}。",
+    "bell.coach.open": "コーチを開く",
+    "bell.coach.today": "今日 {time}",
+    "bell.m.coachWorth":
+      "Coach が、やる価値のあることを {count} 件見つけました。最も大きいのは {agent} です。",
     "bell.m.stuckDialog": "{name} があなたを待っています: {line}",
     "bell.m.stuckDialogs": "{n} 件のエージェントがあなたを待っています",
     "bell.m.capHeld":
@@ -3616,6 +3752,8 @@
     "bell.go.h": "見込みを過ぎたテスト枠",
     "bell.go.row": "{who} が {kind} のテスト枠を使用中: {label}",
     "bell.go.sub": "{time} から · 見込み {est} 分 · {over} 分超過",
+    "bell.go.subUsual":
+      "{time} から · 見込み {est} 分、通常 {usual} 分 · {over} 分超過",
     "bell.go.end": "終了",
     "bell.go.ended": "テスト枠を終了しました。次の順番が始まります。",
     "bell.ap.h": "あなたの許可待ち",
@@ -3635,14 +3773,13 @@
     "rs.nowBtn": "今すぐ再起動",
     "rs.all": "{n} 件すべてを今すぐ再起動",
     "rs.none": "再起動が必要なエージェントはありません。",
-    "rs.bar": "{n} 件のエージェントがツールを読み込むために再起動が必要です。",
+    "rs.bar": "{n} 件のエージェントは再起動が必要です。",
     "rs.barBtn": "{n} 件すべてを次の待機時に再起動",
     "rs.barBusy": "{total} 件中 {done} 件を再起動中…",
     "rs.barJob": "{total} 件中 {done} 件を再起動中 ({n} 件はジョブを待機中)…",
     "rs.load":
       "Den はこのコンピューターの負荷が下がるのを待っています。再起動待ち: {n} 件。",
-    "rs.idle":
-      "{id}: 再起動の順番を待っています。同じ会話のまま再起動します。",
+    "rs.idle": "{id}: 再起動の順番を待っています。同じ会話のまま再起動します。",
     "rs.allName": "エージェント",
     "rs.done": "{id}: 同じ会話のまま再起動しました。",
     "rs.timedOut":
@@ -3800,6 +3937,8 @@
       "指示ファイルが {size} あり、コンテキストの {share}% を超えています。最も大きいのは {path} ({big}) です。",
     "ag.hub.queued": "Hub のコメント {n} 件が待っています",
     "ag.hub.notAtPrompt": "待機中: エージェントが入力プロンプトにいません",
+    "ag.hub.permission": "待機中: エージェントが許可を求めています",
+    "ag.hub.allow": "許可する",
     "ag.draftWaiting":
       "{n} 件のメッセージが待機中: あなたの下書きの後に送られます",
     "ag.draftWaitingTip":
@@ -3858,6 +3997,7 @@
     "ag.empty":
       "左のエージェントを選ぶとターミナルが開きます。複数開くと並べて表示します（最大 4）。",
     "ag.none.scope": "{scope} にはまだエージェントはありません",
+    "ag.none.projects": "プロジェクトにはまだエージェントはありません",
     "ag.detach": "ペインを閉じる",
     "ag.to": "宛先: {name} · {ws}",
     "ag.toName": "宛先: {name}",
@@ -3938,8 +4078,7 @@
     "sa.fresh.w": "新しい {name} を起動しています…",
     "sa.fresh.done": "完了: 新しい {name} が動いています。",
     "sa.fresh.fail": "新しい {name} を起動できませんでした。",
-    "sa.failed":
-      "起動しませんでした：{why}。詳しくは {cli} agents doctor で確認できます。",
+    "sa.failed": "起動しませんでした：{why}。",
     "sa.unread":
       "エージェントの状態を読めませんでした。Web サーバーは動いていますか？",
     "sa.none.h": "エージェントを動かせるランタイムがまだありません",
@@ -4053,6 +4192,9 @@
     "co.counts.w": "保存しています…",
     "co.counts.done": "保存しました。",
     "co.counts.fail": "件数の表示を保存できませんでした。",
+    "co.on.w": "コーチをオンにしています…",
+    "co.on.done": "コーチはオンです",
+    "co.on.fail": "コーチをオンにできませんでした",
     "co.off.status": "オフ",
     "co.f.h": "気づいたこと",
     "co.f.count":
@@ -4140,6 +4282,99 @@
     "bell.coach.why": "理由",
     "bell.coach.rev": "元に戻せるか",
     "co.f.dismiss": "閉じる",
+    "co.pg.h": "コーチ",
+    "co.pg.sub":
+      "この __DEN_TITLE__ のエージェントの働き方を見て、変更を提案します。自分では何も変えません。",
+    "co.pg.today": "今日 {time}",
+    "co.pg.tomorrow": "明日 {time}",
+    "co.pg.run.line": "前回の実行は{last}。次回は{next}。",
+    "co.pg.run.never": "次回の実行は{next}。",
+    "co.pg.first":
+      "コーチはまだ実行されていません。この __DEN_TITLE__ のエージェントの直近7日間の働き方（あなたへの質問、拒否、ポーリング、トークン）を読み、変える価値のあることを一覧にします。自分では何も変えません。以後は毎朝 {time} に実行します。",
+    "co.pg.running":
+      "この __DEN_TITLE__ のエージェントを読んでいます：{done} / {total}。このページを離れても大丈夫です。",
+    "co.pg.failed":
+      "{when} の実行は失敗しました：{agent} の記録を読み込めませんでした（{reason}）。",
+    "co.pg.failed.retry": "もう一度実行すると、たいてい直ります。",
+    "co.pg.failed.noretry": "直るまでは、もう一度実行しても変わりません。",
+    "co.pg.failed.general": "{when} の実行は完了しませんでした。",
+    "co.pg.failed.shown": "前回うまくいった一覧を表示しています。",
+    "co.pg.off":
+      "コーチはオフです。オンにすると、毎朝、変える価値のあることの短い一覧が届きます。",
+    "co.pg.turnOn": "オンにする",
+    "co.pg.worth": "やる価値のあること",
+    "co.pg.also": "ほかに見つけたこと",
+    "co.pg.also.sub":
+      "これらには、コーチが提案できる変更はありません。「伝える」で内容をエージェントに送ります。",
+    "co.pg.earlier": "これまでの変更の結果",
+    "co.pg.numbers": "すべての数字、{from} – {to}・{n} 件のエージェント",
+    "co.pg.noworth": "今週は変える価値のあることはありません。",
+    "co.pg.tell": "伝える",
+    "co.pg.where": "{agent} · {project}",
+    "co.pg.improved": "{when} に改善：{change}。",
+    "co.pg.worse": "{when} の変更後に悪化：{change}。",
+    "co.pg.same": "{when} から変化なし：{now} のままです。",
+    "co.pg.pending": "{when} に改善。まだ再計測されていません。",
+    "co.pg.cleared": "{when} に改善。基準を下回りました。",
+    "co.pg.down.per_day": "1日あたり {was} から {now} に減少",
+    "co.pg.up.per_day": "1日あたり {was} から {now} に増加",
+    "co.pg.down.percent": "{was}% から {now}% に低下",
+    "co.pg.up.percent": "{was}% から {now}% に上昇",
+    "co.pg.down.minutes": "{was} 分から {now} 分に短縮",
+    "co.pg.up.minutes": "{was} 分から {now} 分に増加",
+    "co.pg.down.mb": "{was} MB から {now} MB に縮小",
+    "co.pg.up.mb": "{was} MB から {now} MB に増大",
+    "co.pg.down.count": "{was} から {now} に減少",
+    "co.pg.up.count": "{was} から {now} に増加",
+    "co.pg.earlier.line": "{what}：{when} の改善以降、{change}。",
+    "co.pg.did.subagent_opus": "高価なモデルの利用が減りました",
+    "co.pg.did.polling": "ポーリングが減りました",
+    "co.pg.did.no_rotation": "記憶の圧縮が減りました",
+    "co.pg.did.denials": "拒否が減りました",
+    "co.pg.did.transcript_size": "会話ファイルが小さくなりました",
+    "co.pg.did.ask_r12": "質問がわかりやすくなりました",
+    "co.pg.did.ask_wait": "待ち時間が減りました",
+    "co.pg.did.msg_repeat": "同じメッセージの再送が減りました",
+    "co.pg.did.msg_no_reply": "返事のないメッセージが減りました",
+    "co.pg.did.repeat_ask": "同じ質問が減りました",
+    "co.pg.did.trivial_ask": "小さな質問が減りました",
+    "co.pg.did.relay": "あなたを経由する依頼が減りました",
+    "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
+    "co.pg.reason.record_missing": "記録が見つからないためです",
+    "co.pg.reason.read_failed": "Den には原因が分かりませんでした",
+    "co.pg.title.subagent_opus":
+      "{agent} は小さな作業に一番高いモデルを使っています",
+    "co.pg.title.polling": "{agent} は何度も確認しています",
+    "co.pg.title.no_rotation": "{agent} は長く動き続けています",
+    "co.pg.title.denials": "{agent} は1日に{n}回拒否されています",
+    "co.pg.title.denials.any": "{agent} はよく拒否されています",
+    "co.pg.title.transcript_size": "{agent} の会話ファイルが大きすぎます",
+    "co.pg.title.ask_r12": "{agent} の質問が分かりにくいです",
+    "co.pg.title.ask_wait": "{agent} はあなたの返事を長く待っています",
+    "co.pg.title.msg_repeat": "{agent} は同じメッセージをまた送っています",
+    "co.pg.title.msg_no_reply": "{agent} のメッセージに返事がありません",
+    "co.pg.title.repeat_ask": "{agent} は同じことをまた聞いています",
+    "co.pg.title.trivial_ask": "{agent} は自分で決められることを聞いています",
+    "co.pg.title.relay": "{agent} は自分で答えられることを回しています",
+    "co.pg.cost.stops":
+      "断られるたびに、あなたが答えるまで止まります。週に約 {n} 回の停止です。",
+    "co.pg.cost.extra_calls":
+      "長い作業が終わったかの確認に、週に約{n}回の余分な呼び出しをしています。",
+    "co.pg.cost.unclear_asks":
+      "今週の質問{of}件のうち{n}件が分かりにくいものでした。",
+    "co.pg.cost.slow_answers": "今週、{n} 件の返事が長く待たされました。",
+    "co.pg.cost.repeated_messages":
+      "今週、{n}件のメッセージが2回送られました。相手のエージェントはそのたびに読み直します。",
+    "co.pg.cost.unanswered_messages":
+      "今週、{n} 件のメッセージに返事がありませんでした。",
+    "co.pg.cost.megabytes":
+      "会話ファイルは {n} MB で、読み直すたびにコストが増えます。",
+    "co.pg.cost.wasted_asks":
+      "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
+    "co.pg.cost.compactions":
+      "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
+    "co.pg.cost.dear_calls":
+      "必要以上に高いモデルへの呼び出しが週に {n} 回あります。",
     "co.f.undo": "元に戻す",
     "co.f.toast": "「{title}」を閉じました。",
     "co.f.fail": "「{title}」を閉じられませんでした。もう一度お試しください。",
@@ -4244,12 +4479,6 @@
     "ag.ord.up": "上へ移動",
     "ag.ord.down": "下へ移動",
     "ag.ord.top": "先頭へ移動",
-    "ag.ord.upOne": "{id} を上へ移動",
-    "ag.ord.downOne": "{id} を下へ移動",
-    "ag.ord.reorder": "並べ替え",
-    "ag.ord.reorderBand": "{band} のエージェントを並べ替え",
-    "ag.ord.reorderStopped": "停止中のエージェントを並べ替え",
-    "ag.ord.done": "完了",
     "ag.ord.lands": "ここに移動: {of} 件中 {n} 番目",
     "ag.ord.grip": "ドラッグしてプロジェクト内の順番を変更",
     "ag.ord.gripOne": "ドラッグして {id} を移動",
@@ -4324,6 +4553,9 @@
     "gate.removedH": "実行の終了後に削除した使い捨てコンテナ",
     "gate.removed": "{label} のコンテナ {n} 個 ({images})",
     "gate.removedBare": "{label} のコンテナ {n} 個",
+    "busy.pairW": "回答を保存しています…",
+    "busy.pairS": "回答を保存しました。",
+    "busy.pairF": "回答を保存できませんでした。",
     "busy.setUndoW": "設定を元に戻しています…",
     "busy.setUndoS": "設定を元に戻しました。",
     "busy.setUndoF": "設定を元に戻せませんでした。",
@@ -5138,6 +5370,9 @@
     "set.agents.coach": "Coach",
     "set.agents.coach.d":
       "オン（既定）のとき、Coach タブはこの __DEN_TITLE__ 自身のエージェントがトークンと時間をどう使っているかを読み、レポートを書きます。このマシンの上だけで読み、どこにも何も送らず、何も変えません。オフのとき、Coach タブはオフであることを表示します。リリースの道筋の手順（マージ、dev タグ、ベッドの判定、プロモート、あなたを待つエージェント）がしばらく（変更しなければ 30 分）動かないと、貼り付ける行、代理の担当、はい／いいえの質問つきで、ベルに通知を 1 回だけ送ります。",
+    "set.agents.coach_run_at": "Coach：毎日の実行時刻",
+    "set.agents.coach_run_at.d":
+      "Coach が 1 日 1 回、Coach ページに誰もいなくても自動で実行される現地時刻（HH:MM）。その時刻にこの __DEN_TITLE__ が止まっていた場合は、次に起動したときに実行されます。「今すぐ実行」は Coach ページにそのまま残ります。変更しなければ 06:00 です。",
     "set.agents.coach_counts": "Coach タブ：件数の表示",
     "set.agents.coach_counts.d":
       "合計は期間の件数を、1 日あたりは日数で割った件数を表示します。割合と平均は変わりません。Coach タブの切り替えでも変えられます。",
@@ -5281,7 +5516,7 @@
     "set.cli.log_window_lines.d":
       "ログ欄に読み込んでおく行数です。全履歴の検索には影響しません。__DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "config/local/user.yml の web.port はディストリビューションの値より優先されます。次に Web サーバーが起動したときに適用されます。", // words-ok: the en string's own word, translated
+      "config/local/user.yml の web.port はディストリビューションの値より優先されます。次に Web サーバーが起動したときに適用されます。共有 edge がリースを持つ間は、リースがポートを決めます。", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
       "どのブラウザーも、このマシンでも一度サインインすると、サインインが続きます。ここでは、このマシンから Den を開くと一度きりのサインインリンクが使えます。サインインしていないブラウザーは閲覧だけでき、変更はできません。ほかのマシンからは、GitHub でサインインするか、一度きりのリンクを使います。設定 › アクセス に、サインイン済みのブラウザーが一覧で表示されます。",
     "set.cli.sudo.d":
@@ -5903,6 +6138,28 @@
     "ag.fullExit": "全画面を終了",
     "ag.fullExitTip": "全画面を終了 (Esc)",
     "ag.startMore": "エージェントを開始するその他の方法",
+    "ag.new": "新しいエージェント",
+    "ag.none.yet": "エージェントはまだありません",
+    "ag.none.den":
+      "この __DEN_TITLE__ にはエージェントがまだありません。1つ開始して、{ws} のセットアップを頼んでください。",
+    "sa.why.login": "Claude へのログインが必要です。",
+    "sa.why.stopped": "停止しました: {why}",
+    "sa.why.silent": "理由を表示せずに停止しました。",
+    "sa.signIn": "ログイン",
+    "sa.retry": "再試行",
+    "ag.bar.by.need": "必要度順",
+    "ag.bar.by.project": "プロジェクト別",
+    "ag.bar.by.mine": "自分の順",
+    "ag.bar.by.group": "グループ別",
+    "ag.bar.addLabel": "エージェントを開始またはインポート",
+    "ag.bar.start": "エージェントを開始",
+    "phm.search": "検索",
+    "phm.appearance": "ライトまたはダーク",
+    "phm.health": "Denの状態",
+    "phm.menu": "メニュー",
+    "phm.menuBad": "メニュー。Denに問題があります",
+    "phm.healthBadOne": "Denの状態 · 問題 1 件",
+    "phm.healthBadMany": "Denの状態 · 問題 {n} 件",
   };
 })((window.denMessages = window.denMessages || {}));
 
