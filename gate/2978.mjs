@@ -21,6 +21,7 @@ const NO_PROJECT = "gate-2978-no-such-project";
 const FIND_MS = 120000;
 const TYPED_MS = 60000;
 const QUIET_MS = 8000;
+const CALL_MS = 30000;
 
 const LEAD_PERSONA = `---
 name: gate-lead
@@ -52,14 +53,29 @@ async function typedText(a, since) {
   }
 }
 
-async function ask(a, project) {
+const q = (v) => `'${String(v).replace(/'/g, `'\\''`)}'`;
+
+export async function callAs(den, id, tool, args) {
+  const r = await den
+    .agent(id, { workspace: WS })
+    .sh(
+      [
+        q(path.join(den.o.bed, "bin", "den-gate")),
+        `mcp --workspace ${q(WS)} --actor ${q(`agent:${id}`)}`,
+        `--call ${tool} ${q(JSON.stringify(args))}`,
+      ].join(" "),
+      CALL_MS,
+    );
+  return `${r?.out ?? ""}\n${r?.err ?? ""}`.trim();
+}
+
+async function ask(den, project) {
   try {
-    const r = await a.mcp("den_ask", {
+    const text = await callAs(den, ASKER, "den_ask", {
       project,
       text: ASK,
       why: "a live check",
     });
-    const text = textOf(r);
     return { text, id: /"ask_id"\s*:\s*"([^"]+)"/.exec(text)?.[1] ?? null };
   } catch (e) {
     return { text: msg(e), id: null };
@@ -110,7 +126,7 @@ export async function run(ctx, s) {
   const found = await poll(
     ctx,
     async () => {
-      sent = await ask(asker, WS);
+      sent = await ask(ctx, WS);
       return sent.id ? sent : null;
     },
     FIND_MS,
@@ -139,12 +155,12 @@ export async function run(ctx, s) {
   if (!out.leadTyped) return out;
 
   try {
-    out.reply = textOf(
-      await lead.mcp("den_ask_reply", {
+    out.reply = (
+      await callAs(d2, LEAD, "den_ask_reply", {
         ask_id: id,
         outcome: "done",
         text: REPLY,
-      }),
+      })
     ).slice(0, 200);
   } catch (e) {
     out.reply = `error: ${msg(e)}`;
@@ -159,7 +175,7 @@ export async function run(ctx, s) {
   ).then((t) => (t ? { id: true, outcome: t.includes("done") } : null));
 
   const quiet = Date.now();
-  out.noProject = await ask(asker, NO_PROJECT);
+  out.noProject = await ask(ctx, NO_PROJECT);
   await ctx.sleep(QUIET_MS);
   out.noProjectLeadTyped = (await typedText(lead, quiet)).includes(ASK);
 
@@ -168,7 +184,7 @@ export async function run(ctx, s) {
   });
   out.off = textOf(off).slice(0, 200);
   const refusedSince = Date.now();
-  const second = await ask(asker, WS);
+  const second = await ask(ctx, WS);
   out.second = { text: second.text.slice(0, 200), id: second.id };
   out.refused = second.id
     ? await poll(
