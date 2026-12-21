@@ -8,6 +8,7 @@ export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
     "/api/signin/code/:id/withdraw",
   ],
   "ui-assets.ts:DOMAIN_UI": ["/:domain/ui/:file"],
+  "ui-assets.ts:ISLAND": ["/islands/:file"],
   "agent-link-routes.ts:LINK_PATH": ["/p/:project/agents/:id"],
   "embed-routes.ts:EMBED_PATH": ["/embed/p/:project/agents/:id"],
   "embed-routes.ts:STATE_PATH": ["/api/embed/p/:project/agents/:id/state"],
@@ -79,4 +80,5 @@ export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
     "/api/verify/runs/:id",
     "/api/verify/runs/:id/report",
   ],
+  "standing-routes.ts:STANDING_PATH": ["/api/workspaces/:ws/standing"],
 };

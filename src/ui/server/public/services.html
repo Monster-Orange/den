@@ -495,15 +495,9 @@
           const data = await fetch("/api/workspaces")
             .then((r) => r.json())
             .catch(() => ({}));
-          const name = data.focus ?? data.active?.[0] ?? "default";
+          const name = data.focus ?? data.active?.[0];
           const msg = document.getElementById("ws-delete-msg");
-          if (name === "default") {
-            if (msg) {
-              msg.textContent = t("svc.ws.keepDefault");
-              msg.className = "ws-msg err";
-            }
-            return;
-          }
+          if (!name) return;
           // D71: its agents: stop them or move them, never left behind.
           const preview = await fetch(
             `/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`,
@@ -514,21 +508,29 @@
           // holds the kit's dots until the answer; the dialog then closes.
           // A refusal is said in that dialog. No Working pop-up.
           let deleted = false;
+          let cliChoice = {};
           const send = (agentsChoice) =>
             // busy-ok: sent from the last dialog's button, which the kit dialog holds
             window.denShell
-              .api("DELETE", "/api/workspaces", { name, ...agentsChoice })
+              .api("DELETE", "/api/workspaces", {
+                name,
+                ...agentsChoice,
+                ...cliChoice,
+              })
               .then(() => (deleted = true));
           const hasAgents = !!preview.agents?.length;
-          const sure = await askConfirm({
-            title: t("dlg.delProjT"),
-            message: t("dlg.delProj", { ws: name }),
-            okLabel: t("dlg.delete"),
-            danger: true,
+          const { askDelete } = await import("/project-delete.js");
+          const { sure, choice } = await askDelete(name, {
+            others: Object.keys(data.workspaces ?? {}),
+            agents: hasAgents,
             onAnswer: hasAgents
               ? undefined
-              : (yes) => (yes ? send({}) : undefined),
+              : (yes, picked) => {
+                  cliChoice = picked;
+                  return yes ? send({}) : undefined;
+                },
           });
+          cliChoice = choice;
           if (!sure) return;
           if (hasAgents) {
             const { askWorkspaceAgents } = await import("/ws-delete-agents.js");
@@ -914,9 +916,12 @@
           // so they must not re-enable or repaint either.
           const isStream = opts.stream === true;
           const id = runId;
+          const startedAt = Date.now();
           const appendLine = (text, cls) => runs().append(id, text, cls);
           const sudo = sudoRun();
+          let started = false;
           evtSrc.onmessage = (e) => {
+            if (evtSrc !== es) return;
             const msg = JSON.parse(e.data);
             sudo.see(msg);
             if (msg.type === "cmd") {
@@ -925,6 +930,27 @@
               appendLine(msg.text, "");
             } else if (msg.type === "error") {
               appendLine(msg.text, "err");
+            } else if (msg.type === "started") {
+              started = true;
+              enableAllButtons();
+            } else if (msg.type === "ready") {
+              setDot(repo, service, msg.checked ? "ok" : "");
+              runs().set(id, { running: false });
+            } else if (msg.type === "service-exited") {
+              if (msg.exitCode === 0) {
+                setDot(repo, service, "");
+                runs().set(id, { running: false });
+                return;
+              }
+              appendLine(
+                `\n${t("svc.failed", { time: fmtDuration(Date.now() - startedAt) })}\n`,
+                "done-fail",
+              );
+              setDot(repo, service, "err");
+              runs().finish(id, { ok: false });
+              evtSrc.close();
+              es = null;
+              if (opts.again) void sudo.done(opts.again);
             } else if (msg.type === "done") {
               const ok = msg.exitCode === 0;
               if (msg.duration > 0) {
@@ -944,6 +970,13 @@
             }
           };
           evtSrc.onerror = () => {
+            if (evtSrc !== es) return;
+            if (started) {
+              runs().set(id, { running: false });
+              evtSrc.close();
+              es = null;
+              return;
+            }
             appendLine(t("svc.closed"), "err");
             // A tail ending is not a health signal — leave the dot to the poll.
             if (!isStream) {

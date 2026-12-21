@@ -21,10 +21,12 @@ export interface AgentRecord {
   personaOrigin?: string;
   personaHash?: string;
   personaPin?: number;
+  personaHubTag?: string;
   runtime: string;
   model?: string;
   subagents?: { model?: string; from: "persona" | "org" | "default" };
   skillPackDirs?: string[];
+  skillsOff?: string[];
   workspace: string;
   cwd: string;
   project?: string;
@@ -35,11 +37,14 @@ export interface AgentRecord {
   startedAt: string;
   stoppedAt?: string;
   endedFor?: string[];
+  keptFor?: string[];
+  endedBy?: { stoppedAt: string; why: "pr_done"; prs: string[] };
   ownPrs?: string[];
   ownTrees?: string[];
   resumedAt?: string;
   denVersion?: string;
   resumeToken?: string;
+  claudeConfigDir?: string;
   recordId?: string;
   broughtInAt?: string;
   outside?: boolean;
@@ -59,6 +64,10 @@ export interface AgentRecord {
   unaskedExit?: { at: string; session: string; code: number; back?: boolean };
   trustAsked?: string;
   trustDeclined?: string;
+  accountHeld?: string;
+  accountRestart?: { to: string; told?: true };
+  accountPairNoted?: string;
+  account?: string;
   outcome?: AgentOutcome;
   usage?: AgentUsage;
   rotations?: RotationEntry[];

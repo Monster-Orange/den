@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -81,7 +81,9 @@ function fake(repos: Record<string, Repo>, canCommit = true) {
 }
 
 const stateOf = (dir: string) =>
-  JSON.parse(fs.readFileSync(path.join(dir, "managed-files", "state.json"), "utf-8"));
+  JSON.parse(
+    fs.readFileSync(path.join(dir, "managed-files", "state.json"), "utf-8"),
+  );
 
 describe("issue 2315: the server's first check opens what backfill would", () => {
   it("no state file, two repos: one PR for the repo missing the files, both end up done", async () => {
@@ -96,7 +98,10 @@ describe("issue 2315: the server's first check opens what backfill would", () =>
     });
     expect(r.opened).toEqual(["o/missing"]);
     expect(f.opened.map((o) => o.repo)).toEqual(["o/missing"]);
-    expect(Object.keys(stateOf(dir).done).sort()).toEqual(["o/current", "o/missing"]);
+    expect(Object.keys(stateOf(dir).done).sort()).toEqual([
+      "o/current",
+      "o/missing",
+    ]);
   });
 
   it("a 0.4.100 state file (all done, the files missing) is checked once: the PR opens", async () => {
@@ -107,17 +112,37 @@ describe("issue 2315: the server's first check opens what backfill would", () =>
       path.join(dir, "managed-files", "state.json"),
       JSON.stringify({ done: { "o/a": managedHash() }, failed: {} }),
     );
-    const r = await joinTick({ stateDir: dir, repos: () => ["o/a"], deps: f.deps, sleep, now: () => NOW });
+    const r = await joinTick({
+      stateDir: dir,
+      repos: () => ["o/a"],
+      deps: f.deps,
+      sleep,
+      now: () => NOW,
+    });
     expect(r.opened).toEqual(["o/a"]);
-    const again = await joinTick({ stateDir: dir, repos: () => ["o/a"], deps: f.deps, sleep, now: () => NOW });
+    const again = await joinTick({
+      stateDir: dir,
+      repos: () => ["o/a"],
+      deps: f.deps,
+      sleep,
+      now: () => NOW,
+    });
     expect(again.opened).toEqual([]);
     expect(f.opened).toHaveLength(1);
   });
 
   it("an idle repo (no push in 90 days) gets no PR and is looked at again later", async () => {
-    const f = fake({ "o/old": { pushedAt: new Date(NOW - 91 * 86_400_000).toISOString() } });
+    const f = fake({
+      "o/old": { pushedAt: new Date(NOW - 91 * 86_400_000).toISOString() },
+    });
     const dir = tmp();
-    const r = await joinTick({ stateDir: dir, repos: () => ["o/old"], deps: f.deps, sleep, now: () => NOW });
+    const r = await joinTick({
+      stateDir: dir,
+      repos: () => ["o/old"],
+      deps: f.deps,
+      sleep,
+      now: () => NOW,
+    });
     expect(r.opened).toEqual([]);
     expect(stateOf(dir).done["o/old"]).toBeUndefined();
   });
@@ -141,7 +166,13 @@ describe("issue 2315: the server's first check opens what backfill would", () =>
     let calls = 0;
     f.deps.mayCall = () => calls++ < 2;
     const dir = tmp();
-    await joinTick({ stateDir: dir, repos: () => ["o/a", "o/b"], deps: f.deps, sleep, now: () => NOW });
+    await joinTick({
+      stateDir: dir,
+      repos: () => ["o/a", "o/b"],
+      deps: f.deps,
+      sleep,
+      now: () => NOW,
+    });
     expect(f.opened).toHaveLength(0);
     expect(stateOf(dir).done["o/b"]).toBeUndefined();
   });
@@ -149,7 +180,9 @@ describe("issue 2315: the server's first check opens what backfill would", () =>
   it("one log line per repo that opened or failed, naming the repo and the PR or error", async () => {
     const f = fake({ "o/a": {}, "o/b": {} });
     f.deps.openPr = async (a) =>
-      a.repo === "o/a" ? { ok: true, number: 7, url: "https://x/pull/7" } : { ok: false, error: "boom" };
+      a.repo === "o/a"
+        ? { ok: true, number: 7, url: "https://x/pull/7" }
+        : { ok: false, error: "boom" };
     const lines: string[] = [];
     await joinTick({
       stateDir: tmp(),
@@ -169,17 +202,29 @@ describe("issue 2315: the server's first check opens what backfill would", () =>
   it("with no agents' identity the first run calls no one and stays pending", async () => {
     const f = fake({ "o/a": {} }, false);
     const dir = tmp();
-    const r = await joinTick({ stateDir: dir, repos: () => ["o/a"], deps: f.deps, sleep, now: () => NOW });
+    const r = await joinTick({
+      stateDir: dir,
+      repos: () => ["o/a"],
+      deps: f.deps,
+      sleep,
+      now: () => NOW,
+    });
     expect(r.opened).toEqual([]);
     expect(f.opened).toHaveLength(0);
-    expect(fs.existsSync(path.join(dir, "managed-files", "state.json"))).toBe(false);
+    expect(fs.existsSync(path.join(dir, "managed-files", "state.json"))).toBe(
+      false,
+    );
   });
 });
 
 describe("issue 2315: backfill refuses without the agents' identity", () => {
   it("every repo is a refused row with the code and the reason, and nothing is opened", async () => {
     const f = fake({ "o/a": {}, "o/b": {} }, false);
-    const rows = await backfill(["o/a", "o/b"], f.deps, { sleep, pauseMs: 0, idleDays: 90 });
+    const rows = await backfill(["o/a", "o/b"], f.deps, {
+      sleep,
+      pauseMs: 0,
+      idleDays: 90,
+    });
     expect(rows.map((r) => [r.repo, r.code, r.error])).toEqual([
       ["o/a", "refused", "no agents' git identity"],
       ["o/b", "refused", "no agents' git identity"],
@@ -189,10 +234,33 @@ describe("issue 2315: backfill refuses without the agents' identity", () => {
 });
 
 describe("issue 2315: the commit is the agents', signed, never the machine's user", () => {
+  const GIT_ENV = /^(GIT_(AUTHOR|COMMITTER)_|GIT_CONFIG_(COUNT|KEY_|VALUE_))/;
+  let kept: Record<string, string> = {};
+  beforeAll(() => {
+    kept = {};
+    for (const k of Object.keys(process.env))
+      if (GIT_ENV.test(k)) {
+        kept[k] = process.env[k] as string;
+        delete process.env[k];
+      }
+  });
+  afterAll(() => {
+    Object.assign(process.env, kept);
+  });
   function repoWithPerson() {
     const root = tmp();
     const sh = (cwd: string, ...a: string[]) =>
-      execFileSync("git", a, { cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } });
+      execFileSync("git", a, {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          GIT_CONFIG_GLOBAL: "/dev/null",
+          GIT_CONFIG_NOSYSTEM: "1",
+        },
+      });
     const bare = path.join(root, "remote.git");
     const clone = path.join(root, "clone");
     sh(root, "init", "-q", "--bare", "-b", "main", bare);
@@ -207,13 +275,24 @@ describe("issue 2315: the commit is the agents', signed, never the machine's use
     const keyDir = path.join(root, "key");
     fs.mkdirSync(keyDir);
     const key = path.join(keyDir, "id_ed25519");
-    execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-C", "t", "-f", key]);
+    execFileSync(
+      "ssh-keygen",
+      ["-q", "-t", "ed25519", "-N", "", "-C", "t", "-f", key],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
     const pub = fs.readFileSync(`${key}.pub`, "utf8").trim().split(/\s+/);
     const allowed = path.join(keyDir, "allowed_signers");
-    fs.writeFileSync(allowed, `agents@x.invalid namespaces="git" ${pub[0]} ${pub[1]}\n`);
+    fs.writeFileSync(
+      allowed,
+      `agents@x.invalid namespaces="git" ${pub[0]} ${pub[1]}\n`,
+    );
     return { sh, bare, clone, key, allowed };
   }
-  const gh = (async () => ({ code: 0, stdout: "https://github.com/o/r/pull/9\n", stderr: "" })) as never;
+  const gh = (async () => ({
+    code: 0,
+    stdout: "https://github.com/o/r/pull/9\n",
+    stderr: "",
+  })) as never;
   const ask = {
     repo: "o/r",
     base: "main",
@@ -225,25 +304,83 @@ describe("issue 2315: the commit is the agents', signed, never the machine's use
 
   it("author and committer are the agents', and the signature verifies with their key", async () => {
     const t = repoWithPerson();
-    const who = { name: "Den agents", email: "den-agents@noreply.invalid", signingKey: t.key };
-    const r = await openPrViaClone(() => t.clone, gh, () => who)(ask);
+    const who = {
+      name: "Den agents",
+      email: "den-agents@noreply.invalid",
+      signingKey: t.key,
+    };
+    const r = await openPrViaClone(
+      () => t.clone,
+      gh,
+      () => who,
+    )(ask);
     expect(r).toMatchObject({ ok: true, number: 9 });
-    const branch = t.sh(t.bare, "branch", "--list", "den/managed-files*").trim();
+    const branch = t
+      .sh(t.bare, "branch", "--list", "den/managed-files*")
+      .trim();
     expect(branch).not.toBe("");
     const ref = branch.replace(/^\*?\s*/, "");
-    expect(t.sh(t.bare, "log", "-1", "--format=%an|%ae|%cn|%ce", ref).trim()).toBe(
+    expect(
+      t.sh(t.bare, "log", "-1", "--format=%an|%ae|%cn|%ce", ref).trim(),
+    ).toBe(
       "Den agents|den-agents@noreply.invalid|Den agents|den-agents@noreply.invalid",
     );
     expect(
-      t.sh(t.bare, "-c", `gpg.ssh.allowedSignersFile=${t.allowed}`, "log", "-1", "--format=%G?", ref).trim(),
+      t
+        .sh(
+          t.bare,
+          "-c",
+          `gpg.ssh.allowedSignersFile=${t.allowed}`,
+          "log",
+          "-1",
+          "--format=%G?",
+          ref,
+        )
+        .trim(),
+    ).toBe("G");
+  });
+
+  it("issue 2856: with no agents' name or email set, the clone's own identity is kept and the agents' key still signs", async () => {
+    const t = repoWithPerson();
+    const r = await openPrViaClone(
+      () => t.clone,
+      gh,
+      () => ({ signingKey: t.key }) as never,
+    )(ask);
+    expect(r).toMatchObject({ ok: true, number: 9 });
+    const ref = t
+      .sh(t.bare, "branch", "--list", "den/managed-files*")
+      .trim()
+      .replace(/^\*?\s*/, "");
+    expect(
+      t.sh(t.bare, "log", "-1", "--format=%an|%ae|%cn|%ce", ref).trim(),
+    ).toBe("person-x|person@person.invalid|person-x|person@person.invalid");
+    expect(
+      t
+        .sh(
+          t.bare,
+          "-c",
+          `gpg.ssh.allowedSignersFile=${t.allowed}`,
+          "log",
+          "-1",
+          "--format=%G?",
+          ref,
+        )
+        .trim(),
     ).toBe("G");
   });
 
   it("with no agents' key: no commit, no push, and a refused result", async () => {
     const t = repoWithPerson();
-    const r = await openPrViaClone(() => t.clone, gh, () => null)(ask);
+    const r = await openPrViaClone(
+      () => t.clone,
+      gh,
+      () => null,
+    )(ask);
     expect(r).toMatchObject({ ok: false, refused: true });
-    expect(t.sh(t.bare, "branch", "--list", "den/managed-files*").trim()).toBe("");
+    expect(t.sh(t.bare, "branch", "--list", "den/managed-files*").trim()).toBe(
+      "",
+    );
     expect(t.sh(t.clone, "log", "-1", "--format=%an").trim()).toBe("person-x");
   });
 });
@@ -256,7 +393,10 @@ describe("issue 2315: the agents' name and email are Settings", () => {
     });
     expect(AGENT_GIT_EMAIL_DEFAULT).toMatch(/noreply/);
     const b = gitSigningBlock({ name: "Crew", email: "crew@noreply.invalid" });
-    expect(agentGitIdentity(b)).toEqual({ name: "Crew", email: "crew@noreply.invalid" });
+    expect(agentGitIdentity(b)).toEqual({
+      name: "Crew",
+      email: "crew@noreply.invalid",
+    });
   });
 
   it("a mail address that is not one is refused", () => {
@@ -277,18 +417,41 @@ describe("issue 2315: the agents' name and email are Settings", () => {
     const read = () => yaml.parse(fs.readFileSync(deps().userFile, "utf-8"));
 
     it("writes agents.git.name and agents.git.email, and null puts the default back", () => {
-      expect(runSettingChange(deps(), { key: "agents.git.name", value: "Crew", reason: "2315" }).ok).toBe(true);
       expect(
-        runSettingChange(deps(), { key: "agents.git.email", value: "crew@noreply.invalid", reason: "2315" }).ok,
+        runSettingChange(deps(), {
+          key: "agents.git.name",
+          value: "Crew",
+          reason: "2315",
+        }).ok,
       ).toBe(true);
-      expect(read().agents.git).toEqual({ name: "Crew", email: "crew@noreply.invalid" });
-      expect(runSettingChange(deps(), { key: "agents.git.name", value: null, reason: "2315" }).ok).toBe(true);
+      expect(
+        runSettingChange(deps(), {
+          key: "agents.git.email",
+          value: "crew@noreply.invalid",
+          reason: "2315",
+        }).ok,
+      ).toBe(true);
+      expect(read().agents.git).toEqual({
+        name: "Crew",
+        email: "crew@noreply.invalid",
+      });
+      expect(
+        runSettingChange(deps(), {
+          key: "agents.git.name",
+          value: null,
+          reason: "2315",
+        }).ok,
+      ).toBe(true);
       expect(read().agents.git).toEqual({ email: "crew@noreply.invalid" });
     });
 
     it("a bad email is refused and nothing is written", () => {
       const before = fs.readFileSync(deps().userFile, "utf-8");
-      const c = checkSettingChange(deps(), { key: "agents.git.email", value: "nope", reason: "2315" });
+      const c = checkSettingChange(deps(), {
+        key: "agents.git.email",
+        value: "nope",
+        reason: "2315",
+      });
       expect(c.ok).toBe(false);
       expect(fs.readFileSync(deps().userFile, "utf-8")).toBe(before);
     });
@@ -300,14 +463,22 @@ const counted = (missing: number): string => {
   fs.mkdirSync(path.dirname(countsFile(dir)), { recursive: true });
   fs.writeFileSync(
     countsFile(dir),
-    JSON.stringify({ at: new Date().toISOString(), missing, stale: 0, projects: {} }),
+    JSON.stringify({
+      at: new Date().toISOString(),
+      missing,
+      stale: 0,
+      projects: {},
+    }),
   );
   return dir;
 };
 
 describe("issue 2315: Doctor names the missing Setting", () => {
   it("with no agents' key a finding names agents.git.signing_key", () => {
-    const d = managedFilesDoctor(counted(1), { who: () => null, repos: () => ["o/a"] });
+    const d = managedFilesDoctor(counted(1), {
+      who: () => null,
+      repos: () => ["o/a"],
+    });
     const c = d.checks.find((x) => x.id === "managed-files:identity");
     expect(c?.status).toBe("warn");
     expect(JSON.stringify(c)).toContain("agents.git.signing_key");
@@ -318,19 +489,31 @@ describe("issue 2315: Doctor names the missing Setting", () => {
       who: () => ({ name: "n", email: "e@x.invalid", signingKey: "/k" }),
       repos: () => ["o/a"],
     });
-    expect(d.checks.find((x) => x.id === "managed-files:identity")).toBeUndefined();
+    expect(
+      d.checks.find((x) => x.id === "managed-files:identity"),
+    ).toBeUndefined();
   });
 
   it.each([
     ["not checked yet", () => tmp()],
     ["every repo has the files", () => counted(0)],
   ])("with no key and %s there is no such finding", (_, dir) => {
-    const d = managedFilesDoctor(dir(), { who: () => null, repos: () => ["o/a"] });
-    expect(d.checks.find((x) => x.id === "managed-files:identity")).toBeUndefined();
+    const d = managedFilesDoctor(dir(), {
+      who: () => null,
+      repos: () => ["o/a"],
+    });
+    expect(
+      d.checks.find((x) => x.id === "managed-files:identity"),
+    ).toBeUndefined();
   });
 
   it("a Den with no project repos has no such finding", () => {
-    const d = managedFilesDoctor(counted(1), { who: () => null, repos: () => [] });
-    expect(d.checks.find((x) => x.id === "managed-files:identity")).toBeUndefined();
+    const d = managedFilesDoctor(counted(1), {
+      who: () => null,
+      repos: () => [],
+    });
+    expect(
+      d.checks.find((x) => x.id === "managed-files:identity"),
+    ).toBeUndefined();
   });
 });

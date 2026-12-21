@@ -9,6 +9,7 @@ import {
   keepTokenLine,
 } from "./settings-ui-access.js";
 import { escR } from "./settings-ui-runtimes.js";
+import { gapNote, keyringNote } from "./keyring-note.js";
 
 const SEP = "|";
 const said = new Map();
@@ -160,11 +161,14 @@ export async function keepRunningShell(ctx, row) {
     ...(on
       ? [
           note(`${row.id}.warn`, t("keep.warn")),
-          note(
-            `${row.id}.token`,
-            "",
-            `<span data-keep-row="${escR(row.id)}" data-keep-token="${escR(line.state)}">${keepTokenHtml(line, signin, t)}</span>`,
-          ),
+          {
+            ...note(
+              `${row.id}.token`,
+              "",
+              `<span data-keep-row="${escR(row.id)}" data-keep-token="${escR(line.state)}">${keepTokenHtml(line, signin, t)}</span>`,
+            ),
+            alert: Boolean(line.go),
+          },
           {
             kind: "action",
             id: `${row.id}.setup`,
@@ -231,7 +235,11 @@ const busy = (ctx, kind, method, url, body, el, slot) =>
     { button: buttonOf(el), slot },
   );
 
-const failed = (ctx) => new Error(ctx.shell.t("set.ui.saveFailed"));
+const failed = (ctx, e) =>
+  new Error(
+    keyringNote(e, (k, v) => ctx.shell.t(k, v)) ||
+      ctx.shell.t("set.ui.saveFailed"),
+  );
 
 async function accountsAct(verb, rest, ctx, el, rowId) {
   const t = (k, v) => ctx.shell.t(k, v);
@@ -262,8 +270,8 @@ async function accountsAct(verb, rest, ctx, el, rowId) {
   try {
     const slot = before ? `accounts:${before.runtime}` : undefined;
     r = await busy(ctx, "save", "POST", url, body, el, slot);
-  } catch {
-    throw failed(ctx);
+  } catch (e) {
+    throw failed(ctx, e);
   }
   if (r?.ok) {
     d.agent_accounts = r.accounts;
@@ -333,6 +341,7 @@ export async function keepRunningAct(action, ctx, el, value) {
             ? t("keep.refused")
             : t("keep.failed"),
     );
+    said.set(rowId, said.get(rowId) + gapNote(r.gaps, t));
     return true;
   }
   if (verb === "token" && rest[0] === "submit") {
@@ -349,7 +358,7 @@ export async function keepRunningAct(action, ctx, el, value) {
         el,
       );
     } catch (e) {
-      if (e?.code !== "no_secrets_store") throw failed(ctx);
+      if (e?.code !== "no_secrets_store") throw failed(ctx, e);
       r = { code: "no_secrets_store" };
     }
     if (r?.ok) d.agent_signin = r.signin;

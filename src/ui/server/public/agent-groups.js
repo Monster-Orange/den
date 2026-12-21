@@ -9,21 +9,28 @@ const esc = (s) =>
       ],
   );
 
-export function toolsStale(r) {
+export function staleKind(r) {
   if (r?.kind !== "agent") return null;
-  if (r.toolsRestarting) return "restarting";
   if (r.state !== "running" && r.state !== "stopping") return null;
   if (Array.isArray(r.mcpFailed) && r.mcpFailed.length) return "failed";
   const sx = r.mcpStale;
+  if (sx?.account) return "account";
   if (sx?.adds?.length) return "adds";
   if (sx?.drops?.length) return "drops";
   if (sx?.den) return "den";
   return null;
 }
 
+export function toolsStale(r) {
+  if (r?.kind !== "agent") return null;
+  if (r.toolsRestarting) return "restarting";
+  const k = staleKind(r);
+  return k && r.restartQueued ? "queued" : k;
+}
+
 export function toolsRestartHtml(r, t) {
   const why = toolsStale(r);
-  return why && why !== "restarting" ? toolsRestartButton(r, t) : "";
+  return why && why !== "restarting" && why !== "queued" ? toolsRestartButton(r, t) : "";
 }
 
 export function toolsRestartButton(r, t) {
@@ -82,13 +89,14 @@ export function viewSwitchHtml(read, by, t) {
   const offered = groupsOffered(read);
   const shown = by === "group" && !offered ? "need" : by;
   const b = (k) =>
-    `<button type="button" data-by="${k}" aria-pressed="${shown === k}">${esc(t(`ag.by.${k}`))}</button>`;
+    `<button type="button" class="den-tab" data-by="${k}" aria-pressed="${shown === k}">${esc(t(`ag.by.${k}`))}</button>`;
   return (
-    `<div class="seg agby" role="group" aria-label="${esc(t("ag.by.label"))}" data-by-switch>` +
+    `<div class="den-tabs agby" data-den-tabs="switch" data-size="auto"><div class="den-tabs-row" role="group" aria-label="${esc(t("ag.by.label"))}" data-by-switch>` +
     b("need") +
     b("project") +
+    b("mine") +
     (offered ? b("group") : "") +
-    `</div>`
+    `</div></div>`
   );
 }
 
@@ -117,7 +125,7 @@ export function byGroupSections(rows, groups) {
 export function groupsViewHtml(
   rows,
   groups,
-  { t, rowHtml, groupsUrl, order = (xs) => xs },
+  { t, rowHtml, groupsUrl, order = (xs) => xs, otherOpen = false },
 ) {
   const raw = byGroupSections(rows, groups);
   const s = {
@@ -132,35 +140,38 @@ export function groupsViewHtml(
         ? ` <a class="den-btn sm" href="${esc(open)}"${NEW_TAB}>${esc(t("ag.grp.openGroups"))}</a>`
         : "") +
       `</div>`;
-  const body = s.groups
-    .map(
-      ({ group: g, rows: mine }) =>
-        `<div class="wsg agg" data-group="${esc(g.slug)}">` +
-        groupHeaderHtml({
-          name: g.name,
-          slug: g.slug,
-          href: g.open,
-          openLabel: t("ag.grp.open", { group: g.name }),
-          lead: g.lead ? t("ag.grp.lead", { name: g.lead.name }) : null,
-          count: mine.length,
-          action: g.compose
-            ? {
-                label: t("ag.grp.message"),
-                href: g.compose,
-                name: t("ag.grp.messageName", { group: g.name }),
-              }
-            : null,
-        }) +
-        (mine.length
-          ? mine.map((r) => rowHtml(r)).join("")
-          : `<div class="none">${esc(t("ag.grp.empty"))}</div>`) +
-        `</div>`,
-    )
-    .join("");
+  const groupHtml = ({ group: g, rows: mine }) =>
+    `<div class="wsg agg" data-group="${esc(g.slug)}">` +
+    groupHeaderHtml({
+      name: g.name,
+      slug: g.slug,
+      href: g.open,
+      openLabel: t("ag.grp.open", { group: g.name }),
+      lead: g.lead ? t("ag.grp.lead", { name: g.lead.name }) : null,
+      count: mine.length,
+      action: g.compose
+        ? {
+            label: t("ag.grp.message"),
+            href: g.compose,
+            name: t("ag.grp.messageName", { group: g.name }),
+          }
+        : null,
+    }) +
+    (mine.length
+      ? mine.map((r) => rowHtml(r)).join("")
+      : `<div class="none">${esc(t("ag.grp.empty"))}</div>`) +
+    `</div>`;
+  const body = s.groups.filter((g) => g.rows.length).map(groupHtml).join("");
+  const foreign = s.groups.filter((g) => !g.rows.length);
+  const other = foreign.length
+    ? `<details data-groups-other${otherOpen ? " open" : ""}><summary>${esc(t("ag.grp.other", { n: foreign.length }))}</summary>` +
+      foreign.map(groupHtml).join("") +
+      `</details>`
+    : "";
   const rest = s.none.length
     ? `<div class="wsg agg" data-group-none><div class="wsh"><span>${esc(t("ag.grp.notIn"))}</span><span>${esc(s.none.length)}</span></div>` +
       s.none.map((r) => rowHtml(r)).join("") +
       `</div>`
     : "";
-  return head + body + rest;
+  return head + body + other + rest;
 }

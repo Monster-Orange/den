@@ -51,7 +51,13 @@ function gitRepo(name: string, files: Record<string, string>): string {
         "gc.auto=0",
         ...args,
       ],
-      { cwd: dir, env, encoding: "utf-8" },
+      {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd: dir,
+        env,
+        encoding: "utf-8",
+      },
     );
     if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
   };
@@ -220,6 +226,8 @@ describe("repo add: a repo that runs nothing (issue 277)", () => {
       ".acme.yml": "version: 1\nname: docs\nservices: []\n",
     });
     const v = spawnSync(path.join(dist, "bin", "acme"), ["validate", repo], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: dist,
       env,
       encoding: "utf-8",

@@ -73,3 +73,21 @@ export async function dockerRunOnFreePort(
       throw new Error(`docker run ${name} failed: ${r.stderr}`);
   }
 }
+
+export function publishedPort(name: string, containerPort: number): number {
+  const r = spawnSync("docker", ["port", name, `${containerPort}/tcp`], {
+    encoding: "utf8",
+    env: process.env,
+    timeout: 60_000,
+  });
+  const m = r.status === 0 ? String(r.stdout).match(/:(\d+)\s*$/m) : null;
+  if (!m)
+    throw new Error(
+      `docker published no host port for ${name}: ${String(r.stderr ?? "").trim()}`,
+    );
+  return Number(m[1]);
+}
+
+export function onHostFolder(command: string[]): string[] {
+  return command.map((a) => a.replace("/etc/edge/live", "/etc/edge/dynamic"));
+}

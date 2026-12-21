@@ -3,7 +3,7 @@ import {
   EDGE_EXPOSED_MESSAGE,
   edgeExposedMessage,
   edgeExposure,
-  publishedOnAllInterfaces,
+  publishedBeyondLoopback,
 } from "../../../src/edge/exposure.js";
 
 const lookupOf = (m: Record<string, string[]>) => async (h: string) =>
@@ -54,11 +54,11 @@ describe("edgeExposure", () => {
       }),
     ).resolves.toBe("the edge publishes 443 on every interface");
     expect(
-      publishedOnAllInterfaces({
+      publishedBeyondLoopback({
         "80/tcp": [{ HostIp: "0.0.0.0", HostPort: "80" }],
       }),
     ).toMatch(/80 on every interface/);
-    expect(publishedOnAllInterfaces({ "80/tcp": null })).toBeNull();
+    expect(publishedBeyondLoopback({ "80/tcp": null })).toBeNull();
   });
 
   it("no edge hostnames: nothing to warn about", async () => {

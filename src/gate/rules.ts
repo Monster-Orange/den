@@ -6,6 +6,7 @@ import {
   windowOpens,
   type GateClasses,
 } from "./classes.js";
+import { PASS_NOTICE_AFTER } from "./pass-notice.js";
 
 export type GateKind = "browser" | "cpu";
 
@@ -41,11 +42,15 @@ export interface GateEntry {
   padded?: boolean;
   agent?: boolean;
   actor?: string;
+  install?: string;
   priority?: { for: "release"; reason: string; at?: string };
   mcp?: {
     install: string;
     claimBy?: string;
     renewedAt?: string;
+    awayAt?: string;
+    passes?: number;
+    firstAskedAt?: string;
   };
   where?: string;
   pwVersion?: string;
@@ -75,7 +80,10 @@ export interface GateSettings {
   reapGraceSeconds: number;
   memoryFreeMinPercent: number;
   swapHoldGb: number;
+  swapGrowGb: number;
+  swapGrowWindowSeconds: number;
   memoryReadingKeepSeconds: number;
+  lockWaitSeconds: number;
   vmMemoryShare: number;
   overrunMarginMinutes: number;
   overrunBellMultiple: number;
@@ -93,6 +101,7 @@ export interface GateSettings {
   mcpLapseMinutes: number;
   mcpGraceMinutes: number;
   waiterReturnMinutes: number;
+  holderSilentMinutes: number;
   classes?: GateClasses;
   classOrder?: string;
   classMap?: string;
@@ -128,7 +137,10 @@ export const GATE_DEFAULTS: GateSettings = {
   reapGraceSeconds: 10,
   memoryFreeMinPercent: 10,
   swapHoldGb: 8,
+  swapGrowGb: 2,
+  swapGrowWindowSeconds: 300,
   memoryReadingKeepSeconds: 30,
+  lockWaitSeconds: 10,
   vmMemoryShare: 1,
   overrunMarginMinutes: 15,
   overrunBellMultiple: 2,
@@ -146,6 +158,7 @@ export const GATE_DEFAULTS: GateSettings = {
   mcpLapseMinutes: 15,
   mcpGraceMinutes: 15,
   waiterReturnMinutes: 10,
+  holderSilentMinutes: 10,
   browserRequiresContainer: process.platform === "darwin",
   browserContainerStrict: false,
   browserBoxDefault: "any",
@@ -159,6 +172,10 @@ export const GATE_DEFAULTS: GateSettings = {
     "playwright",
     "npm test",
     "npm run test*",
+    "node --test",
+    "eslint",
+    "npm run typecheck",
+    "npm run lint*",
   ],
 };
 
@@ -196,52 +213,139 @@ function besideReleaseOf(s: Partial<QueueSettings>): number {
   return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 }
 
-type RoomRun = Pick<GateEntry, "kind" | "priority">;
+type RoomRun = Pick<GateEntry, "kind" | "priority"> &
+  Partial<Pick<GateEntry, "id" | "estimateMin" | "boxTimeScale" | "mcp">>;
 
 function localBrowserOf(s: Partial<QueueSettings>): number {
   const n = s.localBrowserSlots ?? GATE_DEFAULTS.localBrowserSlots;
   return Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1;
 }
 
+function mayRunHere(e: GateEntry): boolean {
+  const w = e.where ?? "local";
+  return w === "local" || (w === "any" && !e.boxesOnly);
+}
+
+const releaseWaitsHere = (e: GateEntry): boolean =>
+  !e.grantedAt &&
+  e.kind === "browser" &&
+  keepsPriority(e) &&
+  mayRunHere(e);
+
+function releaseWaiting(
+  entries: GateEntry[],
+  s: Partial<PrioritySettings>,
+  now: number,
+): Map<string, string[]> {
+  const held = windowHeld(entries, s.classes, now);
+  return new Map(
+    entries
+      .filter((e) => releaseWaitsHere(e) && !held.has(e.id))
+      .map((e) => [e.id, yieldedTo(e, entries)]),
+  );
+}
+
+export function releaseWaitsFor(
+  entries: GateEntry[],
+  id: string,
+  s: Partial<QueueSettings> = GATE_DEFAULTS,
+  now: number = Date.now(),
+): { ids: string[]; at: number } | undefined {
+  const me = entries.find((e) => e.id === id);
+  if (!me || !releaseWaitsHere(me)) return undefined;
+  const byEnd = (kind: GateKind) =>
+    entries
+      .filter((e) => e.grantedAt && e.kind === kind && !e.box)
+      .sort((a, b) => queueEnd(a) - queueEnd(b));
+  const over = (list: GateEntry[], room: number) =>
+    list.slice(0, Math.max(0, list.length - room));
+  const blockers = [
+    ...over(byEnd("browser"), localBrowserOf(s) - 1),
+    ...over(byEnd("cpu"), besideReleaseOf(s)),
+  ];
+  return blockers.length
+    ? {
+        ids: blockers.map((e) => e.id),
+        at: Math.max(now, ...blockers.map(queueEnd)),
+      }
+    : undefined;
+}
+
 export function localRoom(
   entries: GateEntry[],
   s: Pick<GateSettings, "cpuSlots"> & Partial<QueueSettings>,
+  now: number = Date.now(),
 ) {
   const holders = entries.filter((e) => e.grantedAt);
   let browser = holders.filter((e) => e.kind === "browser" && !e.box).length;
-  let cpu = holders.filter((e) => e.kind === "cpu").length;
+  let cpu = holders.filter(
+    (e) => e.kind === "cpu" || (e.kind === "browser" && !!e.box),
+  ).length;
+  let cpuRuns = holders.filter((e) => e.kind === "cpu").length;
   const local = holders.filter((e) => e.kind === "browser" && !e.box);
   let release = local.some((e) => !!e.priority);
   let draining: number | undefined;
+  let drainingAlone: number | undefined;
   const beside = besideOf(s);
   const besideRelease = besideReleaseOf(s);
   const browserSlots = localBrowserOf(s);
   const slots = Math.max(1, Math.floor(s.cpuSlots));
-  const besideFor = (r: RoomRun) => (r.priority ? besideRelease : beside);
-  const cap = (): number => {
-    let n = slots;
-    if (browser > 0) n = Math.min(n, release ? besideRelease : beside);
-    if (draining !== undefined) n = Math.min(n, draining);
-    return n;
+  const waiting = releaseWaiting(entries, s, now);
+  const browserEnds = local.map(expectedEnd);
+  const runEnd = (r: RoomRun) =>
+    now + (r.estimateMin ?? 0) * (r.boxTimeScale ?? 1) * 60_000;
+  const browserFreeAt = (): number =>
+    browser < browserSlots ? now : Math.min(...browserEnds);
+  const overlapsFree = (r: RoomRun) => runEnd(r) >= browserFreeAt();
+  const cpuFits = (r: RoomRun): boolean => {
+    let any = slots;
+    let alone = Infinity;
+    if (browser > 0) {
+      if (release) alone = besideRelease;
+      else any = Math.min(any, beside);
+    }
+    if (overlapsFree(r)) {
+      const heldBack =
+        !keepsPriority(r) &&
+        [...waiting.values()].some((to) => !to.includes(r.id!));
+      if (heldBack) alone = Math.min(alone, besideRelease);
+      if (draining !== undefined) any = Math.min(any, draining);
+      if (drainingAlone !== undefined) alone = Math.min(alone, drainingAlone);
+    }
+    return cpu < any && cpuRuns < alone;
   };
   return {
     fits(r: RoomRun): boolean {
-      if (r.kind === "browser")
-        return browser < browserSlots && cpu <= besideFor(r);
-      return cpu < cap();
+      if (r.kind === "cpu") return cpuFits(r);
+      if (browser >= browserSlots) return false;
+      return r.priority ? cpuRuns <= besideRelease : cpu <= beside;
     },
-    take(r: RoomRun): void {
+    take(r: RoomRun, place = "local"): void {
+      if (place !== "local") {
+        waiting.delete(r.id!);
+        return;
+      }
       if (r.kind === "browser") {
         browser++;
+        browserEnds.push(runEnd(r));
         if (r.priority) release = true;
-      } else cpu++;
+      } else {
+        cpu++;
+        cpuRuns++;
+      }
     },
     wait(r: RoomRun): void {
-      if (r.kind === "browser" && browser < browserSlots)
-        draining = Math.min(draining ?? Infinity, besideFor(r));
+      if (r.kind !== "browser") return;
+      if (r.priority)
+        drainingAlone = Math.min(drainingAlone ?? Infinity, besideRelease);
+      else if (browser < browserSlots)
+        draining = Math.min(draining ?? Infinity, beside);
     },
   };
 }
+
+const keepsPriority = (e: Pick<GateEntry, "priority" | "mcp">): boolean =>
+  !!e.priority && (e.mcp?.passes ?? 0) < PASS_NOTICE_AFTER;
 
 export function priorityIds(
   entries: GateEntry[],
@@ -254,7 +358,7 @@ export function priorityIds(
   const out = new Set<string>();
   const n: Record<string, number> = {};
   for (const w of entries
-    .filter((e) => !e.grantedAt && e.priority)
+    .filter((e) => !e.grantedAt && keepsPriority(e))
     .sort(byAsked)) {
     if ((n[w.kind] ?? 0) >= max) continue;
     n[w.kind] = (n[w.kind] ?? 0) + 1;
@@ -285,7 +389,8 @@ export function queueOrder(
       const w = q[i]!;
       if (w.kind !== p.kind) continue;
       if (pri.has(w.id)) break;
-      if (w.priority && (limitMs <= 0 || now - t(w.askedAt) > limitMs)) break;
+      if (keepsPriority(w) && (limitMs <= 0 || now - t(w.askedAt) > limitMs))
+        break;
       to = i;
     }
     q.splice(to, 0, p);
@@ -444,7 +549,7 @@ export function memoryHold(
   if (free === undefined || free === null) return undefined;
   const limit = s.memoryFreeMinPercent ?? GATE_DEFAULTS.memoryFreeMinPercent;
   if (!(limit > 0)) return undefined;
-  const localGoing = entries.some((e) => e.grantedAt && !e.box && !e.remote);
+  const localGoing = entries.some((e) => e.grantedAt && !e.remote);
   if (!Number.isFinite(free))
     return localGoing
       ? { why: "memory", free: NaN, limit, unavailable: true }
@@ -457,24 +562,72 @@ export interface SwapHold {
   why: "swap";
   usedGb: number;
   limitGb: number;
+  cause?: "memory-low" | "growing";
+  grewGb?: number;
+  windowSeconds?: number;
   unavailable?: true;
+}
+
+export interface SwapPressure {
+  free?: MachineReading;
+  grewGb?: number;
 }
 
 export function swapHold(
   entries: GateEntry[],
-  s: Partial<Pick<GateSettings, "swapHoldGb">>,
+  s: Partial<
+    Pick<
+      GateSettings,
+      | "swapHoldGb"
+      | "swapGrowGb"
+      | "swapGrowWindowSeconds"
+      | "memoryFreeMinPercent"
+    >
+  >,
   usedGb: MachineReading | undefined,
+  pressure: SwapPressure = {},
 ): SwapHold | undefined {
   if (usedGb === undefined || usedGb === null) return undefined;
   const limitGb = s.swapHoldGb ?? GATE_DEFAULTS.swapHoldGb;
   if (!(limitGb > 0)) return undefined;
-  const localGoing = entries.some((e) => e.grantedAt && !e.box && !e.remote);
+  if (!entries.some((e) => e.grantedAt && !e.remote)) return undefined;
   if (!Number.isFinite(usedGb))
-    return localGoing
-      ? { why: "swap", usedGb: NaN, limitGb, unavailable: true }
-      : undefined;
+    return { why: "swap", usedGb: NaN, limitGb, unavailable: true };
   if (usedGb <= limitGb) return undefined;
-  return localGoing ? { why: "swap", usedGb, limitGb } : undefined;
+  const hold = { why: "swap" as const, usedGb, limitGb };
+  if (memoryHold(entries, s, pressure.free))
+    return { ...hold, cause: "memory-low" };
+  const growGb = s.swapGrowGb ?? GATE_DEFAULTS.swapGrowGb;
+  const { grewGb } = pressure;
+  if (!(growGb > 0) || grewGb === undefined || grewGb <= growGb)
+    return undefined;
+  const windowSeconds =
+    s.swapGrowWindowSeconds ?? GATE_DEFAULTS.swapGrowWindowSeconds;
+  return { ...hold, cause: "growing", grewGb, windowSeconds };
+}
+
+export function passesSwapHold(
+  e: Pick<GateEntry, "priority">,
+  h: SwapHold,
+): boolean {
+  return !!e.priority && !h.unavailable;
+}
+
+export type SwapRead =
+  | number
+  | null
+  | { usedGb: number | null; grewGb?: number };
+
+export function swapHoldFor(
+  entries: GateEntry[],
+  s: Parameters<typeof swapHold>[1],
+  read: SwapRead | undefined,
+  free: number | null | undefined,
+): (e: GateEntry) => SwapHold | undefined {
+  const r = typeof read === "object" && read ? read : { usedGb: read };
+  const grewGb = "grewGb" in r ? r.grewGb : undefined;
+  const h = swapHold(entries, s, r.usedGb, { free, grewGb });
+  return (e) => (h && !passesSwapHold(e, h) ? h : undefined);
 }
 
 export function gateWorkers(cores: number, cpuSlots: number): number {
@@ -491,7 +644,7 @@ export function grants(
   load?: number,
   cores?: number,
 ): string[] {
-  const room = localRoom(entries, s);
+  const room = localRoom(entries, s, now);
   const held = windowHeld(entries, s.classes, now);
   const cpuHeld = !!loadHold(entries, s, load, cores);
   const out: string[] = [];
@@ -601,6 +754,8 @@ export function expectedStart(
     );
     for (const w of ahead) free += queueMinOf(w) * 60_000;
   }
+  const waits = releaseWaitsFor(entries, id, s, now);
+  if (waits && !ahead.some((w) => w.kind === "browser")) free = waits.at;
   const win = windowHeld(entries, s.classes, now).get(id);
   return win ? Math.max(free, windowOpens(win, now)) : free;
 }
@@ -632,3 +787,8 @@ export function onOff(x: unknown): boolean | null {
   const t = x.trim().toLowerCase();
   return ON_WORDS.has(t) ? true : OFF_WORDS.has(t) ? false : null;
 }
+
+export const installOf = (e: {
+  install?: string;
+  mcp?: { install: string };
+}): string | undefined => e.mcp?.install ?? e.install;

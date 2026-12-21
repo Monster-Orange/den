@@ -70,11 +70,31 @@ describe("H5 sync: the project list Den sends", () => {
     expect(p.agents.map((x) => x.handle)).toEqual(["web/planner", "web/rev"]);
   });
 
-  it("issue 649: marks the catch-all project `default` with catch_all, and only it; still sends it", () => {
+  it("issue 2435: each project's poc is one of its own agents, else null", () => {
+    const a = syncAgents([
+      { id: "planner", workspace: "web" },
+      { id: "rev", workspace: "api" },
+    ]);
+    const chosen: Record<string, string> = { web: "planner", api: "planner" };
+    const list = projectList(
+      file({ web: {}, api: {}, docs: {} }),
+      () => [],
+      (ws) => a.get(ws) ?? [],
+      (ws) => chosen[ws],
+    );
+    expect(list.map((p) => [p.workspace, p.poc])).toEqual([
+      ["api", null],
+      ["docs", null],
+      ["web", "planner"],
+    ]);
+  });
+
+  it("issue 2729: a project keyed `default` is sent like any other", () => {
     const list = projectList(file({ default: {}, web: {} }), () => []);
-    expect(list.map((p) => p.workspace)).toEqual(["default", "web"]);
-    expect(list[0]).toMatchObject({ workspace: "default", catch_all: true });
-    expect("catch_all" in list[1]).toBe(false);
+    expect(list.map((p) => [p.workspace, "catch_all" in p])).toEqual([
+      ["default", false],
+      ["web", false],
+    ]);
   });
 
   it("stays under Hub's limits (50 repos)", () => {

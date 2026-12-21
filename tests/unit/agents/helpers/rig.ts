@@ -16,10 +16,7 @@ import {
   scriptedFactory,
   type ScriptedPty,
 } from "../../sessions/helpers/fake-pty.js";
-import {
-  CAME_WITH_DEN_SOURCE,
-  cameWithDenDir,
-} from "../../../../src/shared/agents/came-with-den.js";
+import { STARTER_PERSONAS } from "./starter-personas.js";
 
 export interface Rig {
   dir: string;
@@ -77,10 +74,9 @@ export const CLAUDE_SHIM = (
 export const DEN_BASE = "http://localhost:4100";
 
 export function keptPersonas(stateDir: string): void {
-  fs.cpSync(CAME_WITH_DEN_SOURCE, cameWithDenDir(stateDir), {
+  fs.cpSync(STARTER_PERSONAS, path.join(stateDir, "personas"), {
     recursive: true,
   });
-  fs.writeFileSync(path.join(stateDir, "came-with-den.json"), "{}\n");
 }
 
 export async function rig(over: Partial<AgentsDeps> = {}): Promise<Rig> {
@@ -100,7 +96,27 @@ export async function rig(over: Partial<AgentsDeps> = {}): Promise<Rig> {
   for (const ws of ["north", "south"])
     fs.mkdirSync(wsDir(ws), { recursive: true });
 
-  const { factory, made } = scriptedFactory();
+  const { factory: raw, made } = scriptedFactory();
+  const factory: PtyFactory = (file, args, opts) => {
+    const p = raw(file, args, opts) as ScriptedPty;
+    const put = p.write.bind(p);
+    p.write = (b: Buffer) => {
+      put(b);
+      const esc = String.fromCharCode(27);
+      const t = b
+        .toString()
+        .split(`${esc}[200~`)
+        .join("")
+        .split(`${esc}[201~`)
+        .join("")
+        .split(`${esc}\r`)
+        .join("\r\n")
+        .split("\\\r")
+        .join("\r\n");
+      p.emit(t === "\r" ? "\r\n> " : t);
+    };
+    return p;
+  };
   const load: { available: true; factory: PtyFactory } = {
     available: true,
     factory,

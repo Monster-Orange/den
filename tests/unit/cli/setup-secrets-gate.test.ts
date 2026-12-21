@@ -50,6 +50,8 @@ function gate(opts: {
     path.join(root, "node_modules", ".bin", "tsx"),
     [path.join(root, "scripts", "setup-secrets.ts"), "--gate"],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: path.join(tmp, "dist"),
       encoding: "utf-8",
       env: {

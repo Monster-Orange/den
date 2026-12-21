@@ -19,7 +19,13 @@ case "$2" in
   "repos/owner-x/repo-x/commits/"*"/statuses?per_page=100")
     s=\${2#repos/owner-x/repo-x/commits/}; s=\${s%/statuses*}
     f="$GH_STATUS_DIR/$s.list.json"
-    if [ -f "$f" ]; then cat "$f"; else echo '[]'; fi ;;
+    one=$(if [ -f "$f" ]; then cat "$f"; else echo '[]'; fi)
+    two="$GH_STATUS_DIR/$s.page2.json"
+    case " $* " in
+      *" --paginate --slurp "*)
+        if [ -f "$two" ]; then printf '[%s,%s]' "$one" "$(cat "$two")"; else printf '[%s]' "$one"; fi ;;
+      *) printf '%s' "$one" ;;
+    esac ;;
   *) echo "gh shim: unexpected api $2" >&2; exit 2 ;;
 esac
 `;
@@ -44,7 +50,12 @@ const TESTER = "tester-x";
 
 function statuses(
   commit: string,
-  list: { context: string; state: string; creator?: string }[],
+  list: {
+    context: string;
+    state: string;
+    creator?: string;
+    description?: string;
+  }[],
 ): void {
   const seen = new Set<string>();
   fs.writeFileSync(
@@ -63,6 +74,7 @@ function statuses(
         context: x.context,
         state: x.state,
         creator: { login: x.creator ?? TESTER },
+        description: x.description ?? "",
       })),
     ),
   );
@@ -80,6 +92,8 @@ const gitEnv = {
 
 function git(...args: string[]): string {
   return execFileSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: work,
     encoding: "utf-8",
     env: { ...process.env, ...gitEnv },
@@ -157,6 +171,8 @@ function promote(
   const outFile = path.join(tmp, `out-${Math.random().toString(36).slice(2)}`);
   fs.writeFileSync(outFile, "");
   const r = spawnSync("sh", [SCRIPT, at], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: work,
     encoding: "utf-8",
     env: {
@@ -197,17 +213,11 @@ beforeAll(() => {
   key = path.join(tmp, "signer");
   otherKey = path.join(tmp, "other");
   for (const k of [key, otherKey])
-    execFileSync("ssh-keygen", [
-      "-q",
-      "-t",
-      "ed25519",
-      "-N",
-      "",
-      "-C",
-      "",
-      "-f",
-      k,
-    ]);
+    execFileSync(
+      "ssh-keygen",
+      ["-q", "-t", "ed25519", "-N", "", "-C", "", "-f", k],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
   signers = path.join(tmp, "allowed-signers");
   fs.writeFileSync(
     signers,
@@ -537,11 +547,14 @@ describe("release-promote.sh (issue 922)", () => {
   });
 
   describe("required items (.github/release-required-items)", () => {
-    const withRequired = (text: string | null) => {
+    const withRequired = (
+      text: string | null,
+      run = () => promote(sha.release),
+    ) => {
       const file = path.join(work, ".github", "release-required-items");
       if (text !== null) write(".github/release-required-items", text);
       try {
-        return promote(sha.release);
+        return run();
       } finally {
         fs.rmSync(file, { force: true });
       }
@@ -569,8 +582,81 @@ describe("release-promote.sh (issue 922)", () => {
     });
 
     it("promotes a candidate that has every required issue, and requires nothing of an empty or missing file", () => {
+      statuses(sha.dev, [
+        ...PASS,
+        {
+          context: "release/bed-item/1",
+          state: "success",
+          description: `passed for v${V}-dev.1`,
+        },
+      ]);
       for (const text of ["1\n", "1", "", "\n", null])
         expect([text, withRequired(text).code]).toEqual([text, 0]);
+      statuses(sha.dev, PASS);
+    });
+
+    it.each([
+      ["bed-item-missing", []],
+      ["bed-item-not-passed", [{ state: "failure" }, { state: "success" }]],
+      ["bed-item-not-passed", [{ state: "pending" }]],
+      ["bed-item-wrong-creator", [{ state: "success", creator: "other-x" }]],
+      [
+        "bed-item-other-tag",
+        [{ state: "success", description: `passed for v${V}-dev.10` }],
+      ],
+    ])("refuses a required item the bed did not prove: %s", (code, items) => {
+      const r = withRequired("1\n", () => {
+        statuses(sha.dev, [
+          ...PASS,
+          ...items.map((x) => ({
+            context: "release/bed-item/1",
+            description: `passed for v${V}-dev.1`,
+            ...x,
+          })),
+        ]);
+        return promote(sha.release);
+      });
+      expect(r.code).not.toBe(0);
+      expect(r.text).toContain(`code=${code}`);
+    });
+
+    it("reads a required item's status from the second page", () => {
+      const r = withRequired("1\n", () => {
+        statuses(sha.dev, PASS);
+        const two = path.join(statusDir, `${sha.dev}.page2.json`);
+        fs.writeFileSync(
+          two,
+          JSON.stringify([
+            {
+              context: "release/bed-item/1",
+              state: "success",
+              creator: { login: TESTER },
+              description: `passed for v${V}-dev.1`,
+            },
+          ]),
+        );
+        try {
+          return promote(sha.release);
+        } finally {
+          fs.rmSync(two);
+        }
+      });
+      expect(r.code).toBe(0);
+    });
+
+    it("promotes a required item the bed proved for this tag", () => {
+      const r = withRequired("1\n", () => {
+        statuses(sha.dev, [
+          ...PASS,
+          {
+            context: "release/bed-item/1",
+            state: "success",
+            description: `passed for v${V}-dev.1`,
+          },
+        ]);
+        return promote(sha.release);
+      });
+      expect(r.code).toBe(0);
     });
   });
 

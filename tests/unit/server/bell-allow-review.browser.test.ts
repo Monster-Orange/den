@@ -3,7 +3,7 @@ import { type ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import type { Browser, Page } from "playwright";
+import type { Browser, BrowserContext, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
 import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
@@ -104,14 +104,19 @@ beforeAll(async () => {
   held = ((await r.json()) as { id: string }).id;
 }, 30_000);
 
-async function bellAt(width: number): Promise<Page> {
+async function bellAt(
+  width: number,
+  before?: (ctx: BrowserContext) => Promise<void>,
+  at = "/",
+): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width, height: width < 600 ? 844 : 900 },
     ...(width < 600 ? { hasTouch: true, isMobile: true } : {}),
     reducedMotion: "reduce",
   });
+  await before?.(ctx);
   const p = await ctx.newPage();
-  await signInPage(p, stateDir, base(), "/");
+  await signInPage(p, stateDir, base(), at);
   const later = p.locator("#den-ap-later");
   await later.waitFor({ timeout: 20_000 });
   await later.click();
@@ -327,5 +332,81 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
     }, held);
     expect(back).toBe(false);
     await p.context().close();
+  }, 60_000);
+
+  async function lateTerminal(ctx: BrowserContext) {
+    let connect = () => {};
+    const t = {
+      late: false,
+      connected: new Promise<void>((r) => (connect = r)),
+    };
+    await ctx.routeWebSocket(/\/api\/sessions\/[^/]+\/io/, () => connect());
+    await ctx.route("**/api/server-agent", async (r) => {
+      if (r.request().method() !== "GET") return r.continue();
+      try {
+        const res = await r.fetch();
+        const b = (await res.json()) as object;
+        await r.fulfill({
+          response: res,
+          json: t.late ? { ...b, state: "running", sessionId: "late-1" } : b,
+        });
+      } catch {
+        return;
+      }
+    });
+    return t;
+  }
+  const flush = (p: Page) =>
+    p.evaluate(
+      () =>
+        new Promise<void>((r) => {
+          const ch = new MessageChannel();
+          ch.port1.onmessage = () => r();
+          ch.port2.postMessage(0);
+        }),
+    );
+
+  const reread = (p: Page) =>
+    p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+  it("a terminal that connects late never takes the keyboard from Review", async () => {
+    if (skip()) return;
+    let t!: Awaited<ReturnType<typeof lateTerminal>>;
+    const p = await bellAt(
+      1440,
+      async (ctx) => {
+        t = await lateTerminal(ctx);
+      },
+      "/server-agent",
+    );
+    await focusReview(p);
+    t.late = true;
+    await reread(p);
+    await t.connected;
+    await flush(p);
+    await reviewHasKeyboard(p, 1_000, "after the terminal connected");
+    await p.context().close();
+  }, 60_000);
+
+  it("a terminal that connects with nothing focused takes the keyboard", async () => {
+    if (skip()) return;
+    const ctx = await browser!.newContext({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: "reduce",
+    });
+    const t = await lateTerminal(ctx);
+    const p = await ctx.newPage();
+    await signInPage(p, stateDir, base(), "/server-agent");
+    await p.locator("#den-ap-later").click();
+    t.late = true;
+    await reread(p);
+    await t.connected;
+    await flush(p);
+    await p.waitForFunction(
+      () => document.activeElement?.tagName === "TEXTAREA",
+      null,
+      { timeout: 5_000 },
+    );
+    await ctx.close();
   }, 60_000);
 });

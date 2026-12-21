@@ -4,6 +4,7 @@ import {
   inScope,
   OPEN_ELSEWHERE_MESSAGE,
 } from "../shared/agents/conversations.js";
+import { earlyExitAnswer } from "./early-exit.js";
 import {
   runtimeIds,
   getRuntime,
@@ -20,7 +21,7 @@ import {
 } from "../shared/agents/records.js";
 import * as path from "path";
 import * as fs from "fs";
-import { checkWorkspaceName, agentsConfig } from "./rows-cli.js";
+import { checkWorkspaceName } from "./rows-cli.js";
 import { syncCatalog, personas } from "./personas-cli.js";
 import {
   runtimeFor,
@@ -244,7 +245,7 @@ function personaSuggester(
 ): (cwd: string) => string | undefined {
   let known: Set<string>;
   try {
-    known = new Set(personas(d, agentsConfig(d), ws).keys());
+    known = new Set(personas(d, ws).keys());
   } catch {
     return () => undefined;
   }
@@ -272,6 +273,7 @@ export interface ImportRequest {
   version?: string;
   repo?: string | null;
   outside?: string;
+  skillsOff?: string[];
 }
 
 function freeId(d: AgentsResolved, persona: string): string {
@@ -416,6 +418,7 @@ export async function importAgent(
         ? { version: req.version }
         : {}),
       ...(req.model !== undefined ? { strict: true } : {}),
+      ...(req.skillsOff?.length ? { skillsOff: req.skillsOff } : {}),
       ...(req.repo !== undefined
         ? { repo: req.repo }
         : was?.project !== undefined
@@ -572,7 +575,7 @@ export function checkAgentCreate(
       );
     const want = str("persona");
     if (!want) return no("persona is required (a persona's id)");
-    const persona = personas(d, agentsConfig(d), ws).get(want);
+    const persona = personas(d, ws).get(want);
     if (!persona) return no(`no persona "${want}"`);
     const name = str("name");
     if (name !== undefined) checkDisplayName(name);
@@ -672,7 +675,7 @@ export async function createAgent(
   raw: Record<string, unknown>,
 ): Promise<
   | { ok: true; id: string; project: string; repo?: string; cwd?: string }
-  | { ok: false; error: string }
+  | { ok: false; error: string; id?: string }
 > {
   const c = checkAgentCreate(d, raw);
   if (!c.ok) return c;
@@ -688,6 +691,10 @@ export async function createAgent(
     ...(a.repo !== undefined ? { repo: a.repo } : {}),
     ...(a.folder !== undefined ? { folder: a.folder } : {}),
   });
+  if (s.early) {
+    const answer = earlyExitAnswer(s.rec.id, s.early, s.warnings);
+    return { ...answer, ok: false, error: String(answer.error), id: s.rec.id };
+  }
   return {
     ok: true,
     id: s.rec.id,

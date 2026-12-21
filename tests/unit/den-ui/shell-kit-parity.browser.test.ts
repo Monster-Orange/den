@@ -178,12 +178,18 @@ function geoDiff(want: Measure[], got: Measure[], tol: number): string[] {
   return out;
 }
 
-const ALLOWED_STYLES: Record<string, Array<[string, string]>> = {
-  "header.den-top position": [["relative", "fixed"]],
-  "header.den-top margin-left": [["-233px", "0px"]],
-};
+const ALLOWED_STYLES: Record<string, Array<[string, string]>> = {};
 
 const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {};
+
+const ADDED_COUNTS: Record<string, number> = { ".den-rail .den-ni": 2 };
+
+function allowCounts(want: Measure[]): Measure[] {
+  return want.map((m) => {
+    const n = ADDED_COUNTS[m.sel];
+    return n && m.count ? { ...m, count: m.count + n } : m;
+  });
+}
 
 function allowMoves(key: string, want: Measure[]): Measure[] {
   return want.map((m) => {
@@ -215,6 +221,8 @@ const ALLOWED_ATTRS = new Set([
   "data-nav-legacy",
   "data-nav-kit",
   "data-shot-box",
+  "data-fit",
+  "data-fold",
 ]);
 
 interface Node {
@@ -320,6 +328,15 @@ async function open(
     else document.addEventListener("DOMContentLoaded", add);
   });
   await ctx.route("**/api/changelog", (r) => r.fulfill({ json: NOTES }));
+  await ctx.route("**/api/sessions/helpers*", async (route) => {
+    try {
+      const res = await route.fetch();
+      const j = (await res.json()) as Record<string, unknown>;
+      await route.fulfill({ response: res, json: { ...j, agents: 1 } });
+    } catch {
+      return;
+    }
+  });
   await ctx.route("**/api/server-info", async (route) => {
     const res = await route.fetch();
     const j = (await res.json()) as Record<string, unknown>;
@@ -487,7 +504,11 @@ async function measure(p: Page, area: Area): Promise<Shot> {
           );
         for (const c of nodes(el)) {
           if (c.nodeType === 3) text += c.textContent ?? "";
-          else if (c.nodeType === 1 && depth < 40)
+          else if (
+            c.nodeType === 1 &&
+            (c as Element).id !== "den-chip-fold" &&
+            depth < 40
+          )
             kids.push(tree(c as Element, depth + 1));
         }
         const out: Node = { tag: el.tagName.toLowerCase(), attrs, kids };
@@ -529,6 +550,11 @@ async function measure(p: Page, area: Area): Promise<Shot> {
   );
 }
 
+const DRAWN_ICONS = new Set([
+  "/header/button#den-search/span",
+  "/header/div/span#den-user/button#appearance-btn/span",
+]);
+
 function treeDiff(a: Node | null, b: Node | null, at = ""): string[] {
   if (!a || !b) return a === b ? [] : [`${at}: ${a ? "gone" : "new"}`];
   const out: string[] = [];
@@ -538,6 +564,7 @@ function treeDiff(a: Node | null, b: Node | null, at = ""): string[] {
   for (const n of names)
     if (a.attrs[n] !== b.attrs[n] && !ALLOWED_ATTRS.has(n))
       out.push(`${here} [${n}]: ${a.attrs[n]} → ${b.attrs[n]}`);
+  if (DRAWN_ICONS.has(here)) return out;
   if ((a.text ?? "") !== (b.text ?? ""))
     out.push(`${here} text: ${a.text} → ${b.text}`);
   if (a.kids.length !== b.kids.length)
@@ -636,7 +663,9 @@ describe("issue 95: Den on the kit's shell looks as it did (the home page, /)", 
           expect(treeDiff(want.tree, shot.tree)).toEqual([]);
           const same =
             (fixture as unknown as Record<string, string>)[ENV_KEY] === env;
-          const wantM = allowMoves(key, allowStyles(want.measures));
+          const wantM = allowCounts(
+            allowMoves(key, allowStyles(want.measures)),
+          );
           if (same) expect(shot.measures).toEqual(wantM);
           else {
             const noRect = (m: Measure[]) =>

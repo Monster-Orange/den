@@ -1,11 +1,11 @@
 import type { JournalEntry } from "./hub-delivery-journal.js";
 import { HeldWaits, isQueued, waitedSeconds } from "./held-wait.js";
 import { redactSecrets } from "../secrets/redact.js";
+import { typedText } from "./typed-text.js";
 import {
   ackBody,
   deliveryRaw,
   cleanBody,
-  deliveryText,
   EMBED_PREFIX,
   FEED_PREFIX,
   heldIdsIn,
@@ -37,12 +37,17 @@ import {
 import {
   ACK_WORDS,
   HELD_WORDS,
+  heldKindOf,
+  heldQueuedAck,
   type AgentHubWork,
   type AgentState,
   type DeliveryLoopDeps,
   type GoneWhy,
   type HeldCode,
 } from "./hub-delivery-types.js";
+
+import { HeldJournal } from "./hub-delivery-held-journal.js";
+import { carriedThreads, hubWorkOf, QueueAge } from "./hub-delivery-work.js";
 
 export * from "./hub-delivery-types.js";
 export type { NotDelivered } from "./hub-delivery-gone.js";
@@ -74,15 +79,20 @@ export class DeliveryLoop {
     string,
     Omit<JournalEntry, "at" | "id" | "outcome">
   >();
-  private readonly heldLogged = new Map<string, string>();
 
+  private readonly heldJournal = new HeldJournal(
+    () => this.now(),
+    (...a) => this.note(...a),
+  );
   private note(
     id: string,
     outcome: JournalEntry["outcome"],
     dv?: Delivery,
     why?: string,
+    count?: number,
   ): void {
     if (!this.d.journal) return;
+    this.heldJournal.see(id, outcome);
     if (dv && !this.jmeta.has(id))
       this.jmeta.set(id, {
         agent: dv.agent,
@@ -100,6 +110,8 @@ export class DeliveryLoop {
         outcome,
         ...m,
         ...(why ? { why } : {}),
+        ...(outcome === "typed" ? this.age.routeOf(id) : {}),
+        ...(count && count > 1 ? { count } : {}),
       });
     } catch {
       /* empty */
@@ -112,7 +124,6 @@ export class DeliveryLoop {
       outcome === "passed"
     ) {
       this.jmeta.delete(id);
-      this.heldLogged.delete(id);
     }
   }
 
@@ -130,6 +141,7 @@ export class DeliveryLoop {
   private readonly typing = new Set<string>();
   private readonly threadsAt = new Map<string, number>();
   private readonly waitSaid = new Set<string>();
+  private readonly busySaid = new Map<string, string>();
   private readonly notAtPrompt = new Map<string, number>();
   private readonly heldCode = new Map<string, HeldCode>();
   private readonly heldSince = new Map<string, number>();
@@ -141,6 +153,7 @@ export class DeliveryLoop {
   private readonly typeMs: number;
   private readonly answerMs: number;
   private readonly now: () => number;
+  private readonly age: QueueAge;
 
   private readonly h: DeliveryHealth;
   private healthSaid = "";
@@ -164,6 +177,7 @@ export class DeliveryLoop {
     this.typeMs = d.typeTimeoutMs ?? 120_000;
     this.answerMs = d.answerTimeoutMs ?? 30 * 60_000;
     this.now = d.now ?? Date.now;
+    this.age = new QueueAge(this.now, d.queueMaxAgeMs, d.agents.instance);
     this.h = {
       since: this.now(),
       streamOpen: false,
@@ -346,9 +360,14 @@ export class DeliveryLoop {
       }
       if (q.length) this.queue.set(agent, q);
     }
-    for (const list of Object.values(h.queue ?? {}))
+    for (const [agent, list] of Object.entries(h.queue ?? {}))
       for (const r of Array.isArray(list) ? list : []) {
-        const x = r as { id?: unknown; unclaimed?: unknown };
+        const x = r as {
+          id?: unknown;
+          unclaimed?: unknown;
+          instance?: unknown;
+        };
+        if (typeof x?.id === "string") this.age.mark(x.id, agent, x.instance);
         if (x?.unclaimed === true && typeof x.id === "string")
           this.unclaimed.add(x.id);
       }
@@ -386,6 +405,7 @@ export class DeliveryLoop {
             ...deliveryRaw(dv),
             ...(why ? { held_reason: why } : {}),
             ...(this.unclaimed.has(dv.id) ? { unclaimed: true } : {}),
+            ...this.age.saved(dv.id),
           };
         });
     const active: Record<string, Active> = {};
@@ -403,26 +423,11 @@ export class DeliveryLoop {
   }
 
   work(agent: string): AgentHubWork | null {
-    const a = this.active.get(agent);
-    const q = this.queue.get(agent)?.length ?? 0;
-    if (!a && !q) return null;
-    const first = a ?? undefined;
-    const next = this.queue.get(agent)?.[0];
-    return {
-      working: a?.ids.length ?? 0,
-      queued: q,
-      ...(q &&
-      (this.notAtPrompt.has(agent) ||
-        this.heldCode.get(agent) === "not_at_prompt")
-        ? { held: "not_at_prompt" as const }
-        : {}),
-      ...((first?.artifact ?? next?.thread.artifact)
-        ? { artifact: first?.artifact ?? next?.thread.artifact }
-        : {}),
-      ...((first?.url ?? next?.thread.url)
-        ? { url: first?.url ?? next?.thread.url }
-        : {}),
-    };
+    return hubWorkOf(
+      this.active.get(agent),
+      this.queue.get(agent),
+      heldKindOf(this.heldCode.get(agent), this.notAtPrompt.has(agent)),
+    );
   }
 
   private async ack(
@@ -511,11 +516,9 @@ export class DeliveryLoop {
     }
     this.checkApproval(dv);
     const at = Date.parse(dv.createdAt);
-    if (dv.thread.id && Number.isFinite(at))
-      this.threadsAt.set(
-        dv.thread.id,
-        Math.max(at, this.threadsAt.get(dv.thread.id) ?? 0),
-      );
+    if (Number.isFinite(at))
+      for (const th of carriedThreads(dv))
+        this.threadsAt.set(th, Math.max(at, this.threadsAt.get(th) ?? 0));
     await this.hold(dv);
   }
 
@@ -533,7 +536,10 @@ export class DeliveryLoop {
 
   landedLocal(id: string): boolean {
     return (
-      this.seenLocal(id) && !isQueued(this.queue, id) && !this.gone.has(id)
+      this.seenLocal(id) &&
+      !this.age.inFlight(id) &&
+      !isQueued(this.queue, id) &&
+      !this.gone.has(id)
     );
   }
 
@@ -582,6 +588,7 @@ export class DeliveryLoop {
       return false;
     });
     q.push(dv);
+    this.age.mark(dv.id, dv.agent);
     this.queue.set(dv.agent, q);
     this.persist();
     this.seenOf(dv.id).add(dv.id);
@@ -604,6 +611,7 @@ export class DeliveryLoop {
     else this.queue.delete(agent);
     for (const dv of items) {
       this.heldReason.delete(dv.id);
+      this.age.forget(dv.id);
       this.unclaimed.delete(dv.id);
       this.note(dv.id, "refused", dv, why);
     }
@@ -612,6 +620,19 @@ export class DeliveryLoop {
     this.d.gone?.(agent, n, why);
     await this.gone.tell(items);
     this.persist();
+  }
+
+  private async dropStale(
+    agent: string,
+    items: Delivery[],
+  ): Promise<Delivery[]> {
+    const stale = await this.age.stale(
+      agent,
+      items,
+      (dv) => this.d.agents.owns?.(agent, dv.project) ?? Promise.resolve(true),
+    );
+    if (stale.length) await this.giveUp(agent, stale, "agent_removed");
+    return items.filter((dv) => !stale.includes(dv));
   }
 
   notDelivered(): NotDelivered[] {
@@ -674,6 +695,7 @@ export class DeliveryLoop {
     const s = await this.within(this.d.agents.state(agent), this.stateMs);
     if (s !== LATE) {
       this.unread.delete(agent);
+      if (s === "idle") this.busySaid.delete(agent);
       return s;
     }
     if (!this.unread.has(agent))
@@ -743,6 +765,32 @@ export class DeliveryLoop {
     }
   }
 
+  private async whyHeld(agent: string): Promise<[HeldCode | null, HeldCode]> {
+    let why: HeldCode | null = null;
+    if (this.unread.has(agent)) why = "unread";
+    else if (this.d.agents.why) {
+      const w = await this.within(this.d.agents.why(agent), this.stateMs);
+      why = w === LATE ? null : w;
+    }
+    const away = this.d.agents.notAtPrompt?.(agent) === true;
+    return [why, why ?? (away ? "not_at_prompt" : "busy")];
+  }
+
+  private noteBusy(agent: string, n: number, why: HeldCode | null): void {
+    const reason = this.d.agents.busyReason?.(agent) ?? why ?? "busy";
+    if (this.busySaid.get(agent) !== reason) {
+      this.busySaid.set(agent, reason);
+      this.d.log?.(
+        `hub delivery: ${agent} is not ready for ${n} item${n === 1 ? "" : "s"}: reason=${reason}`,
+      );
+    }
+    if (this.waitSaid.has(agent)) return;
+    this.waitSaid.add(agent);
+    this.d.log?.(
+      `hub delivery: holding ${n} Hub item${n === 1 ? "" : "s"} for ${agent}: it is busy or waiting on its person`,
+    );
+  }
+
   private async pumpOneNow(agent: string, s: AgentState): Promise<void> {
     const now = this.now();
     const act = this.active.get(agent);
@@ -803,9 +851,9 @@ export class DeliveryLoop {
         return;
       } else return;
     }
-    const waiting = this.queue.get(agent);
+    const waiting = await this.dropStale(agent, this.queue.get(agent) ?? []);
     if (!waiting?.length) {
-      this.queue.delete(agent);
+      if (!this.queue.get(agent)?.length) this.queue.delete(agent);
       return;
     }
     if (s === "missing")
@@ -825,27 +873,9 @@ export class DeliveryLoop {
       }
     }
     if (s !== "idle") {
-      let why: HeldCode | null = null;
-      if (this.unread.has(agent)) why = "unread";
-      else {
-        const w = this.d.agents.why
-          ? await this.within(this.d.agents.why(agent), this.stateMs)
-          : null;
-        why = w === LATE ? null : w;
-      }
-      await this.ackHeld(
-        q,
-        why ??
-          (this.d.agents.notAtPrompt?.(agent) === true
-            ? "not_at_prompt"
-            : "busy"),
-      );
-      if (!this.waitSaid.has(agent)) {
-        this.waitSaid.add(agent);
-        this.d.log?.(
-          `hub delivery: holding ${q.length} Hub item${q.length === 1 ? "" : "s"} for ${agent}: it is busy or waiting on its person`,
-        );
-      }
+      const [why, code] = await this.whyHeld(agent);
+      await this.ackHeld(q, code);
+      this.noteBusy(agent, q.length, why);
       return;
     }
     const o = this.d.owner();
@@ -856,7 +886,7 @@ export class DeliveryLoop {
     }
     q = await this.unclaimed.claim(q);
     if (!q.length) return void this.heldCode.delete(agent);
-    const all = q.map((dv) => dv.text ?? deliveryText(dv, o!));
+    const all = q.map((dv) => typedText(dv, now, o!));
     let n = q.length;
     const cap = this.d.pasteMaxChars?.() ?? 0;
     if (cap > 0) {
@@ -883,20 +913,22 @@ export class DeliveryLoop {
     this.typing.add(agent);
     let typed = false;
     try {
-      typed = await this.d.agents.type(agent, cleanBody(text));
+      typed = await this.age.type(this.d.agents, agent, batch, cleanBody(text));
     } finally {
       this.typing.delete(agent);
       if (!typed)
         this.queue.set(agent, [...batch, ...(this.queue.get(agent) ?? [])]);
     }
     if (!typed) {
+      const [, code] = await this.whyHeld(agent);
+      await this.ackHeld(batch, code, false);
       this.d.log?.(
-        `hub delivery: couldn't type ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent}; kept for the next try`,
+        `hub delivery: couldn't type ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent}: reason=${code}; kept for the next try`,
       );
       return;
     }
-    this.waitSaid.delete(agent);
-    this.heldCode.delete(agent);
+    for (const m of [this.waitSaid, this.busySaid, this.heldCode])
+      m.delete(agent);
     this.d.log?.(
       `hub delivery: typed ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent} (oldest waited ${waitedSeconds(batch, now)}s)`,
     );
@@ -911,7 +943,6 @@ export class DeliveryLoop {
     for (const dv of batch) {
       this.waits.typed(dv.id, agent, now, this.d.log);
       this.heldReason.delete(dv.id);
-      this.heldLogged.delete(dv.id);
       this.note(dv.id, "typed", dv);
       await this.ack(dv.id, "delivered");
       await this.ack(dv.id, "working");
@@ -938,27 +969,30 @@ export class DeliveryLoop {
       : q.length;
   }
 
-  private async ackHeld(q: Delivery[], code: HeldCode): Promise<void> {
+  private async ackHeld(q: Delivery[], code: HeldCode, told = true) {
     if (q[0]) this.heldCode.set(q[0].agent, code);
     const { state, reason } =
       code === "hub_tools"
         ? toolsHeldAck(this.d.ackHeld?.() ? [ACK_HELD_FEATURE] : [])
-        : { state: "queued" as const, reason: HELD_WORDS[code] };
+        : heldQueuedAck(code, q[0]?.agent, this.d.agents);
     for (const dv of q)
-      if (this.heldLogged.get(dv.id) !== code) {
+      if (this.heldJournal.changed(dv.id, code)) {
         this.waits.held(dv.id, this.now());
-        this.heldLogged.set(dv.id, code);
-        this.note(dv.id, "held", dv, code);
+        this.heldJournal.held(dv, code);
       }
     for (const dv of [...q]) {
-      if (dv.id.startsWith(LOCAL_PREFIX)) continue;
+      if (!told || dv.id.startsWith(LOCAL_PREFIX)) continue;
       if (code === "stopped") this.unclaimed.add(dv.id);
       if (this.heldReason.get(dv.id) === reason) continue;
       this.heldReason.set(dv.id, reason);
-      await this.ack(dv.id, state, {
+      const sent = await this.ack(dv.id, state, {
         reason,
         ...(code === "stopped" ? { code } : {}),
       });
+      if (sent === "ok")
+        this.d.log?.(
+          `hub delivery ${dv.id}: told Hub ${state} for ${dv.agent} (${code === "hub_tools" ? reason : code})`,
+        );
     }
   }
 

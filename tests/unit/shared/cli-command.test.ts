@@ -17,6 +17,7 @@ import {
   shellQuote,
   shortHostname,
   sshCommand,
+  sshMachineName,
   sshTarget,
 } from "../../../src/shared/cli-command.js";
 
@@ -118,7 +119,11 @@ describe("cliPrefix: <cli>, or the absolute path", () => {
       });
       const line = cliCommand(prefix, "web", "approve", "K7Q-42M");
       expect(line).toBe(`'${dist}/bin/acme' web approve K7Q-42M`);
-      const r = spawnSync("/bin/sh", ["-c", line], { encoding: "utf-8" });
+      const r = spawnSync("/bin/sh", ["-c", line], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        encoding: "utf-8",
+      });
       expect([r.status, r.stdout.trim()]).toEqual([
         0,
         "ran web approve K7Q-42M",
@@ -163,7 +168,7 @@ describe("quoting", () => {
     const r = spawnSync(
       "/bin/sh",
       ["-c", line.replace(/^ssh box\.example /, "printf '%s' ")],
-      { encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
     );
     expect(r.stdout).toBe(remote);
   });
@@ -216,5 +221,53 @@ describe("the two host values", () => {
     expect(() => parseMachineName(7)).toThrow(/web\.machine_name/);
     expect(() => parseMachineName("a\nb")).toThrow(/one line/);
     expect(() => parseMachineName("x".repeat(65))).toThrow(/64/);
+  });
+});
+
+describe("issue 2021: the printed command and the ssh target", () => {
+  const bin = "/opt/acme/dist/bin/den";
+  const exec = (f: string) =>
+    f === bin || f === "/home/p/bin/den" || f === "/opt/acme/engine/bin/den";
+  it("the bare CLI when the person's own bin folder has a wrapper that execs this install's bin", () => {
+    expect(
+      cliPrefix("den", "/opt/acme/dist", "/opt/acme/engine", {
+        pathEnv: "/usr/bin:/bin",
+        home: "/home/p",
+        isExecutable: exec,
+        realpath: (f) => f,
+        readHead: (f) =>
+          f === "/home/p/bin/den"
+            ? `#!/bin/sh\ncd "$HOME" || exit 1\nexec ${bin} "$@"\n`
+            : null,
+      }),
+    ).toBe("den");
+  });
+  it("the full path when the file there only mentions the bin and is no script", () => {
+    expect(
+      cliPrefix("den", "/opt/acme/dist", "/opt/acme/engine", {
+        pathEnv: "",
+        home: "/home/p",
+        isExecutable: exec,
+        realpath: (f) => f,
+        readHead: () => `\nexec ${bin}\n`,
+      }),
+    ).toBe(bin);
+  });
+  it("the full path when the wrapper there runs another install", () => {
+    expect(
+      cliPrefix("den", "/opt/acme/dist", "/opt/acme/engine", {
+        pathEnv: "/usr/bin:/bin",
+        home: "/home/p",
+        isExecutable: exec,
+        realpath: (f) => f,
+        readHead: () => '#!/bin/sh\nexec /elsewhere/bin/den "$@"\n',
+      }),
+    ).toBe(bin);
+  });
+  it("ssh logs in to the machine's own name on the local network", () => {
+    expect(sshMachineName("Mac-Studio.localdomain")).toBe("Mac-Studio.local");
+    expect(sshMachineName("buildbox")).toBe("buildbox.local");
+    expect(sshMachineName("Mac-Studio.local")).toBe("Mac-Studio.local");
+    expect(sshMachineName("ci.example.com")).toBe("ci.example.com");
   });
 });

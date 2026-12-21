@@ -1,3 +1,5 @@
+import { addTester } from "./lib/test-persona.mjs";
+
 export const issue = 1668;
 export const items = [1668];
 
@@ -37,6 +39,10 @@ const median = (xs) => {
   return s.length ? s[Math.floor(s.length / 2)] : null;
 };
 
+const CODE = "[A-Z0-9]{3,4}-[A-Z0-9]{3,4}";
+const unmasked = (text) =>
+  new RegExp(`^${String(text).replaceAll("XXXX-XXXX", CODE)}$`);
+
 function findHome(fs, path, cwd, token) {
   if (!cwd) return { error: "the template's record names no folder" };
   const ups = [];
@@ -56,7 +62,7 @@ function findHome(fs, path, cwd, token) {
       const rec = JSON.parse(
         fs.readFileSync(path.join(h, "agents", `${TEMPLATE}.json`), "utf8"),
       );
-      return rec.resumeToken === token;
+      return unmasked(token).test(rec.resumeToken);
     } catch {
       return false;
     }
@@ -225,6 +231,7 @@ export async function setup(ctx) {
   }
   D2S.push(d2);
   const s = { made: [] };
+  addTester(d2);
   const tpl = d2.agent(TEMPLATE, { workspace: WS });
   tpl.start("tester");
   s.templateMs = await tpl.running(30000);

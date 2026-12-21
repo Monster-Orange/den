@@ -5,7 +5,7 @@ import type { Browser, Page } from "playwright";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { enText } from "./helpers/en-catalog.js";
+import { enCatalog, enText } from "./helpers/en-catalog.js";
 
 const SHELL = fs.readFileSync(
   path.join(
@@ -18,6 +18,7 @@ const SHELL = fs.readFileSync(
   ),
   "utf-8",
 );
+const EN_CATALOG = `window.denMessages={en:${JSON.stringify(enCatalog())}};`;
 let browser: Browser | null = null;
 
 beforeAll(async () => {
@@ -58,6 +59,11 @@ async function mount(
         contentType: "text/javascript; charset=utf-8",
         body: SHELL,
       });
+    if (url.pathname === "/i18n/en.js")
+      return r.fulfill({
+        contentType: "text/javascript; charset=utf-8",
+        body: EN_CATALOG,
+      });
     if (url.pathname === "/api/settings") {
       if (r.request().method() === "POST")
         posts.push(JSON.parse(r.request().postData() ?? "null"));
@@ -71,12 +77,24 @@ async function mount(
     return r.fulfill({
       contentType: "text/html; charset=utf-8",
       body: kitPage(
-        `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>${opts.before ?? ""}<div id="den-shell" data-page="${page}"></div><script src="/page-frame/ui/shell.js"></script><main id="den-content">page${opts.after ?? ""}</main></body></html>`,
+        `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>${opts.before ?? ""}<div id="den-shell" data-page="${page}"></div><script src="/i18n/en.js"></script><script src="/page-frame/ui/shell.js"></script><main id="den-content">page${opts.after ?? ""}</main></body></html>`,
       ),
     });
   });
+  const settingsIn = p.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === "/api/settings" &&
+      r.request().method() === "GET",
+  );
   await p.goto("http://den.test/x");
   await p.waitForSelector(".den-rail .den-ni");
+  await settingsIn;
+  await p.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
   return { p, posts, warnings };
 }
 
@@ -119,7 +137,16 @@ describe("the rail", () => {
       {
         heading: "Develop",
         tag: null,
-        items: ["local-dev", "graph", "agents", "terminal", "services", "logs"],
+        items: [
+          "local-dev",
+          "graph",
+          "agents",
+          "server-agent",
+          "coach",
+          "terminal",
+          "services",
+          "logs",
+        ],
       },
       { heading: "Verify", tag: null, items: ["verify", "tests"] },
       { heading: "Ship", tag: null, items: ["environments", "release"] },
@@ -225,7 +252,16 @@ describe("the rail", () => {
       [
         "Develop",
         null,
-        ["local-dev", "graph", "agents", "terminal", "services", "logs"],
+        [
+          "local-dev",
+          "graph",
+          "agents",
+          "server-agent",
+          "coach",
+          "terminal",
+          "services",
+          "logs",
+        ],
       ],
       ["Verify", null, ["verify", "tests"]],
       ["Ship", null, ["environments", "release"]],
@@ -264,6 +300,39 @@ describe("the rail", () => {
     expect(await p.getAttribute('[data-nav="logs"]', "aria-label")).toBe(
       "Logs, 3 open",
     );
+    await p.context().close();
+  });
+
+  it("has the Den agent and Coach entries, which open the server agent's page", async () => {
+    if (!browser) return;
+    const { p } = await mount("logs");
+    expect(await p.getAttribute('[data-nav="server-agent"]', "href")).toBe(
+      "/server-agent",
+    );
+    expect(await p.getAttribute('[data-nav="coach"]', "href")).toBe(
+      "/server-agent?tab=coach",
+    );
+    const shots = process.env.DEN_COACH_A_SHOTS;
+    if (shots) {
+      await p.evaluate(() =>
+        (
+          window as unknown as { denShell: { setState(s: unknown): void } }
+        ).denShell.setState({ coachNew: 3 }),
+      );
+      for (const scheme of ["light", "dark"] as const) {
+        await p.emulateMedia({ colorScheme: scheme });
+        for (const w of [1280, 390]) {
+          await p.setViewportSize({ width: w, height: w === 390 ? 844 : 800 });
+          if (w === 390) {
+            const burger = p.locator("#den-menu-btn");
+            if (await burger.count()) await burger.click();
+          }
+          await p.screenshot({
+            path: path.join(shots, `menu-${w}-${scheme}.png`),
+          });
+        }
+      }
+    }
     await p.context().close();
   });
 
@@ -653,19 +722,29 @@ describe("the scope breadcrumb (R4)", () => {
     await p.context().close();
   });
 
-  it("narrow: ≤860px hides keys, separators and the org; ≤720px hides the scope", async () => {
+  it("narrow: the names stay; ≤720px is one row, without the env", async () => {
     if (!browser) return;
     const { p } = await mount("services");
     await shell(p, "setOrg", { id: "acme", title: "Acme" });
     await stubWorkspaces(p, [], { label: "none" });
     await p.setViewportSize({ width: 800, height: 700 });
     expect(await visibleScope(p)).toEqual([
+      "/",
+      "label:Company Acme",
+      "/",
       "button:Project none ▾",
+      "/",
       "button:Env local ▾",
     ]);
-    expect(await p.isVisible("#ws-pill .den-k")).toBe(false);
     await p.setViewportSize({ width: 700, height: 700 });
-    expect(await p.isVisible(".den-scope")).toBe(false);
+    expect(await p.isVisible("#ws-pill")).toBe(true);
+    expect((await p.innerText("#org-crumb")).trim()).toBe("Acme");
+    await p.waitForFunction(
+      () =>
+        document.getElementById("ws-pill")!.getBoundingClientRect().bottom <=
+        48,
+    );
+    expect(await p.isVisible("#env-btn")).toBe(false);
     await p.context().close();
   });
 });
@@ -1028,7 +1107,16 @@ describe("Navigation prefs (R21)", () => {
       {
         heading: "Develop",
         tag: null,
-        items: ["logs", "local-dev", "graph", "agents", "terminal", "services"],
+        items: [
+          "logs",
+          "local-dev",
+          "graph",
+          "agents",
+          "server-agent",
+          "coach",
+          "terminal",
+          "services",
+        ],
       },
       { heading: "Ship", tag: null, items: ["environments", "release"] },
       "den-rail-grow",

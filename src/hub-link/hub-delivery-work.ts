@@ -1,0 +1,124 @@
+import { EMBED_PREFIX, type Delivery } from "./hub-delivery.js";
+import type { Sender } from "../outbox/outbox.js";
+import type {
+  AgentHubWork,
+  DeliveryAgents,
+  HeldWhy,
+} from "./hub-delivery-types.js";
+
+const QUEUE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+
+export function hubWorkOf(
+  active: { ids: string[]; artifact?: string; url?: string } | undefined,
+  queue: Delivery[] | undefined,
+  held: HeldWhy | undefined,
+): AgentHubWork | null {
+  const q = queue?.length ?? 0;
+  if (!active && !q) return null;
+  const next = queue?.[0];
+  const artifact = active?.artifact ?? next?.thread.artifact;
+  const url = active?.url ?? next?.thread.url;
+  return {
+    working: active?.ids.length ?? 0,
+    queued: q,
+    ...(q && held ? { held } : {}),
+    ...(artifact ? { artifact } : {}),
+    ...(url ? { url } : {}),
+  };
+}
+
+export class QueueAge {
+  private at = new Map<string, number>();
+  private born = new Map<string, string>();
+  private routes = new Map<string, string>();
+
+  constructor(
+    private readonly now: () => number,
+    private readonly maxMs: () => number = () => QUEUE_MAX_AGE_MS,
+    private readonly instanceOf?: (agent: string) => string | null,
+  ) {}
+
+  mark(id: string, agent: string, instance?: unknown): void {
+    this.at.set(id, this.now());
+    const born =
+      typeof instance === "string" ? instance : this.instanceOf?.(agent);
+    if (born != null) this.born.set(id, born);
+  }
+
+  forget(id: string): void {
+    this.at.delete(id);
+    this.born.delete(id);
+  }
+
+  saved(id: string): { instance?: string } {
+    const born = this.born.get(id);
+    return born === undefined ? {} : { instance: born };
+  }
+
+  private typingNow = new Set<string>();
+
+  async type(
+    agents: Pick<DeliveryAgents, "type" | "route">,
+    agent: string,
+    items: Delivery[],
+    text: string,
+  ): Promise<boolean> {
+    if (this.replaced(agent, items)) return false;
+    for (const dv of items) this.typingNow.add(dv.id);
+    try {
+      const sender: Sender = items.some((dv) => !dv.id.startsWith(EMBED_PREFIX))
+        ? { kind: "hub" }
+        : { kind: "den" };
+      const typed = await agents.type(
+        agent,
+        text,
+        sender,
+        items.map((dv) => dv.id).join("|"),
+      );
+      const route = typed ? agents.route?.(agent) : undefined;
+      if (route) for (const dv of items) this.routes.set(dv.id, route);
+      return typed;
+    } finally {
+      for (const dv of items) this.typingNow.delete(dv.id);
+    }
+  }
+
+  routeOf(id: string): { route?: string } {
+    const route = this.routes.get(id);
+    return route ? { route } : {};
+  }
+
+  inFlight(id: string): boolean {
+    return this.typingNow.has(id);
+  }
+
+  private replaced(agent: string, items: Delivery[]): boolean {
+    return items.some((dv) => {
+      const born = this.born.get(dv.id);
+      return born !== undefined && this.instanceOf?.(agent) !== born;
+    });
+  }
+
+  async stale(
+    agent: string,
+    items: Delivery[],
+    belongs: (dv: Delivery) => Promise<boolean>,
+  ): Promise<Delivery[]> {
+    const out: Delivery[] = [];
+    for (const dv of items) {
+      const at = this.at.get(dv.id);
+      if (at !== undefined && this.now() - at > this.maxMs()) out.push(dv);
+      else if (this.replaced(agent, [dv])) out.push(dv);
+      else if (dv.project && !(await belongs(dv))) out.push(dv);
+    }
+    return out;
+  }
+}
+
+export function carriedThreads(d: Delivery): string[] {
+  const out = new Set<string>(d.thread.id ? [d.thread.id] : []);
+  for (const r of d.replyWith ?? [])
+    if (typeof r.args.thread === "string" && r.args.thread)
+      out.add(r.args.thread);
+  return [...out];
+}

@@ -1,4 +1,40 @@
 import { paneReconnect, reconnectOptions } from "/pane-reconnect.js";
+import { paneKeys } from "/pane-keys.js";
+
+export function cssVar(name) {
+  const v = getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+  return v || undefined;
+}
+
+export function termTheme() {
+  const bg = cssVar("--sunken");
+  const fg = cssVar("--text");
+  const theme = {
+    background: bg,
+    foreground: fg,
+    cursor: cssVar("--accent") ?? fg,
+    cursorAccent: bg,
+    selectionBackground: cssVar("--border-strong"),
+  };
+  for (const k of Object.keys(theme))
+    if (theme[k] === undefined) delete theme[k];
+  return theme;
+}
+
+export function followTermTheme(term) {
+  const apply = () => {
+    term.options.theme = termTheme();
+  };
+  const mode = new MutationObserver(apply);
+  mode.observe(document.documentElement, { attributeFilter: ["data-mode"] });
+  window.addEventListener("den:appearance", apply);
+  return () => {
+    mode.disconnect();
+    window.removeEventListener("den:appearance", apply);
+  };
+}
 
 const panes = new Set();
 let wired = false;
@@ -52,7 +88,40 @@ export async function refusalOf(id, words, timeoutMs = 10_000) {
   }
 }
 
+function parseText(data) {
+  try {
+    return { msg: JSON.parse(data) };
+  } catch {
+    return null;
+  }
+}
+
+const endsSession = (m) =>
+  m?.type === "exit" || (m?.type === "session" && !!m.exited);
+
 export function termPane(o) {
+  let pane = null;
+  const keys = paneKeys({
+    term: () => o.term(),
+    send: (text) => {
+      if (pane?.sock?.readyState !== WebSocket.OPEN) return false;
+      pane.sock.send(new TextEncoder().encode(text));
+      pane.sock.send(JSON.stringify({ type: "sync" }));
+      return true;
+    },
+  });
+  pane = socketPane(keys.watch(o));
+  const stop = pane.stop;
+  pane.stop = () => {
+    keys.drop();
+    stop();
+  };
+  pane.keep = (data) =>
+    keys.keep(data, pane.sock?.readyState === WebSocket.OPEN);
+  return pane;
+}
+
+function socketPane(o) {
   let sock = null;
   let stopped = false;
   let suspended = false;
@@ -111,6 +180,7 @@ export function termPane(o) {
     s.binaryType = "arraybuffer";
     sock = s;
     let opened = false;
+    let ended = false;
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (opened || sock !== s) return;
@@ -140,13 +210,10 @@ export function termPane(o) {
     s.onmessage = (e) => {
       if (sock !== s) return;
       if (typeof e.data === "string") {
-        let msg = null;
-        try {
-          msg = JSON.parse(e.data);
-        } catch {
-          return;
-        }
-        o.onText?.(msg);
+        const got = parseText(e.data);
+        if (!got) return;
+        if (endsSession(got.msg)) ended = true;
+        o.onText?.(got.msg);
         return;
       }
       o.term()?.write(new Uint8Array(e.data));
@@ -163,7 +230,7 @@ export function termPane(o) {
         if (stopped || sock) return;
       }
       o.onClose?.({ opened, refused, why });
-      rc.closed({ opened, refused, why });
+      if (!ended) rc.closed({ opened, refused, why });
     };
   }
   const c = {

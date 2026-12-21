@@ -1,4 +1,4 @@
-import { L, seg, updateCheckText } from "./settings-common.js";
+import { L, maintainerText, seg, updateCheckText } from "./settings-common.js";
 import {
   drawGateBoxes,
   drawGateOutside,
@@ -8,6 +8,8 @@ import {
 import { renderAddress } from "./settings-ui-address.js";
 import { drawRestart } from "./settings-ui-access.js";
 import { GITHUB_WATCH_ROWS } from "./settings-rows-github.js";
+import { GATE_HOLD_ROWS } from "./settings-rows-gate-hold.js";
+import { GATE_LOCK_ROWS } from "./settings-rows-gate.js";
 
 export const SERVER_ROWS = [
   {
@@ -68,7 +70,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Report screenshots, kept for",
     description:
-      "How many days __DEN_TITLE__ keeps the masked screenshot of a report filed from here, for you and this install's own agent to read (report_screenshot). Then it is deleted. __DEN_CLI__ config reports.screenshot_keep_days=30",
+      "How many days __DEN_TITLE__ keeps the masked screenshot of a report filed from here, for you and this install's own agent to read. Then it is deleted. __DEN_CLI__ config reports.screenshot_keep_days=30",
     keywords: ["report", "screenshot", "feedback", "keep", "days", "issue"],
     scope: "user",
     keys: ["reports.screenshot_keep_days"],
@@ -81,7 +83,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Warnings log, largest size",
     description:
-      "While __DEN_TITLE__ runs as a service, its warnings also go to logs/server.log in its state folder, so they are still there after a restart. At this size it moves to server.log.1 (once) and starts again. __DEN_CLI__ config server_log.max_mb=20",
+      "While __DEN_TITLE__ runs as a service, its warnings are also kept in a log file, so they are still there after a restart. At this size __DEN_TITLE__ sets the file aside, keeping one old copy, and starts a new one. __DEN_CLI__ config server_log.max_mb=20",
     keywords: [
       "log",
       "server",
@@ -396,7 +398,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Start wait, in seconds",
     description:
-      "How long `web up` waits for __DEN_TITLE__ to be ready before it says it didn't start. A start that fails ends the wait at once. __DEN_CLI__ config web.start_wait_seconds=120",
+      "How long __DEN_TITLE__ waits, when it is started, to be ready before it says it didn't start. A start that fails ends the wait at once. __DEN_CLI__ config web.start_wait_seconds=120",
     keywords: [
       "start",
       "ready",
@@ -436,7 +438,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Unit test runs at once, on this machine",
     description:
-      "How many unit-test runs (`gate run --kind cpu`) share this machine. Unit and browser test runs wait in separate lines. Every install and repo here shares the same queue. __DEN_CLI__ gate settings --cpu-slots 2",
+      "How many unit-test runs share this machine. Unit and browser test runs wait in separate lines. Every install and repo here shares the same queue. __DEN_CLI__ gate settings --cpu-slots 2",
     keywords: ["gate", "slot", "tests", "queue", "cpu", "parallel"],
     scope: "user",
     keys: ["gate_slots.cpu_slots"],
@@ -487,7 +489,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Hold new unit test runs over this load per core",
     description:
-      "New unit-test runs wait while this machine's 5-minute load average is over this many times its cores, but only while another unit-test run is going: with none going, the next one starts whatever the load. Release runs and runs already going never wait. Each unit-test run also gets its share of the cores in DEN_GATE_WORKERS. 0 turns the hold off. __DEN_CLI__ gate settings --load-hold-per-core 3",
+      "New unit-test runs wait while this machine's 5-minute load average is over this many times its cores, but only while another unit-test run is going: with none going, the next one starts whatever the load. Release runs and runs already going never wait. Each unit-test run is also told its share of the cores. 0 turns the hold off. __DEN_CLI__ gate settings --load-hold-per-core 3",
     keywords: [
       "gate",
       "slot",
@@ -522,7 +524,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Hold new runs here over this much swap in use (GB)",
     description:
-      "New test runs on this machine wait while the swap in use is over this many GB, but only while another run here is going: with none going, the next one starts. A machine can show plenty of free memory while swap fills. Test boxes still take their runs. 0 turns the hold off. __DEN_CLI__ gate settings --swap-hold-gb 8",
+      "New test runs on this machine wait while the swap in use is over this many GB and the machine is under pressure: swap is still growing, or free memory is under its minimum. They wait only while another run here is going. Release runs pass this hold. Test boxes still take their runs. 0 turns the hold off. __DEN_CLI__ gate settings --swap-hold-gb 8",
     keywords: ["gate", "slot", "tests", "queue", "memory", "swap"],
     scope: "user",
     keys: ["gate_slots.swap_hold_gb"],
@@ -531,19 +533,33 @@ export const SERVER_ROWS = [
     write: (v, ctx) => ctx.post({ gate_slots: { swap_hold_gb: v } }),
   },
   {
-    id: "server.gate_memory_reading_keep_seconds",
+    id: "server.gate_swap_grow_gb",
     category: "server",
-    label: "If a memory reading fails, keep the last one for (seconds)",
+    label: "Swap growth that counts as pressure (GB)",
     description:
-      "When free memory or swap can't be read, the last good reading stands this many seconds. After that the reading is unknown, and an unknown reading holds new runs here while another run here is going. 0 holds at once. __DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
+      "Swap over its limit holds new runs here only if it grew by more than this many GB within the window below. High swap that stays flat holds nothing. 0 means growth never holds. __DEN_CLI__ gate settings --swap-grow-gb 2",
     keywords: ["gate", "slot", "tests", "queue", "memory", "swap"],
     scope: "user",
-    keys: ["gate_slots.memory_reading_keep_seconds"],
-    control: { type: "number", min: 0, max: 3600, step: 1 },
-    read: (ctx) => ctx.data.gate_slots?.memoryReadingKeepSeconds ?? 30,
-    write: (v, ctx) =>
-      ctx.post({ gate_slots: { memory_reading_keep_seconds: v } }),
+    keys: ["gate_slots.swap_grow_gb"],
+    control: { type: "number", min: 0, max: 1024, step: 1 },
+    read: (ctx) => ctx.data.gate_slots?.swapGrowGb ?? 2,
+    write: (v, ctx) => ctx.post({ gate_slots: { swap_grow_gb: v } }),
   },
+  {
+    id: "server.gate_swap_grow_window_seconds",
+    category: "server",
+    label: "Swap growth is measured over (seconds)",
+    description:
+      "How far back swap growth is measured. __DEN_CLI__ gate settings --swap-grow-window-seconds 300",
+    keywords: ["gate", "slot", "tests", "queue", "memory", "swap"],
+    scope: "user",
+    keys: ["gate_slots.swap_grow_window_seconds"],
+    control: { type: "number", min: 30, max: 3600, step: 1 },
+    read: (ctx) => ctx.data.gate_slots?.swapGrowWindowSeconds ?? 300,
+    write: (v, ctx) =>
+      ctx.post({ gate_slots: { swap_grow_window_seconds: v } }),
+  },
+  ...GATE_LOCK_ROWS,
   {
     id: "server.gate_vm_memory_share",
     category: "server",
@@ -645,7 +661,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Test run flagged past its estimate, in minutes",
     description:
-      "A test run still going this long after its estimate is flagged in `gate status` and on the Agents page. It is never stopped. __DEN_CLI__ gate settings --overrun-margin-minutes 15",
+      "A test run still going this long after its estimate is flagged in the test queue and on the Agents page. It is never stopped. __DEN_CLI__ gate settings --overrun-margin-minutes 15",
     keywords: ["gate", "slot", "overrun", "estimate", "tests"],
     scope: "user",
     keys: ["gate_slots.overrun_margin_minutes"],
@@ -821,7 +837,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Browser runs need a container",
     description:
-      "On, a browser test run on this machine must say where its browser runs: a container's Playwright endpoint (ws:// or wss://, also from DEN_PW_WS, HUB_PW_WEBKIT_WS or E2E_WEBKIT_WS), or self when the run starts its own container. A run without one is refused, so no test starts a browser on this Mac itself. On by default on macOS, off elsewhere. __DEN_CLI__ gate settings --browser-requires-container 1",
+      "On, a browser test run on this machine must say where its browser runs: in a container it names or starts itself. A run without one is refused, so no test starts a browser on this Mac itself. On by default on macOS, off elsewhere. __DEN_CLI__ gate settings --browser-requires-container 1",
     keywords: [
       "gate",
       "slot",
@@ -898,20 +914,7 @@ export const SERVER_ROWS = [
     read: (ctx) => ctx.data.gate_slots?.mcpGraceMinutes ?? 15,
     write: (v, ctx) => ctx.post({ gate_slots: { mcp_grace_minutes: v } }),
   },
-  {
-    id: "server.gate_waiter_return",
-    category: "server",
-    label:
-      "A waiting test run keeps its place this long after it ends, in minutes",
-    description:
-      "When a waiting test run ends without giving up its place (a restart, or its window closed), its place in line is kept this long. Run again, it takes its place back. After that, the place is let go and the run says so the next time it asks. 0: let go at once. __DEN_CLI__ gate settings --waiter-return-minutes 10",
-    keywords: ["gate", "slot", "queue", "restart", "place", "waiting"],
-    scope: "user",
-    keys: ["gate_slots.waiter_return_minutes"],
-    control: { type: "number", min: 0, max: 1440, step: 1 },
-    read: (ctx) => ctx.data.gate_slots?.waiterReturnMinutes ?? 10,
-    write: (v, ctx) => ctx.post({ gate_slots: { waiter_return_minutes: v } }),
-  },
+  ...GATE_HOLD_ROWS,
   {
     id: "server.gate_class_order",
     category: "server",
@@ -1033,7 +1036,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Browser runs go to",
     description:
-      "Where a browser test run with no --box goes. Here or a test box: the first free browser slot, here or on a test box. A run with no --base-url, or no box for its Playwright version, stays here and says why. Here only: as before; a run goes to a box only with --box. __DEN_CLI__ gate settings --browser-box-default any",
+      "Where a browser test run goes when it names no machine. Here or a test box: the first free browser slot, here or on a test box. A run a test box can't take stays here and says why. Here only: as before; a run goes to a box only when it asks for one. __DEN_CLI__ gate settings --browser-box-default any",
     keywords: ["gate", "slot", "box", "browser", "default", "any", "local"],
     scope: "user",
     keys: ["gate_slots.browser_box_default"],
@@ -1088,7 +1091,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Programs sent through the gate",
     description:
-      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint*, and node --test (Node’s own test runner). __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     keywords: ["gate", "slot", "agent", "program", "command", "jest", "load"],
     scope: "user",
     keys: ["gate_slots.route_commands"],
@@ -1149,6 +1152,14 @@ export const SERVER_ROWS = [
     scope: "user",
     control: { type: "readonly" },
     read: (ctx) => updateCheckText(ctx.data),
+    shell: (ctx, row) => ({
+      kind: "action",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      status: updateCheckText(ctx.data),
+      buttons: [],
+    }),
   },
   {
     id: "server.pin_commit",
@@ -1168,6 +1179,43 @@ export const SERVER_ROWS = [
     write: (v, ctx) => ctx.post({ server_agent_pin_commit: v }),
   },
   {
+    id: "server.team_version",
+    category: "server",
+    label: "When the maintainer moves this __DEN_TITLE__ to a new version",
+    description:
+      "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
+    keywords: [
+      "update",
+      "maintainer",
+      "version",
+      "follow",
+      "notify",
+      "ask",
+      "auto",
+    ],
+    scope: "user",
+    keys: ["server_agent_team_version"],
+    control: seg([
+      { value: "notify", label: "Notify me" },
+      { value: "ask", label: "Ask, then update" },
+      { value: "auto", label: "Update by itself" },
+      { value: "off", label: "Off" },
+    ]),
+    read: (ctx) => ctx.data.server_agent_team_version ?? "ask",
+    write: (v, ctx) => ctx.post({ server_agent_team_version: v }),
+  },
+  {
+    id: "server.maintainer",
+    category: "server",
+    label: "Who maintains this __DEN_TITLE__'s version",
+    description:
+      "One person moves the version for everyone: their __DEN_TITLE__ watches npm and commits the pin, and every other __DEN_TITLE__ follows it. To hand over, change who is named in a pull request.",
+    keywords: ["maintainer", "maintained", "version", "lead", "follow"],
+    scope: "user",
+    control: { type: "readonly" },
+    read: (ctx) => maintainerText(ctx.data),
+  },
+  {
     id: "server.address",
     category: "server",
     label: "__DEN_TITLE__'s address",
@@ -1177,6 +1225,20 @@ export const SERVER_ROWS = [
     scope: "user",
     control: { type: "custom", render: renderAddress },
     read: () => null,
+  },
+  {
+    id: "server.edge_publish_addresses",
+    category: "server",
+    label: "Proxy addresses",
+    description:
+      "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect the next time the proxy is brought up.",
+    keywords: ["edge", "proxy", "publish", "bind", "address", "interface"],
+    scope: "user",
+    keys: ["edge_publish_addresses"],
+    control: { type: "text" },
+    read: (ctx) => ctx.data.edge_publish_addresses ?? "",
+    write: (v, ctx) =>
+      ctx.post({ edge_publish_addresses: String(v ?? "").trim() || null }),
   },
   {
     id: "server.sessions_max",

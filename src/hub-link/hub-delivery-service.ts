@@ -1,6 +1,13 @@
-import { agentPagePath } from "../shared/agent-links.js";
+import {
+  agentLinks,
+  agentPagePath,
+  peopleWebUrl,
+} from "../shared/agent-links.js";
+import { setLineRelay } from "./queued-line.js";
+import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
 import path from "node:path";
+import type { Sender } from "../outbox/outbox.js";
 import type * as AgentOps from "../agents/agent-ops.js";
 import type { AgentsResolved } from "../agents/agent-ops.js";
 import {
@@ -37,6 +44,8 @@ import {
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { embedSettings } from "../apps/embed-settings.js";
+import { deliveryMaxQueueDays, HUB_QUEUE_DAYS } from "./hub-loop.js";
+import { lastRoute } from "../outbox/send.js";
 import { fixtureTestInstall } from "../test-installs/fixture-projects.js";
 
 const PUMP_MS = 2000;
@@ -70,11 +79,39 @@ interface StartOpts {
   log: (line: string) => void;
 }
 
-const MARK_CODES: ReadonlySet<string> = new Set([
-  "permission",
-  "approval",
-  "paused",
-]);
+const MARK_CODES: ReadonlySet<string> = new Set(["permission", "paused"]);
+
+function agentInstance(id: string): string | null {
+  const rec = readRecord(getStateDir(), id);
+  return rec ? `${rec.recordId ?? ""}|${rec.workspace}` : null;
+}
+
+function queueMaxAgeMs(): number {
+  try {
+    return deliveryMaxQueueDays(readUserConfig()) * 86_400_000;
+  } catch {
+    return HUB_QUEUE_DAYS.def * 86_400_000;
+  }
+}
+
+const heldOps = (
+  ops: Pick<typeof AgentOps, "heldNotAtPrompt" | "busyReasonOf">,
+) => ({
+  notAtPrompt: (id: string) => ops.heldNotAtPrompt(id),
+  busyReason: (id: string) => ops.busyReasonOf(id),
+});
+
+async function ownsAgent(id: string, project: string): Promise<boolean> {
+  const rec = readRecord(getStateDir(), id);
+  return !!rec && (rec.workspace === project || rec.project === project);
+}
+
+function agentDenLink(id: string): string | null {
+  const rec = readRecord(getStateDir(), id);
+  return rec
+    ? (agentLinks(peopleWebUrl(), rec.workspace, id)?.agent ?? null)
+    : null;
+}
 
 export async function heldWhyOf(
   ops: Pick<
@@ -151,7 +188,10 @@ async function* chunks(res: Response): AsyncIterable<string> {
 }
 
 export function agentHubWork(agent: string): AgentHubWork | null {
-  return loop?.work(agent) ?? null;
+  const w = loop?.work(agent);
+  if (!w) return null;
+  const rec = readRecord(getStateDir(), agent);
+  return { ...w, link: agentPagePath(rec?.workspace, agent) };
 }
 
 export function stopDeliveries(): void {
@@ -244,7 +284,9 @@ function startHubNotes(log: (line: string) => void): void {
     last = Date.now();
     try {
       await import("./hub-persona-pane.js")
-        .then((m) => m.refreshHubPersonas())
+        .then((m) =>
+          Promise.allSettled([m.refreshHubPersonas(), m.refreshHubSkills()]),
+        )
         .catch(() => undefined);
       if (!every) return;
       const at = await hubAndToken().catch(() => null);
@@ -416,6 +458,33 @@ function streamLimits(
   };
 }
 
+export const typeFor =
+  (
+    ops: Pick<typeof import("../agents/agent-ops.js"), "typeIntoAgent">,
+    d: Parameters<typeof ops.typeIntoAgent>[0],
+  ) =>
+  (id: string, text: string, sender?: Sender, deliveryId?: string) =>
+    ops.typeIntoAgent(d, id, text, {
+      onDraft: "refuse",
+      ...(deliveryId ? { deliveryId } : {}),
+      ...(lastOpts?.log ? { log: lastOpts.log } : {}),
+      ...(sender ? { sender } : {}),
+    });
+
+function heldItemsFor(
+  ops: typeof import("../agents/agent-ops.js"),
+  d: Parameters<typeof ops.agentInputState>[0],
+  o: StartOpts,
+): HeldItems {
+  return new HeldItems({
+    file: path.join(getStateDir(), "hub", "held-told.json"),
+    exists: (id) => !!readRecord(getStateDir(), id),
+    state: (id) => ops.agentInputState(d, id, o.waiting()),
+    type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
+    log: o.log,
+  });
+}
+
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   if (loop && pumpTimer) return loop;
   const hub = await import("./hub.js");
@@ -423,6 +492,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   const { webDeps } = await import("../agents/agent-routes.js");
   if (loop && pumpTimer) return loop;
   const d = webDeps();
+  const held = heldItemsFor(ops, d, o);
   loop = new DeliveryLoop({
     hub: {
       stream: (lastId, signal) =>
@@ -437,11 +507,11 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
             signal,
           });
           yield "";
-          yield* chunks(res);
+          yield* tapHeld(chunks(res), (v) => held.take(v));
         })(),
       list: async (after) => {
         const a = await hubAndToken();
-        return a ? hub.hubListDeliveries(a.url, a.token, after) : [];
+        return a ? hub.hubListDeliveries(a.url, a.token, after, held.sink) : [];
       },
       ack: async (id, body) => {
         const a = await hubAndToken();
@@ -450,9 +520,13 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     agents: {
       state: (id) => ops.agentInputState(d, id, o.waiting()),
-      type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
-      notAtPrompt: (id) => ops.heldNotAtPrompt(id),
+      type: typeFor(ops, d),
+      route: lastRoute,
+      ...heldOps(ops),
+      instance: agentInstance,
+      owns: ownsAgent,
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
+      agentLink: agentDenLink,
       hubTools: (id) => {
         const rec = readRecord(getStateDir(), id);
         return rec && hubToolsFailed(getStateDir(), rec) ? false : null;
@@ -532,6 +606,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         return 256 * 1024;
       }
     },
+    queueMaxAgeMs,
     heartbeatMs: o.heartbeatSeconds * 1000,
     pollMs: o.pollSeconds * 1000,
     log: o.log,
@@ -566,7 +641,9 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   pumpTimer = setInterval(() => {
     if (pumping) return;
     pumping = true;
-    void l.pump().finally(() => (pumping = false));
+    void Promise.allSettled([l.pump(), held.pump()]).finally(
+      () => (pumping = false),
+    );
   }, PUMP_MS);
   pumpTimer.unref();
   return l;
@@ -585,6 +662,7 @@ export function deliveryAckHeld(): boolean {
 
 export async function startDeliveries(o: StartOpts): Promise<void> {
   lastOpts = o;
+  setLineRelay(relayMessage);
   stopDeliveries();
   const l = await ensureLoop(o);
   const at = await hubAndToken().catch(() => null);

@@ -59,7 +59,7 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer();
+  s = await startAgentsPageServer({ serverAgent: "never" });
   const [newest] = (await (await fetch(`${s!.base}/api/changelog`)).json()) as {
     version: string;
   }[];
@@ -129,23 +129,27 @@ async function open(path: string, width = 1280, by?: string): Promise<Page> {
   p.on("pageerror", (e) => errors.push(e.message));
   await signInPage(p, s!.stateDir, s!.base, path);
   await p.waitForSelector(
-    by === "project" ? "#agl [role='group'][data-ws]" : "#agl div[data-band]",
+    by === "project"
+      ? "#agl [role='group'][data-ws]"
+      : '#agl div[data-band]:not([data-band="this-den"])',
     { timeout: 20_000 },
   );
   return p;
 }
 
 async function bands(p: Page): Promise<[string, string[]][]> {
-  const all = await p.$$eval("#agl div[data-band]", (bs) =>
-    bs.map(
-      (b) =>
-        [
-          (b as HTMLElement).dataset.band ?? "",
-          [...b.querySelectorAll("button[data-kind]")].map(
-            (r) => (r as HTMLElement).dataset.id ?? "",
-          ),
-        ] as [string, string[]],
-    ),
+  const all = await p.$$eval(
+    '#agl div[data-band]:not([data-band="this-den"])',
+    (bs) =>
+      bs.map(
+        (b) =>
+          [
+            (b as HTMLElement).dataset.band ?? "",
+            [...b.querySelectorAll("button[data-kind]")].map(
+              (r) => (r as HTMLElement).dataset.id ?? "",
+            ),
+          ] as [string, string[]],
+      ),
   );
   const mine = new Set(Object.values(ag).map((a) => a.sid));
   return all
@@ -156,11 +160,43 @@ async function bands(p: Page): Promise<[string, string[]][]> {
 }
 
 describe("issue 773: four states, one list sorted by who needs you", () => {
+  it("a pinned agent that needs you, or is working, keeps its drag grip in Pinned (issue 2546)", async () => {
+    if (skip()) return;
+    const p = await open("/agents");
+    const toggle = async (agent: "planner" | "reviewer") => {
+      await p
+        .locator(`#agl [data-agent="${ag[agent].id}"] [data-act="row-more"]`)
+        .click();
+      await p.locator('[role="menu"] [role="menuitem"][data-i="0"]').click();
+    };
+    const pinned = (sid: string) =>
+      p.locator(`#agl [data-band="pinned"] button[data-id="${sid}"]`);
+    for (const k of ["planner", "reviewer"] as const) {
+      await toggle(k);
+      await pinned(ag[k].sid).waitFor();
+    }
+    for (const [k, state] of [
+      ["planner", "needs"],
+      ["reviewer", "working"],
+    ] as const) {
+      expect(await pinned(ag[k].sid).getAttribute("data-attn")).toBe(state);
+      expect(await pinned(ag[k].sid).locator("[data-grip]").count()).toBe(1);
+    }
+    for (const k of ["planner", "reviewer"] as const) {
+      await toggle(k);
+      await pinned(ag[k].sid).waitFor({ state: "detached" });
+    }
+    await p.context().close();
+  });
+
   it("All projects: the bands in order, each row's mark, chip and project tag; the sub-line", async () => {
     if (skip()) return;
     const p = await open("/agents");
     await p.waitForFunction(
-      () => document.querySelectorAll("#agl div[data-band]").length >= 4,
+      () =>
+        document.querySelectorAll(
+          '#agl div[data-band]:not([data-band="this-den"])',
+        ).length >= 4,
       null,
       { timeout: 20_000 },
     );
@@ -174,7 +210,13 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
       await p.$$eval('#agl div[data-band] [id^="agb-"]', (hs) =>
         hs.map((h) => h.id),
       ),
-    ).toEqual(["agb-needs", "agb-done", "agb-working", "agb-idle"]);
+    ).toEqual([
+      "agb-this-den",
+      "agb-needs",
+      "agb-done",
+      "agb-working",
+      "agb-idle",
+    ]);
     expect(await p.textContent('#agl [data-band="needs"] [data-count]')).toBe(
       "1",
     );
@@ -200,24 +242,22 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
         "",
       );
     expect(await meta("planner")).toMatch(
-      /^Claude Code · asks to run a command · (now|\d+ min)$/,
+      /^asks to run a command · (now|\d+ min)$/,
     );
-    expect(await meta("reviewer")).toMatch(/^Claude Code · (now|\d+ min)$/);
+    expect(await meta("reviewer")).toMatch(/^(now|\d+ min)$/);
     const finished = await p.evaluate(() =>
       (
         window as unknown as { denMessages: { en: Record<string, string> } }
       ).denMessages.en["ag.meta.finished"].replace(/\{ago\}.*/, ""),
     );
-    expect(
-      (await meta("builder")).startsWith(`Claude Code · ${finished}`),
-    ).toBe(true);
+    expect((await meta("builder")).startsWith(finished)).toBe(true);
     const css = await row("scribe").evaluate((el) => {
       const c = getComputedStyle(el);
       return [c.padding, c.rowGap, c.columnGap, c.borderTopWidth].join(" / ");
     });
     expect(css).toBe("9px 12px 9px 10px / 2px / 10px / 1px");
     const w = await p
-      .locator("#agl")
+      .locator("#aglc")
       .evaluate((el) => el.getBoundingClientRect().width);
     expect(Math.abs(w - 380)).toBeLessThanOrEqual(1);
     const sub = (await p.textContent("#ag-count")) ?? "";
@@ -288,7 +328,11 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     await p.waitForSelector("#agl [role='group'][data-ws]", {
       timeout: 20_000,
     });
-    expect(await p.locator("#agl div[data-band]").count()).toBe(0);
+    expect(
+      await p
+        .locator('#agl div[data-band]:not([data-band="this-den"])')
+        .count(),
+    ).toBe(0);
     const need = [ag.planner, ag.builder, ag.reviewer, ag.scribe].map(
       (a) => a.sid,
     );
@@ -313,12 +357,25 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
       await p.getAttribute(`${sw} [data-by="project"]`, "aria-pressed"),
     ).toBe("true");
     await p.click(`${sw} [data-by="need"]`);
-    await p.waitForSelector("#agl div[data-band]", { timeout: 20_000 });
+    await p.waitForSelector('#agl div[data-band]:not([data-band="this-den"])', {
+      timeout: 20_000,
+    });
     await p.context().close();
   }, 60_000);
 
   it("a saved By project opens grouped by project", async () => {
     if (skip()) return;
+    const choose = async (by: string): Promise<void> => {
+      const q = await open("/agents");
+      const saved = q.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/settings") && r.request().method() === "POST",
+      );
+      await q.click(`#agl [data-by-switch] [data-by="${by}"]`);
+      await saved;
+      await q.context().close();
+    };
+    await choose("project");
     const p = await open("/agents", 1280, "project");
     expect(
       await p.getAttribute(
@@ -329,7 +386,11 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     expect(
       await p.locator("#agl [role='group'][data-ws]").count(),
     ).toBeGreaterThan(0);
-    expect(await p.locator("#agl div[data-band]").count()).toBe(0);
+    expect(
+      await p
+        .locator('#agl div[data-band]:not([data-band="this-den"])')
+        .count(),
+    ).toBe(0);
     const names = await p.$$eval("#agl [role='group'][data-ws]", (gs) =>
       gs.map(
         (g) =>
@@ -341,6 +402,8 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     expect(names.length).toBeGreaterThan(0);
     expect(names.every((n) => n.length > 0)).toBe(true);
     expect(new Set(names).size).toBe(names.length);
+    await p.click('#agl [data-by-switch] [data-by="need"]');
+    await p.waitForSelector('#agl div[data-band]:not([data-band="this-den"])');
     await p.context().close();
   }, 60_000);
 
@@ -352,7 +415,11 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     expect(await p.getAttribute(`${sw} [data-by="need"]`, "aria-pressed")).toBe(
       "true",
     );
-    expect(await p.locator("#agl div[data-band]").count()).toBeGreaterThan(0);
+    expect(
+      await p
+        .locator('#agl div[data-band]:not([data-band="this-den"])')
+        .count(),
+    ).toBeGreaterThan(0);
     expect(await p.evaluate(() => localStorage.getItem("den-agents-by"))).toBe(
       "group",
     );
@@ -362,9 +429,12 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
   it("one project: only its agents, no project tag", async () => {
     if (skip()) return;
     const p = await open("/agents?ws=north");
-    await p.waitForSelector("#agl:not([aria-busy]) div[data-band]", {
-      timeout: 20_000,
-    });
+    await p.waitForSelector(
+      '#agl:not([aria-busy]) div[data-band]:not([data-band="this-den"])',
+      {
+        timeout: 20_000,
+      },
+    );
     const ids = (await bands(p)).flatMap(([, rows]) => rows);
     expect(ids).not.toContain(ag.reviewer.sid);
     expect(ids).toContain(ag.planner.sid);

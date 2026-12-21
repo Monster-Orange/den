@@ -109,7 +109,8 @@ describe("issue 1054: the waits with no button of their own", () => {
   };
 
   it("a drag's save holds the moved row (holdRow) and names a refusal inline, with no pop-up", () => {
-    const fn = body(agentsSource(), "async function moveOrder(");
+    const from = body(agentsSource(), "async function moveOrder(");
+    const fn = from.slice(0, from.indexOf("\n}\n"));
     expect(fn).toMatch(/denShell\.holdRow\?\.\(row\)/);
     expect(fn).not.toMatch(/busyAction\(/);
     expect(fn).toMatch(/#ag-order-err/);

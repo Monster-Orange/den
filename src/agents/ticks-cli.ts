@@ -1,5 +1,8 @@
 import { type AgentsResolved, refused, usage } from "./deps-cli.js";
-import { sendFirstInstruction } from "./input-cli.js";
+import { sendNotice } from "../outbox/notice-send.js";
+import { dropDeadTyped } from "./typed-box-cli.js";
+import { type sendFirstInstruction, takeBackUnsent } from "./input-cli.js";
+import { draftPending } from "../shared/agents/draft-input.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   busyAgentHolds,
@@ -35,6 +38,7 @@ import {
 } from "./lifecycle-cli.js";
 import {
   readRotation,
+  writeRotation,
   syncAfter,
   rotationInfo,
   clearWaiting,
@@ -67,6 +71,7 @@ import { auditConfig } from "../logs-audit/config-audit.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { agentRows } from "./rows-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
+import { endedOnNo } from "./trust-answer.js";
 import {
   refreshHubStanding,
   type GroupsAnswer,
@@ -91,6 +96,22 @@ export type RotationEvent =
     }
   | { kind: "failed"; agent: string; workspace: string; why: string };
 
+function tellRelaunched(d: AgentsResolved, rec: AgentRecord): void {
+  const name = rec.displayName || rec.persona || rec.id;
+  try {
+    new NotificationStore(d.stateDir()).add({
+      kind: "finished",
+      subject: `agent:${rec.id}`,
+      scope: `workspace/${rec.workspace}`,
+      text: `${name} saved its handoff and Den relaunched it.`,
+      msg: { key: "bell.m.handoffRelaunched", vars: { name } },
+      link: `/agents?project=${encodeURIComponent(rec.workspace)}`,
+    });
+  } catch {
+    return;
+  }
+}
+
 const heldByGap = (
   d: AgentsResolved,
   rec: AgentRecord,
@@ -104,6 +125,18 @@ const heldByGap = (
     now,
   );
 
+function resumeBaseOf(
+  files: string,
+  tokens: number,
+  started: number | null | undefined,
+): number | undefined {
+  const s = readRotation(files);
+  if (!s?.resumedByPerson || tokens <= 0) return started ?? undefined;
+  const base = Math.min(s.resumeBase ?? tokens, tokens);
+  if (base !== s.resumeBase) writeRotation(files, { ...s, resumeBase: base });
+  return base;
+}
+
 function markStandingTrigger(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -116,11 +149,16 @@ function markStandingTrigger(
   if (afterContextTokens <= 0 && dailyHour < 0) return;
   const files = agentFilesDir(d.stateDir(), rec.id);
   const rt = afterContextTokens > 0 ? getRuntime(rec.runtime) : undefined;
-  const startTokens = rt?.startTokens?.(rec, d.env) ?? undefined;
+  const tokens = rt?.contextTokens?.(rec, d.env) ?? 0;
+  const startTokens = resumeBaseOf(
+    files,
+    tokens,
+    rt?.startTokens?.(rec, d.env),
+  );
   if (startTokens !== undefined)
     noteStartSize(d.stateDir(), rec, startTokens, afterContextTokens);
   const due = standingTriggerDue(readRotation(files), {
-    tokens: rt?.contextTokens?.(rec, d.env) ?? 0,
+    tokens,
     startTokens,
     afterContextTokens,
     dailyHour,
@@ -174,7 +212,9 @@ export async function rotationTick(
     groups?: () => Promise<GroupsAnswer>;
     branchPr?: PrLookups["branchPr"];
     prState?: PrLookups["prState"];
+    issueState?: PrLookups["issueState"];
     gateActors?: PrLookups["gateActors"];
+    tell?: PrLookups["tell"];
   } = {},
 ): Promise<RotationEvent[]> {
   const events: RotationEvent[] = [];
@@ -184,11 +224,19 @@ export async function rotationTick(
   } catch {
     return events;
   }
+  dropDeadTyped(
+    d.stateDir(),
+    new Set(sessions.filter((x) => !x.exited).map((x) => x.ref.id)),
+  );
   await refreshHubStanding(d.stateDir(), () => d.hub(), o.groups);
   const policyOf = policyResolver(d);
   const gap = o.askGapMs ?? ROTATION_ASK_GAP_MS;
-  const send = o.send ?? sendFirstInstruction;
-  for (const rec of listRecords(d.stateDir())) {
+  const send = o.send ?? sendNotice;
+  const records = listRecords(d.stateDir());
+  const running = records.filter(
+    (r) => !r.stoppedAt && r.session && !sessionOf(sessions, r)?.exited,
+  );
+  for (const rec of records) {
     const who = { agent: rec.id, workspace: rec.workspace };
     try {
       const s = rec.session ? sessionOf(sessions, rec) : undefined;
@@ -199,7 +247,7 @@ export async function rotationTick(
         if (back) events.push(back);
         continue;
       }
-      if (await endFinishedWorker(d, rec, s, pol, now, o)) {
+      if (await endFinishedWorker(d, rec, s, pol, running, now, o)) {
         events.push({ kind: "ended", ...who });
         continue;
       }
@@ -243,6 +291,7 @@ export async function rotationTick(
           why: r.why,
           ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
         });
+        if (wanted) tellRelaunched(d, rec);
         continue;
       }
       if (!mustAsk) {
@@ -305,8 +354,8 @@ export async function askForHandoff(
   d: AgentsResolved,
   id: string,
   ws?: string,
-  send: typeof sendFirstInstruction = sendFirstInstruction,
-  o: { relaunch?: boolean; now?: boolean } = {},
+  send: typeof sendFirstInstruction = sendNotice,
+  o: { relaunch?: boolean; now?: boolean; fromQueue?: boolean } = {},
 ): Promise<
   AgentRecord & {
     resumed?: boolean;
@@ -328,15 +377,20 @@ export async function askForHandoff(
     noteAsked(files, new Date(), true);
     return { ...r.rec, resumed: true };
   }
-  if (!o.now && (await agentTurnBusy(d, rec)) === true) {
-    const q = queueHandoff(d, rec, o.relaunch === true);
+  const later = () => {
+    const q = o.fromQueue
+      ? undefined
+      : queueHandoff(d, rec, o.relaunch === true);
     return {
       ...rec,
-      queued: true,
-      ...(q.already ? { already: true } : {}),
-      ...(q.relaunchAdded ? { relaunchAdded: true } : {}),
+      queued: true as const,
+      ...(q?.already ? { already: true as const } : {}),
+      ...(q?.relaunchAdded ? { relaunchAdded: true as const } : {}),
     };
-  }
+  };
+  const sid = s.ref.id;
+  if (draftPending(sid)) return later();
+  if (!o.now && (await agentTurnBusy(d, rec)) === true) return later();
   const rot = rotationOf(d, rec);
   const files = agentFilesDir(d.stateDir(), rec.id);
   const text = rotationInstruction(
@@ -344,10 +398,15 @@ export async function askForHandoff(
     rot?.due ?? "compactions",
     rot?.compactions ?? readRotation(files)?.compactions ?? 0,
   );
-  if (
-    !(await send(d, s.ref.id, rec.runtime, text, { quietMs: 500, maxMs: 5000 }))
-  )
-    throw refused(`agent ${rec.id}'s session did not take the prompt`);
+  const sent = await send(d, sid, rec.runtime, text, {
+    quietMs: 500,
+    maxMs: 5000,
+    held: () => draftPending(sid),
+  });
+  if (!sent) {
+    await takeBackUnsent(d, sid, rec.runtime, text);
+    return later();
+  }
   noteAsked(files, new Date(), o.relaunch === true);
   return rec;
 }
@@ -384,11 +443,13 @@ export async function handoffQueueTick(
         continue;
       }
       if ((await busyAgentHolds(d, [rec.id])).some((h) => !h.job)) continue;
-      clearQueuedHandoff(d, rec.id);
-      await askForHandoff(d, rec.id, rec.workspace, o.send, {
+      const r = await askForHandoff(d, rec.id, rec.workspace, o.send, {
         relaunch: q.relaunch,
         now: true,
+        fromQueue: true,
       });
+      if (r.queued) continue;
+      clearQueuedHandoff(d, rec.id);
       events.push({ kind: "fired", ...ev });
     } catch (e) {
       events.push({ kind: "failed", ...ev, why: (e as Error).message });
@@ -401,20 +462,24 @@ export async function resumeOrRelaunch(
   d: AgentsResolved,
   id: string,
   ws?: string,
+  o: { bringBack?: boolean } = {},
 ): Promise<
   { kind: "resumed"; s: Resumed } | { kind: "relaunched"; s: Relaunched }
 > {
   undoUnbegunRelaunch(d, agentRecord(d, id, ws), await hostSessions(d));
   const rec = agentRecord(d, id, ws);
   const rot = rotationOf(d, rec);
-  if (rot?.ready && (rot.onDue === "auto" || rot.relaunchWanted))
+  if (o.bringBack && rot?.ready && (rot.onDue === "auto" || rot.relaunchWanted))
     return {
       kind: "relaunched",
       s: await relaunchAgent(d, id, ws, {
         ...(rot.onDue === "auto" ? { auto: true } : {}),
       }),
     };
-  return { kind: "resumed", s: await resumeAgent(d, id, ws) };
+  return {
+    kind: "resumed",
+    s: await resumeAgent(d, id, ws, { countAgain: !o.bringBack }),
+  };
 }
 
 export type ExitEvent = {
@@ -475,6 +540,19 @@ export async function exitTick(
   return out;
 }
 
+async function saidNo(
+  d: AgentsResolved,
+  rec: AgentRecord,
+  s: SessionInfo,
+): Promise<boolean> {
+  const c = await d.connectExisting();
+  try {
+    return c ? await endedOnNo(c, rec, s, d.env) : false;
+  } finally {
+    c?.close();
+  }
+}
+
 async function unaskedExit(
   d: AgentsResolved,
   s: SessionInfo,
@@ -488,6 +566,8 @@ async function unaskedExit(
     if (!rec || rec.stoppedAt || rec.restartFailed) return undefined;
     if (rec.unaskedExit?.session === s.ref.id) return undefined;
     const code = s.exitCode ?? 0;
+    if (rec.trustDeclined || (code !== 0 && rec.trustAsked)) return undefined;
+    if (await saidNo(d, rec, s)) return undefined;
     const who = { agent: rec.id, workspace: rec.workspace, code };
     const prev = rec.unaskedExit;
     const at = now.toISOString();
@@ -532,7 +612,9 @@ async function unaskedExit(
       return { kind: "left", ...who, why };
     }
     try {
-      const r = await resumeOrRelaunch(d, rec.id, rec.workspace);
+      const r = await resumeOrRelaunch(d, rec.id, rec.workspace, {
+        bringBack: true,
+      });
       const back = agentRecord(d, rec.id, rec.workspace);
       writeRecord(d.stateDir(), {
         ...back,

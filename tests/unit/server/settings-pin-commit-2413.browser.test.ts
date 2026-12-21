@@ -11,7 +11,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import { openSettingRow, pressFooterSave } from "./helpers/settings-popup.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -121,7 +121,7 @@ describe("Settings' own-updates row (issue 2413)", () => {
       const q = p.locator("dialog[open]").getByRole("searchbox");
       await q.fill(word);
       await p
-        .locator('dialog[open] a[data-dn-to="den"][href*="settings=server"]')
+        .locator('dialog[open] a[data-dn-to="den"][href*="settings=updates"]')
         .waitFor({ timeout: 5_000 });
       await p.context().close();
     },
@@ -145,6 +145,7 @@ describe("Settings' own-updates row (issue 2413)", () => {
         r.request().method() === "POST",
     );
     await box.locator('input[type="radio"][value="pr"]').click();
+    await pressFooterSave(p);
     expect((await post).status()).toBe(200);
     expect(saved()).toBe("pr");
     await p.context().close();

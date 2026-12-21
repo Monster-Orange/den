@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
-import { patchCoachEnabled } from "../../coach/settings.js";
+import * as coach from "../../coach/settings.js";
 import { writeUserFile } from "../../shared/setting-changes.js";
 import {
   configuredRuntimeCatalog,
@@ -25,8 +25,8 @@ import {
   type SettingCategory,
 } from "../../approvals/approval-policy.js";
 import { patchHubAllowTools, patchHubUrl } from "../../hub-link/hub.js";
-import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
-import { patchPinCommit } from "../../updates/pin-commit-setting.js";
+import { HUB_FIELD_KEYS } from "../../hub-link/hub-loop.js"; import { ACCOUNT_FIELD_KEYS } from "../../agents/account-restart.js";
+import * as pin from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
 import {
@@ -42,6 +42,7 @@ import {
   SUPPORTED_LANGUAGES,
 } from "../../projects/editor-catalog.js";
 import { plainText } from "../../shared/agents/sandbox-set.js";
+import { appliesLine, appliesNote, runningAgentsOf, type AppliesKind } from "./setting-change-applies.js";
 import {
   line,
   reviewLines,
@@ -49,6 +50,8 @@ import {
   type ReviewLine,
 } from "../../approvals/review-lines.js";
 import { configKeyNames, patchConfigKey } from "./config-command.js";
+import { patchGiven } from "./setting-bool-text.js";
+import { checkPublishAddresses, PUBLISH_ADDRESSES_KEY, widensPublishAddresses } from "../../edge/publish-addresses.js";
 import { patchCliRows } from "../../shared/settings-cli-rows.js";
 import { GATE_DEFAULTS, onOff } from "../../gate/rules.js";
 import {
@@ -64,6 +67,7 @@ import {
   LOWER_WIDENS,
   SAFE_AT_ZERO,
   ZERO_IS_UNLIMITED,
+  nameArray,
 } from "./setting-cap-rules.js";
 
 export const SETTING_CHANGE_ACTION = "setting_change";
@@ -74,15 +78,15 @@ export const SETTING_BACKUPS_KEPT = 20;
 export type SettingSeverity = "low" | "medium" | "high";
 export type { SettingCategory };
 
-export interface SettingKind {
+export interface SettingKind extends AppliesKind {
   category: SettingCategory;
   severity: SettingSeverity;
   widens: boolean;
-  restart?: "server";
 }
 
 export const NARROW_SETTINGS: readonly string[] = [
   "install_mode",
+  ...coach.COACH_RELEASE_KEYS,
   "cli_tabs",
   "log_window_lines",
   "panes.reconnect_seconds",
@@ -117,6 +121,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "agents_list.host_timeout_seconds",
   "agents_list.refresh_timeout_seconds",
   "agents.coach.enabled",
+  "agents.coach.run_at",
   ...AGENTS_USER_LIMIT_KEYS.map((k) => `agents.${k}`),
   "agents.shell_path_timeout_seconds",
   "agents.draft_hold_max_minutes",
@@ -158,6 +163,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "git_reads.at_once",
   "hub.groups_cache_seconds",
   "hub.delivery_loop",
+  "hub.delivery_max_queue_days",
   "alerts.desktop",
   "alerts.phone",
   "alerts.quiet.from",
@@ -179,13 +185,15 @@ export const NARROW_SETTINGS: readonly string[] = [
 ];
 
 export const WIDENING_SETTINGS: readonly string[] = [
-  ...USER_ONLY_WIDENING,
+  PUBLISH_ADDRESSES_KEY, ...USER_ONLY_WIDENING,
   ...AGENT_GIT_SETTING_KEYS,
-  "agents.default_mode",
-  "server_agent.self_update",
-  "server_agent.pin_commit",
+  "agents.default_mode", "agents.account_pairs",
+  ...pin.UPDATE_KEYS,
   "hub.allow_tools",
+  "hub.skills",
+  "hub.new_text_versions",
   "hub.url",
+  "outbox.socket_route",
   "embed",
   "embed.origins",
   "embed.key_minutes",
@@ -207,13 +215,17 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "web.pair_requests_per_minute",
   "web.agent_view",
   "web.agent_view_minutes",
+  "web.local_reads_need_proof",
   "web.bridge_listen",
   "agents.issue_writes",
   "agents.issue_writes_per_hour",
   "agents.issue_writes_visibility_minutes",
   "agents.issue_writes_public",
+  "agents.accept_den_asks",
   "agents.keep_running_after_logout",
   "services.restore_on_boot",
+  "services.login_env",
+  "services.login_env_skip",
   "held_writes.wait_minutes",
   "hub.groups",
   "reports.hub_screenshot_max_mb",
@@ -250,16 +262,18 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
       "agents.issue_writes",
       "agents.issue_writes_per_hour",
       "agents.issue_writes_public",
+      "agents.accept_den_asks",
       "agents.keep_running_after_logout",
       "services.restore_on_boot",
+      "services.login_env",
+      "services.login_env_skip",
       "local_dev",
       "agents.default_mode",
-      "server_agent.self_update",
-      "server_agent.pin_commit",
+      ...pin.UPDATE_KEYS,
     ],
   ],
   ["look", ["web.machine_name"]],
-  ["network", ["web.**", "embed", "embed.**", "hub.url"]],
+  ["network", ["web.**", "embed", "embed.**", "hub.url", PUBLISH_ADDRESSES_KEY]],
   [
     "integrations",
     [
@@ -334,13 +348,6 @@ export function matchesSetting(pattern: string, key: string): boolean {
 const level = (v: unknown): number | null =>
   typeof v === "boolean" ? (v ? 1 : 0) : typeof v === "number" ? v : null;
 
-const nameArray = (v: unknown): string[] | null =>
-  v === undefined || v === null
-    ? []
-    : Array.isArray(v) && v.every((x) => typeof x === "string")
-      ? (v as string[])
-      : null;
-
 function skillSet(v: unknown, pack: string): Set<string> | null {
   let pin;
   try {
@@ -363,16 +370,17 @@ const programs = (v: unknown): string[] | null =>
         .filter(Boolean)
     : null;
 
+const ON = (v: unknown): boolean => onOff(v) !== false;
+const PS: readonly InstallMode[] = ["personal", "strict"];
+
 const WIDENS_AT: readonly [
   key: string,
   widens: (v: unknown, before?: unknown, key?: string) => boolean,
   modes: readonly InstallMode[],
 ][] = [
-  [
-    "agents.issue_writes_public",
-    (v) => onOff(v) !== false,
-    ["personal", "strict"],
-  ],
+  [PUBLISH_ADDRESSES_KEY, widensPublishAddresses, ["personal", "strict"]],
+  ["agents.issue_writes_public", ON, PS],
+  ["agents.accept_den_asks", ON, PS],
   [
     "gate.browser_requires_container",
     (v, before) => {
@@ -488,6 +496,7 @@ export function settingKind(
     severity: SEVERITY[category],
     widens,
     ...(restart ? { restart } : {}),
+    ...(is(["agents.git.*"]) ? { atAgentStart: true as const } : {}),
   };
 }
 
@@ -543,6 +552,7 @@ const SETTING_KEYS: readonly {
     key: "approvals.**",
     check: (u) => void readPolicySetting(u.approvals),
   },
+  { key: PUBLISH_ADDRESSES_KEY, check: checkPublishAddresses },
   {
     key: "web.edge_unattested",
     check: (u) => {
@@ -638,7 +648,7 @@ function checkSecretRefs(raw: unknown): void {
   )
     throw new Error("secrets.required: true or false");
   for (const [blk, keys] of [
-    ["doppler", ["project", "config"]],
+    ["doppler", ["project", "config", "token"]],
     ["onepassword", ["account", "token"]],
   ] as const) {
     const b = s[blk];
@@ -648,13 +658,13 @@ function checkSecretRefs(raw: unknown): void {
       if (!(keys as readonly string[]).includes(k))
         throw new Error(`secrets.${blk}.${k} is not a setting Den reads`);
       const v = (b as Record<string, unknown>)[k];
-      if (blk === "onepassword" && k === "token") {
+      if (k === "token") {
         if (
           v !== undefined &&
           v !== null &&
           (typeof v !== "string" || !SECRET_SOURCE_RE.test(v))
         )
-          throw new Error(`secrets.onepassword.token: ${NOT_A_VALUE}`);
+          throw new Error(`secrets.${blk}.token: ${NOT_A_VALUE}`);
       } else name(v, `secrets.${blk}.${k}`);
     }
   }
@@ -745,7 +755,7 @@ const FIELD_KEYS: readonly {
       return { ok: true };
     },
   },
-  { key: "agents.coach.enabled", patch: patchCoachEnabled },
+  ...coach.COACH_FIELDS,
   ...(["name", "email"] as const).map((k) => ({
     key: `agents.git.${k}`,
     patch: ((u, v) => patchAgentGitSetting(u, k, v)) as FieldPatch,
@@ -767,9 +777,10 @@ const FIELD_KEYS: readonly {
       return { ok: true };
     },
   },
-  { key: "server_agent.pin_commit", patch: patchPinCommit },
+  { key: "server_agent.pin_commit", patch: pin.patchPinCommit },
+  { key: "server_agent.team_version", patch: pin.patchTeamVersion },
   { key: "hub.allow_tools", patch: patchHubAllowTools },
-  { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
+  ...HUB_FIELD_KEYS, ...ACCOUNT_FIELD_KEYS,
   {
     key: "hub.url",
     also: ["hub.token", "hub.mcp_url"],
@@ -1064,6 +1075,7 @@ export interface SettingChangeDeps {
   denConfig: () => DenConfig;
   audit: (detail: string, reason?: string) => void;
   now: () => string;
+  runningAgents?: () => string[];
 }
 
 export interface SettingChangeArgs {
@@ -1240,9 +1252,8 @@ export function checkSettingChange(
       );
     if (!Object.hasOwn(raw, "value"))
       return no("value is required (null puts Den's default back)");
-    const value = raw.value === undefined ? null : raw.value;
     const reason = reasonOf(raw.reason);
-    const bad = value === null ? null : valueProblem(value);
+    const bad = raw.value == null ? null : valueProblem(raw.value);
     if (bad) return no(bad);
     const doc = readDoc(d.userFile);
     const before = (doc.toJS() ?? {}) as Record<string, unknown>;
@@ -1250,8 +1261,9 @@ export function checkSettingChange(
       return no(
         "config/local/user.yml is not a mapping: a person fixes it first",
       );
-    const after = structuredClone(before);
-    const p = patchKey(after, key, value, d.denConfig());
+    const { value, after, p } = patchGiven(raw.value ?? null, before, (u, v) =>
+      patchKey(u, key, v, d.denConfig()),
+    );
     if (!p.ok) {
       if (p.unknown) {
         const near = nearest(key);
@@ -1377,12 +1389,7 @@ export function checkSettingChange(
         "ap.det.setting_change.writes",
         { key },
       ),
-      kind.restart
-        ? line(
-            "Den reads it when it starts: it applies after a restart of Den (den_restart_server).",
-            "ap.det.setting_change.restart",
-          )
-        : line("It applies at once.", "ap.det.setting_change.atOnce"),
+      appliesLine(kind, d.runningAgents?.() ?? []),
     ];
     const r = reviewLines(lines);
     return {
@@ -1442,6 +1449,8 @@ export function runSettingChange(
       previous: unknown;
       set: unknown;
       restart: boolean;
+      applies: "at_once" | "agent_start" | "restart";
+      restartAgents: string[];
       note: string;
       backup?: string;
     }
@@ -1469,7 +1478,6 @@ export function runSettingChange(
     `setting_change ${trailChange(key, getPath(c.before, key.split(".")), value, "default")}${asked?.agent ? ` (asked by ${asked.agent})` : ""}`,
     reason,
   );
-  const restart = c.kind.restart === "server";
   const parts = key.split(".");
   const after = (yaml.parse(text) ?? {}) as Record<string, unknown>;
   return {
@@ -1478,10 +1486,7 @@ export function runSettingChange(
     value,
     previous: getPath(c.before, parts) ?? null,
     set: getPath(after, parts) ?? null,
-    restart,
-    note: restart
-      ? `${key} is set. Den reads it when it starts: ask for den_restart_server to apply it.`
-      : `${key} is set, and applies at once.`,
+    ...appliesNote(key, c.kind, d.runningAgents?.() ?? []),
     ...(kept ? { backup: kept } : {}),
   };
 }
@@ -1503,6 +1508,7 @@ export function settingChangeDeps(o: {
     },
     audit: o.audit,
     now: () => new Date().toISOString(),
+    runningAgents: () => runningAgentsOf(o.stateDir),
   };
 }
 

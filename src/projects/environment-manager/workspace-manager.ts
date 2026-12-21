@@ -1,3 +1,4 @@
+import { UnpushedWorkError, unpushedUnder } from "../unpushed-work.js";
 import { execSync, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -12,6 +13,7 @@ import {
   spawnStreaming,
 } from "../../shared/process/spawn-streaming.js";
 import { buildServiceEnv, opCommandEnv } from "./service-env.js";
+import { commandEnv } from "../../shared/process/login-env.js";
 import { assertSafeCloneDestination } from "./clone-guard.js";
 import {
   SAFE_SLUG_RE,
@@ -212,7 +214,11 @@ export function runSetupHidden(
     const proc = spawnStreaming(
       guardedCmd,
       [],
-      opCommandEnv(process.env, buildServiceEnv(), NON_INTERACTIVE_SETUP_ENV),
+      opCommandEnv(
+        commandEnv(),
+        buildServiceEnv(commandEnv()),
+        NON_INTERACTIVE_SETUP_ENV,
+      ),
       (line) => {
         clearStall();
         if (INTERACTIVE_PROMPT_RE.test(line.trim())) {
@@ -245,7 +251,7 @@ export function runSetupInteractive(repoPath: string): Promise<number> {
   return new Promise<number>((resolve) => {
     spawnInteractive(
       setupCmd,
-      opCommandEnv(process.env, buildServiceEnv()),
+      opCommandEnv(commandEnv(), buildServiceEnv(commandEnv())),
       resolve,
       repoPath,
     );
@@ -443,26 +449,20 @@ export function ensureWorkspaceClone(
   return cloneDir;
 }
 
-export function deleteWorkspaceDirectory(workspaceName: string): void {
-  const wsDir = path.join(DEN_WORKSPACES_DIR, workspaceName);
+export function workspaceDirectoryPath(workspaceName: string): string {
+  return path.join(DEN_WORKSPACES_DIR, workspaceName);
+}
+
+export async function deleteWorkspaceDirectory(
+  workspaceName: string,
+  opts: { deleteUnpushed?: boolean } = {},
+): Promise<void> {
+  const wsDir = workspaceDirectoryPath(workspaceName);
   if (!fs.existsSync(wsDir)) return;
 
-  for (const entry of fs.readdirSync(wsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const repoDir = path.join(wsDir, entry.name);
-    try {
-      const unpushed = gitCapture(
-        "git log --oneline @{u}..HEAD 2>/dev/null | wc -l",
-        repoDir,
-      );
-      if (parseInt(unpushed, 10) > 0) {
-        console.warn(
-          `  ⚠ ${entry.name} has unpushed commits — push before deleting`,
-        );
-      }
-    } catch {
-      /* empty */
-    }
+  if (!opts.deleteUnpushed) {
+    const work = await unpushedUnder(wsDir);
+    if (work.length) throw new UnpushedWorkError(work);
   }
 
   assertOwnWorkspaceDir(wsDir, getDistRoot());

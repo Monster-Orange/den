@@ -1,16 +1,22 @@
+import { waitView } from "./mcp-wait.js";
 import {
   expectedStart,
+  releaseWaitsFor,
   loadHold,
   memoryHold,
-  swapHold,
+  swapHoldFor,
+  type SwapHold,
   overrun,
   priorityIds,
   queueEnd,
   queueMinOf,
   yieldedTo,
   type EstimateSource,
+  type GateEntry,
   type MachineReading,
 } from "./rules.js";
+import { swapSlot } from "./swap-pressure.js";
+import { lockGiveUps } from "./lock-wait.js";
 import { boxEndpoints, boxSkipReason, type GateBox } from "./boxes.js";
 import { classOf, windowHeld } from "./classes.js";
 import { vmOvercommit } from "./vms.js";
@@ -42,6 +48,7 @@ export interface GateSlotView {
   expectedStart?: string;
   priority?: { reason: string; holds: boolean };
   yieldedTo?: string[];
+  waitsFor?: string[];
   class?: string;
   window?: string;
   loadHold?: {
@@ -52,7 +59,14 @@ export interface GateSlotView {
     cores?: number;
   };
   memoryHold?: { free: number | null; limit: number; unavailable?: true };
-  swapHold?: { usedGb: number | null; limitGb: number; unavailable?: true };
+  swapHold?: {
+    usedGb: number | null;
+    limitGb: number;
+    cause?: SwapHold["cause"];
+    grewGb?: number;
+    windowSeconds?: number;
+    unavailable?: true;
+  };
   startHold?: { load: number; limit: number; since: string };
 }
 
@@ -160,7 +174,11 @@ export function gateView(
   const freeMem = store.freeMemory();
   const memHold = memoryHold(all, settings, freeMem);
   const swapGb = store.swapUsedGb();
-  const swHold = swapHold(all, settings, swapGb);
+  const swapFor = swapHoldFor(all, settings, store.swapRead(), freeMem);
+  const waitsFor = (e: GateEntry) => {
+    const w = releaseWaitsFor(all, e.id, settings, now);
+    return w ? { waitsFor: w.ids } : {};
+  };
   const slots: GateSlotView[] = all.map((e) => ({
     id: e.id,
     kind: e.kind,
@@ -209,19 +227,9 @@ export function gateView(
             : { free: Math.round(memHold.free), limit: memHold.limit },
         }
       : {}),
-    ...(swHold &&
-    !e.grantedAt &&
-    (!e.where || e.where === "local" || e.where === "any")
-      ? {
-          swapHold: swHold.unavailable
-            ? {
-                usedGb: null,
-                limitGb: swHold.limitGb,
-                unavailable: true as const,
-              }
-            : { usedGb: swHold.usedGb, limitGb: swHold.limitGb },
-        }
-      : {}),
+    ...swapSlot(e, swapFor(e)),
+    ...waitsFor(e),
+    ...waitView(e, now),
     ...(e.grantedAt
       ? {
           grantedAt: e.grantedAt,
@@ -254,6 +262,7 @@ export function gateView(
     outsideToday: store.outsideToday(),
     machine: machineView(store, freeMem, swapGb, !!o.vmsNow),
     removed: removedView(store, now),
+    lockGiveUps: lockGiveUps(store.dir, now),
   };
 }
 

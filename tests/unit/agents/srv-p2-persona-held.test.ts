@@ -13,6 +13,7 @@ import {
 } from "../../../src/agents/agent-ops.js";
 import { enText } from "../server/helpers/en-catalog.js";
 import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
+import { hubOffers } from "./helpers/hub-offers.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
@@ -92,16 +93,15 @@ describe("SRV-P2: persona_update", () => {
     expect(after.instructions).toBe(mine.instructions);
   });
 
-  it("a built-in persona, an unknown one, or no change is refused before anything waits", async () => {
+  it("a Hub persona, an unknown one, or no change is refused before anything waits", async () => {
     const r = await rig();
+    await hubOffers(r, ["reviewer"]);
     const d = resolveAgentsDeps(r.deps);
     const why = (a: Record<string, unknown>) => {
       const c = checkPersonaUpdate(d, a);
       return c.ok ? "" : c.error;
     };
-    expect(why({ id: "planner", description: "x" })).toMatch(
-      /planner is built in: duplicate it/,
-    );
+    expect(why({ id: "hub.reviewer", description: "x" })).not.toBe("");
     expect(why({ id: "nobody", description: "x" })).toMatch(
       /no persona "nobody"/,
     );

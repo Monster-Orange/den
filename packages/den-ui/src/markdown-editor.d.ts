@@ -10,6 +10,12 @@ export type InlineFormat = "bold" | "italic" | "code" | "strike";
 export type BlockFormat = "heading" | "bullet" | "ordered" | "quote";
 export type MarkdownFormat = InlineFormat | BlockFormat | "link";
 
+export interface MarkdownFullScreen {
+  title?: string;
+  summary?: string;
+  actions?: Element;
+}
+
 export interface MarkdownEditorOptions {
   /** The text it opens with: the Markdown source, kept byte for byte. */
   value?: string;
@@ -48,6 +54,7 @@ export interface MarkdownEditorOptions {
   rows?: number;
   /** full: false hides the toolbar (the shortcuts still work). */
   toolbar?: boolean;
+  fullScreen?: boolean | MarkdownFullScreen;
   /** No link button (a field whose text may not hold a link). */
   noLinks?: boolean;
   autoFocus?: boolean;

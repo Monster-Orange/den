@@ -4,14 +4,24 @@ import * as fs from "fs";
 import * as path from "path";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
-import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
+import {
+  listRecords,
+  readRecord,
+  writeRecord,
+} from "../../../src/shared/agents/records.js";
 import { rotationInfo } from "../../../src/shared/agents/rotation.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
 import {
   resolveAgentsDeps,
   rotationTick,
 } from "../../../src/agents/agent-ops.js";
+import { listAgents } from "../../../src/agents/rows-cli.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+import { setPoc } from "../../../src/shared/agents/standing.js";
+import { typeMessage } from "../../../src/ui/server/agent-say.js";
+import { savedWork } from "../../../src/agents/saved-work.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
@@ -24,13 +34,13 @@ const at = (min: number) => new Date(T0.getTime() + min * 60_000);
 const rec = (r: Rig) => readRecord(r.stateDir, "planner")!;
 
 async function started(r: Rig, standing = false): Promise<void> {
-  const packs = path.join(r.dir, "personas");
+  setRotateValue(r.stateDir, "install", undefined, "on_pr_merged", true);
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "planner.md"),
     `---\nname: planner\nstanding: ${standing}\nden_hooks: true\n---\nYou plan.\n`,
   );
-  r.config.personaPacks = ["personas"];
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
   r.deps.stopWaitMs = 2000;
   expect(
@@ -52,8 +62,14 @@ async function started(r: Rig, standing = false): Promise<void> {
 
 function onBranch(r: Rig, branch: string): void {
   const cwd = rec(r).cwd;
-  execFileSync("git", ["init", "-q"], { cwd });
+  execFileSync("git", ["init", "-q"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd,
+  });
   execFileSync("git", ["symbolic-ref", "HEAD", `refs/heads/${branch}`], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd,
   });
   fs.writeFileSync(path.join(cwd, ".git", "info", "exclude"), "*\n");
@@ -70,7 +86,7 @@ function git(cwd: string, ...args: string[]): void {
       "-c",
       "commit.gpgsign=false",
     ].concat(args),
-    { cwd },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd },
   );
 }
 
@@ -119,12 +135,23 @@ function turn(
   );
 }
 
-function github(state: string | null, others: Record<string, string> = {}) {
+function github(
+  state: string | null,
+  others: Record<string, string> = {},
+  issue: "OPEN" | "CLOSED" | "unreadable" = "CLOSED",
+) {
   const asked: string[] = [];
+  const issuesAsked: number[] = [];
   const more: { gate: string[]; head?: string } = { gate: [] };
   return {
     more,
     asked,
+    issuesAsked,
+    issueState: async (n: number) => {
+      issuesAsked.push(n);
+      if (issue === "unreadable") throw new Error("offline");
+      return issue;
+    },
     branchPr: async (branch: string) => {
       asked.push(branch);
       return state === null ? null : { url: PR, state, headRefOid: more.head };
@@ -146,6 +173,7 @@ async function ticks(
       branchPr: gh.branchPr,
       prState: gh.prState,
       gateActors: () => gh.more.gate,
+      issueState: gh.issueState,
       send: async () => true,
     });
     kinds.push(...events.map((e) => e.kind));
@@ -233,6 +261,35 @@ describe("a worker ends with its pull request", () => {
     expect(rec(r).ownPrs?.sort()).toEqual([OTHER, PR].sort());
   });
 
+  it("never ends either of two agents on a branch only because they share its folder", async () => {
+    const r = await rig();
+    await started(r);
+    expect(
+      await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
+    ).toBe(0);
+    await settle();
+    const [one, two] = listRecords(r.stateDir);
+    expect(two!.cwd).toBe(one!.cwd);
+    turn(r);
+    expect(await ticks(r, github("MERGED"), 0, 11, 30)).not.toContain("ended");
+    for (const a of listRecords(r.stateDir)) {
+      expect(a.stoppedAt).toBeUndefined();
+      expect(a.ownPrs).toBeUndefined();
+    }
+  });
+
+  it("ends the one of two sharing agents whose own gh pr create made the pull request", async () => {
+    const r = await rig();
+    await started(r);
+    expect(
+      await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
+    ).toBe(0);
+    await settle();
+    turn(r, { ran: ["gh pr create --fill", `${OTHER}\n`] });
+    expect(await ticks(r, github("MERGED"), 0, 11)).toEqual(["ended"]);
+    expect(rec(r).endedFor).toEqual([OTHER]);
+  });
+
   it("counts the pull request its own gh pr create made", async () => {
     const r = await rig();
     await started(r);
@@ -280,6 +337,8 @@ describe("a worker ends with its pull request", () => {
     commit(rec(r).cwd);
     const gh = github("MERGED");
     gh.more.head = execFileSync("git", ["rev-parse", "HEAD"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: rec(r).cwd,
     })
       .toString()
@@ -357,5 +416,226 @@ describe("a worker ends with its pull request", () => {
       standing: false,
     });
     expect(info?.due).toBeUndefined();
+  });
+});
+
+describe("issue 2618: ending a worker is recorded and told", () => {
+  async function end(r: Rig, tell: string[] = []) {
+    await started(r);
+    turn(r);
+    setPoc(r.stateDir, "north", "lead");
+    const gh = github("MERGED");
+    for (const m of [0, 11])
+      await rotationTick(resolveAgentsDeps(r.deps), at(m), {
+        branchPr: gh.branchPr,
+        prState: gh.prState,
+        gateActors: () => [],
+        issueState: gh.issueState,
+        send: async () => true,
+        tell: async (to: string) => {
+          tell.push(to);
+          return true;
+        },
+      });
+  }
+  const rows = () =>
+    recentActions().filter(
+      (a) => a.code === "worker_ended" && a.target === "planner",
+    );
+  const notices = (r: Rig) =>
+    new NotificationStore(r.stateDir)
+      .list()
+      .filter((n) => n.msg?.key === "bell.m.workerEnded");
+
+  it("writes one audit row by Den, with the reason and the pull requests", async () => {
+    const r = await rig();
+    const before = rows().length;
+    await end(r);
+    const made = rows().slice(before);
+    expect(made).toHaveLength(1);
+    expect(made[0]).toMatchObject({
+      principal: "den",
+      reason: "pr_done",
+      targetWorkspace: "north",
+    });
+    expect(made[0]!.detail).toContain(PR);
+  });
+
+  it("tells the person in Updates, with Resume, and the point of contact", async () => {
+    const r = await rig();
+    const told: string[] = [];
+    await end(r, told);
+    expect(notices(r)).toHaveLength(1);
+    expect(notices(r)[0]).toMatchObject({
+      kind: "service",
+      resume: { workspace: "north", agent: "planner" },
+    });
+    expect(told).toEqual(["lead"]);
+  });
+
+  it("the agent's row carries why, until it is resumed", async () => {
+    const r = await rig();
+    await end(r);
+    const row = async () =>
+      (await listAgents(resolveAgentsDeps(r.deps), "north", {})).find(
+        (a) => a.agent === "planner",
+      )!;
+    expect((await row()).ended).toEqual({ why: "pr_done", prs: [PR] });
+    writeRecord(r.stateDir, {
+      ...rec(r),
+      stoppedAt: "2027-01-01T00:00:00.000Z",
+    });
+    expect((await row()).ended).toBeUndefined();
+  });
+
+  it("a message to it answers that it was ended", async () => {
+    const r = await rig();
+    await end(r);
+    await expect(
+      typeMessage(resolveAgentsDeps(r.deps), rec(r), "hi"),
+    ).rejects.toMatchObject({ status: 409, code: "worker_ended" });
+  });
+
+  it("a stop that fails leaves no row and no notice", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r);
+    for (const pty of r.made)
+      pty.kill = () => {
+        throw new Error("no");
+      };
+    const before = rows().length;
+    const gh = github("MERGED");
+    for (const m of [0, 11])
+      await rotationTick(resolveAgentsDeps(r.deps), at(m), {
+        branchPr: gh.branchPr,
+        prState: gh.prState,
+        gateActors: () => [],
+        issueState: gh.issueState,
+        send: async () => true,
+      });
+    expect(rec(r).stoppedAt).toBeUndefined();
+    expect(rows().length).toBe(before);
+    expect(notices(r)).toHaveLength(0);
+  });
+});
+
+describe("issue 2619: saved work keeps a worker", () => {
+  const write = (r: Rig, file: string, text: string) => {
+    const to = path.join(r.stateDir, file);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, text);
+  };
+  const handoff = (next: string) =>
+    `## Objective\no\n## State\ns\n## Open items\nnone\n## How to QA\nq\n## Next step\n${next}\n`;
+  const sources: [string, string, string][] = [
+    ["handoff", "agent-files/planner/handoff.md", handoff("Check the box")],
+    [
+      "message",
+      "hub/deliveries-seen.json",
+      JSON.stringify({ held: { queue: { planner: [{}] } } }),
+    ],
+    [
+      "question",
+      "notifications.json",
+      JSON.stringify({
+        items: [{ subject: "agent:planner", msg: { key: "bell.m.asked" } }],
+      }),
+    ],
+    [
+      "watch",
+      "github/watches.json",
+      JSON.stringify({ watches: [{ agent: "planner", phase: "running" }] }),
+    ],
+    ["unreadable", "github/follow-ups.json", "{"],
+  ];
+
+  async function ready(r: Rig) {
+    await started(r);
+    turn(r);
+  }
+
+  it.each(sources)(
+    "keeps one with %s, and says so",
+    async (code, file, text) => {
+      const r = await rig();
+      await ready(r);
+      write(r, file, text);
+      await stays(r);
+      expect(savedWork(r.stateDir, rec(r))).toEqual([code]);
+      const row = (
+        await listAgents(resolveAgentsDeps(r.deps), "north", {})
+      ).find((a) => a.agent === "planner")!;
+      expect(row.keeps).toEqual([code]);
+    },
+  );
+
+  it("ends one whose handoff has nothing left", async () => {
+    const r = await rig();
+    await ready(r);
+    write(r, "agent-files/planner/handoff.md", handoff("Nothing."));
+    expect(await ticks(r, github("MERGED"), 0, 11)).toEqual(["ended"]);
+  });
+
+  describe("an open issue named by the branch keeps a worker", () => {
+    const keptWith = async (
+      issue: "OPEN" | "CLOSED" | "unreadable",
+      branch = BRANCH,
+    ) => {
+      const r = await rig();
+      await ready(r);
+      onBranch(r, branch);
+      const gh = github("MERGED", {}, issue);
+      const kinds = await ticks(r, gh, 0, 11, 30);
+      const row = (
+        await listAgents(resolveAgentsDeps(r.deps), "north", {})
+      ).find((a) => a.agent === "planner")!;
+      return { r, gh, kinds, row };
+    };
+
+    it("an open issue: it stays, and its row says so", async () => {
+      const { r, kinds, row, gh } = await keptWith("OPEN");
+      expect(kinds).toEqual([]);
+      expect(rec(r).stoppedAt).toBeUndefined();
+      expect(row.keeps).toEqual(["issue"]);
+      expect(gh.issuesAsked).toEqual([7, 7]);
+    });
+
+    it("a closed issue: it ends as before", async () => {
+      const { kinds, gh } = await keptWith("CLOSED");
+      expect(kinds).toEqual(["ended"]);
+      expect(gh.issuesAsked).toEqual([7]);
+    });
+
+    it("GitHub can't be read: it stays, and says Den can't check", async () => {
+      const { r, kinds, row } = await keptWith("unreadable");
+      expect(kinds).toEqual([]);
+      expect(rec(r).stoppedAt).toBeUndefined();
+      expect(row.keeps).toEqual(["unreadable"]);
+    });
+
+    it("an issue that closes after it was seen open: the next look after the gap ends the worker", async () => {
+      const { r, gh } = await keptWith("OPEN");
+      const closed = { ...gh, issueState: async () => "CLOSED" as const };
+      expect(await ticks(r, closed, 32)).toEqual([]);
+      expect(await ticks(r, closed, 40)).toEqual(["ended"]);
+    });
+
+    it("a branch with no number: the clause does not apply, GitHub is not asked", async () => {
+      const { kinds, gh } = await keptWith("OPEN", "scratch-work");
+      expect(kinds).toEqual(["ended"]);
+      expect(gh.issuesAsked).toEqual([]);
+    });
+  });
+
+  it("one a person marked stays, and its row says so", async () => {
+    const r = await rig();
+    await ready(r);
+    setRotateValue(r.stateDir, "agent", "planner", "on_pr_merged", false);
+    await stays(r);
+    const row = (await listAgents(resolveAgentsDeps(r.deps), "north", {})).find(
+      (a) => a.agent === "planner",
+    )!;
+    expect(row.keeps).toEqual(["marked"]);
   });
 });

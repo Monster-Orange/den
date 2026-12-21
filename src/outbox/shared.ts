@@ -1,0 +1,128 @@
+import * as os from "node:os";
+import * as path from "node:path";
+import type { AgentsResolved } from "../agents/deps-cli.js";
+import { transcriptFile } from "../shared/agents/den-claude.js";
+import { readRecord } from "../shared/agents/records.js";
+import { readUserConfig } from "../shared/den-config.js";
+import { fileLedger, fileStore } from "./outbox-file-store.js";
+import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
+import { recordCountId, recordCountText, recordHasId, recordHeldId, recordQueuedId, recordQueuedText, recordTakenBackId } from "./record-reader.js";
+import { outboxRoutes } from "./routes.js";
+import { locateSessionById } from "./session-files.js";
+import { socketRouteEnabled } from "./socket-switch.js";
+import { typingRoute } from "./typing-route.js";
+import { noticeViaOutbox } from "./notice.js";
+import { inputStateOf, typingDeps } from "./typing-deps.js";
+
+export const outboxFiles = (stateDir: string): { messages: string; ledger: string } => ({
+  messages: path.join(stateDir, "outbox.json"),
+  ledger: path.join(stateDir, "outbox-ledger.json"),
+});
+
+export const tickOwed = async (
+  store: OutboxStore,
+  tick: (agent: string) => Promise<void>,
+  now: () => number = Date.now,
+  watchMs = 600_000,
+): Promise<void> => {
+  const lookingFor = (m: OutboxMsg): boolean =>
+    m.handovers >= 2 && m.state !== "failed" && now() - (m.settledAt ?? m.createdAt) < watchMs;
+  const owed = Object.entries(store.load())
+    .filter(([, list]) => list.some((m) => m.state === "waiting" || m.state === "handed" || lookingFor(m)))
+    .map(([agent]) => agent);
+  await Promise.all(owed.map((agent) => tick(agent).catch(() => undefined)));
+};
+
+const TICK_MS = 5000;
+
+const build = (d: AgentsResolved, home: string) => {
+  const files = outboxFiles(d.stateDir());
+  const store = fileStore(files.messages);
+  const token = (agent: string): string => readRecord(d.stateDir(), agent)?.resumeToken ?? "";
+  const claudeEnv = (agent: string): NodeJS.ProcessEnv => ({
+    HOME: home,
+    CLAUDE_CONFIG_DIR: readRecord(d.stateDir(), agent)?.claudeConfigDir ?? process.env.CLAUDE_CONFIG_DIR,
+  });
+  const transcript = (agent: string): string | null => transcriptFile(token(agent), claudeEnv(agent));
+  const lastState = new Map<string, string>();
+  const stateOf = async (agent: string) => {
+    const state = await inputStateOf(d, agent);
+    lastState.set(agent, state);
+    return state;
+  };
+  const outbox = createOutbox({
+    store,
+    ledger: fileLedger(files.ledger),
+    onFailed: (agent, msg) =>
+      noticeViaOutbox({
+        send: (a, t, s) => outbox.send(a, t, s),
+        tick: (a) => outbox.tick(a),
+      })(agent, msg),
+    incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
+    receiverState: (agent) => lastState.get(agent),
+    routes: outboxRoutes({
+      socketOn: () => socketRouteEnabled(readUserConfig),
+      typing: typingRoute({ ...typingDeps(d), state: stateOf }),
+      socket: {
+        locate: (agent) => locateSessionById(home, token(agent), undefined, claudeEnv(agent)),
+        hasId: async (agent, id) => {
+          const file = transcript(agent);
+          return file ? recordHasId(file, id) : false;
+        },
+        takenBack: async (agent, id) => {
+          const file = transcript(agent);
+          return file ? recordTakenBackId(file, id) : false;
+        },
+        held: async (agent, id, sinceMs) => {
+          const file = transcript(agent);
+          return file ? recordHeldId(file, id, sinceMs) : false;
+        },
+        queued: async (agent, id, sinceMs) => {
+          const file = transcript(agent);
+          return file ? recordQueuedId(file, id, sinceMs) : false;
+        },
+        copies: async (agent, id) => {
+          const file = transcript(agent);
+          return file ? recordCountId(file, id) : 0;
+        },
+        countText: async (agent, text, afterMs) => {
+          const file = transcript(agent);
+          return file ? recordCountText(file, text, afterMs) : 0;
+        },
+        queuedText: async (agent, text, sinceMs) => {
+          const file = transcript(agent);
+          return file ? recordQueuedText(file, text, sinceMs) : 0;
+        },
+        running: async (agent) => {
+          const state = await stateOf(agent);
+          return state === "idle" || state === "busy";
+        },
+        idle: async (agent) => (await stateOf(agent)) === "idle",
+      },
+    }),
+  });
+  return { outbox, store };
+};
+
+type Built = ReturnType<typeof build>;
+const instances = new Map<string, Built>();
+
+export const sharedOutbox = (d: AgentsResolved, home: string = os.homedir()): Built["outbox"] => {
+  const key = d.stateDir();
+  let b = instances.get(key);
+  if (!b) {
+    const made = build(d, home);
+    instances.set(key, (b = made));
+    let busy = false;
+    setInterval(() => {
+      if (busy) return;
+      busy = true;
+      void tickOwed(made.store, made.outbox.tick).finally(() => void (busy = false));
+    }, TICK_MS).unref();
+  }
+  return b.outbox;
+};
+
+export const startOutbox = (resolve: () => AgentsResolved, home: string = os.homedir()): void => {
+  sharedOutbox(resolve(), home);
+};

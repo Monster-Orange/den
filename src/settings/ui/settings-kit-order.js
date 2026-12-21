@@ -23,7 +23,13 @@ export async function orderShell(ctx, row) {
     id: row.id,
     label: row.label,
     help: row.description,
-    items: list.map((s) => ({ value: s, label: projectLabel(ws, s) })),
+    items: list.map((s) => ({
+      value: s,
+      label:
+        s === ws?.focus
+          ? `${projectLabel(ws, s)} ${ctx.shell.tr?.("ws.defaultTag", "(default)") ?? "(default)"}`
+          : projectLabel(ws, s),
+    })),
     ...(custom ? { reset: { label: t("ws.order.reset") } } : {}),
   };
 }

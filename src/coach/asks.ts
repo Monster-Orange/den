@@ -3,6 +3,7 @@ import fs from "node:fs";
 import readline from "node:readline";
 import { bareIds } from "../shared/agents/handback.js";
 import { redactSecrets } from "../secrets/redact.js";
+import { noteResult, noteUse, type ToolUses } from "./refusals.js";
 import { FINDING_DEFAULTS } from "./settings.js";
 
 export type AskTool = "ask_human" | "AskUserQuestion";
@@ -22,7 +23,15 @@ export interface SendSeen {
   text: string;
 }
 
+export interface RefusedSeen {
+  at: number;
+  label: string;
+  rule?: string;
+}
+
 export interface AskStats {
+  refused?: RefusedSeen[];
+  polls?: { at: number; text: string }[];
   asks: AskSeen[];
   sends: SendSeen[];
   received: { at: number; from: string; fromName?: string }[];
@@ -41,6 +50,19 @@ export interface AskMetrics {
 }
 
 export const MAX_TEXT = 300;
+export const MAX_KEPT_PROMPTS = 1000;
+
+export function keepNewest<T extends { at: number }>(
+  list: T[],
+  max: number,
+): T[] {
+  if (list.length <= max) return list;
+  return list
+    .slice()
+    .sort((a, b) => a.at - b.at)
+    .slice(-max);
+}
+
 export const SENTENCE_WORDS = FINDING_DEFAULTS.sentence_words;
 
 const QUESTION_WORD = /^(what|which|how|why|when|where|who|whom|whose)\b/i;
@@ -112,9 +134,12 @@ function textOf(content: unknown): string {
     .join("\n");
 }
 
+const PEER_HEAD =
+  /^(?:Another Claude session sent a message:\s*)?<(?:cross-session|agent)-message\s([^>]*)>/;
+
 function peerOf(text: string): { from: string; fromName?: string } | null {
-  if (!text.startsWith("<cross-session-message")) return null;
-  const head = text.slice(0, text.indexOf(">") + 1 || 600);
+  const head = PEER_HEAD.exec(text)?.[1];
+  if (head === undefined) return null;
   const from = /\bfrom="([^"]*)"/.exec(head)?.[1] ?? "";
   const name = /\bfrom-name="([^"]*)"/.exec(head)?.[1];
   return name ? { from, fromName: name } : { from };
@@ -124,7 +149,15 @@ export async function mineAsks(
   file: string,
   opts: { since?: number; maxWords?: number } = {},
 ): Promise<AskStats> {
-  const r: AskStats = { asks: [], sends: [], received: [], prompts: [] };
+  const r: AskStats = {
+    asks: [],
+    sends: [],
+    received: [],
+    prompts: [],
+    refused: [],
+    polls: [],
+  };
+  const uses: ToolUses = new Map();
   if (/[\\/]subagents[\\/]/.test(file)) return r;
   const since = opts.since ?? -Infinity;
   let pending: AskSeen[] = [];
@@ -134,7 +167,12 @@ export async function mineAsks(
     crlfDelay: Infinity,
   });
   for await (const line of lines) {
-    if (!line.includes('"assistant"') && !line.includes('"user"')) continue;
+    if (
+      !line.includes('"assistant"') &&
+      !line.includes('"user"') &&
+      !line.includes('"queued_command"')
+    )
+      continue;
     let d: Record<string, unknown>;
     try {
       const v: unknown = JSON.parse(line);
@@ -154,6 +192,7 @@ export async function mineAsks(
         if (tu.type !== "tool_use") continue;
         const name = typeof tu.name === "string" ? tu.name : "";
         const input = (tu.input ?? {}) as Record<string, unknown>;
+        noteUse(uses, r.polls!, { id: tu.id, name, input, at }, keep);
         if (name === "ask_human" || name.endsWith("__ask_human")) {
           const q = String(input.question ?? "");
           const a: AskSeen = {
@@ -192,6 +231,13 @@ export async function mineAsks(
       }
       continue;
     }
+    if (d.type === "attachment") {
+      const q = (d.attachment ?? {}) as Record<string, unknown>;
+      const peer =
+        q.type === "queued_command" ? peerOf(textOf(q.prompt).trim()) : null;
+      if (peer) r.received.push({ at, ...peer });
+      continue;
+    }
     if (d.type !== "user") continue;
     const content = m.content;
     if (Array.isArray(content))
@@ -199,21 +245,26 @@ export async function mineAsks(
         if (!c || typeof c !== "object") continue;
         const tr = c as Record<string, unknown>;
         if (tr.type !== "tool_result") continue;
+        noteResult(uses, r.refused!, tr, at, textOf);
         const a = byUse.get(String(tr.tool_use_id ?? ""));
         if (a && tr.is_error !== true) a.answeredAt = at;
       }
-    if (d.isMeta || d.isCompactSummary || d.isVisibleInTranscriptOnly) continue;
+    if (d.isCompactSummary || d.isVisibleInTranscriptOnly) continue;
     const text = textOf(content).trim();
     const peer = peerOf(text);
     if (peer !== null) {
       r.received.push({ at, ...peer });
       continue;
     }
+    if (d.isMeta) continue;
     if (!text || text.startsWith("<") || text.startsWith("Caveat:")) continue;
     r.prompts!.push({ at, text: keep(text) });
+    if (r.prompts!.length >= MAX_KEPT_PROMPTS * 2)
+      r.prompts = keepNewest(r.prompts!, MAX_KEPT_PROMPTS);
     for (const a of pending) a.answeredAt = at;
     pending = [];
   }
+  r.prompts = keepNewest(r.prompts!, MAX_KEPT_PROMPTS);
   return r;
 }
 

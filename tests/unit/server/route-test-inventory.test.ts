@@ -23,11 +23,9 @@ const UNTESTED: readonly string[] = [
   "GET/HEAD /icon-512.png",
   "GET/HEAD /icon-maskable-512.png",
   "GET/HEAD /local-dev.html",
-  "GET/HEAD /project-colour-picker.js",
   "GET/HEAD /server-agent.html",
   "GET/HEAD /services.html",
   "GET/HEAD /settings.html",
-  "GET/HEAD /workspace-picker.js",
   "POST /api/gate-slots/runners/revoke",
   "POST /api/hub/connect-review",
 ];

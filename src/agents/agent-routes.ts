@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as http from "http";
+import { currentHubPane } from "../hub-link/hub-persona-pane.js";
 import {
   AgentError,
   FRESH_NOTE,
@@ -15,7 +16,6 @@ import {
   listPersonas,
   listRuntimes,
   moveAgent,
-  orderAgent,
   registries,
   relaunchAgent,
   removeAgent,
@@ -25,12 +25,12 @@ import {
   restartStateOf,
   restartWaitOf,
   resumeOrRelaunch,
-  sendFirstInstruction,
   setAgentFolder,
   setAgentPermission,
   setAgentRepo,
   setAgentResumeOnRestart,
   startAgent,
+  typeIntoAgent,
   startFresh,
   stopAgent,
   workspaceRepoFolders,
@@ -56,6 +56,7 @@ import { agentResumeRefusal } from "../ui/server/agent-resume-grant.js";
 import { handoffRoute } from "./handoff-cli.js";
 import { clearAgentCompacting } from "../ui/server/context-watch-service.js";
 import { getStateDir } from "../shared/paths.js";
+import { accountPairDecideRoute, DECIDE_PATH } from "./account-pairs-route.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { resolveWorkspaceInput } from "../projects/environment-manager/workspaces.js";
@@ -72,6 +73,7 @@ import {
   webDeps,
 } from "./agent-route-base.js";
 import type { AgentRouteDeps } from "./agent-route-base.js";
+import { orderVerb } from "./order-verb.js";
 import {
   agentFence,
   agentMoveOf,
@@ -94,6 +96,7 @@ import {
 } from "./agent-config-routes.js";
 import {
   PERSONA_KEYS,
+  skillsOffOf,
   conversations,
   forgetWait,
   guard,
@@ -144,6 +147,8 @@ export async function handleAgentRoutes(
     pathname === "/api/agents/clear-stopped" ||
     pathname === "/api/agents/restore" ||
     pathname === "/api/agents/resume-interrupted";
+  if (pathname === DECIDE_PATH && req.method === "POST")
+    return accountPairDecideRoute(req, res);
   if (pathname === "/api/agents/rotation")
     return rotationRoute(req, res, webDeps(deps.agents));
   const mp = MODES_PATH.exec(pathname);
@@ -270,7 +275,8 @@ export async function handleAgentRoutes(
       ? null
       : (deps.hubConnect ?? defaultConnect)?.lastResult();
     const { hubEditions } = await import("../hub-link/hub-editions.js");
-    const { readDenConfig, readUserConfig } = await import("../shared/den-config.js");
+    const { readDenConfig, readUserConfig } =
+      await import("../shared/den-config.js");
     let editions = null;
     try {
       editions = hubEditions(readDenConfig().hub_editions);
@@ -346,7 +352,13 @@ export async function handleAgentRoutes(
       const runtimes = await listRuntimes(d, ws);
       sendJson(res, {
         ...(pathname === "/api/personas"
-          ? { personas: listPersonas(d, ws), ...registries(d) }
+          ? {
+              personas: listPersonas(d, ws),
+              ...registries(d),
+              ...(currentHubPane(d.stateDir()).state === "unlinked"
+                ? { personasNote: "personas_connect_hub" }
+                : {}),
+            }
           : {}),
         ...(pathname === "/api/personas" && ws
           ? {
@@ -665,6 +677,7 @@ export async function handleAgentRoutes(
         ...(body.name !== undefined ? { name: body.name } : {}),
         ...(body.folder !== undefined ? { folder: body.folder } : {}),
         ...(body.repo !== undefined ? { repo: body.repo } : {}),
+        ...(body.skillsOff ? { skillsOff: body.skillsOff } : {}),
         strict: true,
       });
       const ov = s.rec.overrides?.length
@@ -675,23 +688,9 @@ export async function handleAgentRoutes(
       sendStarted(res, s, d, instruction ? { instruction: "pending" } : {});
       if (instruction && !s.early) {
         const id = s.rec.id;
-        let dialog = false;
-        let notAtPrompt = false;
-        void sendFirstInstruction(
-          d,
-          s.info.ref.id,
-          s.rec.runtime,
-          instruction,
-          {
-            ...(deps.instruction ?? {}),
-            onDialog: () => {
-              dialog = true;
-            },
-            onNotAtPrompt: () => {
-              notAtPrompt = true;
-            },
-          },
-        ).then((sent) =>
+        void (deps.firstInstruction ?? typeIntoAgent)(d, id, instruction, {
+          sender: { kind: "person" },
+        }).then((sent) =>
           recordAction(
             actor,
             {
@@ -701,11 +700,7 @@ export async function handleAgentRoutes(
                 ? {}
                 : {
                     outcome: "refused" as const,
-                    reason: dialog
-                      ? "not typed: a dialog waits for its person in its terminal"
-                      : notAtPrompt
-                        ? "not typed: the agent wasn't at its prompt"
-                        : "the agent ended, or no terminal host",
+                    reason: "not queued: the agent ended, or no terminal host",
                   }),
             },
             principalOf(req),
@@ -859,22 +854,10 @@ export async function handleAgentRoutes(
         ...(rec.displayName ? { displayName: rec.displayName } : {}),
       });
     } else if (verb === "order") {
-      const body = await jsonBody(req);
-      for (const k of Object.keys(body))
-        if (k !== "to")
-          throw new AgentError(`${k}: unknown field (order takes to)`, {
-            usage: true,
-          });
-      const to = agentMoveOf(body.to);
-      if (to === null)
-        throw new AgentError(
-          "to is up, down, top, bottom, a place from 1, {before: <id>} or {after: <id>}",
-          { usage: true },
-        );
-      const r = await orderAgent(d, ws, id!, to);
-      what = `move ${id} in ${ws} to ${r.position} of ${r.of}`;
+      const o = await orderVerb(d, ws, id!, await jsonBody(req), agentMoveOf);
+      what = o.what;
       audit(what);
-      sendJson(res, { ok: true, agent: id, ...r });
+      sendJson(res, { ok: true, agent: id, ...o.result });
     } else if (verb === "link") {
       const body = await jsonBody(req);
       for (const k of Object.keys(body))
@@ -924,6 +907,7 @@ export async function handleAgentRoutes(
       const persona = str("persona");
       if (!persona)
         throw new AgentError("persona is required", { usage: true });
+      const skillsOff = skillsOffOf(body.skillsOff);
       const when = str("when");
       if (when !== undefined && when !== "now" && when !== "after-turn")
         throw new AgentError("when must be now or after-turn", {
@@ -944,6 +928,7 @@ export async function handleAgentRoutes(
               ? { version: str("version") }
               : {}),
             ...(when ? { when: when as "now" | "after-turn" } : {}),
+            ...(skillsOff ? { skillsOff } : {}),
             by,
           },
           deps.personaWait ?? {},

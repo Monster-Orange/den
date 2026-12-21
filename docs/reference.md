@@ -112,7 +112,9 @@ That is `examples/demo/demo-api/.den.yml`; the other demo repos are in
   web server; `agents start` runs a persona (your own, a repo's or Den Hub's) in a
   project's checkout, with an MCP server pinned to that project and a
   token of its own. The web UI's Agents tab lists them and opens their
-  terminals.
+  terminals. In an agent's terminal or message input, "/" goes to the agent
+  (Claude Code's slash commands, skills and the like); Den's own commands are
+  in ⌘K.
 - **Browser sign-in, on this machine too.** On localhost (and through the
   edge when it shows the browser is on this machine) a browser that isn't
   signed in can read, but every change, agent and terminal needs a sign-in;
@@ -196,6 +198,10 @@ no GitHub call for it. A wrong value, or the key in
 `config/local/user.yml`, is ignored with a warning at start; it never stops
 Den. On an install that isn't a test bed it does nothing, and `den doctor`
 says so.
+
+Signed in on a page, the fixture person can start, stop and restart a service
+on local. It can't run any other service command, or one on another
+environment.
 
 A test driver that runs inside an agent-like environment and needs to act
 as the person (start or end a stub agent, answer a fixture prompt) runs

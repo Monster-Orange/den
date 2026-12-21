@@ -1,3 +1,4 @@
+import { onSaid } from "./said.js";
 import { projectDisplayName } from "../projects/workspace-name.js";
 import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import crypto from "node:crypto";
@@ -9,6 +10,7 @@ import {
 import type { SessionInfo } from "../sessions/types.js";
 import { readDenConfig, readUserConfig } from "../shared/den-config.js";
 import { bellPrefs, type BellPrefs } from "./notifications.js";
+import { dialogMinutes } from "./bell-prefs.js";
 import {
   AskLimit,
   NotificationStore,
@@ -16,6 +18,8 @@ import {
 } from "./notifications.js";
 import { getStateDir } from "../shared/paths.js";
 import { Attention, type StatusReport } from "./attention.js";
+import { screensOf, StuckDialogs, type ScreenSeen } from "./stuck-dialogs.js";
+import { readActivity } from "../shared/agents/activity.js";
 import { AlertHandoff } from "./alert-handoff.js";
 import { noteActivity } from "../shared/agents/activity.js";
 import { AlertFeed } from "./alert-feed.js";
@@ -26,7 +30,11 @@ import { product } from "../shared/product.js";
 import { readWebUrl } from "../edge/web-url.js";
 import { pushContact } from "./push-contact.js";
 import { PushSubscriptions, pushAll, pushEach, vapidKeys } from "./web-push.js";
-import { leadCandidates, pickLead, tellLead } from "../ui/server/lead-routing.js";
+import {
+  leadCandidates,
+  pickLead,
+  tellLead,
+} from "../ui/server/lead-routing.js";
 import { seenMarks } from "../shared/seen-mark.js";
 import {
   agentSubject,
@@ -41,6 +49,26 @@ let attention: Attention | null = null;
 let alerts: AlertFeed | null = null;
 let timer: NodeJS.Timeout | null = null;
 const askLimit = new AskLimit();
+const STUCK_EVERY_MS = 30_000;
+
+async function stuckScreens(): Promise<ScreenSeen[] | null> {
+  try {
+    const { webDeps } = await import("../agents/agent-routes.js");
+    const c = await webDeps().connectExisting();
+    if (!c) return null;
+    try {
+      const turns = readActivity(getStateDir());
+      return await screensOf(c, listRecords(getStateDir()), {
+        waiting: (id) => attention?.waitingKind(id),
+        turnAt: (id) => (turns[id] ? Date.parse(turns[id].at) : undefined),
+      });
+    } finally {
+      c.close();
+    }
+  } catch {
+    return null;
+  }
+}
 
 async function outputMark(agent: string): Promise<string | null> {
   const rec = readRecord(getStateDir(), agent);
@@ -343,8 +371,16 @@ export function notificationDeps(): {
       ),
     tell: tellLead,
   });
+  onSaid((agent) => attention?.answered(agent));
   if (!timer) {
     let busy = false;
+    let stuckAt = 0;
+    const stuck = new StuckDialogs({
+      store,
+      now: Date.now,
+      minutes: () => dialogMinutes(readUserConfig()),
+      screens: stuckScreens,
+    });
     timer = setInterval(() => {
       if (busy) return;
       busy = true;
@@ -354,6 +390,10 @@ export function notificationDeps(): {
           const sig = await sessionSignals();
           await attention!.bells(sig.bells);
           await attention!.statuses(sig.statuses);
+          if (Date.now() - stuckAt >= STUCK_EVERY_MS) {
+            stuckAt = Date.now();
+            await stuck.check();
+          }
         })
         .catch(() => undefined)
         .finally(() => (busy = false));
@@ -421,13 +461,17 @@ export function agentStateDeps(): AgentStateDeps {
   };
 }
 
-export function personTyped(sessionId: string): void {
+export function personTyped(
+  sessionId: string,
+  sent = true,
+  moved = false,
+): void {
   if (!attention?.waitingNow().size && !attention?.hasSettled()) return;
   try {
     const rec = listRecords(getStateDir()).find(
       (r) => r.session.id === sessionId,
     );
-    if (rec) attention.typed(rec.id);
+    if (rec) attention.typed(rec.id, sent, moved);
   } catch {
     /* empty */
   }

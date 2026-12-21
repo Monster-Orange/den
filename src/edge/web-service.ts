@@ -1,10 +1,7 @@
 import { spawnSync } from "child_process";
 import * as os from "os";
 import * as path from "path";
-import {
-  readDenConfig,
-  readWebServiceConfig,
-} from "../shared/den-config.js";
+import { readDenConfig, readWebServiceConfig } from "../shared/den-config.js";
 import { readWebPort } from "./config.js";
 import { getDistRoot } from "../shared/paths.js";
 import { product } from "../shared/product.js";
@@ -20,6 +17,7 @@ export interface WebServiceDeps {
   service?: (port: number) => WebService | null;
   kickstart?: (target: string, kill: boolean) => number;
   jobPid?: (svc: WebService) => number | null;
+  signal?: (pid: number) => void;
   waitReady?: (port: number) => Promise<boolean>;
   log?: (line: string) => void;
   pollMs?: number;
@@ -64,6 +62,23 @@ function defaultJobPid(svc: WebService): number | null {
   return m ? Number(m[1]) : null;
 }
 
+function defaultSignal(pid: number): void {
+  process.kill(pid, "SIGTERM");
+}
+
+function stopped(
+  pid: number | null,
+  signal: (pid: number) => void,
+): pid is number {
+  if (pid === null || pid <= 1) return false;
+  try {
+    signal(pid);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function webServiceAction(
@@ -90,21 +105,23 @@ export async function webServiceAction(
     return { handled: true, code: 1 };
   }
 
-  if (svc.job.mode === "always") {
-    log(
-      `${title} web runs as the service ${svc.label} (always). Restarting it needs sudo:`,
-    );
-    log(`  sudo launchctl kickstart -k ${target}`);
-    return { handled: true, code: 1 };
-  }
-
   const jobPid = deps.jobPid ?? defaultJobPid;
   const before = jobPid(svc);
-  const code = (deps.kickstart ?? defaultKickstart)(target, true);
-  if (code !== 0) {
-    log(`✗ launchctl kickstart -k ${target} failed (exit ${code})`);
-    log(`  See ${svc.log}`);
-    return { handled: true, code: 1 };
+  if (svc.job.mode === "always") {
+    if (!stopped(before, deps.signal ?? defaultSignal)) {
+      log(
+        `${title} web runs as the service ${svc.label} (always). Restarting it needs sudo:`,
+      );
+      log(`  sudo launchctl kickstart -k ${target}`);
+      return { handled: true, code: 1 };
+    }
+  } else {
+    const code = (deps.kickstart ?? defaultKickstart)(target, true);
+    if (code !== 0) {
+      log(`✗ launchctl kickstart -k ${target} failed (exit ${code})`);
+      log(`  See ${svc.log}`);
+      return { handled: true, code: 1 };
+    }
   }
   const deadline = Date.now() + (deps.pidTimeoutMs ?? 30_000);
   let pid = jobPid(svc);

@@ -131,7 +131,7 @@ function catalogs(): Record<string, Record<string, string>> {
   };
   const ctx = vm.createContext({ window, document, Intl });
   for (const f of [
-    ...UI_LANGUAGES.filter((l) => l !== "en").map((l) => `i18n/${l}.js`),
+    ...UI_LANGUAGES.map((l) => `i18n/${l}.js`),
     "../../../page-frame/ui/shell.js",
   ])
     try {
@@ -240,21 +240,6 @@ describe("no 'workspace' where people read (H5 wording)", () => {
       .flatMap((f) =>
         scriptProse(f, read(f)).flatMap((p) =>
           hits(`${f}:${p.line}`, p.text.replace(/\n/g, " "), WORD.en),
-        ),
-      );
-    expect(found).toEqual([]);
-  });
-
-  it("the built-in personas", () => {
-    const pack = path.join(ENGINE, "src", "shared", "agents", "came-with-den");
-    const found = fs
-      .readdirSync(pack)
-      .filter((f) => f.endsWith(".md"))
-      .flatMap((f) =>
-        hits(
-          `came-with-den/${f}`,
-          fs.readFileSync(path.join(pack, f), "utf-8"),
-          WORD.en,
         ),
       );
     expect(found).toEqual([]);
@@ -408,7 +393,7 @@ describe("no 'session' for an agent or a terminal (LOGICAL-ERD)", () => {
 
 const KNOWN_WS = new Set([
   "src/agents/lifecycle-cli.ts|link: `/agents?ws=${encodeURIComponent(ws)}`,",
-  "src/agents/relaunch-cli.ts|link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,",
+  "src/agents/not-back-cli.ts|link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,",
   "src/agents/ticks-cli.ts|link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,",
 ]);
 

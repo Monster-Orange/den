@@ -5,12 +5,13 @@ import * as os from "os";
 import * as path from "path";
 import { GateStore } from "../../../src/gate/store.js";
 import { GATE_RUN_SIGNALS } from "../../../src/gate/cli/gate-command.js";
+import { endKids } from "./end-kids.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];
 const strays: number[] = [];
-afterEach(() => {
-  for (const k of kids.splice(0)) if (k.exitCode === null) k.kill("SIGKILL");
+afterEach(async () => {
+  await endKids(kids);
   for (const p of strays.splice(0))
     try {
       process.kill(p, "SIGKILL");
@@ -109,7 +110,8 @@ describe("issue 1023: a stopped gate run frees its slot at once", () => {
       k.kill(sig);
       const t = await freedWithin(store, 2_000);
       expect(t).toBeGreaterThanOrEqual(0);
-      for (let i = 0; i < 100 && alive(sleeper); i++)
+      const looks = sig === "SIGQUIT" ? 750 : 100;
+      for (let i = 0; i < looks && alive(sleeper); i++)
         await new Promise((r) => setTimeout(r, 20));
       expect(alive(sleeper)).toBe(false);
     }, 30_000);

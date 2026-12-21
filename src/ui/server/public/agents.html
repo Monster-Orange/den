@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <script>
       // Mode before first paint: yours (the server fills it in below),
       // else the system's, else the theme's default, else dark.
@@ -28,6 +31,7 @@
     <link rel="stylesheet" href="/kit/fonts.css" />
     <link rel="stylesheet" href="/kit/tokens.css" />
     <link rel="stylesheet" href="/kit/base.css" />
+    <link rel="stylesheet" href="/kit/tabs.css" />
     <link rel="stylesheet" href="/theme.css" id="theme-css" />
     <link rel="stylesheet" href="/persona-ui.css" />
     <link rel="stylesheet" href="/vendor/xterm.css" />
@@ -170,6 +174,26 @@
       .mono {
         font-family: var(--mono);
       }
+      html[data-agents-full] body.den-has-shell {
+        --den-top-h: 0px;
+        --den-rail-w: 0px;
+        --den-rail-cw: 0px;
+        padding-left: 0;
+        padding-top: 0;
+      }
+      html[data-agents-full] :is(#den-shell header, #den-shell nav, #aglc, #den-content > .ph) {
+        display: none;
+      }
+      .agfull-report {
+        display: none;
+      }
+      html[data-agents-full] .agfull-report {
+        display: contents;
+      }
+      html[data-agents-full] body:has(#den-shell) .agx {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+      }
       .agx {
         display: grid;
         grid-template-columns: 300px minmax(0, 1fr);
@@ -261,8 +285,7 @@
         opacity: 0;
       }
       .agr:hover .agrip,
-      .agr:focus-visible .agrip,
-      .agr.lift .agrip {
+      .agr:focus-visible .agrip {
         opacity: 1;
         color: var(--text);
       }
@@ -271,53 +294,6 @@
           opacity: 1;
         }
       }
-      .agl.agdragging,
-      .agl.agdragging .agr {
-        cursor: grabbing;
-        user-select: none;
-        -webkit-user-select: none;
-      }
-      .agr.lift {
-        background: var(--raised);
-        outline: 2px solid var(--accent);
-        outline-offset: -2px;
-      }
-      .agr[data-drop="before"] {
-        box-shadow: inset 0 3px 0 var(--accent);
-      }
-      .agr[data-drop="after"] {
-        box-shadow: inset 0 -3px 0 var(--accent);
-      }
-      .agl .wsh .agord-t {
-        margin-right: 8px;
-        text-transform: none;
-        letter-spacing: 0;
-      }
-      .agord-sb {
-        display: flex;
-        justify-content: flex-end;
-        padding: 4px 8px;
-      }
-      .agord {
-        display: flex;
-        align-items: center;
-      }
-      .agord-r {
-        flex: 1;
-        min-width: 0;
-      }
-      .agord-b {
-        display: flex;
-        gap: 4px;
-        padding: 0 8px;
-      }
-      .agord-b .den-btn {
-        min-width: 44px;
-        min-height: 44px;
-      }
-      .agord-b .den-btn[aria-disabled="true"] {
-        opacity: 0.4;
-      }
       .ag-live {
         position: absolute;
         width: 1px;
@@ -325,6 +301,45 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+      }
+      .agsplit {
+        display: inline-flex;
+      }
+      @media (max-width: 639px) {
+        [data-layouts],
+        #agl-hint {
+          display: none;
+        }
+      }
+      .agsplit > #ag-start {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+      .agsplit > #ag-start-more {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+        margin-left: 1px;
+        padding-inline: 8px;
+      }
+      .agrm {
+        display: flex;
+        align-items: center;
+      }
+      .agrm > .agr,
+      .agrm > .agrw {
+        flex: 1;
+        min-width: 0;
+      }
+      .agrm > .agmore {
+        flex: none;
+        margin-right: 6px;
+        min-width: 32px;
+      }
+      @media (max-width: 639px) {
+        .agrm > .agmore {
+          min-width: 44px;
+          min-height: 44px;
+        }
       }
       .agr:hover {
         background: var(--sunken);
@@ -388,6 +403,12 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      [data-band="pinned"] .agr[data-kind="agent"] .nm {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        overflow: visible;
+        text-overflow: clip;
+      }
       .agr .nm .id {
         font-weight: 400;
         color: var(--faint);
@@ -403,6 +424,13 @@
         gap: 4px;
         align-items: center;
         margin-top: 2px;
+        min-width: 0;
+      }
+      .agr .agtags .tagx {
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       /* D62: line 2 with the helpers chip: the chip, then the meta. */
       .agr .agl2 {
@@ -455,6 +483,21 @@
       .agst .agfrom {
         font-size: 11.5px;
       }
+      .agst .aghq {
+        flex-basis: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin: 0;
+        padding: 0;
+        list-style-position: inside;
+        font: 11.5px/1.4 var(--sans);
+        color: var(--faint);
+      }
+      .agst .aghq [aria-current="step"] {
+        color: var(--warn);
+        font-weight: 600;
+      }
       .agnever {
         display: inline-flex;
         align-items: center;
@@ -499,50 +542,81 @@
            is in the row's details; nothing overlaps. */
         container: agst1 / inline-size;
       }
+      /* A narrow list drops the time (it is in the row's details);
+         nothing overlaps (0.4.45). */
       @container agst1 (max-width: 330px) {
-        .agst1 > .agr .when {
+        .agst1 > .agacts .when {
           display: none;
         }
       }
+      /* One coloured bar for the whole row, second line included. */
+      .agst1[data-pc] {
+        position: relative;
+      }
+      .agst1[data-pc]::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: var(--pc);
+      }
+      .agst1[data-pc] > .agr[data-pc] {
+        border-left-color: transparent;
+      }
+      /* Issue 2890: the name is never cut. The row wraps by its real
+         width: the name on its line; the mark, the time and the buttons
+         beside it when they fit, else together on a second line at the
+         right edge. */
       .agst1 > .agr {
-        flex: 1 1 0;
+        flex: 0 0 auto;
+        width: auto;
         margin-left: calc(-1 * var(--agst1-in, 38px));
-        /* Never narrower than its name, chip and dot need: with no room,
-           its buttons go under it (the row wraps). */
-        min-width: min-content;
-        /* The name keeps 4em, then the chip gives way to 3em (ellipsis;
-           its title has it whole); the time stays whole, or goes. */
-        grid-template-columns:
-          auto minmax(4em, 1fr) minmax(3em, max-content)
-          auto;
+        max-width: calc(100% + var(--agst1-in, 38px));
+        grid-template-columns: auto minmax(0, 1fr);
         column-gap: 6px;
-        padding-right: 4px;
+        padding-right: 12px;
       }
       .agst1 > .agr .nm {
         font-weight: 400;
         color: var(--muted);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        overflow: visible;
+        text-overflow: clip;
       }
-      .agst1 > .agr .stchip {
+      .agst1 > .agacts {
+        flex: 1 1 0;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        gap: 4px;
+        min-width: min-content;
+        padding: 0 4px 0 0;
+      }
+      /* A row with Resume, Fresh handoff and ⋯ has three buttons and a long
+         mark: it always takes a second line, and wraps inside it. */
+      .agst1[data-rotation="ready"] > .agacts {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        min-width: 0;
+        row-gap: 4px;
+        padding-bottom: 8px;
+      }
+      .agst1 > .agacts .stchip {
+        cursor: pointer;
         font: 10.5px var(--mono);
         color: var(--faint);
         border: 1px solid var(--border);
         border-radius: 999px;
         padding: 0 5px;
         white-space: nowrap;
-        min-width: 0;
+        min-width: 3em;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .agst1 > .agr .when {
+      .agst1 > .agacts .when {
         font: 11.5px var(--mono);
         color: var(--faint);
         white-space: nowrap;
-      }
-      .agst1 > .agacts {
-        flex: none;
-        flex-wrap: nowrap;
-        gap: 4px;
-        padding: 0 8px 0 0;
       }
       .agst1 > .agcallout {
         flex: 1 1 100%;
@@ -553,6 +627,7 @@
         /* The row's inset already puts it under the name. */
         padding: 0 12px 8px 0;
       }
+      .agband .agnote .den-dot.hollow,
       .agst1 .den-dot.hollow {
         background: transparent;
         box-shadow: inset 0 0 0 1.5px var(--faint);
@@ -628,6 +703,10 @@
       .aghub .den-dot {
         vertical-align: middle;
       }
+      .aghub a,
+      .aghub a:visited {
+        color: var(--accent-text);
+      }
       /* Issue 773: the four states' marks; each has its own shape (a
          filled dot with "!", one with a tick, one with a halo, a hollow
          ring), so colour is never the only sign. */
@@ -693,7 +772,9 @@
       }
       /* Issue 773: the project tag (All projects) and "Server". */
       .agr .ptag {
-        font: 11px var(--mono);
+        display: inline-block;
+        font: 11px/13px var(--mono);
+        vertical-align: top;
         border: 1px solid var(--border);
         border-radius: 4px;
         padding: 0 5px;
@@ -716,6 +797,37 @@
         gap: 2px 10px;
         padding: 9px 12px 9px 10px;
         border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+      }
+      .agband .wsh {
+        gap: 8px;
+      }
+      .agband .agnote {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 2px 10px;
+        padding: 9px 12px;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        font-size: 13px;
+        background: var(--sunken);
+        box-shadow: inset 3px 0 var(--accent);
+      }
+      .agband .agnote > b,
+      .agband .agnote > small {
+        grid-column: 1 / -1;
+      }
+      .agband .agnote > small {
+        color: var(--muted);
+      }
+      .agband .agcoach {
+        display: flex;
+        align-items: center;
+        margin-left: 34px;
+        padding: 2px 12px 10px 0;
+        font-size: 13px;
+        font-weight: 600;
       }
       .agband .wsh .n {
         font: 11px var(--mono);
@@ -743,6 +855,14 @@
         /* Mock v3's phone card: the chip says just "Needs you", line 2 is
            the tag and the detail (no runtime, no Needs you time), a › at
            the right. */
+        .agband .agnote .den-btn {
+          min-height: 44px;
+          min-width: 44px;
+        }
+        .agband .agcoach {
+          min-height: 44px;
+          margin-left: 46px;
+        }
         .agband .cp .cpw,
         .agband .meta .mrt,
         .agband .meta .mtm {
@@ -1248,23 +1368,40 @@
         font-size: 12.5px;
         color: var(--muted);
       }
-      /* Issue 750: By project | By group, at the top of the list: centred,
-         at the layout switch's size (.seg). */
+      /* Need | Project | Group, at the top of the list's card, outside its
+         scroller: centred on the card, at the layout switch's size (.seg). */
+      .aglc {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+      .aglc > .agl {
+        flex: 1 1 auto;
+        border: 0;
+        border-radius: 0;
+        background: none;
+      }
       .agl .agby {
         display: flex;
         width: fit-content;
-        max-width: calc(100% - 24px);
+        max-width: 100%;
         margin: 8px auto 2px;
-      }
-      @media (pointer: coarse) {
-        .agl .agby button {
-          min-height: 44px;
-        }
       }
       /* Issue 750: a line's button (Connect Den Hub, Open Hub, Try again). */
       .agnote .den-btn {
         margin-left: 4px;
         text-decoration: none;
+      }
+      .hub-rs-row .set-note {
+        overflow-wrap: anywhere;
+      }
+      .hub-rs-row .den-btn {
+        margin-left: 8px;
       }
       .agl .none {
         padding: 12px;
@@ -1310,6 +1447,20 @@
         }
         .tmrow > .agacts .den-btn {
           min-height: 44px;
+        }
+        #den-content > .ph {
+          align-items: flex-start;
+          flex-wrap: nowrap;
+        }
+        #den-content > .ph .act {
+          margin-top: -1px;
+        }
+        #ag-start,
+        #ag-start-more {
+          min-height: 28px;
+          min-width: 28px;
+          padding-block: 0;
+          font-size: 13px;
         }
       }
       dialog.ag-dlg.dk-panel {
@@ -1371,10 +1522,26 @@
       .ag-dlg label {
         display: grid;
         gap: 6px;
-        font: 11px var(--mono);
+      }
+      .ag-dlg label > span:first-child {
+        font: 11px/1.45 var(--mono);
         color: var(--faint);
         text-transform: uppercase;
         letter-spacing: 0.07em;
+      }
+      .ag-dlg .seg.pmode {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        width: 100%;
+      }
+      .ag-dlg .seg.pmode button {
+        margin: 0 -1px -1px 0;
+        border-left: 0;
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       .ag-dlg label.chk {
         display: flex;
@@ -1387,19 +1554,6 @@
       }
       .ag-dlg label[hidden] {
         display: none;
-      }
-      .ag-dlg input[type="password"],
-      .ag-dlg select {
-        width: 100%;
-        min-width: 0;
-        font: 13px var(--sans);
-        text-transform: none;
-        letter-spacing: 0;
-        border: 1px solid var(--border);
-        background: var(--bg);
-        color: var(--text);
-        border-radius: var(--radius-button);
-        padding: 6px 8px;
       }
       /* Issue 89: what a failed start printed, line by line. */
       #ag-err .ag-tail-h,
@@ -1452,11 +1606,13 @@
           min-height: 260px;
         }
         /* Issue 170: with the runs dock open (a saved choice, so open as
-           the page loads) the pane gives way, so the bar, five or so
-           terminal rows and the To line fit above the dock at 390x844;
-           260px ran about 56px under it. Shut, it keeps its 260px. */
+           the page loads) the pane gives way, so the bar, the terminal
+           and the To line fit above the dock at 390x844; 260px ran about
+           56px under it. It also gives back the top bar's extra height on
+           a phone (180px, 136px with the names on their own line, 92px
+           when they take two lines). Shut, it keeps its 260px. */
         body:has(.den-dock.open) .pane {
-          min-height: 180px;
+          min-height: min(180px, max(90px, calc(228px - var(--den-top-h))));
         }
         /* Issue 194: a banner (Den's server isn't responding) pushes the
            page down. While it shows, the pane gives way to its own minimum
@@ -1475,9 +1631,311 @@
         .pane .term {
           contain: size;
         }
-        .agl {
+        .aglc {
           max-height: 60vh;
         }
+        html[data-agents-full] body:has(#den-shell) .agx {
+          min-height: calc(100dvh - 7rem);
+        }
+      }
+      /* Issue 302: a phone (a touch screen 480px wide or less) sees two
+         screens: the list, then the agent on its own, with one bar (Back,
+         the name and state, and the more menu), the terminal and the
+         message box. A narrow desktop window keeps the list above. */
+      .pane .bar2 .agback {
+        display: none;
+      }
+      .pane .agkeys {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 3px;
+        padding: 4px 2px 0;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        min-width: 0;
+      }
+      #agr .pane .agkeys > button {
+        min-height: 28px;
+        min-width: 0;
+        padding: 0;
+        font: 11px var(--mono);
+        letter-spacing: -0.02em;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .pane .agc.agc-phone {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        column-gap: 8px;
+        padding: 2px 2px max(2px, env(safe-area-inset-bottom));
+      }
+      .pane .agc.agc-phone > .agc-chips {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
+      .pane .agc.agc-phone > .agc-msg {
+        grid-column: 1 / -1;
+        grid-row: 3;
+      }
+      .pane .agc.agc-phone > .agc-hint {
+        display: none;
+      }
+      .pane .agc.agc-phone > .agc-in {
+        grid-column: 1;
+        grid-row: 2;
+        font-size: 16px;
+        line-height: 22px;
+        padding: 7px 10px;
+        min-height: 36px;
+        max-height: calc(var(--vv-h, 100dvh) * 0.25);
+        border-radius: 12px;
+        resize: none;
+      }
+      .pane .agc.agc-phone > .agc-acts {
+        grid-column: 2;
+        grid-row: 2;
+        flex-wrap: nowrap;
+      }
+      :is(#agr, body) .pane .agc.agc-phone .agc-send {
+        min-height: 32px;
+        min-width: 32px;
+        padding-inline: 10px;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      @media (pointer: coarse) {
+        .pane .xterm-helper-textarea {
+          font-size: 16px !important;
+        }
+      }
+      .pane .bar2 .phst {
+        display: none;
+      }
+      .den-phone-title,
+      .den-phone-add {
+        display: none;
+      }
+      @media (pointer: coarse) and (max-width: 480px) {
+        html body.den-has-shell[data-phone-agent] {
+          --den-top-h: 0px;
+          --den-rail-w: 0px;
+          --den-rail-cw: 0px;
+          padding-left: 0;
+          padding-top: 0;
+        }
+        body[data-phone-agent] :is(#den-shell header, #den-shell nav) {
+          display: none;
+        }
+        body[data-phone-agent] #den-dock,
+        body[data-phone-agent] #den-content > .ph,
+        body[data-phone-agent] #agl,
+        body[data-phone-agent] #aglc,
+        body[data-phone-agent] #agr > .agtabs {
+          display: none !important;
+        }
+        html body.den-has-shell[data-phone-agent] > #den-content {
+          padding: 0;
+          overflow: hidden;
+        }
+        body[data-phone-agent] .agx,
+        body[data-phone-agent] #agr.agp {
+          grid-template-rows: minmax(0, 1fr) !important;
+          gap: 0;
+        }
+        body[data-phone-agent] #agr .pane {
+          min-height: 0;
+          border-width: 0;
+          border-radius: 0;
+        }
+        body[data-phone-agent] .pane .bar2 {
+          min-height: 44px;
+          padding-inline: 2px;
+          column-gap: 4px;
+          display: grid;
+          grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+          grid-template-rows: auto auto;
+          align-items: center;
+        }
+        body[data-phone-agent] .pane .bar2 .phst {
+          display: inline;
+          flex: none;
+        }
+        body[data-phone-agent] .pane .bar2 .where .rt {
+          display: flex;
+        }
+        body[data-phone-agent] .pane .bar2 .where .rtx {
+          flex: 0 1 auto;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        body[data-phone-agent] #agr .pane .bar2 .agback {
+          display: inline-grid;
+          place-items: center;
+          min-width: 32px;
+          min-height: 32px;
+          padding: 0;
+          border-color: transparent;
+          background: none;
+          font-size: 26px;
+          line-height: 1;
+        }
+        body[data-phone-agent] #agr .pane .bar2 [data-act="more"] {
+          min-width: 32px;
+          min-height: 32px;
+        }
+        body[data-phone-agent] .pane .term {
+          padding: 2px;
+        }
+        body[data-phone-agent] .pane .bar2 .x > :not([data-act="more"]),
+        body[data-phone-agent] .pane .bar2 .agtags,
+        body[data-phone-agent] .pane .bar2 .agrot,
+        body[data-phone-agent] .pane .bar2 .agctx,
+        body[data-phone-agent] .pane .bar2 .sep,
+        body[data-phone-agent] .pane .bar2 .why {
+          display: none;
+        }
+        body[data-phone-agent] .pane .bar2 > b {
+          grid-column: 4;
+          grid-row: 1;
+          max-width: none;
+          font-size: 15px;
+          align-self: end;
+        }
+        body[data-phone-agent] .pane .bar2 .where {
+          grid-column: 4;
+          grid-row: 2;
+          align-self: start;
+          min-width: 0;
+          font-size: 13px;
+        }
+        body[data-phone-agent] .pane .bar2 > :is(.agback, .den-dot, .agtile, .x) {
+          grid-row: 1 / 3;
+          align-self: center;
+        }
+        body[data-phone-agent] .pane .bar2 > .agback {
+          grid-column: 1;
+        }
+        body[data-phone-agent] .pane .bar2 > .den-dot {
+          grid-column: 2;
+        }
+        body[data-phone-agent] .pane .bar2 > .agtile {
+          grid-column: 3;
+        }
+        body[data-phone-agent] .pane .bar2 > .x {
+          grid-column: 5;
+        }
+        body[data-phone-agent] .pane > .agto {
+          display: none;
+        }
+        body[data-phone-list] #agr {
+          display: none;
+        }
+        body[data-phone-bar] .den-phone-hidden,
+        body[data-phone-bar] #den-content > .ph,
+        body[data-phone-bar] #agl [data-by-switch] {
+          display: none !important;
+        }
+        body[data-phone-bar] #den-shell .den-phone-left {
+          display: flex !important;
+          align-items: center;
+          flex: 1;
+          min-width: 0;
+        }
+        html body.den-has-shell[data-phone-bar] {
+          --den-top-h: 56px !important;
+        }
+        body[data-phone-bar] #den-shell .den-phone-bar {
+          flex-wrap: nowrap !important;
+          padding: 0 4px !important;
+        }
+        html body.den-has-shell[data-phone-bar] > #den-content {
+          padding: 0;
+        }
+        body[data-phone-bar] .aglc {
+          border: 0;
+          border-radius: 0;
+        }
+        body[data-phone-bar] .agl .wsh {
+          padding: 4px 12px 0;
+        }
+        body[data-phone-bar] .den-phone-title {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          align-items: flex-start;
+          justify-content: center;
+          min-width: 0;
+          min-height: 44px;
+          padding: 0 8px;
+          background: none;
+          border: 0;
+          color: var(--text);
+          font: inherit;
+          text-align: left;
+        }
+        body[data-phone-bar] .den-phone-title b {
+          font: 600 17px/1.2 var(--sans);
+        }
+        body[data-phone-bar] .den-phone-title span {
+          max-width: 100%;
+          overflow: hidden;
+          color: var(--muted);
+          font: 400 12.5px/1.3 var(--sans);
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        body[data-phone-bar] .den-phone-add,
+        body[data-phone-bar] .den-phone-title {
+          -webkit-tap-highlight-color: transparent;
+        }
+        body[data-phone-bar] .den-phone-add[aria-expanded="true"] {
+          background: var(--sunken);
+          color: var(--text);
+        }
+        body[data-phone-bar] .den-phone-add {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 26px;
+          line-height: 1;
+        }
+        body[data-phone-bar] .den-phone-kitbtn,
+        body[data-phone-bar] .den-phone-add {
+          position: relative;
+          box-sizing: border-box;
+          width: 32px;
+          height: 32px;
+          min-width: 32px;
+          min-height: 32px;
+          margin: 0 6px;
+          padding: 0;
+          justify-content: center;
+        }
+        body[data-phone-bar] .den-phone-kitbtn::after,
+        body[data-phone-bar] .den-phone-add::after {
+          content: "";
+          position: absolute;
+          inset: -6px;
+        }
+        body[data-phone-list] .agl {
+          max-height: none;
+        }
+      }
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--vv-h, 100dvh);
+        min-height: 0;
+        z-index: 30;
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within > .agkeys,
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within > .bar2,
+      :root[data-kbd-up] body[data-phone-agent] .pane:focus-within > .agto {
+        display: none;
       }
     </style>
   </head>
@@ -1505,9 +1963,10 @@
           </div>
         </div>
         <div class="act">
-          <div class="seg" role="group" aria-label="Layout" data-layouts>
+          <div class="den-tabs" data-den-tabs="switch" data-size="auto" data-layouts><div class="den-tabs-row" role="group" aria-label="Layout">
             <button
               type="button"
+              class="den-tab"
               data-layout="focus"
               aria-pressed="true"
               aria-keyshortcuts="Control+Shift+1"
@@ -1516,6 +1975,7 @@
             </button>
             <button
               type="button"
+              class="den-tab"
               data-layout="tabs"
               aria-pressed="false"
               aria-keyshortcuts="Control+Shift+2"
@@ -1524,27 +1984,40 @@
             </button>
             <button
               type="button"
+              class="den-tab"
               data-layout="tile"
               aria-pressed="false"
               aria-keyshortcuts="Control+Shift+3"
             >
               Tile
             </button>
-          </div>
-          <button type="button" class="den-btn" id="ag-bring">Bring in</button>
-          <button type="button" class="den-btn primary" id="ag-start">
-            + Start agent
-          </button>
+          </div></div>
+          <span class="agsplit">
+            <button type="button" class="den-btn primary" id="ag-start">
+              + Start agent
+            </button>
+            <button
+              type="button"
+              class="den-btn primary"
+              id="ag-start-more"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              ▾
+            </button>
+          </span>
         </div>
       </div>
       <div class="agx" id="agx">
-        <div
-          class="agl"
-          id="agl"
-          role="region"
-          aria-labelledby="ag-h"
-          aria-busy="true"
-        ></div>
+        <div class="aglc" id="aglc">
+          <div
+            class="agl"
+            id="agl"
+            role="region"
+            aria-labelledby="ag-h"
+            aria-busy="true"
+          ></div>
+        </div>
         <div id="agr" class="agempty"></div>
       </div>
       <div class="ag-live" id="ag-order-live" aria-live="polite"></div>
@@ -1608,11 +2081,11 @@
           <div class="two">
             <label class="fld" id="ag-r-l"
               ><span id="ag-r-t">Runtime</span>
-              <select name="runtime" id="ag-runtime"></select
+              <select class="dk-in" name="runtime" id="ag-runtime"></select
             ></label>
             <label class="fld" id="ag-ws-l"
               ><span id="ag-ws-t">Project</span>
-              <select name="ws" id="ag-ws"></select
+              <select class="dk-in" name="ws" id="ag-ws"></select
             ></label>
           </div>
           <p class="helpl warn" id="ag-r-fb" role="status" hidden></p>
@@ -1630,11 +2103,17 @@
           </label>
           <label class="fld" id="ag-name-l"
             ><span id="ag-name-t">Name (optional)</span>
-            <input id="ag-name" maxlength="40" autocomplete="off" />
+            <input
+              class="dk-in"
+              id="ag-name"
+              maxlength="40"
+              autocomplete="off"
+            />
           </label>
           <label class="fld" id="ag-folder-l"
             ><span id="ag-folder-t">Folder (optional)</span>
             <input
+              class="dk-in"
               id="ag-folder"
               maxlength="4096"
               autocomplete="off"
@@ -1647,7 +2126,11 @@
           </p>
           <label class="fld" id="ag-repo-l"
             ><span id="ag-repo-t">Repo</span>
-            <select id="ag-repo" aria-describedby="ag-repo-h"></select>
+            <select
+              class="dk-in"
+              id="ag-repo"
+              aria-describedby="ag-repo-h"
+            ></select>
           </label>
           <p class="helpl" id="ag-repo-h">
             Its repo's service cards list it. None: it shows under the whole
@@ -1678,7 +2161,12 @@
           <h2 id="ag-rn-h">Rename</h2>
           <label class="fld"
             ><span id="ag-rn-t">Name</span>
-            <input id="ag-rn-name" maxlength="40" autocomplete="off" />
+            <input
+              class="dk-in"
+              id="ag-rn-name"
+              maxlength="40"
+              autocomplete="off"
+            />
           </label>
           <p class="help" id="ag-rn-help"></p>
           <p class="err" id="ag-rn-err" role="alert" hidden></p>
@@ -1717,7 +2205,7 @@
           <h2 id="ag-ln-h">Repo</h2>
           <label class="fld"
             ><span id="ag-ln-t">Repo</span>
-            <select id="ag-ln-repo"></select>
+            <select class="dk-in" id="ag-ln-repo"></select>
           </label>
           <p class="help" id="ag-ln-help"></p>
           <p class="err" id="ag-ln-err" role="alert" hidden></p>
@@ -1736,7 +2224,7 @@
           <h2 id="ag-mv-h">Move</h2>
           <label class="fld"
             ><span id="ag-mv-t">To project</span>
-            <select id="ag-mv-ws"></select>
+            <select class="dk-in" id="ag-mv-ws"></select>
           </label>
           <p class="help" id="ag-mv-help"></p>
           <label class="chk" id="ag-mv-now-l" hidden

@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
-import { settledPane } from "./helpers/settings-popup.js";
+import {
+  footerSaved,
+  pressFooterSave,
+  settledPane,
+} from "./helpers/settings-popup.js";
+import { kitT } from "../../../packages/den-ui/src/strings.js";
 import { signInPage } from "./helpers/signed-in.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
@@ -10,6 +15,7 @@ import {
 import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -63,7 +69,7 @@ beforeAll(async () => {
     text: "Quiet finished its turn",
     msg: { key: "bell.m.turn", vars: { name: "Quiet" } },
   });
-  s.seed({ id: "asker", workspace: "north" });
+  s.seed({ id: "asker", workspace: "north", persona: "planner" });
   st.add({
     kind: "waiting",
     subject: "agent:asker",
@@ -325,6 +331,11 @@ describe("bell v6: a quieter bell", () => {
         { timeout: 10_000 },
       );
     await sw("waiting").click();
+    expect(await s!.settingsGet()).not.toMatchObject({
+      bell_kinds: { waiting: false },
+    });
+    await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await warned(true);
     expect(
       await p.evaluate(
@@ -332,10 +343,13 @@ describe("bell v6: a quieter bell", () => {
         'dialog#dn-account[open] [data-entry="notifications.waiting"] input[role="switch"]',
       ),
     ).toBe(true);
+    expect(await sw("waiting").isChecked()).toBe(false);
     expect(await s!.settingsGet()).toMatchObject({
       bell_kinds: { waiting: false },
     });
     await sw("waiting").click();
+    await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await warned(false);
     await s!.settings({ bell_kinds: { waiting: null } });
     await p.context().close();
@@ -384,10 +398,12 @@ describe("bell v6: a quieter bell", () => {
         expect(box.toast.l).toBeGreaterThanOrEqual(15);
         expect(box.toast.r).toBeLessThanOrEqual(390 - 15);
         await toast.locator("button").click();
-        await p.waitForFunction(() =>
-          fetch("/api/notifications")
-            .then((r) => r.json())
-            .then((b) => b.updates?.count === 3),
+        await until("the update count to be 3", () =>
+          p.evaluate(() =>
+            fetch("/api/notifications")
+              .then((r) => r.json())
+              .then((b) => b.updates?.count === 3),
+          ),
         );
         await p.context().close();
       } finally {

@@ -7,7 +7,9 @@ import {
   endsAtLogout,
   sessionWarning,
 } from "../shared/launchd-session.js";
+import { nodePathRow, type NodePaths } from "./doctor-node-path.js";
 import { localDate } from "../shared/local-time.js";
+import type { AlwaysOnGap } from "../shared/agents/always-on-check.js";
 import type { SignInPick } from "../shared/agents/signin-accounts.js";
 import {
   noSignInText,
@@ -28,20 +30,26 @@ export interface ServiceJob {
 export interface WhereDeps {
   cli: string;
   platform: NodeJS.Platform;
-  server: () => Promise<{ launchd?: string | null } | null>;
+  server: () => Promise<{
+    launchd?: string | null;
+    node?: string | null;
+  } | null>;
   host: () => Promise<{
     launchd: string | null;
+    node?: string | null;
     pid?: number;
     startedAt?: string;
     access?: { exe: string; fullDiskAccess: boolean | null } | null;
   } | null>;
   service: () => ServiceJob | null;
+  jobNodes?: () => NodePaths["jobs"];
   hostJob?: () => number | null;
   hostJobInstalled?: () => boolean;
   signIn?: () => Promise<TokenStatus | null>;
   noSignIn?: () => NoSignIn[];
   signInPicks?: () => Promise<SignInPick[]>;
   keepSetting?: () => boolean | undefined;
+  alwaysGaps?: () => AlwaysOnGap[];
 }
 
 interface WhereRowBase {
@@ -54,7 +62,9 @@ export interface WhereRow {
     | "agent sign-in"
     | "runtime sign-in"
     | "keep running"
-    | "survives logout";
+    | "keychain token"
+    | "survives logout"
+    | "node";
   session: string;
   status: "ok" | "info" | "warn";
   detail?: string;
@@ -156,6 +166,22 @@ function serviceRow(svc: ServiceJob | null, cli: string): WhereRow {
   };
 }
 
+function gapRows(read: WhereDeps["alwaysGaps"]): WhereRow[] {
+  let gaps: AlwaysOnGap[] = [];
+  try {
+    gaps = read?.() ?? [];
+  } catch {
+    gaps = [];
+  }
+  return gaps.map((g) => ({
+    what: "keychain token",
+    session: g.what,
+    status: "warn",
+    code: g.code,
+    detail: `the always-on service can't read it without the login keychain. Fix: ${g.fix}`,
+  }));
+}
+
 export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
   if (d.platform !== "darwin") return [];
   const rows: WhereRow[] = [];
@@ -239,6 +265,16 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
     );
   }
   rows.push(serviceRow(svc, d.cli));
+  const jobs = d.jobNodes?.() ?? [];
+  const nodeRow =
+    server?.node || host?.node || jobs.length
+      ? nodePathRow(
+          { server: server?.node ?? null, host: host?.node ?? null, jobs },
+          d.cli,
+        )
+      : null;
+  if (nodeRow) rows.push(nodeRow);
+  if (svc?.mode === "always") rows.push(...gapRows(d.alwaysGaps));
   let picks: SignInPick[] = [];
   if (svc?.mode === "always" && d.signInPicks)
     picks = (await d.signInPicks().catch(() => [])).filter((p) => p.count > 1);

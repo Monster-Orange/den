@@ -2,10 +2,12 @@ import * as path from "path";
 import {
   edgeCommand,
   edgeHttps,
+  EDGE_LIVE_DIR,
   edgeNames,
   dockerProxyName,
   EDGE_ACCESS_DIR,
 } from "./render.js";
+import { boundPort } from "./publish-addresses.js";
 import type { EdgeConfig } from "./types.js";
 
 export interface EdgeSpec {
@@ -56,14 +58,15 @@ export function parseEdgeInspect(json: string): RunningEdge | null {
   const host = obj(c.HostConfig);
   const ports: Record<string, string> = {};
   for (const [k, binds] of Object.entries(obj(host.PortBindings))) {
-    const first = Array.isArray(binds) ? obj(binds[0]) : {};
-    if (str(first.HostPort))
-      ports[k.replace(/\/tcp$/, "")] = str(first.HostPort);
+    const bound = boundPort(Array.isArray(binds) ? binds.map(obj) : []);
+    if (bound) ports[k.replace(/\/tcp$/, "")] = bound;
   }
   const mounts: Record<string, string> = {};
   for (const m of Array.isArray(c.Mounts) ? c.Mounts : []) {
     const mm = obj(m);
-    if (str(mm.Destination)) mounts[str(mm.Destination)] = str(mm.Source);
+    if (!str(mm.Destination)) continue;
+    mounts[str(mm.Destination)] =
+      str(mm.Type) === "volume" ? `volume:${str(mm.Name)}` : str(mm.Source);
   }
   const cmd = Array.isArray(config.Cmd)
     ? (config.Cmd as unknown[]).filter(
@@ -98,11 +101,19 @@ export function renderedEdgeSpec(
   ].filter((x) => x !== n.network && x !== proxy);
   const ports: Record<string, string> = {};
   if (cfg.ports) {
-    ports["80"] = String(cfg.ports.http);
-    if (edgeHttps(cfg)) ports["443"] = String(cfg.ports.https);
+    const bound = (port: number) =>
+      boundPort(
+        (cfg.publishAddresses ?? [""]).map((HostIp) => ({
+          HostIp,
+          HostPort: String(port),
+        })),
+      )!;
+    ports["80"] = bound(cfg.ports.http);
+    if (edgeHttps(cfg)) ports["443"] = bound(cfg.ports.https);
   }
   const mounts: Record<string, string> = {
     "/etc/edge/dynamic": path.join(root, "dynamic"),
+    [EDGE_LIVE_DIR]: `volume:${n.live}`,
   };
   if (cfg.tls.strategy === "mkcert")
     mounts["/etc/edge/certs"] = path.join(root, "certs");

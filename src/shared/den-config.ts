@@ -17,6 +17,7 @@ import { uploadsBlock, type UploadSettings } from "./agents/uploads.js";
 import { filesBlock, type FileSettings } from "./agents/file-deny.js";
 import { subagentsBlock, type SubagentSettings } from "./agents/subagents.js";
 import { checkIntent, type PermissionIntent } from "./agents/permissions.js";
+import { AGENTS_USER_ONLY_KEYS } from "./agents/user-only-keys.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -40,16 +41,17 @@ import {
   type RolesConfig,
 } from "./agents/roles.js";
 import type { TestAccountsConfig } from "../sign-in/auth/test-accounts.js";
-import { gitSigningBlock, type AgentGitBlock } from "./agents/git-signing.js";
+import { gitSigningBlock, mergeAgentGit, type AgentGitBlock } from "./agents/git-signing.js";
 import {
   LOCK_WAIT_MINUTES_DEFAULT,
   TURN_READ_MAX_BYTES,
 } from "./agents/limit-defaults.js";
 
 import { product } from "./product.js";
+import { hubKeys, type HubKeys } from "./hub-keys.js";
 import { auditConfig, type ConfigAuditRow } from "../logs-audit/config-audit.js";
 import { statSettled } from "./stat-settled.js";
-import { deriveRole, type RoleWhy } from "../updates/maintainer.js";
+import { deriveRole, type RoleInfo } from "../updates/maintainer.js";
 const ROOT = getDistRoot();
 const DEN_CONFIG_PATH = path.join(ROOT, product().configFile);
 const USER_CONFIG_PATH = path.join(ROOT, "config", "local", "user.yml");
@@ -140,7 +142,7 @@ export interface DenConfig {
   github_org?: string;
   maintainer?: unknown;
   hub_editions?: unknown;
-  hub?: { default_url?: unknown };
+  hub?: HubKeys;
   orgs?: WorkOrgsConfig;
   graph?: GraphConfig;
   org?: OrgConfig;
@@ -177,6 +179,7 @@ export interface UserConfig {
     self_update_from?: string;
     role?: unknown;
     pin_commit?: unknown;
+    team_version?: unknown;
   };
   approvals?: unknown;
   setting_baselines?: unknown;
@@ -185,7 +188,7 @@ export interface UserConfig {
   held_writes?: { wait_minutes?: unknown };
   health_poll?: { visible_seconds?: unknown; hidden_seconds?: unknown };
   git_reads?: { at_once?: unknown };
-  services?: { restore_on_boot?: unknown; restore_wait_seconds?: unknown };
+  services?: import("./services-config.js").ServicesConfig;
   secrets?: SecretsConfig;
   local_dev?: boolean;
   cli_tabs?: boolean;
@@ -304,12 +307,17 @@ export interface UserConfig {
     env_allow_agents?: unknown;
     env_guard?: unknown;
     env_hold_existing?: unknown;
+    github?: unknown;
+    github_agents?: unknown;
     issue_writes_per_hour?: unknown;
     issue_writes_visibility_minutes?: unknown;
     issue_writes_public?: unknown;
     layout?: unknown;
     helpers_shown?: unknown;
     order?: unknown;
+    pins?: unknown;
+    mine?: unknown;
+    list_view?: unknown;
   };
   web?: Record<string, unknown>;
 }
@@ -788,6 +796,7 @@ export const USER_ONLY_WIDENING: readonly string[] = [
   "web.edge_unattested",
   "web.allow_plain_http_remote",
   "secrets.onepassword.token",
+  "secrets.doppler.token",
 ];
 
 export function readUserConfig(): UserConfig {
@@ -971,7 +980,7 @@ export function readDenConfig(): DenConfig {
       test_accounts: parsed?.test_accounts,
       defaults: parsed?.defaults,
       secrets: parsed?.secrets,
-      hub: { default_url: parsed?.hub?.default_url },
+      hub: hubKeys(parsed?.hub),
       skill_packs: parsed?.skill_packs,
       hub_editions: denYmlKey("hub_editions") ?? parsed?.hub_editions,
       install_mode: denYmlKey("install_mode") ?? parsed?.install_mode,
@@ -1077,7 +1086,7 @@ export interface ServerAgentConfig {
   update_restart_wait_seconds?: number;
 }
 
-export interface ResolvedServerAgentConfig {
+export interface ResolvedServerAgentConfig extends RoleInfo {
   selfUpdate: "ask" | "auto";
   selfUpdateFrom: "user" | "org" | "default";
   teamSelfUpdateIgnored: boolean;
@@ -1086,8 +1095,6 @@ export interface ResolvedServerAgentConfig {
   updateWaitMs: number;
   promptCheckMs: number;
   updateCheckMs: number;
-  role: "lead" | "follower";
-  roleWhy: RoleWhy;
   updateWaitChecks: number;
   pinCommit: "push" | "pr" | "off";
   securityUpdateSkipsQuestions: boolean;
@@ -1194,7 +1201,7 @@ export function readServerAgentConfig(
     updateWaitMs: Math.round((w ?? UPDATE_WAIT_SECONDS_DEFAULT) * 1000),
     promptCheckMs: Math.round((pc ?? PROMPT_CHECK_SECONDS_DEFAULT) * 1000),
     updateCheckMs: Math.round((uc ?? UPDATE_CHECK_MINUTES_DEFAULT) * 60_000),
-    ...deriveRole(config.maintainer, user.server_agent?.role, signedIn),
+    ...deriveRole(config, user, signedIn),
     updateWaitChecks: wc ?? UPDATE_WAIT_CHECKS_DEFAULT,
     pinCommit: (pcm as "push" | "pr" | "off" | undefined) ?? "push",
     securityUpdateSkipsQuestions: ssq ?? true,
@@ -1406,11 +1413,14 @@ export const AGENTS_RESERVED_KEYS = [
   "issue_writes_per_hour",
   "issue_writes_visibility_minutes",
   "issue_writes_public",
+  "accept_den_asks",
   "env_hold",
   "env_allow",
   "env_allow_agents",
   "env_guard",
   "env_hold_existing",
+  "github",
+  "github_agents",
   "resume",
   "sandbox",
   "sandbox_sockets",
@@ -1481,7 +1491,7 @@ export interface ResolvedAgentsConfig {
   maxSubagents?: number;
   subagentsRespectLoadHold?: boolean;
   restartAfterUpdate?: boolean;
-  skillPacks?: { den: unknown; user: unknown };
+  skillPacks?: { den: unknown; user: unknown; hub?: unknown[] };
   maxPerProject: number;
   mode?: InstallMode;
   modeFrom?: InstallModeFrom;
@@ -1680,7 +1690,7 @@ export function readAgentsConfig(
     () => userCoach(out.coach, u.agents?.coach, judgeOn === true),
     path.relative(ROOT, USER_CONFIG_PATH),
   );
-  out.skillPacks = { den: c.skill_packs, user: u.skill_packs };
+  out.skillPacks = { den: c.skill_packs, user: u.skill_packs, hub: [c, u].map((x) => (x as { hub?: unknown }).hub) };
   out.maxSubagents ??= SUBAGENTS_PER_AGENT_SLOT * out.maxConcurrent;
   out.subagentsRespectLoadHold ??= true;
   out.restartAfterUpdate ??= true;
@@ -1710,7 +1720,8 @@ export function readAgentsConfig(
       () => gitSigningBlock(myGit),
       path.relative(ROOT, USER_CONFIG_PATH),
     );
-    if (g) out.git = g;
+    const on = isMapping(myGit) && (myGit.signing === "on" || myGit.signing === true);
+    if (g || on) out.git = mergeAgentGit(out.git, g ?? {}, on);
   }
   return out;
 }
@@ -2062,13 +2073,7 @@ function parseAgentsConfig(config: DenConfig): ResolvedAgentsConfig {
       );
     out.exitedShellMinutes = exitedMin;
   }
-  for (const k of [
-    "env_hold",
-    "env_allow",
-    "env_allow_agents",
-    "env_guard",
-    "env_hold_existing",
-  ])
+  for (const k of AGENTS_USER_ONLY_KEYS)
     if ((raw as Record<string, unknown>)[k] !== undefined)
       throw new Error(
         `agents.${k}: set it in config/local/user.yml, never in the distribution's config (an agent can edit a repo)`,

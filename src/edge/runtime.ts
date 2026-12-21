@@ -7,7 +7,11 @@ import { must, sh } from "./exec.js";
 import { readWebPort } from "./config.js";
 import { probeIdentity } from "../sign-in/den-identity.js";
 import { getStateDir } from "../shared/paths.js";
-import { portInUse as portInUseAnywhere } from "./port-pick.js";
+import {
+  addressOnThisMachine,
+  portInUse as portInUseAnywhere,
+  portTakenOn,
+} from "./port-pick.js";
 import { product } from "../shared/product.js";
 import { denWebBase } from "./web-dial.js";
 import {
@@ -39,6 +43,8 @@ import {
   webRouteHosts,
 } from "./render.js";
 import { RouteFileError, routeFileProblem } from "./route-file.js";
+import { setAsideLine, setAsideRejectedRoutes } from "./rejected-routes.js";
+import { safeSyncRoutes, syncEdgeRoutes } from "./live-sync.js";
 import { StackEdgeError } from "./stack-edge.js";
 import {
   assertCaUsable,
@@ -106,6 +112,8 @@ function writeEdgeDynamic(stateDir: string, text: string): void {
 export function syncEdgeProof(
   cfg: EdgeConfig,
   ports: ReadonlySet<number>,
+  copy: (cfg: EdgeConfig) => unknown = (c) =>
+    syncEdgeRoutes(c, { lockWaitMs: 3000 }),
 ): "written" | "rotated" | "current" | "no-edge" {
   if (readEdgeDynamic(cfg.stateDir) === null) return "no-edge";
   const have = readEdgeProof(cfg.stateDir);
@@ -117,8 +125,12 @@ export function syncEdgeProof(
   } catch {
     /* empty */
   }
-  if (have === proof && now === want) return "current";
+  if (have === proof && now === want) {
+    copy(cfg);
+    return "current";
+  }
   writeEdgeDynamic(cfg.stateDir, want);
+  copy(cfg);
   return have && proof !== have ? "rotated" : "written";
 }
 
@@ -141,12 +153,15 @@ export function rotateEdgeProofOnce(
   cfg: EdgeConfig,
   ports: ReadonlySet<number>,
   now: Date = new Date(),
+  copy: (cfg: EdgeConfig) => unknown = (c) =>
+    syncEdgeRoutes(c, { lockWaitMs: 3000 }),
 ): "rotated" | "done" | "no-edge" {
   if (edgeProofRotation(cfg).rotatedAt) return "done";
   if (readEdgeProof(cfg.stateDir) === null) return "no-edge";
   const proof = rotateEdgeProof(cfg.stateDir);
   if (readEdgeDynamic(cfg.stateDir) !== null)
     writeEdgeDynamic(cfg.stateDir, renderEdgeDynamic(cfg, { proof, ports }));
+  copy(cfg);
   markEdgeProofRotated(cfg, now);
   return "rotated";
 }
@@ -442,6 +457,8 @@ export interface EdgePortCheck {
   probe?: typeof probeIdentity;
   owner?: (port: number) => PortOwner | null;
   inUse?: (port: number) => Promise<boolean>;
+  hasAddress?: (address: string) => Promise<boolean>;
+  takenOn?: (port: number, address: string) => Promise<boolean>;
   state?: (container: string) => string;
   log?: (line: string) => void;
 }
@@ -471,10 +488,22 @@ export async function assertEdgePorts(
   const title = product().title;
   const owner = c.owner ?? portOwner;
   const inUse = c.inUse ?? portInUse;
+  for (const address of cfg.publishAddresses ?? [])
+    if (!(await (c.hasAddress ?? addressOnThisMachine)(address)))
+      throw Object.assign(
+        new Error(addressWord(cliLanguage(), "edgeAddressAbsent", { address })),
+        { code: "edge_publish_address_absent", address },
+      );
+  const taken = async (p: number) => {
+    if (!cfg.publishAddresses) return inUse(p);
+    for (const a of cfg.publishAddresses)
+      if (await (c.takenOn ?? portTakenOn)(p, a)) return true;
+    return false;
+  };
   const running = (c.state ?? containerState)(n.container) === "running";
   if (!running) {
     for (const p of [cfg.ports.http, cfg.ports.https])
-      if (await inUse(p))
+      if (await taken(p))
         throw new Error(
           `${heldText(p, owner(p), title)} ` +
             `port ${p} is already in use. Free it, pick other ports ` +
@@ -547,6 +576,8 @@ export async function edgeUp(
       throw new Error(`edge.mounts: ${host} does not exist on this machine`);
   const certs = ensureCerts(cfg);
   const included = syncIncluded(cfg);
+  const aside = setAsideLine(setAsideRejectedRoutes(cfg.stateDir));
+  if (aside) process.stderr.write(aside + "\n");
   if (cfg.accessLog?.enabled) prepareAccessRaw(cfg.stateDir);
   const running = inspectEdge(n.container);
   const servedApi =
@@ -580,6 +611,7 @@ export async function edgeUp(
   write(compose, renderEdgeCompose(cfg, root));
   const began = Date.now();
   must("docker", ["compose", "-f", compose, "up", "-d", "--remove-orphans"]);
+  safeSyncRoutes(n.container, cfg.stateDir);
   const outcome: EdgeUpOutcome = edgeUpOutcome(
     before,
     inspectEdge(n.container),

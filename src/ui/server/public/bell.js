@@ -1,7 +1,10 @@
 import { formatTime, formatTitle } from "/kit/time.js";
 import { bellPanelHtml } from "/kit/shell-html.js";
-import { hydrateBell } from "/kit/shell-client.js";
+import { clickLike, hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
+import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
+import { agentLinks, focusKey, multiClass, safeLink } from "/bell-links.js";
+import { coachDot, coachNotesHtml } from "/bell-coach.js";
 
 const POLL_MS = 5000;
 
@@ -91,11 +94,18 @@ export function noteText(n) {
   return n?.text ?? "";
 }
 
+const NOTE_BODY = {
+  "bell.m.pick": "bell.pickBody",
+  "bell.m.accountPair": "bell.accountPairBody",
+  "bell.m.accountStill": "bell.accountStillBody",
+};
+
 export function noteSub(n) {
   const m = n?.msg;
-  if (m?.key !== "bell.m.pick") return "";
-  const said = tr("bell.pickBody", { n: m.vars?.n ?? 0 });
-  return said && said !== "bell.pickBody" ? said : "";
+  const body = NOTE_BODY[m?.key];
+  if (!body) return "";
+  const said = tr(body, { n: m.vars?.n ?? 0 });
+  return said && said !== body ? said : "";
 }
 
 const KIND_SWITCH = {
@@ -112,11 +122,6 @@ const switchName = (sw) => tr(`set.notifications.${sw}`);
 const SETTINGS = "/settings#notifications";
 const LONG = 90;
 
-const safeLink = (l) =>
-  typeof l === "string" && (/^\/(?!\/)/.test(l) || /^https?:\/\//.test(l))
-    ? l
-    : "";
-
 function rowHtml(n, fold) {
   const link = safeLink(n.link);
   const peek = link ? peekTarget(n) : null;
@@ -126,7 +131,7 @@ function rowHtml(n, fold) {
   const sw = switchOf(n.kind);
   const alert = !n.read && n.msg?.key === "bell.m.vschedFail";
   return (
-    `<div class="den-bell-row${n.read ? " read" : ""}${fold?.rep ? " rep" : ""}${link ? " opens" : ""}" data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}"${alert ? ' role="alert"' : ""}>` +
+    `<div class="den-bell-row${n.read ? " read" : ""}${fold?.rep ? " rep" : ""}${link ? " opens" : ""}${multiClass(n)}" data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}"${alert ? ' role="alert"' : ""}>` +
     `<span class="den-dot ${n.read ? "off" : n.kind === "waiting" || alert ? "warn" : "ok"}" aria-hidden="true"></span>` +
     (link
       ? `<a href="${esc(link)}" data-bell="open"${peek ? ` data-peek="${esc(peek.agent)}"` : ""}${long ? ' class="den-bell-tw"' : ""}>${long ? `<span class="den-bell-t long">${esc(text)}</span>` : esc(text)}${sub ? `<span class="den-bell-sub">${esc(sub)}</span>` : ""}</a>`
@@ -137,13 +142,12 @@ function rowHtml(n, fold) {
     (fold?.count > 1
       ? `<button type="button" class="den-bell-x" data-bell="fold" data-key="${esc(fold.key)}" aria-expanded="${fold.open}" aria-label="${esc(tr("bell.rep", { n: fold.count - 1 }))}">×${fold.count}</button>`
       : "") +
-    (n.undo?.approval
-      ? `<button type="button" class="den-btn" data-bell="setting-undo" data-ap="${esc(n.undo.approval)}">${esc(tr("bell.undo"))}</button>`
-      : "") +
+    rowActsHtml(n, tr, esc) +
     `<time datetime="${esc(n.at)}" title="${esc(formatTitle(n.at))}">${esc(bellAgo(n.at))}</time>` +
-    (fold && !fold.rep && sw !== "waiting"
+    (fold && !fold.rep && sw !== "waiting" && n.subject !== "record:coach:worth"
       ? `<button type="button" class="den-ib" data-bell="stop" data-sw="${esc(sw)}" title="${esc(tr("bell.stop"))}" aria-label="${esc(tr("bell.stop"))}">⊘</button>`
       : "") +
+    agentLinks(n, esc) +
     `</div>`
   );
 }
@@ -269,9 +273,10 @@ function overrunRowHtml(w) {
   });
   const sub =
     typeof w.since === "string"
-      ? tr("bell.go.sub", {
+      ? tr(w.askedMin ? "bell.go.subUsual" : "bell.go.sub", {
           time: formatTime(w.since),
-          est: Number(w.estimateMin) || 0,
+          est: Number(w.askedMin) || Number(w.estimateMin) || 0,
+          usual: Number(w.estimateMin) || 0,
           over: Number(w.overMin) || 0,
         })
       : "";
@@ -379,18 +384,24 @@ export function bellPanel(b, ui = {}) {
   const attr = (what) =>
     u.busy === what ? " data-bell-held" : u.busy ? " disabled" : "";
   const actions =
-    (u.busy === "all" || b?.unread || updates.unread
+    (u.busy === "all" ||
+    b?.unread ||
+    updates.unread ||
+    b?.coach?.some((n) => !n.read)
       ? `<button type="button" data-bell="all"${attr("all")}>${esc(tr("bell.markAll"))}</button>`
       : "") +
     (u.busy === "clear" ||
-    all.some((g) => g.subjects.some((s) => s.items.some((n) => n.read)))
+    all.some((g) => g.subjects.some((s) => s.items.some((n) => n.read))) ||
+    b?.coach?.some((n) => n.read)
       ? `<button type="button" data-bell="clear"${attr("clear")}>${esc(tr("bell.clearRead"))}</button>`
       : "");
   const panel = {
     title: tr("bell.title"),
     titleId: "den-bell-h",
     actions,
-    lead: u.ask ? askHtml(u.ask) : "",
+    lead:
+      (u.ask ? askHtml(u.ask) : "") +
+      coachNotesHtml(b, { tr, esc, noteText }),
   };
   const off = (b?.off ?? []).map(switchName);
   const updatesHtml = updates.count
@@ -405,7 +416,8 @@ export function bellPanel(b, ui = {}) {
     !updates.count &&
     !done.length &&
     !seenDone.length
-  )
+  ) {
+    if (b?.coach?.length) return { ...panel, body: "<div></div>" };
     return {
       ...panel,
       items: [],
@@ -418,6 +430,7 @@ export function bellPanel(b, ui = {}) {
           `<p><a href="${SETTINGS}" data-bell="settings">${esc(tr("bell.settings"))}</a></p>`,
       },
     };
+  }
   return {
     ...panel,
     sections: {
@@ -454,21 +467,6 @@ async function load() {
     return await r.json();
   } catch {
     return null;
-  }
-}
-
-async function undoSetting(el) {
-  const approval = el.dataset.ap;
-  if (!approval) return;
-  const shell = window.denShell;
-  const run = (headers) =>
-    shell.api("POST", "/api/settings/undo", { approval }, { headers });
-  try {
-    if (shell?.busyAction)
-      await shell.busyAction("setting-undo", run, { button: el, vars: {} });
-    else await run({});
-  } catch (err) {
-    shell?.errorToast?.(err);
   }
 }
 
@@ -548,6 +546,7 @@ export function bellAfter(b, what, scope) {
   return {
     ...b,
     unread: what === "all" ? 0 : b.unread,
+    coach: (b.coach ?? []).map(f).filter(Boolean),
     groups,
     updates: {
       ...upd,
@@ -658,16 +657,7 @@ export function initBell(doc = document) {
   });
   const paint = () => {
     const at = doc.activeElement;
-    const keep =
-      at && pop.contains(at) && at.dataset?.bell
-        ? `[data-bell="${at.dataset.bell}"]` +
-          (at.dataset.key ? `[data-key="${CSS.escape(at.dataset.key)}"]` : "") +
-          (at.dataset.sw ? `[data-sw="${at.dataset.sw}"]` : "") +
-          (at.dataset.ap ? `[data-ap="${CSS.escape(at.dataset.ap)}"]` : "") +
-          (at.dataset.scope
-            ? `[data-scope="${CSS.escape(at.dataset.scope)}"]`
-            : "")
-        : "";
+    const keep = pop.contains(at) ? focusKey(at) : "";
     bell.paint();
     const b = ui.busy ? pop.querySelector("[data-bell-held]") : null;
     const dropped =
@@ -694,6 +684,7 @@ export function initBell(doc = document) {
     drawn = n;
     last = b;
     bell.setCount(bellCountOf(b) + overrunsOf(b).length);
+    coachDot(b, bellCountOf(b) + overrunsOf(b).length);
     if (bell.isOpen()) paint();
     if (peekOpen()) peekRefresh(b);
   };
@@ -728,11 +719,11 @@ export function initBell(doc = document) {
       const a = e.target
         .closest(".den-bell-row")
         ?.querySelector('a[data-bell="open"], a[data-bell="open-done"]');
-      if (a) a.click();
+      if (a) clickLike(a, e);
       return;
     }
     const what = el.dataset.bell;
-    if (what === "settings") return;
+    if (what === "settings" || what === "screen") return;
     if (what === "open" || what === "page" || what === "open-done") {
       const rowEl = el.closest("[data-id]");
       const id = rowEl?.dataset.id;
@@ -771,8 +762,7 @@ export function initBell(doc = document) {
       await refresh();
       return;
     }
-    if (what === "setting-undo") {
-      await undoSetting(el);
+    if (await runRowAct(what, el)) {
       await refresh();
       return;
     }
@@ -794,6 +784,7 @@ export function initBell(doc = document) {
       ui.busy = what === "scope" ? `scope:${scope}` : what;
       last = bellAfter(last, what, scope);
       bell.setCount((last.unread ?? 0) + overrunsOf(last).length);
+      coachDot(last, bellCountOf(last) + overrunsOf(last).length);
       paint();
       const ok = await post(
         what === "clear"
@@ -805,6 +796,7 @@ export function initBell(doc = document) {
       if (!ok) {
         last = before;
         bell.setCount((last.unread ?? 0) + overrunsOf(last).length);
+        coachDot(last, bellCountOf(last) + overrunsOf(last).length);
       }
       paint();
       if (ok) await refresh();

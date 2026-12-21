@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { assertStackDatabaseConfig } from "./branch-database.js";
 import * as path from "path";
 import * as yaml from "yaml";
 import { getDistRoot } from "../../shared/paths.js";
@@ -39,8 +40,10 @@ function toStack(
     "secret_env" in raw
       ? assertSecretEnvSpec(raw.secret_env, `${where}.secret_env`)
       : undefined;
+  const database = assertStackDatabaseConfig(raw.database, `${where}.database`);
   return {
     name,
+    ...(database ? { database } : {}),
     repo,
     ...(repoPath ? { repoPath } : {}),
     dir: raw.dir,
@@ -91,13 +94,16 @@ export function readManifestStacks(
     const m = readManifest(svc.repoPath);
     if (!m?.compose) continue;
     const name = manifestStackName(m, svc.repoName);
-    out[name] = toStack(
-      name,
-      m.compose,
-      svc.repoName,
-      svc.repoPath,
-      `${svc.repoName}/${product().manifestYml} compose`,
-    );
+    out[name] = {
+      ...toStack(
+        name,
+        m.compose,
+        svc.repoName,
+        svc.repoPath,
+        `${svc.repoName}/${product().manifestYml} compose`,
+      ),
+      ...(m.entrypoint ? { entrypoint: m.entrypoint } : {}),
+    };
   }
   return out;
 }

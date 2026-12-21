@@ -23,6 +23,7 @@ import {
   type McpScope,
 } from "../ui/mcp/scope.js";
 import { APPROVAL_TOOLS as HELD_BASE } from "./approval-tools.js";
+import { agentRestartTool } from "./agent-restart-tool.js";
 import { agentStopTool } from "./agent-stop-tool.js";
 import {
   type DenTool,
@@ -41,6 +42,8 @@ import {
 import { READ_TOOLS } from "./read-tools.js";
 import { readFeatures } from "../shared/read-features.js";
 import { HUB_FILE_TOOLS, DIRECT_WRITE_TOOLS } from "./hub-write-tools.js";
+import { DEN_ASK_TOOLS } from "./den-ask-tool.js";
+export { DEN_ASK_TOOL_NAMES } from "./den-ask-tool.js";
 import { ACTION_TOOLS } from "./action-tools.js";
 export {
   streamFailed,
@@ -56,7 +59,7 @@ export {
   HUB_FILE_TOOL_NAMES,
 } from "./hub-write-tools.js";
 import { type Feature, type Features } from "../shared/features.js";
-const APPROVAL_TOOLS = [...HELD_BASE, agentStopTool];
+const APPROVAL_TOOLS = [...HELD_BASE, agentStopTool, agentRestartTool];
 export const APPROVAL_TOOL_NAMES = APPROVAL_TOOLS.map((t) => t.name);
 
 const FEATURE_TOOLS: Record<string, Feature> = {
@@ -86,6 +89,7 @@ export function toolsFor(cfg: ResolvedMcpConfig, scope?: McpScope): DenTool[] {
     ...READ_TOOLS,
     ...HUB_FILE_TOOLS,
     ...DIRECT_WRITE_TOOLS,
+    ...DEN_ASK_TOOLS,
     ...held,
     ...MCP_ACTIONS.filter((a) => cfg.actions.includes(a))
       .map((a) => ACTION_TOOLS[a])

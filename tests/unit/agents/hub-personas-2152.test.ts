@@ -71,6 +71,7 @@ describe("2152: nothing Hub does touches a persona the install already has", () 
       workspaceServices: () => [],
     });
     const local = path.join(r.stateDir, "personas");
+    fs.rmSync(local, { recursive: true });
     const files = new Map<string, string>([
       [path.join(local, "reviewer.md"), own("reviewer", "my edited copy")],
       [path.join(local, "helper.md"), own("helper", "my own")],
@@ -141,9 +142,20 @@ describe("2152: a company's personas through the Hub link", () => {
   });
 
   it.each([
-    ["a newer version", [{ slug: "scribe", version: 4, body: "SCRIBE-FOUR" }]],
-    ["no longer offered", [] as Offered[]],
-  ])("resume keeps the pinned text when Hub has %s", async (_, later) => {
+    [
+      "a newer version",
+      [{ slug: "scribe", version: 4, body: "SCRIBE-FOUR" }],
+      "SCRIBE-FOUR",
+      4,
+    ],
+    [
+      "gone back to an earlier one",
+      [{ slug: "scribe", version: 2, body: "SCRIBE-TWO" }],
+      "SCRIBE-TWO",
+      2,
+    ],
+    ["stopped offering it", [] as Offered[], "SCRIBE-THREE", 3],
+  ])("2763: the next start after Hub has %s", async (_, later, text, pin) => {
     const r = await rig();
     r.deps.stopWaitMs = 3_000;
     await sync(r, () => [{ slug: "scribe", version: 3, body: "SCRIBE-THREE" }]);
@@ -168,11 +180,13 @@ describe("2152: a company's personas through the Hub link", () => {
     expect(await agents(r, "stop", "hub.scribe")).toBe(0);
     expect(await agents(r, "resume", "hub.scribe")).toBe(0);
     const said = argAfter(r.made[1].args, "--append-system-prompt");
-    expect(said).toContain("SCRIBE-THREE");
-    expect(said).not.toContain("SCRIBE-FOUR");
+    expect(said).toContain(text);
+    expect(readRecord(r.stateDir, "hub.scribe")).toMatchObject({
+      personaPin: pin,
+    });
   });
 
-  it("relaunch from a handoff keeps the pinned text too", async () => {
+  it("2763: a relaunch from a handoff takes the newer version too", async () => {
     const r = await rig();
     r.deps.stopWaitMs = 3_000;
     r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
@@ -202,11 +216,57 @@ describe("2152: a company's personas through the Hub link", () => {
     await sync(r, () => [{ slug: "scribe", version: 4, body: "SCRIBE-FOUR" }]);
     expect(await agents(r, "relaunch", "hub.scribe")).toBe(0);
     const said = argAfter(r.made[1].args, "--append-system-prompt");
-    expect(said).toContain("SCRIBE-THREE");
-    expect(said).not.toContain("SCRIBE-FOUR");
+    expect(said).toContain("SCRIBE-FOUR");
+    expect(said).not.toContain("SCRIBE-THREE");
+    expect(readRecord(r.stateDir, "hub.scribe")).toMatchObject({
+      personaPin: 4,
+    });
+  });
+
+  it("2763: another company's persona of the same name doesn't replace the text", async () => {
+    const r = await rig();
+    r.deps.stopWaitMs = 3_000;
+    r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
+    const as = (company: string, version: number, body: string) =>
+      syncHubPersonas(
+        r.stateDir,
+        { ...HUB, company },
+        { fetch: hub(() => [{ slug: "scribe", version, body }]) },
+      );
+    await as("first", 3, "FIRST-TEXT");
+    const push = r.made.push.bind(r.made);
+    r.made.push = (...ps) => {
+      for (const p of ps) {
+        const kill = p.kill.bind(p);
+        p.kill = (sig: string) => {
+          kill(sig);
+          setTimeout(() => p.exit(143), 5);
+        };
+      }
+      return push(...ps);
+    };
+    expect(
+      await agents(r, "start", "-w", "north", "--persona", "hub.scribe"),
+    ).toBe(0);
+    await as("second", 4, "SECOND-TEXT");
+    expect(await agents(r, "stop", "hub.scribe")).toBe(0);
+    expect(await agents(r, "resume", "hub.scribe")).toBe(0);
+    expect(argAfter(r.made[1].args, "--append-system-prompt")).toContain(
+      "FIRST-TEXT",
+    );
     expect(readRecord(r.stateDir, "hub.scribe")).toMatchObject({
       personaPin: 3,
     });
+  });
+
+  it("2763: a new start is refused once Hub stops offering the persona", async () => {
+    const r = await rig();
+    await sync(r, () => [{ slug: "scribe", version: 3, body: "SCRIBE-THREE" }]);
+    await sync(r, () => []);
+    expect(
+      await agents(r, "start", "-w", "north", "--persona", "hub.scribe"),
+    ).not.toBe(0);
+    expect(r.made).toHaveLength(0);
   });
 
   it("takes only the text and names: Hub can't set what an agent may do", async () => {

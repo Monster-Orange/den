@@ -1,5 +1,7 @@
 import { SERVER_WS, esc, rowOf, st, t } from "/agents-core.js";
+import { cssVar, termTheme } from "/term-pane.js";
 import { paneName, pcAttr, projName, sessionExtra, stateTone, waitingText } from "/agents-rows.js";
+import { paintPhoneScreen } from "/agents-phone.js";
 import { refit } from "/agents-term.js";
 import { PAGE, shownLayout, viewWorkspaces, visibleIds } from "/agents-url.js";
 
@@ -46,28 +48,6 @@ async function csrf(fresh) {
     st.csrf = null;
   }
   return st.csrf;
-}
-
-function cssVar(name) {
-  const v = getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
-  return v || undefined;
-}
-
-function termTheme() {
-  const bg = cssVar("--sunken");
-  const fg = cssVar("--text");
-  const theme = {
-    background: bg,
-    foreground: fg,
-    cursor: cssVar("--accent") ?? fg,
-    cursorAccent: bg,
-    selectionBackground: cssVar("--border-strong"),
-  };
-  for (const k of Object.keys(theme))
-    if (theme[k] === undefined) delete theme[k];
-  return theme;
 }
 
 function tabWords(id) {
@@ -149,6 +129,7 @@ function paintLayout() {
     delete box.dataset.layout;
     delete box.dataset.ws;
     const view = st.data ? viewWorkspaces() : [];
+    paintPhoneScreen();
     box.innerHTML = `<div>${esc(PAGE === "terminal" ? t("tm.empty") : view.length === 1 && view[0] !== SERVER_WS ? t("ag.pickIn", { ws: view[0] }) : t("ag.empty"))}</div>`;
     return;
   }
@@ -189,6 +170,7 @@ function paintLayout() {
     if (x) x.hidden = layout === "tabs";
     box.appendChild(p.el);
   }
+  paintPhoneScreen();
   requestAnimationFrame(() => {
     for (const id of shown) {
       const p = st.panes.get(id);
@@ -205,8 +187,7 @@ function paintSwitch() {
 function focusTerm(id, claim = true, { ifIdle = false } = {}) {
   const p = st.panes.get(id);
   if (!p || p.exited || p.closed) return;
-  if (ifIdle && (!keyboardIdle() || (st.focusSoon && st.focusSoon !== id)))
-    return;
+  if (ifIdle && (!keyboardIdle() || st.focusSoon)) return;
   st.claimOnOpen = claim;
   st.focusIfIdle = ifIdle;
   if (p.term && p.sock?.readyState === WebSocket.OPEN && p.heardSession) {
@@ -214,8 +195,9 @@ function focusTerm(id, claim = true, { ifIdle = false } = {}) {
     const idle = st.focusIfIdle;
     st.focusIfIdle = false;
     st.focusSoon = id;
+    const seq = ++st.focusSeq;
     requestAnimationFrame(() => {
-      if (st.focusSoon !== id) return;
+      if (st.focusSoon !== id || st.focusSeq !== seq) return;
       st.focusSoon = null;
       if (p.closed || p.exited || inField()) return;
       if (idle && !keyboardIdle()) return;

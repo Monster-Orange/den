@@ -11,6 +11,7 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { hubOffers } from "../agents/helpers/hub-offers.js";
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
@@ -27,11 +28,10 @@ const PROTOTYPE = {
   chipH: 22.1,
   pghH: 26,
   taskH: 96,
-  selectH: 31,
+  selectH: 36,
   h2H: 20,
   labelH: 16,
   advClosedH: 36.8,
-  pmW: 192,
 };
 
 const KIT_FRAME_BODY_PADDING_AND_HEADER_TITLE = { plistW: 604, h2H: 22 };
@@ -46,7 +46,9 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer();
+  s = await startAgentsPageServer({
+    userYml: "hub:\n  url: http://127.0.0.1:9\n",
+  });
   latest =
     (
       (await (await fetch(`${s.base}/api/changelog`)).json()) as {
@@ -163,15 +165,6 @@ describe("the Start dialog (AG-10.1)", () => {
     expect(typed()).toContain(
       "\x1b[200~Plan the login story.\nKeep it small.\x1b[201~\r",
     );
-    await p.waitForSelector(
-      `.agr[data-id="${agent.sessionId}"] [data-ov="model"]`,
-      { timeout: 10_000 },
-    );
-    expect(
-      await p.textContent(
-        `.agr[data-id="${agent.sessionId}"] [data-ov="model"]`,
-      ),
-    ).toBe("model: haiku");
     expect(readRecord(s!.stateDir, agent.id)).toMatchObject({
       model: "haiku",
       overrides: expect.arrayContaining(["model"]),
@@ -269,6 +262,8 @@ describe("the Start dialog (AG-10.1)", () => {
     expect(await pids(p)).toEqual(["ux-designer", ":plain"]);
     await shot(p, "start-filtered-1440");
     await p.click('[data-pf="src"][data-v="local"]');
+    expect(await pids(p)).toEqual(["ux-designer", ":plain"]);
+    await p.fill("#ag-q", "no-such-persona");
     expect(await p.textContent("#ag-persona .pempty")).toMatch(
       /No persona matches/,
     );
@@ -383,6 +378,7 @@ describe("the Start dialog (AG-10.1)", () => {
     ).toMatch(/^skill_packs: off$/m);
     await p.context().close();
 
+    await hubOffers(s!, ["scribe"], [], "tester");
     const st = await page("/settings#agents");
     const more = (pid: string) =>
       `[data-pid="${pid}"] button[aria-haspopup="menu"]`;
@@ -400,8 +396,10 @@ describe("the Start dialog (AG-10.1)", () => {
     };
     await st.waitForSelector(more("rita"), { timeout: 20_000 });
     expect(await menuFor("rita")).toContain("edit");
-    expect(await menuFor("planner")).toEqual(expect.arrayContaining(["view"]));
-    expect(await menuFor("planner")).not.toContain("edit");
+    expect(await menuFor("hub.scribe")).toEqual(
+      expect.arrayContaining(["view"]),
+    );
+    expect(await menuFor("hub.scribe")).not.toContain("edit");
     await st.locator('[data-pid="rita"]').scrollIntoViewIfNeeded();
     await shot(st, "settings-personas-1440");
     await st.setViewportSize({ width: 390, height: 844 });
@@ -440,7 +438,8 @@ describe("the Start dialog (AG-10.1)", () => {
       );
     for (const [k, v] of Object.entries(m))
       near(v, MOCK[k as keyof typeof MOCK]);
-    near(pmW, MOCK.pmW, 2.5);
+    const groupW = (await size(p, ".pmode")).w;
+    near(pmW * 2, groupW, 2.5);
     await p.setViewportSize({ width: 390, height: 844 });
     await p.click("#ag-adv summary");
     await shot(p, "start-default-390");

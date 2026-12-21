@@ -6,6 +6,8 @@ import { sessionPaths } from "../../../src/sessions/paths.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { noteCompaction } from "../../../src/shared/agents/rotation.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
+import { noteAsked } from "../../../src/shared/agents/rotation.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   resolveAgentsDeps,
   rotationSettings,
@@ -25,13 +27,12 @@ async function started(
   standing: boolean,
   hooks = true,
 ): Promise<string> {
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "planner.md"),
     `---\nname: planner\nstanding: ${standing}\nden_hooks: ${hooks}\n---\nYou plan.\n`,
   );
-  r.config.personaPacks = ["personas"];
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
   r.deps.stopWaitMs = 2000;
   expect(
@@ -176,6 +177,21 @@ describe("rotationTick on context size", () => {
     expect(rec(r, "planner").rotations?.[0]).toMatchObject({
       reason: "context",
     });
+  });
+
+  it("rings the bell once a queued relaunch is back (issue 2488)", async () => {
+    const r = await rig();
+    await started(r, true);
+    turn(r, false, 200_000);
+    const files = path.join(r.stateDir, "agent-files", "planner");
+    noteAsked(files, T0, true);
+    fs.writeFileSync(path.join(files, "handoff.md"), GOOD_HANDOFF);
+    await rotationTick(resolveAgentsDeps(r.deps), T0, { send });
+    expect(
+      new NotificationStore(r.stateDir)
+        .list()
+        .filter((n) => n.msg?.key === "bell.m.handoffRelaunched"),
+    ).toHaveLength(1);
   });
 
   it("rotates with compaction rotation off", async () => {

@@ -120,7 +120,7 @@ async function mount(o: Opts = {}): Promise<{
     const json = (j: unknown, status = 200) => r.fulfill({ status, json: j });
     const kitShell = kitAsset(url.pathname);
     if (kitShell) return r.fulfill(kitShell);
-    const file = /^\/([\w-]+\.js)$/.exec(url.pathname);
+    const file = /^\/((?:i18n\/)?[\w-]+\.js)$/.exec(url.pathname);
     const served =
       (file &&
         (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]))) ||
@@ -248,7 +248,7 @@ async function mount(o: Opts = {}): Promise<{
       contentType: "text/html; charset=utf-8",
       body: kitPage(
         `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; --accent: blue; --bad: red; --ok: green; --faint: gray; --border: #888; }</style></head><body>` +
-          `${o.before ?? ""}<div id="den-shell" data-page="${which}"></div><script src="/page-frame/ui/shell.js"></script>` +
+          `${o.before ?? ""}<div id="den-shell" data-page="${which}"></div><script src="/i18n/en.js"></script><script src="/page-frame/ui/shell.js"></script>` +
           `<main id="den-content"><button id="before">before</button>${o.after ?? ""}</main>` +
           `<script type="module">window.__hdr = await import("/page-frame/ui/header.js"); window.__hdr.initHealth();</script></body></html>`,
       ),
@@ -358,14 +358,23 @@ describe("the status chip (R6)", () => {
     await p.context().close();
   }, 30_000);
 
-  it("below 860px the chip labels hide and the dots stay", async () => {
+  it("a chip with no room is listed whole behind the counted button", async () => {
     if (!browser) return;
-    const { p } = await mount({ width: 820 });
-    await p.waitForSelector("#den-status.bad");
+    const { p } = await mount({ width: 360 });
+    await p.waitForFunction(() =>
+      document.getElementById("den-status")!.textContent!.includes("1 down"),
+    );
+    await p.click("#den-chip-fold");
     expect(await text(p, "#den-status")).toBe("1 down");
-    expect(await text(p, "#den-runs")).toBe("");
+    expect(await p.isVisible("#den-runs")).toBe(true);
     expect(await p.isHidden("#den-lock")).toBe(true);
-    expect(await p.isVisible("#den-runs .den-dot")).toBe(true);
+    await p.click("#den-status");
+    await p.waitForSelector("#den-status-drawer");
+    await p.keyboard.press("Escape");
+    await p.waitForSelector("#den-status-drawer", { state: "hidden" });
+    expect(await p.evaluate(() => document.activeElement?.id)).toBe(
+      "den-status",
+    );
     await p.context().close();
   }, 30_000);
 });
@@ -517,6 +526,7 @@ describe("the ⌘K palette (R17)", () => {
       "Report screenshots, largest kept SETTING",
       "Hold new unit test runs over this load per core SETTING",
       "Hold new runs here over this much swap in use (GB) SETTING",
+      "Swap growth that counts as pressure (GB) SETTING",
       "A waiting release run goes ahead of earlier runs of the other kind that have waited up to this long, in minutes SETTING",
       "Test installs on this computer SETTING",
     ]);

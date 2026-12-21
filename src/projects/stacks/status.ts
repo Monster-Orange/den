@@ -1,3 +1,4 @@
+import type { StackServer } from "../../edge/server-routes.js";
 import { composeServiceNames } from "./targets.js";
 import { product } from "../../shared/product.js";
 import { spawnSync } from "child_process";
@@ -56,10 +57,10 @@ export function resolveStackWorkspaces(
     denWorkspace ||
     env.DEN_WORKSPACE_OVERRIDE ||
     getFocusedWorkspaceName() ||
-    "default";
+    "";
   const override = env.DEN_STACK_WORKSPACE;
-  const resolved = override ? null : resolveStackNamespace(fkWs);
-  const ws = override || resolved!.namespace;
+  const resolved = override || !fkWs ? null : resolveStackNamespace(fkWs);
+  const ws = override || resolved?.namespace || "main";
   if (!STACK_NAMESPACE_RE.test(ws))
     throw new Error(
       `project "${ws}" must be lowercase letters, digits and dashes`,
@@ -67,7 +68,7 @@ export function resolveStackWorkspaces(
   return {
     denWorkspace: fkWs,
     stackWorkspace: ws,
-    source: resolved ? resolved.source : "env",
+    source: resolved?.source ?? (override ? "env" : "default"),
   };
 }
 
@@ -140,8 +141,9 @@ export function allStackContexts(): StackContext[] {
 
 export function rejoinRunningStacks(
   onLine: (line: string) => void = console.log,
+  server?: StackServer,
 ): string[] {
-  return rejoinEdgeNetworks(allStackContexts(), onLine);
+  return rejoinEdgeNetworks(allStackContexts(), onLine, server);
 }
 
 export function emptyStacksReason(o: {

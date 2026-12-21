@@ -24,6 +24,8 @@ function acceptedFields(): string[] {
 const MUST_BE_PERSON = [
   "hub_allow_tools",
   "hub_delivery_loop",
+  "hub_skills",
+  "hub_new_text_versions",
   "agents_default_mode",
   "editor",
   "terminal",
@@ -33,6 +35,7 @@ const MUST_BE_PERSON = [
   "local_dev",
   "server_agent_self_update",
   "server_agent_pin_commit",
+  "server_agent_team_version",
   "approvals_policy",
   "approvals_watch",
   "approvals_critical",

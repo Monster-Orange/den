@@ -8,6 +8,7 @@ import {
   safeNext,
 } from "../sign-in/web-session.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { lifecycleExecRefusal } from "../ui/mcp/guards.js";
 
 export { FIXTURE_SESSION_MINUTES, FIXTURE_SESSION_RANGE };
 
@@ -280,10 +281,12 @@ export const FIXTURE_READ_DENY: readonly RegExp[] = [
 
 export function fixtureScopeRefusal(
   method: string,
-  pathname: string,
+  at: string | Pick<URL, "pathname" | "searchParams">,
   cls: string | null,
 ): string | null {
   const m = method.toUpperCase();
+  const pathname = typeof at === "string" ? at : at.pathname;
+  const search = typeof at === "string" ? undefined : at.searchParams;
   const refused =
     "The fixture person can only use the pages and the few writes live checks need: not this.";
   if (m === "GET" || m === "HEAD") {
@@ -293,6 +296,10 @@ export function fixtureScopeRefusal(
           ? null
           : refused
         : null;
+    if (pathname === "/api/service/exec")
+      return m === "GET" && !lifecycleExecRefusal(FIXTURE_LABEL, search)
+        ? null
+        : refused;
     if (cls !== "readonly" && !FIXTURE_GETS.some((re) => re.test(pathname)))
       return refused;
     if (FIXTURE_READ_DENY.some((re) => re.test(pathname))) return refused;

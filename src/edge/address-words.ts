@@ -24,6 +24,8 @@ export type AddressWord =
   | "edgeNotDen"
   | "edgeHeld"
   | "edgeHeldUnknown"
+  | "edgeAddressAbsent"
+  | "doctor.published"
   | "routeHelp"
   | "routeUnknown";
 
@@ -64,6 +66,9 @@ export const ADDRESS_WORDS: Readonly<
     edgeHeld:
       "Port {port} is held by {owner} ({kind} {name}), not {title}'s proxy.",
     edgeHeldUnknown: "Port {port} is in use by something {title} cannot name.",
+    edgeAddressAbsent:
+      "{address} is not an address of this machine, so the proxy was not started. Change edge.publish_addresses in Settings.",
+    "doctor.published": "Edge: published on {addresses}.",
     routeHelp:
       "The route for your own proxy: it sends {host} to {title} at port {port}. Paste it where that proxy's config lives, then reload it. {title} changes nothing in your other project.",
     routeUnknown: "{cli} edge route --for nginx, caddy or traefik",
@@ -104,6 +109,9 @@ export const ADDRESS_WORDS: Readonly<
       "El puerto {port} lo ocupa {owner} ({kind} {name}), no el proxy de {title}.",
     edgeHeldUnknown:
       "El puerto {port} lo usa algo que {title} no sabe nombrar.",
+    edgeAddressAbsent:
+      "{address} no es una dirección de esta máquina, así que el proxy no se inició. Cambia edge.publish_addresses en Ajustes.",
+    "doctor.published": "Edge: publicado en {addresses}.",
     routeHelp:
       "La ruta para tu propio proxy: envía {host} a {title} en el puerto {port}. Pégala donde está la configuración de ese proxy y recárgalo. {title} no cambia nada en tu otro proyecto.",
     routeUnknown: "{cli} edge route --for nginx, caddy o traefik",
@@ -145,6 +153,9 @@ export const ADDRESS_WORDS: Readonly<
       "ポート {port} は {title} のプロキシではなく {owner}（{kind} {name}）が使っています。",
     edgeHeldUnknown:
       "ポート {port} は {title} が特定できない何かが使っています。",
+    edgeAddressAbsent:
+      "{address} はこのマシンのアドレスではないため、プロキシは起動しませんでした。設定で edge.publish_addresses を変更してください。",
+    "doctor.published": "Edge: {addresses} で公開しています。",
     routeHelp:
       "お使いのプロキシ用のルート: {host} をポート {port} の {title} に送ります。そのプロキシの設定がある場所に貼り付けて、再読み込みしてください。{title} は他のプロジェクトを何も変更しません。",
     routeUnknown: "{cli} edge route --for nginx、caddy または traefik",

@@ -24,6 +24,7 @@ import {
 } from "./tool-context.js";
 import { readFeatures } from "../shared/read-features.js";
 import { z } from "zod";
+import { product } from "../shared/product.js";
 import { NAME_RE } from "./action-tools.js";
 import { Refusal, assertLogsEnv } from "../ui/mcp/guards.js";
 import {
@@ -43,8 +44,10 @@ import {
 import * as path from "path";
 import { getStateDir } from "../shared/paths.js";
 import { GatePriorityRefused, GateYieldRefused } from "../gate/store.js";
+import { askUnlessOverrun } from "../gate/own-overrun.js";
 import { getApproval } from "./approval-ask.js";
 import { GITHUB_WATCH_TOOLS } from "./github-watch-tools.js";
+import { DELIVERY_JOURNAL_TOOLS } from "./delivery-journal-tool.js";
 import {
   statusView,
   graphInScope,
@@ -128,7 +131,7 @@ export const READ_TOOLS: DenTool[] = [
   read(
     "ask_human",
     "Ask your person",
-    "NT-1: ask your person a question that needs their decision. Den marks you waiting (every list shows it) and puts the question in their bell, unless they are looking at you now. Issue 101: in a project with a lead (an agent of role lead or orchestrator), the question goes to the lead instead, who asks the person only when it needs them. Their answer comes as your next input: end your turn after asking. The mark clears itself when your output moves again. Changes nothing but your own waiting mark. A question is at most 300 characters; too many in an hour are held back (notifications.asks_per_hour).",
+    "NT-1: ask your person a question that needs their decision. Den marks you waiting (every list shows it) and puts the question in their bell, unless they are looking at you now. Issue 101: in a project with a lead (an agent of role lead or orchestrator), the question goes to the lead instead, who asks the person only when it needs them. Their answer comes as your next input: end your turn after asking. It stays until they answer, you withdraw it, or you stop. Changes nothing but your own waiting mark. A question is at most 300 characters; too many in an hour are held back (notifications.asks_per_hour).",
     {
       question: z
         .string()
@@ -380,9 +383,9 @@ export const READ_TOOLS: DenTool[] = [
         );
       let e;
       try {
-        e = store.ask({
+        e = askUnlessOverrun(store, {
           kind,
-          who: `${ctx.scope?.actor ?? "an agent"} · ${ctx.scope?.workspace ?? "no project"}`,
+          who: `${product().title} · ${ctx.scope?.workspace ?? "no project"} · ${ctx.scope?.actor ?? "an agent"}`,
           label: (str(a.label) ?? "tests").slice(0, 120),
           pid: process.pid,
           ...(typeof a.estimate_minutes === "number"
@@ -407,6 +410,7 @@ export const READ_TOOLS: DenTool[] = [
     },
   ),
   ...GITHUB_WATCH_TOOLS,
+  ...DELIVERY_JOURNAL_TOOLS,
   read(
     "gate_slot_release",
     "Give a gate slot back",
@@ -457,7 +461,7 @@ export const READ_TOOLS: DenTool[] = [
   read(
     "approval_check",
     "Check an approval",
-    "Den types the decision to you when your held request is Allowed, Denied or Expired, so don't poll. Where one of your write requests stands (workspace_create, repo_add, service_try, den_restart_server, den_update, agent_create, persona_create, persona_update, repo_clone, project_mode, project_agent_cap, project_mcp_add, project_mcp_remove, project_mcp_update, project_event_feed_add, project_event_feed_remove, hub_connect, hub_project_create, hub_link, agent_folder, agent_stop, agent_mode, agent_import, approval_policy, pr_close, gate_runner_token_create, gate_box_set, gate_box_remove, host_restart, report, web_url_set, gate_runner_entry_set): `state` pending, done (with Den's `result`), denied, expired, withdrawn, or lost (a restart could not bring it back: `reason` says why; nothing ran from it, ask again). A request waits up to " +
+    "Den types the decision to you when your held request is Allowed, Denied or Expired, so don't poll. Where one of your write requests stands (workspace_create, repo_add, service_try, den_restart_server, den_update, agent_create, persona_create, persona_update, persona_copy_all, repo_clone, project_mode, project_agent_cap, project_mcp_add, project_mcp_remove, project_mcp_update, project_event_feed_add, project_event_feed_remove, hub_connect, hub_project_create, hub_link, agent_folder, agent_stop, agent_mode, agent_import, approval_policy, pr_close, gate_runner_token_create, gate_box_set, gate_box_remove, host_login_agent_install, host_login_agent_uninstall, host_restart, report, web_url_set, gate_runner_entry_set): `state` pending, done (with Den's `result`), denied, expired, withdrawn, or lost (a restart could not bring it back: `reason` says why; nothing ran from it, ask again). A request waits up to " +
       HELD_WAIT +
       " for the person (held_writes.wait_minutes). `id` is the request id the write tool gave you. Reads only.",
     { id: z.string().describe("The request id a write tool returned") },
@@ -752,7 +756,9 @@ export const READ_TOOLS: DenTool[] = [
       return {
         runs: await api.get("/api/release/runs"),
         ...(str(a.env)
-          ? { status: await api.get("/api/release/status", { env: str(a.env) }) }
+          ? {
+              status: await api.get("/api/release/status", { env: str(a.env) }),
+            }
           : {}),
         ...mine,
       };

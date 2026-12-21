@@ -8,6 +8,7 @@ interface Row {
   clause: string;
   ok: boolean | null;
   skip?: string;
+  detail?: string;
 }
 
 function rows(result: unknown): Row[] {
@@ -77,7 +78,7 @@ describe("gate/1407.mjs: a restart answers per agent", () => {
         "-e",
         `const g = await import("./gate/1407.mjs"); console.log(JSON.stringify({ items: g.items, n: g.clauses.length }));`,
       ],
-      { cwd: ROOT, encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf-8" },
     );
     expect(JSON.parse(r.stdout.trim())).toEqual({ items: [1407], n: 4 });
   });
@@ -101,6 +102,79 @@ describe("gate/1407.mjs: a restart answers per agent", () => {
       },
     };
     expect(rows(silent).map((r) => r.ok)).toEqual([true, false, false, true]);
+  });
+
+  it("a row that never shows its button names the rows the page had", () => {
+    const missing = {
+      ...good,
+      page: {
+        rowSeen: false,
+        rows: [
+          {
+            id: "left-over-101",
+            state: "running",
+            stale: null,
+            restarting: false,
+            button: false,
+          },
+        ],
+      },
+    };
+    const r = rows(missing);
+    expect(r.map((x) => x.ok)).toEqual([true, true, false, true]);
+    expect(r[2].detail).toContain("left-over-101");
+  });
+
+  it("reads each agent row's id, state, stale tag and button, and takes a picture", () => {
+    const js = `
+      const g = await import("./gate/1407.mjs");
+      const el = (attrs, kids) => ({
+        getAttribute: (k) => attrs[k] ?? null,
+        querySelector: (q) => kids[q] ?? null,
+      });
+      const els = [
+        el({ "data-agent": "a1", "data-state": "running" }, {
+          "[data-mcp-stale]": el({ "data-mcp-stale": "den" }, {}),
+          '[data-act="tools-restart"]': el({}, {}),
+        }),
+        el({ "data-agent": "a2", "data-state": "stopped" }, {
+          "[data-tools-restarting]": el({}, {}),
+        }),
+      ];
+      const shots = [];
+      const ctx = { shotOf: async (_p, name) => shots.push(name) };
+      const p = { $$eval: async (_q, f) => f(els) };
+      const seen = await g.rowEvidence(ctx, p);
+      const broken = await g.rowEvidence(
+        { shotOf: async () => { throw new Error("no shot"); } },
+        { $$eval: async () => { throw new Error("page closed"); } },
+      );
+      console.log(JSON.stringify({ seen, shots, broken }));`;
+    const r = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+      cwd: ROOT,
+      encoding: "utf-8",
+      timeout: 30_000,
+    });
+    expect(JSON.parse(r.stdout.trim().split("\n").pop() || "null")).toEqual({
+      seen: [
+        {
+          id: "a1",
+          state: "running",
+          stale: "den",
+          restarting: false,
+          button: true,
+        },
+        {
+          id: "a2",
+          state: "stopped",
+          stale: null,
+          restarting: true,
+          button: false,
+        },
+      ],
+      shots: ["1407-row-missing"],
+      broken: null,
+    });
   });
 
   it("a new conversation fails row 1", () => {

@@ -1,9 +1,6 @@
-import {
-  line,
-  reviewLines,
-  type ReviewLine,
-} from "./review-lines.js";
+import { line, reviewLines, type ReviewLine } from "./review-lines.js";
 import { heldOpAction as op, type HeldOp } from "./held-op.js";
+import * as host from "./host-held-actions.js";
 import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import { isPersonal } from "../shared/agents/sandbox-rollout.js";
@@ -16,10 +13,7 @@ import {
   isServerScope,
   SERVER_AGENT_ID,
 } from "../shared/agents/server-agent.js";
-import {
-  readPolicySetting,
-  type PolicySetting,
-} from "./approval-policy.js";
+import { readPolicySetting, type PolicySetting } from "./approval-policy.js";
 import { workspaceSlug } from "../projects/workspace-name.js";
 import { createHash } from "crypto";
 import * as path from "path";
@@ -36,6 +30,7 @@ import type {
   HeldCheck,
 } from "./approval-routes.js";
 import type { AskedBy } from "./approvals.js";
+import { pullOnRestart } from "../updates/team-settings.js";
 import type {
   AgentCreateCheck,
   PersonaHeldCheck,
@@ -49,7 +44,7 @@ export interface TryResult {
   lines: string[];
 }
 
-export interface HeldActionDeps {
+export interface HeldActionDeps extends host.HostHeldDeps {
   rules: () => PathRules;
   validate: ManifestValidator;
   workspaceCreateRefusal: (name: string | undefined) => string | null;
@@ -102,6 +97,7 @@ export interface HeldActionDeps {
   eventFeedRemove?: HeldOp;
   agentMode?: HeldOp;
   hubPersonaAllow?: HeldOp;
+  personaCopyAll?: HeldOp;
   agentSandbox?: HeldOp;
   settingChange?: HeldOp;
   gateSettings?: HeldOp;
@@ -110,7 +106,6 @@ export interface HeldActionDeps {
   gateRunnerToken?: HeldOp;
   gateBoxSet?: HeldOp;
   gateBoxRemove?: HeldOp;
-  terminalHostRestart?: HeldOp;
   webUrlSet?: HeldAction;
   gateRunnerEntry?: HeldOp;
   agentImport?: (args: {
@@ -166,7 +161,7 @@ export const CRITICAL_HELD_ACTIONS: ReadonlySet<string> = new Set([
   "gate_runner_token_create",
   "gate_box_set",
   "gate_box_remove",
-  "host_restart",
+  ...host.HOST_HELD_ACTIONS,
   "den_env_hold_on",
   "den_env_allow_keep",
   "test_person_setup",
@@ -193,6 +188,21 @@ function shown(p: string, home: string): string {
 
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+
+function commit(v: unknown): boolean {
+  return typeof v === "string" && /^[0-9a-f]{40}$/.test(v);
+}
+
+function pullLines(pull: boolean) {
+  return pull
+    ? [
+        line(
+          "Den first takes the distribution's newest settings (fast-forward only).",
+          "ap.det.den_restart.pull",
+        ),
+      ]
+    : [];
+}
 
 function draftError(r: RepoAddResult): string {
   return [
@@ -281,7 +291,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       const ws =
         workspace !== undefined
           ? (wsArg(workspace) ?? workspace)
-          : d.defaultWorkspace();
+          : (draft.workspace ?? d.defaultWorkspace());
       const isNew = !d.workspaceExists(ws);
       const folder = shown(where.dir, rules.home);
       const details = [
@@ -430,10 +440,11 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         return { ok: false, error: "this Den can't restart itself" };
       return {
         ok: true,
-        args: { reason },
+        args: { reason, ...(commit(a.pull) ? { pull: a.pull } : {}) },
         summary: `restart Den (${reason})`,
         params: { reason },
         ...reviewLines([
+          ...pullLines(commit(a.pull)),
           line(
             "Den stops and starts again at the same address, on the version installed now.",
             "ap.det.den_restart.restart",
@@ -447,6 +458,8 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       };
     },
     async run(a, asked) {
+      const why = commit(a.pull) ? await pullOnRestart(String(a.pull)) : null;
+      if (why) return { ok: false, error: why };
       return d.restartDen!(String(a.reason), asked);
     },
   };
@@ -562,6 +575,8 @@ export function heldActions(d: HeldActionDeps): HeldActions {
   );
   const hubConnect = op(d.hubAddress, "this Den can't set Hub's address here");
   const hubCreate = op(d.hubCreate, "this Den can't ask Hub for projects here");
+  const hubAllow = op(d.hubPersonaAllow, "this Den can't allow this here");
+  const copyAll = op(d.personaCopyAll, "this Den can't copy personas here");
   const hubLink: HeldAction = {
     check: (a, who) =>
       d.hubLink
@@ -651,11 +666,6 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     d.gateRunnerEntry,
     "this Den can't set CI runner entries here",
   );
-  const terminalHostRestart = op(
-    d.terminalHostRestart,
-    "this Den can't restart its terminal host here",
-  );
-
   const repoClone: HeldAction = {
     check(a, who): HeldCheck {
       if (!d.reposRoot)
@@ -1063,10 +1073,8 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     hub_link: hubBound(hubLink),
     agent_folder: agentFolder,
     agent_mode: agentMode,
-    persona_hub_allow: op(
-      d.hubPersonaAllow,
-      "this Den can't allow a Hub persona's settings here",
-    ),
+    persona_hub_allow: hubAllow,
+    persona_copy_all: hubBound(copyAll),
     agent_sandbox_set: agentSandbox,
     setting_change: settingChange,
     verify_run: verifyRun,
@@ -1091,7 +1099,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     gate_box_set: gateBoxSet,
     gate_settings_set: gateSettings,
     gate_box_remove: gateBoxRemove,
-    host_restart: terminalHostRestart,
+    ...host.hostHeldActions(d),
     test_person_setup: d.testPersonSetup ?? {
       check: () => ({
         ok: false,

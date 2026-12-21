@@ -13,3 +13,10 @@ export const ZERO_IS_UNLIMITED: readonly string[] = [
   "agents.resume.load_ceiling",
   "agents.exited_shell_minutes",
 ];
+
+export const nameArray = (v: unknown): string[] | null =>
+  v === undefined || v === null
+    ? []
+    : Array.isArray(v) && v.every((x) => typeof x === "string")
+      ? (v as string[])
+      : null;

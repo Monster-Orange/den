@@ -321,10 +321,22 @@ export function buildRules(map = readMap()) {
         "tests/unit/server/i18n-shell.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
+        ...others.filter((t) => /i18n\/(?:en|es|ja|\$\{)/.test(read(t))),
       ],
       importers: ["tests/unit/server/helpers/en-catalog.ts"],
       mentions: true,
       why: "the UI catalogs",
+    },
+    {
+      when: [
+        "src/settings/ui/settings-popup.js",
+        "src/ui/islands/settings/**",
+        "packages/den-ui/src/settings-shell.js",
+        "packages/den-ui/src/react/**",
+      ],
+      run: ["tests/unit/server/confirm-busy.browser.test.ts"],
+      importers: ["tests/unit/server/helpers/settings-popup.ts"],
+      why: "the Settings pop-up and its React rows: every test that opens a Settings pane (issue 3081)",
     },
     {
       when: [

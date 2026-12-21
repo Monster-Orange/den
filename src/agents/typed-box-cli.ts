@@ -1,0 +1,414 @@
+import * as fs from "fs";
+import * as path from "path";
+import type { HostClient } from "../sessions/client.js";
+import { writeFileAtomic } from "../shared/atomic-write.js";
+import {
+  inputLineEmpty,
+  screenText,
+  typedCheck,
+  typingCheck,
+  type TypingCheck,
+  type TypingScreen,
+} from "../shared/agents/trust-prompt.js";
+
+export const UNSENT_MS = 10 * 60_000;
+export const SEEN_MS = 3000;
+const LANDED_MS = 2000;
+const LOOK_MS = 100;
+const LOOK_STEPS = [70, 130, 90, 170, 110, 60, 150];
+const FRAME_MS = 5000;
+const READY_POLL_MS = 150;
+
+const PROMPT_MARK = /(?:^|\n)[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])/gu;
+const BOX_END = /\n[ \t]*[─━╰]/u;
+const ERASE_LINE = "\x15";
+const ERASE_MAX = 60;
+const ERASE_MISSES = 2;
+const ERASE_WAIT_MS = 1000;
+const OURS_MIN = 8;
+const PASTED_ONLY = /^[\s│|]*\[Pasted text [^\]\n]*\][\s│|]*$/u;
+const NEW_BELOW = 20;
+
+const alnum = (s: string): string => s.replace(/[^\p{L}\p{N}]/gu, "");
+
+function boxText(output: string): string | null {
+  const screen = screenText(output);
+  const mark = [...screen.matchAll(PROMPT_MARK)].pop();
+  if (!mark) return null;
+  return screen.slice(mark.index + mark[0].length).split(BOX_END)[0]!;
+}
+
+export function onlyOurs(output: string, text: string): boolean {
+  const box = alnum(boxText(output) ?? "");
+  return box.length >= OURS_MIN && alnum(text).startsWith(box);
+}
+
+function pastedOnly(output: string, left: Unsent): boolean {
+  if (!PASTED_ONLY.test(boxText(output) ?? "")) return false;
+  return !left.seen || boxAsPressed(output) === left.pressedBox;
+}
+
+export function holdsOurs(output: string, left: Unsent): boolean {
+  return onlyOurs(output, left.text) || pastedOnly(output, left);
+}
+
+function restIsOurs(output: string, left: Unsent): boolean {
+  const box = boxText(output);
+  if (box === null) return false;
+  return alnum(left.text).startsWith(alnum(box)) || pastedOnly(output, left);
+}
+
+export function boxHolds(output: string, text: string): boolean {
+  const box = boxText(output);
+  if (box === null) return false;
+  if (/\[Pasted [^\]\n]*\]/.test(box)) return true;
+  const typed = alnum(box);
+  return !!typed && alnum(text).includes(typed.slice(0, 40));
+}
+
+export async function screenOf(
+  c: HostClient,
+  sessionId: string,
+): Promise<string> {
+  return (await c.scrollback(sessionId, 256 * 1024)).toString("utf-8");
+}
+
+export async function lookUntil(
+  c: HostClient,
+  sessionId: string,
+  ms: number,
+  done: (screen: string) => boolean,
+): Promise<string> {
+  const deadline = Date.now() + ms;
+  for (;;) {
+    const now = await screenOf(c, sessionId);
+    if (done(now) || Date.now() >= deadline) return now;
+    await new Promise((r) => setTimeout(r, LOOK_MS));
+  }
+}
+
+async function eraseTyped(
+  c: HostClient,
+  sessionId: string,
+  rt: TypingScreen | undefined,
+  left: Unsent,
+  held?: () => boolean,
+): Promise<string> {
+  let now = await screenOf(c, sessionId);
+  let misses = 0;
+  for (let i = 0; i < ERASE_MAX && misses < ERASE_MISSES; i++) {
+    if (inputLineEmpty(now, rt) || typingCheck(now, rt) === "dialog") break;
+    if (held?.() || !restIsOurs(now, left)) break;
+    const before = boxText(now);
+    c.write(sessionId, Buffer.from(ERASE_LINE, "utf-8"));
+    now = await lookUntil(
+      c,
+      sessionId,
+      ERASE_WAIT_MS,
+      (x) => boxText(x) !== before,
+    );
+    misses = boxText(now) === before ? misses + 1 : 0;
+  }
+  return now;
+}
+
+export function underPrompt(output: string): number {
+  const screen = screenText(output);
+  const mark = [...screen.matchAll(PROMPT_MARK)].pop();
+  return mark ? alnum(screen.slice(mark.index + mark[0].length)).length : 0;
+}
+
+export function boxAsPressed(output: string): string {
+  return alnum(boxText(output) ?? "");
+}
+
+export function underAsPressed(output: string): string {
+  const screen = screenText(output);
+  const mark = [...screen.matchAll(PROMPT_MARK)].pop();
+  return mark
+    ? screen.slice(mark.index + mark[0].length).replace(/[^\p{L}]/gu, "")
+    : "";
+}
+
+export function sameBox(output: string, text: string, under: number): boolean {
+  return boxHolds(output, text) && underPrompt(output) <= under + NEW_BELOW;
+}
+
+export function frameComplete(
+  output: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  const ip = rt?.inputPrompt;
+  if (!ip) return true;
+  const screen = screenText(output);
+  const re = new RegExp(ip.match.source, ip.match.flags.replace("g", "") + "g");
+  let m: RegExpExecArray | null = null;
+  for (let x = re.exec(screen); x; x = re.exec(screen)) {
+    m = x;
+    if (x[0] === "") re.lastIndex++;
+  }
+  if (!m) return true;
+  if (!/(?:^|\n)[ \t]*[─━╭][^\n]*$/u.test(screen.slice(0, m.index))) return true;
+  return BOX_END.test(screen.slice(m.index + m[0].length));
+}
+
+async function anyLook(
+  c: HostClient,
+  sessionId: string,
+  hit: (screen: string) => boolean,
+): Promise<string | null> {
+  for (const ms of LOOK_STEPS) {
+    await new Promise((r) => setTimeout(r, ms));
+    const screen = await screenOf(c, sessionId);
+    if (hit(screen)) return screen;
+  }
+  return null;
+}
+
+export async function pressEnter(
+  c: HostClient,
+  sessionId: string,
+  enter: string,
+  gone: (screen: string) => boolean,
+  rt?: TypingScreen,
+): Promise<boolean> {
+  c.write(sessionId, Buffer.from(enter, "utf-8"));
+  await new Promise((r) => setTimeout(r, LOOK_MS));
+  if (!gone(await lookUntil(c, sessionId, LANDED_MS, gone))) return false;
+  if (await anyLook(c, sessionId, (x) => !gone(x))) return false;
+  const drawn = (x: string) =>
+    frameComplete(x, rt) || typingCheck(x, rt) === "dialog";
+  const again = await lookUntil(c, sessionId, FRAME_MS, drawn);
+  return drawn(again) && gone(again);
+}
+
+export function echoes(output: string, text: string): number {
+  const screen = screenText(output);
+  const mark = [...screen.matchAll(PROMPT_MARK)].pop();
+  const needle = alnum(text);
+  if (!mark || needle.length < OURS_MIN) return 0;
+  return alnum(screen.slice(0, mark.index)).split(needle).length - 1;
+}
+
+export function tookItLate(
+  screen: string,
+  rt: TypingScreen | undefined,
+  left: Unsent | undefined,
+  text: string,
+): boolean {
+  return (
+    left?.text === text &&
+    left.pressed !== undefined &&
+    inputLineEmpty(screen, rt) &&
+    echoes(screen, text) > (left.echoed ?? 0)
+  );
+}
+
+export async function settledScreen(
+  c: HostClient,
+  sessionId: string,
+  o: { quiet: number; max: number },
+  look: (screen: string) => TypingCheck,
+): Promise<{ said: string; check: TypingCheck } | null> {
+  const deadline = Date.now() + o.max;
+  let last = "";
+  let changedAt = Date.now();
+  let said = "";
+  for (;;) {
+    const s = (await c.list()).find((x) => x.ref.id === sessionId);
+    if (!s || s.exited) return null;
+    said = await screenOf(c, sessionId);
+    if (said !== last) {
+      last = said;
+      changedAt = Date.now();
+    } else if (said && Date.now() - changedAt >= o.quiet) {
+      const check = look(said);
+      if (check !== "not_at_prompt") return { said, check };
+    }
+    if (Date.now() >= deadline) return { said, check: look(said) };
+    await new Promise((r) => setTimeout(r, READY_POLL_MS));
+  }
+}
+
+export interface Unsent {
+  text: string;
+  at: number;
+  footer: number;
+  covered?: boolean;
+  seen?: boolean;
+  pressed?: number;
+  pressedBox?: string;
+  pressedUnder?: string;
+  echoed?: number;
+  retyped?: number;
+  deliveryId?: string;
+}
+
+function mayStillBeThere(
+  left: Unsent,
+  said: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  if (Date.now() - left.at >= UNSENT_MS) return false;
+  if (!left.covered && !left.seen) return true;
+  return !!rt?.inputPrompt && !inputLineEmpty(said, rt);
+}
+
+export const unsent = new Map<string, Unsent>();
+
+const pressedThrough = new Map<string, Map<string, number>>();
+
+function notePressedThrough(sessionId: string, deliveryId: string): void {
+  const of = pressedThrough.get(sessionId) ?? new Map<string, number>();
+  const now = Date.now();
+  for (const [t, at] of of) if (now - at >= UNSENT_MS) of.delete(t);
+  of.set(deliveryId, now);
+  pressedThrough.set(sessionId, of);
+}
+
+export function takePressedThrough(
+  sessionId: string,
+  deliveryId: string,
+): boolean {
+  const of = pressedThrough.get(sessionId);
+  const at = of?.get(deliveryId);
+  if (at === undefined) return false;
+  of!.delete(deliveryId);
+  return Date.now() - at < UNSENT_MS;
+}
+
+const typedFile = (stateDir: string): string =>
+  path.join(stateDir, "typed-unsent.json");
+
+function typedOnDisk(stateDir: string): Record<string, Unsent> {
+  try {
+    return JSON.parse(fs.readFileSync(typedFile(stateDir), "utf-8"));
+  } catch {
+    return {};
+  }
+}
+
+export function recallTyped(
+  stateDir: string,
+  sessionId: string,
+): Unsent | undefined {
+  const left = unsent.get(sessionId) ?? typedOnDisk(stateDir)[sessionId];
+  if (left) unsent.set(sessionId, left);
+  return left;
+}
+
+export function keepTyped(
+  stateDir: string,
+  sessionId: string,
+  left: Unsent | undefined,
+): void {
+  const all = typedOnDisk(stateDir);
+  if (left) {
+    unsent.set(sessionId, left);
+    all[sessionId] = left;
+  } else {
+    unsent.delete(sessionId);
+    delete all[sessionId];
+  }
+  writeFileAtomic(typedFile(stateDir), JSON.stringify(all), { mode: 0o600 });
+}
+
+export function dropDeadTyped(
+  stateDir: string,
+  live: ReadonlySet<string>,
+): number {
+  const all = typedOnDisk(stateDir);
+  const dead = Object.keys(all).filter((id) => !live.has(id));
+  for (const id of [...unsent.keys()]) if (!live.has(id)) unsent.delete(id);
+  if (!dead.length) return 0;
+  for (const id of dead) delete all[id];
+  writeFileAtomic(typedFile(stateDir), JSON.stringify(all), { mode: 0o600 });
+  return dead.length;
+}
+
+export function ownTextShown(
+  left: Unsent,
+  screen: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  return (
+    Date.now() - left.at < UNSENT_MS &&
+    !inputLineEmpty(screen, rt) &&
+    typedCheck(screen, rt, left.text, left.footer) === "ok"
+  );
+}
+
+export async function settleOwnText(
+  c: HostClient,
+  sessionId: string,
+  rt: TypingScreen | undefined,
+  o: {
+    left: Unsent;
+    said: string;
+    check: TypingCheck;
+    forget: () => void;
+    held?: () => boolean;
+    mayRetype?: () => Promise<boolean>;
+  },
+): Promise<{ said: string; check: TypingCheck; retyped?: number } | null> {
+  const { left, said, check } = o;
+  const found = { said, check };
+  const nothingNewUnder =
+    left.pressed === undefined || underPrompt(said) <= left.pressed + NEW_BELOW;
+  const notAnEcho =
+    !left.seen ||
+    boxAsPressed(said) !== left.pressedBox ||
+    underAsPressed(said) === left.pressedUnder;
+  if (
+    holdsOurs(said, left) &&
+    notAnEcho &&
+    !left.covered &&
+    nothingNewUnder &&
+    !o.held?.()
+  ) {
+    const empty = await eraseTyped(c, sessionId, rt, left, o.held);
+    if (!inputLineEmpty(empty, rt)) return null;
+    o.forget();
+    return { said: empty, check: typingCheck(empty, rt) };
+  }
+  if (check !== "ok") return found;
+  if (ownTextShown(left, said, rt) || mayStillBeThere(left, said, rt))
+    return { ...found, check: "not_at_prompt" };
+  let now = found;
+  if (left.seen) {
+    const back = await anyLook(c, sessionId, (x) =>
+      ownTextShown(left, x, rt),
+    );
+    if (back) return { said: back, check: "not_at_prompt" };
+    const again = await lookUntil(c, sessionId, FRAME_MS, (x) =>
+      frameComplete(x, rt),
+    );
+    if (!frameComplete(again, rt) || ownTextShown(left, again, rt))
+      return { said: again, check: "not_at_prompt" };
+    now = { said: again, check: typingCheck(again, rt) };
+  }
+  const aged = Date.now() - left.at >= UNSENT_MS;
+  if (aged && o.mayRetype && !(await o.mayRetype()))
+    return { ...now, check: "not_at_prompt" };
+  if (left.pressed !== undefined && left.deliveryId)
+    notePressedThrough(sessionId, left.deliveryId);
+  o.forget();
+  return aged ? { ...now, retyped: (left.retyped ?? 0) + 1 } : now;
+}
+
+export async function takeBackTyped(
+  c: HostClient,
+  sessionId: string,
+  rt: TypingScreen | undefined,
+  o: { left: Unsent; forget: () => void; held?: () => boolean },
+): Promise<void> {
+  const { left } = o;
+  if (left.covered) return;
+  const now = await lookUntil(c, sessionId, SEEN_MS, (x) => holdsOurs(x, left));
+  const enterCouldBePressedAgain =
+    left.seen && underAsPressed(now) !== left.pressedUnder;
+  if (!holdsOurs(now, left) || enterCouldBePressedAgain) return;
+  const after = await eraseTyped(c, sessionId, rt, left, o.held);
+  if (tookItLate(after, rt, left, left.text)) return;
+  if (inputLineEmpty(after, rt)) o.forget();
+}
