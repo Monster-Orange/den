@@ -964,7 +964,7 @@ export async function restartAgent(
       } catch (e) {
         if (stopped.session)
           notBackAfterRestart(d, rec.id, rec.workspace, (e as Error).message);
-        else restoreStopped(d, rec.id, rec.workspace, cur.stoppedAt);
+        else restoreStopped(d, rec.id, rec.workspace, cur);
         throw e;
       }
       if (out.early && stopped.session)
@@ -1006,7 +1006,7 @@ export function notBackAfterRestart(
 ): void {
   const rec = readRecord(d.stateDir(), id);
   if (!rec) return;
-  const { stoppedAt: _s, ...rest } = rec;
+  const { stoppedAt: _s, swapping: _w, ...rest } = rec;
   writeRecord(d.stateDir(), {
     ...rest,
     restartFailed: {
@@ -1043,12 +1043,15 @@ function restoreStopped(
   d: AgentsResolved,
   id: string,
   ws: string,
-  was: string | undefined,
+  { stoppedAt, swapping }: AgentRecord,
 ): void {
   const rec = readRecord(d.stateDir(), id);
   if (!rec || rec.workspace !== ws) return;
-  const { stoppedAt: _s, ...rest } = rec;
-  writeRecord(d.stateDir(), was ? { ...rest, stoppedAt: was } : rest);
+  const { stoppedAt: _s, swapping: _w, ...rest } = rec;
+  writeRecord(
+    d.stateDir(),
+    stoppedAt ? { ...rest, stoppedAt, ...(swapping && { swapping }) } : rest,
+  );
 }
 
 function alreadyRestarted(rec: AgentRecord, live: SessionInfo): Resumed {

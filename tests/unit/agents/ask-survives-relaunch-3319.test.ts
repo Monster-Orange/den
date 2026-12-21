@@ -95,6 +95,7 @@ describe("issue 3319: a question outlives the session that asked it", () => {
     await a.check();
     expect(openAsks(store)).toHaveLength(1);
     expect(a.waitingNow().get(ID)).toBe("asked");
+    expect(rec(r).swapping).toBeUndefined();
     const first = r.made[1].args.at(-1)!;
     expect(first).toContain(QUESTION);
     expect(first).toContain(openAsks(store)[0].id);
@@ -117,6 +118,7 @@ describe("issue 3319: a question outlives the session that asked it", () => {
     whileStopped(r, () => a.check());
     expect(await agents(r, "restart", ID)).toBe(0);
     await a.check();
+    expect(rec(r).swapping).toBeUndefined();
     expect(openAsks(store)).toHaveLength(1);
     expect(a.waitingNow().get(ID)).toBe("asked");
   }, 20_000);
