@@ -15,6 +15,7 @@ fs.renameSync = (from, to) => {
   if (!open) setImmediate(() => (open = 0));
   most = Math.max(most, ++open);
   seen.add(name);
-  fs.writeFileSync(out, JSON.stringify({ most, records: seen.size }));
+  fs.writeFileSync(`${out}.tmp`, JSON.stringify({ most, records: seen.size }));
+  rename(`${out}.tmp`, out);
 };
 syncBuiltinESMExports();

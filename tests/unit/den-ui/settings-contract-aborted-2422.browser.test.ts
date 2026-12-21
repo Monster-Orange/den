@@ -4,7 +4,14 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import type { Browser, Page } from "playwright-core";
 import { watchPageErrors } from "../../../packages/den-ui/src/settings-contract.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+
+const POLLING = `<p>page</p><script>
+const poll = () => fetch("/poll").catch(() => {});
+setInterval(poll, 20);
+addEventListener("pagehide", poll);
+</script>`;
 
 let browser: Browser | null = null;
 let base = "";
@@ -32,13 +39,17 @@ beforeAll(async () => {
       res.writeHead(302, { location: `${other}/refused` }).end();
       return;
     }
+    if (req.url === "/poll") {
+      setTimeout(() => res.end("p"), 200);
+      return;
+    }
     res.setHeader("content-type", "text/html");
-    res.end("<p>page</p>");
+    res.end(req.url === "/polling" ? POLLING : "<p>page</p>");
   });
 }, 90_000);
 
 afterAll(async () => {
-  await browser?.close();
+  await closeBrowserSuite({ browsers: [browser] });
   for (const s of servers) s.close();
 });
 
@@ -76,6 +87,19 @@ describe("2422: the settings contract and WebKit's cut-off fetch", () => {
     if (!browser) return;
     expect(await errorsFrom((p) => whileLeaving(p, "/late"))).toEqual([]);
   });
+
+  it("ignores one path polled across several reloads", async () => {
+    if (!browser) return;
+    expect(
+      await errorsFrom(async (p) => {
+        await p.goto(`${base}/polling`);
+        for (let i = 0; i < 5; i++) {
+          await p.waitForRequest(/\/poll$/);
+          await p.reload();
+        }
+      }),
+    ).toEqual([]);
+  }, 30_000);
 
   it("counts a refused fetch", async () => {
     if (!browser) return;
@@ -136,7 +160,12 @@ describe("2422: which of its own origin's messages are ignored", () => {
     ["during a navigation", [leave, error]],
     [
       "for a request the navigation cancelled, told late",
-      [leave, failed("cancelled"), ["framenavigated", "main"], error],
+      [
+        leave,
+        failed("Load request cancelled"),
+        ["framenavigated", "main"],
+        error,
+      ],
     ],
   ] as [string, [string, unknown][]][])("ignored %s", (_, steps) => {
     expect(replay(steps)).toEqual([]);

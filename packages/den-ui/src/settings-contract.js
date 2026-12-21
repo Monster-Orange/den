@@ -163,7 +163,7 @@ export function watchPageErrors(page) {
     },
     requestfailed: (r) => {
       if (main(r)) leaving = false;
-      if (r.failure()?.errorText !== "cancelled") refused.add(path(r.url()));
+      if (!/cancelled$/i.test(r.failure()?.errorText ?? "")) refused.add(path(r.url()));
       else if (leaving) cancelled.add(path(r.url()));
     },
     framenavigated: (frame) => {

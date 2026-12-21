@@ -66,19 +66,21 @@ afterAll(async () => {
   }
 });
 
-const linkedIn = (den: Den) =>
-  listRecords(den.home).filter((r) => r.project === "north").length;
+function turnsIn(den: Den): { most: number; records: number } {
+  const file = path.join(den.home, "record-turns.json");
+  return fs.existsSync(file)
+    ? JSON.parse(fs.readFileSync(file, "utf-8"))
+    : { most: 0, records: 0 };
+}
 
 describe("start-up upkeep: the one-time link migration of 140 agents", () => {
   it("links them all, one record per turn of the server's event loop", async () => {
     const den = await startDen(AGENTS);
     const end = Date.now() + 30_000;
-    while (linkedIn(den) < AGENTS && Date.now() < end)
+    while (turnsIn(den).records < AGENTS && Date.now() < end)
       await new Promise((r) => setTimeout(r, 100));
-    expect(linkedIn(den)).toBe(AGENTS);
-    const turns = JSON.parse(
-      fs.readFileSync(path.join(den.home, "record-turns.json"), "utf-8"),
-    ) as { most: number; records: number };
-    expect(turns).toEqual({ most: 1, records: AGENTS });
+    expect(turnsIn(den)).toEqual({ most: 1, records: AGENTS });
+    const linked = listRecords(den.home).filter((r) => r.project === "north");
+    expect(linked.length).toBe(AGENTS);
   }, 60_000);
 });
