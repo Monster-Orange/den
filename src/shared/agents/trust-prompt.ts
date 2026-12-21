@@ -534,6 +534,7 @@ function choiceListAt(lines: readonly string[]): number {
 }
 
 const DIALOG_WORDS_MAX = 600;
+const QUOTE_RULE = /^[\s│┃|]*[╌┄┈]{8,}[\s│┃|]*$/u;
 
 function dialogBlock(
   output: string,
@@ -576,9 +577,15 @@ export function dialogWords(
   const b = dialogBlock(output, rt);
   if (!b) return null;
   const said: string[] = [];
+  let quoted = false;
   for (let at = b.from; at < b.lines.length; at++) {
-    if (at > b.mark && !b.lines[at]!.trim()) break;
-    const text = saidOn(b.lines[at]!);
+    const line = b.lines[at]!;
+    if (at > b.mark && !line.trim()) break;
+    if (QUOTE_RULE.test(line)) {
+      quoted = !quoted;
+      continue;
+    }
+    const text = quoted ? "" : saidOn(line);
     if (text) said.push(text);
   }
   return said.length ? said.join(" · ").slice(0, DIALOG_WORDS_MAX) : null;

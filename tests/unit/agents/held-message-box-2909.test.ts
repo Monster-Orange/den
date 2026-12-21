@@ -8,6 +8,7 @@ import { dialogLine } from "../../../src/shared/agents/trust-prompt";
 import { agentPagePath } from "../../../src/shared/agent-links";
 
 const TITLE = "Held message from another session";
+const BODY = "hello-from-bravo";
 const HELD_BOX = [
   "────────────────────────────────────────────────────────────",
   " Held message from another session",
@@ -15,7 +16,7 @@ const HELD_BOX = [
   " The sending session's permission mode class doesn't match this session's, so it wasn't delivered automatically.",
   " Message body (this is what will be delivered):",
   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
-  " hello-from-bravo",
+  ` ${BODY}`,
   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
   " Deliver by default: /config → Messaging → Messages from your other sessions",
   " ❯ Deny — drop it and tell the sender it was declined",
@@ -63,7 +64,14 @@ describe("issue 2909: the held peer message box, as Claude Code draws it", () =>
     expect(entries[0]).toMatchObject({
       kind: "waiting",
       link: agentPagePath("north", "a1"),
-      msg: { key: "bell.m.stuckDialog", vars: { name: "A1", line: TITLE } },
+      msg: {
+        key: "bell.m.stuckDialog",
+        vars: { name: "A1", line: expect.stringContaining(TITLE) },
+      },
     });
+    const line = (entries[0] as { msg: { vars: { line: string } } }).msg.vars
+      .line;
+    expect(line).toContain("Deliver this message to Claude");
+    expect(line).not.toContain(BODY);
   });
 });

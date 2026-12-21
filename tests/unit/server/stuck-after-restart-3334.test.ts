@@ -17,6 +17,7 @@ const HEAD = "This session is 9h 31m old and 336.6k tokens.";
 const ASK = "How should it continue?";
 const FIRST = "Resume from summary";
 const SECOND = "Resume full session as-is";
+const FOOTER = "Esc to cancel";
 const DIALOG = [
   "● hi",
   RULE,
@@ -27,7 +28,7 @@ const DIALOG = [
   ` ❯ 1. ${FIRST}`,
   `   2. ${SECOND}`,
   "",
-  " Enter to confirm · Esc to cancel",
+  ` Enter to confirm · ${FOOTER}`,
   "",
 ].join("\r\n");
 const IDLE = `● Done.\r\n${RULE}\r\n❯ \r\n${RULE}\r\n  ? for shortcuts\r\n`;
@@ -85,7 +86,7 @@ describe("issue 3334: a restarted agent on a dialog", () => {
     expect(rows()).toHaveLength(1);
     const line = String(rows()[0].msg?.vars?.line);
     for (const part of [HEAD, ASK, FIRST, SECOND]) expect(line).toContain(part);
-    expect(line).not.toContain("Esc to cancel");
+    expect(line).not.toContain(FOOTER);
     expect(rows()[0].link).toBe(agentPagePath("north", "builder"));
     expect(rows()[0].links?.[0]?.label).toContain(SECOND);
   });
