@@ -37,6 +37,7 @@ import {
   OPERATOR_HELD_ACTIONS,
   OPERATOR_PRINCIPAL,
 } from "../test-installs/test-operator.js";
+import type { HeldAsker } from "./held-asker.js";
 
 export type HeldCheck =
   | {
@@ -73,11 +74,7 @@ export function chosenOf(
   return { ok: true, chosen };
 }
 
-export interface HeldAsker {
-  agent?: string;
-  project?: string;
-  grants?: readonly string[];
-}
+export type { HeldAsker } from "./held-asker.js";
 
 export interface HeldAction {
   check(
