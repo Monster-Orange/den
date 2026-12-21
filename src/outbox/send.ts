@@ -1,8 +1,8 @@
 import type { AgentsResolved } from "../agents/deps-cli.js";
 import { typeIntoAgent as rawTypeIntoAgent } from "../agents/input-cli.js";
 import { readUserConfig } from "../shared/den-config.js";
-import type { Sender } from "./outbox.js";
-import { readSwitch } from "./socket-switch.js";
+import type { SendOpts, Sender } from "./outbox.js";
+import { socketRouteEnabled } from "./socket-switch.js";
 
 type Opts = {
   ready?: () => Promise<boolean>;
@@ -10,16 +10,37 @@ type Opts = {
   recordId?: string;
   deliveryId?: string;
   sender?: Sender;
+  onceId?: string;
+  expiresAt?: number;
 };
-type Typing = (d: AgentsResolved, id: string, text: string, opts?: Opts) => Promise<boolean | "not-ready">;
+type Typing = (
+  d: AgentsResolved,
+  id: string,
+  text: string,
+  opts?: Opts,
+) => Promise<boolean | "not-ready">;
 type Queue = {
-  send(agent: string, text: string, sender: Sender): string;
+  send(agent: string, text: string, sender: Sender, o?: SendOpts): string;
   tick(agent: string): Promise<void>;
-  status(agent: string): { id: string; state: string }[];
+  status(agent: string): { id: string; state: string; route?: string }[];
+};
+
+const routes = new Map<string, string>();
+
+export const lastRoute = (agent: string): string | undefined =>
+  routes.get(agent);
+
+const noteRoute = (agent: string, route: string | undefined): void => {
+  if (route) routes.set(agent, route);
+  else routes.delete(agent);
 };
 
 export const throughOutbox =
-  (raw: Typing, on: () => boolean, outbox: (d: AgentsResolved) => Promise<Queue>): Typing =>
+  (
+    raw: Typing,
+    on: () => boolean,
+    outbox: (d: AgentsResolved) => Promise<Queue>,
+  ): Typing =>
   async (d, id, text, opts) => {
     let enabled = false;
     try {
@@ -27,27 +48,45 @@ export const throughOutbox =
     } catch {
       enabled = false;
     }
-    if (!enabled) return raw(d, id, text, opts);
+    if (!enabled) {
+      noteRoute(id, "typing");
+      return raw(d, id, text, opts);
+    }
     if (opts?.ready && !(await opts.ready())) return "not-ready";
     const queue = await outbox(d);
-    const msg = queue.send(id, text, opts?.sender ?? { kind: "den" });
+    const msg = queue.send(id, text, opts?.sender ?? { kind: "den" }, {
+      ...(opts?.onceId === undefined ? {} : { id: opts.onceId }),
+      ...(opts?.expiresAt === undefined ? {} : { expiresAt: opts.expiresAt }),
+    });
     await queue.tick(id);
-    return queue.status(id).find((m) => m.id === msg)?.state !== "failed";
+    const sent = queue.status(id).find((m) => m.id === msg);
+    noteRoute(id, sent?.route);
+    return sent?.state !== "failed";
   };
 
 const through = throughOutbox(
   rawTypeIntoAgent as Typing,
-  () => readSwitch(readUserConfig),
+  () => socketRouteEnabled(readUserConfig),
   async (d) => (await import("./shared.js")).sharedOutbox(d),
 );
 
-export function typeIntoAgent(d: AgentsResolved, id: string, text: string, opts?: Omit<Opts, "ready">): Promise<boolean>;
+export function typeIntoAgent(
+  d: AgentsResolved,
+  id: string,
+  text: string,
+  opts?: Omit<Opts, "ready">,
+): Promise<boolean>;
 export function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
   opts: Opts & { ready: () => Promise<boolean> },
 ): Promise<boolean | "not-ready">;
-export function typeIntoAgent(d: AgentsResolved, id: string, text: string, opts?: Opts): Promise<boolean | "not-ready"> {
+export function typeIntoAgent(
+  d: AgentsResolved,
+  id: string,
+  text: string,
+  opts?: Opts,
+): Promise<boolean | "not-ready"> {
   return through(d, id, text, opts);
 }

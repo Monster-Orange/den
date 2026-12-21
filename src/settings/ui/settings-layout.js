@@ -91,6 +91,7 @@ const PLANS = {
       /^agents\.(runtimes(\|[^|]+(\|path)?)?$|keep_running\|on)/,
     ),
     shown("howMany", exact("agents.max_concurrent agents.max_subagents")),
+    shown("", /^agents\.account_pairs(\||\.|$)/),
     shown("changes", /^agents\.settings_/),
     shown("skills", /^agents\.(skill_packs($|\.)|personas|coach$)/),
     shown(

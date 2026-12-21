@@ -360,6 +360,7 @@
     openLogs: 0,
     helpersRunning: 0,
     agentsNeedYou: 0,
+    coachNew: 0,
     hub: null,
     pins: [],
     collapsed: false,
@@ -926,7 +927,7 @@
           "</div>";
       else if (it.hr) html += '<div class="den-hr" role="separator"></div>';
       else if (it.note != null)
-        html += '<p class="den-mnote" role="status">' + esc(it.note) + "</p>";
+        html += '<p class="den-mnote' + (it.org ? ' den-menu-org" data-den-menu-org' : '"') + ' role="status">' + esc(it.note) + "</p>";
       else if (it.slot != null)
         html +=
           '<div class="den-mslot" data-slot="' +
@@ -1099,6 +1100,8 @@
           : null;
       },
     },
+    { id: "server-agent", label: "n.denAgent", icon: "assistant", group: "develop", order: 17.1, href: "/server-agent", keywords: ["agent", "update", "onboarding"] },
+    { id: "coach", label: "n.coach", icon: "coach", group: "develop", order: 17.2, href: "/server-agent?tab=coach", keywords: ["coach", "improve", "findings"], badge: function (s) { return s.coachNew > 0 ? { n: s.coachNew, ok: true } : null; } },
     {
       id: "terminal",
       label: "n.terminal",
@@ -1257,7 +1260,7 @@
     },
   });
   var nav = host.querySelector(".den-rail");
-  nav.innerHTML = "";
+  nav.innerHTML = ""; host.querySelector(".den-top").setAttribute("data-org-in-menu", "");
 
   var scopeMenus = {
     org: null,
@@ -1283,7 +1286,7 @@
   };
   function scopeMenu(kind) {
     var m = scopeMenus[kind];
-    return typeof m === "function" ? m() : m;
+    return DUI.withOrgMenu(kind, typeof m === "function" ? m() : m, host, scopeMenus.org, t(orgWord));
   }
   DUI.hydrateScope(host, {
     onOpen: function (key, b) {
@@ -4404,6 +4407,11 @@
       typeof rawFetch !== "function"
     )
       return;
+    function paintNewAgent(none) {
+      var a = document.getElementById("den-new-agent"), next = document.getElementById("den-status");
+      if (a && !none) a.remove();
+      else if (!a && none && next) next.insertAdjacentHTML("beforebegin", '<a class="den-btn sm' + (page === "server-agent" ? "" : " primary") + '" id="den-new-agent" style="white-space:nowrap" href="/agents?start=1">' + esc(t("ag.new")) + "</a>");
+    }
     function poll() {
       if (configInvalid()) return;
       if (document.hidden) return void setTimeout(poll, 15000);
@@ -4420,6 +4428,7 @@
             if (n !== state.helpersRunning) setState({ helpersRunning: n });
             var w = b && typeof b.needs === "number" ? b.needs : 0;
             if (w !== state.agentsNeedYou) setState({ agentsNeedYou: w });
+            paintNewAgent(!!b && b.agents === 0);
           },
           function () {},
         )
@@ -4429,6 +4438,7 @@
     }
     setTimeout(poll, 1500);
   })();
+  import("/coach/ui/coach-count.js").then(function (m) { m.mountCoachCount(configInvalid); }, function () {});
 
   (function () {
     if (typeof rawFetch !== "function") return;
@@ -4953,6 +4963,11 @@
     "  border: 0; padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: left;",
     "  font: inherit; color: inherit; text-decoration: none; box-sizing: border-box; }",
     ".den-pop .den-mi:hover, .den-pop .den-mi:focus { background: var(--sunken); }",
+    "@supports (color: light-dark(currentColor, currentColor)) {",
+    "  .den-pop { --den-mi-hl: light-dark(var(--sunken), color-mix(in srgb, var(--text) 12%, var(--raised)));",
+    "    --den-mi-hl-bad: light-dark(var(--bad), color-mix(in srgb, var(--bad) 80%, var(--text))); }",
+    "  .den-pop .den-mi:hover, .den-pop .den-mi:focus { background: var(--den-mi-hl); --bad: var(--den-mi-hl-bad); }",
+    "}",
     ".den-pop .den-mi[aria-checked='true']::after { content: '✓' / ''; margin-left: auto; color: var(--accent-text); }",
     ".den-pop .den-mi-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
     ".den-pop .den-mtag { font: 11px var(--mono); color: var(--muted); }",
@@ -5187,6 +5202,7 @@
     "  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) 16px;",
     "  font-size: 13px; color: var(--muted); }",
     ".den-dock .den-bar b { color: var(--text); font-weight: 500; }",
+    "@media (max-width: 520px) { #den-new-agent { display: none; } }",
     ".den-dock .den-runs-l { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; }",
     ".den-dock .den-rtab-w { position: relative; display: inline-flex; flex: none; }",
     ".den-dock .den-rtab { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--border);",

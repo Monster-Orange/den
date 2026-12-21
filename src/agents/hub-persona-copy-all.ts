@@ -28,7 +28,6 @@ import * as os from "os";
 import type { AgentsResolved } from "./agent-ops.js";
 import type { HeldOpCheck } from "./held-ops-cli.js";
 import { personas } from "./personas-cli.js";
-import { agentsConfig } from "./rows-cli.js";
 
 export interface CopyAllOptions {
   hub?: () => Promise<{ url: string; token: string } | null>;
@@ -95,7 +94,7 @@ async function planned(d: AgentsResolved, opts: CopyAllOptions) {
   const hub = await (opts.hub ?? linkedHub)();
   if (!hub) return refused("hub_unlinked", "this Den isn't linked to a Hub");
   const own = new Map(
-    [...personas(d, agentsConfig(d)).values()]
+    [...personas(d).values()]
       .filter((p) => p.origin !== "hub" && p.id !== SERVER_PERSONA_ID)
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((p) => [p.id, p]),

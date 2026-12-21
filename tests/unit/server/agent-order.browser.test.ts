@@ -28,7 +28,7 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer({});
+  s = await startAgentsPageServer({ serverAgent: "never" });
   host = await connectHost(sessionPaths(s.stateDir).socket);
   await run("ada", "2026-11-15T01:00:00.000Z");
   await run("bo", "2026-11-15T02:00:00.000Z");
@@ -233,7 +233,7 @@ describe.each(ENGINES)(
         await p.$$eval("#agl div[data-band]", (bs) =>
           bs.map((b) => (b as HTMLElement).dataset.band),
         ),
-      ).toEqual(["idle"]);
+      ).toEqual(["this-den", "idle"]);
       await p.reload();
       await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
       await until(p, ["cy", "bo", "ada"]);
@@ -257,7 +257,7 @@ describe.each(ENGINES)(
       await signInPage(p, s!.stateDir, s!.base, "/agents?ws=north");
       await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
       await until(p, ["cy", "ada", "bo"]);
-      await signInPage(p, s!.stateDir, s!.base, "/?ws=north");
+      await signInPage(p, s!.stateDir, s!.base, "/local-dev?ws=north");
       const projectRows =
         '#agents-section[data-ws="north"] #agent-table tr[data-agent]';
       await p.waitForSelector(projectRows, { timeout: 20_000 });

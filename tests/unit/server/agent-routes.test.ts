@@ -5,7 +5,14 @@ import type { AddressInfo } from "net";
 import * as path from "path";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import { hubPersonaRoute } from "../../../src/agents/hub-persona-routes.js";
-import { resolveAgentsDeps } from "../../../src/agents/agent-ops.js";
+import { resolveAgentsDeps, type typeIntoAgent } from "../../../src/agents/agent-ops.js";
+import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
+
+const rawFirst = (quietMs: number, maxMs: number) =>
+  (async (d, id, text) => {
+    const rec = readRecord(d.stateDir(), id)!;
+    return sendFirstInstruction(d, rec.session.id, rec.runtime, text, { quietMs, maxMs });
+  }) as typeof typeIntoAgent;
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   jsonApiErrors,
@@ -16,6 +23,7 @@ import { verifyActorToken } from "../../../src/sign-in/actor-token.js";
 import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import { hasSudoPassword } from "../../../src/secrets/sudo-store.js";
+import { hubOffers } from "../agents/helpers/hub-offers.js";
 import { cleanupRigs, rig, settle, type Rig } from "../agents/helpers/rig.js";
 import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 import { connectHost } from "../../../src/sessions/client.js";
@@ -64,7 +72,7 @@ async function api(): Promise<Api> {
           mine ||
           handleAgentRoutes(req, res, p, {
             agents: r.deps,
-            instruction: { quietMs: 30, maxMs: 1500 },
+            firstInstruction: rawFirst(30, 1500),
           }),
       )
       .then((handled) => {
@@ -150,6 +158,54 @@ describe("2344: the Personas pane's Hub routes", () => {
       status: 409,
       json: { ok: false, code: "hub_unlinked" },
     });
+  });
+
+  it("Copy to Hub finds a persona that only a project has", async () => {
+    const a = await api();
+    const repo = path.join(a.r.dir, "repos", "web");
+    fs.mkdirSync(path.join(repo, ".den", "personas"), { recursive: true });
+    fs.writeFileSync(
+      path.join(repo, ".den", "personas", "den-worker.md"),
+      "---\nname: den-worker\nrole: reviewer\ndescription: d\n---\n\nWork.\n",
+    );
+    a.r.deps.workspaceServices = (ws) =>
+      ws === "north" ? [{ address: "web/app", path: repo }] : [];
+    expect(
+      await a.call("POST", "/api/personas/den-worker/copy-to-hub", {}),
+    ).toMatchObject({
+      status: 409,
+      json: { ok: false, code: "hub_unlinked" },
+    });
+    expect(
+      await a.call("POST", "/api/personas/nobody/copy-to-hub", {}),
+    ).toMatchObject({ status: 404, json: { code: "no_persona" } });
+  });
+
+  it("a Den with no Hub link lists no persona and says to connect a Hub", async () => {
+    const a = await api();
+    fs.rmSync(path.join(a.r.stateDir, "personas"), {
+      recursive: true,
+      force: true,
+    });
+    const { json } = await a.call("GET", "/api/personas");
+    expect(json.personas).toEqual([]);
+    expect(json.personasNote).toBe("personas_connect_hub");
+  });
+
+  it("an agent reads its own persona id and origin from its tools", async () => {
+    const a = await api();
+    await start(a, "north", { persona: "planner" });
+    const headers = {
+      authorization: `Bearer ${actorTokenOf(a.r.made[0].opts.env) ?? ""}`,
+    };
+    const { status, json } = await a.call(
+      "GET",
+      "/api/workspaces/north/agents/planner/tools",
+      undefined,
+      headers,
+    );
+    expect(status).toBe(200);
+    expect(json).toMatchObject({ persona: "planner", personaOrigin: "local" });
   });
 
   it("neither Copy to Hub nor Read now is for an agent", async () => {
@@ -613,13 +669,12 @@ describe("POST …/agents/<id>/stop and …/resume", () => {
 
   it("resume is refused for a runtime without resume (generic), and its row says it can't", async () => {
     const a = await api();
-    const packs = path.join(a.r.dir, "personas");
+    const packs = path.join(a.r.stateDir, "personas");
     fs.mkdirSync(packs, { recursive: true });
     fs.writeFileSync(
       path.join(packs, "shell.md"),
       '---\nname: shell\nruntime: generic\nargv: ["sh"]\n---\nA shell.\n',
     );
-    a.r.config.personaPacks = ["personas"];
     expect((await start(a, "north", { persona: "shell" })).status).toBe(200);
     await a.call("POST", "/api/workspaces/north/agents/shell/stop");
     a.r.made[0].exit(143);
@@ -1407,7 +1462,7 @@ describe("the persona routes (AG-10.6, AG-10.7)", () => {
     expect(one.status).toBe(200);
     expect(one.json.persona).toMatchObject({
       id: "planner",
-      origin: "kept",
+      origin: "local",
       role: "planner",
     });
     expect(
@@ -1479,18 +1534,20 @@ describe("the persona routes (AG-10.6, AG-10.7)", () => {
     );
   });
 
-  it("a built-in or a distribution's persona is read-only: edit and delete are 409 read_only", async () => {
+  it("a Hub persona is read-only: edit and delete are 409 read_only", async () => {
     const a = await api();
-    const edit = await a.call("POST", "/api/personas/planner", mine);
+    await hubOffers(a.r, ["reviewer"]);
+    const edit = await a.call("POST", "/api/personas/hub.reviewer", mine);
     expect(edit.status).toBe(409);
     expectR26(edit.json, "read_only");
-    const del = await a.call("DELETE", "/api/personas/planner");
+    const del = await a.call("DELETE", "/api/personas/hub.reviewer");
     expect(del.status).toBe(409);
     expectR26(del.json, "read_only");
   });
 
   it("refuses each field that isn't what it may be (400, naming it; nothing written)", async () => {
     const a = await api();
+    fs.rmSync(path.join(a.r.stateDir, "personas"), { recursive: true });
     for (const [over, re] of [
       [{ role: "boss" }, /role: "boss" is not one of/],
       [{ category: "x" }, /category: "x" is not one of/],

@@ -21,14 +21,12 @@ import {
 
 export type PersonaOrigin =
   | "builtin"
-  | "kept"
   | "distribution"
   | "project"
   | "local"
   | "hub";
 export const PERSONA_ORIGINS: readonly PersonaOrigin[] = [
   "builtin",
-  "kept",
   "distribution",
   "project",
   "local",
@@ -293,45 +291,36 @@ export function resolvePackDirs(packs: string[], distRoot: string): string[] {
   });
 }
 
-export interface PackGuardrails {
-  defaultPack?: Partial<Guardrails>;
-  packs?: (Partial<Guardrails> | undefined)[];
+export interface ConfiguredPacks {
+  dirs: string[];
+  guardrails?: (Partial<Guardrails> | undefined)[];
 }
 
 export function loadPersonas(
-  packDirs: string[],
-  defaultPack?: string,
-  guardrails: PackGuardrails = {},
   localDir?: string,
   projectDirs: readonly string[] = [],
   fromHub: readonly Persona[] = [],
+  configured: ConfiguredPacks = { dirs: [] },
 ): Map<string, Persona> {
   const all = new Map<string, Persona>();
   for (const p of fromHub)
     all.set(p.id, { ...p, guardrails: { ...DEFAULT_PACK_GUARDRAILS } });
-  const packs: [string, Guardrails, PersonaOrigin][] = [
-    ...(defaultPack && fs.existsSync(defaultPack) ? [defaultPack] : []).map(
-      (dir): [string, Guardrails, PersonaOrigin] => [
-        dir,
-        { ...DEFAULT_PACK_GUARDRAILS, ...guardrails.defaultPack },
-        "kept",
-      ],
-    ),
-    ...packDirs.map((dir, i): [string, Guardrails, PersonaOrigin] => [
+  const packs: [string, PersonaOrigin, Guardrails][] = configured.dirs.map(
+    (dir, i): [string, PersonaOrigin, Guardrails] => [
       dir,
-      { ...PACK_GUARDRAILS, ...guardrails.packs?.[i] },
       "distribution",
-    ]),
-  ];
+      { ...PACK_GUARDRAILS, ...configured.guardrails?.[i] },
+    ],
+  );
   for (const dir of [...projectDirs].reverse())
     if (fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory())
-      packs.push([dir, { ...DEFAULT_PACK_GUARDRAILS }, "project"]);
+      packs.push([dir, "project", { ...DEFAULT_PACK_GUARDRAILS }]);
   if (
     localDir &&
     fs.statSync(localDir, { throwIfNoEntry: false })?.isDirectory()
   )
-    packs.push([localDir, { ...DEFAULT_PACK_GUARDRAILS }, "local"]);
-  for (const [dir, g, origin] of packs)
+    packs.push([localDir, "local", { ...DEFAULT_PACK_GUARDRAILS }]);
+  for (const [dir, origin, g] of packs)
     for (const p of readPack(dir, origin))
       all.set(p.id, { ...p, guardrails: { ...g, ...p.guardrailsSet } });
   markHubNameClashes(all);
@@ -403,12 +392,3 @@ export function rolePrompt(
     : "";
   return `${lines.join("\n")}\n\n${persona.prompt}${shared}`;
 }
-
-export const KEPT_LABEL = "kept from an earlier Den";
-
-export const shippedWord = (origin: Persona["origin"]) =>
-  origin === "builtin"
-    ? "built in"
-    : origin === "kept"
-      ? KEPT_LABEL
-      : `the ${origin}'s`;

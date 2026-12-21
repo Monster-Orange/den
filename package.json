@@ -1,6 +1,6 @@
 {
   "name": "@monster-orange/den",
-  "version": "0.4.119-dev.0",
+  "version": "0.4.127-dev.0",
   "description": "Den: a local multi-repo dev orchestrator, HTTPS edge and E2E harness",
   "type": "module",
   "bin": {
@@ -31,6 +31,7 @@
     "scripts/heal-config.ts",
     "scripts/jsonl-playwright-reporter.js",
     "scripts/manifest-read.cjs",
+    "scripts/mock-template.cjs",
     "scripts/setup-1password.ts",
     "scripts/setup-deps.ts",
     "scripts/setup-secrets.ts",

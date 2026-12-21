@@ -292,6 +292,8 @@ describe("held writes on a personal install (issue 1391)", () => {
         "embed_key_revoke",
         "gate_box_set",
         "gate_runner_token_create",
+        "host_login_agent_install",
+        "host_login_agent_uninstall",
         "hub_connect",
         "hub_project_create",
         "pr_close",

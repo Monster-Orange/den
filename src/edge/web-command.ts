@@ -1,4 +1,5 @@
 import { testInstallRestartEnv } from "../test-installs/test-install-launch.js";
+import { stableNode } from "../shared/stable-node.js";
 import { browserOpenRefusal } from "../shared/browser-open.js";
 import { ownerGithubLine, recordOwnerGithub } from "../github/owner-github.js";
 import { launchdSession, webUpWarning } from "../shared/launchd-session.js";
@@ -49,6 +50,7 @@ import {
 import { revokeAllActorTokens } from "../sign-in/actor-token.js";
 import { engineBin, engineModuleFile } from "../shared/engine.js";
 import { readEdgeConfig, readWebPort } from "./config.js";
+import { leasePort } from "./server-web-up.js";
 import { edgeDomains, edgeNames, webRouteHosts } from "./render.js";
 import { containerState } from "./runtime.js";
 import {
@@ -534,20 +536,20 @@ export function resolveServerEntrypoint(engine: string = getEngineRoot()): {
   const builtServer = path.join(engine, "dist/src/ui/server/index.js");
 
   if (process.env.DEN_USE_DIST === "1" && fs.existsSync(builtServer)) {
-    return { cmd: process.execPath, args: [builtServer] };
+    return { cmd: stableNode(), args: [builtServer] };
   }
 
   const loader = engineModuleFile("tsx/dist/loader.mjs", engine);
   const srcServer = path.join(engine, "src/ui/server/index.ts");
   if (loader && fs.existsSync(srcServer)) {
     return {
-      cmd: process.execPath,
+      cmd: stableNode(),
       args: ["--import", pathToFileURL(loader).href, srcServer],
     };
   }
 
   if (fs.existsSync(builtServer)) {
-    return { cmd: process.execPath, args: [builtServer] };
+    return { cmd: stableNode(), args: [builtServer] };
   }
 
   return {
@@ -623,16 +625,16 @@ export function denCliCommand(): { cmd: string; baseArgs: string[] } {
   let baseArgs: string[];
   const loader = engineModuleFile("tsx/dist/loader.mjs", engine);
   if (process.env.DEN_USE_DIST === "1" && fs.existsSync(builtCli)) {
-    cmd = process.execPath;
+    cmd = stableNode();
     baseArgs = [builtCli];
   } else if (loader && fs.existsSync(srcCli)) {
-    cmd = process.execPath;
+    cmd = stableNode();
     baseArgs = ["--import", pathToFileURL(loader).href, srcCli];
   } else if (fs.existsSync(tsxBin) && fs.existsSync(srcCli)) {
     cmd = tsxBin;
     baseArgs = [srcCli];
   } else if (fs.existsSync(builtCli)) {
-    cmd = process.execPath;
+    cmd = stableNode();
     baseArgs = [builtCli];
   } else {
     cmd = tsxBin;
@@ -786,7 +788,7 @@ function runsFromRoot(pid: number, root: string): boolean {
   return samePath(cwd, root);
 }
 
-function isOurWebPid(pid: number, root: string): boolean {
+export function isOurWebPid(pid: number, root: string): boolean {
   const command = commandForPid(pid);
   return (
     !!command &&
@@ -1408,6 +1410,8 @@ async function runWeb(args: string[]): Promise<void> {
     setupBrowserAccess();
     return;
   }
+
+  await leasePort(options, isOurWebPid, readWebServerState, stopDenWebServer);
 
   const addr = readWebUrl();
   const shown = addr?.url ?? `(${notSetLine(product().cli)})`;

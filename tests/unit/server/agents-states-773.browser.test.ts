@@ -59,7 +59,7 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer();
+  s = await startAgentsPageServer({ serverAgent: "never" });
   const [newest] = (await (await fetch(`${s!.base}/api/changelog`)).json()) as {
     version: string;
   }[];
@@ -129,23 +129,27 @@ async function open(path: string, width = 1280, by?: string): Promise<Page> {
   p.on("pageerror", (e) => errors.push(e.message));
   await signInPage(p, s!.stateDir, s!.base, path);
   await p.waitForSelector(
-    by === "project" ? "#agl [role='group'][data-ws]" : "#agl div[data-band]",
+    by === "project"
+      ? "#agl [role='group'][data-ws]"
+      : '#agl div[data-band]:not([data-band="this-den"])',
     { timeout: 20_000 },
   );
   return p;
 }
 
 async function bands(p: Page): Promise<[string, string[]][]> {
-  const all = await p.$$eval("#agl div[data-band]", (bs) =>
-    bs.map(
-      (b) =>
-        [
-          (b as HTMLElement).dataset.band ?? "",
-          [...b.querySelectorAll("button[data-kind]")].map(
-            (r) => (r as HTMLElement).dataset.id ?? "",
-          ),
-        ] as [string, string[]],
-    ),
+  const all = await p.$$eval(
+    '#agl div[data-band]:not([data-band="this-den"])',
+    (bs) =>
+      bs.map(
+        (b) =>
+          [
+            (b as HTMLElement).dataset.band ?? "",
+            [...b.querySelectorAll("button[data-kind]")].map(
+              (r) => (r as HTMLElement).dataset.id ?? "",
+            ),
+          ] as [string, string[]],
+      ),
   );
   const mine = new Set(Object.values(ag).map((a) => a.sid));
   return all
@@ -189,7 +193,10 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     if (skip()) return;
     const p = await open("/agents");
     await p.waitForFunction(
-      () => document.querySelectorAll("#agl div[data-band]").length >= 4,
+      () =>
+        document.querySelectorAll(
+          '#agl div[data-band]:not([data-band="this-den"])',
+        ).length >= 4,
       null,
       { timeout: 20_000 },
     );
@@ -203,7 +210,13 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
       await p.$$eval('#agl div[data-band] [id^="agb-"]', (hs) =>
         hs.map((h) => h.id),
       ),
-    ).toEqual(["agb-needs", "agb-done", "agb-working", "agb-idle"]);
+    ).toEqual([
+      "agb-this-den",
+      "agb-needs",
+      "agb-done",
+      "agb-working",
+      "agb-idle",
+    ]);
     expect(await p.textContent('#agl [data-band="needs"] [data-count]')).toBe(
       "1",
     );
@@ -315,7 +328,11 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     await p.waitForSelector("#agl [role='group'][data-ws]", {
       timeout: 20_000,
     });
-    expect(await p.locator("#agl div[data-band]").count()).toBe(0);
+    expect(
+      await p
+        .locator('#agl div[data-band]:not([data-band="this-den"])')
+        .count(),
+    ).toBe(0);
     const need = [ag.planner, ag.builder, ag.reviewer, ag.scribe].map(
       (a) => a.sid,
     );
@@ -340,7 +357,9 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
       await p.getAttribute(`${sw} [data-by="project"]`, "aria-pressed"),
     ).toBe("true");
     await p.click(`${sw} [data-by="need"]`);
-    await p.waitForSelector("#agl div[data-band]", { timeout: 20_000 });
+    await p.waitForSelector('#agl div[data-band]:not([data-band="this-den"])', {
+      timeout: 20_000,
+    });
     await p.context().close();
   }, 60_000);
 
@@ -367,7 +386,11 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     expect(
       await p.locator("#agl [role='group'][data-ws]").count(),
     ).toBeGreaterThan(0);
-    expect(await p.locator("#agl div[data-band]").count()).toBe(0);
+    expect(
+      await p
+        .locator('#agl div[data-band]:not([data-band="this-den"])')
+        .count(),
+    ).toBe(0);
     const names = await p.$$eval("#agl [role='group'][data-ws]", (gs) =>
       gs.map(
         (g) =>
@@ -380,7 +403,7 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     expect(names.every((n) => n.length > 0)).toBe(true);
     expect(new Set(names).size).toBe(names.length);
     await p.click('#agl [data-by-switch] [data-by="need"]');
-    await p.waitForSelector("#agl div[data-band]");
+    await p.waitForSelector('#agl div[data-band]:not([data-band="this-den"])');
     await p.context().close();
   }, 60_000);
 
@@ -392,7 +415,11 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     expect(await p.getAttribute(`${sw} [data-by="need"]`, "aria-pressed")).toBe(
       "true",
     );
-    expect(await p.locator("#agl div[data-band]").count()).toBeGreaterThan(0);
+    expect(
+      await p
+        .locator('#agl div[data-band]:not([data-band="this-den"])')
+        .count(),
+    ).toBeGreaterThan(0);
     expect(await p.evaluate(() => localStorage.getItem("den-agents-by"))).toBe(
       "group",
     );
@@ -402,9 +429,12 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
   it("one project: only its agents, no project tag", async () => {
     if (skip()) return;
     const p = await open("/agents?ws=north");
-    await p.waitForSelector("#agl:not([aria-busy]) div[data-band]", {
-      timeout: 20_000,
-    });
+    await p.waitForSelector(
+      '#agl:not([aria-busy]) div[data-band]:not([data-band="this-den"])',
+      {
+        timeout: 20_000,
+      },
+    );
     const ids = (await bands(p)).flatMap(([, rows]) => rows);
     expect(ids).not.toContain(ag.reviewer.sid);
     expect(ids).toContain(ag.planner.sid);

@@ -30,6 +30,7 @@ export interface ToolContext {
   install?: string;
   hubDefault?: () => string;
   agents?: () => Promise<AgentFact[]>;
+  ask?: { dir: string; den: string; now?: () => number };
 }
 
 export type Args = Record<string, unknown>;
@@ -412,6 +413,7 @@ export const ROUTE_SINCE: Readonly<Record<string, string>> = {
   "/api/server-agent/update": "0.4.64",
   "/api/agents/self/view": "0.4.82",
   "/api/agents/self/issue-write": "0.4.81",
+  "/api/agents/self/review-ok": "0.4.119",
 };
 
 export function versionBefore(a: string, b: string): boolean {

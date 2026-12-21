@@ -15,8 +15,13 @@ import { clearHubSkills } from "../shared/agents/hub-skills-store.js";
 import { skillsFromHubOn } from "./hub-loop.js";
 import { hubCall, HubCallError, readHubConfig, readHubToken } from "./hub.js";
 import { readHubBinding } from "./hub-binding.js";
-import { PERSONAS_PATH, syncHubPersonas } from "./hub-personas.js";
+import {
+  PERSONAS_PATH,
+  syncHubPersonas,
+  type HubPersonasSync,
+} from "./hub-personas.js";
 import { noteUnapproved } from "./hub-persona-notes.js";
+import { reportPersonaUse, type LinkedHub } from "./hub-persona-use.js";
 import { syncHubSkills } from "./hub-skills.js";
 
 export interface HubPanePersona {
@@ -98,10 +103,7 @@ export async function linkedHub(): Promise<{
 }
 
 async function onLinkedHub<T>(
-  sync: (
-    stateDir: string,
-    hub: { url: string; token: string; company?: string } | null,
-  ) => Promise<T>,
+  sync: (stateDir: string, hub: LinkedHub | null) => Promise<T>,
 ): Promise<T | undefined> {
   const at = await linkedHub();
   if (!at && readHubConfig()) return undefined;
@@ -112,8 +114,18 @@ async function onLinkedHub<T>(
   );
 }
 
+export async function syncAndReport(
+  stateDir: string,
+  hub: LinkedHub | null,
+  opts: { fetch?: typeof fetch; timeoutMs?: number } = {},
+): Promise<HubPersonasSync> {
+  const got = await syncHubPersonas(stateDir, hub, opts);
+  await reportPersonaUse(stateDir, hub, opts);
+  return got;
+}
+
 export async function refreshHubPersonas(): Promise<void> {
-  const got = await onLinkedHub(syncHubPersonas);
+  const got = await onLinkedHub(syncAndReport);
   if (got) noteUnapproved(getStateDir(), got);
 }
 export async function refreshHubSkills(): Promise<void> {

@@ -7,6 +7,8 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { PANE_DRAWN, settledPane } from "./helpers/settings-popup.js";
+import { until } from "../helpers/find.js";
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
@@ -124,12 +126,9 @@ describe("2947: each plain-row settings pane is a React pane", () => {
       await p.waitForSelector(`${row}[data-dn-changed]`);
       expect(c.stored(await read(p))).not.toBe(c.want);
       await p.click("[data-dn-foot='save']");
-      await p.waitForFunction(
-        async ([get, want]) => {
-          const d = await (await fetch("/api/settings")).json();
-          return new Function("d", `return (${get})(d)`)(d) === want;
-        },
-        [c.stored.toString(), c.want] as [string, unknown],
+      await until(
+        `${c.row} to be saved`,
+        async () => c.stored(await read(p)) === c.want,
         { timeout: 15_000 },
       );
       await p.context().close();
@@ -175,4 +174,46 @@ describe("2947: moving between React panes in one Settings dialog", () => {
     await p.waitForSelector(`[data-entry='${last.row}'][data-dn-changed]`);
     await p.context().close();
   });
+});
+
+describe("3081: a drawn Settings pane has already swapped in its React rows", () => {
+  it.each(["server", "general", "agents"])(
+    "%s: when the pane counts as drawn, its rows are already the React rows, even when the island is slow",
+    async (pane) => {
+      if (!browser) return;
+      const ctx = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+        reducedMotion: "reduce",
+      });
+      await signIn(ctx, s!.stateDir, s!.base);
+      const p = await ctx.newPage();
+      let release = () => {};
+      const held = new Promise<void>((done) => (release = done));
+      await p.route(
+        (u) => u.pathname === "/islands/settings.js",
+        async (r) => {
+          await held;
+          await r.fallback();
+        },
+      );
+      await p.goto(`${s!.base}/?settings=${pane}`);
+      await p.waitForSelector(
+        `dialog[open] section[data-pane="${pane}"] [data-dn-row]`,
+      );
+      expect(await p.evaluate(PANE_DRAWN)).toBe(false);
+      release();
+      await settledPane(p);
+      const now = await p.evaluate((name) => {
+        const sec = `dialog[open] section[data-pane="${name}"]`;
+        return {
+          react: document.querySelectorAll(`${sec} [data-react-row]`).length,
+          pending: document.querySelectorAll("[data-react-pending]").length,
+        };
+      }, pane);
+      expect(now.pending).toBe(0);
+      expect(now.react).toBeGreaterThan(0);
+      await p.unrouteAll({ behavior: "wait" });
+      await ctx.close();
+    },
+  );
 });

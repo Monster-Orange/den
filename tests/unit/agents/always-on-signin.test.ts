@@ -68,13 +68,12 @@ async function serviceRig(
     `#!/bin/sh\necho "$@" >> "${securityRan}"\nexit 1\n`,
     { mode: 0o755 },
   );
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "planner.md"),
     "---\nname: planner\n---\nYou plan.\n",
   );
-  r.config.personaPacks = ["personas"];
   return { r, securityRan };
 }
 

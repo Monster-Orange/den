@@ -691,6 +691,8 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/coach/run",
   "/api/coach/dismiss",
   "/api/coach/undismiss",
+  "/api/coach/seen",
+  "/api/coach/turn-on",
   "/api/coach/apply",
   "/api/coach/unapply",
   "/api/coach/tell",

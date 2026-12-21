@@ -25,7 +25,7 @@ import {
   type SettingCategory,
 } from "../../approvals/approval-policy.js";
 import { patchHubAllowTools, patchHubUrl } from "../../hub-link/hub.js";
-import { HUB_FIELD_KEYS } from "../../hub-link/hub-loop.js";
+import { HUB_FIELD_KEYS } from "../../hub-link/hub-loop.js"; import { ACCOUNT_FIELD_KEYS } from "../../agents/account-restart.js";
 import * as pin from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
@@ -121,6 +121,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "agents_list.host_timeout_seconds",
   "agents_list.refresh_timeout_seconds",
   "agents.coach.enabled",
+  "agents.coach.run_at",
   ...AGENTS_USER_LIMIT_KEYS.map((k) => `agents.${k}`),
   "agents.shell_path_timeout_seconds",
   "agents.draft_hold_max_minutes",
@@ -186,7 +187,7 @@ export const NARROW_SETTINGS: readonly string[] = [
 export const WIDENING_SETTINGS: readonly string[] = [
   PUBLISH_ADDRESSES_KEY, ...USER_ONLY_WIDENING,
   ...AGENT_GIT_SETTING_KEYS,
-  "agents.default_mode",
+  "agents.default_mode", "agents.account_pairs",
   ...pin.UPDATE_KEYS,
   "hub.allow_tools",
   "hub.skills",
@@ -220,6 +221,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "agents.issue_writes_per_hour",
   "agents.issue_writes_visibility_minutes",
   "agents.issue_writes_public",
+  "agents.accept_den_asks",
   "agents.keep_running_after_logout",
   "services.restore_on_boot",
   "services.login_env",
@@ -260,6 +262,7 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
       "agents.issue_writes",
       "agents.issue_writes_per_hour",
       "agents.issue_writes_public",
+      "agents.accept_den_asks",
       "agents.keep_running_after_logout",
       "services.restore_on_boot",
       "services.login_env",
@@ -367,17 +370,17 @@ const programs = (v: unknown): string[] | null =>
         .filter(Boolean)
     : null;
 
+const ON = (v: unknown): boolean => onOff(v) !== false;
+const PS: readonly InstallMode[] = ["personal", "strict"];
+
 const WIDENS_AT: readonly [
   key: string,
   widens: (v: unknown, before?: unknown, key?: string) => boolean,
   modes: readonly InstallMode[],
 ][] = [
   [PUBLISH_ADDRESSES_KEY, widensPublishAddresses, ["personal", "strict"]],
-  [
-    "agents.issue_writes_public",
-    (v) => onOff(v) !== false,
-    ["personal", "strict"],
-  ],
+  ["agents.issue_writes_public", ON, PS],
+  ["agents.accept_den_asks", ON, PS],
   [
     "gate.browser_requires_container",
     (v, before) => {
@@ -777,7 +780,7 @@ const FIELD_KEYS: readonly {
   { key: "server_agent.pin_commit", patch: pin.patchPinCommit },
   { key: "server_agent.team_version", patch: pin.patchTeamVersion },
   { key: "hub.allow_tools", patch: patchHubAllowTools },
-  ...HUB_FIELD_KEYS,
+  ...HUB_FIELD_KEYS, ...ACCOUNT_FIELD_KEYS,
   {
     key: "hub.url",
     also: ["hub.token", "hub.mcp_url"],

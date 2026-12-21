@@ -2,6 +2,8 @@ import { esc, rowOf, st, t } from "/agents-core.js";
 import { TERM_KEYS, termKeySeq } from "/term-input.js";
 import { TWO_SCREENS, twoScreens, watchKeyboard } from "/phone-screen.js";
 import { refit } from "/agents-term.js";
+import { paintPhoneBar } from "/phone-bar.js";
+import { PAGE } from "/agents-url.js";
 
 export const phoneHooks = { composer: null };
 
@@ -12,6 +14,7 @@ export function paintPhoneScreen() {
   const list = two && !agent;
   document.body.toggleAttribute("data-phone-agent", agent);
   document.body.toggleAttribute("data-phone-list", list);
+  paintPhoneBar(list && PAGE !== "terminal");
   if (!two) return;
   for (const id of st.open) {
     const r = rowOf(id);
@@ -54,7 +57,24 @@ document.addEventListener("click", (e) => {
 });
 watchKeyboard();
 
+const keysReady = (p) =>
+  (p.keysReady ||= !!(
+    p.replayed &&
+    p.typeIn &&
+    p.sock?.readyState === WebSocket.OPEN
+  ));
+
 export function toggleTermKeys(p) {
+  if (!p.keys && !keysReady(p)) {
+    p.askedKeys = p.askedKeys
+      ? null
+      : () => {
+          if (!keysReady(p)) return;
+          p.askedKeys = null;
+          toggleTermKeys(p);
+        };
+    return;
+  }
   if (p.keys) {
     p.keys.remove();
     p.keys = null;
@@ -90,6 +110,7 @@ export function toggleTermKeys(p) {
       !!p.term?.modes?.applicationCursorKeysMode,
     );
     if (!seq) return;
+    b.dataset.tap = `typeIn=${!!p.typeIn},sock=${p.sock?.readyState},replayed=${!!p.replayed}`;
     p.inputAt = performance.now();
     p.typeIn?.(seq);
   });

@@ -13,6 +13,18 @@ export function setWebKey(
   else delete user.web;
 }
 
+export function setAgentsKey(
+  user: Record<string, unknown>,
+  key: string,
+  value: unknown,
+): void {
+  const a = isObj(user.agents) ? { ...user.agents } : {};
+  if (value === null) delete a[key];
+  else a[key] = value;
+  if (Object.keys(a).length) user.agents = a;
+  else delete user.agents;
+}
+
 export function patchLocalReads(
   user: Record<string, unknown>,
   reads: unknown,

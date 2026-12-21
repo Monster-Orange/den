@@ -1,6 +1,5 @@
 import type { AgentsResolved } from "../../agents/agent-ops.js";
 import { listPersonas } from "../../agents/personas-cli.js";
-import { KEPT_LABEL } from "../../shared/agents/personas.js";
 import {
   columns,
   noExtra,
@@ -68,7 +67,7 @@ export async function personasCommand(
     ],
     ...all.map((x) => [
       x.id,
-      x.origin === "kept" ? KEPT_LABEL : x.origin,
+      x.origin,
       x.standing ? "yes" : "-",
       x.runtime ?? DEFAULT_RUNTIME_ID,
       x.model ?? "-",

@@ -73,6 +73,7 @@ export async function startAgentsPageServer(
     hostPty?: { path: string; version: string | null; id: string | null };
     testInstall?: boolean;
     edgeProof?: boolean;
+    serverAgent?: "never" | "started";
     realPty?: boolean;
   } = {},
 ): Promise<AgentsPageServer> {
@@ -289,6 +290,9 @@ export async function startAgentsPageServer(
     DEN_NO_OPEN: "1",
     ACME_NO_OPEN: "1",
     NO_COLOR: "1",
+    ...(process.env.DEN_OUTBOX_SOCKET_ROUTE === undefined
+      ? {}
+      : { DEN_OUTBOX_SOCKET_ROUTE: process.env.DEN_OUTBOX_SOCKET_ROUTE }),
     ...(opts.testInstall ? { ACME_TEST_INSTALL: "1" } : {}),
   };
   const startWeb = (pickPort?: () => Promise<number>) =>
@@ -299,7 +303,11 @@ export async function startAgentsPageServer(
         path.join(ENGINE, "src", "ui", "server", "index.ts"),
       ],
       { cwd: root, env },
-      { timeoutMs: 30_000, ...(pickPort ? { pickPort, tries: 1 } : {}) },
+      {
+        timeoutMs: 30_000,
+        serverAgent: opts.serverAgent ?? (opts.fresh ? "never" : "started"),
+        ...(pickPort ? { pickPort, tries: 1 } : {}),
+      },
     );
   let started: StartedServer;
   try {

@@ -3,7 +3,6 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { cameWithDenDir } from "../../../src/shared/agents/came-with-den.js";
 import { localPersonasDir } from "../../../src/shared/agents/persona-store.js";
 import { loadPersonas } from "../../../src/shared/agents/personas.js";
 
@@ -21,12 +20,7 @@ const newState = () => {
 };
 
 const listed = (state: string) => [
-  ...loadPersonas(
-    [],
-    cameWithDenDir(state),
-    {},
-    localPersonasDir(state),
-  ).keys(),
+  ...loadPersonas(localPersonasDir(state)).keys(),
 ];
 
 const addTester = (den2: unknown) =>
