@@ -52,7 +52,7 @@ function fixture(): string {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), body);
   };
-  put("src/page-frame/ui/shell.js", SHELL);
+  put("src/ui/server/public/i18n/en.js", SHELL);
   put("tests/unit/server/helpers/en-catalog.ts", "export {};\n");
   put("tests/unit/server/a.test.ts", TEST);
   put("tests/unit/b.browser.test.ts", TEST);
@@ -63,7 +63,7 @@ function run(dir: string, ...args: string[]) {
   const r = spawnSync(
     process.execPath,
     [SCRIPT, "--root", dir, "--json", ...args],
-    { encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf8" },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout) as {

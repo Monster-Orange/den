@@ -1,4 +1,14 @@
+import { loginAccount } from "../shared/agents/login-account.js";
+import { restartReasons, type McpStale } from "./restart-reasons.js";
+export {
+  restartReasons,
+  withAccount,
+  withDenTools,
+  type McpStale,
+} from "./restart-reasons.js";
+export { loginAccount };
 import { type SubagentModelFrom, INHERIT } from "../shared/agents/subagents.js";
+import { standingFields } from "./standing-row.js";
 import type { PermissionIntent } from "../shared/agents/permissions.js";
 import {
   type Override,
@@ -7,18 +17,17 @@ import {
   writeRecord,
   listRecords,
   readRecord,
-  readConversations,
 } from "../shared/agents/records.js";
 import {
   type RotationInfo,
   type RotationEntry,
-  reasonText,
   type RotationPolicy,
   rotationInfo,
   newestHandoff,
 } from "../shared/agents/rotation.js";
 import type { SessionInfo } from "../sessions/types.js";
 import { readPocs } from "../shared/agents/standing.js";
+import { addRowFacts } from "./rows-facts.js";
 import {
   type McpLoadFailure,
   mcpLoadFailures,
@@ -63,10 +72,7 @@ import {
 import { agentRecord } from "./import-create-cli.js";
 import { type Persona, serverPersona } from "../shared/agents/personas.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import {
-  type DenToolsOld,
-  denToolsOld,
-} from "../shared/agents/den-tools-version.js";
+import {} from "../shared/agents/den-tools-version.js";
 import * as fs from "fs";
 import * as path from "path";
 import { HUB_SERVER } from "../hub-link/hub.js";
@@ -115,11 +121,14 @@ export interface AgentRow {
   personaChange?: boolean;
   noResume?: string;
   stoppedAt?: string;
+  ended?: { why: "pr_done"; prs: string[] };
+  keeps?: string[];
   endedAt?: string;
   interruptedAt?: string;
   restartFailed?: { at: string; why: string; relaunchTried?: boolean };
   handoffOnFile?: boolean;
   trustWait?: boolean;
+  accountWait?: boolean;
   trustDeclined?: boolean;
   autoResume?: boolean;
   resumeOnRestart?: boolean;
@@ -155,7 +164,7 @@ export function rowState(
       : "running";
   if (rec?.stoppedAt) return "stopped";
   if (rec?.restartFailed) return "interrupted";
-  if (rec?.endedAt)
+  if (rec?.endedAt || rec?.trustDeclined)
     return rec.exitCode === undefined ? "exited" : `exited (${rec.exitCode})`;
   if (s && s.exitCode !== undefined) return sessionsCli.state(s);
   return "interrupted";
@@ -176,16 +185,6 @@ function canResume(rec: AgentRecord, st: string): boolean {
   return isStoppedState(st) && resumeRefusal(rec) === null;
 }
 
-export function rotatedRefusal(rec: AgentRecord, r: RotationInfo): string {
-  return `${rec.id} rotated (${reasonText(r.due!, r.compactions)}): relaunch it from its handoff`;
-}
-
-const standingFields = (stateDir: string, rec: AgentRecord, poc?: string) => ({
-  standing: true as const,
-  sessionNo: readConversations(stateDir, rec).length || 1,
-  ...(poc === rec.id ? { poc: true as const } : {}),
-});
-
 export function agentRows(
   sessions: SessionInfo[],
   records: AgentRecord[] = [],
@@ -199,12 +198,8 @@ export function agentRows(
   const row = (rec: AgentRecord, s?: SessionInfo): AgentRow => {
     const st = rowState(rec, s);
     const rot = stateDir ? rotationInfo(stateDir, rec, policyOf?.(rec)) : null;
-    const resumable =
-      canResume(rec, st) && !(rot?.ready && rot.onDue !== "off");
-    const why =
-      isStoppedState(st) && !resumable
-        ? (resumeRefusal(rec) ?? (rot?.ready ? rotatedRefusal(rec, rot) : null))
-        : null;
+    const resumable = canResume(rec, st);
+    const why = isStoppedState(st) && !resumable ? resumeRefusal(rec) : null;
     const named = stateDir ? agentSessionName(rec, stateDir) : undefined;
     return {
       agent: rec.id,
@@ -221,12 +216,16 @@ export function agentRows(
         : {}),
       ...(why ? { noResume: why } : {}),
       ...(rec.stoppedAt ? { stoppedAt: rec.stoppedAt } : {}),
+      ...(rec.endedBy && rec.endedBy.stoppedAt === rec.stoppedAt
+        ? { ended: { why: rec.endedBy.why, prs: rec.endedBy.prs } }
+        : {}),
       ...(rec.endedAt ? { endedAt: rec.endedAt } : {}),
       ...(rec.interruptedAt ? { interruptedAt: rec.interruptedAt } : {}),
       ...(rec.restartFailed && isStoppedState(st)
         ? { restartFailed: { ...rec.restartFailed } }
         : {}),
       ...(rec.trustAsked && !isStoppedState(st) ? { trustWait: true } : {}),
+      ...(rec.accountHeld && !isStoppedState(st) ? { accountWait: true } : {}),
       ...(rec.trustDeclined && isStoppedState(st)
         ? { trustDeclined: true }
         : {}),
@@ -349,7 +348,7 @@ export async function listAgents(
   noteEnded(d.stateDir(), sessions, records, d.sessionTmpBase);
   const rows = agentRows(sessions, records, d.stateDir(), policyResolver(d));
   addHelperCounts(d, rows, records);
-  addRestartResume(d, rows, records);
+  addRowFacts(d.stateDir(), rows, records, restartResolver(d));
   await addMcpStale(d, rows);
   addPersonaNewer(d, rows, records, ws);
   const ordered = inAgentOrder(
@@ -382,19 +381,6 @@ export async function orderAgent(
   return { order, position: order.indexOf(id) + 1, of: order.length };
 }
 
-function addRestartResume(
-  d: AgentsResolved,
-  rows: AgentRow[],
-  records: AgentRecord[],
-): void {
-  const of = restartResolver(d);
-  const byId = new Map(records.map((r) => [r.id, r]));
-  for (const row of rows) {
-    const rec = byId.get(row.agent);
-    if (rec) row.resumesOnRestart = of(rec);
-  }
-}
-
 export function restartResolver(
   d: AgentsResolved,
 ): (rec: AgentRecord) => boolean {
@@ -410,7 +396,7 @@ export function personaLookup(
     if (isServerScope(rec.workspace)) return serverPersona();
     if (!byWs.has(rec.workspace)) {
       try {
-        byWs.set(rec.workspace, personas(d, agentsConfig(d), rec.workspace));
+        byWs.set(rec.workspace, personas(d, rec.workspace));
       } catch {
         byWs.set(rec.workspace, null);
       }
@@ -421,20 +407,6 @@ export function personaLookup(
 
 export function resumesOnRestart(rec: AgentRecord, p?: Persona): boolean {
   return rec.resumeOnRestart ?? Boolean(p && (p.standing || p.resumeOnRestart));
-}
-
-export interface McpStale {
-  adds: string[];
-  drops: string[];
-  den?: DenToolsOld;
-}
-
-export function withDenTools(
-  st: McpStale | undefined,
-  den: DenToolsOld | undefined,
-): McpStale | undefined {
-  if (!den) return st;
-  return { ...(st ?? { adds: [], drops: [] }), den };
 }
 
 export const HUB_NOW_TTL_MS = 30_000;
@@ -489,14 +461,15 @@ async function addMcpStale(d: AgentsResolved, rows: AgentRow[]): Promise<void> {
   if (!running.length) return;
   const url = await hubNow(d);
   const waiting = d.hubProblem() !== null;
+  const account = loginAccount(d.env);
   for (const r of running) {
-    const st = withDenTools(
-      mcpStaleOf(agentFilesDir(d.stateDir(), r.agent), url, { waiting }),
-      (() => {
-        const rec = readRecord(d.stateDir(), r.agent);
-        return rec ? denToolsOld(rec, r.startedAt, d.stateDir()) : undefined;
-      })(),
-    );
+    const own = readRecord(d.stateDir(), r.agent);
+    const hub = mcpStaleOf(agentFilesDir(d.stateDir(), r.agent), url, {
+      waiting,
+    });
+    const st = own
+      ? restartReasons(hub, own, r.startedAt, d.stateDir(), account)
+      : hub;
     if (st) r.mcpStale = st;
     const rec = r.startedAt ? { id: r.agent, startedAt: r.startedAt } : null;
     const failed = rec ? mcpLoadFailures(d.stateDir(), rec) : [];
@@ -517,14 +490,18 @@ export async function staleAgents(
     c?.close();
   }
   const out: { id: string; workspace: string; stale: McpStale }[] = [];
+  const account = loginAccount(d.env);
   for (const rec of listRecords(d.stateDir())) {
     const s = sessionOf(live, rec);
     if (!s) continue;
-    const st = withDenTools(
+    const st = restartReasons(
       mcpStaleOf(agentFilesDir(d.stateDir(), rec.id), url, {
         waiting: d.hubProblem() !== null,
       }),
-      denToolsOld(rec, s.startedAt ?? rec.startedAt, d.stateDir()),
+      rec,
+      s.startedAt ?? rec.startedAt,
+      d.stateDir(),
+      account,
     );
     if (st) out.push({ id: rec.id, workspace: rec.workspace, stale: st });
   }
@@ -534,6 +511,8 @@ export async function staleAgents(
 export interface AgentTools {
   agent: string;
   workspace: string;
+  persona: string;
+  personaOrigin?: string;
   hub: {
     connected: boolean;
     loaded: boolean;
@@ -585,6 +564,8 @@ export async function agentTools(
   return {
     agent: rec.id,
     workspace: rec.workspace,
+    persona: rec.persona,
+    ...(rec.personaOrigin ? { personaOrigin: rec.personaOrigin } : {}),
     hub: { connected, loaded, restart },
     note,
     webUrl,

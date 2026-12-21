@@ -72,12 +72,16 @@ const AGENTS_MAY: Record<string, string> = {
     "MCP github_watch: its own watch in the shared GitHub watcher, in its project's repos (checked there)",
   "POST /api/agents/self/github-watches/cancel":
     "MCP github_watch_cancel: stops one of its own watches",
+  "POST /api/agents/self/bell-post":
+    "issue 2493: one bell entry to the agent's own person; known titles, rate limited",
   "POST /api/agents/self/attention":
     "NT-1: the agent's own waiting mark, by its own token only",
   "POST /api/notifications/withdraw":
     "issue 1008: withdraws the agent's own question; another agent's is refused and recorded",
   "POST /api/agents/self/view":
     "issue 796: a one-time link to the agent's own read-only view of these pages; it changes nothing",
+  "POST /api/agents/self/review-ok":
+    "review_ok: by the agent's own token only, in its own project's repos; signed with its own reviewer key and audited",
   "POST /api/agents/self/issue-write":
     "issue_write: by the agent's own token only, in its own project's repos; audited and rate-limited",
   "POST /hub/*": "D52: the agent's own Hub calls, with its own Hub token",

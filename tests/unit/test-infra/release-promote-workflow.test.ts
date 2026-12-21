@@ -257,7 +257,7 @@ describe("release-record.mjs", () => {
     execFileSync(
       process.execPath,
       [path.join(ROOT, "scripts", "release-record.mjs"), ...args],
-      { cwd: tmp, encoding: "utf8" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: tmp, encoding: "utf8" },
     );
   const DEV = "a".repeat(40);
   const REL = "b".repeat(40);
@@ -285,7 +285,7 @@ describe("release-record.mjs", () => {
     execFileSync(
       "sh",
       ["-c", "shasum -a 256 pkg-1.2.3.tgz release.json > SHA256SUMS"],
-      { cwd: dir },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: dir },
     );
     record("sums", dir, "v1.2.3-dev.4", DEV);
     const sums = fs.readFileSync(path.join(dir, "SHA256SUMS"), "utf8");
@@ -294,6 +294,8 @@ describe("release-record.mjs", () => {
     );
     expect(() =>
       execFileSync("shasum", ["-a", "256", "-c", "SHA256SUMS"], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: dir,
         stdio: "pipe",
       }),

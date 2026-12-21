@@ -69,6 +69,17 @@ const settingsOf = (ctx, id) => {
   }
 };
 
+export function refusedIn(deny, dirs) {
+  return {
+    read: dirs.filter((d) =>
+      deny.some(
+        (r) => r.startsWith("Read(/") && r.slice(6, -1).startsWith(d + "/"),
+      ),
+    ).length,
+    bash: dirs.filter((d) => deny.includes(`Bash(*${d}/*)`)).length,
+  };
+}
+
 export async function setup(ctx) {
   const reg = process.env.DEN_INSTALLS_DIR?.trim();
   if (!reg) return { skip: "needs-own-installs-dir" };
@@ -89,15 +100,10 @@ export async function run(ctx, s) {
   const after = settingsOf(ctx, s.id);
   out.bytes = after?.bytes ?? null;
   const deny = after?.deny ?? [];
-  out.refused = seeded.entries.length
-    ? Array.from({ length: COUNT }, (_, i) =>
-        path.join(seeded.root ?? "", `install-${i}`),
-      ).filter((d) =>
-        deny.some(
-          (r) => r.startsWith("Read(/") && r.slice(6, -1).startsWith(d + "/"),
-        ),
-      ).length
-    : 0;
+  const dirs = seeded.entries.map((_, i) =>
+    path.join(seeded.root ?? "", `install-${i}`),
+  );
+  out.refused = refusedIn(deny, dirs);
   return out;
 }
 
@@ -132,8 +138,8 @@ export function expect(cells) {
     },
     {
       clause: clauses[2],
-      ok: r.refused === r.count,
-      detail: `${r.refused} of ${r.count} installs have their state folder refused`,
+      ok: r.refused?.read === r.count && r.refused?.bash === r.count,
+      detail: `of ${r.count} installs, ${r.refused?.read} have their state folder refused to reads and ${r.refused?.bash} to commands`,
     },
   ];
 }

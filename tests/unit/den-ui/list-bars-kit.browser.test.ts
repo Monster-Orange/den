@@ -107,6 +107,9 @@ const SERVED = new Set([
   "filter-bar.js",
   "bulk-bar.js",
   "dialog.js",
+  "strings-en.js",
+  "strings-es.js",
+  "strings-ja.js",
   "strings.js",
 ]);
 

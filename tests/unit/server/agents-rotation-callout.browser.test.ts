@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
+import { kitT } from "../../../packages/den-ui/src/strings.js";
 import { HANDOFF_QUEUED_FILE } from "../../../src/agents/handoff-queue.js";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
@@ -18,7 +19,12 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { signInPage } from "./helpers/signed-in.js";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import {
+  openSettingRow,
+  footerSaved,
+  pressFooterSave,
+  settledPane,
+} from "./helpers/settings-popup.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -47,6 +53,19 @@ function seedScout(persona: string, session: string) {
     session: { backend: "den-pty", id: session },
     sessionName: "acme-north:scout",
   });
+  midTurn();
+}
+
+function midTurn(): void {
+  const dir = path.join(s!.tmp, "home", ".claude", "projects", "-seeded");
+  const line = {
+    type: "assistant",
+    message: { stop_reason: "tool_use", content: [] },
+  };
+  fs.writeFileSync(
+    path.join(dir, `${TOKEN}.jsonl`),
+    `${JSON.stringify(line)}\n`,
+  );
 }
 
 beforeAll(async () => {
@@ -395,6 +414,61 @@ describe("a due agent's callout (D28)", () => {
     fs.rmSync(queued, { force: true });
   }, 60_000);
 
+  it.each([1280, 390])(
+    "a queued handoff's steps stand apart, the current one marked (%i px)",
+    async (width) => {
+      if (!browser) return;
+      due();
+      const queued = path.join(files(), HANDOFF_QUEUED_FILE);
+      fs.writeFileSync(
+        queued,
+        JSON.stringify({
+          relaunch: true,
+          at: new Date().toISOString(),
+          session: sessionId,
+        }),
+      );
+      const { p } = await open(width);
+      await row(p).waitFor({ timeout: 20_000 });
+      const steps = await row(p)
+        .locator("[data-step]")
+        .evaluateAll((ls) =>
+          ls.map((l) => {
+            const r = l.getBoundingClientRect();
+            const look = getComputedStyle(l);
+            return {
+              left: r.left,
+              right: r.right,
+              top: r.top,
+              bottom: r.bottom,
+              current: l.getAttribute("aria-current") === "step",
+              weight: look.fontWeight,
+              numberInside:
+                look.listStylePosition === "inside" ||
+                look.listStyleType === "none",
+            };
+          }),
+        );
+      expect(steps).toHaveLength(4);
+      expect(steps.every((x) => x.numberInside)).toBe(true);
+      for (const [i, b] of steps.entries()) {
+        const a = steps[i - 1];
+        if (!a) continue;
+        const sameLine = b.top < a.bottom && a.top < b.bottom;
+        if (sameLine) expect(b.left - a.right).toBeGreaterThanOrEqual(8);
+        else expect(b.top).toBeGreaterThanOrEqual(a.bottom);
+      }
+      const now = steps.filter((x) => x.current);
+      expect(now).toHaveLength(1);
+      const other = steps.find((x) => !x.current)!;
+      expect(now[0].weight).not.toBe(other.weight);
+      expect(await hScroll(p)).toBe(false);
+      await p.context().close();
+      fs.rmSync(queued, { force: true });
+    },
+    60_000,
+  );
+
   it("a handoff queued mid-turn: the card says so, and Cancel clears it (issue 2133)", async () => {
     if (!browser) return;
     setRotateValue(s!.stateDir, "agent", "scout", "on_due", "off");
@@ -481,6 +555,10 @@ describe("the add override form (D30)", () => {
       await due.waitFor();
       expect(await due.isVisible()).toBe(true);
       await due.getByRole("radio", { name: "Ask" }).check();
+      expect(
+        readRotateFile(s!.stateDir).overrides?.agent?.scout,
+      ).toBeUndefined();
+      await pressFooterSave(p);
       expect((await saved).status()).toBe(200);
       expect(readRotateFile(s!.stateDir).overrides?.agent?.scout).toEqual({
         on_due: "ask",
@@ -504,6 +582,34 @@ describe("the add override form (D30)", () => {
 
 describe("Settings › Agents › Rotation (D28)", () => {
   for (const width of [1280, 375])
+    it(`one footer Save rebuilds the pane once, so a picker opened after it stays (issue 3225) (${width} px)`, async () => {
+      if (!browser) return;
+      fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
+      const { p, errors } = await openRotation(width);
+      let reads = 0;
+      p.on("request", (r) => {
+        const u = new URL(r.url());
+        if (u.pathname === "/api/agents/rotation" && r.method() === "GET")
+          reads += 1;
+      });
+      await rot(p, "on_due").getByRole("radio", { name: "Ask" }).check();
+      await pressFooterSave(p);
+      await rot(p, "on_due").filter({ hasText: "this install" }).waitFor();
+      await footerSaved(p, kitT("en", "kit.dn.savedNow"));
+      expect(reads).toBe(1);
+      const picker = await chooseFor(p, "be-d");
+      expect(
+        await picker
+          .getByRole("group", { name: "Persona", exact: true })
+          .getByRole("button", { name: "be-dev" })
+          .isVisible(),
+      ).toBe(true);
+      expect(errors).toEqual([]);
+      await p.context().close();
+      fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
+    }, 60_000);
+
+  for (const width of [1280, 375])
     it(`saves this install's value and an override (${width} px)`, async () => {
       if (!browser) return;
       fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
@@ -516,6 +622,8 @@ describe("Settings › Agents › Rotation (D28)", () => {
         );
       let res = saved();
       await rot(p, "on_due").getByRole("radio", { name: "Ask" }).check();
+      expect(readRotateFile(s!.stateDir).install?.on_due).toBeUndefined();
+      await pressFooterSave(p);
       expect((await res).status()).toBe(200);
       await rot(p, "on_due").filter({ hasText: "this install" }).waitFor();
       const picker = await chooseFor(p, "be-d");
@@ -528,7 +636,10 @@ describe("Settings › Agents › Rotation (D28)", () => {
       await after.waitFor();
       res = saved();
       await after.fill("5");
-      await ov.getByRole("button", { name: "Save" }).click();
+      expect(
+        readRotateFile(s!.stateDir).overrides?.persona?.["be-dev"],
+      ).toBeUndefined();
+      await pressFooterSave(p);
       expect((await res).status()).toBe(200);
       await rot(p, "overrides").locator('[title="be-dev"]').waitFor();
       expect(
@@ -562,10 +673,163 @@ describe("Settings › Agents › Rotation (D28)", () => {
           name: "Clear After compactions for be-dev",
         })
         .click();
+      await pressFooterSave(p);
       expect((await res).status()).toBe(200);
       expect(await hScroll(p)).toBe(false);
       expect(errors).toEqual([]);
       await p.context().close();
       fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
     }, 60_000);
+});
+
+describe("a saved override follows the one save model (issue 2946)", () => {
+  it("Save empties the add form; Clear is Not saved, counts, and Save removes it", async () => {
+    if (!browser) return;
+    fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
+    const { p, errors } = await openRotation(1280);
+    const writes: string[] = [];
+    p.on("request", (r) => {
+      if (r.method() !== "GET" && new URL(r.url()).pathname.startsWith("/api/"))
+        writes.push(`${r.method()} ${new URL(r.url()).pathname}`);
+    });
+    const picker = await chooseFor(p, "be-d");
+    await picker
+      .getByRole("group", { name: "Persona", exact: true })
+      .getByRole("button", { name: "be-dev" })
+      .click();
+    const ov = rot(p, "ov|after_compactions");
+    await ov.waitFor();
+    await ov.getByRole("textbox", { name: "After compactions" }).fill("5");
+    const tag = ov.locator("[data-dn-tag]");
+    expect(
+      await tag.evaluate((e) => getComputedStyle(e).display === "inline-block"),
+    ).toBe(true);
+    expect(
+      await tag.evaluate((e) => e.getBoundingClientRect().width < 200),
+    ).toBe(true);
+    await pressFooterSave(p);
+    await ov.waitFor({ state: "detached" });
+    const status = p.locator("dialog[open] [data-dn-savestatus]");
+    const save = p.locator('dialog[open] [data-dn-foot="save"]');
+    const list = rot(p, "overrides");
+    const clear = list.locator("[data-dn-queue]");
+    expect(await clear.count()).toBe(1);
+    const before = writes.length;
+    await clear.click();
+    const entry = list.locator("[data-dn-removing]");
+    await entry.waitFor();
+    expect(await entry.locator("[data-dn-tag]").count()).toBe(1);
+    expect(await entry.getAttribute("data-dn-changed")).not.toBeNull();
+    expect(await status.textContent()).toBe(kitT("en", "kit.dn.changeOne"));
+    expect(await save.isDisabled()).toBe(false);
+    expect(writes.length).toBe(before);
+    expect(
+      readRotateFile(s!.stateDir).overrides?.persona?.["be-dev"],
+    ).toBeDefined();
+    await pressFooterSave(p);
+    await list.locator("[data-dn-queue]").waitFor({ state: "detached" });
+    expect(writes.length).toBeGreaterThan(before);
+    expect(
+      readRotateFile(s!.stateDir).overrides?.persona?.["be-dev"],
+    ).toBeUndefined();
+    expect(errors).toEqual([]);
+    await p.context().close();
+  }, 120_000);
+
+  it("Clear pressed before the save has finished still counts as a change (issue 3151)", async () => {
+    if (!browser) return;
+    fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
+    const { p, errors } = await openRotation(1280);
+    const picker = await chooseFor(p, "be-d");
+    await picker
+      .getByRole("group", { name: "Persona", exact: true })
+      .getByRole("button", { name: "be-dev" })
+      .click();
+    const ov = rot(p, "ov|after_compactions");
+    await ov.waitFor();
+    await ov.getByRole("textbox", { name: "After compactions" }).fill("5");
+    await p.evaluate(() => {
+      const seen = new MutationObserver(() => {
+        const clear = document.querySelector<HTMLElement>(
+          "dialog[open] [data-dn-queue]",
+        );
+        if (!clear) return;
+        seen.disconnect();
+        clear.click();
+      });
+      seen.observe(document.body, { subtree: true, childList: true });
+      window.addEventListener(
+        "den:setting-saved",
+        () => document.body.setAttribute("data-test-saved", ""),
+        { once: true },
+      );
+    });
+    await pressFooterSave(p);
+    await p.locator("body[data-test-saved]").waitFor();
+    expect(
+      await rot(p, "overrides").locator("[data-dn-removing]").count(),
+    ).toBe(1);
+    expect(
+      await p.locator("dialog[open] [data-dn-savestatus]").textContent(),
+    ).toBe(kitT("en", "kit.dn.changeOne"));
+    expect(
+      await p.locator('dialog[open] [data-dn-foot="save"]').isDisabled(),
+    ).toBe(false);
+    expect(errors).toEqual([]);
+    await p.context().close();
+  }, 120_000);
+});
+
+describe("Add override is not a save (issue 2946)", () => {
+  it("picking an agent writes nothing; a value is Not saved and counts; Discard drops both", async () => {
+    if (!browser) return;
+    fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
+    const { p, errors } = await openRotation(1280);
+    const writes: string[] = [];
+    p.on("request", (r) => {
+      if (r.method() !== "GET" && new URL(r.url()).pathname.startsWith("/api/"))
+        writes.push(`${r.method()} ${new URL(r.url()).pathname}`);
+    });
+    const picker = await chooseFor(p, "be-d");
+    await picker
+      .getByRole("group", { name: "Persona", exact: true })
+      .getByRole("button", { name: "be-dev" })
+      .click();
+    const ov = rot(p, "ov|after_compactions");
+    await ov.waitFor();
+    const status = p.locator("dialog[open] [data-dn-savestatus]");
+    const save = p.locator('dialog[open] [data-dn-foot="save"]');
+    expect(writes).toEqual([]);
+    expect(await save.isDisabled()).toBe(true);
+    expect(await status.textContent()).toBe("");
+    await ov.getByRole("textbox", { name: "After compactions" }).fill("5");
+    expect(await ov.getAttribute("data-dn-changed")).not.toBeNull();
+    expect(await ov.locator("[data-dn-tag]").count()).toBe(1);
+    expect(await status.textContent()).toBe(kitT("en", "kit.dn.changeOne"));
+    expect(await save.isDisabled()).toBe(false);
+    expect(writes).toEqual([]);
+    await p.locator('dialog[open] [data-dn-foot="cancel"]').click();
+    await p
+      .locator('dialog[data-dk-kind="confirm"][open] [data-dk="discard"]')
+      .click();
+    await p
+      .locator("dialog[open][data-dn-footer]")
+      .waitFor({ state: "detached" });
+    await p.waitForFunction(
+      `document.querySelectorAll('[data-entry="${ROT}|ov|after_compactions"]').length === 0`,
+    );
+    await p.getByRole("link", { name: "Settings", exact: true }).click();
+    await settledPane(p);
+    await p
+      .locator("dialog[open] nav")
+      .getByRole("link", { name: "Agents", exact: true })
+      .click();
+    await settledPane(p);
+    await rot(p, "for").waitFor();
+    expect(await ov.count()).toBe(0);
+    expect(writes).toEqual([]);
+    expect(readRotateFile(s!.stateDir)).toEqual({});
+    expect(errors).toEqual([]);
+    await p.context().close();
+  }, 120_000);
 });

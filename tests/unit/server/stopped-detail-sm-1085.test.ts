@@ -27,11 +27,12 @@ describe("issue 1085: a stopped agent's detail actions are the kit's small size"
     ).toEqual({ remove: "den-btn" });
   });
 
-  it("Resume, Start fresh, Remove and its output are all den-btn sm", () => {
+  it("Resume, Start fresh, Start fresh from handoff, Remove and its output are all den-btn sm", () => {
     const acts = actions(detailsHtml());
     expect(Object.keys(acts).sort()).toEqual([
       "fresh",
       "open",
+      "relaunch",
       "remove",
       "resume",
     ]);

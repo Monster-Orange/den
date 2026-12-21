@@ -188,10 +188,49 @@ export function backMessage(
   );
 }
 
+function othersBackNote(
+  m: RestartMarker,
+  version: string,
+  pid: number,
+): string {
+  const was = m.fromVersion === version ? "" : ` (it was ${m.fromVersion})`;
+  const who = m.agent ? `${m.agent} asked for it` : "Its person restarted it";
+  return (
+    `Den is back on ${version} (pid ${pid})${was}. ${who}: ${m.reason}.` +
+    (was ? TOOLS_LINE : "")
+  );
+}
+
+export async function tellEveryoneBack(
+  m: RestartMarker,
+  version: string,
+  pid: number,
+  update: LastUpdate | null,
+  tell: (agent: string, text: string) => Promise<string>,
+): Promise<string> {
+  const own = backMessage(m, version, pid, update);
+  const serverAsked = m.agent === SERVER_AGENT_ID || m.by === "den";
+  const told: [string, string][] = [
+    [SERVER_AGENT_ID, serverAsked ? own : othersBackNote(m, version, pid)],
+  ];
+  if (m.agent && m.agent !== SERVER_AGENT_ID) told.push([m.agent, own]);
+  const out = await Promise.all(
+    told.map(async ([agent, text]) => {
+      try {
+        return `agent:${agent} ${await tell(agent, text)}`;
+      } catch (e) {
+        return `agent:${agent} not told: ${(e as Error).message}`;
+      }
+    }),
+  );
+  return out.join("; ");
+}
+
 export interface TellDeps {
   state: () => Promise<"missing" | "stopped" | "busy" | "idle">;
   type: (text: string) => Promise<boolean>;
   dialog?: () => Promise<boolean>;
+  queue?: (text: string) => Promise<boolean>;
   held?: () => void;
   cleared?: () => void;
   waitMs: number;
@@ -220,7 +259,12 @@ export async function tellBack(
       return s;
     }
     const dialog = d.dialog ? await d.dialog().catch(() => true) : false;
-    if (!dialog && (s === "idle" || now() >= until)) {
+    const late = !dialog && s !== "idle" && now() >= until;
+    if (late && d.queue && (await d.queue(safeLine(text)))) {
+      clear();
+      return "told";
+    }
+    if (!dialog && (s === "idle" || (late && !d.queue))) {
       if (await d.type(safeLine(text))) {
         clear();
         return "told";

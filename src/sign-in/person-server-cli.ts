@@ -21,6 +21,7 @@ const NOT_LISTENING = new Set(["ECONNREFUSED", "EADDRNOTAVAIL"]);
 const ANSWER_MS = 60_000;
 
 export interface PersonServerOptions {
+  answerMs?: number;
   env?: Record<string, string | undefined>;
   port?: () => number;
   localAddresses?: () => string[];
@@ -73,7 +74,7 @@ export function personServerFor(
           ...cliAuthHeaders(stateDir),
         },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-        signal: AbortSignal.timeout(ANSWER_MS),
+        signal: AbortSignal.timeout(opts.answerMs ?? ANSWER_MS),
       });
     } catch (e) {
       const code = (e as { cause?: { code?: string } }).cause?.code;
@@ -110,5 +111,6 @@ export async function throughServer(
         : `the web app answered ${r.status}`,
     ),
     typeof r.json?.code === "string" ? { code: r.json.code } : {},
+    { body: r.json ?? {} },
   );
 }

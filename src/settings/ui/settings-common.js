@@ -28,11 +28,11 @@ export function updateCheckText(data) {
   const from = data.server_agent_self_update_from ?? "default";
   const parts = [
     from === "user"
-      ? L("set.ui.suFrom.user", "Set by you (config/local/user.yml)")
+      ? L("set.ui.suFrom.user", "Set by you")
       : from === "org"
         ? L(
             "set.ui.suFrom.dist",
-            "From the distribution's config, copied to config/local/user.yml at the next start",
+            "From the shared settings, applied at the next start",
           )
         : L("set.ui.suFrom.default", "The default: Ask"),
   ];
@@ -161,3 +161,45 @@ export async function submitRow(form, submitter, rows, actOf, ctx) {
   if (res && typeof res === "object") return res;
   return res === false ? undefined : { redraw: true };
 }
+
+export function maintainerText(data) {
+  if (data.server_agent_role === "lead")
+    return L("set.ui.maint.me", "You maintain this __DEN_TITLE__'s version");
+  const login = data.server_agent_maintainer;
+  if (login) return L("set.ui.maint.by", "Maintained by @{login}", { login });
+  return L(
+    "set.ui.maint.none",
+    "Nobody maintains this __DEN_TITLE__'s version",
+  );
+}
+
+export const bellAgeRows = () => [
+  {
+    id: "notifications.fold_days",
+    category: "notifications",
+    label: "Fold items older than",
+    description:
+      "Older items move under \u201cOlder than N days\u201d. Nothing is deleted.",
+    keywords: ["notifications", "bell", "fold", "older", "days"],
+    scope: "user",
+    control: seg(
+      [3, 7, 14, 30].map((n) => ({ value: String(n), label: `${n} days` })),
+    ),
+    keys: ["bell_fold_days"],
+    read: (ctx) => String(ctx.data.bell_fold_days ?? 7),
+    write: (v, ctx) => ctx.post({ bell_fold_days: Number(v) }),
+  },
+  {
+    id: "notifications.dialog_minutes",
+    category: "notifications",
+    label: "Stuck on a dialog after, in minutes",
+    description:
+      "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
+    keywords: ["notifications", "bell", "stuck", "dialog", "prompt"],
+    scope: "user",
+    control: { type: "number", min: 1, max: 1440 },
+    keys: ["bell_dialog_minutes"],
+    read: (ctx) => ctx.data.bell_dialog_minutes ?? 5,
+    write: (v, ctx) => ctx.post({ bell_dialog_minutes: Number(v) }),
+  },
+];

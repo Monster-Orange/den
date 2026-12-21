@@ -47,26 +47,14 @@ body.den-has-shell > #den-content {
   top: 8px;
 }
 .den-top {
-  display: grid;
-  --den-top-search-w: clamp(
-    var(--den-top-search-min, 56px),
+  display: flex;
+  --den-top-search-slot: clamp(
+    var(--den-top-search-min, 44px),
     calc(
       100% - var(--den-top-left-min, 220px) - var(--den-top-right, 380px) - 16px
     ),
-    var(--den-top-search, 304px)
+    304px
   );
-  grid-template-columns:
-    minmax(
-      0,
-      min(
-        var(--den-top-left, 444px),
-        calc(
-          100% - var(--den-top-search-w) - var(--den-top-right, 380px) - 16px
-        )
-      )
-    )
-    var(--den-top-search-w)
-    minmax(0, 1fr);
   align-items: center;
   column-gap: 8px;
   height: var(--den-top-h);
@@ -95,11 +83,19 @@ body.den-has-shell > #den-content {
   pointer-events: none;
 }
 .den-left {
-  grid-column: 1;
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  min-width: max(
+    0px,
+    min(
+      var(--den-top-left, 444px),
+      calc(
+        100% - var(--den-top-search-slot) - var(--den-top-right, 380px) - 16px
+      )
+    )
+  );
 }
 .den-brand {
   display: flex;
@@ -171,16 +167,10 @@ body.den-has-shell > #den-content {
 #den-shell .den-mark-rounded {
   border-radius: 6px;
 }
-:root[data-mode="dark"] .den-mark:not(:empty) {
-  box-shadow: 0 0 0 1px var(--den-mark-edge);
-}
 :root[data-mode="dark"] .den-mark-svg {
   border-radius: 22%;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-mode]) .den-mark:not(:empty) {
-    box-shadow: 0 0 0 1px var(--den-mark-edge);
-  }
   :root:not([data-mode]) .den-mark-svg {
     border-radius: 22%;
   }
@@ -206,12 +196,11 @@ body.den-has-shell > #den-content {
   display: none;
 }
 .den-chips {
-  grid-column: 3;
+  flex: 1 1 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  min-width: 0;
   padding-left: 8px;
 }
 .den-chips > * {
@@ -220,21 +209,18 @@ body.den-has-shell > #den-content {
 .den-chips > .v-pill,
 #den-shell .den-chips > .v-pill {
   flex: none;
-  width: var(--den-top-version, 96px);
-  min-width: 0;
+  width: auto;
+  min-width: var(--den-top-version, 96px);
   justify-content: center;
   box-sizing: border-box;
 }
 @media (max-width: 1100px) {
   .den-chips > .v-pill,
   #den-shell .den-chips > .v-pill {
-    width: var(--den-top-version-md, 64px);
+    min-width: var(--den-top-version-md, 64px);
   }
 }
 .den-chips > .v-pill .v-txt {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .den-chips > .den-rb-top,
@@ -255,6 +241,11 @@ body.den-has-shell > #den-content {
   min-width: 0;
   overflow-x: clip;
   contain: inline-size;
+}
+@media (min-width: 721px) {
+  .den-end:not(:empty) {
+    min-width: var(--den-top-end-min, 9em);
+  }
 }
 .den-top .den-end > * {
   width: auto;
@@ -314,6 +305,17 @@ body.den-has-shell > #den-content {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.den-rb-pip {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.den-rb-pip[hidden] {
+  display: none;
 }
 .den-rb kbd {
   font: 11px var(--mono);
@@ -547,6 +549,12 @@ button.den-gh > .den-bdg {
 .den-bdg.bad {
   background: color-mix(in srgb, var(--bad) 16%, transparent);
   color: var(--bad);
+}
+.den-bdg.ok,
+.den-ni .den-bdg.ok {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font-weight: 600;
 }
 .den-bdg.warn {
   background: var(--warn);
@@ -844,15 +852,12 @@ body.den-has-shell .den-upd {
   pointer-events: none;
 }
 
-
 .den-scope {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(auto, max-content);
+  display: flex;
   align-items: center;
   column-gap: 2px;
-  min-width: min-content;
-  flex: 0 999 auto;
+  min-width: 0;
+  flex: 0 1 auto;
   position: relative;
 }
 .den-sep {
@@ -861,28 +866,22 @@ body.den-has-shell .den-upd {
 .den-scope [hidden] {
   display: none;
 }
+.den-scope > * {
+  flex: none;
+}
 .den-scope .den-ib {
   color: var(--text);
   font-size: 13px;
-  min-width: 0;
-}
-.den-scope .den-ib.den-last {
-  min-width: auto;
-}
-.den-scope .den-ib > * {
-  flex: none;
-}
-.den-scope .den-ib > .den-k {
-  flex: 0 1000 auto;
-  min-width: 0;
+  flex: 0 1 auto;
+  min-width: 2.5em;
   overflow: hidden;
   white-space: nowrap;
 }
-.den-scope .den-ib:not(.den-last) > .den-v {
-  min-width: calc(5ch + 0.28em);
+.den-scope .den-ib[data-scope="env"] {
+  flex: none;
 }
-.den-scope .den-ib:not(.den-last) > :last-child:not(.den-v):not(.den-k) {
-  min-width: 4ch;
+.den-scope .den-ib > * {
+  flex: none;
 }
 .den-scope .den-ib > :last-child {
   flex: 0 1 auto;
@@ -915,16 +914,114 @@ body.den-has-shell .den-upd {
 .den-scope .den-ib[aria-expanded="true"] {
   background: var(--sunken);
 }
-.den-scope-btn:not([data-scope="env"]) .den-vn,
-.den-scope .den-opt .den-vn {
-  display: inline-block;
-  max-width: 200px;
+.den-scope .den-vtag {
+  color: var(--muted);
+}
+.den-top[data-fit] .den-chips > .den-rb-top > span,
+.den-top[data-fit]:not([data-fit="quiet"]) .den-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: top;
+  clip-path: inset(50%);
+}
+.den-top[data-fit="bare"] .den-scope .den-k {
+  display: none;
+}
+.den-top[data-fit] .den-chips > .den-rb-top kbd {
+  display: none;
+}
+@media (min-width: 721px) {
+  .den-top[data-fit]:not([data-fit="quiet"]) {
+    column-gap: 4px;
+  }
+}
+.den-top[data-fit]:not([data-fit="quiet"]) .den-chips {
+  padding-left: 0;
+}
+.den-top:not([data-nav-shape="no-rail"])[data-fit="slim"] .den-chips > .v-pill,
+.den-top:not([data-nav-shape="no-rail"])[data-fit="bare"] .den-chips > .v-pill {
+  display: none;
+}
+@media (min-width: 721px) {
+  .den-top[data-fit]:not([data-fit="quiet"]) .den-end:not(:empty) {
+    min-width: var(--den-top-end-min-tight, 5.5em);
+  }
+}
+@media (pointer: coarse) {
+  .den-scope .den-ib {
+    overflow: visible;
+  }
+}
+.den-top[data-fit]:not([data-fit="quiet"]) .den-scope .den-ib {
+  padding-inline: 4px;
+}
+.den-chips > .den-chipfold {
+  display: none;
+  gap: 4px;
+}
+.den-top[data-fold] .den-chips > .den-chipfold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px var(--edge-style, solid) var(--border);
+  border-radius: var(--radius-button);
+}
+.den-chipfold svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.den-chipfold-n {
+  font: 11px var(--mono);
+}
+.den-top[data-fold] .den-end {
+  display: none;
+}
+.den-top[data-fold][data-fold-open] .den-end {
+  display: flex;
+  position: fixed;
+  top: var(--den-top-h);
+  right: 8px;
+  z-index: 60;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  contain: none;
+  overflow: visible;
+  width: max-content;
+  min-width: 0;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px var(--edge-style, solid) var(--border);
+  border-radius: var(--radius-button);
+  box-shadow: var(--shadow-menu);
+}
+.den-top[data-fold][data-fold-open] .den-end > * {
+  flex: none;
+  max-width: none;
+  overflow: visible;
+  justify-content: flex-start;
+}
+.den-top[data-search="icon"] .den-search {
+  flex: none;
+  width: 22px;
+  min-width: 0;
+  justify-content: center;
+}
+.den-top[data-search="icon"] .den-search > .den-search-ph,
+.den-top[data-search="icon"] .den-search > kbd {
+  display: none;
 }
 .den-search {
-  grid-column: 2;
+  flex: 0 1000000
+    calc(min(var(--den-top-search, 240px), var(--den-top-search-slot)) - 22px);
   margin: 0;
   display: flex;
   align-items: center;
@@ -935,9 +1032,12 @@ body.den-has-shell .den-upd {
   padding: 5px 10px;
   color: var(--faint);
   cursor: text;
-  min-width: 0;
+  min-width: calc(var(--den-top-search-min, 44px) - 22px);
   font: inherit;
   box-sizing: content-box;
+}
+.den-search:focus-visible {
+  flex-basis: calc(var(--den-top-search-slot) - 22px);
 }
 .den-search-ph {
   flex: 1;
@@ -948,6 +1048,12 @@ body.den-has-shell .den-upd {
 }
 .den-search-ic {
   flex: none;
+  display: inline-flex;
+}
+.den-ib.appearance-btn > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 .den-search > kbd {
   flex: 0 1 auto;
@@ -1116,46 +1222,297 @@ body.den-has-shell .den-upd {
   color: var(--faint);
 }
 
-@media (max-width: 860px) {
-  .den-scope .den-k,
-  .den-scope .den-sep,
-  .den-scope .den-opt {
-    display: none;
-  }
-}
 @media (max-width: 720px) {
-  .den-top {
-    grid-template-columns: minmax(0, var(--den-top-left-md, 200px)) auto minmax(
-        min-content,
-        1fr
-      );
+  .den-left {
+    flex: none;
+    min-width: var(--den-top-left-md, 200px);
+  }
+  body.den-has-shell:has(.den-top .den-scope) {
+    --den-top-h: 92px;
+  }
+  .den-top:has(.den-scope) {
+    flex-wrap: wrap;
+    align-content: center;
+  }
+  .den-top:has(.den-scope) .den-left {
+    display: contents;
+  }
+  .den-top:has(.den-scope) .den-brand {
+    min-width: calc(var(--den-top-left-md, 200px) - 40px);
   }
   .den-chips {
+    min-width: 0;
     padding-left: 0;
   }
-  .den-scope {
+  .den-top:has(.den-scope) .den-chips {
+    min-height: 44px;
+  }
+  .den-top .den-scope {
+    order: 1;
+    flex: 0 0 100%;
+    min-height: 44px;
+  }
+  .den-top .den-scope .den-k,
+  .den-top .den-scope > .den-sep:first-child,
+  .den-top .den-scope > .den-ws-sep,
+  .den-top .den-scope > [data-scope="env"],
+  .den-top .den-scope > #den-scope-env {
     display: none;
   }
-  .den-search {
-    margin: 0;
+  .den-top .den-scope .den-ib {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  body.den-has-shell:has(.den-top[data-fit="stack"]) {
+    --den-top-h: 136px;
+  }
+  .den-top[data-fit="stack"] .den-scope {
+    flex-wrap: wrap;
+  }
+  .den-top[data-fit="stack"] .den-scope > .den-sep {
+    display: none;
+  }
+  .den-top[data-fit="stack"] .den-scope .den-ib {
+    max-width: 100%;
+  }
+  .den-search,
+  .den-top[data-search="icon"] .den-search {
+    flex: none;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    min-width: 0;
+    padding: 0;
+    justify-content: center;
+    background: none;
+    border-color: transparent;
   }
   .den-search-ph,
   .den-search kbd {
     display: none;
   }
+  .den-top .den-rb-top {
+    box-sizing: border-box;
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .den-top .den-rb-top > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .den-top .den-rb-top kbd {
+    display: none;
+  }
 }
 
 @media (max-width: 479.98px) {
-  .den-top {
-    grid-template-columns: var(--den-top-left-sm, 62px) auto minmax(
-        min-content,
-        1fr
-      );
+  .den-left {
+    min-width: var(--den-top-left-sm, 62px);
+  }
+  .den-top:has(.den-scope) .den-brand {
+    min-width: calc(var(--den-top-left-sm, 62px) - 40px);
   }
   .den-top button {
     min-height: 32px;
     min-width: 32px;
   }
+}
+
+@media (max-width: 720px) {
+  body.den-has-shell:has(.den-top[data-onerow]) {
+    --den-top-h: 48px;
+  }
+  .den-top[data-onerow] {
+    flex-wrap: nowrap;
+    align-content: center;
+    column-gap: 0;
+    padding-inline: 0;
+  }
+  .den-top[data-onerow] .den-left {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    min-width: 0;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .den-top[data-onerow] .den-scope > .den-sep,
+  .den-top[data-onerow] .den-scope .den-k,
+  .den-top[data-onerow] .den-scope .den-vtag,
+  .den-top[data-onerow] .den-scope > [data-scope="env"],
+  .den-top[data-onerow] .den-scope > #den-scope-env,
+  .den-top[data-onerow] .den-chips > .v-pill,
+  .den-top[data-onerow] .den-chips > .den-user {
+    display: none;
+  }
+  .den-top[data-onerow] .den-scope {
+    order: 0;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    position: relative;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+  }
+  .den-top[data-onerow] .den-scope > .den-ib {
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    height: 18px;
+    min-height: 0;
+    min-width: 0;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    line-height: 18px;
+    text-align: left;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+  .den-top[data-onerow] .den-scope > button.den-ib,
+  .den-top[data-onerow] .den-scope > span.den-ib {
+    flex: none;
+    height: 18px;
+    min-height: 0;
+  }
+  .den-top[data-onerow] .den-scope > .den-ib[hidden],
+  .den-top[data-onerow] .den-scope > .den-ib[data-scope="env"] {
+    display: none;
+  }
+  .den-top[data-onerow] .den-scope > button.den-ib[data-scope="ws"] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 44px;
+    padding-block: 4px;
+    font-size: var(--fs-s);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .den-top[data-onerow] .den-scope > button.den-ib[data-scope="ws"][hidden] {
+    display: none;
+  }
+  .den-top[data-onerow]
+    .den-scope:has(> :is([data-scope="org"], span.den-ib):not([hidden]))
+    > button.den-ib[data-scope="ws"] {
+    justify-content: flex-end;
+  }
+  .den-top[data-onerow] .den-scope > :is([data-scope="org"], span.den-ib) {
+    position: absolute;
+    z-index: 1;
+    top: 4px;
+    inset-inline: 0;
+    pointer-events: none;
+  }
+  .den-top[data-onerow] .den-scope .den-v {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    height: 18px;
+  }
+  .den-top[data-onerow] .den-scope .den-org-name,
+  .den-top[data-onerow] .den-scope .den-vn {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    height: 18px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    line-height: 18px;
+  }
+  .den-top[data-onerow] .den-chips {
+    flex: none;
+    min-height: 0;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .den-top[data-onerow] .den-menu-btn,
+  .den-top[data-onerow] .den-brand,
+  .den-top[data-onerow] .den-search,
+  .den-top[data-onerow] .den-chips > .den-chipfold,
+  .den-top[data-onerow] .den-chips > .den-rb-top,
+  .den-top[data-onerow] .den-chips > #den-bell {
+    display: inline-flex;
+    box-sizing: border-box;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+  }
+  .den-top[data-onerow] .den-chips > .den-chipfold:not(:has(svg)),
+  .den-top[data-onerow]:not([data-fold]) .den-chips > .den-chipfold {
+    display: none;
+  }
+  .den-top[data-onerow] .den-chips > .den-chipfold,
+  .den-top[data-onerow] .den-chips > .den-rb-top {
+    position: relative;
+    border-color: transparent;
+    background: transparent;
+  }
+  .den-top[data-onerow] .den-chips > .den-chipfold::before,
+  .den-top[data-onerow] .den-chips > .den-rb-top::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    box-sizing: border-box;
+    border: 1px var(--edge-style, solid) var(--border);
+    border-radius: 8px;
+    pointer-events: none;
+  }
+  .den-top[data-onerow] .den-chips > .den-rb-top::before {
+    border-color: var(--border-strong);
+  }
+  .den-top[data-onerow] #den-bell {
+    position: relative;
+  }
+  .den-top[data-onerow] #den-bell .den-bell-n {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    left: auto;
+  }
+  .den-rail #appearance-btn {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    background: none;
+  }
+}
+@media (min-width: 480px) and (max-width: 720px) {
+  .den-top[data-onerow] .den-brand {
+    width: auto;
+    padding-inline: 8px;
+    gap: 8px;
+  }
+}
+.den-menu-org {
+  font-weight: 600;
 }
 
 .den-pop {
@@ -1206,6 +1563,23 @@ body.den-has-shell .den-upd {
 .den-pop .den-mi:hover,
 .den-pop .den-mi:focus {
   background: var(--sunken);
+}
+@supports (color: light-dark(currentColor, currentColor)) {
+  .den-pop {
+    --den-mi-hl: light-dark(
+      var(--sunken),
+      color-mix(in srgb, var(--text) 12%, var(--raised))
+    );
+    --den-mi-hl-bad: light-dark(
+      var(--bad),
+      color-mix(in srgb, var(--bad) 80%, var(--text))
+    );
+  }
+  .den-pop .den-mi:hover,
+  .den-pop .den-mi:focus {
+    background: var(--den-mi-hl);
+    --bad: var(--den-mi-hl-bad);
+  }
 }
 .den-pop .den-mi[aria-checked="true"]::after,
 .den-pop .den-mi[aria-current="true"]::after {

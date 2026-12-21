@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, afterAll } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -18,7 +18,15 @@ import { heldWaiting } from "../../../src/notifications/held-bell.js";
 import { toolsFor } from "../../../src/mcp/tools.js";
 
 const MIN = 60_000;
-const tmp = (p: string) => fs.mkdtempSync(path.join(os.tmpdir(), p));
+const made: string[] = [];
+const tmp = (p: string) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), p));
+  made.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 const ask = {
   actor: "agent:north-planner",

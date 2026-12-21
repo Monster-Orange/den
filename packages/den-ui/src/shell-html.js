@@ -88,6 +88,7 @@ export function navItemHtml(n, navRole, lang) {
   const extra = b
     ? '<span class="den-bdg' +
       (b.bad ? " bad" : b.warn ? (b.soft ? " warn soft" : " warn") : "") +
+      (b.ok && !b.bad && !b.warn ? " ok" : "") +
       '" data-badge="' +
       (b.bad ? "bad" : b.warn ? "warn" : "") +
       '" aria-hidden="true">' +
@@ -549,7 +550,7 @@ export function searchHtml({ id, shortcut, lang, placeholder } = {}) {
     esc(host ?? kitT(lang, "kit.search.ph")) +
     "</span>" +
     (keys ? '<kbd aria-hidden="true">⌘K</kbd>' : "") +
-    '<span class="den-search-ic" aria-hidden="true">⌕</span></button>'
+    '<span class="den-search-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span></button>'
   );
 }
 
@@ -787,7 +788,7 @@ export function appearanceButtonHtml({ id, label, title, lang } = {}) {
     esc(title ?? kitT(lang, "kit.appearance.title")) +
     '" aria-label="' +
     esc(label ?? kitT(lang, "kit.appearance")) +
-    '" aria-haspopup="menu" aria-expanded="false"><span aria-hidden="true">◐ ▾</span></button>'
+    '" aria-haspopup="menu" aria-expanded="false"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></span></button>'
   );
 }
 

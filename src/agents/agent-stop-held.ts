@@ -6,6 +6,7 @@ import { serviceExecAction } from "../approvals/held-service-exec.js";
 import type { HeldAction, HeldActions } from "../approvals/approval-routes.js";
 import { webDeps } from "./agent-route-base.js";
 import { setRemoveBlockers } from "./remove-blockers.js";
+import { liveAgentRestartAction } from "./agent-restart-held.js";
 import type { AgentsResolved } from "./deps-cli.js";
 import {
   checkAgentStop,
@@ -61,6 +62,7 @@ export function heldActionsPlus(
   return {
     ...heldActions(d),
     agent_stop: agentStopAction(queue),
+    agent_restart: liveAgentRestartAction(),
     service_exec: serviceExecAction(),
   };
 }

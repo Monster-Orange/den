@@ -22,11 +22,8 @@ import {
   setUserRuntimeBin,
   userConfigPath,
 } from "../shared/den-config.js";
-import {
-  type AgentSigning,
-  resolveAgentSigning,
-  signingReadFiles,
-} from "../shared/agents/git-signing.js";
+import { type AgentSigning } from "../shared/agents/git-signing.js";
+import { agentCommitDeps } from "../shared/agents/agent-commit-env.js";
 import {
   type ContextWatchSettings,
   contextWatchSettings,
@@ -61,7 +58,7 @@ import {
   makeSessionTmp,
   defaultSessionTmpBase,
 } from "../shared/agents/sandbox.js";
-import type { RuntimeCopy } from "../shared/agents/runtime-search.js";
+import { AgentError, type QuarantinedRuntime } from "./agent-error.js";
 import { type AgentMcp, getRuntime } from "../shared/agents/runtimes.js";
 import { projectHubLoop, hubLoopPrompt } from "../hub-link/hub-loop.js";
 import { HUB_SERVER, hubTokenProblem } from "../hub-link/hub.js";
@@ -210,7 +207,8 @@ export interface AgentsResolved extends Resolved {
   agentSandbox: AgentSandboxFn;
   sessionTmp: () => string | undefined;
   sessionTmpBase: string;
-  agentSigning: (cwd: string) => AgentSigning | undefined;
+  agentSigning: (cwd: string, agentId?: string) => AgentSigning | undefined;
+  agentCommitEnv: ReturnType<typeof agentCommitDeps>["agentCommitEnv"];
   mcpNotReadFromOrg: () => string[];
   distRoot: () => string;
   serverAgentFolder: () => string;
@@ -280,47 +278,7 @@ export const EXIT_POLL_MS = 100;
 export const STOP_WAIT_MS = 5000;
 export const EXIT_TAIL_LINES = 10;
 
-export class AgentError extends Error {
-  readonly status: number;
-  readonly usage: boolean;
-  readonly code?: string;
-  readonly hints: string[];
-  readonly running?: { id: string; sessionId: string };
-  readonly job?: { minutes: number; command?: string };
-  readonly quarantined?: QuarantinedRuntime;
-  constructor(
-    message: string,
-    o: {
-      status?: number;
-      usage?: boolean;
-      code?: string;
-      hints?: string[];
-      running?: { id: string; sessionId: string };
-      job?: { minutes: number; command?: string };
-      quarantined?: QuarantinedRuntime;
-    } = {},
-  ) {
-    super(message);
-    this.name = "AgentError";
-    this.status = o.status ?? (o.usage ? 400 : 409);
-    this.usage = o.usage ?? false;
-    this.code = o.code;
-    this.hints = o.hints ?? [];
-    if (o.running) this.running = o.running;
-    if (o.job) this.job = o.job;
-    if (o.quarantined) this.quarantined = o.quarantined;
-  }
-}
-
-export interface QuarantinedRuntime {
-  runtime: string;
-  name: string;
-  path: string;
-  dir: string;
-  scope: "global" | "workspace";
-  setting: string;
-  others: RuntimeCopy[];
-}
+export { AgentError, type QuarantinedRuntime };
 
 export const RUNTIME_QUARANTINED = "runtime_quarantined";
 
@@ -570,6 +528,13 @@ export function agentSandboxInput(o: {
 
 export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
   const base = resolveDeps(d);
+  const commit = agentCommitDeps({
+    agentsConfig: d.agentsConfig ?? (() => readAgentsConfig()),
+    userConfigFile: d.userConfigFile ?? userConfigPath,
+    stateDir: base.stateDir,
+    env: base.env,
+    agentSigning: d.agentSigning,
+  });
   return withServerScope({
     ...base,
     server: d.server ?? personServerFor(base.stateDir()),
@@ -582,15 +547,7 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
       }),
     mcpNotReadFromOrg:
       d.mcpNotReadFromOrg ?? (() => readMcpConfig().notReadFromOrg ?? []),
-    agentSigning:
-      d.agentSigning ??
-      ((cwd) =>
-        resolveAgentSigning({
-          git: (d.agentsConfig ?? (() => readAgentsConfig()))().git,
-          stateDir: base.stateDir(),
-          cwd,
-          env: base.env,
-        })),
+    ...commit,
     agentSandbox:
       d.agentSandbox ??
       ((argv, agentId, sessionTmp) =>
@@ -604,9 +561,7 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
             agentId,
             sockets: (d.agentsConfig ?? (() => readAgentsConfig()))()
               .sandboxSockets,
-            readableFiles: signingReadFiles(
-              (d.agentsConfig ?? (() => readAgentsConfig()))().git,
-            ),
+            readableFiles: commit.signingReadFiles(agentId),
             trailReadable: agentsMayReadTrail(
               (d.agentsConfig ?? (() => readAgentsConfig()))(),
               base.stateDir(),

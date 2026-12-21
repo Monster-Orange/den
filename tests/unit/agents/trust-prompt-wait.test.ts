@@ -150,6 +150,68 @@ describe("issue 659, clause 2: after a No", () => {
   }, 30_000);
 });
 
+describe("issue 3231: after a No, Den leaves the agent down", () => {
+  const T = (min: number) => new Date(Date.now() + 10_000 + min * 60_000);
+  async function declined(r: Rig, look = true) {
+    const { p, d } = await asking(r);
+    await ops.trustTick(d);
+    p.exit(1);
+    await settle();
+    if (look) await ops.trustTick(d);
+    return d;
+  }
+
+  it("no sweep brings it back without the person, at once or later", async () => {
+    const r = await rig();
+    const d = await declined(r);
+    const made: number[] = [];
+    for (const min of [0, 1, 20, 40]) {
+      await ops.exitTick(d, T(min));
+      await settle();
+      made.push(r.made.length);
+    }
+    expect(made).toEqual([1, 1, 1, 1]);
+    expect((await jsonRow(r)).trustDeclined).toBe(true);
+  }, 30_000);
+
+  it("nor when the exit sweep looks before the trust sweep has", async () => {
+    const r = await rig();
+    const d = await declined(r, false);
+    expect(await ops.exitTick(d, T(0))).toEqual([]);
+    await settle();
+    expect(r.made.length).toBe(1);
+    await ops.trustTick(d);
+    expect((await jsonRow(r)).trustDeclined).toBe(true);
+  }, 30_000);
+
+  it("nor when the No came before any sweep saw the question", async () => {
+    const r = await rig();
+    const { p, d } = await asking(r);
+    p.exit(1);
+    await settle();
+    expect(await ops.exitTick(d, T(0))).toEqual([]);
+    await settle();
+    expect(r.made.length).toBe(1);
+  }, 30_000);
+
+  it("nor after a restart of Den", async () => {
+    const r = await rig();
+    await declined(r);
+    await r.restartHost();
+    const d = ops.resolveAgentsDeps(r.deps);
+    expect((await ops.resumeInterrupted(d)).resumed).toEqual([]);
+    await ops.exitTick(d, T(0));
+    expect(r.made.length).toBe(1);
+  }, 30_000);
+
+  it("the person's own start runs it again", async () => {
+    const r = await rig();
+    await declined(r);
+    expect(await agents(r, "resume", ID)).toBe(0);
+    expect(r.made.length).toBe(2);
+  }, 30_000);
+});
+
 describe("issue 659: the words, in en, es and ja", () => {
   const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
   function catalogs(): Record<string, Record<string, string>> {
@@ -163,11 +225,7 @@ describe("issue 659: the words, in en, es and ja", () => {
       },
       Intl,
     });
-    for (const f of [
-      "../../../page-frame/ui/shell.js",
-      "i18n/es.js",
-      "i18n/ja.js",
-    ])
+    for (const f of ["i18n/en.js", "i18n/es.js", "i18n/ja.js"])
       try {
         vm.runInContext(fs.readFileSync(path.join(PUBLIC, f), "utf-8"), ctx);
       } catch {

@@ -1,4 +1,5 @@
 import { kitT } from "./strings.js";
+import { icon } from "./icons.js";
 import {
   accountMenuHtml,
   appearanceMenuHtml,
@@ -26,6 +27,334 @@ export function syncPinToggles(root, isPinned, lang) {
     b.setAttribute("aria-label", label);
     b.title = label;
   }
+}
+
+function fitScope(root, top, lang) {
+  const left = top && top.querySelector(".den-left");
+  if (!left) return;
+  const names = () => all(left, ".den-scope .den-vn, .den-scope .den-org-name");
+  const cut = (el) => {
+    if (!el.getClientRects().length) return false;
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    return (
+      text.getBoundingClientRect().width >
+      el.getBoundingClientRect().width + 0.1
+    );
+  };
+  const phone = () => window.matchMedia("(max-width: 720px)").matches;
+  const chips = () => all(top, ".den-end > *").filter((el) => !el.hidden);
+  const chipWordsCut = () =>
+    !top.hasAttribute("data-fold") &&
+    chips().some(
+      (chip) =>
+        cut(chip) ||
+        Array.from(chip.children).some(
+          (word) =>
+            cut(word) ||
+            (word.matches(".den-n, .den-lbl-l") &&
+              !word.getClientRects().length),
+        ),
+    );
+  const fitSearch = () => {
+    top.removeAttribute("data-search");
+    const words = top.querySelector(".den-search-ph");
+    if (words && !phone() && cut(words))
+      top.setAttribute("data-search", "icon");
+  };
+  const tipSearch = () => {
+    const search = top.querySelector(".den-search");
+    if (!search) return;
+    if (!top.hasAttribute("data-search")) search.removeAttribute("title");
+    else search.title = search.getAttribute("aria-label") + " (⌘K)";
+  };
+  const chipCut = () => {
+    fitSearch();
+    return chipWordsCut();
+  };
+  const fold = chipFold(top, lang);
+  let ro = null;
+  const theme = appearanceRow(root, top, lang);
+  const oneRow = () => {
+    if (!phone() || document.body.hasAttribute("data-phone-bar")) return false;
+    if (!top.querySelector('.den-scope > [data-scope="ws"]')) return false;
+    return (
+      !top.querySelector('.den-scope > [data-scope="org"]') ||
+      top.hasAttribute("data-org-in-menu")
+    );
+  };
+  const speak = (on) => {
+    const ws = top.querySelector('.den-scope > [data-scope="ws"]');
+    if (!ws) return;
+    if (!on) {
+      if (ws.hasAttribute("data-den-named")) {
+        ws.removeAttribute("data-den-named");
+        ws.removeAttribute("aria-label");
+      }
+      return;
+    }
+    const text = (el) => (el?.textContent || "").trim();
+    const org = top.querySelector(".den-scope .den-org-name");
+    const name = [
+      org?.getClientRects().length ? text(org) : "",
+      [text(ws.querySelector(".den-vn")), text(ws.querySelector(".den-vtag"))]
+        .filter(Boolean)
+        .join(" "),
+    ]
+      .filter(Boolean)
+      .join(", ");
+    ws.setAttribute("data-den-named", "");
+    if (ws.getAttribute("aria-label") !== name)
+      ws.setAttribute("aria-label", name);
+  };
+  function fit() {
+    top.removeAttribute("data-fit");
+    top.removeAttribute("data-fold");
+    theme.paint(phone());
+    const one = oneRow();
+    top.toggleAttribute("data-onerow", one);
+    speak(one);
+    if (one) {
+      const count = chips().length;
+      if (count) top.setAttribute("data-fold", "");
+      fold?.paint(
+        count,
+        chips().some(
+          (chip) => chip.classList.contains("bad") || chip.id === "den-lock",
+        ),
+      );
+      tipNames();
+      tipSearch();
+      versionRow(root, top);
+      return;
+    }
+    const namesCut = () => {
+      fitSearch();
+      return names().some(cut);
+    };
+    const giveWay = () => {
+      for (const step of ["quiet", "tight"])
+        if (namesCut() || chipCut() || top.hasAttribute("data-search"))
+          top.setAttribute("data-fit", step);
+    };
+    giveWay();
+    const tight = top.getAttribute("data-fit") === "tight";
+    const count = chips().length;
+    const attention = chips().some(
+      (chip) => chip.classList.contains("bad") || chip.id === "den-lock",
+    );
+    if (count && (chipCut() || (tight && namesCut()))) {
+      top.setAttribute("data-fold", "");
+      fold?.paint(count, attention);
+      top.removeAttribute("data-fit");
+      giveWay();
+    }
+    fold?.paint(count, attention);
+    for (const step of phone() ? ["stack"] : ["slim", "bare"])
+      if (namesCut()) top.setAttribute("data-fit", step);
+    tipNames();
+    tipSearch();
+    versionRow(root, top);
+  }
+  function tipNames() {
+    for (const el of names()) {
+      const full = (el.textContent || "").trim();
+      if (cut(el)) {
+        el.setAttribute("title", full);
+        el.setAttribute("data-den-full", "");
+      } else if (el.hasAttribute("data-den-full")) {
+        el.removeAttribute("title");
+        el.removeAttribute("data-den-full");
+      }
+      if (ro) ro.observe(el);
+    }
+  }
+  let queued = 0;
+  if (typeof ResizeObserver === "function")
+    ro = new ResizeObserver(() => {
+      queued ||= requestAnimationFrame(() => {
+        queued = 0;
+        fit();
+      });
+    });
+  fit();
+  if (ro) {
+    ro.observe(top);
+    ro.observe(left);
+  }
+  if (typeof MutationObserver === "function") {
+    new MutationObserver(fit).observe(top, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["hidden", "class"],
+    });
+    const nav = root.querySelector(".den-rail");
+    if (nav)
+      new MutationObserver(() => {
+        versionRow(root, top);
+        theme.paint(phone());
+      }).observe(nav, {
+        childList: true,
+        subtree: true,
+      });
+  }
+  const pip = top.querySelector("#v-pip");
+  if (pip && typeof MutationObserver === "function")
+    new MutationObserver(() => versionRow(root, top)).observe(pip, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+  if (document.fonts) document.fonts.ready.then(fit);
+}
+
+function appearanceRow(root, top, lang) {
+  let btn = null;
+  let home = null;
+  let was = null;
+  const restore = () => {
+    if (!was) return;
+    btn.classList.remove("den-ni");
+    btn.removeAttribute("tabindex");
+    btn.querySelector(".den-lbl")?.remove();
+    btn.setAttribute("aria-label", was);
+    was = null;
+    home.appendChild(btn);
+  };
+  return {
+    paint(phone) {
+      btn = root.querySelector("#appearance-btn") || btn;
+      if (!btn) return;
+      const foot = root.querySelector(".den-rail .den-rail-foot");
+      if (!phone || !foot) return restore();
+      if (!was) {
+        if (!top.contains(btn)) return;
+        home = btn.parentElement;
+        was = btn.getAttribute("aria-label") || kitT(lang(), "kit.appearance");
+        btn.classList.add("den-ni");
+        btn.tabIndex = -1;
+        btn.insertAdjacentHTML("beforeend", '<span class="den-lbl"></span>');
+      }
+      const menu = btn.denAppearance?.() || {};
+      const mode = menu.mode || "system";
+      const word =
+        menu.modes?.find((m) => m.value === mode)?.label ||
+        kitT(lang(), "kit.mode." + mode);
+      const text = kitT(lang(), "kit.appearance") + ": " + word;
+      const label = btn.querySelector(".den-lbl");
+      if (label.textContent !== text) label.textContent = text;
+      if (btn.getAttribute("aria-label") !== text)
+        btn.setAttribute("aria-label", text);
+      const account = foot.querySelector("[data-den-account]");
+      if (!account) {
+        if (btn.parentElement !== foot) foot.appendChild(btn);
+      } else if (account.previousElementSibling !== btn) account.before(btn);
+    },
+  };
+}
+
+function chipFold(top, lang) {
+  const end = top.querySelector(".den-end");
+  if (!end) return null;
+  const doc = top.ownerDocument;
+  let btn = null;
+  const isOpen = () => top.hasAttribute("data-fold-open");
+  const set = (open) => {
+    top.toggleAttribute("data-fold-open", open);
+    btn?.setAttribute("aria-expanded", String(open));
+  };
+  const make = () => {
+    end.insertAdjacentHTML(
+      "beforebegin",
+      '<button type="button" class="den-ib den-chipfold" id="den-chip-fold" aria-expanded="false">' +
+        icon("status") +
+        '<span class="den-chipfold-n"></span></button>',
+    );
+    btn = end.previousElementSibling;
+    btn.addEventListener("click", () => set(!isOpen()));
+  };
+  doc.addEventListener("click", (e) => {
+    if (!isOpen()) return;
+    if (btn?.contains(e.target) || end.contains(e.target)) return;
+    if (e.target.closest?.('[role="dialog"]')) return;
+    set(false);
+  });
+  doc.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !isOpen()) return;
+    set(false);
+    btn?.focus();
+  });
+  return {
+    paint(count, attention) {
+      if (!top.hasAttribute("data-fold")) {
+        if (isOpen()) set(false);
+        btn?.remove();
+        btn = null;
+        return;
+      }
+      if (!btn) make();
+      const tone = attention ? "warn" : "calm";
+      if (btn.getAttribute("data-tone") !== tone) {
+        btn.setAttribute("data-tone", tone);
+        btn.querySelector("svg").outerHTML = icon(
+          attention ? "warn" : "status",
+        );
+      }
+      if (btn.getAttribute("data-count") === String(count)) return;
+      btn.setAttribute("data-count", String(count));
+      const label = kitT(lang(), "kit.chips.label") + " (" + count + ")";
+      btn.setAttribute("aria-label", label);
+      btn.title = label;
+      btn.querySelector(".den-chipfold-n").textContent = String(count);
+    },
+  };
+}
+
+function versionRow(root, top) {
+  const chip = top.querySelector("#version-pill");
+  const foot = root.querySelector(".den-rail .den-rail-foot");
+  let row = root.querySelector(".den-ver-foot");
+  if (!chip || !foot || chip.getClientRects().length) {
+    row?.remove();
+    return;
+  }
+  if (!row) {
+    foot.insertAdjacentHTML(
+      "beforeend",
+      '<div class="den-rb-foot den-ver-foot"><button type="button" class="den-rb den-rb-in" data-den-version>' +
+        icon("releases") +
+        '<span class="den-lbl"></span><span class="den-rb-pip" data-den-pip hidden></span></button></div>',
+    );
+    row = foot.lastElementChild;
+    row.querySelector("button").addEventListener("click", () => chip.click());
+  }
+  const button = row.querySelector("button");
+  const text = chip.querySelector(".v-txt")?.textContent || "";
+  const label = button.querySelector("span");
+  if (label.textContent !== text) label.textContent = text;
+  const title = [text, chip.title].filter(Boolean).join(" · ");
+  if (button.title !== title) button.title = title;
+  const pip = chip.querySelector("#v-pip");
+  const unread = !!pip && pip.style.display === "block";
+  const dot = button.querySelector("[data-den-pip]");
+  if (dot.hidden === unread) dot.hidden = !unread;
+}
+
+export function setCrumbTag(btn, text) {
+  const value = btn.querySelector(".den-vn");
+  let tag = btn.querySelector(".den-vtag");
+  if (!text || !value) {
+    tag?.remove();
+    return;
+  }
+  if (!tag) {
+    tag = btn.ownerDocument.createElement("span");
+    tag.className = "den-vtag";
+    tag.setAttribute("data-crumb-tag", "");
+    value.after(tag);
+  }
+  tag.textContent = text;
 }
 
 export function hydrateShell(root, opts = {}) {
@@ -62,6 +391,7 @@ export function hydrateShell(root, opts = {}) {
     }
   }
   nameHostChips();
+  fitScope(root, root.querySelector(".den-top"), lang);
   if (end && typeof MutationObserver === "function")
     new MutationObserver(nameHostChips).observe(end, {
       childList: true,
@@ -303,7 +633,6 @@ export function hydrateShell(root, opts = {}) {
   };
 }
 
-
 const ITEMS = '[role="menuitem"], a[href], button:not([disabled])';
 
 function filterMenu(menu, text) {
@@ -381,6 +710,20 @@ export function attachMenuFilter(menu, o = {}) {
     true,
   );
   return field;
+}
+
+export function withOrgMenu(kind, menu, host, orgs, orgWord) {
+  const top = host.querySelector(".den-top");
+  const org = host.ownerDocument.getElementById("org-crumb");
+  if (kind !== "ws" || !menu) return menu;
+  if (!top.hasAttribute("data-onerow") || !org || org.hidden) return menu;
+  const head = orgs
+    ? orgs.items
+    : [
+        { heading: orgWord },
+        { note: org.querySelector(".den-org-name").textContent, org: true },
+      ];
+  return { label: menu.label, items: head.concat([{ hr: true }], menu.items) };
 }
 
 export function hydrateScope(root, opts = {}) {
@@ -593,6 +936,20 @@ export function patchChildren(live, next) {
 const ROW_CONTROLS =
   'a[href], button, input, select, textarea, label, summary, [role="button"], [contenteditable="true"]';
 
+export function clickLike(a, e) {
+  const { button, metaKey, ctrlKey, shiftKey, altKey } = e;
+  if (!(button > 0 || metaKey || ctrlKey || shiftKey || altKey)) {
+    a.click();
+    return;
+  }
+  a.addEventListener("click", (ev) => ev.preventDefault(), { once: true });
+  const init = { button, metaKey, ctrlKey, shiftKey, altKey };
+  a.dispatchEvent(
+    new MouseEvent("click", { ...init, bubbles: true, cancelable: true }),
+  );
+  window.open(a.href, "_blank", "noopener,noreferrer");
+}
+
 /**
  * Issue 420: a click anywhere on a row (`rowSelector`, under `root`)
  * clicks the row's first link, as a click on the link would. A click on
@@ -611,7 +968,7 @@ export function wireRowOpens(root, rowSelector) {
     const inner = t.closest(ROW_CONTROLS);
     if (inner && row.contains(inner)) return;
     const a = /** @type {HTMLElement | null} */ (row.querySelector("a[href]"));
-    if (a) a.click();
+    if (a) clickLike(a, e);
   };
   root.addEventListener("click", onClick);
   return () => root.removeEventListener("click", onClick);
@@ -732,6 +1089,7 @@ const TOP_MARGIN = 8;
 export function hydrateAppearance(btn, opts = {}) {
   const lang = () =>
     typeof opts.lang === "function" ? opts.lang() : opts.lang;
+  btn.denAppearance = opts.menu;
   return popMenu(btn, {
     id: "appearance-btn",
     label: () => kitT(lang(), "kit.appearance"),

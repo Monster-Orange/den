@@ -31,6 +31,7 @@ export class ScriptedPty implements PtyProcess {
     this.writes.push(Buffer.from(data));
     const shown = data.toString("utf-8").replace(/\r/g, "");
     if (this.echo && shown) this.emit(shown);
+    if (this.echo && data.toString("utf-8") === "\r") this.emit("\r\n> ");
   }
   resize(cols: number, rows: number): void {
     this.resizes.push([cols, rows]);

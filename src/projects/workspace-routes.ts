@@ -1,8 +1,21 @@
-
 import {
-  projectSettingFields,
-} from "../shared/setting-changes.js";
-import { removeServiceRoute, restoreServiceRoute } from "./removed-services-routes.js";
+  removeChosen,
+  tickedFrom,
+  unpushedForDelete,
+  unpushedRefusal,
+} from "./workspace-delete-work.js";
+import {
+  answerLegacyDefault,
+  legacyDefaultFields,
+  migrateLegacyDefault,
+  type LegacyDefaultAnswer,
+} from "./legacy-default.js";
+import { listRecords } from "../shared/agents/records.js";
+import { projectSettingFields } from "../shared/setting-changes.js";
+import {
+  removeServiceRoute,
+  restoreServiceRoute,
+} from "./removed-services-routes.js";
 import { repoHasRuntime } from "./repo-kind.js";
 import { reservedWorkspaceError } from "../shared/agents/server-agent.js";
 import { loadApplicationTree } from "./environment-manager/load-applications.js";
@@ -19,26 +32,32 @@ import {
   type AgentsResolved,
 } from "../agents/agent-ops.js";
 import { webDeps } from "../agents/agent-routes.js";
-import { readBody, readMethodOnly, sendJson, send400 } from "../ui/server/http-helpers.js";
-import type {
-  ResolvedService,
-} from "../shared/types/index.js";
+import {
+  readBody,
+  readMethodOnly,
+  sendJson,
+  send400,
+} from "../ui/server/http-helpers.js";
+import type { ResolvedService } from "../shared/types/index.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import type { EditorManager } from "./editor-manager.js";
 import type { GitHubService } from "../github/github-service.js";
 import { JETBRAINS_EDITORS } from "./editor-manager.js";
 import { stackNamespaceRows } from "./stacks/namespace.js";
+import { projectStackCount, stacksRefusal } from "./stacks/project-stop.js";
+import { hubLoopFields, projectApprovals } from "./project-row-fields.js";
+import { retireChoicesAfter } from "./stacks/retire-choices.js";
 import {
   readWorkspacesFile,
   writeWorkspacesFile,
   setActiveWorkspace,
   activateWorkspace,
   deactivateWorkspace,
+  createWorkspace,
   setFocusedWorkspace,
   getActiveWorkspace,
   getWorkspaceByName,
   isWorkspaceActive,
-  createWorkspace,
   deleteWorkspaceConfig,
   renameWorkspace,
   resolveWorkspaceInput,
@@ -67,7 +86,6 @@ import {
   ensureManagedServiceClone,
   ensureManagedServiceCloneNewBranch,
   ensureDevManagedClone,
-  deleteWorkspaceDirectory,
   checkManagedCloneBehind,
   pullManagedClone,
   runSetupHidden,
@@ -84,10 +102,7 @@ import {
   orderForUp,
 } from "./environment-manager/derivation/derived-up.js";
 import { readManifest } from "./manifest/read-manifest.js";
-import {
-  placementRefusal,
-  servicePlacement,
-} from "./manifest/placement.js";
+import { placementRefusal, servicePlacement } from "./manifest/placement.js";
 import {
   checkRepoSecrets,
   describeSecretsCheck,
@@ -103,16 +118,14 @@ import {
   upsertCatalogEntry,
 } from "./environment-manager/catalog.js";
 import { getReposRoot, readUserConfig } from "../shared/den-config.js";
-import {
-  workspaceNameRefusal,
-  workspaceSlug,
-} from "./workspace-name.js";
+import { workspaceNameRefusal, workspaceSlug } from "./workspace-name.js";
 import { redactRemote } from "./environment-manager/git-remote.js";
-import { getDistRoot } from "../shared/paths.js";
+import { getDistRoot, getStateDir } from "../shared/paths.js";
 import {
   isMultiBlueprint,
   seedBlueprintWorkspaces,
   seedDefaultWorkspace,
+  blueprintKey,
 } from "./environment-manager/default-workspace.js";
 import { getSudoEnv, prewarmSudo, watchSudo } from "../secrets/sudo-store.js";
 import {
@@ -137,36 +150,16 @@ import {
   principalOf,
 } from "../sign-in/request-guard.js";
 import { narrowByWorkspace } from "../shared/agents/scope-rule.js";
-import { approvalsView, patchApprovals } from "../approvals/approval-policy.js";
+import { patchApprovals } from "../approvals/approval-policy.js";
 
-function projectApprovals(raw: unknown): {
-  approvals_policy: string | null;
-  approvals_watch: string[];
-  approvals_critical: string[];
-} {
-  const v = approvalsView(raw);
-  return {
-    approvals_policy: v.policy,
-    approvals_watch: v.watch,
-    approvals_critical: v.critical,
-  };
-}
 import {
   GIT_REMOTE_TIMEOUT_MS,
   DETACH_WINDOW_MS,
 } from "../shared/constants.js";
 
 import { product } from "../shared/product.js";
-import {
-  patchProjectHubLoop,
-  projectHubLoop,
-} from "../hub-link/hub-loop.js";
+import { patchProjectHubLoop } from "../hub-link/hub-loop.js";
 import { isRepoName } from "./repo-name.js";
-
-const hubLoopFields = (ws: unknown) => {
-  const l = projectHubLoop(ws);
-  return { hub_delivery_loop: l.on, hub_delivery_loop_extra: l.extra };
-};
 
 const ROOT = getDistRoot();
 
@@ -377,8 +370,6 @@ export const WORKSPACES_SHAPE = {
   names: ["focus"],
 } as const;
 
-
-
 export function workspaceCreateRefusal(
   name: string | undefined,
 ): string | null {
@@ -571,12 +562,25 @@ export async function handleWorkspaceRoutes(
         const body = await readBody(req);
         const parsed = JSON.parse(body) as {
           name?: string;
-          action?: "activate" | "deactivate" | "focus" | "use" | "rename";
+          action?:
+            | "activate"
+            | "deactivate"
+            | "focus"
+            | "use"
+            | "rename"
+            | "legacy-default";
           to?: string;
+          answer?: LegacyDefaultAnswer;
         };
         if (!parsed.name) return send400(res, "name required");
         const name = resolveWorkspaceInput(parsed.name);
         const act = parsed.action ?? "use";
+        if (act === "legacy-default") {
+          if (fixtureProjectRefused(req, res, { op: "rename", slug: name }))
+            return;
+          answerLegacyDefault(parsed.answer ?? "keep", parsed.to);
+          return sendJson(res, { ok: true });
+        }
         if (fixtureProjectRefused(req, res, { op: act, slug: name })) return;
         if (act === "rename") {
           if (!readWorkspacesFile().workspaces[name])
@@ -630,14 +634,31 @@ export async function handleWorkspaceRoutes(
           cleanupDirectory?: boolean;
           cleanupDev?: boolean;
           cleanupDen?: boolean;
+          deleteUnpushed?: unknown;
           agents?: string;
           agentsTo?: string;
+          cliDefault?: string;
+          stacksOnly?: boolean;
         };
         const { cleanupDirectory, cleanupDev, cleanupDen } = parsed;
         if (!parsed.name) return send400(res, "name required");
         const name = resolveWorkspaceInput(parsed.name);
-        if (name === "default")
-          return send400(res, "cannot delete the default project");
+        const cliDefault = parsed.cliDefault
+          ? resolveWorkspaceInput(parsed.cliDefault)
+          : undefined;
+        if (
+          cliDefault !== undefined &&
+          (cliDefault === name || !readWorkspacesFile().workspaces[cliDefault])
+        )
+          return sendJson(
+            res,
+            {
+              ok: false,
+              error: `no other project "${parsed.cliDefault}" to make the CLI default`,
+              code: "unknown_cli_default",
+            },
+            400,
+          );
         if (
           fixtureProjectRefused(req, res, {
             op: "delete",
@@ -653,6 +674,23 @@ export async function handleWorkspaceRoutes(
           parsed.agents !== "move"
         )
           return send400(res, "agents must be stop or move");
+        const flags = {
+          cleanupDirectory: cleanupDirectory === true,
+          cleanupDev: cleanupDev === true,
+          cleanupDen: cleanupDen === true,
+          deleteUnpushed: tickedFrom(parsed.deleteUnpushed),
+        };
+        if (parsed.stacksOnly === true) {
+          const held = await stacksRefusal(name);
+          return held
+            ? sendJson(res, held.body, held.status)
+            : sendJson(res, { ok: true });
+        }
+        const targetsNow = () => computeCleanupTargets(name);
+        const refused = await unpushedRefusal(name, targetsNow(), flags);
+        if (refused) return sendJson(res, refused.body, refused.status);
+        const held = await stacksRefusal(name);
+        if (held) return sendJson(res, held.body, held.status);
         let agentsDone: Awaited<ReturnType<typeof disposeWorkspaceAgents>>;
         try {
           agentsDone = await disposeWorkspaceAgents(
@@ -679,45 +717,20 @@ export async function handleWorkspaceRoutes(
           );
         }
 
-        if (cleanupDirectory) {
-          try {
-            deleteWorkspaceDirectory(name);
-          } catch {
-            /* empty */
-          }
-        }
-
-        if (cleanupDev || cleanupDen) {
-          const { devManaged, denManaged } = computeCleanupTargets(name);
-
-          if (cleanupDev) {
-            for (const { cloneDir } of devManaged) {
-              try {
-                fs.rmSync(cloneDir, { recursive: true, force: true });
-              } catch {
-                /* empty */
-              }
-            }
-          }
-
-          if (cleanupDen) {
-            for (const { cloneDir } of denManaged) {
-              try {
-                fs.rmSync(cloneDir, { recursive: true, force: true });
-              } catch {
-                /* empty */
-              }
-            }
-          }
-        }
+        const retired = retireChoicesAfter(name);
+        const failed = await removeChosen(name, targetsNow(), flags);
+        if (failed) return sendJson(res, failed.body, failed.status);
 
         deleteWorkspaceConfig(name);
+        retired();
+        if (cliDefault) setActiveWorkspace(cliDefault);
         auditProject(req, "delete", name);
         return sendJson(res, { ok: true, ...agentsDone });
       } catch (e) {
         return send400(res, `Invalid request: ${(e as Error).message}`);
       }
     }
+    migrateLegacyDefault(() => listRecords(getStateDir()));
     const wsFile = readWorkspacesFile();
     const reposRoot = getReposRoot();
     const resolvedDirs: Record<string, string> = {};
@@ -755,8 +768,7 @@ export async function handleWorkspaceRoutes(
         .map((ws) => [ws, sync.uncoveredFor(ws)] as const)
         .filter(([, u]) => u.length),
     );
-    const { hubElsewhereMap } =
-      await import("../hub-link/hub-project-link.js");
+    const { hubElsewhereMap } = await import("../hub-link/hub-project-link.js");
     const hubElsewhere = hubElsewhereMap(
       Object.keys(wsFile.workspaces),
       () => wsFile,
@@ -767,6 +779,7 @@ export async function handleWorkspaceRoutes(
     const projectColours = prefs.projectColours;
     const body = {
       ...wsFile,
+      ...legacyDefaultFields(),
       resolvedDirs,
       codeWorkspacePaths,
       stackNamespaces,
@@ -804,13 +817,14 @@ export async function handleWorkspaceRoutes(
     const wsName = url.searchParams.get("name");
     if (!wsName) return send400(res, "name required");
     const name = resolveWorkspaceInput(wsName);
-    let agents: Awaited<ReturnType<typeof workspaceAgents>> = [];
-    try {
-      agents = await workspaceAgents(wsAgentsDeps(), name);
-    } catch {
-      /* empty */
-    }
-    return sendJson(res, { ...computeCleanupTargets(name), agents });
+    const agents = await workspaceAgents(wsAgentsDeps(), name).catch(() => []);
+    const targets = computeCleanupTargets(name);
+    return sendJson(res, {
+      stacks: projectStackCount(name),
+      ...targets,
+      unpushed: await unpushedForDelete(name, targets),
+      agents,
+    });
   }
 
   if (
@@ -819,7 +833,12 @@ export async function handleWorkspaceRoutes(
       seed: () =>
         isMultiBlueprint()
           ? seedBlueprintWorkspaces()
-          : [{ name: "default", repos: seedDefaultWorkspace() }],
+          : [
+              {
+                repos: seedDefaultWorkspace(),
+                name: blueprintKey(readWorkspacesFile()),
+              },
+            ],
       audit: (r, line, refused) =>
         recordAction(
           auditActorOf(r),

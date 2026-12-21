@@ -1,4 +1,3 @@
-
 import type { InstallMode } from "../shared/den-config.js";
 
 export type PolicyKind = "auto" | "notify" | "ask";
@@ -112,6 +111,11 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "critical",
     why: "gives a teammate's Hub persona its own mode and commands: only the person allows that (issue 2344)",
   },
+  persona_copy_all: {
+    personal: "keep",
+    risk: "critical",
+    why: "publishes every persona's instructions to Hub as the person: only the person allows that (issue 2474)",
+  },
   hub_connect: {
     personal: "keep",
     risk: "critical",
@@ -148,6 +152,10 @@ export const HELD_WRITE_RISK: Readonly<
   agent_stop: {
     risk: "routine",
     why: "stops agents of the asker's own project; each stays resumable unless removed (issue 2125)",
+  },
+  agent_restart: {
+    risk: "routine",
+    why: "restarts agents of the asker's own project on the same conversation, at the end of their turn",
   },
   workspace_create: { risk: "routine", why: "adds an empty project" },
   repo_add: {
@@ -220,6 +228,16 @@ export const HELD_WRITE_RISK: Readonly<
   host_restart: {
     risk: "critical",
     why: "restarts the terminal host every agent runs in; a turn still going when the wait runs out is cut",
+  },
+  host_login_agent_install: {
+    personal: "keep",
+    risk: "critical",
+    why: "installs a login item that runs a repo's script on this Mac outside the sandbox, at every login: a person's own Allow (CRITICAL_HELD_ACTIONS)",
+  },
+  host_login_agent_uninstall: {
+    personal: "keep",
+    risk: "critical",
+    why: "runs a repo's script on this Mac outside the sandbox to remove a login item: a person's own Allow (CRITICAL_HELD_ACTIONS)",
   },
   test_person_setup: {
     personal: "keep",

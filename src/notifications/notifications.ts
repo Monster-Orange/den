@@ -1,7 +1,15 @@
 import crypto from "node:crypto";
+import { noteActs, type NoteActs } from "./note-acts.js";
 import fs from "node:fs";
 import path from "node:path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { onHub, sharedWords, type NoteMsg } from "./shared-note.js";
+export type { NoteMsg };
+
+export {
+  readNotificationConfig,
+  type NotificationConfig,
+} from "./notification-config.js";
 
 export type NotificationKind =
   | "waiting"
@@ -22,21 +30,23 @@ export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   "shared",
 ];
 
-export interface Notification {
+export interface Notification extends NoteActs {
   id: string;
   source: "den" | "hub";
   kind: NotificationKind;
   subject: string;
   scope: string;
   text: string;
-  link?: string;
   at: string;
   read: boolean;
   hubRead?: boolean;
   scopeName?: string;
   msg?: NoteMsg;
+  links?: { href: string; label: string; screen?: string }[];
   settled?: Settled;
   undo?: { approval: string };
+  dedupe?: string;
+  posted?: true;
 }
 
 export interface Settled {
@@ -44,11 +54,6 @@ export interface Settled {
   by: string;
   at: string;
   late?: true;
-}
-
-export interface NoteMsg {
-  key: string;
-  vars: Record<string, string | number>;
 }
 
 const MSG_KEY = /^bell\.m\.[A-Za-z]{1,24}$/;
@@ -74,55 +79,6 @@ export interface HubNote {
   readBy: string[];
   scopeName?: string;
   msg?: NoteMsg;
-}
-
-const field = (v: unknown, max: number): string =>
-  typeof v === "string"
-    ? v
-        .slice(0, max)
-        // eslint-disable-next-line no-control-regex
-        .replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-    : "";
-
-function sharedWords(
-  data: unknown,
-): { msg: NoteMsg; text: string; slug: string } | null {
-  const d = (data && typeof data === "object" ? data : {}) as Record<
-    string,
-    Record<string, unknown> | undefined
-  >;
-  const slug = field(d.artifact?.slug, 128);
-  const actor = field(d.actor?.login, 64);
-  if (!slug || !actor) return null;
-  const title = field(d.artifact?.title, 200) || slug;
-  const note = field((d as Record<string, unknown>).note, 1000);
-  const agent = d.actor?.kind === "agent";
-  const key = `bell.m.shared${agent ? "Agent" : ""}${note ? "Note" : ""}`;
-  const said = `${agent ? "The agent " : ""}${actor} shared ${title} with you`;
-  return {
-    msg: { key, vars: { actor, title, ...(note ? { note } : {}) } },
-    text: note ? `${said}: ${note}` : said,
-    slug,
-  };
-}
-
-function onHub(link: string, hub: string | undefined): string | undefined {
-  let origin = "";
-  try {
-    origin = hub ? new URL(hub).origin : "";
-  } catch {
-    origin = "";
-  }
-  if (!/^https:\/\//.test(origin)) return undefined;
-  try {
-    const u = new URL(link);
-    if (u.protocol === "https:" && u.origin === origin) return link;
-  } catch {
-    /* empty */
-  }
-  return `${origin}/`;
 }
 
 export function parseHubNote(v: unknown, hubUrl?: string): HubNote | null {
@@ -480,6 +436,23 @@ export function notificationsSaved(stateDir: string): Promise<void> {
   return p ? new Promise((r) => p.waiters.push(r)) : Promise.resolve();
 }
 
+export function isOpenAsk(
+  n: Pick<Notification, "kind" | "msg" | "settled">,
+): boolean {
+  return (
+    n.kind === "waiting" &&
+    !n.settled &&
+    n.msg?.key === "bell.m.asked" &&
+    !n.msg.vars.turn &&
+    !n.msg.vars.dialog
+  );
+}
+
+function trimmed(items: Notification[]): Notification[] {
+  let spare = items.length - MAX_NOTIFICATIONS;
+  return items.filter((x) => isOpenAsk(x) || spare-- <= 0);
+}
+
 export class NotificationStore {
   private readonly file: string;
 
@@ -537,33 +510,47 @@ export class NotificationStore {
     return mutedIn(this.read().mutes, subject, scope, this.now().toISOString());
   }
 
-  add(n: {
-    source?: "den" | "hub";
-    kind: NotificationKind;
-    subject: string;
-    scope: string;
-    text: string;
-    msg?: NoteMsg;
-    link?: string;
-    undo?: { approval: string };
-  }): Notification | null {
+  add(
+    n: {
+      source?: "den" | "hub";
+      kind: NotificationKind;
+      subject: string;
+      scope: string;
+      text: string;
+      msg?: NoteMsg;
+      links?: Notification["links"];
+    } & NoteActs,
+  ): Notification | null {
     if (this.muted(n.subject, n.scope)) return null;
     const at = this.now().toISOString();
     const text = plain(n.text);
     const msg = cleanMsg(n.msg);
+    const links = n.links?.map((l) => ({
+      href: l.href,
+      label: plain(l.label),
+      ...(l.screen ? { screen: l.screen } : {}),
+    }));
     const id = crypto.randomUUID();
     return this.change((f) => {
       const same = f.items.find(
-        (x) => !x.read && x.subject === n.subject && x.kind === n.kind,
+        (x) =>
+          !x.read &&
+          !x.posted &&
+          x.subject === n.subject &&
+          x.kind === n.kind &&
+          (!isOpenAsk(x) ||
+            (isOpenAsk({ kind: n.kind, msg }) &&
+              x.msg?.vars.text === msg?.vars.text)),
       );
+      if (n.subject === COACH_NOTE_SUBJECT)
+        f.items = f.items.filter((x) => x === same || x.subject !== n.subject);
       let out: Notification;
       if (same) {
         same.text = text;
         if (msg) same.msg = msg;
         else delete same.msg;
         same.at = at;
-        if (n.link) same.link = n.link;
-        if (n.undo) same.undo = { approval: String(n.undo.approval) };
+        Object.assign(same, noteActs(n));
         out = same;
       } else {
         out = {
@@ -574,17 +561,56 @@ export class NotificationStore {
           scope: n.scope,
           text,
           ...(msg ? { msg } : {}),
-          ...(n.link ? { link: n.link } : {}),
-          ...(n.undo ? { undo: { approval: String(n.undo.approval) } } : {}),
+          ...noteActs(n),
+          ...(links ? { links } : {}),
           at,
           read: false,
         };
         f.items.push(out);
       }
       f.items.sort((a, b) => a.at.localeCompare(b.at));
-      if (f.items.length > MAX_NOTIFICATIONS)
-        f.items = f.items.slice(-MAX_NOTIFICATIONS);
+      if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       return { out: { ...out } as Notification | null, changed: true };
+    });
+  }
+
+  post(n: {
+    kind: NotificationKind;
+    subject?: string;
+    scope: string;
+    text: string;
+    msg: NoteMsg;
+    link?: string;
+    dedupe?: string;
+  }): { id: string; duplicate: boolean } {
+    const id = crypto.randomUUID();
+    const subject = n.subject ?? `record:post-${id}`;
+    const msg = cleanMsg(n.msg);
+    return this.change<{ id: string; duplicate: boolean }>((f) => {
+      const same = n.dedupe
+        ? f.items.find((x) => x.dedupe === n.dedupe)
+        : undefined;
+      if (same)
+        return { out: { id: same.id, duplicate: true }, changed: false };
+      const at = this.now().toISOString();
+      if (mutedIn(f.mutes, subject, n.scope, at))
+        return { out: { id: "", duplicate: false }, changed: false };
+      f.items.push({
+        id,
+        source: "den",
+        kind: n.kind,
+        subject,
+        scope: n.scope,
+        text: plain(n.text),
+        ...(msg ? { msg } : {}),
+        ...(n.link ? { link: n.link } : {}),
+        ...(n.dedupe ? { dedupe: n.dedupe } : {}),
+        posted: true,
+        at,
+        read: false,
+      });
+      if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
+      return { out: { id, duplicate: false }, changed: true };
     });
   }
 
@@ -664,8 +690,7 @@ export class NotificationStore {
       if (f.items.length !== before) changed = true;
       if (changed) {
         f.items.sort((a, b) => a.at.localeCompare(b.at));
-        if (f.items.length > MAX_NOTIFICATIONS)
-          f.items = f.items.slice(-MAX_NOTIFICATIONS);
+        if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       }
       return { out: push, changed };
     });
@@ -837,45 +862,6 @@ export function groupNotifications(
   }));
 }
 
-export interface NotificationConfig {
-  asksPerHour: number;
-  hubPollSeconds: number;
-}
-
-export function readNotificationConfig(
-  den: unknown,
-  user: unknown,
-): NotificationConfig {
-  type N = { asks_per_hour?: unknown; hub_poll_seconds?: unknown };
-  const pick = (c: unknown) =>
-    ((c as { notifications?: N } | null)?.notifications ?? {}) as N;
-  const ask = pick(user).asks_per_hour ?? pick(den).asks_per_hour;
-  const poll = pick(user).hub_poll_seconds ?? pick(den).hub_poll_seconds;
-  let asksPerHour = 30;
-  if (ask !== undefined && ask !== null) {
-    if (!(typeof ask === "number" && Number.isInteger(ask) && ask >= 1))
-      throw new Error(
-        "notifications.asks_per_hour must be a whole number, at least 1",
-      );
-    asksPerHour = ask;
-  }
-  let hubPollSeconds = 60;
-  if (poll !== undefined && poll !== null) {
-    if (
-      !(
-        typeof poll === "number" &&
-        Number.isInteger(poll) &&
-        (poll === 0 || (poll >= 10 && poll <= 3600))
-      )
-    )
-      throw new Error(
-        "notifications.hub_poll_seconds must be 0 (never) or a whole number from 10 to 3600",
-      );
-    hubPollSeconds = poll;
-  }
-  return { asksPerHour, hubPollSeconds };
-}
-
 export class AskLimit {
   private readonly asked = new Map<string, number[]>();
   constructor(private readonly now: () => number = Date.now) {}
@@ -894,6 +880,8 @@ export class AskLimit {
     return true;
   }
 }
+
+export const COACH_NOTE_SUBJECT = "record:coach:worth";
 
 export const BELL_SWITCHES = [
   "waiting",
@@ -956,6 +944,7 @@ export function needsYou(kind: NotificationKind): boolean {
 export interface BellView {
   unread: number;
   recent: Notification[];
+  coach: Notification[];
   updates: Notification[];
   older: Notification[];
   off: BellSwitch[];
@@ -968,16 +957,21 @@ export function bellView(
   now = Date.now(),
 ): BellView {
   const off = new Set(prefs.off);
-  const shown = items.filter((n) => !off.has(switchOf(n.kind)));
+  const isCoach = (n: Notification) => n.subject === COACH_NOTE_SUBJECT;
+  const shown = items.filter((n) =>
+    isCoach(n) ? !prefs.finishedChosenOff : !off.has(switchOf(n.kind)),
+  );
   const from = now - prefs.foldDays * 86_400_000;
   const old = (n: Notification) => Date.parse(n.at) < from;
   const fresh = shown.filter((n) => !old(n));
   const needs = (n: Notification) => needsYou(n.kind) && !n.settled;
   const recent = fresh.filter(needs);
+  const coach = fresh.filter(isCoach);
   return {
     unread: recent.filter((n) => !n.read).length,
     recent,
-    updates: fresh.filter((n) => !needs(n)),
+    coach,
+    updates: fresh.filter((n) => !needs(n) && !isCoach(n)),
     older: shown.filter(old),
     off: prefs.off,
     foldDays: prefs.foldDays,

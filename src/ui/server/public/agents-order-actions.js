@@ -1,4 +1,4 @@
-import { orderTo, orderable } from "/agent-order.js";
+import { listOrderable, orderTo, pinnable } from "/agent-order.js";
 import { inMyOrder, placed, splitPinned } from "/agents-pins.js";
 import { SERVER_WS, agentPath, api, st, t } from "/agents-core.js";
 import { displayName, groupOf } from "/agents-rows.js";
@@ -8,7 +8,10 @@ import { paintList, visibleRows } from "/agents-list.js";
 function orderScope(r) {
   const rows = visibleRows().filter((x) => x.kind === "agent");
   if (r.pinned)
-    return { within: "pinned", ids: splitPinned(rows).pinned.map((x) => x.agent) };
+    return {
+      within: "pinned",
+      ids: splitPinned(rows).pinned.map((x) => x.agent),
+    };
   if (st.by === "mine")
     return {
       within: "mine",
@@ -18,7 +21,7 @@ function orderScope(r) {
 }
 
 function pinItems(r) {
-  if (!orderable(r, SERVER_WS)) return [];
+  if (!pinnable(r)) return [];
   return [
     {
       label: t(r.pinned ? "ag.unpin" : "ag.pin"),
@@ -48,7 +51,7 @@ async function pinRow(r, pinned, focusRow) {
 }
 
 function orderItems(r, focusRow) {
-  if (!orderable(r, SERVER_WS)) return [];
+  if (!listOrderable(r, SERVER_WS, st.by === "mine")) return [];
   const scope = orderScope(r);
   const ids = scope ? scope.ids : groupOf(r);
   return [
@@ -70,20 +73,20 @@ const moveDir = (r, dir, focusRow) => {
     : moveOrder(r, orderTo(groupOf(r), r.agent, dir), focusRow);
 };
 
-async function moveScoped(r, scope, to, focusRow) {
-  if (!to) return;
-  const shown = placed(scope.ids, r.agent, to);
-  await window.denShell.busyAction(
-    "save",
-    (headers) =>
-      api(
-        "POST",
-        agentPath(r, "order"),
-        { within: scope.within, shown },
-        { headers },
-      ),
-    { button: rowButton(r) },
-  );
+const moveScoped = (r, scope, to, focusRow) =>
+  to
+    ? saveShown(r, scope.within, placed(scope.ids, r.agent, to), {}, focusRow)
+    : undefined;
+
+async function saveShown(r, within, shown, { pinned }, focusRow) {
+  const save = (body) =>
+    window.denShell.busyAction(
+      "save",
+      (headers) => api("POST", agentPath(r, "order"), body, { headers }),
+      { button: rowButton(r) },
+    );
+  if (pinned !== undefined) await save({ pinned });
+  await save({ within, shown });
   await refresh();
   announceOrder(
     t("ag.ord.moved", {
@@ -96,6 +99,32 @@ async function moveScoped(r, scope, to, focusRow) {
     st.root
       ?.querySelector(`#agl button.agr[data-id="${CSS.escape(r.id)}"]`)
       ?.focus();
+}
+
+function neighbourTo(ids, r) {
+  const peers = new Set(groupOf(r));
+  const i = ids.indexOf(r.agent);
+  const before = ids
+    .slice(0, i)
+    .reverse()
+    .find((x) => peers.has(x));
+  if (before) return { after: before };
+  const after = ids.slice(i + 1).find((x) => peers.has(x));
+  return after ? { before: after } : null;
+}
+
+async function dropRow(r, { from, to, shown, near }) {
+  if (to === "pinned") return saveShown(r, "pinned", shown, {}, true);
+  if (to === "mine")
+    return saveShown(
+      r,
+      "mine",
+      shown,
+      { pinned: from === "pinned" ? false : undefined },
+      true,
+    );
+  if (from === "pinned") await pinRow(r, false, false);
+  return moveOrder(r, neighbourTo(near, r), true);
 }
 
 async function moveOrder(r, to, focusRow) {
@@ -171,4 +200,4 @@ function announceOrder(text) {
   requestAnimationFrame(() => (el.textContent = text));
 }
 
-export { moveDir, moveOrder, orderItems, pinItems, pinRow };
+export { dropRow, moveDir, moveOrder, orderItems, pinItems, pinRow };

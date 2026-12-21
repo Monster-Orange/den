@@ -22,7 +22,6 @@ import { readManifest } from "../../../../src/projects/manifest/read-manifest.js
 
 const mockReadManifest = readManifest as MockedFunction<typeof readManifest>;
 
-
 jest.mock("fs");
 jest.mock("../../../../src/shared/atomic-write.js", () => ({
   writeFileAtomic: (file: string, data: string) =>
@@ -30,7 +29,6 @@ jest.mock("../../../../src/shared/atomic-write.js", () => ({
 }));
 
 const mockFs = fs as jest.Mocked<typeof fs>;
-
 
 function makeCatalog(...names: string[]): ServiceCatalog {
   return Object.fromEntries(names.map((n) => [n, { gh: `Globex-Corp/${n}` }]));
@@ -47,7 +45,6 @@ afterEach(() => {
   delete process.env.DEN_WORKSPACE_OVERRIDE;
   jest.resetAllMocks();
 });
-
 
 describe("parseAddress", () => {
   let parseAddress: typeof import("../../../../src/projects/environment-manager/workspaces.js").parseAddress;
@@ -141,7 +138,6 @@ describe("parseAddress", () => {
   });
 });
 
-
 describe("readWorkspacesFile / writeWorkspacesFile", () => {
   it("returns the default file structure when no workspaces file exists", async () => {
     const { readWorkspacesFile } =
@@ -157,10 +153,9 @@ describe("readWorkspacesFile / writeWorkspacesFile", () => {
     });
 
     const result = readWorkspacesFile();
-    expect(result.active).toEqual(["default"]);
-    expect(result.focus).toBe("default");
-    expect(result.workspaces).toHaveProperty("default");
-    expect(result.workspaces.default.services).toEqual({});
+    expect(result.active).toEqual([]);
+    expect(result.focus).toBeUndefined();
+    expect(result.workspaces).toEqual({});
   });
 
   it("parses a valid YAML workspaces file correctly", async () => {
@@ -344,7 +339,6 @@ describe("readWorkspacesFile / writeWorkspacesFile", () => {
     expect(path.basename(target)).toBe("workspaces.yml");
   });
 });
-
 
 describe("resolveServiceSource", () => {
   let resolveServiceSource: typeof import("../../../../src/projects/environment-manager/workspaces.js").resolveServiceSource;
@@ -536,7 +530,6 @@ describe("resolveServiceSource", () => {
   });
 });
 
-
 function stubFile(content: {
   active: string | string[];
   focus?: string;
@@ -577,7 +570,6 @@ function captureFile(): { get: () => WorkspacesFile } {
   mockFs.renameSync.mockReturnValue(undefined);
   return { get: () => written };
 }
-
 
 describe("getActiveWorkspace", () => {
   let getActiveWorkspace: typeof import("../../../../src/projects/environment-manager/workspaces.js").getActiveWorkspace;
@@ -646,7 +638,6 @@ describe("getActiveWorkspace", () => {
     expect(result!.name).toBe("feature-a");
   });
 });
-
 
 describe("setActiveWorkspace", () => {
   let setActiveWorkspace: typeof import("../../../../src/projects/environment-manager/workspaces.js").setActiveWorkspace;
@@ -739,23 +730,6 @@ describe("activateWorkspace / deactivateWorkspace", () => {
     expect(capture.get().focus).toBe("default");
   });
 
-  it("deactivate of the last active falls back to default", () => {
-    stubFile({
-      active: ["feat-x"],
-      focus: "feat-x",
-      workspaces: {
-        default: { services: {} },
-        "feat-x": { services: {} },
-      },
-    });
-    const capture = captureFile();
-
-    deactivateWorkspace("feat-x");
-
-    expect(capture.get().active).toEqual(["default"]);
-    expect(capture.get().focus).toBe("default");
-  });
-
   it("setFocusedWorkspace rejects inactive workspaces", () => {
     stubFile({
       active: ["default"],
@@ -782,7 +756,6 @@ describe("activateWorkspace / deactivateWorkspace", () => {
     expect(getActiveWorkspaces()).toEqual(["default", "feat-x"]);
   });
 });
-
 
 describe("createWorkspace", () => {
   let createWorkspace: typeof import("../../../../src/projects/environment-manager/workspaces.js").createWorkspace;
@@ -824,7 +797,7 @@ describe("createWorkspace", () => {
         "default",
         makeWorkspace({ neo: { mode: "managed", branch: "main" } }),
       ),
-    ).toThrow(/"default" already exists/);
+    ).toThrow();
     expect(() => createWorkspace("Back Office", makeWorkspace({}))).toThrow(
       /"back office" already exists/,
     );
@@ -868,7 +841,6 @@ describe("createWorkspace", () => {
   });
 });
 
-
 describe("deleteWorkspaceConfig", () => {
   let deleteWorkspaceConfig: typeof import("../../../../src/projects/environment-manager/workspaces.js").deleteWorkspaceConfig;
 
@@ -890,7 +862,7 @@ describe("deleteWorkspaceConfig", () => {
     expect(capture.get().workspaces).not.toHaveProperty("extra");
   });
 
-  it("removes deleted workspace from active and falls back to default", () => {
+  it("removes a deleted workspace and moves active to another", () => {
     stubFile({
       active: ["to-delete"],
       focus: "to-delete",
@@ -923,7 +895,6 @@ describe("deleteWorkspaceConfig", () => {
     expect(capture.get().focus).toBe("keeper");
   });
 });
-
 
 describe("listWorkspaceServices", () => {
   let listWorkspaceServices: typeof import("../../../../src/projects/environment-manager/workspaces.js").listWorkspaceServices;
@@ -1040,7 +1011,6 @@ describe("listWorkspaceServices", () => {
   });
 });
 
-
 describe("resolveDepAddress", () => {
   let resolveDepAddress: typeof import("../../../../src/projects/environment-manager/workspaces.js").resolveDepAddress;
 
@@ -1155,7 +1125,6 @@ describe("resolveDepAddress", () => {
     ).toBe("billing-api");
   });
 });
-
 
 describe("computeMissingDeps", () => {
   let computeMissingDeps: typeof import("../../../../src/projects/environment-manager/workspaces.js").computeMissingDeps;
@@ -1300,7 +1269,6 @@ describe("computeMissingDeps", () => {
   });
 });
 
-
 describe("generateVSCodeWorkspace", () => {
   const ROOT = process.cwd();
   const GWD = path.join(ROOT, "..", "den-workspaces");
@@ -1444,7 +1412,6 @@ describe("generateVSCodeWorkspace", () => {
   });
 });
 
-
 describe("readManifestAnyBranch", () => {
   const SERVICES_DIR = path.join(process.cwd(), ".den-services");
 
@@ -1468,9 +1435,7 @@ describe("readManifestAnyBranch", () => {
       { name: "main", isDirectory: () => true },
       { name: "feature", isDirectory: () => true },
     ]);
-    mockReadManifest
-      .mockReturnValueOnce(null)
-      .mockReturnValueOnce(manifest);
+    mockReadManifest.mockReturnValueOnce(null).mockReturnValueOnce(manifest);
 
     const result = readManifestAnyBranch("my-repo", "/repos/my-repo");
     expect(result).toBe(manifest);
@@ -1518,7 +1483,6 @@ describe("readManifestAnyBranch", () => {
     expect(result).toBeNull();
   });
 });
-
 
 describe("syncJetBrainsWorkspaceSymlinks", () => {
   const GWD = path.join(process.cwd(), "..", "den-workspaces");

@@ -9,6 +9,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser, type BrowserEngine } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 const ENGINES: BrowserEngine[] = ["chromium", "webkit"];
 type Layout = "none" | "focus" | "tabs" | "tile";
@@ -245,9 +246,10 @@ async function caseOn(pages: Page[], body: () => Promise<void>): Promise<void> {
 }
 
 const spills = async (p: Page, followMs = 5_000) => {
-  await p
-    .waitForFunction(
-      () => {
+  await until(
+    "the panes to take their size",
+    () =>
+      p.evaluate(() => {
         const panes = Array.from(
           document.querySelectorAll<HTMLElement>(".pane"),
         ).filter(
@@ -269,18 +271,17 @@ const spills = async (p: Page, followMs = 5_000) => {
           if (panes.length) panes.forEach((e) => ro.observe(e));
           else requestAnimationFrame(() => done(true));
         });
-      },
-      null,
-      { timeout: 90_000, polling: 100 },
-    )
-    .catch(async (err: Error) => {
-      const at = await p.evaluate(() =>
-        Array.from(document.querySelectorAll<HTMLElement>(".pane")).map(
-          (e) => ({ ...e.dataset, w: e.offsetWidth }),
-        ),
-      );
-      throw new Error(`${err.message} ${JSON.stringify(at)}`);
-    });
+      }),
+    { timeout: 90_000, every: 100 },
+  ).catch(async (err: Error) => {
+    const at = await p.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>(".pane")).map((e) => ({
+        ...e.dataset,
+        w: e.offsetWidth,
+      })),
+    );
+    throw new Error(`${err.message} ${JSON.stringify(at)}`);
+  });
   await p
     .waitForFunction(
       () =>
@@ -330,7 +331,7 @@ const spills = async (p: Page, followMs = 5_000) => {
 
 const switchAt = (p: Page) =>
   p.$eval("[data-by-switch]", (by) => {
-    const col = by.parentElement!;
+    const col = document.getElementById("agl")!;
     const b = by.getBoundingClientRect();
     const c = col.getBoundingClientRect();
     const cs = getComputedStyle(col);
@@ -360,7 +361,12 @@ describe("the agents page fits its window", () => {
               expect(m).toEqual([]);
               const sw = await switchAt(p);
               expect(Math.abs(sw.left - sw.right)).toBeLessThanOrEqual(1);
-              expect(sw.labels).toEqual(["Need", "Project", "My order", "Group"]);
+              expect(sw.labels).toEqual([
+                "Need",
+                "Project",
+                "My order",
+                "Group",
+              ]);
             });
           }, 120_000);
 
@@ -376,4 +382,38 @@ describe("the agents page fits its window", () => {
       expect(await spills(p)).toEqual([]);
     });
   }, 120_000);
+});
+
+const offCentre = (p: Page) =>
+  p.evaluate(() => {
+    const list = document.getElementById("agl")!;
+    list.style.setProperty("padding-right", "15px", "important");
+    const by = document
+      .querySelector("[data-by-switch]")!
+      .getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    const cs = getComputedStyle(list);
+    const inner = {
+      left:
+        box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft),
+      right:
+        box.right -
+        parseFloat(cs.borderRightWidth) -
+        parseFloat(cs.paddingRight),
+    };
+    return Math.abs((by.left + by.right - inner.left - inner.right) / 2);
+  });
+
+describe("the view switch is centred over the list when the list keeps room for a scrollbar", () => {
+  for (const engine of ENGINES)
+    for (const width of WIDTHS)
+      for (const layout of ["none", "focus"] as const)
+        it(`${engine}, ${width} wide, ${layout === "none" ? "no agent open" : "an agent open"}: the switch's middle is the list's middle`, async () => {
+          if (skip()) return;
+          await settled();
+          const p = await open(engine, width, "group", layout);
+          await caseOn([p], async () => {
+            expect(await offCentre(p)).toBeLessThanOrEqual(1);
+          });
+        }, 120_000);
 });

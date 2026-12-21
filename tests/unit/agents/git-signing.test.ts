@@ -24,17 +24,11 @@ const GLOBAL_TEXT =
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-gitsign-"));
   key = path.join(dir, "den_agents");
-  const r = spawnSync("ssh-keygen", [
-    "-q",
-    "-t",
-    "ed25519",
-    "-N",
-    "",
-    "-C",
-    "den agents",
-    "-f",
-    key,
-  ]);
+  const r = spawnSync(
+    "ssh-keygen",
+    ["-q", "-t", "ed25519", "-N", "", "-C", "den agents", "-f", key],
+    { timeout: 90_000, killSignal: "SIGKILL" },
+  );
   if (r.status !== 0) throw new Error(String(r.stderr));
   globalCfg = path.join(dir, "home", ".gitconfig");
   fs.mkdirSync(path.dirname(globalCfg));
@@ -165,7 +159,13 @@ describe("a commit made with that env", () => {
       ...agentGitEnv({ signingKey: key }),
     };
     const git = (args: string[], cwd = repo) =>
-      spawnSync("git", args, { cwd, env, encoding: "utf8" });
+      spawnSync("git", args, {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd,
+        env,
+        encoding: "utf8",
+      });
     expect(git(["init", "-q", repo], dir).status).toBe(0);
     const c = git(["commit", "-q", "--allow-empty", "-m", "agent work"]);
     expect(c.stderr).toBe("");
@@ -187,6 +187,8 @@ describe("a commit made with that env", () => {
     expect(fs.readFileSync(globalCfg, "utf8")).toBe(GLOBAL_TEXT);
     const { GIT_CONFIG_COUNT: _n, ...without } = env;
     const p = spawnSync("git", ["config", "commit.gpgsign"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: repo,
       env: without,
       encoding: "utf8",
@@ -219,13 +221,26 @@ describe("doctor's check", () => {
 
   it("a .pub that isn't the key's: the check fails, naming the step", () => {
     const other = path.join(dir, "other");
-    spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", other]);
+    spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", other], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     fs.copyFileSync(`${other}.pub`, `${key}.pub`);
     const r = checkAgentSigning({ signingKey: key }, { tmp: dir });
     expect(r.ok).toBe(false);
     expect(r.detail).toMatch(/^(a signed commit|git verify-commit) failed/);
   });
 });
+
+function gitConfigOf(env: Record<string, string>): Record<string, string> {
+  const count = Number(env.GIT_CONFIG_COUNT ?? 0);
+  return Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [
+      env[`GIT_CONFIG_KEY_${i}`],
+      env[`GIT_CONFIG_VALUE_${i}`],
+    ]),
+  );
+}
 
 describe("agents start", () => {
   afterEach(cleanupRigs);
@@ -237,9 +252,9 @@ describe("agents start", () => {
       await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
     ).toBe(0);
     const env = r.made[0].opts.env;
-    expect(env.GIT_CONFIG_COUNT).toBe("3");
-    expect(env.GIT_CONFIG_VALUE_1).toBe(key);
-    expect(env.GIT_CONFIG_VALUE_2).toBe("true");
+    const config = gitConfigOf(env);
+    expect(config["user.signingkey"]).toBe(key);
+    expect(config["commit.gpgsign"]).toBe("true");
     const r2 = await rig();
     expect(
       await cmdAgents(
@@ -247,7 +262,9 @@ describe("agents start", () => {
         r2.deps,
       ),
     ).toBe(0);
-    expect("GIT_CONFIG_COUNT" in r2.made[0].opts.env).toBe(false);
+    const unset = gitConfigOf(r2.made[0].opts.env);
+    expect(unset["user.signingkey"]).toBeUndefined();
+    expect(unset["commit.gpgsign"]).toBeUndefined();
   });
 });
 

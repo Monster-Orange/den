@@ -7,17 +7,20 @@ const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
 const LEFT: Record<string, number> = {
   "agent-helpers.js": 1,
+  "agents-keep.js": 1,
   "agents-order-actions.js": 1,
-  "agents-page.js": 18,
+  "agents-page.js": 17,
   "agents-panes.js": 2,
   "agents-rows.js": 1,
   "agents-section.js": 1,
   "appearance.js": 2,
   "bell.js": 1,
-  "../../../page-kit/ui/error-page.js": 4,
+  "../../../page-kit/ui/error-page.js": 3,
+  "../../../page-kit/ui/signin-parts.js": 1,
   "graph.js": 1,
   "../../../page-frame/ui/header.js": 2,
-  "local-dev.html": 15,
+  "local-dev.html": 14,
+  "project-legacy.js": 1,
   "persona-ui.js": 5,
   "release.html": 4,
   "server-agent-page.js": 4,
@@ -39,6 +42,7 @@ const NO_SHELL: Record<string, number> = {
 
 const BACKGROUND: Record<string, number> = {
   "alerts.js": 1,
+  "../../../coach/ui/coach-count.js": 1,
 };
 const WRITE =
   /api\(\s*"(?:POST|PUT|PATCH|DELETE)"|method:\s*"(?:POST|PUT|PATCH|DELETE)"/g;

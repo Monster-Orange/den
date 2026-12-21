@@ -59,6 +59,20 @@ async function open(
   return p;
 }
 
+const settled = (p: Page) =>
+  p.waitForFunction(
+    () => {
+      const l = document.getElementById("agl");
+      return (
+        !!l &&
+        !l.hasAttribute("aria-busy") &&
+        !l.querySelector("[role=status][aria-label]")
+      );
+    },
+    null,
+    { timeout: 20_000 },
+  );
+
 describe("a fresh Den", () => {
   let s: AgentsPageServer | null = null;
   beforeAll(async () => {
@@ -183,7 +197,11 @@ describe("a fresh Den with no runtime", () => {
 describe("after setup", () => {
   let s: AgentsPageServer | null = null;
   beforeAll(async () => {
-    if (browser) s = await startAgentsPageServer();
+    if (browser)
+      s = await startAgentsPageServer({
+        serverAgent: "never",
+        userYml: "agents:\n  unasked_exit_window_minutes: 0\n",
+      });
   }, 60_000);
   afterAll(async () => {
     await closeBrowserSuite({
@@ -191,15 +209,13 @@ describe("after setup", () => {
     });
   });
 
-  it("is off the rail (0.4.45); its page never starts it by itself; Start runs it", async () => {
+  it("is on the rail (issue 3137); its page never starts it by itself; Start runs it", async () => {
     if (!browser) return;
     const p = await open(s!, "/local-dev");
     await p.locator('.den-rail [data-nav="agents"]').waitFor();
-    expect(await p.locator('.den-rail [data-nav="server-agent"]').count()).toBe(
-      0,
-    );
+    await p.locator('#den-rail [data-nav="server-agent"]').waitFor();
     await p.goto(`${s!.base}/server-agent`);
-    await p.waitForSelector('[data-note="idle"]', { timeout: 20_000 });
+    await p.waitForSelector('[data-note="never"]', { timeout: 20_000 });
     expect(s!.made).toHaveLength(0);
     await p.locator('button[data-act="start"]').click();
     await p.waitForSelector(".sa-term .xterm", { timeout: 20_000 });
@@ -242,7 +258,7 @@ describe("after setup", () => {
     await p.context().close();
   }, 60_000);
 
-  it("Agents ranks it by its state like any agent, tagged Server (issue 773)", async () => {
+  it("Agents shows it under This Den, tagged Server (issues 773, 3137)", async () => {
     if (!browser) return;
     const p = await open(s!, "/agents");
     const row = p.locator("#agl div[data-band] button[data-kind]", {
@@ -261,32 +277,91 @@ describe("after setup", () => {
     const band = await row.evaluate((e) =>
       e.closest("[data-band]")?.getAttribute("data-band"),
     );
-    expect(["needs", "done", "working", "idle"]).toContain(band);
+    expect(band).toBe("this-den");
     await p.context().close();
   }, 60_000);
 
-  it("one project's view leaves it out: only All projects lists it (issue 773)", async () => {
+  const listed = async (by: string, at: string, exited = false) => {
+    const p = await open(s!, at, async (pg) => {
+      await pg.addInitScript((v) => {
+        localStorage.setItem("den-agents-by", v);
+      }, by);
+    });
+    await settled(p);
+    if (exited)
+      await p
+        .locator("#agl", { hasText: "Exited" })
+        .waitFor({ timeout: 20_000 });
+    const n = await p
+      .locator("#agl [data-id], #agl button[data-kind]", {
+        hasText: "Acme agent",
+      })
+      .count();
+    await p.context().close();
+    return n > 0;
+  };
+  const VIEWS = ["need", "project", "mine", "group", "standing"];
+
+  it("a project picked: the server agent is still listed, running, in each view the page offers (issue 773, changed)", async () => {
     if (!browser) return;
+    const got: Record<string, boolean> = {};
+    for (const by of VIEWS) got[by] = await listed(by, "/agents?ws=north");
+    expect(got).toEqual({
+      need: true,
+      project: true,
+      mine: true,
+      group: true,
+      standing: true,
+    });
+  }, 180_000);
+
+  it("a project picked: the server agent is still listed once stopped, in each view the page offers", async () => {
+    if (!browser) return;
+    const started = s!.made.length;
+    for (const pty of s!.made) pty.exit(143);
+    const got: Record<string, boolean> = {};
+    for (const by of VIEWS)
+      got[by] = await listed(by, "/agents?ws=north", true);
+    expect(s!.made).toHaveLength(started);
+    expect(got).toEqual({
+      need: true,
+      project: true,
+      mine: true,
+      group: true,
+      standing: true,
+    });
+  }, 180_000);
+
+  it("Remove all stopped neither counts nor removes the server agent", async () => {
+    if (!browser) return;
+    s!.seed({
+      id: "gone-1",
+      persona: "reviewer",
+      workspace: "north",
+      stoppedAt: "2026-11-06T10:00:00.000Z",
+    });
+    const BUTTON = '#agl [data-act="remove-stopped"]';
     const p = await open(s!, "/agents?ws=north");
+    await settled(p);
+    await p.locator(BUTTON).waitFor({ timeout: 20_000 });
+    expect(await p.locator(BUTTON).getAttribute("data-n")).toBe("1");
+    await p.locator(BUTTON).click();
     await p.waitForFunction(
-      () => {
-        const l = document.getElementById("agl");
-        return (
-          !!l &&
-          !l.hasAttribute("aria-busy") &&
-          !l.querySelector("[role=status][aria-label]")
-        );
-      },
+      () => !document.querySelector('#agl [data-act="remove-stopped"]'),
       null,
       { timeout: 20_000 },
     );
-    expect(
-      await p
-        .locator("#agl button[data-kind]", { hasText: "Acme agent" })
-        .count(),
-    ).toBe(0);
+    expect(await p.locator("#agl", { hasText: "Acme agent" }).count()).toBe(1);
+    expect(await p.locator(BUTTON).count()).toBe(0);
+    const all = await open(s!, "/agents");
+    await settled(all);
+    expect(await all.locator("#agl", { hasText: "Acme agent" }).count()).toBe(
+      1,
+    );
+    expect(await all.locator(BUTTON).count()).toBe(0);
+    await all.context().close();
     await p.context().close();
-  }, 60_000);
+  }, 90_000);
 
   it("⌘K has Ask the Acme agent, which opens it", async () => {
     if (!browser) return;

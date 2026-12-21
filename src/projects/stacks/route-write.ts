@@ -1,9 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
+import { syncEdgeRoutes } from "../../edge/live-sync.js";
 import {
-  beginWatch,
-  routeLoadedProbe,
+  beginRouteWatch,
   settleWatches,
   type RouteWatch,
 } from "../../edge/provider-check.js";
@@ -11,9 +11,11 @@ import {
   clearRejected,
   setAsideBeforeWrite,
 } from "../../edge/rejected-routes.js";
-import { edgeDomains, edgeNames, routeHost } from "../../edge/render.js";
+import { edgeNames } from "../../edge/render.js";
+import type { StackServer } from "../../edge/server-routes.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
+import { stackApiRoutes } from "./api-routes.js";
 import { routeHeader } from "./claims.js";
 import {
   assertStackRoutes,
@@ -27,10 +29,25 @@ import type { ResolvedProject, StackConfig } from "./types.js";
 interface RouteContext {
   edge: EdgeConfig;
   workspace: string;
+  server?: StackServer;
 }
 
 export function stackRoutesFile(edge: EdgeConfig, project: string): string {
   return path.join(edge.stateDir, "dynamic", `stack-${project}.yml`);
+}
+
+export function assertRoutesFree(
+  ctx: RouteContext,
+  s: StackConfig,
+  resolved: ResolvedProject,
+  leaving?: string,
+): void {
+  if (!Object.keys(s.routes).length) return;
+  const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
+  assertStackRoutes(s.name, renderStackRoutes(ctx.edge, s, resolved), {
+    dir: path.dirname(file),
+    file: [path.basename(file), leaving ?? ""],
+  });
 }
 
 export function writeStackRoutes(
@@ -39,10 +56,20 @@ export function writeStackRoutes(
   resolved: ResolvedProject,
   batch?: RouteWatch[],
 ): void {
+  if (ctx.server) {
+    ctx.server.pending.set(
+      projectName(s.name, ctx.workspace),
+      Object.keys(s.routes).length
+        ? stackApiRoutes(ctx.edge, s, resolved)
+        : null,
+    );
+    return;
+  }
   const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   if (!Object.keys(s.routes).length) {
     fs.rmSync(file, { force: true });
     clearRejected(ctx.edge.stateDir, path.basename(file));
+    if (!batch) syncEdgeRoutes(ctx.edge);
     return;
   }
   const project = projectName(s.name, ctx.workspace);
@@ -54,19 +81,12 @@ export function writeStackRoutes(
   });
   const cert = stackCertificate(ctx.edge, s.name, project);
   const container = edgeNames(ctx.edge.org).container;
-  const watch = beginWatch({
-    stateDir: ctx.edge.stateDir,
+  const watch = beginRouteWatch(
+    ctx.edge,
     container,
-    file: path.basename(file),
-    probe: routeLoadedProbe(
-      ctx.edge,
-      routeHost(
-        `${Object.keys(s.routes).sort()[0]}.${s.name}`,
-        edgeDomains(ctx.edge)[0],
-      ),
-      container,
-    ),
-  });
+    path.basename(file),
+    `${Object.keys(s.routes).sort()[0]}.${s.name}`,
+  );
   writeFileAtomic(
     file,
     (ctx.edge.managed === false
@@ -77,6 +97,7 @@ export function writeStackRoutes(
   );
   if (batch) batch.push(watch);
   else {
+    syncEdgeRoutes(ctx.edge);
     const [rejected] = settleWatches([watch]);
     if (rejected) throw rejected;
   }

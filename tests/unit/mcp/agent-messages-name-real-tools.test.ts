@@ -34,6 +34,19 @@ const NOT_TOOLS: Readonly<Record<string, string>> = {
   rolled_back: "an update's state",
   pr_opened: "a pin step's state (release_status's denUpdate.pin.state)",
   push_failed: "a pin step's state (release_status's denUpdate.pin.state)",
+  no_answer: "a den_ask refusal code",
+  ask_id: "den_ask_reply's parameter",
+  hub_group_send:
+    "Hub's tool, named by den_ask as the way to reach a project that has a Hub group",
+  not_an_agent: "a den_ask refusal code",
+  no_such_project: "a den_ask refusal code",
+  own_den: "a den_ask refusal code",
+  ambiguous_project: "a den_ask refusal code",
+  no_lead: "a den_ask refusal code",
+  lead_not_running: "a den_ask refusal code",
+  refused_by_setting: "a den_ask refusal code",
+  not_your_ask: "a den_ask refusal code",
+  unknown_ask: "a den_ask refusal code",
 };
 
 const cfg = (): ResolvedMcpConfig => ({

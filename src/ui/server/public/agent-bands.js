@@ -123,7 +123,14 @@ export function tagHtml(r, { all = false, name, pc } = {}) {
   return `<span class="ptag" data-ptag="project"${at}>${esc(n)}</span>`;
 }
 
-export function attnSub(rows, scope, seenNow) {
+export function needsCount(rows, seenNow) {
+  const c = attentionCounts(
+    (rows ?? []).map((r) => ({ state: rowState(r, seenNow) })),
+  );
+  return c.needs ?? 0;
+}
+
+export function attnSub(rows, scope, seenNow, stopped = 0) {
   const list = rows ?? [];
   const agents = list.filter((r) => r.kind === "agent").length;
   const shells = list.length - agents;
@@ -144,6 +151,7 @@ export function attnSub(rows, scope, seenNow) {
           n: c[s],
         }),
       );
+  if (stopped > 0) parts.push(t("ag.stoppedGroup", { n: stopped }));
   if (scope) parts.push(scope);
   return parts.join(" · ");
 }

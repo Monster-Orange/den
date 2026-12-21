@@ -6,12 +6,13 @@ import * as path from "path";
 import { pathToFileURL } from "url";
 import { GateStore } from "../../../src/gate/store.js";
 import { pidRunning } from "../../../src/shared/process/process-group.js";
+import { endKids } from "./end-kids.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];
 const strays: number[] = [];
-afterEach(() => {
-  for (const k of kids.splice(0)) if (k.exitCode === null) k.kill("SIGKILL");
+afterEach(async () => {
+  await endKids(kids);
   for (const p of strays.splice(0))
     try {
       process.kill(p, "SIGKILL");
@@ -41,6 +42,8 @@ async function within(ms: number, ok: () => boolean): Promise<number> {
 
 function slowPsPath(): string {
   const real = execFileSync("sh", ["-c", "command -v ps"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
   }).trim();
   const d = tmp("ps");
@@ -193,7 +196,7 @@ describe("a run's worker tree", () => {
           return execFileSync(
             "ps",
             ["-o", "pid=,ppid=,pgid=,stat=", "-p", String(pid)],
-            { encoding: "utf-8" },
+            { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
           ).trim();
         } catch {
           return `${pid} not in ps`;

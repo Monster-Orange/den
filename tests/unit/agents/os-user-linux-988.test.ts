@@ -52,13 +52,20 @@ function as(who: string, argv: string[]) {
     "su",
     ["-s", "/bin/sh", who, "-c", real(argv).map(q).join(" ")],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       env: SYSTEM_ENV,
     },
   );
 }
 const root = (argv: string[]) =>
-  spawnSync(argv[0]!, argv.slice(1), { encoding: "utf-8", env: SYSTEM_ENV });
+  spawnSync(argv[0]!, argv.slice(1), {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    encoding: "utf-8",
+    env: SYSTEM_ENV,
+  });
 
 function facts() {
   const m = machineReadDeps();
@@ -84,6 +91,8 @@ const TEXT = {
 };
 const rootRun: PlanRunner = (argv, stdin) => {
   const r = spawnSync(argv[0]!, argv.slice(1), {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
     env: SYSTEM_ENV,
     input: stdin ?? "",

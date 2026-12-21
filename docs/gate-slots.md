@@ -6,6 +6,13 @@ Browser and cpu runs wait in separate lines, first come, first served within
 each: a cpu run never waits behind a browser run, and a browser run never
 waits behind a cpu run. A run is never stopped by another.
 
+## Which of an agent's commands go through the gate
+
+Den sends these through `gate run` by default: `jest`, `vitest`, `tsc`,
+`playwright`, `npm test`, `npm run test*`, `node --test`, `eslint`,
+`npm run typecheck` and `npm run lint*` (`*` matches any end). Set your own
+list with `gate.route_commands`; a list you set stays as you set it.
+
 ## cpu runs beside a browser run
 
 Up to `cpu_slots_beside_browser` cpu runs (default 2, never more than
@@ -68,6 +75,13 @@ takes one reading when it starts, before it serves, and reads again in the
 background after that. Its requests never wait for `sysctl`. On a platform with
 no reading (neither macOS nor Linux), memory isn't measured, and memory holds
 don't apply. `gate status`, the Gate pop-up and `den doctor` say so.
+
+Every change to the queue takes a lock for a moment. One try waits
+`lock_wait_seconds` (default 10; `gate settings --lock-wait-seconds N`). A
+queued `gate run` keeps its place and tries again, so a slow machine doesn't
+drop it. Any other caller gets the code `gate_lock_busy`. A lock whose holder
+is gone is taken over at once. Waits that ran past it in the last
+day show as `lockGiveUps` in gate status, and in `den doctor`.
 
 `den doctor` lists the VMs here (OrbStack machines, and Docker's VM when it
 isn't OrbStack's) with the memory and cpus each reserves, and warns when
@@ -178,10 +192,17 @@ so the slot is held by a claim and a lease, not by a process:
   "Your browser slot is granted: <id>. Call gate_slot_request with this id
   to start …". Den types it only at the agent's input prompt, as it does a
   Hub comment, and holds it otherwise.
+- While the agent isn't at its prompt, its ask isn't granted: it keeps its
+  place, others go ahead, and `gate_slot_status` shows `waitingForPrompt`.
+  It is granted when the agent is back at its prompt, or at once when the
+  agent asks with its `id` and a slot is free. So a claim window never runs
+  out before the agent could hear of the grant.
 - The agent claims it by calling `gate_slot_request` with the id. Not
   claimed within `claim_minutes` (default 3) while someone else waits, it
   goes to the next in line (`passed-unclaimed` in the slot log). The agent
-  goes back in line and is told so.
+  goes back in line and is told so. After 3 unclaimed passes it gets one
+  more line asking it to claim or cancel, and `gate_slot_status` shows
+  `passes` and `firstAskedAt`.
 - While it holds the slot, the agent renews it the same way, every
   `mcp_renew_minutes` (default 5). A slot not renewed for
   `mcp_lapse_minutes` (default 15) and past its estimate plus
@@ -190,7 +211,7 @@ so the slot is held by a claim and a lease, not by a process:
   says so.
 
 `gate run` holders are unchanged: they hold while their process runs.
-Change the four settings in Settings › Server, or with
+Change the four settings in Settings › Tests, or with
 `den gate settings --claim-minutes N --mcp-renew-minutes N --mcp-lapse-minutes N --mcp-grace-minutes N`.
 
 ## A release run a person waits on
@@ -211,12 +232,22 @@ issue the person reported. It goes to the front of its kind's waiting runs.
 - Between marked runs only: it never passes another marked run that has
   waited `priority_pass_limit_minutes`. The default, 0, means it never
   passes another marked run.
-- It also passes earlier waiting runs of the other kind that have waited
-  up to `release_pass_other_kind_minutes` (default 30): while it waits, a
-  cpu run asked before a browser release run doesn't start in a slot the
-  release run needs, and a browser run asked before a cpu release run
-  doesn't start either. It stops at the first one that has waited longer,
-  and at any marked run. At 0 it passes none of them.
+- It also goes ahead of earlier waiting runs of the other kind that have
+  waited up to `release_pass_other_kind_minutes` (default 30). It stops at
+  the first one that has waited longer, and at any marked run. At 0 it
+  passes none of them. This setting only orders the queue.
+- While a browser release run waits for this machine, no new cpu run starts
+  here beyond `cpu_slots_beside_release_browser`, however early it was
+  asked, so the release run waits no longer than the cpu runs already going
+  (issue 3246). One exception: while a plain browser run holds the browser
+  slot, a cpu run that would end before that slot frees, by the holder's
+  expected end, still starts. Once the holder is past its expected end,
+  every new cpu run waits. A release run that only runs on test boxes holds
+  nothing here, and a browser run on a test box does not count as a cpu run
+  for any of this.
+- A release browser run starts alone, so it may start later than the same
+  run without priority would. `gate status` names the runs it waits for and
+  when they are expected to end.
 - `priority_agents` (default 1) lets agents ask for it. At 0, only a person
   may. The MCP tool `gate_slot_request` takes `priority: "release"` and a
   `reason` too.
@@ -226,7 +257,7 @@ issue the person reported. It goes to the front of its kind's waiting runs.
 - `gate status` (text and `--json`), and the queue on the Agents page, show
   the priority and its reason.
 
-Change the four settings in Settings › Server, or with
+Change the four settings in Settings › Tests, or with
 `den gate settings --priority-max N --priority-pass-limit-minutes N --release-pass-other-kind-minutes N --priority-agents 0|1`.
 `--priority-max 0` turns release priority off for every repo on the machine,
 so it warns first and changes nothing (exit 1) unless you add `--yes`. A
@@ -255,8 +286,41 @@ Ctrl-C (SIGINT) and SIGQUIT give it back at once. A holder whose run ends
 frees its slot at once, as before. Agents' MCP asks and CI runners keep
 their own leases.
 
-Change it in Settings › Server, or with `den gate settings
+Change it in Settings › Tests, or with `den gate settings
 --waiter-return-minutes N` (0: a gone waiter loses its place at once).
+
+## A stopped agent's overrun slot is given back
+
+Den ends a slot by itself when all of these are true:
+
+- its agent is stopped, has exited, or waits on a permission or trust dialog;
+- it has held the slot for more than twice its estimate;
+- its command has written nothing for `holder_silent_minutes` (default 10).
+  A slot asked for over MCP has no command of its own, so it counts as silent.
+
+The command's process group gets SIGTERM, then SIGKILL after
+`reap_grace_seconds`. The agent is told why, the audit records "ended by Den:
+holder stopped, run overran", and the bell keeps a note that asks nothing. A
+working agent keeps its slot. A run whose output Den can't see (one in a
+terminal) is left alone.
+
+Every Den install on the machine shares the gate, so each slot records the
+install of the agent that asked. Den gives back only its own agents' slots: an
+agent with the same name in another install keeps its own, and so does a slot
+with no install recorded.
+
+To see its silence, Den reads an agent's run through a pipe when it has no
+terminal. A background process that outlives the command loses its output: the
+pipe closes a second after the command ends, and the next write fails.
+
+Change the time in Settings › Tests, or with `den gate settings
+--holder-silent-minutes N`.
+
+While an agent holds a slot past `overrun_bell_multiple` times its expected
+time, its new asks are refused at once (`gate-overrun-held`) instead of
+queuing behind it. The refusal names the slot and how to end it, and the
+project's lead is told about the overrun too.
+Only slots of agents in the same install count.
 
 ## What a run leaves behind is stopped
 
@@ -283,7 +347,7 @@ The command has no terminal, so one that asks for a password on it (an ssh
 or git prompt, pinentry) fails at once with "Device not configured"
 (ENXIO). Give such a command its password another way.
 
-Change the grace in Settings › Server, or with `den gate settings
+Change the grace in Settings › Tests, or with `den gate settings
 --reap-grace-seconds N`.
 
 ## No run starts while the machine is overloaded
@@ -301,7 +365,7 @@ machine stalls: an 18-core one reset twice at a 5-minute load of about 34.
 `cpu_hold_load`, which holds only cpu asks, and only during a release
 browser run.
 
-Change them in Settings › Server, or with `den gate settings
+Change them in Settings › Tests, or with `den gate settings
 --max-start-load N --max-start-wait-minutes N` (wait 0: no limit).
 
 ## Let one waiting run go ahead of yours
@@ -332,7 +396,7 @@ back of the queue.
 ## Priority classes per project
 
 Off by default: with no classes set, the queue is first come, exactly as
-above. A person sets three lines in Settings › Server, or with
+above. A person sets three lines in Settings › Tests, or with
 `den gate settings`:
 
 ```sh
@@ -521,7 +585,7 @@ The answers:
   same rules as `gate run --priority release` (above). The slot log's
   `priority` row names the runner (`by: "runner:<name>"`) and the reason.
   Without a reason: 400 `reason_required`, and nothing is queued. When
-  `priority_runners` is 0 (Settings › Server, or
+  `priority_runners` is 0 (Settings › Tests, or
   `den gate settings --priority-runners 0`): 403 `priority_refused`, and
   nothing is queued; ask without priority to wait in the normal queue.
 - 401 `token_revoked`: the person revoked the token; its slots are free.
@@ -539,7 +603,7 @@ A team often has idle machines that can run browser tests. Set each one
 up as a **test box**, and it brings its own browser slots. With no boxes
 set (the default), nothing changes.
 
-Set a box in Settings › Server › Test boxes, or:
+Set a box in Settings › Tests › Test boxes, or:
 
 ```sh
 den gate box add box1 --ssh ci@box1.example --slots 1 --hold-file heavy.hold
@@ -604,7 +668,7 @@ den gate box disable box3
   closes, or when the box is turned off. No new slot is given after.
 - Each box is on unless turned off. An existing `settings.json` with boxes
   loads unchanged: on, no window, the global recheck.
-- Turning a box on or off is a person's only (Settings › Server › Test
+- Turning a box on or off is a person's only (Settings › Tests › Test
   boxes, or the CLI), and goes in the audit, like adding or removing one.
 
 `gate status`, the queue pop-up and `den doctor` say why a box is
@@ -695,6 +759,8 @@ run opened itself, never 80 or 443. A box run pins `localhost` and
 allowed `127.0.0.1:*` reaches `localhost:<its port>` (where Den's test
 servers listen), and the reverse. `::1` and the rest of `127.0.0.0/8` are
 not the same host:
+
+One address beyond loopback is allowed: the Hub Den is linked to (`hub.url`). A box run's browser may open that Hub's exact https address (and its `wss` twin) on the default port, so an agent can load a Hub page; any other https host, a look-alike name, a subdomain, plain http, an address with a user name, or another port stays blocked. Signing in to a Hub page is separate.
 
 ```sh
 den gate run --kind browser --box mini --base-url 'http://127.0.0.1:*' -- npx jest tests/unit/server/x.browser.test.ts
@@ -842,7 +908,7 @@ to connect()`.
 `gate status`, the queue on the Agents page and `den doctor` show each
 slot's box and each box's state, with why a box is skipped. The slot log
 (`events.jsonl`) names the box on each grant and release. Both settings
-are in Settings › Server, or
+are in Settings › Tests, or
 `den gate settings --box-check-timeout-seconds N --box-recheck-seconds N`.
 
 ## Runs inside a held slot
@@ -883,7 +949,7 @@ den gate runner remove acme/app --box box1
 ```
 
 An entry widens what runs on a box. A person changes them here or in
-Settings › Server › CI runner entries; an agent asks with the held write
+Settings › Tests › CI runner entries; an agent asks with the held write
 `gate_runner_entry_set`, which always waits for the person's Allow.
 
 For now these are settings only: Den doesn't start runners yet. A pure
@@ -923,7 +989,7 @@ Who removes them:
   its run ended, and never when the slots can't be read for sure.
 
 Den's server sweep is a gate setting, `gate.throwaway_sweep`, on (1) by
-default (Settings › Server, "Remove throwaway test containers", or
+default (Settings › Tests, "Remove throwaway test containers", or
 `gate settings --throwaway-sweep 0|1`). Off, Den's server never runs
 docker for throwaway containers: they stay until `gate run` or a person
 removes them, and `den doctor` says the sweep is off. Turning it off

@@ -1,5 +1,5 @@
-import { denToolsOld } from "../shared/agents/den-tools-version.js";
 import { apiOnlyNames } from "../shared/agents/api-only.js";
+import { typedAs } from "./sends-line.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
 import * as fs from "fs";
@@ -13,10 +13,7 @@ import {
   UPLOAD_DEFAULTS,
   type UploadSettings,
 } from "../shared/agents/uploads.js";
-import {
-  SERVER_SCOPE,
-  isServerScope,
-} from "../shared/agents/server-agent.js";
+import { SERVER_SCOPE, isServerScope } from "../shared/agents/server-agent.js";
 import {
   personKey,
   withAgentStates,
@@ -46,11 +43,7 @@ import type {
   RotationInfo,
   RotationPolicy,
 } from "../shared/agents/rotation.js";
-import {
-  connectHost,
-  noHost,
-  type HostClient,
-} from "./client.js";
+import { connectHost, noHost, type HostClient } from "./client.js";
 import { parseSessionName } from "./names.js";
 import { sessionPaths } from "./paths.js";
 import { loadPty, type PtyLoad } from "./pty.js";
@@ -78,20 +71,21 @@ import {
   defaultHubNow,
   isStoppedState,
   mcpStaleOf,
-  withDenTools,
+  restartReasons,
+  loginAccount,
   newerOf,
   noteEnded,
   rowHelpers,
   type AgentRow,
 } from "../agents/agent-ops.js";
+import { standingOf } from "../agents/standing-row.js";
+import { marksOf, rowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
+import { answerReplay, claudePane } from "./replay-end.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
-import {
-  agentOrderOf,
-  inAgentOrder,
-} from "../shared/agents/order.js";
+import { agentOrderOf, inAgentOrder } from "../shared/agents/order.js";
 import { annotateRows } from "../shared/agents/pins.js";
 import { agentHubWork } from "../hub-link/hub-delivery-service.js";
 import {
@@ -99,6 +93,7 @@ import {
   usesInstallToken,
 } from "../hub-link/hub-agent-tokens.js";
 import { hubToolsRestarting } from "../hub-link/hub-tools-service.js";
+import { restartingKeys } from "../ui/server/restart-live.js";
 import { terminalReportOnly } from "./terminal-reports.js";
 import {
   clearDraft,
@@ -185,7 +180,7 @@ interface Resolved {
   waitingAgents: () => ReadonlySet<string>;
   waitingWhy: () => ReadonlyMap<string, string>;
   activity: () => ReadonlyMap<string, "working" | "idle">;
-  typed: (id: string) => void;
+  typed: (id: string, sent: boolean, moved: boolean) => void;
   draftWaiting: (agent: string) => number;
   rotationPolicy?: SessionRouteDeps["rotationPolicy"];
   restartResume?: SessionRouteDeps["restartResume"];
@@ -256,9 +251,9 @@ function resolve(d: SessionRouteDeps = {}): Resolved {
     activity: d.activity ?? (() => new Map<string, "working" | "idle">()),
     typed:
       d.typed ??
-      ((id) =>
+      ((id, ...keys) =>
         void import("../notifications/notification-service.js")
-          .then((m) => m.personTyped(id))
+          .then((m) => m.personTyped(id, ...keys))
           .catch(() => undefined)),
     draftWaiting: d.draftWaiting ?? defaultDraftWaiting,
     hubNow: d.hubNow ?? (() => defaultHubNow()),
@@ -401,6 +396,7 @@ export interface ListedSession extends BlockedRow {
   modeRunning?: string;
   modeOwn?: boolean;
   skillPacks?: "off" | "on" | string[];
+  skillsOff?: string[];
   modeFollowed?: string;
   allow?: string[];
   overrides?: Override[];
@@ -435,6 +431,7 @@ export interface ListedSession extends BlockedRow {
   mcpStale?: AgentRow["mcpStale"];
   mcpFailed?: AgentRow["mcpFailed"];
   toolsRestarting?: true;
+  restartQueued?: true;
   compacting?: {
     active: boolean;
     count: number;
@@ -531,10 +528,12 @@ export function listedSessions(
         id: string,
       ) => import("../hub-link/hub-delivery-loop.js").AgentHubWork | null;
       helpersOf?: HelpersOf;
+      env?: NodeJS.ProcessEnv;
     },
   also?: string,
   hubUrl?: string | null,
 ): ListedSession[] {
+  const account = loginAccount(d.env ?? process.env);
   const dist = d.dist();
   const active = new Set(d.activeWorkspaces());
   if (also) active.add(also);
@@ -574,6 +573,7 @@ export function listedSessions(
   const records = all.filter((r) => active.has(r.workspace));
   const revoked = revokedAgentIds(d.stateDir());
   const toolsRestarting = hubToolsRestarting();
+  const heldByDen = new Set(restartingKeys());
   const waiting = d.waitingAgents?.() ?? new Set<string>();
   const why = d.waitingWhy?.() ?? new Map<string, string>();
   const doing = d.activity?.() ?? new Map<string, "working" | "idle">();
@@ -591,12 +591,9 @@ export function listedSessions(
     return set ? !set.has(repo) : false;
   };
   const ownPacks = ownAgentsConfig();
-  for (const r of agentRows(
-    mine,
-    records,
-    d.stateDir(),
-    d.rotationPolicy?.(),
-  )) {
+  const marked = marksOf(d.stateDir());
+  const policyOf = d.rotationPolicy?.();
+  for (const r of agentRows(mine, records, d.stateDir(), policyOf)) {
     const rec = records.find((x) => x.id === r.agent)!;
     const s = r.session;
     if (s) agentSessions.add(s.ref.id);
@@ -648,6 +645,7 @@ export function listedSessions(
           : {};
       })(),
       ...skillPacksOf(ownPacks[rec.id]?.skillPacks),
+      ...(rec.skillsOff?.length ? { skillsOff: [...rec.skillsOff] } : {}),
       ...(rec.allow?.length ? { allow: [...rec.allow] } : {}),
       ...(rec.overrides?.length ? { overrides: [...rec.overrides] } : {}),
       ...(rec.resumeOnRestart !== undefined
@@ -678,19 +676,22 @@ export function listedSessions(
             ...(why.has(rec.id) ? { waitingWhy: why.get(rec.id) } : {}),
           }
         : {}),
-      ...(r.trustWait && s && !s.exited
-        ? { waiting: true, waitingWhy: "trust" }
+      ...((r.trustWait || r.accountWait) && s && !s.exited
+        ? { waiting: true, waitingWhy: r.trustWait ? "trust" : "account" }
         : {}),
       ...(doing.has(rec.id) &&
       s &&
       !s.exited &&
       !waiting.has(rec.id) &&
-      !r.trustWait
+      !r.trustWait &&
+      !r.accountWait
         ? { activity: doing.get(rec.id) }
         : {}),
       ...(r.trustDeclined ? { trustDeclined: true as const } : {}),
       ...(r.handoffOnFile ? { handoffOnFile: true as const } : {}),
       ...(r.restartFailed ? { restartFailed: { ...r.restartFailed } } : {}),
+      ...standingOf(r),
+      ...rowFacts(d.stateDir(), rec, r, marked, policyOf?.(rec)?.onPrMerged),
       ...(() => {
         const w = (d.hubWork ?? agentHubWork)(rec.id);
         return w ? { hubWork: w } : {};
@@ -703,10 +704,7 @@ export function listedSessions(
             : mcpStaleOf(agentFilesDir(d.stateDir(), rec.id), hubUrl, {
                 waiting: hubUrl === null && hubTokenProblem() !== null,
               });
-        const st = withDenTools(
-          hub,
-          denToolsOld(rec, r.startedAt, d.stateDir()),
-        );
+        const st = restartReasons(hub, rec, r.startedAt, d.stateDir(), account);
         return st ? { mcpStale: st } : {};
       })(),
       ...(() => {
@@ -719,7 +717,9 @@ export function listedSessions(
         : {}),
       ...(toolsRestarting.has(rec.id)
         ? { toolsRestarting: true as const }
-        : {}),
+        : heldByDen.has(`${rec.workspace}/${rec.id}`)
+          ? { restartQueued: true as const }
+          : {}),
       ...contextFields(d.stateDir(), rec.id, isStoppedState(r.state)),
       ...(() => {
         const live = !isStoppedState(r.state);
@@ -1506,6 +1506,7 @@ export async function handleSessionUpgrade(
       type: "session",
       id: s.ref.id,
       name: s.name,
+      ...claudePane(s.ref.id, d.stateDir),
       workspace: p.workspace,
       label: p.name,
       viewers,
@@ -1535,17 +1536,14 @@ export async function handleSessionUpgrade(
       );
     },
   });
-  att.ready.catch((e: Error) => {
-    ws.send(JSON.stringify({ type: "error", error: e.message }));
-    ws.close(WS_CLOSE.internal, "attach failed");
-  });
+  answerReplay(att.ready, ws, client, s.ref.id, d.stateDir);
   ws.on("message", (data: Buffer, binary: boolean) => {
     if (binary) {
       if (!exited && data.length) {
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id);
+          d.typed(s.ref.id, ...typedAs(data));
           noteInput(s.ref.id, data);
         }
       }
@@ -1582,7 +1580,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id);
+          d.typed(s.ref.id, ...typedAs(data));
           noteInput(s.ref.id, data);
         }
       }
@@ -1669,7 +1667,10 @@ async function helpersRunning(
   let needs = 0;
   for (const r of keep ? rows.filter((x) => keep(x.workspace)) : rows)
     if (isNeedsYouRow(r)) needs += 1;
-  sendJson(res, { running: helpersRunningIn(rows, keep), needs });
+  const agents = listRecords(d.stateDir()).filter(
+    (r) => !isServerScope(r.workspace) && (!keep || keep(r.workspace)),
+  ).length;
+  sendJson(res, { running: helpersRunningIn(rows, keep), needs, agents });
   return true;
 }
 

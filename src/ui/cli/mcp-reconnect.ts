@@ -1,6 +1,5 @@
 import {
   hubMcpProven,
-  hubToolsListed,
   mcpLoadFailures,
   readHubMcpInit,
 } from "../../shared/agents/hub-mcp-connect.js";
@@ -30,12 +29,8 @@ export interface HubToolsMissing {
   listing?: true;
 }
 
-const BACKOFF_MS = 60_000;
-const BACKOFF_MAX_MS = 30 * 60_000;
-
 export async function hubToolsMissing(
   d: AgentsResolved,
-  now = Date.now(),
 ): Promise<HubToolsMissing[]> {
   if ((await hubNow(d, true)) === null) return [];
   const c = await d.connectExisting();
@@ -48,11 +43,7 @@ export async function hubToolsMissing(
   const out: HubToolsMissing[] = [];
   for (const rec of listRecords(d.stateDir())) {
     if (!live.some((s) => s.ref.id === rec.session.id)) continue;
-    if (
-      mcpLoadFailures(d.stateDir(), rec, now).some(
-        (f) => f.server === HUB_SERVER,
-      )
-    )
+    if (mcpLoadFailures(d.stateDir(), rec).some((f) => f.server === HUB_SERVER))
       out.push({
         id: rec.id,
         workspace: rec.workspace,
@@ -78,38 +69,46 @@ const idleNoDialog = async (
   !(await agentDialogKind(d, id)) &&
   (await agentInputState(d, id, new Set(), quietMs)) === "idle";
 
-function logTold(
-  log: ((line: string) => void) | undefined,
-  id: string,
-  t: { told: true } | { told: false; why: string },
-): void {
-  log?.(
-    t.told
-      ? `agent ${id}: restarted to load Hub's tools`
-      : `agent ${id}: restarted to load Hub's tools; its note wasn't typed (${t.why})`,
-  );
-}
-
-function restartPacing(baseMs: number, now: () => number) {
-  const tries = new Map<string, number>();
-  const restarted = new Map<string, { n: number; at: number }>();
+function restartGuard(
+  d: AgentsResolved,
+  opts: {
+    log?: (line: string) => void;
+    gaveUp?: (id: string, workspace: string, error: string) => void;
+    listed?: (id: string) => void;
+  },
+) {
+  const listingTried = new Set<string>();
+  const belled = new Set<string>();
+  const restarted = new Set<string>();
+  const bellOnce = (m: HubToolsMissing) => {
+    if (belled.has(m.id)) return;
+    belled.add(m.id);
+    const error =
+      readHubMcpInit(d.stateDir(), m.id)?.error ??
+      (m.listing ? "listing Hub's tools failed" : "Hub's tools didn't load");
+    opts.gaveUp?.(m.id, m.workspace, error);
+    opts.log?.(
+      `agent ${m.id}: ${error} again after Den's restart; not restarted again until it has Hub's tools`,
+    );
+  };
   return {
-    tries: (id: string) => tries.get(id) ?? 0,
-    count: (id: string, n: number) => tries.set(id, n),
-    restarted: (id: string) =>
-      restarted.set(id, { n: (restarted.get(id)?.n ?? 0) + 1, at: now() }),
-    tooSoon(id: string) {
-      const r = restarted.get(id);
-      if (!r) return false;
-      const wait = baseMs * 2 ** (r.n - 1);
-      return now() - r.at < Math.min(wait, BACKOFF_MAX_MS);
+    restarted: (id: string) => void restarted.add(id),
+    listing: (id: string, tried: boolean) =>
+      void (tried ? listingTried.add(id) : listingTried.delete(id)),
+    blocks(m: HubToolsMissing): boolean {
+      const tried =
+        restarted.has(m.id) || (m.listing && listingTried.has(m.id));
+      if (tried) bellOnce(m);
+      return !!tried;
     },
-    forget(done: (id: string) => boolean) {
-      for (const id of new Set([...tries.keys(), ...restarted.keys()]))
-        if (done(id)) {
-          tries.delete(id);
-          restarted.delete(id);
-        }
+    forgetProven() {
+      for (const id of new Set([...restarted, ...listingTried])) {
+        const rec = readRecord(d.stateDir(), id);
+        if (!rec || !hubMcpProven(d.stateDir(), rec)) continue;
+        restarted.delete(id);
+        listingTried.delete(id);
+        if (belled.delete(id)) opts.listed?.(id);
+      }
     },
   };
 }
@@ -129,8 +128,6 @@ export function mcpReconnect(
     heldPollMs?: number;
     later?: (look: () => Promise<void>, ms: number) => void;
     quietMs?: number;
-    backoffMs?: number;
-    now?: () => number;
   },
 ): McpReconnect {
   const look = async (
@@ -156,6 +153,12 @@ export function mcpReconnect(
     return null;
   };
   const notes = new Map<string, { held: boolean }>();
+  const told = (id: string, t: { told: true } | { told: false; why: string }) =>
+    opts.log?.(
+      t.told
+        ? `agent ${id}: restarted to load Hub's tools`
+        : `agent ${id}: restarted to load Hub's tools; its note wasn't typed (${t.why})`,
+    );
   const tell = async (
     id: string,
     workspace: string,
@@ -184,7 +187,7 @@ export function mcpReconnect(
       if (t) {
         notes.delete(id);
         if (n.held) opts.cleared?.(id);
-        logTold(opts.log, id, t);
+        told(id, t);
         return;
       }
       (opts.later ?? ((f, ms) => void setTimeout(() => void f(), ms).unref()))(
@@ -194,49 +197,31 @@ export function mcpReconnect(
     };
     await step();
   };
-  const now = opts.now ?? (() => Date.now());
-  const pace = restartPacing(opts.backoffMs ?? BACKOFF_MS, now);
+  const tries = new Map<string, number>();
   const running = new Map<string, Promise<void>>();
-  const listingTried = new Set<string>();
-  const belled = new Set<string>();
+  const guard = restartGuard(d, opts);
   return {
     async tick() {
-      for (const id of listingTried) {
-        if (!hubToolsListed(d.stateDir(), id)) continue;
-        listingTried.delete(id);
-        if (belled.delete(id)) opts.listed?.(id);
-      }
-      const missing = await (opts.missing ?? hubToolsMissing)(d, now());
+      guard.forgetProven();
+      const missing = await (opts.missing ?? hubToolsMissing)(d);
       const ids = new Set(missing.map((m) => m.id));
-      pace.forget((id) => !ids.has(id) && hubMcpProven(d.stateDir(), id));
+      for (const id of tries.keys()) if (!ids.has(id)) tries.delete(id);
       if (!missing.length || !(await opts.hubUp().catch(() => false)))
         return [];
       const max = opts.attempts();
       const began: string[] = [];
       for (const m of missing) {
         if (running.has(m.id) || notes.has(m.id)) continue;
-        if (m.listing && listingTried.has(m.id)) {
-          if (!belled.has(m.id)) {
-            belled.add(m.id);
-            const error =
-              readHubMcpInit(d.stateDir(), m.id)?.error ??
-              "listing Hub's tools failed";
-            opts.gaveUp?.(m.id, m.workspace, error);
-            opts.log?.(
-              `agent ${m.id}: ${error} again after Den's restart; not restarted again until a listing works`,
-            );
-          }
-          continue;
-        }
-        const n = pace.tries(m.id);
-        if ((max > 0 && n >= max) || pace.tooSoon(m.id)) continue;
-        pace.count(m.id, n + 1);
-        if (m.listing) listingTried.add(m.id);
+        if (guard.blocks(m)) continue;
+        const n = tries.get(m.id) ?? 0;
+        if (max > 0 && n >= max) continue;
+        tries.set(m.id, n + 1);
+        if (m.listing) guard.listing(m.id, true);
         began.push(m.id);
         const p = restartAgent(d, m.id, m.workspace, "after-turn", {
           pollMs: opts.pollMs,
         })
-          .then(() => pace.restarted(m.id))
+          .then(() => guard.restarted(m.id))
           .then(() =>
             tell(
               m.id,
@@ -246,8 +231,8 @@ export function mcpReconnect(
           )
           .catch((err: unknown) => {
             if (err instanceof AgentError && err.code === "still_busy") {
-              pace.count(m.id, n);
-              if (m.listing) listingTried.delete(m.id);
+              tries.set(m.id, n);
+              if (m.listing) guard.listing(m.id, false);
               opts.log?.(
                 `agent ${m.id}: still running a job or its turn; Hub's tools restart tried again later`,
               );

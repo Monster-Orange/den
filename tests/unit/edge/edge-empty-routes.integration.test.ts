@@ -6,12 +6,18 @@ import * as http from "http";
 import * as path from "path";
 import type { AddressInfo } from "net";
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
+import { safeSyncRoutes } from "../../../src/edge/live-sync.js";
 import { edgeCommand, renderEdgeDynamic } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  publishedPort,
+} from "./helpers/docker-edge.js";
 
 const NAME = `den-test-edge-empty-${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
 
+const VOL = `${NAME}-live`;
 let started = false;
 let dir = "";
 const upstream = http.createServer((_req, res) => res.end("ok"));
@@ -40,6 +46,12 @@ afterAll(async () => {
       stdio: "ignore",
       timeout: 60_000,
     });
+  if (started)
+    spawnSync("docker", ["volume", "rm", "-f", VOL], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
   await new Promise<void>((r) => upstream.close(() => r()));
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
 }, 90_000);
@@ -49,7 +61,7 @@ describe("an edge with no routes of its own", () => {
     if (!dockerOk()) return;
     await new Promise<void>((r) => upstream.listen(0, "0.0.0.0", r));
     const up = (upstream.address() as AddressInfo).port;
-    const edgePort = await freePort();
+    let edgePort = 0;
     dir = dockerShareTmp("edge-empty-");
     const cfg: EdgeConfig = {
       org: "empty",
@@ -69,9 +81,13 @@ describe("an edge with no routes of its own", () => {
       networks: [],
       args: [],
     };
-    fs.writeFileSync(path.join(dir, "000-den.yml"), renderEdgeDynamic(cfg));
+    fs.mkdirSync(path.join(dir, "dynamic"));
     fs.writeFileSync(
-      path.join(dir, "stack-app.yml"),
+      path.join(dir, "dynamic", "000-den.yml"),
+      renderEdgeDynamic(cfg),
+    );
+    fs.writeFileSync(
+      path.join(dir, "dynamic", "stack-app.yml"),
       [
         "http:",
         "  routers:",
@@ -96,16 +112,20 @@ describe("an edge with no routes of its own", () => {
         "--name",
         NAME,
         "-p",
-        `127.0.0.1:${edgePort}:80`,
+        `127.0.0.1::80`,
         "--add-host",
         "host.docker.internal:host-gateway",
         "-v",
-        `${dir}:/etc/edge/dynamic:ro`,
+        `${path.join(dir, "dynamic")}:/etc/edge/dynamic:ro`,
+        "-v",
+        `${VOL}:/etc/edge/live`,
         DEFAULT_TRAEFIK_IMAGE,
         ...edgeCommand(cfg),
       ],
       { stdio: "ignore", timeout: 180_000 },
     );
+    edgePort = publishedPort(NAME, 80);
+    expect(safeSyncRoutes(NAME, dir)).toBe("synced");
     const until = Date.now() + 60_000;
     let got = await status(edgePort);
     while (got !== 200 && Date.now() < until) {

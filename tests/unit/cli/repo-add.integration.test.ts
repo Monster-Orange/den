@@ -47,7 +47,7 @@ function git(cwd: string, ...args: string[]): void {
       "gc.auto=0",
       ...args,
     ],
-    { cwd, env, encoding: "utf-8" },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd, env, encoding: "utf-8" },
   );
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
 }
@@ -185,7 +185,7 @@ describe("repo add", () => {
       ok: true,
       existed: false,
       repo: "shop",
-      workspace: "default",
+      workspace: "acme",
       mode: "dev-managed",
       path: repo,
       manifest: {
@@ -216,14 +216,16 @@ describe("repo add", () => {
       tests: { unit: { cmd: "make test" } },
     });
     const ws = readWs();
-    expect(ws.active).toEqual(["default"]);
-    expect(ws.workspaces.default.services.shop).toEqual({
+    expect(ws.active).toEqual(["acme"]);
+    expect(ws.workspaces.acme.services.shop).toEqual({
       mode: "dev-managed",
       path: repo,
     });
     expectUntouched(repo, before);
 
     const v = spawnSync(path.join(dist, "bin", "acme"), ["validate", repo], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: dist,
       env,
       encoding: "utf-8",
@@ -281,7 +283,7 @@ describe("repo add", () => {
     expect(fs.existsSync(path.join(dist, "manifests", "web.acme.yml"))).toBe(
       false,
     );
-    expect(readWs().workspaces.default.services.web).toBeUndefined();
+    expect(readWs().workspaces.acme.services.web).toBeUndefined();
 
     const ok = acme("repo", "add", repo, "--run", "npm run dev", "--json");
     expect(ok.code).toBe(0);
@@ -321,8 +323,8 @@ describe("repo add", () => {
       manifest: { source: "repo", file: path.join(repo, ".acme.yml") },
     });
     const ws = readWs();
-    expect(ws.active).toEqual(["default", "team"]);
-    expect(ws.focus).toBe("default");
+    expect(ws.active).toEqual(["acme", "team"]);
+    expect(ws.focus).toBe("acme");
     expect(fs.existsSync(path.join(dist, "manifests", "api.acme.yml"))).toBe(
       false,
     );
@@ -355,7 +357,7 @@ describe("repo add", () => {
       },
     });
     expect(fs.existsSync(path.join(clone, "Makefile"))).toBe(true);
-    expect(readWs().workspaces.default.services.tasks).toEqual({
+    expect(readWs().workspaces.acme.services.tasks).toEqual({
       mode: "managed",
       branch: "trunk",
     });
@@ -517,6 +519,8 @@ describe("doctor --json over the repos added above", () => {
       expect(byId["strategy:secrets"]).toMatchObject({ status: "ok" });
       expect(r.json.ok).toBe(false);
       const human = spawnSync(path.join(dist, "bin", "acme"), ["doctor"], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: dist,
         env,
         encoding: "utf-8",

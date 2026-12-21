@@ -336,7 +336,7 @@ describe("clause 6: the settings", () => {
     ]) {
       expect(reg).toContain(`id: "server.${id}"`);
       for (const f of [
-        "../../../page-frame/ui/shell.js",
+        "i18n/en.js",
         "i18n/es.js",
         "i18n/ja.js",
       ]) {

@@ -4,6 +4,7 @@ import {
   workspaceNameRefusal,
   workspaceSlug,
 } from "../workspace-name.js";
+import { otherProject } from "./project-fallback.js";
 import { saveProjectsFile } from "../../shared/setting-changes.js";
 import * as fs from "fs";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
@@ -60,13 +61,7 @@ export function readManifestAnyBranch(
   return null;
 }
 
-const DEFAULT_FILE: WorkspacesFile = {
-  active: ["default"],
-  focus: "default",
-  workspaces: {
-    default: { services: {} },
-  },
-};
+const DEFAULT_FILE: WorkspacesFile = { active: [], workspaces: {} };
 
 export function normalizeMode(mode: unknown): "dev-managed" | "managed" {
   if (mode === "linked" || mode === "dev-managed") return "dev-managed";
@@ -75,11 +70,11 @@ export function normalizeMode(mode: unknown): "dev-managed" | "managed" {
   return (mode ?? "dev-managed") as "dev-managed" | "managed";
 }
 
-export function normalizeWorkspacesFileShape(parsed: {
-  active?: string | string[];
-  focus?: string;
-  workspaces?: Record<string, WorkspaceConfig>;
-}): { file: WorkspacesFile; changed: boolean } {
+export function normalizeWorkspacesFileShape(
+  parsed: Partial<Omit<WorkspacesFile, "active">> & {
+    active?: string | string[];
+  },
+): { file: WorkspacesFile; changed: boolean } {
   let changed = false;
   const mig = migrateWorkspaceKeys(
     parsed.workspaces && typeof parsed.workspaces === "object"
@@ -121,23 +116,29 @@ export function normalizeWorkspacesFileShape(parsed: {
   active = existing;
 
   if (active.length === 0) {
-    if (workspaces.default) {
-      active = ["default"];
-    } else {
-      const first = Object.keys(workspaces)[0];
-      if (first) active = [first];
+    const first = otherProject(workspaces);
+    if (first) {
+      active = [first];
+      changed = true;
     }
-    changed = true;
   }
 
   let focus = typeof parsed.focus === "string" ? parsed.focus : undefined;
   if (!focus || !active.includes(focus)) {
     focus = active[0];
-    changed = true;
+    if (focus !== parsed.focus) changed = true;
   }
 
   return {
-    file: { active, focus, workspaces },
+    file: {
+      active,
+      focus,
+      workspaces,
+      ...(parsed.seed_declined ? { seed_declined: true as const } : {}),
+      ...(parsed.legacy_default
+        ? { legacy_default: parsed.legacy_default }
+        : {}),
+    },
     changed,
   };
 }
@@ -163,11 +164,9 @@ export function readWorkspacesFile(): WorkspacesFile {
     if (!parsedRaw || typeof parsedRaw !== "object") {
       return structuredClone(DEFAULT_FILE);
     }
-    const parsed = parsedRaw as {
-      active?: string | string[];
-      focus?: string;
-      workspaces?: Record<string, WorkspaceConfig>;
-    };
+    const parsed = parsedRaw as Parameters<
+      typeof normalizeWorkspacesFileShape
+    >[0];
     if (!parsed.workspaces || typeof parsed.workspaces !== "object") {
       parsed.workspaces = {};
     }
@@ -446,12 +445,8 @@ export function deactivateWorkspace(name: string): void {
   }
   file.active = file.active.filter((n) => n !== name);
   if (file.active.length === 0) {
-    if (file.workspaces.default) {
-      file.active = ["default"];
-    } else {
-      const first = Object.keys(file.workspaces)[0];
-      if (first) file.active = [first];
-    }
+    const next = otherProject(file.workspaces, name);
+    file.active = [next ?? name];
   }
   if (!file.active.includes(file.focus ?? "")) {
     file.focus = file.active[0];
@@ -528,14 +523,11 @@ export function renameWorkspace(slug: string, name: string): void {
 export function deleteWorkspaceConfig(name: string): void {
   const file = readWorkspacesFile();
   delete file.workspaces[name];
+  if (!Object.keys(file.workspaces).length) file.seed_declined = true;
   file.active = file.active.filter((n) => n !== name);
   if (file.active.length === 0) {
-    if (file.workspaces.default) {
-      file.active = ["default"];
-    } else {
-      const first = Object.keys(file.workspaces)[0];
-      if (first) file.active = [first];
-    }
+    const next = otherProject(file.workspaces);
+    if (next) file.active = [next];
   }
   if (!file.focus || !file.active.includes(file.focus)) {
     file.focus = file.active[0];

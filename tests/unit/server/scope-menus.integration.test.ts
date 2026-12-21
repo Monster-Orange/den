@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import { enCatalog } from "./helpers/en-catalog.js";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
@@ -261,14 +262,14 @@ describe("Workspace ▾ (R4)", () => {
       ),
     ).toEqual([
       ["All active (3)", "true"],
-      ["ws-a", "false"],
+      [`ws-a ${enCatalog()["ws.defaultTag"]}`, "false"],
       ["ws-b", "false"],
       ["ws-c", "false"],
       ["Manage projects…", null],
     ]);
     expect(
       await p.getAttribute('.den-pop .den-mi:has-text("ws-b")', "title"),
-    ).toMatch(/Picking a project here also makes it the CLI default/);
+    ).toContain(enCatalog()["ws.pickTip"].split("__DEN_CLI__")[0]);
     await Promise.all([
       p.waitForNavigation(),
       p.click('.den-pop .den-mi:has-text("ws-b")'),
@@ -283,7 +284,9 @@ describe("Workspace ▾ (R4)", () => {
       focus: "ws-b",
     });
     await p.waitForSelector("#ws-pill:not([hidden])");
-    expect(await p.textContent("#ws-pill")).toBe("Project ws-b ▾");
+    const pill = p.locator("#ws-pill");
+    expect(await pill.getByText("ws-b", { exact: true }).count()).toBe(1);
+    expect(await pill.locator("[data-crumb-tag]").count()).toBe(1);
     await p.waitForSelector('[data-pin-toggle="billing"]');
     expect(await p.$$('[data-pin-toggle="search"]')).toHaveLength(0);
 

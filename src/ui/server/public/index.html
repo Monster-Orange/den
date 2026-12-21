@@ -2365,10 +2365,14 @@
           const params = new URLSearchParams({ repo, service, cmd, env });
           if (workspace) params.set("workspace", workspace);
           execEs = new EventSource(`/api/service/exec?${params}`);
+          const startedAt = Date.now();
           // LK-0: a command that needs sudo without the password asks, then
           // runs again.
           const sudo = sudoRun();
+          const stream = execEs;
+          let started = false;
           execEs.onmessage = (e) => {
+            if (stream !== execEs) return;
             const msg = JSON.parse(e.data);
             sudo.see(msg);
             if (msg.type === "cmd") {
@@ -2379,6 +2383,30 @@
               cmdAppendLine(msg.text, "");
             } else if (msg.type === "error") {
               cmdAppendLine(msg.text, "err");
+            } else if (msg.type === "started") {
+              started = true;
+              execDetachable = true;
+              runs().set(execRun, { actions: stopAction() });
+              document
+                .querySelectorAll('.cmd-btn[data-type="exec"]')
+                .forEach((b) => (b.disabled = false));
+            } else if (
+              msg.type === "ready" ||
+              (msg.type === "service-exited" && msg.exitCode === 0)
+            ) {
+              setSvcDot(repo, service, msg.checked ? "ok" : "");
+              document.getElementById("svc-status").textContent = t("tst.idle");
+              runs().set(execRun, { running: false });
+            } else if (msg.type === "service-exited") {
+              const time = fmtDuration(Date.now() - startedAt);
+              cmdAppendLine(`\n${t("svc.failed", { time })}\n`, "done-fail");
+              setSvcDot(repo, service, "err");
+              document.getElementById("svc-status").textContent = t("tst.idle");
+              runs().set(execRun, { actions: [] });
+              runs().finish(execRun, { ok: false });
+              execEs?.close();
+              execEs = null;
+              void sudo.done(() => runExec(repo, service, cmd, workspace));
             } else if (msg.type === "done") {
               const ok = msg.exitCode === 0;
               const dur = fmtDuration(msg.duration);
@@ -2399,6 +2427,15 @@
             }
           };
           execEs.onerror = () => {
+            if (stream !== execEs) return;
+            if (started) {
+              runs().set(execRun, { running: false, actions: [] });
+              setSvcDot(repo, service, "");
+              document.getElementById("svc-status").textContent = t("tst.idle");
+              execEs.close();
+              execEs = null;
+              return;
+            }
             cmdAppendLine(t("svc.closed"), "err");
             setSvcDot(repo, service, "err");
             document.getElementById("svc-status").textContent = t("tst.idle");

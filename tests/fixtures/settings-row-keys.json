@@ -95,6 +95,12 @@
       "coach.enabled"
     ]
   },
+  "agents.coach_run_at": {
+    "scope": "user",
+    "keys": [
+      "coach.run_at"
+    ]
+  },
   "agents.coach_counts": {
     "scope": "user",
     "keys": [
@@ -117,6 +123,12 @@
     "scope": "user",
     "keys": [
       "agent_context.pause_after_loop"
+    ]
+  },
+  "agents.account_pairs": {
+    "scope": "user",
+    "keys": [
+      "agents_account_pairs"
     ]
   },
   "agents.context_tokens": {
@@ -212,6 +224,18 @@
     "scope": "user",
     "keys": []
   },
+  "agents.hub_new_text_versions": {
+    "scope": "user",
+    "keys": [
+      "hub_new_text_versions"
+    ]
+  },
+  "agents.hub_skills": {
+    "scope": "user",
+    "keys": [
+      "hub_skills"
+    ]
+  },
   "agents.instruction_share": {
     "scope": "user",
     "keys": [
@@ -300,6 +324,12 @@
       "agents_git_name"
     ]
   },
+  "agents.my_order": {
+    "scope": "user",
+    "keys": [
+      "agents_mine"
+    ]
+  },
   "agents.pane_reconnect": {
     "scope": "user",
     "keys": [
@@ -321,6 +351,12 @@
   "agents.personas": {
     "scope": "user",
     "keys": []
+  },
+  "agents.pins": {
+    "scope": "user",
+    "keys": [
+      "agents_pins"
+    ]
   },
   "agents.restart_after_update": {
     "scope": "user",
@@ -420,10 +456,6 @@
       "appearance.mode"
     ]
   },
-  "appearance.org-theme": {
-    "scope": "distribution",
-    "keys": []
-  },
   "appearance.theme": {
     "scope": "user",
     "keys": [
@@ -464,35 +496,7 @@
     "scope": "user",
     "keys": []
   },
-  "cli.web_port": {
-    "scope": "user",
-    "keys": []
-  },
-  "distribution.brand": {
-    "scope": "distribution",
-    "keys": []
-  },
-  "distribution.domain": {
-    "scope": "distribution",
-    "keys": []
-  },
-  "distribution.environments": {
-    "scope": "distribution",
-    "keys": []
-  },
-  "distribution.github_org": {
-    "scope": "distribution",
-    "keys": []
-  },
   "distribution.hub_github": {
-    "scope": "distribution",
-    "keys": []
-  },
-  "distribution.orgs": {
-    "scope": "distribution",
-    "keys": []
-  },
-  "distribution.web_port": {
     "scope": "distribution",
     "keys": []
   },
@@ -662,6 +666,12 @@
       "bell_kinds"
     ]
   },
+  "notifications.dialog_minutes": {
+    "scope": "user",
+    "keys": [
+      "bell_dialog_minutes"
+    ]
+  },
   "notifications.fold_days": {
     "scope": "user",
     "keys": [
@@ -755,6 +765,10 @@
     "keys": [
       "bell_kinds"
     ]
+  },
+  "projects.default": {
+    "scope": "user",
+    "keys": []
   },
   "server.address": {
     "scope": "user",
@@ -1082,10 +1096,22 @@
       "gate_slots.throwaway_sweep"
     ]
   },
+  "server.gate_lock_wait_seconds": {
+    "scope": "user",
+    "keys": [
+      "gate_slots.lock_wait_seconds"
+    ]
+  },
   "server.gate_vm_memory_share": {
     "scope": "user",
     "keys": [
       "gate_slots.vm_memory_share"
+    ]
+  },
+  "server.gate_holder_silent": {
+    "scope": "user",
+    "keys": [
+      "gate_slots.holder_silent_minutes"
     ]
   },
   "server.gate_waiter_return": {
@@ -1160,6 +1186,22 @@
       "install_mode"
     ]
   },
+  "server.login_env": {
+    "scope": "user",
+    "keys": [
+      "command_login_env"
+    ]
+  },
+  "server.login_env_read": {
+    "scope": "user",
+    "keys": []
+  },
+  "server.login_env_skip": {
+    "scope": "user",
+    "keys": [
+      "command_login_env_skip"
+    ]
+  },
   "server.lookup_first": {
     "scope": "user",
     "keys": [
@@ -1171,6 +1213,10 @@
     "keys": [
       "process_lookup.retry_seconds"
     ]
+  },
+  "server.maintainer": {
+    "scope": "user",
+    "keys": []
   },
   "server.menu_load_timeout": {
     "scope": "user",
@@ -1246,6 +1292,12 @@
     "scope": "user",
     "keys": [
       "server_agent_pin_commit"
+    ]
+  },
+  "server.team_version": {
+    "scope": "user",
+    "keys": [
+      "server_agent_team_version"
     ]
   },
   "server.self_update": {

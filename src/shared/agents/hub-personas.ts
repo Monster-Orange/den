@@ -27,6 +27,7 @@ export interface HubPersonaMeta {
   owner?: string;
   shared?: string[];
   you?: boolean;
+  draft?: boolean;
 }
 
 export interface HubPersonaText extends HubPersonaMeta {
@@ -50,8 +51,25 @@ export const hubPersonaId = (slug: string) => `hub.${slug}`;
 const dirOf = (stateDir: string) => path.join(stateDir, "hub-personas");
 const offersFile = (stateDir: string) =>
   path.join(dirOf(stateDir), "offered.json");
-const textName = (o: HubOffer) => `${o.slug}@${o.version}.md`;
-const settingsName = (o: HubOffer) => `${o.slug}@${o.version}.json`;
+const idTag = (o: { id?: string }) =>
+  o.id
+    ? `.${createHash("sha256").update(o.id).digest("hex").slice(0, 12)}`
+    : "";
+const textName = (o: HubOffer, tag = idTag(o)) =>
+  `${o.slug}@${o.version}${tag}.md`;
+const settingsName = (o: HubOffer, tag = idTag(o)) =>
+  `${o.slug}@${o.version}${tag}.json`;
+const keptTags = (dir: string, slug: string, version: number): string[] => {
+  const re = new RegExp(`^${slug}@${version}(\\.[0-9a-f]{12})?\\.md$`);
+  try {
+    return fs.readdirSync(dir).flatMap((n) => {
+      const m = re.exec(n);
+      return m ? [m[1] ?? ""] : [];
+    });
+  } catch {
+    return [];
+  }
+};
 const grantsFile = (stateDir: string) =>
   path.join(dirOf(stateDir), "allowed.json");
 const statusFile = (stateDir: string) =>
@@ -151,9 +169,10 @@ function settled(
   key: string,
   offer: HubOffer,
   p: Persona,
+  tag = idTag(offer),
 ): { persona: Persona; ask?: HubAsk } {
   const s = hubSettings(
-    readJson(path.join(dirOf(stateDir), key, settingsName(offer)), {}),
+    readJson(path.join(dirOf(stateDir), key, settingsName(offer, tag)), {}),
   );
   const rt = s.runtime ? getRuntime(s.runtime) : undefined;
   const held = rt && !rt.permissions ? rt.id : undefined;
@@ -161,6 +180,7 @@ function settled(
   const commands = s.allowedCommands ?? [];
   let persona: Persona = {
     ...p,
+    ...(tag ? { hubTag: tag.slice(1) } : {}),
     ...(rt && !held ? { runtime: rt.id } : {}),
     ...(s.model && !held && (!s.runtime || rt) ? { model: s.model } : {}),
   };
@@ -190,6 +210,14 @@ function settled(
   };
 }
 
+export const textGrantOf = (p: Persona): string =>
+  createHash("sha256")
+    .update(JSON.stringify(["text", p.id, p.hash]))
+    .digest("hex");
+
+export const hubGrantAllowed = (stateDir: string, grant: string): boolean =>
+  readJson<string[]>(grantsFile(stateDir), []).includes(grant);
+
 export function allowHubGrant(stateDir: string, grant: string): void {
   const had = readJson<string[]>(grantsFile(stateDir), []);
   if (had.includes(grant)) return;
@@ -202,6 +230,13 @@ export function allowHubGrant(stateDir: string, grant: string): void {
 export interface HubReadStatus {
   state: "ok" | "none" | "rejected" | "unreachable";
   readAt?: string;
+}
+
+export function readHubOffered(stateDir: string): HubOffer[] {
+  return (
+    readJson<{ personas?: HubOffer[] } | null>(offersFile(stateDir), null)
+      ?.personas ?? []
+  );
 }
 
 export function readHubStatus(stateDir: string): HubReadStatus | null {
@@ -223,15 +258,45 @@ export function writeHubStatus(
   );
 }
 
+export interface HubRetired {
+  id: string;
+  slug: string;
+}
+
+export const hubTagOf = (id: string): string => idTag({ id }).slice(1);
+
+export const hubOffersKey = (stateDir: string): string | undefined =>
+  readJson<{ hub?: string } | null>(offersFile(stateDir), null)?.hub;
+
+export function isRetiredFromHub(
+  stateDir: string,
+  personaId: string,
+  tag: string | undefined,
+): boolean {
+  const offered = readJson<{
+    personas?: HubOffer[];
+    retired?: HubRetired[];
+  } | null>(offersFile(stateDir), null);
+  const named = (offered?.retired ?? []).filter(
+    (r) => hubPersonaId(r.slug) === personaId,
+  );
+  if (tag) return named.some((r) => idTag(r) === `.${tag}`);
+  return (
+    named.length > 0 &&
+    !(offered?.personas ?? []).some((o) => hubPersonaId(o.slug) === personaId)
+  );
+}
+
 export function writeHubOffers(
   stateDir: string,
   key: string,
   personas: readonly HubOffer[],
+  retired: readonly HubRetired[] = [],
 ): void {
   const next = `${JSON.stringify({
     hub: key,
     personas: personas.map(
-      ({ slug, version, id, visibility, owner, shared, you }) => ({
+      ({ slug, version, id, visibility, owner, shared, you, draft }) => ({
         slug,
         version,
         id,
@@ -239,8 +304,10 @@ export function writeHubOffers(
         owner,
         shared,
         you,
+        draft,
       }),
     ),
+    ...(retired.length ? { retired } : {}),
   })}\n`;
   if (readText(offersFile(stateDir)) !== next)
     writePrivate(offersFile(stateDir), next);
@@ -288,8 +355,56 @@ export function offeredHubPersonas(stateDir: string): OfferedHubPersona[] {
   });
 }
 
+export const isHubDraft = (stateDir: string, personaId: string): boolean =>
+  offeredHubPersonas(stateDir).some(
+    (o) => o.persona.id === personaId && o.offer.draft === true,
+  );
+
 export function loadHubPersonas(stateDir: string): Persona[] {
   return offeredHubPersonas(stateDir).map((o) => o.persona);
+}
+
+export function keptHubSlug(
+  stateDir: string,
+  hub: { url: string; company?: string },
+  rec: { persona: string; personaPin?: number; personaHash?: string },
+): string | null {
+  const slug = rec.persona.replace(/^hub\./, "");
+  if (slug === rec.persona || !HUB_SLUG_RE.test(slug)) return null;
+  if (!rec.personaPin || !rec.personaHash) return null;
+  const key = hubKey(`${hub.url.replace(/\/+$/, "")} ${hub.company ?? ""}`);
+  const offer = { slug, version: rec.personaPin };
+  const dir = path.join(dirOf(stateDir), key);
+  const kept = keptTags(dir, slug, offer.version).some(
+    (tag) =>
+      readKept(path.join(dir, textName(offer, tag)))?.hash === rec.personaHash,
+  );
+  return kept ? slug : null;
+}
+
+export function offeredByTheSameHub(
+  stateDir: string,
+  id: string,
+  version: number,
+  hash: string,
+): boolean {
+  const offered = readJson<{
+    hub: string;
+    personas: { slug: string; id?: string }[];
+  } | null>(offersFile(stateDir), null);
+  if (!offered?.hub) return false;
+  const slug = id.replace(/^hub\./, "");
+  const now = offered.personas?.find((o) => o.slug === slug);
+  if (!now) return false;
+  return (
+    readKept(
+      path.join(
+        dirOf(stateDir),
+        offered.hub,
+        textName({ slug, version }, idTag(now)),
+      ),
+    )?.hash === hash
+  );
 }
 
 export function pinnedHubPersona(
@@ -297,6 +412,7 @@ export function pinnedHubPersona(
   id: string,
   version: number,
   hash: string,
+  only?: string,
 ): Persona | null {
   const slug = id.replace(/^hub\./, "");
   if (!HUB_SLUG_RE.test(slug)) return null;
@@ -306,10 +422,17 @@ export function pinnedHubPersona(
   } catch {
     return null;
   }
+  const offer = { slug, version };
   for (const key of keys) {
-    const offer = { slug, version };
-    const p = readKept(path.join(dirOf(stateDir), key, textName(offer)));
-    if (p?.hash === hash) return settled(stateDir, key, offer, p).persona;
+    const dir = path.join(dirOf(stateDir), key);
+    for (const tag of only ? [`.${only}`] : keptTags(dir, slug, version)) {
+      const p = readKept(path.join(dir, textName(offer, tag)));
+      if (p?.hash === hash)
+        return settled(stateDir, key, offer, p, tag).persona;
+    }
   }
   return null;
 }
+
+export const followsToHub = (origin: string | undefined) =>
+  !origin || origin === "builtin";

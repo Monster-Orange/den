@@ -4,12 +4,18 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
+import type { AddressInfo } from "net";
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
 import { readEdgeProof } from "../../../src/edge/proof.js";
+import { safeSyncRoutes } from "../../../src/edge/live-sync.js";
 import { edgeCommand } from "../../../src/edge/render.js";
 import { syncEdgeProof, syncIncluded } from "../../../src/edge/runtime.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  publishedPort,
+} from "./helpers/docker-edge.js";
 
 const tag = `${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
 const NAME = `den-test-edge-include-${tag}`;
@@ -26,7 +32,6 @@ const seen: Record<"den" | "collector", (string | undefined)[]> = {
 const refusals: string[] = [];
 
 async function recorder(who: "den" | "collector"): Promise<number> {
-  const port = await freePort();
   const s = http.createServer((req, res) => {
     const p = req.headers["x-den-edge-proof"];
     seen[who].push(typeof p === "string" ? p : undefined);
@@ -34,9 +39,9 @@ async function recorder(who: "den" | "collector"): Promise<number> {
   });
   servers.push(s);
   await new Promise<void>((r) =>
-    s.listen(port, process.platform === "linux" ? "0.0.0.0" : "127.0.0.1", r),
+    s.listen(0, process.platform === "linux" ? "0.0.0.0" : "127.0.0.1", r),
   );
-  return port;
+  return (s.address() as AddressInfo).port;
 }
 
 function get(host: string): Promise<number> {
@@ -110,7 +115,6 @@ beforeAll(async () => {
   sync({ "00-x.yml": takeover("route-den") });
   syncEdgeProof(cfg, new Set([denPort]));
   proof = readEdgeProof(cfg.stateDir) ?? "";
-  edgePort = await freePort();
   execFileSync(
     "docker",
     [
@@ -119,16 +123,21 @@ beforeAll(async () => {
       "--name",
       NAME,
       "-p",
-      `127.0.0.1:${edgePort}:80`,
+      `127.0.0.1::80`,
       "--add-host",
       "host.docker.internal:host-gateway",
       "-v",
       `${dyn}:/etc/edge/dynamic:ro`,
+      "-v",
+      `${NAME}-live:/etc/edge/live`,
       DEFAULT_TRAEFIK_IMAGE,
       ...edgeCommand(cfg),
     ],
     { stdio: "ignore", timeout: 240_000 },
   );
+  edgePort = publishedPort(NAME, 80);
+  if (safeSyncRoutes(NAME, cfg.stateDir) !== "synced")
+    throw new Error("the route copy did not reach the edge");
   const until = Date.now() + 90_000;
   while ((await get("den.acme.localhost")) !== 200) {
     if (Date.now() > until) throw new Error("the edge never routed");
@@ -142,6 +151,11 @@ afterAll(async () => {
       execFileSync("docker", ["rm", "-f", NAME], {
         stdio: "ignore",
         timeout: 60_000,
+      });
+      execFileSync("docker", ["volume", "rm", "-f", `${NAME}-live`], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        stdio: "ignore",
       });
     } catch {
       /* empty */

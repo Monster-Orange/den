@@ -5,7 +5,9 @@ import {
   hasHubText,
   HUB_SLUG_RE,
   hubKey,
+  hubOffersKey,
   hubSettings,
+  offeredHubPersonas,
   keepHubSettings,
   keepHubText,
   writeHubOffers,
@@ -13,14 +15,21 @@ import {
   type HubOffer,
   type HubPersonaMeta,
   type HubPersonaText,
+  type HubRetired,
 } from "../shared/agents/hub-personas.js";
 import { MAX_INSTRUCTIONS } from "../shared/agents/persona-store.js";
 
 export const PERSONAS_PATH = "/api/personas";
 const MAX_PERSONAS = 200;
 
+export interface UnapprovedHubPersona {
+  id: string;
+  slug: string;
+  name: string;
+}
+
 export type HubPersonasSync =
-  | { state: "ok"; count: number }
+  | { state: "ok"; count: number; unapproved?: UnapprovedHubPersona[] }
   | { state: "unlinked" | "none" | "rejected" | "unreachable" };
 
 type Row = Omit<HubPersonaText, "instructions">;
@@ -52,6 +61,7 @@ function metaOf(r: Record<string, unknown>): HubPersonaMeta {
     ...(owner ? { owner } : {}),
     ...(shared.length ? { shared } : {}),
     ...(by.you === true ? { you: true } : {}),
+    ...(r.draft === true ? { draft: true } : {}),
   };
 }
 
@@ -75,10 +85,16 @@ function parseRow(v: unknown): Row | null {
   };
 }
 
+const FRONT_MATTER = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
+
+export function instructionsOf(body: string): string {
+  return body.replace(/\r\n?/g, "\n").replace(FRONT_MATTER, "").trim();
+}
+
 function parseBody(row: Row, body: unknown): HubPersonaText | null {
   if (typeof body !== "string" || body.length > MAX_INSTRUCTIONS) return null;
   const text = body.replace(/\r\n?/g, "\n");
-  const m = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/.exec(text);
+  const m = FRONT_MATTER.exec(text);
   let fm: Record<string, unknown> = {};
   try {
     const v = m ? (yaml.parse(m[1]) as unknown) : null;
@@ -98,6 +114,39 @@ function parseBody(row: Row, body: unknown): HubPersonaText | null {
     ...(category ? { category } : {}),
     instructions,
   };
+}
+
+function parseRetired(v: unknown): HubRetired | null {
+  if (!v || typeof v !== "object") return null;
+  const r = v as Record<string, unknown>;
+  const { id } = metaOf(r);
+  if (!id || typeof r.slug !== "string" || !HUB_SLUG_RE.test(r.slug))
+    return null;
+  return { id, slug: r.slug };
+}
+
+function lostApproval(
+  stateDir: string,
+  key: string,
+  listed: readonly unknown[],
+  retired: readonly HubRetired[],
+): UnapprovedHubPersona[] {
+  if (hubOffersKey(stateDir) !== key || !listed.every(parseRow)) return [];
+  const still = new Set([
+    ...listed.map((r) => (r as { id?: unknown } | null)?.id),
+    ...retired.map((r) => r.id),
+  ]);
+  return offeredHubPersonas(stateDir).flatMap(({ offer, persona }) =>
+    offer.id && !still.has(offer.id)
+      ? [
+          {
+            id: offer.id,
+            slug: offer.slug,
+            name: persona.displayName ?? offer.slug,
+          },
+        ]
+      : [],
+  );
 }
 
 export async function syncHubPersonas(
@@ -124,7 +173,14 @@ export async function syncHubPersonas(
       opts,
     );
   try {
-    const listed = (await get(PERSONAS_PATH)).personas;
+    const answer = await get(PERSONAS_PATH);
+    const listed = answer.personas;
+    const retired = Array.isArray(answer.retired)
+      ? answer.retired
+          .slice(0, MAX_PERSONAS)
+          .map(parseRetired)
+          .filter((r): r is HubRetired => r !== null)
+      : [];
     if (!Array.isArray(listed)) {
       writeHubStatus(stateDir, "unreachable");
       return { state: "unreachable" };
@@ -142,6 +198,7 @@ export async function syncHubPersonas(
           if (e instanceof HubCallError && e.status === 404) continue;
           throw e;
         }
+        if (metaOf(one).id !== row.id || one.version !== row.version) continue;
         const text = parseBody(row, one.body);
         if (!text) continue;
         keepHubText(stateDir, key, text);
@@ -149,9 +206,16 @@ export async function syncHubPersonas(
       keepHubSettings(stateDir, key, row, row.settings ?? {});
       kept.push(row);
     }
-    writeHubOffers(stateDir, key, kept);
+    const unapproved = Array.isArray(answer.retired)
+      ? lostApproval(stateDir, key, listed, retired)
+      : [];
+    writeHubOffers(stateDir, key, kept, retired);
     writeHubStatus(stateDir, "ok");
-    return { state: "ok", count: kept.length };
+    return {
+      state: "ok",
+      count: kept.length,
+      ...(unapproved.length ? { unapproved } : {}),
+    };
   } catch (e) {
     const failed = (state: "none" | "rejected" | "unreachable") => {
       writeHubStatus(stateDir, state);

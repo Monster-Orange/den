@@ -18,7 +18,12 @@ git push origin v1.2.3-dev.N
 Sign it with a key listed in `.github/release-signers` (an SSH
 allowed-signers file). A lightweight tag, an unsigned one, or one signed
 by another key can't be promoted. To let another key sign candidates, add
-its line to that file in a pull request to `main`. Pushing the tag starts the release's dry run
+its line to that file in a pull request to `main`. The pre-push hook refuses a
+candidate tag whose annotation has no `items:` line, such as
+`items: 2886, 2307` (lowercase, at the start of the line, issue numbers
+only: the form the cut and the promotion read), since the release bed
+would then run in full. To
+run the full bed on purpose, add a line `scope: full` to the annotation. Pushing the tag starts the release's dry run
 (`release-dry-run.yml`).
 
 The dry run's serial jobs (plan, the checks and the tarball) can run on
@@ -88,6 +93,42 @@ branch, then start the release from `main` with that commit:
 gh workflow run release.yml -f promote=<the version commit's sha>
 ```
 
+### By itself, after a PASS
+
+`scripts/train-promote.mjs` does the two steps above on the release owner's
+machine, every five minutes. When the newest dev tag has a `release/bed`
+success that names that tag, set by a login in `RELEASE_BED_CREATORS`, every required item is proven (below) and
+`v<version>` isn't tagged, it makes the version commit, signs it with the
+agents' key, pushes it to `rel/<version>-dev.N` (one branch per candidate)
+and starts `release.yml` with it. It never forces a branch. The status's state
+decides: a success with items that failed to run promotes, and their count is
+kept in `release/promote`. While an older candidate's promote is pending, it
+follows that run before it starts another.
+Install it from a clean checkout of `main`, with the same list of testers as the
+repository secret, in the environment of the install (it is written into the job
+on that machine only):
+
+```sh
+RELEASE_BED_CREATORS="login-a login-b" node scripts/train-promote.mjs install <the checkout>
+```
+
+With no tester listed, or a verdict or required item set by another login, it
+refuses the candidate before it makes a commit or starts a run: the codes are
+`no-bed-testers`, `bed-wrong-creator` and `bed-item-wrong-creator`.
+
+It records where it got to as the `release/promote` commit status on the dev
+tag's commit; `pending` holds the dispatched commit. A refused step is `failure`, with `step=<id> code=<code>` and a
+link, and it isn't retried by itself: fix the cause, then run
+`node scripts/train-promote.mjs --retry`.
+
+A refused step also runs `DEN_TRAIN_ALERT_CMD`, the train's alert command,
+once per failure, with `TRAIN_STEP`, `TRAIN_CODE` and `TRAIN_LINK`. Set it when you install the
+job, and it is written into the job.
+
+Den's Coach reads that status. A refusal, or a PASS with no promote started
+after 15 minutes, puts one alert in the bell and tells the project's lead
+agent.
+
 `scripts/release-promote.sh` refuses it unless:
 
 - the run is on `main` (a run on any other branch stops at once);
@@ -96,8 +137,21 @@ gh workflow run release.yml -f promote=<the version commit's sha>
   key;
 - that commit's newest `release/bed` status is `success`, set by a listed
   tester;
+- every issue in `.github/release-required-items` is proven (below);
 - it changes nothing but the version, as above;
 - `v<version>` tags no other commit.
+
+#### Required items
+
+`.github/release-required-items` lists issue numbers, one a line, read from
+`main`. For each, the dev tag's commit needs a commit status
+`release/bed-item/<number>` whose newest state is `success`, set by a listed
+tester, with the dev tag's name in its description. The bed sets `success`
+only when every clause of that item's live check passed in that run, and sets
+these statuses before `release/bed`. An item with no live check gets no
+status, so a required item must have one. A refusal names the code:
+`bed-item-missing`, `bed-item-not-passed`, `bed-item-wrong-creator` or
+`bed-item-other-tag`. An empty list requires nothing.
 
 The jobs that publish (Den, and the UI kit) run in the `release`
 environment. That environment allows only `main`; required reviewers
@@ -111,6 +165,20 @@ the tag `v<version>`, `npm publish`, and a GitHub release. The tarball
 carries `release.json` (the version, the dev tag, its commit and the
 release commit), and SHA256SUMS ends with a line naming the dev tag and
 its commit.
+
+The auto-promote job promotes a `release/bed` success that names the dev tag,
+and a PASS with items that failed to run (`FAIL_TO_RUN`) is such a success; it
+keeps their count in `release/promote`. It never promotes a state other than
+`success`, a success that names another tag, or one from an account that isn't a
+listed tester.
+
+The Den server alerts on three things, whether or not the Release page is on:
+a `release/bed` success with no promote started after 15 minutes, a refused
+promote (the step and code from the `release/promote` status), and a promote
+whose version isn't on npm.
+Name the repository, and the agent to tell, in settings:
+`agents.coach.release_repos` (a list of `owner/repo`) and
+`agents.coach.release_lead` (an agent id; unset, the project's lead).
 
 ## 4. Merge it into main
 

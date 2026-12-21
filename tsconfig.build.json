@@ -16,6 +16,7 @@
   },
   "include": ["src/**/*"],
   "exclude": [
+    "src/ui/islands/query/entry.ts", "src/ui/islands/settings", "src/ui/islands/coach",
     "node_modules",
     "dist",
     "tests",

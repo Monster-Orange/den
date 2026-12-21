@@ -108,7 +108,11 @@ const stale = (p) =>
 function hubRow(p) {
   const info = data.hub.personas[p.id] ?? {};
   const ask = info.ask;
-  const waiting = ask && !ask.allowed;
+  const text = info.waits;
+  const waiting = (ask && !ask.allowed) || !!text;
+  const what = text
+    ? t("pe.hub.what.text", { version: text.version })
+    : ask && asked(ask);
   const by = info.you
     ? t("pe.hub.byYou")
     : info.owner
@@ -134,8 +138,8 @@ function hubRow(p) {
     ),
     extra:
       description(p) +
-      (ask
-        ? `<span class="pe-ask" data-ask="${waiting ? "waiting" : "allowed"}">${esc(t(waiting ? "pe.hub.waits" : "pe.hub.allowed", { what: asked(ask) }))}</span>`
+      (ask || text
+        ? `<span class="pe-ask" data-ask="${waiting ? "waiting" : "allowed"}">${esc(t(waiting ? "pe.hub.waits" : "pe.hub.allowed", { what }))}</span>`
         : ""),
     attrs: { "data-pid": p.id },
     actions: [

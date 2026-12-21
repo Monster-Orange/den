@@ -1,4 +1,7 @@
 import * as fs from "fs";
+import { sendNotice } from "../outbox/notice-send.js";
+import { stableNode } from "../shared/stable-node.js";
+import { reregisterLoginItems } from "./login-item-reregister.js";
 import * as path from "path";
 import {
   ROTATION_TICK_MS,
@@ -22,6 +25,7 @@ import {
   skillPackCheck,
   skillPackRestartDetail,
   trustTick,
+  accountTick,
   undoUnbegunRelaunches,
 } from "./agent-ops.js";
 import type {
@@ -55,6 +59,7 @@ import { recordAction } from "../logs-audit/audit.js";
 import { webDeps } from "./agent-route-base.js";
 import type { AgentRouteDeps } from "./agent-route-base.js";
 import { hubAnswers } from "./agent-route-helpers.js";
+import { startPersonaReconcile } from "./persona-reconcile.js";
 
 export function noteStartedWithoutHub(
   store: Pick<
@@ -255,6 +260,7 @@ async function refreshAndReport(
       den: engineVersion() ?? null,
       code: hostCodeId(),
       pty: installedPtyModule(),
+      node: stableNode(),
     }),
     running: () => runningAgentIds(d),
     busy: async (ids) => {
@@ -275,7 +281,8 @@ async function refreshAndReport(
     },
     waitMs: waitS * 1000,
     cutNote: note ? HOST_RESTART_NOTE : null,
-    resume: (id, n) => resumeAfterHostRestart(d, id, n),
+    resume: (id, n) => resumeAfterHostRestart(d, id, n, sendNotice),
+    reregister: reregisterLoginItems,
     agentsOf: async (sessions) => agentsOfSessions(d, sessions),
     ended: (ids) => endedAfterHostRestart(d, ids),
     checkMs: checkS * 1000,
@@ -519,6 +526,7 @@ export function startAgentUpkeep(
   deps: AgentRouteDeps & { delayMs?: number } = {},
 ): void {
   const d = webDeps(deps.agents);
+  startPersonaReconcile(d, log);
   const restart = async () => {
     try {
       const m = await migrateAgentLinksPaced(d);
@@ -669,6 +677,7 @@ export function startAgentUpkeep(
     if (trusting || hostRefreshing) return;
     trusting = true;
     try {
+      await accountTick(d);
       for (const e of await trustTick(d))
         if (e.kind === "waiting")
           log(`Agent ${e.agent} in ${e.workspace}: ${TRUST_WAITING}`);
@@ -737,13 +746,14 @@ async function startUpdateRefresh(
   log: (line: string) => void,
 ): Promise<void> {
   try {
-    const { refreshAfterUpdate } = await import("./update-refresh.js");
+    const { refreshAfterUpdate, skippedAudit } =
+      await import("./update-refresh.js");
     const { restartLive } = await import("./agent-config-routes.js");
     const { restartQueue } =
       await import("../ui/server/restart-queue-service.js");
     const { notificationDeps } =
       await import("../notifications/notification-service.js");
-    await refreshAfterUpdate(d, {
+    const done = await refreshAfterUpdate(d, {
       live: await restartLive(),
       store: notificationDeps().store,
       slot: async (id) => {
@@ -762,6 +772,15 @@ async function startUpdateRefresh(
         log(`${what}: ${o.outcome}`);
       },
     });
+    for (const k of skippedAudit(done.plan)) {
+      recordAction(null, {
+        verb: "agents",
+        detail: k.detail,
+        outcome: "refused" as const,
+        reason: k.reason,
+      });
+      log(`${k.detail}: ${k.reason}`);
+    }
   } catch (e) {
     log(`  ⚠ agents.restart_after_update: ${(e as Error).message}`);
   }

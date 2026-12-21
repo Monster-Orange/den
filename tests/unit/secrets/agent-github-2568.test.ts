@@ -33,7 +33,12 @@ const SHELLS = ["/bin/zsh", "/bin/bash"].filter(
 );
 
 function runShell(sh: string, args: string[], env: NodeJS.ProcessEnv) {
-  const out = spawnSync(sh, args, { encoding: "utf-8", env });
+  const out = spawnSync(sh, args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    encoding: "utf-8",
+    env,
+  });
   if (out.error) throw out.error;
   return out;
 }
@@ -137,6 +142,8 @@ function gitIn(
   input = "",
 ) {
   return spawnSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input,
     encoding: "utf-8",
     env: {
@@ -275,6 +282,8 @@ describe("issue 2568: an agent that is started", () => {
       { mode: 0o755 },
     );
     spawnSync("gh", ["pr", "create", "--fill"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       env: { ...env, PATH: `${bin}:/usr/bin:/bin` },
     });
     expect(fs.readFileSync(seen, "utf-8")).toBe(`${TOKEN} pr create --fill\n`);
@@ -297,7 +306,10 @@ describe("issue 2568: an agent that is started", () => {
   it("with no setting it starts as today: no token, the caller's GH_TOKEN held", async () => {
     const { env } = await started({});
     expect(env.GH_TOKEN).toBeUndefined();
-    expect(env.GIT_CONFIG_COUNT).toBeUndefined();
+    const keys = Object.entries(env)
+      .filter(([k]) => k.startsWith("GIT_CONFIG_KEY_"))
+      .map(([, v]) => v);
+    expect(keys.filter((k) => /^(credential|url)\./.test(k!))).toEqual([]);
   });
 
   it("an unreadable source: it still starts, with no token and no fallback", async () => {
@@ -665,8 +677,14 @@ describe("issue 2568: no login of the person's reaches github.com", () => {
     let args = ["ls-remote", remote];
     if (o.lfs) {
       const repo = path.join(h, "repo");
-      spawnSync("git", ["init", "-q", repo]);
-      spawnSync("git", ["-C", repo, "remote", "add", "origin", remote]);
+      spawnSync("git", ["init", "-q", repo], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+      });
+      spawnSync("git", ["-C", repo, "remote", "add", "origin", remote], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+      });
       args = ["-C", repo, "lfs", "locks"];
     }
     const code = await new Promise<number | null>((done) => {
@@ -718,7 +736,13 @@ describe("issue 2568: no login of the person's reaches github.com", () => {
     it.each(WAYS.filter(([n]) => !n.includes("older")))(
       "git lfs: %s",
       async (_n, way) => {
-        if (spawnSync("git", ["lfs", "version"]).status !== 0) return;
+        if (
+          spawnSync("git", ["lfs", "version"], {
+            timeout: 90_000,
+            killSignal: "SIGKILL",
+          }).status !== 0
+        )
+          return;
         const { logins } = await ask({ ...way, token, lfs: true });
         expect(logins.length).toBeGreaterThan(0);
         for (const login of logins) expect(["none", mine]).toContain(login);
@@ -734,7 +758,14 @@ describe("issue 2568: no login of the person's reaches github.com", () => {
   it.each([false, true])(
     "a redirect to another host does not carry the token (lfs: %s)",
     async (lfs) => {
-      if (lfs && spawnSync("git", ["lfs", "version"]).status !== 0) return;
+      if (
+        lfs &&
+        spawnSync("git", ["lfs", "version"], {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+        }).status !== 0
+      )
+        return;
       const { seen } = await ask({ redirectTo: "other.example", lfs });
       expect(seen.map((x) => x.host)).toContain("github.com");
       const there = seen.filter((x) => x.host === "other.example");

@@ -1,5 +1,34 @@
+import {
+  busy,
+  fallBackToIdle,
+  idle,
+  promptFallback,
+  promptMissedLong,
+} from "./busy-reason.js";
+export { busyReasonOf, promptFallback } from "./busy-reason.js";
+export { agentDialogKind, agentScreenShowsDialog } from "./screen-dialog.js";
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
+import { endedOnNo } from "./trust-answer.js";
+import {
+  lookUntil,
+  underAsPressed,
+  keepTyped,
+  holdsOurs,
+  settledScreen,
+  screenOf,
+  tookItLate,
+  onlyOurs,
+  ownTextShown,
+  recallTyped,
+  takePressedThrough,
+  settleOwnText,
+  takeBackTyped,
+  UNSENT_MS,
+  sameBox,
+  SEEN_MS,
+} from "./typed-box-cli.js";
+import { freshCheck, heldBeforeText, pressTyped } from "./last-look-cli.js";
 import {
   promptOnScreen,
   type TypingCheck,
@@ -7,8 +36,8 @@ import {
   typedCheck,
   footerLength,
   inputLineEmpty,
+  inputLineWords,
   trustPromptIn,
-  plainTerminalText,
   trustAnswerKey,
 } from "../shared/agents/trust-prompt.js";
 import { type HostClient, HostError } from "../sessions/client.js";
@@ -30,6 +59,8 @@ import {
   clearDraftSeenEmpty,
 } from "../shared/agents/draft-input.js";
 import { agentTurnBusy } from "./lifecycle-cli.js";
+import { retypeGate } from "./retype-gate.js";
+import { draftCleared } from "./draft-wait.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { agentPagePath } from "../shared/agent-links.js";
 import type { SessionInfo } from "../sessions/types.js";
@@ -60,7 +91,6 @@ export function checkInstruction(v: unknown): string | null {
 
 export const READY_QUIET_MS = 800;
 export const READY_MAX_MS = 30_000;
-const READY_POLL_MS = 150;
 const PASTE_ON = "\x1b[?2004h";
 const PASTE_OFF = "\x1b[?2004l";
 
@@ -86,8 +116,12 @@ export function personDialogOnScreen(runtime: string, screen: string): boolean {
   );
 }
 
-export function agentScreenCheck(runtime: string, screen: string): TypingCheck {
-  return typingCheck(screen, getRuntime(runtime));
+export function agentScreenCheck(
+  runtime: string,
+  screen: string,
+  own?: string,
+): TypingCheck {
+  return typingCheck(screen, getRuntime(runtime), own);
 }
 
 const notAtPrompt = new Set<string>();
@@ -106,9 +140,6 @@ export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
-const UNSENT_MS = 10 * 60_000;
-const unsent = new Map<string, { text: string; at: number; footer: number }>();
-
 export async function sendFirstInstruction(
   d: AgentsResolved,
   sessionId: string,
@@ -120,87 +151,154 @@ export async function sendFirstInstruction(
     onDialog?: () => void;
     onNotAtPrompt?: () => void;
     held?: () => boolean;
+    deliveryId?: string;
+    lenient?: boolean;
   } = {},
 ): Promise<boolean> {
+  const lax = (c: TypingCheck): TypingCheck =>
+    o.lenient && c === "not_at_prompt" ? "ok" : c;
   const quiet = o.quietMs ?? READY_QUIET_MS;
   const max = o.maxMs ?? READY_MAX_MS;
   let c: HostClient | null = null;
   try {
     c = await d.connectExisting();
     if (!c) return false;
-    const deadline = Date.now() + max;
-    let last = "";
-    let changedAt = Date.now();
-    let said = "";
-    let check: TypingCheck = "not_at_prompt";
     const rt = getRuntime(runtime);
-    const left = unsent.get(sessionId);
+    const dir = d.stateDir();
+    const forget = () => keepTyped(dir, sessionId, undefined);
+    let left = recallTyped(dir, sessionId);
+    let retyped = 0;
     let resume =
       !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
-    const look = (s: string) =>
+    const look = (s: string): TypingCheck =>
       resume
-        ? typedCheck(s, rt, text, left?.footer)
-        : agentScreenCheck(runtime, s);
-    for (;;) {
-      const s = (await c.list()).find((x) => x.ref.id === sessionId);
-      if (!s || s.exited) return false;
-      said = (await c.scrollback(sessionId, 256 * 1024)).toString("utf-8");
-      if (said !== last) {
-        last = said;
-        changedAt = Date.now();
-      } else if (said && Date.now() - changedAt >= quiet) {
-        check = look(said);
-        if (check !== "not_at_prompt") break;
-      }
-      if (Date.now() >= deadline) {
-        check = look(said);
-        break;
-      }
-      await new Promise((r) => setTimeout(r, READY_POLL_MS));
-    }
+        ? lax(typedCheck(s, rt, text, left?.footer))
+        : freshCheck(s, rt, left ? text : "", o.lenient);
+    const seen = await settledScreen(c, sessionId, { quiet, max }, look);
+    if (!seen) return false;
+    let { said, check } = seen;
     if (resume && check === "not_at_prompt") {
       resume = false;
-      unsent.delete(sessionId);
-      check = agentScreenCheck(runtime, said);
+      check = agentScreenCheck(runtime, said, text);
     }
     if (check === "dialog") {
+      if (left) keepTyped(dir, sessionId, { ...left, covered: true });
       o.onDialog?.();
       return false;
     }
-    if (!resume && left && left.text !== text && check === "ok") {
-      if (inputLineEmpty(said, rt)) unsent.delete(sessionId);
-      else if (typedCheck(said, rt, left.text, left.footer) === "ok")
-        check = "not_at_prompt";
+    if (check === "ok" && tookItLate(said, rt, left, text)) {
+      forget();
+      return true;
+    }
+    if (!left && onlyOurs(said, text))
+      left = { text, at: Date.now(), footer: 0 };
+    if (!resume && left) {
+      const found = await settleOwnText(c, sessionId, rt, {
+        left,
+        said,
+        check,
+        forget,
+        held: o.held,
+        mayRetype: retypeGate(d, sessionId, left, (r) => agentTurnBusy(d, r)),
+      });
+      if (!found) return false;
+      ({ said, check } = found);
+      retyped = found.retyped ?? 0;
     }
     if (check !== "ok") {
       o.onNotAtPrompt?.();
       return false;
     }
     if (o.held?.()) return false;
+    const under = resume ? left!.pressed : undefined;
+    if (under !== undefined && !sameBox(said, text, under)) {
+      forget();
+      return true;
+    }
+    if (under !== undefined && underAsPressed(said) !== left!.pressedUnder)
+      return false;
+    if (!resume && inputLineWords(said, rt, true)) {
+      o.onNotAtPrompt?.();
+      return false;
+    }
     const soft = softNewlineSeq(rt?.catalog);
     const b = instructionBytes(text, said, soft);
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
+      if (heldBeforeText(await screenOf(c, sessionId), look, rt, o))
+        return false;
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
-      unsent.set(sessionId, { text, at: Date.now(), footer });
-      await new Promise((r) => setTimeout(r, 120));
+      keepTyped(dir, sessionId, {
+        text,
+        at: Date.now(),
+        footer,
+        ...(retyped ? { retyped } : {}),
+        ...(o.deliveryId ? { deliveryId: o.deliveryId } : {}),
+      });
     }
-    const now = (await c.scrollback(sessionId, 256 * 1024)).toString("utf-8");
-    const typed = typedCheck(now, rt, text, footer);
-    if (typed !== "ok") {
-      if (typed === "dialog") o.onDialog?.();
-      else o.onNotAtPrompt?.();
+    const shows = (x: string) =>
+      lax(typedCheck(x, rt, text, footer)) !== "not_at_prompt";
+    const now = await lookUntil(c, sessionId, SEEN_MS, shows);
+    const typed = lax(typedCheck(now, rt, text, footer));
+    const mine = recallTyped(dir, sessionId);
+    if (typed === "dialog") {
+      if (mine) keepTyped(dir, sessionId, { ...mine, covered: true });
+      o.onDialog?.();
       return false;
     }
-    unsent.delete(sessionId);
-    c.write(sessionId, Buffer.from(b.enter, "utf-8"));
-    await c.list();
-    return true;
+    if (typed !== "ok") {
+      o.onNotAtPrompt?.();
+      return false;
+    }
+    if (
+      await pressTyped(c, sessionId, {
+        rt,
+        runtime,
+        text,
+        now,
+        enter: b.enter,
+        o,
+        forget,
+        footer,
+        mine,
+        dir,
+      })
+    )
+      return true;
+    o.onNotAtPrompt?.();
+    return false;
   } catch {
     return false;
   } finally {
     c?.close();
   }
+}
+
+export async function takeBackUnsent(
+  d: AgentsResolved,
+  sessionId: string,
+  runtime: string,
+  text: string,
+): Promise<void> {
+  const dir = d.stateDir();
+  const left = recallTyped(dir, sessionId);
+  if (left?.text !== text || draftPending(sessionId)) return;
+  const c = await d.connectExisting();
+  if (!c) return;
+  try {
+    await takeBackTyped(c, sessionId, getRuntime(runtime), {
+      left,
+      forget: () => keepTyped(dir, sessionId, undefined),
+      held: () => draftPending(sessionId),
+    });
+  } finally {
+    c.close();
+  }
+}
+
+export function agentHasDraft(d: AgentsResolved, id: string): boolean {
+  const rec = readRecord(d.stateDir(), id);
+  return rec ? draftPending(rec.session.id) : false;
 }
 
 export async function agentInputState(
@@ -212,53 +310,6 @@ export async function agentInputState(
   const rec = readRecord(d.stateDir(), id);
   if (!rec || isServerScope(rec.workspace)) return "missing";
   return inputState(d, rec, waiting, quietMs);
-}
-
-export async function agentDialogKind(
-  d: AgentsResolved,
-  id: string,
-): Promise<"trust" | "permission" | null> {
-  const rec = readRecord(d.stateDir(), id);
-  if (!rec || rec.stoppedAt) return null;
-  try {
-    const c = await d.connectExisting();
-    if (!c) return null;
-    try {
-      const s = sessionOf(await c.list(), rec);
-      if (!s || s.exited) return null;
-      const out = (await c.scrollback(s.ref.id, 16 * 1024)).toString("utf-8");
-      const rt = getRuntime(rec.runtime);
-      if (promptOnScreen(out, rt?.trustPrompt)) return "trust";
-      if (promptOnScreen(out, rt?.permissionPrompt)) return "permission";
-      return null;
-    } finally {
-      c.close();
-    }
-  } catch {
-    return null;
-  }
-}
-
-export async function agentScreenShowsDialog(
-  d: AgentsResolved,
-  id: string,
-): Promise<boolean> {
-  const rec = readRecord(d.stateDir(), id);
-  if (!rec || rec.stoppedAt) return false;
-  try {
-    const c = await d.connectExisting();
-    if (!c) return false;
-    try {
-      const s = sessionOf(await c.list(), rec);
-      if (!s || s.exited) return false;
-      const out = (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8");
-      return agentScreenCheck(rec.runtime, out) === "dialog";
-    } finally {
-      c.close();
-    }
-  } catch {
-    return false;
-  }
 }
 
 export async function serverAgentInputState(
@@ -331,23 +382,37 @@ export async function inputState(
         clearDraftSeenEmpty(sid, readAt);
       if (draftPending(sid)) {
         draftHeld.add(id);
-        return "busy";
+        return busy(id, "draft");
       }
       draftHeld.delete(id);
     }
-    if (screen === "dialog") return "busy";
-    if (waiting.has(id)) return "busy";
-    const busy = await agentTurnBusy(d, rec);
-    if (busy === true) return "busy";
-    if (busy === null && !(await outputQuiet(d, rec.session.id, quietMs)))
-      return "busy";
-    if (screen !== "ok" && o.promptCheck !== false) {
+    if (screen === "dialog") return busy(id, "dialog");
+    if (waiting.has(id)) return busy(id, "waiting");
+    const turn = await agentTurnBusy(d, rec);
+    if (turn === true) return busy(id, "turn");
+    if (turn === null && !(await outputQuiet(d, rec.session.id, quietMs)))
+      return busy(id, "recent_output");
+    const left = recallTyped(d.stateDir(), sid);
+    const ours =
+      !!left &&
+      (holdsOurs(out, left) ||
+        ownTextShown(left, out, getRuntime(rec.runtime)));
+    if (screen !== "ok" && o.promptCheck !== false && !ours) {
       notAtPrompt.add(id);
-      return "busy";
+      if (promptMissedLong(id) && turn === false) return fallBackToIdle(id);
+      return busy(id, "not_at_prompt");
     }
-    return "idle";
+    if (
+      o.promptCheck !== false &&
+      !ours &&
+      inputLineWords(out, getRuntime(rec.runtime), true)
+    ) {
+      notAtPrompt.add(id);
+      return busy(id, "not_at_prompt");
+    }
+    return idle(id);
   } catch {
-    return "busy";
+    return busy(id, "unreadable");
   }
 }
 
@@ -463,16 +528,7 @@ export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
         let declined = Boolean(rec.trustAsked);
         if (!declined && s && !trustLooked.has(s.ref.id)) {
           trustLooked.add(s.ref.id);
-          const written =
-            rt.conversationExists && rec.resumeToken
-              ? rt.conversationExists(rec.resumeToken, d.env)
-              : true;
-          if (!written && s.exitCode !== 0) {
-            const said = plainTerminalText(
-              (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8"),
-            );
-            declined = new RegExp(tp.match.source, tp.match.flags).test(said);
-          }
+          declined = await endedOnNo(c, rec, s, d.env);
         }
         if (!declined) continue;
         patch(rec.id, (r) => ({
@@ -579,6 +635,7 @@ export function typeIntoAgent(
     ready: () => Promise<boolean>;
     onDraft?: "wait" | "refuse";
     recordId?: string;
+    deliveryId?: string;
   },
 ): Promise<boolean | "not-ready">;
 export async function typeIntoAgent(
@@ -589,6 +646,8 @@ export async function typeIntoAgent(
     ready?: () => Promise<boolean>;
     onDraft?: "wait" | "refuse";
     recordId?: string;
+    log?: (line: string) => void;
+    deliveryId?: string;
   },
 ): Promise<boolean | "not-ready"> {
   const born = opts?.recordId ?? readRecord(d.stateDir(), id)?.recordId;
@@ -606,12 +665,21 @@ export async function typeIntoAgent(
         if (!(await draftCleared(d, rec))) return false;
         continue;
       }
+      if (opts?.deliveryId && takePressedThrough(sid, opts.deliveryId))
+        return true;
       let heldByDraft = false;
       const replaced = () => readRecord(d.stateDir(), id)?.recordId !== born;
+      const lenient = promptFallback(id);
+      if (lenient)
+        opts?.log?.(
+          `typing into ${id} without a recognised prompt: reason=prompt_fallback`,
+        );
       const sent = await sendFirstInstruction(d, sid, rec.runtime, text, {
         quietMs: 1500,
         maxMs: 10_000,
+        lenient,
         held: () => (heldByDraft = draftPending(sid)) || replaced(),
+        ...(opts?.deliveryId ? { deliveryId: opts.deliveryId } : {}),
       });
       if (!heldByDraft) {
         if (sent) draftHeld.delete(id);
@@ -636,42 +704,6 @@ export async function typeIntoAgent(
 }
 const typing = new Map<string, Promise<void>>();
 const typingQueued = new Map<string, number>();
-
-const DRAFT_LOOK_MS = 500;
-const DRAFT_LOOK_SLOW_MS = 2000;
-
-async function draftCleared(
-  d: AgentsResolved,
-  rec: AgentRecord,
-): Promise<boolean> {
-  const sid = rec.session.id;
-  const began = Date.now();
-  for (;;) {
-    if (!draftPending(sid)) return true;
-    try {
-      const c = await d.connectExisting();
-      if (!c) return (clearDraft(sid), false);
-      try {
-        const s = (await c.list()).find((x) => x.ref.id === sid);
-        if (!s || s.exited) return (clearDraft(sid), false);
-        const readAt = Date.now();
-        const out = (await c.scrollback(sid, 64 * 1024)).toString("utf-8");
-        if (
-          inputLineEmpty(out, getRuntime(rec.runtime)) &&
-          clearDraftSeenEmpty(sid, readAt)
-        )
-          return true;
-      } finally {
-        c.close();
-      }
-    } catch {
-      /* empty */
-    }
-    const wait =
-      Date.now() - began > 60_000 ? DRAFT_LOOK_SLOW_MS : DRAFT_LOOK_MS;
-    await new Promise((r) => setTimeout(r, wait));
-  }
-}
 
 export interface PlainStarted {
   info: SessionInfo;

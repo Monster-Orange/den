@@ -51,13 +51,12 @@ const record = (r: Rig, id: string) =>
 
 async function withAgent(): Promise<Rig> {
   const r = await rig();
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "peer.md"),
     "---\nname: peer\n---\nYou help.\n",
   );
-  r.config.personaPacks = ["personas"];
   const started = await agents(
     r,
     async () => null,
@@ -1205,7 +1204,7 @@ describe("issue 989: workspace create, activate, deactivate and delete go throug
       verb: "delete",
       method: "DELETE",
       path: "/api/workspaces",
-      body: { name: "atlas", cleanupDirectory: true },
+      body: { name: "atlas" },
     },
   ];
   for (const c of cases) {
@@ -1288,7 +1287,10 @@ describe("issue 989: an agent can't reset projects with workspace seed or init",
 const sandboxTool =
   (process.platform === "darwin" && fs.existsSync("/usr/bin/sandbox-exec")) ||
   (process.platform === "linux" &&
-    spawnSync("bwrap", ["--dev-bind", "/", "/", "true"]).status === 0);
+    spawnSync("bwrap", ["--dev-bind", "/", "/", "true"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    }).status === 0);
 const itSandbox = sandboxTool ? it : it.skip;
 
 describe("issue 989: in the agent sandbox, with no server", () => {

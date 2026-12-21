@@ -3,13 +3,10 @@ import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
-import {
-  connectHost,
-  type HostClient,
-} from "../../../src/sessions/client.js";
+import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { signInPage } from "./helpers/signed-in.js";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import { openSettingRow, pressFooterSave } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -32,7 +29,7 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer({});
+  s = await startAgentsPageServer({ serverAgent: "never" });
   host = await connectHost(sessionPaths(s.stateDir).socket);
   await run("ada", "2026-11-15T01:00:00.000Z");
   await run("bo", "2026-11-15T02:00:00.000Z");
@@ -96,7 +93,11 @@ function resetAll(): void {
   fs.writeFileSync(userFile(), stringifyYaml(u));
 }
 
-async function open(engine: Engine, width = 1280, touch = false): Promise<Page> {
+async function open(
+  engine: Engine,
+  width = 1280,
+  touch = false,
+): Promise<Page> {
   const ctx = await browsers[engine]!.newContext({
     viewport: { width, height: 900 },
     reducedMotion: "reduce",
@@ -130,19 +131,16 @@ async function chooseItem(p: Page, agent: string, i: number): Promise<void> {
 }
 
 async function inBand(p: Page, band: string): Promise<string[]> {
-  return p.$$eval(
-    `#agl [data-band="${band}"] [data-agent]`,
-    (els) =>
-      els
-        .map((e) => (e as HTMLElement).dataset.agent ?? "")
-        .filter((x, i, all) => all.indexOf(x) === i),
+  return p.$$eval(`#agl [data-band="${band}"] [data-agent]`, (els) =>
+    els
+      .map((e) => (e as HTMLElement).dataset.agent ?? "")
+      .filter((x, i, all) => all.indexOf(x) === i),
   );
 }
 
 async function viewTab(p: Page, by: string): Promise<void> {
   const saved = p.waitForResponse(
-    (r) =>
-      r.url().endsWith("/api/settings") && r.request().method() === "POST",
+    (r) => r.url().endsWith("/api/settings") && r.request().method() === "POST",
   );
   await p.locator(`[data-by-switch] button[data-by="${by}"]`).click();
   await saved;
@@ -178,9 +176,9 @@ describe.each(ENGINES)("Issue 2546 in %s: pins and My order", (engine) => {
     await until(p, "pinned", ["cy"]);
     expect(
       await p.$$eval("#agl [data-band]", (bs) =>
-        (bs[0] as HTMLElement).dataset.band,
+        bs.slice(0, 2).map((b) => (b as HTMLElement).dataset.band),
       ),
-    ).toBe("pinned");
+    ).toEqual(["this-den", "pinned"]);
     expect(
       await p
         .locator(`#agl [data-band="pinned"] button[data-id="${sid.cy}"]`)
@@ -244,10 +242,10 @@ describe.each(ENGINES)("Issue 2546 in %s: pins and My order", (engine) => {
     await p.evaluate(() => sessionStorage.setItem("keep-view", "1"));
     const box = await openSettingRow(p, s!.base, "agents.list_view");
     const saved = p.waitForResponse(
-      (r) =>
-        r.url().includes("/api/") && r.request().method() === "POST",
+      (r) => r.url().includes("/api/") && r.request().method() === "POST",
     );
     await box.locator('input[type="radio"][value="mine"]').click();
+    await pressFooterSave(p);
     await saved;
     await p.goto(`${s!.base}/agents?ws=north`);
     await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });

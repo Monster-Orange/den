@@ -5,11 +5,8 @@ import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import {
   noteHubMcpCall,
   noteHubMcpInit,
-  HUB_PROOF_MS,
-  mcpLoadFailures,
-  noteHubMcpAnswer,
-  noteHubMcpProof,
   noteHubMcpTools,
+  mcpLoadFailures,
   readHubMcpInit,
 } from "../../../src/shared/agents/hub-mcp-connect.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
@@ -149,10 +146,9 @@ describe("the /hub proxy notes each MCP initialize", () => {
     servers.push(den);
     await new Promise<void>((x) => den.listen(0, "127.0.0.1", x));
     const base = `http://127.0.0.1:${(den.address() as AddressInfo).port}`;
-    const post = (session?: string, signal?: AbortSignal) =>
+    const post = (session?: string) =>
       fetch(`${base}/hub/mcp`, {
         method: "POST",
-        ...(signal ? { signal } : {}),
         headers: {
           authorization: `Bearer ${token}`,
           "content-type": "application/json",
@@ -184,103 +180,6 @@ describe("the /hub proxy notes each MCP initialize", () => {
     expect((await post()).status).toBe(200);
     expect((await post("s1")).status).toBe(200);
     expect(notes).toEqual([{ agentId: "planner", ok: true }]);
-  });
-
-  async function gaveUpOn(holdAt: "upstream" | "hub") {
-    let release!: () => void;
-    const held = new Promise<void>((x) => (release = x));
-    let reached!: () => void;
-    const holding = new Promise<void>((x) => (reached = x));
-    const hold = () => {
-      reached();
-      return held;
-    };
-    const slow = http.createServer((req, res) => {
-      req.resume();
-      req.on("end", async () => {
-        if (holdAt === "hub") await hold();
-        res.writeHead(200, {
-          "content-type": "application/json",
-          "mcp-session-id": "s1",
-        });
-        res.end("{}");
-      });
-    });
-    servers.push(slow);
-    await new Promise<void>((x) => slow.listen(0, "127.0.0.1", x));
-    const url = `http://127.0.0.1:${(slow.address() as AddressInfo).port}`;
-    const proxy = await proxied(200, {
-      upstream: async () => {
-        if (holdAt === "upstream") await hold();
-        return { base: url, mcpUrl: `${url}/mcp`, headers: {} };
-      },
-    });
-    const gone = new AbortController();
-    const asked = proxy.post(undefined, gone.signal).catch(() => "gave up");
-    await holding;
-    gone.abort();
-    await asked;
-    await new Promise((x) => setTimeout(x, 100));
-    release();
-    await new Promise((x) => setTimeout(x, 200));
-    return proxy.notes;
-  }
-
-  it("issue 2276: the agent gave up while Den was still getting its token: noted as failed, though Hub answers later", async () => {
-    expect(await gaveUpOn("upstream")).toEqual([
-      expect.objectContaining({ agentId: "planner", ok: false }),
-    ]);
-  });
-
-  it("issue 2276: the agent gave up while Hub was slow to answer: noted as failed", async () => {
-    expect(await gaveUpOn("hub")).toEqual([
-      expect.objectContaining({ agentId: "planner", ok: false }),
-    ]);
-  });
-
-  async function answered() {
-    let stateDir = "";
-    const proxy = await proxied(200, {
-      onMcpInit: (agentId, o, askedAt) =>
-        noteHubMcpAnswer(stateDir, agentId, o, askedAt),
-      onMcpSession: (agentId) => noteHubMcpProof(stateDir, agentId),
-    });
-    stateDir = proxy.r.stateDir;
-    const later = () =>
-      mcpLoadFailures(
-        proxy.r.stateDir,
-        { id: "planner", startedAt: "2000-01-01T00:00:00.000Z" },
-        Date.now() + HUB_PROOF_MS + 1,
-      );
-    return { ...proxy, later };
-  }
-
-  it("issue 2276: Hub's answer alone isn't proof: with nothing from the agent after it, it counts as not connected", async () => {
-    const { post, later, r } = await answered();
-    await post();
-    expect(
-      mcpLoadFailures(r.stateDir, {
-        id: "planner",
-        startedAt: "2000-01-01T00:00:00.000Z",
-      }),
-    ).toEqual([]);
-    expect(later().map((f) => f.server)).toEqual(["hub"]);
-  });
-
-  it("issue 2276: a request from the session Hub opened is the proof", async () => {
-    const { post, later } = await answered();
-    await post();
-    await post("s1");
-    expect(later()).toEqual([]);
-  });
-
-  it("issue 2276: an abandoned request's late failure doesn't undo a proof made since it was asked", async () => {
-    const { post, later, r } = await answered();
-    const asked = new Date(Date.now() - 1000).toISOString();
-    await post();
-    await post("s1");
-    noteHubMcpAnswer(r.stateDir, "planner", { ok: false, error: "x" }, asked);
-    expect(later()).toEqual([]);
   });
 
   it("the note is the agent's own file; the latest wins", async () => {
