@@ -3335,6 +3335,13 @@
       "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
     "pe.whatHub":
       "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
+    "ap.do.persona_copy_all": "{count} 件のペルソナを Hub にコピー",
+    "crit.k.persona_copy_all": "すべてのペルソナを Hub にコピー",
+    "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",
+    "ap.det.persona_copy_all.skip_match": "{id}: すでに Hub にあるため変更しません",
+    "ap.det.persona_copy_all.rename": "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
+    "ap.det.persona_copy_all.hub": "コピー先の Hub: {hub}",
+    "ap.det.persona_copy_all.then": "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
     "pe.f.label": "表示",
     "pe.f.all": "すべて",
     "pe.f.hub": "Hub から",
