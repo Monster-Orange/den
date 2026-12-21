@@ -394,7 +394,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(fs.existsSync(downMark())).toBe(false);
   });
 
-  it.each(["compose", "every call"])(
+  it.each(["compose", "docker"])(
     "keeps the routes and the edge's networks when docker refuses the stop (%s, #3314)",
     (refused) => {
       const ctx = context("shop");
@@ -403,7 +403,7 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
       mockSpawnSync.mockClear();
       mockSpawnSync.mockImplementation((...a: unknown[]) => {
         const args = a[1] as string[];
-        return refused === "every call" ||
+        return refused === "docker" ||
           (args[0] === "compose" && args.includes("down"))
           ? fail("no daemon")
           : docker(args);
