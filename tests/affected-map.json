@@ -7176,6 +7176,11 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": ["src/ui/server/settings-gate-save.ts"],
+      "run": ["tests/unit/server/settings-gate-save.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": [
         "src/hub-link/hub-github.ts",
         "src/hub-link/hub-proxy-routes.ts"
