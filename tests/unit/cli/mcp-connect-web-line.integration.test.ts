@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
-import * as net from "net";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
+import { quietPort } from "../helpers/quiet-port.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -78,10 +78,7 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) => foreign.listen(0, "127.0.0.1", r));
   foreignPort = (foreign.address() as AddressInfo).port;
-  const probe = net.createServer();
-  await new Promise<void>((r) => probe.listen(0, "127.0.0.1", r));
-  closedPort = (probe.address() as AddressInfo).port;
-  await new Promise<void>((r) => probe.close(() => r()));
+  closedPort = await quietPort();
 });
 
 afterAll(async () => {
