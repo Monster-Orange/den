@@ -751,6 +751,21 @@
     "dlg.close": "Cerrar",
     "dlg.keep": "Conservar",
     "dlg.delete": "Eliminar",
+    "dlg.delStacks": "Sus stacks se detienen y sus datos se conservan.",
+    "dlg.stkMayN":
+      "“{ws}” aún no se ha eliminado. Puede que {n} stacks sigan en ejecución.",
+    "dlg.stkMay1":
+      "“{ws}” aún no se ha eliminado. Puede que un stack siga en ejecución.",
+    "dlg.stkRunN":
+      "“{ws}” aún no se ha eliminado. {n} stacks siguen en ejecución.",
+    "dlg.stkRun1":
+      "“{ws}” aún no se ha eliminado. Un stack sigue en ejecución.",
+    "dlg.stkLineN": "No se pudieron detener estos stacks: {names}.",
+    "dlg.stkLine1": "No se pudo detener el stack {names}.",
+    "dlg.stkDocker": "Docker no respondió.",
+    "dlg.stkDataN": "Sus datos no se han tocado.",
+    "dlg.stkData1": "Sus datos no se han tocado.",
+    "dlg.stkRetry": "Reintentar",
     "dlg.delProjT": "¿Eliminar “{ws}”?",
     "dlg.delEmpty": "No tiene repositorios ni agentes.",
     "dlg.delRest":
@@ -2702,8 +2717,10 @@
       "Los runners de la máquina solo arrancan en un repositorio privado: si {repo} es público, no arranca ninguno salvo que una persona permita los repositorios públicos en este proyecto.",
     "ap.det.gate_runner_entry_set.remove":
       "Puedes quitarla cuando quieras en Ajustes, en Entradas de runners de CI.",
-    "ap.do.host_login_agent_install": "Instalar el agente de inicio {label} de {repo}",
-    "ap.do.host_login_agent_uninstall": "Quitar el agente de inicio {label} de {repo}",
+    "ap.do.host_login_agent_install":
+      "Instalar el agente de inicio {label} de {repo}",
+    "ap.do.host_login_agent_uninstall":
+      "Quitar el agente de inicio {label} de {repo}",
     "ap.det.login_agent.repo": "Repositorio: {repo}",
     "ap.det.login_agent.command": "Comando: {command}",
     "ap.det.login_agent.label": "LaunchAgent: {label}",
@@ -2716,12 +2733,15 @@
     "ap.det.login_agent.calendar": "En las fechas que fija el plist.",
     "ap.det.login_agent.kept": "macOS lo vuelve a iniciar si se detiene.",
     "ap.det.login_agent.other": "También cuando lo indica {keys}.",
-    "ap.det.login_agent.later": "Los cambios posteriores en lo que ejecuta se aplican sin volver a preguntarte.",
+    "ap.det.login_agent.later":
+      "Los cambios posteriores en lo que ejecuta se aplican sin volver a preguntarte.",
     "ap.det.login_agent.checkout": "Copia local: {path}",
     "ap.det.login_agent.stdout": "Añade su salida a {file}",
     "ap.det.login_agent.stderr": "Añade sus errores a {file}",
-    "ap.det.login_agent.session": "Solo se carga en estos tipos de inicio de macOS: {types}.",
-    "ap.det.login_agent.unmerged": "Este commit no está en la rama principal del remoto, así que quizá nadie lo ha revisado.",
+    "ap.det.login_agent.session":
+      "Solo se carga en estos tipos de inicio de macOS: {types}.",
+    "ap.det.login_agent.unmerged":
+      "Este commit no está en la rama principal del remoto, así que quizá nadie lo ha revisado.",
     "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart":
       "Reiniciar el host de terminales cuando los agentes estén libres",
@@ -3573,7 +3593,8 @@
     "ag.band.thisDen": "Este Den",
     "ag.thisDen.coach": "Coach: {n} que vale la pena hacer ›",
     "ag.thisDen.neverState": "Nunca se ha iniciado",
-    "ag.thisDen.what": "Responde preguntas sobre este __DEN_TITLE__ y hace los cambios que permitas.",
+    "ag.thisDen.what":
+      "Responde preguntas sobre este __DEN_TITLE__ y hace los cambios que permitas.",
     "ag.thisDen.start": "Iniciar",
     "ag.thisDen.startW": "Iniciando {name}…",
     "ag.thisDen.startS": "{name} iniciado",
@@ -4415,23 +4436,30 @@
     "bell.coach.rev": "Reversible",
     "co.f.dismiss": "Descartar",
     "co.pg.h": "Coach",
-    "co.pg.sub": "Observa cómo trabajan los agentes de este __DEN_TITLE__ y sugiere cambios. No cambia nada por sí solo.",
+    "co.pg.sub":
+      "Observa cómo trabajan los agentes de este __DEN_TITLE__ y sugiere cambios. No cambia nada por sí solo.",
     "co.pg.today": "hoy a las {time}",
     "co.pg.tomorrow": "mañana a las {time}",
     "co.pg.run.line": "Se ejecutó {last}. Próxima {next}.",
     "co.pg.run.never": "Próxima ejecución {next}.",
-    "co.pg.first": "Coach aún no se ha ejecutado. Lee cómo han trabajado los agentes de este __DEN_TITLE__ en los últimos 7 días: tus preguntas, rechazos, consultas repetidas y tokens. Después lista lo que vale la pena cambiar, sin cambiar nada por sí solo. A partir de ahí se ejecuta cada mañana a las {time}.",
-    "co.pg.running": "Leyendo los agentes de este __DEN_TITLE__: {done} de {total}. Puedes salir de esta página.",
-    "co.pg.failed": "La ejecución de {when} falló: no se pudo leer el registro de {agent}, {reason}.",
+    "co.pg.first":
+      "Coach aún no se ha ejecutado. Lee cómo han trabajado los agentes de este __DEN_TITLE__ en los últimos 7 días: tus preguntas, rechazos, consultas repetidas y tokens. Después lista lo que vale la pena cambiar, sin cambiar nada por sí solo. A partir de ahí se ejecuta cada mañana a las {time}.",
+    "co.pg.running":
+      "Leyendo los agentes de este __DEN_TITLE__: {done} de {total}. Puedes salir de esta página.",
+    "co.pg.failed":
+      "La ejecución de {when} falló: no se pudo leer el registro de {agent}, {reason}.",
     "co.pg.failed.retry": "Volver a ejecutar suele funcionar.",
-    "co.pg.failed.noretry": "Volver a ejecutar no ayudará hasta que se arregle.",
+    "co.pg.failed.noretry":
+      "Volver a ejecutar no ayudará hasta que se arregle.",
     "co.pg.failed.general": "La ejecución de {when} no terminó.",
     "co.pg.failed.shown": "Se muestra la última lista buena.",
-    "co.pg.off": "Coach está desactivado. Actívalo para tener cada mañana una lista corta de cambios que valen la pena.",
+    "co.pg.off":
+      "Coach está desactivado. Actívalo para tener cada mañana una lista corta de cambios que valen la pena.",
     "co.pg.turnOn": "Activar",
     "co.pg.worth": "Vale la pena",
     "co.pg.also": "También visto",
-    "co.pg.also.sub": "Coach no tiene ningún cambio que sugerir. Avisar envía el hallazgo al agente.",
+    "co.pg.also.sub":
+      "Coach no tiene ningún cambio que sugerir. Avisar envía el hallazgo al agente.",
     "co.pg.earlier": "Qué hicieron tus cambios anteriores",
     "co.pg.numbers": "Todas las cifras, {from} – {to} · {n} agentes",
     "co.pg.numbers.one": "Todas las cifras, {from} – {to} · {n} agente",
@@ -4466,42 +4494,63 @@
     "co.pg.did.repeat_ask": "te repite menos preguntas",
     "co.pg.did.trivial_ask": "te pregunta menos cosas menores",
     "co.pg.did.relay": "pasa menos cosas por ti",
-    "co.pg.reason.file_being_written": "porque el archivo se estaba escribiendo",
+    "co.pg.reason.file_being_written":
+      "porque el archivo se estaba escribiendo",
     "co.pg.reason.record_missing": "porque falta el registro",
     "co.pg.reason.read_failed": "por un motivo que Den no pudo determinar",
-    "co.pg.title.subagent_opus": "{agent} usa el modelo más caro para tareas pequeñas",
+    "co.pg.title.subagent_opus":
+      "{agent} usa el modelo más caro para tareas pequeñas",
     "co.pg.title.polling": "{agent} consulta demasiado",
     "co.pg.title.no_rotation": "{agent} lleva demasiado tiempo en marcha",
     "co.pg.title.denials": "A {agent} se le deniega {n} veces al día",
     "co.pg.title.denials.any": "A {agent} se le deniega a menudo",
-    "co.pg.title.transcript_size": "El archivo de conversación de {agent} es muy grande",
+    "co.pg.title.transcript_size":
+      "El archivo de conversación de {agent} es muy grande",
     "co.pg.title.ask_r12": "{agent} te hace preguntas poco claras",
     "co.pg.title.ask_wait": "{agent} espera mucho tus respuestas",
     "co.pg.title.msg_repeat": "{agent} envía el mismo mensaje otra vez",
     "co.pg.title.msg_no_reply": "Los mensajes de {agent} quedan sin respuesta",
     "co.pg.title.repeat_ask": "{agent} te pregunta lo mismo otra vez",
-    "co.pg.title.trivial_ask": "{agent} te pregunta cosas que podría decidir solo",
+    "co.pg.title.trivial_ask":
+      "{agent} te pregunta cosas que podría decidir solo",
     "co.pg.title.relay": "{agent} reenvía lo que podría responder solo",
-    "co.pg.cost.stops": "Cada rechazo lo detiene hasta que respondes: unas {n} paradas por semana.",
-    "co.pg.cost.stops.one": "Cada rechazo lo detiene hasta que respondes: {n} parada por semana.",
-    "co.pg.cost.extra_calls": "Unas {n} llamadas de más a la semana, gastadas en comprobar si ha terminado un trabajo largo.",
-    "co.pg.cost.extra_calls.one": "Alrededor de {n} llamada de más a la semana, gastada en comprobar si ha terminado un trabajo largo.",
-    "co.pg.cost.unclear_asks": "{n} de sus {of} preguntas de esta semana no estaban claras.",
-    "co.pg.cost.unclear_asks.one": "{n} de sus {of} preguntas de esta semana no estaba clara.",
+    "co.pg.cost.stops":
+      "Cada rechazo lo detiene hasta que respondes: unas {n} paradas por semana.",
+    "co.pg.cost.stops.one":
+      "Cada rechazo lo detiene hasta que respondes: {n} parada por semana.",
+    "co.pg.cost.extra_calls":
+      "Unas {n} llamadas de más a la semana, gastadas en comprobar si ha terminado un trabajo largo.",
+    "co.pg.cost.extra_calls.one":
+      "Alrededor de {n} llamada de más a la semana, gastada en comprobar si ha terminado un trabajo largo.",
+    "co.pg.cost.unclear_asks":
+      "{n} de sus {of} preguntas de esta semana no estaban claras.",
+    "co.pg.cost.unclear_asks.one":
+      "{n} de sus {of} preguntas de esta semana no estaba clara.",
     "co.pg.cost.slow_answers": "{n} respuestas esperaron mucho esta semana.",
     "co.pg.cost.slow_answers.one": "{n} respuesta esperó mucho esta semana.",
-    "co.pg.cost.repeated_messages": "{n} mensajes enviados dos veces esta semana. El otro agente vuelve a leer cada uno.",
-    "co.pg.cost.repeated_messages.one": "{n} mensaje enviado dos veces esta semana. El otro agente lo vuelve a leer.",
+    "co.pg.cost.repeated_messages":
+      "{n} mensajes enviados dos veces esta semana. El otro agente vuelve a leer cada uno.",
+    "co.pg.cost.repeated_messages.one":
+      "{n} mensaje enviado dos veces esta semana. El otro agente lo vuelve a leer.",
     "co.pg.cost.unanswered_messages": "{n} mensajes sin respuesta esta semana.",
-    "co.pg.cost.unanswered_messages.one": "{n} mensaje sin respuesta esta semana.",
-    "co.pg.cost.megabytes": "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
-    "co.pg.cost.megabytes.one": "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
-    "co.pg.cost.wasted_asks": "{n} preguntas esta semana que podría haber resuelto solo.",
-    "co.pg.cost.wasted_asks.one": "{n} pregunta esta semana que podría haber resuelto solo.",
-    "co.pg.cost.compactions": "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
-    "co.pg.cost.compactions.one": "Su memoria se ha recortado {n} vez en esta conversación (límite {limit}), y vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
-    "co.pg.cost.dear_calls": "{n} llamadas por semana a un modelo más caro de lo necesario.",
-    "co.pg.cost.dear_calls.one": "{n} llamada por semana a un modelo más caro de lo necesario.",
+    "co.pg.cost.unanswered_messages.one":
+      "{n} mensaje sin respuesta esta semana.",
+    "co.pg.cost.megabytes":
+      "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
+    "co.pg.cost.megabytes.one":
+      "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
+    "co.pg.cost.wasted_asks":
+      "{n} preguntas esta semana que podría haber resuelto solo.",
+    "co.pg.cost.wasted_asks.one":
+      "{n} pregunta esta semana que podría haber resuelto solo.",
+    "co.pg.cost.compactions":
+      "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
+    "co.pg.cost.compactions.one":
+      "Su memoria se ha recortado {n} vez en esta conversación (límite {limit}), y vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
+    "co.pg.cost.dear_calls":
+      "{n} llamadas por semana a un modelo más caro de lo necesario.",
+    "co.pg.cost.dear_calls.one":
+      "{n} llamada por semana a un modelo más caro de lo necesario.",
     "co.f.undo": "Deshacer",
     "co.f.toast": "Descartado “{title}”.",
     "co.f.fail": "No se pudo descartar “{title}”. Inténtalo de nuevo.",
@@ -6302,7 +6351,8 @@
     "ag.startMore": "Más formas de iniciar un agente",
     "ag.new": "Nuevo agente",
     "ag.none.yet": "Aún no hay agentes",
-    "ag.none.den": "Este __DEN_TITLE__ aún no tiene agentes. Inicia uno y pídele que configure {ws}.",
+    "ag.none.den":
+      "Este __DEN_TITLE__ aún no tiene agentes. Inicia uno y pídele que configure {ws}.",
     "sa.why.login": "Claude necesita que inicies sesión.",
     "sa.why.stopped": "Se detuvo: {why}",
     "sa.why.silent": "Se detuvo sin decir por qué.",

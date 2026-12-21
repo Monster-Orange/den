@@ -27,6 +27,7 @@ import {
 } from "../../../src/projects/stacks/runtime.js";
 import { retireChoicesAfter } from "../../../src/projects/stacks/retire-choices.js";
 import * as stacksConfig from "../../../src/projects/stacks/config.js";
+import { stopProjectStacks } from "../../../src/projects/stacks/project-stop.js";
 import { cmdStack } from "../../../src/projects/stack-command.js";
 import * as stackStatus from "../../../src/projects/stacks/status.js";
 import * as edgeRuntime from "../../../src/edge/runtime.js";
@@ -37,6 +38,7 @@ import {
   OWN_DATA,
 } from "../../../src/projects/stacks/takeover.js";
 import { recordStackOwner } from "../../../src/projects/stacks/owners.js";
+import * as stackOwners from "../../../src/projects/stacks/owners.js";
 import * as denConfig from "../../../src/shared/den-config.js";
 import * as workspaces from "../../../src/projects/environment-manager/workspaces.js";
 import * as manifests from "../../../src/projects/manifest/read-manifest.js";
@@ -352,6 +354,86 @@ const changes = () =>
     .map((args) => args.join(" "));
 
 describe("a renamed or deleted project's leftovers (#3127)", () => {
+  const goneRepo = () =>
+    fs.rmSync(path.join(tmp, "repo"), { recursive: true, force: true });
+  const downMark = () => path.join(stateDir, "stacks", "shop-shop", "down");
+
+  it("takes a stack down by its Compose label when the repo folder is gone", () => {
+    const ctx = context("shop");
+    up(ctx);
+    goneRepo();
+    stackDown(ctx, ctx.stacks.shop);
+    expect(boxes.has("shop-shop-web-1")).toBe(false);
+    expect(fs.existsSync(downMark())).toBe(true);
+  });
+
+  it("counts a stack as down when the folder is gone and nothing has its label", () => {
+    const ctx = context("shop");
+    goneRepo();
+    mockSpawnSync.mockClear();
+    stackDown(ctx, ctx.stacks.shop);
+    expect(
+      mockSpawnSync.mock.calls.filter((c) =>
+        (c[1] as string[]).includes("down"),
+      ),
+    ).toEqual([]);
+    expect(fs.existsSync(downMark())).toBe(true);
+  });
+
+  it("changes nothing when the folder is gone and docker does not answer", () => {
+    const ctx = context("shop");
+    up(ctx);
+    goneRepo();
+    const before = routes();
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      return args[0] === "ps" ? fail("no daemon") : docker(args);
+    });
+    expect(() => stackDown(ctx, ctx.stacks.shop)).toThrow();
+    expect(routes()).toEqual(before);
+    expect(fs.existsSync(downMark())).toBe(false);
+  });
+
+  it("leaves a stack another project still holds running when one is deleted", async () => {
+    const of = (denWorkspace: string): StackContext => ({
+      ...context("shop"),
+      denWorkspace,
+      namespaceSource: "workspace",
+    });
+    up(of("shop"));
+    jest.spyOn(workspaces, "getWorkspaceByName").mockReturnValue({} as never);
+    jest
+      .spyOn(stackStatus, "loadStackContext")
+      .mockImplementation(() => of("storefront"));
+    jest
+      .spyOn(stacksConfig, "readStacks")
+      .mockReturnValue({ shop: stack("shop") });
+    const release = jest
+      .spyOn(stackOwners, "releaseStackOwner")
+      .mockReturnValue({ stop: false, remaining: ["shop"] });
+    await stopProjectStacks("storefront", {
+      down: async ([, ...args]) => {
+        const at = args.indexOf("-w");
+        await cmdStack([...args.slice(0, at), ...args.slice(at + 2)]);
+        return true;
+      },
+      dockerAnswers: async () => true,
+    });
+    expect(release.mock.calls.map((c) => c[2])).toEqual(["storefront"]);
+    expect(boxes.has("shop-shop-web-1")).toBe(true);
+  });
+
+  it("marks a stack down once it is stopped, and up again when started", () => {
+    const ctx = context("shop");
+    const mark = path.join(ctx.edge.stateDir, "stacks", "shop-shop", "down");
+    up(ctx);
+    expect(fs.existsSync(mark)).toBe(false);
+    stackDown(ctx, ctx.stacks.shop);
+    expect(fs.existsSync(mark)).toBe(true);
+    up(ctx);
+    expect(fs.existsSync(mark)).toBe(false);
+  });
+
   it("refuses up and restart before anything changes, naming the old project", () => {
     renamed();
     const before = snapshot();
@@ -1437,7 +1519,10 @@ describe("what Den asks before it starts anything (#3258)", () => {
 describe("who the shared edge says holds a stack's routes (#3127)", () => {
   const HOST = "app.shop.acme.test";
 
-  const shared = (holders: () => Promise<object[]>) => {
+  const shared = (
+    holders: () => Promise<object[]>,
+    edge: Partial<EdgeConfig> = {},
+  ) => {
     renamed();
     fs.rmSync(path.join(stateDir, "dynamic", "stack-shop-shop-old.yml"));
     jest.spyOn(serverRoutes, "stackServer").mockResolvedValue({
@@ -1447,14 +1532,14 @@ describe("who the shared edge says holds a stack's routes (#3127)", () => {
       remove: async () => [],
       holders,
     } as never);
-    const ctx = context("shop-new");
+    const ctx = context("shop-new", "shop", edge);
     jest.spyOn(stackStatus, "loadStackContext").mockReturnValue(ctx);
     mockSpawnSync.mockClear();
   };
 
-  const refusal = async (verb: string) => {
+  const refusal = async (verb: string, ...more: string[]) => {
     const before = snapshot();
-    const e = (await cmdStack([verb, "shop"]).then(
+    const e = (await cmdStack([verb, "shop", ...more]).then(
       () => null,
       (x: unknown) => x,
     )) as { code?: string; message: string } | null;
@@ -1492,6 +1577,29 @@ describe("who the shared edge says holds a stack's routes (#3127)", () => {
       throw new Error("no answer");
     });
     expect((await refusal("up")).code).toBe("stack_takeover.route_unknown");
+  });
+
+  it.each([
+    ["an alias domain", { aliases: ["alt.test"] }, "app.shop.alt.test"],
+    ["a mixed-case domain", { domain: "Acme.Test" }, "app.shop.acme.test"],
+  ])(
+    "starts nothing when another project holds the route under %s",
+    async (_, edge, host) => {
+      shared(
+        async () => [{ host, owner: thisDen().id, set: "shop-shop-old" }],
+        edge,
+      );
+      expect((await refusal("up")).code).toBe("stack_takeover.route_held");
+    },
+  );
+
+  it("starts nothing for one service when another project holds the routes", async () => {
+    shared(async () => [
+      { host: HOST, owner: thisDen().id, set: "shop-shop-old" },
+    ]);
+    expect((await refusal("up", "--service", "web")).code).toBe(
+      "stack_takeover.route_held",
+    );
   });
 });
 

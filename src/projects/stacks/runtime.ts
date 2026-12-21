@@ -6,6 +6,8 @@ import {
   routeFiles,
   thisDen,
 } from "./claims.js";
+import { downWithoutRepo, repoDir } from "./gone-repo.js";
+import { markStackDown, markStackUp } from "./stack-down-mark.js";
 import { checkBranchDatabase } from "./branch-database.js";
 import { parseEdgeAliases, hasHosts } from "./edge-names.js";
 import { edgeHostNames } from "./edge-hosts.js";
@@ -185,18 +187,6 @@ export function assertStackOwned(
       `would act on them. Give the stack a project of its own (compose.name in ` +
       `the repo's .den.yml), or stop that project yourself.`,
   );
-}
-
-export function repoDir(s: StackConfig): string {
-  const dir = path.join(
-    s.repoPath ?? path.join(getReposRoot(), s.repo),
-    s.dir ?? "",
-  );
-  if (!fs.existsSync(dir))
-    throw new Error(
-      `stack ${s.name}: ${dir} does not exist (clone ${s.repo} first)`,
-    );
-  return dir;
 }
 
 function generatedEnv(
@@ -581,6 +571,7 @@ export function stackUp(
     }
     leaving?.run(opts.onLine, true);
     const dir = stackDir(ctx, s);
+    markStackUp(dir);
     fs.mkdirSync(dir, { recursive: true });
     writeFileAtomic(
       path.join(dir, "override.yml"),
@@ -661,28 +652,33 @@ function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
   return [...nets].filter((n) => !own.has(n)).sort();
 }
 
+function composeDown(ctx: StackContext, s: StackConfig): void {
+  const override = path.join(stackDir(ctx, s), "override.yml");
+  const args = fs.existsSync(override)
+    ? overrideArgs(ctx, s)
+    : baseArgs(ctx, s);
+  must("docker", [...args, "down"], {
+    cwd: repoDir(s),
+    env: interpolationEnv(ctx, s),
+    inherit: true,
+  });
+}
+
 export function stackDown(ctx: StackContext, s: StackConfig): void {
   assertStackStoppable(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "down");
+  const gone = downWithoutRepo(s, projectName(s.name, ctx.workspace));
   const routes = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   fs.rmSync(routes, { force: true });
   clearRejected(ctx.edge.stateDir, path.basename(routes));
   if (!ctx.server) syncEdgeRoutes(ctx.edge);
   const edge = edgeContainer(ctx);
-  const dir = repoDir(s);
-  const override = path.join(stackDir(ctx, s), "override.yml");
-  const args = fs.existsSync(override)
-    ? overrideArgs(ctx, s)
-    : baseArgs(ctx, s);
   const project = projectName(s.name, ctx.workspace);
   for (const n of stackNetworks(ctx, s))
     if (!usedByOthers(ctx.edge, n, project))
       run("docker", ["network", "disconnect", n, edge]);
-  must("docker", [...args, "down"], {
-    cwd: dir,
-    env: interpolationEnv(ctx, s),
-    inherit: true,
-  });
+  (gone ?? (() => composeDown(ctx, s)))();
+  markStackDown(stackDir(ctx, s));
   const needs = providerServices(s);
   for (const p of s.uses) {
     const net = linkNetwork(s.name, p, ctx.workspace);
@@ -841,4 +837,4 @@ export function stackHealth(
   );
 }
 
-export { composeEnv, resolve, secretComposeEnv };
+export { composeEnv, repoDir, resolve, secretComposeEnv };

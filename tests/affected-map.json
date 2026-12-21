@@ -1581,6 +1581,14 @@
       "src/ui/cli/server-agent-ops.ts",
       "src/shared/agents/server-agent-problem.ts",
       "src/sessions/session-routes.ts"
+    ],
+    "tests/unit/server/project-delete-stacks-3127.integration.test.ts": [
+      "src/projects/stacks/project-stop.ts",
+      "src/projects/workspace-routes.ts"
+    ],
+    "tests/unit/server/project-delete-stacks-3127.browser.test.ts": [
+      "src/ui/server/public/project-delete-stacks.js",
+      "src/ui/server/public/project-delete.js"
     ]
   },
   "subjectless": [],
@@ -1714,6 +1722,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
@@ -2392,6 +2401,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
@@ -2620,6 +2630,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -2805,6 +2816,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
@@ -3095,6 +3107,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -3243,6 +3256,7 @@
         "src/ui/server/public/persona-ui.css",
         "src/ui/server/public/persona-ui.js",
         "src/ui/server/public/project-colour-picker.js",
+        "src/ui/server/public/project-delete-stacks.js",
         "src/ui/server/public/project-delete-step.js",
         "src/ui/server/public/project-delete.js",
         "src/ui/server/public/shell-pick.js",
@@ -3453,6 +3467,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -4058,6 +4073,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -6811,6 +6827,24 @@
         "src/ui/server/public/project-delete.js"
       ],
       "run": ["tests/unit/server/project-delete-keep-2871.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/project-delete-stacks.js",
+        "src/ui/server/public/project-delete.js"
+      ],
+      "run": ["tests/unit/server/project-delete-stacks-3127.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/projects/stacks/project-stop.ts",
+        "src/projects/workspace-routes.ts"
+      ],
+      "run": [
+        "tests/unit/server/project-delete-stacks-3127.integration.test.ts"
+      ],
       "why": "starts Den as a process: its subject"
     },
     {
