@@ -6,12 +6,13 @@ import * as path from "path";
 import { pathToFileURL } from "url";
 import { GateStore } from "../../../src/gate/store.js";
 import { pidRunning } from "../../../src/shared/process/process-group.js";
+import { endKids } from "./end-kids.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];
 const strays: number[] = [];
-afterEach(() => {
-  for (const k of kids.splice(0)) if (k.exitCode === null) k.kill("SIGKILL");
+afterEach(async () => {
+  await endKids(kids);
   for (const p of strays.splice(0))
     try {
       process.kill(p, "SIGKILL");

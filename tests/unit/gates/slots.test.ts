@@ -13,11 +13,12 @@ import {
 } from "../../../src/gate/rules.js";
 import { GateStore, checkGatePatch, gateDir } from "../../../src/gate/store.js";
 import { PERSON_ONLY_SETTINGS } from "../../../src/shared/settings-cli-rows.js";
+import { endKids } from "./end-kids.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];
-afterEach(() => {
-  for (const k of kids.splice(0)) k.kill("SIGKILL");
+afterEach(async () => {
+  await endKids(kids);
   for (const d of tmps.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
 });
