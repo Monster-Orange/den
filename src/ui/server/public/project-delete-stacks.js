@@ -57,22 +57,30 @@ async function askRetry(ws, { stacks, dockerAnswered }) {
 
 export async function stopStacks(name) {
   for (;;) {
-    const button = document.querySelector(
-      'dialog[open] button[value="ok"], dialog[open] button[value="go"]',
+    let held = null;
+    await window.denShell.busyAction(
+      "delete-project",
+      (headers) =>
+        window.denShell
+          .api(
+            "DELETE",
+            "/api/workspaces",
+            { name, stacksOnly: true },
+            { headers },
+          )
+          .catch((e) => {
+            if (e.code !== "stacks_running") throw e;
+            held = e.data;
+          }),
+      {
+        button: document.querySelector(
+          'dialog[open] button[value="ok"], dialog[open] button[value="go"]',
+        ),
+        vars: { name },
+        skipDone: () => true,
+      },
     );
-    const release = window.denShell?.holdDots?.(button);
-    try {
-      await window.denShell.api("DELETE", "/api/workspaces", {
-        name,
-        stacksOnly: true,
-      });
-      return true;
-    } catch (e) {
-      if (e.code !== "stacks_running") throw e;
-      release?.();
-      if (!(await askRetry(name, e.data))) return false;
-    } finally {
-      release?.();
-    }
+    if (!held) return true;
+    if (!(await askRetry(name, held))) return false;
   }
 }
