@@ -193,8 +193,55 @@ jobs:
     secrets:
       DEN_ORG_NAMES: ${{ secrets.DEN_ORG_NAMES }}
 
+  # Issue 3318: 0.4.122 to 0.4.127 shipped with blank Coach and Settings pages, and no job opened them. This one installs
+  # the very tarball publish takes and opens them in a browser; tag, publish and den-ui all need it. It runs main's
+  # script, never the promoted tree's, and can only read.
+  pages:
+    needs: [gates]
+    if: ${{ !cancelled() && needs.gates.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - id: checkout-try-1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Wait 45 s before the second checkout
+        if: steps.checkout-try-1.outcome == 'failure'
+        run: |
+          echo "::warning::The checkout failed, usually a git fetch that timed out on the network to github.com. Trying once more."
+          sleep 45
+      - name: Check out, second try (the first one failed on the network to github.com)
+        if: steps.checkout-try-1.outcome == 'failure'
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.14.0
+      - name: Playwright, at the version main pins
+        run: npm ci --ignore-scripts
+      - name: The browser and its system packages
+        timeout-minutes: 15
+        run: bash scripts/ci-pw-install.sh chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Check the tarball against its checksum
+        run: cd release && sha256sum -c SHA256SUMS
+      - name: Coach and Settings on the installed tarball
+        env:
+          TARBALL: ${{ needs.gates.outputs.tarball }}
+        run: node scripts/release-pages-check.mjs "release/$TARBALL"
+
   tag:
-    needs: [check, gates]
+    needs: [check, gates, pages]
     if: github.ref == 'refs/heads/main' && needs.check.outputs.release == 'true'
     # Issue 922: behind the release environment too, so a release turned down there leaves no v<version> tag.
     environment: release
@@ -280,7 +327,7 @@ jobs:
           fi
 
   publish:
-    needs: [check, gates, tag]
+    needs: [check, gates, pages, tag]
     if: github.ref == 'refs/heads/main' && needs.check.outputs.release == 'true'
     # Issue 922: its protection (main only, and who approves) is a repository setting: docs/releasing.md. Only main
     # may deploy to it; npm's trusted publisher can name it.
@@ -356,7 +403,7 @@ jobs:
   den-ui:
     # Issue 296: the kit ships only once both test halves pass, as Den does.
     # Issue 922: only in a promoted release, from its commit (the kit's version is decided in the candidate).
-    needs: [check, gates]
+    needs: [check, gates, pages]
     if: github.ref == 'refs/heads/main' && needs.check.outputs.release == 'true'
     # Only main may deploy to the release environment; npm's trusted publisher can name it.
     environment: release
