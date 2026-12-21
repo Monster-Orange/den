@@ -314,6 +314,7 @@ export async function run(ctx, state) {
     const n = await r.count();
     let opened = false;
     let noBox;
+    let under;
     if (n === 1) {
       const cur = await r
         .evaluate((row) => {
@@ -344,7 +345,7 @@ export async function run(ctx, state) {
         );
         await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         opened = await shownPeek(p, link);
-        if (!opened) noBox = `under the click: ${at}; url ${p.url()}`;
+        if (!opened) under = `${at}; url ${p.url()}`;
       } else noBox = m.detail;
     }
     let page = false;
@@ -359,6 +360,7 @@ export async function run(ctx, state) {
       opened,
       page,
       ...(noBox ? { noBox } : {}),
+      ...(under ? { under } : {}),
     };
   }
   await ctx.shot?.(`bell-${browserName(ctx)}-${ctx.width}`);
