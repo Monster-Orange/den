@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The npm package carries the built page scripts again, so the Coach page, its menu count and the React parts of Settings load on an install from npm (issue 3318). Releases from 0.4.122 to 0.4.127 shipped without them.
 - Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
 
 ## [0.4.127] - 2026-12-21
