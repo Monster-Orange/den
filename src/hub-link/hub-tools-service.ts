@@ -7,6 +7,7 @@ import {
 } from "./hub-tools.js";
 import {
   hubToolsFailed,
+  hubMcpProven,
   readHubMcpInit,
 } from "../shared/agents/hub-mcp-connect.js";
 import type { RestartQueue } from "../shared/agents/restart-queue.js";
@@ -87,6 +88,8 @@ export function toolsRestartDeps(
     loadedSince: (id, launchedAt) => {
       const init = readHubMcpInit(stateDir, id);
       const r = readRecord(stateDir, id);
+      if (r && hubMcpProven(stateDir, { id, startedAt: launchedAt }))
+        return true;
       return (
         !!init &&
         !!r &&

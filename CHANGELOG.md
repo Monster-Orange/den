@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- An agent started just as Hub stopped answering is no longer restarted when Hub comes back, if it had already used Hub's tools.
 - Deleting a project now stops its stacks first and keeps their data; a stack that cannot be stopped keeps the project, with Try again (issue 3127).
 - Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
 - The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
