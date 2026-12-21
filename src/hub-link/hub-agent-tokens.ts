@@ -12,17 +12,18 @@ import {
   hubMintAgentToken,
   hubRevokeAgentToken,
   readHubConfig,
+  forgetHubToken,
   type HubConfig,
 } from "./hub.js";
 import { getStateDir } from "../shared/paths.js";
 import { createHash } from "crypto";
 import {
   bestEffort,
-  RECONNECT_CODES,
-  INSTALL_TOKEN_REQUIRED,
   agentsNotCovered,
+  clearAgentsNotCovered,
   markAgentsNotCovered,
 } from "./hub-agent-grant.js";
+import { MintPacing, mintRefusal, overShortOutage } from "./hub-agent-retry.js";
 
 export interface AgentHubToken {
   agentId: string;
@@ -185,6 +186,9 @@ export interface HubAgentTokensDeps {
   mint?: typeof hubMintAgentToken;
   revoke?: typeof hubRevokeAgentToken;
   onNotCovered?: (url: string) => void;
+  onCovered?: () => void;
+  onInstallRefused?: () => void;
+  sleep?: (ms: number) => Promise<void>;
   log?: (line: string) => void;
   unrevoked?: (u: { url: string; why: string; token: string }) => void;
   agentExists?: (id: string) => boolean;
@@ -199,7 +203,7 @@ export interface HubInstall {
 export class HubAgentTokens {
   private readonly inflight = new Map<string, Promise<string | null>>();
   private notOffered: { url: string; until: number } | null = null;
-  private readonly failedUntil = new Map<string, number>();
+  private readonly pacing = new MintPacing(() => this.now());
   private readonly notInstall = new Set<string>();
 
   constructor(private readonly deps: HubAgentTokensDeps) {}
@@ -331,6 +335,27 @@ export class HubAgentTokens {
     return p;
   }
 
+  installTokenAllowed(
+    hub: HubInstall,
+    a: { id: string; workspace: string },
+  ): boolean {
+    return (
+      !this.deps.settings().enabled ||
+      usesInstallToken(a) ||
+      this.notOffered?.url === hub.url
+    );
+  }
+
+  async tokenToSend(
+    hub: HubInstall,
+    a: { id: string; name: string; workspace: string },
+  ): Promise<string | null> {
+    return (
+      (await this.tokenFor(hub, a)) ??
+      (this.installTokenAllowed(hub, a) ? hub.token : null)
+    );
+  }
+
   private tooOld(t: AgentHubToken, s: AgentHubTokenSettings): boolean {
     if (!(s.maxAgeDays > 0)) return false;
     const at = Date.parse(t.at);
@@ -341,24 +366,71 @@ export class HubAgentTokens {
     return `${hub.url} ${createHash("sha256").update(hub.token).digest("hex")}`;
   }
 
-  private held(hub: HubInstall): boolean {
-    return (
-      agentsNotCovered(this.deps.stateDir(), hub.url) ||
-      this.notInstall.has(this.installKey(hub))
-    );
-  }
-
   private waiting(hub: HubInstall, id: string): boolean {
-    const now = this.now();
     return (
-      this.held(hub) ||
-      (this.notOffered?.url === hub.url && now < this.notOffered.until) ||
-      (this.failedUntil.get(id) ?? 0) > now
+      this.notInstall.has(this.installKey(hub)) ||
+      (this.notOffered?.url === hub.url && this.now() < this.notOffered.until) ||
+      this.pacing.waiting(this.installKey(hub)) ||
+      this.pacing.waiting(id)
     );
   }
 
-  private wait(id: string, s: AgentHubTokenSettings): void {
-    this.failedUntil.set(id, this.now() + s.retrySeconds * 1000);
+  private markRefused(url: string): void {
+    const stateDir = this.deps.stateDir();
+    if (agentsNotCovered(stateDir, url)) return;
+    markAgentsNotCovered(stateDir, url);
+    bestEffort(() => this.deps.onNotCovered?.(url));
+  }
+
+  private minted(hub: HubInstall, id: string): void {
+    this.pacing.clear(id);
+    this.pacing.clear(this.installKey(hub));
+    this.notOffered = null;
+    const stateDir = this.deps.stateDir();
+    if (!agentsNotCovered(stateDir, hub.url)) return;
+    bestEffort(() => clearAgentsNotCovered(stateDir));
+    bestEffort(() => this.deps.onCovered?.());
+  }
+
+  private mintFailed(
+    hub: HubInstall,
+    id: string,
+    s: AgentHubTokenSettings,
+    e: unknown,
+    usable: boolean,
+  ): void {
+    const code = e instanceof HubCallError ? e.code : undefined;
+    const why = mintRefusal(e);
+    this.problem(id, {
+      what: "mint",
+      ...(hubStatusOf(e) !== undefined ? { status: hubStatusOf(e) } : {}),
+      ...(code ? { code } : {}),
+      detail: `Hub didn't mint its token (${mintFailure(e)})`,
+    });
+    if (why === "wrong_token") {
+      this.notInstall.add(this.installKey(hub));
+      this.log(
+        `Hub refused an agent-token mint for agent ${id} (status 403, error install_token_required): Den sent an agent's token, not the install's. No more mints with that token.`,
+      );
+      return;
+    }
+    this.log(
+      `Hub didn't mint agent ${id}'s token (${mintFailure(e)})${usable ? ": it keeps its current token" : ""}`,
+    );
+    if (why === "connection_gone") {
+      this.pacing.stop(this.installKey(hub));
+      bestEffort(() => this.deps.onInstallRefused?.());
+      this.markRefused(hub.url);
+    } else if (why === "not_allowed") {
+      this.pacing.backOff(this.installKey(hub), s.retrySeconds);
+      this.markRefused(hub.url);
+    } else if (why === "not_offered")
+      this.notOffered = {
+        url: hub.url,
+        until: this.now() + s.retrySeconds * 1000,
+      };
+    else if (why === "bad_request") this.pacing.stop(id);
+    else this.pacing.backOff(id, s.retrySeconds);
   }
 
   private async resolve(
@@ -392,7 +464,7 @@ export class HubAgentTokens {
         `${gone ? "revoked" : "couldn't revoke"} agent ${a.id}'s Hub token ${cur.tokenId} (reason: undo, or an earlier agent of that id)`,
       );
       if (!gone) {
-        this.wait(a.id, s);
+        this.pacing.hold(a.id, s.retrySeconds);
         return null;
       }
       dropAgentHubToken(stateDir, a.id);
@@ -400,38 +472,15 @@ export class HubAgentTokens {
     const name = hubAgentName(a.id, a.name);
     const rid = this.recordIdNow(a.id);
     let g: { token: string; tokenId: string };
-    try {
-      g = await (this.deps.mint ?? hubMintAgentToken)(hub.url, hub.token, {
+    const mint = () =>
+      (this.deps.mint ?? hubMintAgentToken)(hub.url, hub.token, {
         id: a.id,
         name,
       });
+    try {
+      g = usable ? await mint() : await overShortOutage(mint, this.deps.sleep);
     } catch (e) {
-      const until = this.now() + s.retrySeconds * 1000;
-      const code = e instanceof HubCallError ? e.code : undefined;
-      this.problem(a.id, {
-        what: "mint",
-        ...(hubStatusOf(e) !== undefined ? { status: hubStatusOf(e) } : {}),
-        ...(code ? { code } : {}),
-        detail: `Hub didn't mint its token (${mintFailure(e)})`,
-      });
-      if (code !== INSTALL_TOKEN_REQUIRED)
-        this.log(
-          `Hub didn't mint agent ${a.id}'s token (${mintFailure(e)})${usable ? ": it keeps its current token" : ": it uses the install's token"}`,
-        );
-      if (code && RECONNECT_CODES.includes(code)) {
-        markAgentsNotCovered(stateDir, hub.url);
-        bestEffort(() => this.deps.onNotCovered?.(hub.url));
-      } else if (code === INSTALL_TOKEN_REQUIRED) {
-        this.notInstall.add(this.installKey(hub));
-        this.log(
-          `Hub refused an agent-token mint for agent ${a.id} (status 403, error install_token_required): Den sent an agent's token, not the install's. No more mints with that token.`,
-        );
-      } else if (
-        e instanceof HubCallError &&
-        (e.status === 404 || e.status === 405)
-      )
-        this.notOffered = { url: hub.url, until };
-      else this.failedUntil.set(a.id, until);
+      this.mintFailed(hub, a.id, s, e, !!usable);
       return usable?.token ?? null;
     }
     try {
@@ -452,7 +501,7 @@ export class HubAgentTokens {
         what: "store",
         detail: `Hub minted its token ${g.tokenId}, but Den couldn't store it: ${(e as Error)?.message ?? e}`,
       });
-      this.failedUntil.set(a.id, this.now() + s.retrySeconds * 1000);
+      this.pacing.hold(a.id, s.retrySeconds);
       return usable?.token ?? null;
     }
     if (this.deps.agentExists && !this.deps.agentExists(a.id)) {
@@ -472,7 +521,7 @@ export class HubAgentTokens {
     this.log(
       `${usable ? "rotated" : "minted"} agent ${a.id}'s Hub token ${g.tokenId}: stored under ${agentHubTokenDir(stateDir)}`,
     );
-    this.failedUntil.delete(a.id);
+    this.minted(hub, a.id);
     return g.token;
   }
 
@@ -481,10 +530,7 @@ export class HubAgentTokens {
     const t = readAgentHubToken(stateDir, id);
     if (t && !t.revokePending) {
       dropAgentHubToken(stateDir, id);
-      this.failedUntil.set(
-        id,
-        this.now() + this.deps.settings().retrySeconds * 1000,
-      );
+      this.pacing.backOff(id, this.deps.settings().retrySeconds);
       this.log(
         `Hub answered 401 to agent ${id}'s token ${t.tokenId}: dropped here, a new one is minted after the retry wait`,
       );
@@ -514,7 +560,7 @@ export class HubAgentTokens {
   ): Promise<{ revoked: boolean; pending?: true }> {
     const stateDir = this.deps.stateDir();
     const t = readAgentHubToken(stateDir, id);
-    this.failedUntil.delete(id);
+    this.pacing.clear(id);
     if (!t) return { revoked: false };
     if (hub && t.hubUrl === hub.url) {
       const r = await this.revokeEvery(hub, t);
@@ -596,7 +642,7 @@ export class HubAgentTokens {
         this.keepPending(hub.url, t.agentId, t.agentName, t, "disconnect");
       }
     }
-    this.failedUntil.clear();
+    this.pacing.reset();
     this.notOffered = null;
     this.notInstall.clear();
     return { revoked, failed };
@@ -703,16 +749,18 @@ export function agentHubTokenSettings(): AgentHubTokenSettings {
 }
 
 let serverOne: HubAgentTokens | null = null;
-let serverNotCovered: ((url: string) => void) | null = null;
+let serverNote: ((notCovered: boolean) => void) | null = null;
 
 export function serverHubAgentTokens(
-  onNotCovered?: (url: string) => void,
+  note?: (notCovered: boolean) => void,
 ): HubAgentTokens {
-  if (onNotCovered) serverNotCovered = onNotCovered;
+  if (note) serverNote = note;
   return (serverOne ??= new HubAgentTokens({
     stateDir: () => getStateDir(),
     settings: agentHubTokenSettings,
-    onNotCovered: (url) => serverNotCovered?.(url),
+    onNotCovered: () => serverNote?.(true),
+    onCovered: () => serverNote?.(false),
+    onInstallRefused: () => forgetHubToken(),
     unrevoked: (u) => void recordUnrevoked(getStateDir(), u),
     agentExists: (id) => {
       try {

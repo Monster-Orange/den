@@ -86,6 +86,7 @@ async function den(
   hubUrl: string | null,
   more: { mcpUrl?: string } = {},
   hubProject: (ws: string) => HubProjectLink | null = () => null,
+  agentToken_?: () => Promise<string | null>,
 ): Promise<{
   r: Rig;
   agentToken: string;
@@ -94,6 +95,7 @@ async function den(
   agentId: string;
 }> {
   const r = await rig({
+    ...(agentToken_ ? { hubAgentToken: agentToken_ } : {}),
     hub: async () => (hubUrl ? { url: hubUrl, token: TOKEN, ...more } : null),
     workspaceRepos: (ws) => (ws === "north" ? ["acme/north", "acme/kit"] : []),
     workspaceHubProject: (ws) => hubProject(ws),
@@ -282,6 +284,24 @@ describe("D52: who reaches Hub through Den", () => {
       const body = (await res.json()) as { error: string };
       expect(body.error).toMatch(/for agents, with their own Den token/);
     }
+    expect(hub.seen).toEqual([]);
+  });
+
+  it("an agent with no Hub token of its own: refused, and Hub hears nothing", async () => {
+    const hub = await fakeHub();
+    const { base, agentToken } = await den(
+      hub.url,
+      {},
+      () => null,
+      async () => null,
+    );
+    const res = await fetch(`${base}/hub/api/inbox`, {
+      headers: { authorization: `Bearer ${agentToken}` },
+    });
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { code: string }).code).toBe(
+      "hub_agent_token_missing",
+    );
     expect(hub.seen).toEqual([]);
   });
 
