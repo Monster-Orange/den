@@ -3,6 +3,7 @@ import { spawn, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { endKids } from "../gates/end-kids.js";
 
 const HOOK = path.resolve("src/shared/agents/guardrails/pretooluse.mjs");
 const CLI = path.resolve("bin/den");
@@ -160,9 +161,8 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
       expect(`${r.stdout}${r.stderr}`).toMatch(/waiting/i);
       expect(`${r.stdout}${r.stderr}`).toContain("holder");
     } finally {
-      const gone = new Promise((r) => holder.once("exit", r));
       holder.stdin?.end();
-      if (holder.kill("SIGTERM")) await gone;
+      await endKids([holder], "SIGTERM");
       settings();
     }
   }, 90_000);
