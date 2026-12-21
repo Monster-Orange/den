@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.129] - unreleased
+
+### Fixed
+
+- A scratch Den (one that keeps its state in a temporary folder) can no longer change the test-gate settings the whole machine shares (issue 3323). The write is refused with `gate_shared_folder`, on the web, the command line and the agent tools. Give the scratch Den `DEN_GATE_DIR` or its own `HOME`.
+
 ## [0.4.128] - unreleased
 
 ### Added

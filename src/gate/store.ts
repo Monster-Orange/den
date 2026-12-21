@@ -8,6 +8,8 @@ import {
 import { GATE_LIMITS, goneHolderSettings } from "./gate-limits.js";
 import { execFile, execFileSync } from "child_process";
 import { saveGateSettings } from "../shared/setting-changes.js";
+import { isThrowawayState } from "../shared/install-registry.js";
+import { getStateDir } from "../shared/paths.js";
 import { randomBytes } from "crypto";
 import * as fs from "fs";
 import * as os from "os";
@@ -119,6 +121,30 @@ export function gateDir(env: NodeJS.ProcessEnv = process.env): string {
     "den",
     "gate-slots",
   );
+}
+
+const realDir = (p: string): string => {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+};
+
+function loginHome(): string {
+  try {
+    return os.userInfo().homedir;
+  } catch {
+    return os.homedir();
+  }
+}
+
+function sharedGateDir(home: string, env: NodeJS.ProcessEnv = process.env) {
+  const xdg = env.XDG_STATE_HOME?.trim();
+  return gateDir({
+    HOME: home,
+    XDG_STATE_HOME: xdg && !isThrowawayState(xdg, env) ? xdg : undefined,
+  });
 }
 
 export type GateSettingsPatch = {
@@ -387,6 +413,8 @@ export interface GateStoreOpts {
   resolveHost?: (name: string) => Promise<readonly string[]>;
   installMode?: () => InstallMode;
   hostAddresses?: () => readonly string[];
+  accountHome?: string;
+  stateDir?: () => string;
   load?: () => number;
   cores?: () => number;
   groups?: GroupOps;
@@ -635,6 +663,22 @@ export class GateYieldRefused extends Error {}
 
 export class GateFullError extends Error {}
 
+export class GateSharedFolder extends Error {
+  readonly code = "gate_shared_folder";
+  constructor(dir: string) {
+    super(
+      `this Den keeps its state in a temporary folder, so it can't change the gate settings the whole machine shares (${dir}): set DEN_GATE_DIR to a folder of its own, or give it its own HOME`,
+    );
+    this.name = "GateSharedFolder";
+  }
+}
+
+export const gateRefusal = (e: unknown) => ({
+  ok: false as const,
+  ...(e instanceof GateSharedFolder ? { code: e.code } : {}),
+  error: (e as Error).message,
+});
+
 export class GateLockBusy extends Error {
   constructor(lock: string) {
     super(`the gate-slot lock (${lock}) stayed held`);
@@ -662,6 +706,8 @@ export async function gateLocked<T>(
 
 export class GateStore {
   readonly dir: string;
+  private readonly accountHome: string | undefined;
+  private readonly stateDir: () => string;
   private readonly now: () => number;
   private readonly alive: (pid: number) => boolean;
   private readonly lockWaitMs: number | undefined;
@@ -691,6 +737,8 @@ export class GateStore {
     this.installMode = o.installMode ?? installModeNow;
     this.hostAddresses = o.hostAddresses ?? ownAddresses;
     this.dir = o.dir ?? gateDir();
+    this.accountHome = o.accountHome;
+    this.stateDir = o.stateDir ?? getStateDir;
     this.now = o.now ?? Date.now;
     this.alive = o.alive ?? isAlive;
     this.lockWaitMs = o.lockWaitMs;
@@ -979,7 +1027,17 @@ export class GateStore {
       if (v === null) delete cur[k];
       else if (v !== undefined) cur[k] = v;
     }
-    saveGateSettings(this.dir, cur, by);
+    this.saveSettings(cur, by);
+  }
+
+  private saveSettings(settings: object, by?: string): void {
+    const shared = sharedGateDir(this.accountHome ?? loginHome());
+    if (
+      realDir(this.dir) === realDir(shared) &&
+      isThrowawayState(this.stateDir())
+    )
+      throw new GateSharedFolder(this.dir);
+    saveGateSettings(this.dir, settings, by);
   }
 
   get eventsFile(): string {
@@ -2078,7 +2136,7 @@ export class GateStore {
     const cur = this.settingsFile();
     if (list.length) cur.boxes = list;
     else delete cur.boxes;
-    saveGateSettings(this.dir, cur);
+    this.saveSettings(cur);
     const st = readBoxStates(this.dir);
     if (fresh in st) {
       delete st[fresh];
@@ -2140,7 +2198,7 @@ export class GateStore {
     const cur = this.settingsFile();
     if (list.length) cur.runner_entries = list;
     else delete cur.runner_entries;
-    saveGateSettings(this.dir, cur);
+    this.saveSettings(cur);
   }
 
   setRunnerEntry(v: unknown): RunnerEntry {
