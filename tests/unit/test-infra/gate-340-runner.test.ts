@@ -15,6 +15,7 @@ describe("gate 340", () => {
       cwd: path.resolve(__dirname, "../../.."),
       env: { ...process.env, BG_WS: "proj-bed" },
       encoding: "utf8",
+      timeout: 60_000,
     });
     const calls: string[][] = JSON.parse(r.stdout);
     const list = calls.find((a) => a[0] === "agents" && a[1] === "list")!;
