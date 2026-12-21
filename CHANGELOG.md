@@ -4,7 +4,18 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.127] - unreleased
+## [0.4.128] - unreleased
+
+### Added
+
+- A project's lead agent can restart its own project's agents and keep their conversations (issue 3156): `agent_restart`, a held write that follows the approval policy. One Allow covers the whole list and shows each agent, the reason and whether it is mid-turn. An agent that is mid-turn restarts when its turn ends.
+
+### Fixed
+
+- Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
+- The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
+
+## [0.4.127] - 2026-12-21
 
 ### Migrations
 
@@ -37,6 +48,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Settings and Account open only once their styles have loaded (issue 3305). Before, a style file that came late moved the Save button, and a press on it at that moment was lost without a word. A style file that fails doesn't hold them closed, and one that never answers holds them for 5 seconds at most.
 - An open question from an agent stays put in more cases (issue 3267): a full bell no longer pushes it out, a different second question gets its own row, the Enter that answers a dialog isn't counted for the next one, and one dialog reported twice alerts once. A question you dismissed by hand, followed by the turn ending, now shows "finished".
 - Tests: the live checks for issues 415 and 746 close the "old default project: keep or rename?" question with Keep before they click, so they no longer time out behind it on a test install (issue 2474).
 - In dark, the highlighted row in Den's menus now stands out from the menu, so it can be seen (issue 3228).

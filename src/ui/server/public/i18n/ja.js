@@ -2545,6 +2545,7 @@
       "プロジェクト {project} のモードを変更: {from} → {to}",
     "ap.do.agent_folder": "エージェント {agent} を {where} に移動",
     "ap.do.agent_stop": "{project} のエージェント {count} 件を停止",
+    "ap.do.agent_restart": "{project} のエージェント {count} 件を再起動",
     "ap.do.embed_key_create":
       "{origin} が {project} の {agent} にメッセージを送り、状態を読めるようにする",
     "ap.do.embed_key_revoke":
@@ -2788,6 +2789,12 @@
     "ap.det.agent_stop.resumable": "それぞれ再開できます: 削除ではありません。",
     "ap.det.agent_stop.self":
       "この一覧には依頼したエージェント自身が含まれます: それも停止し、あなたへの返答はそこで終わります。",
+    "ap.det.agent_restart.reason": "理由: {v}",
+    "ap.det.agent_restart.stopped": "停止しています: 再起動では起動しません。",
+    "ap.det.agent_restart.midturn":
+      "ターンの途中です: ターンが終わったら Den が再起動します。",
+    "ap.det.agent_restart.idle": "待機中です: Den が今すぐ再起動します。",
+    "ap.det.agent_restart.conversation": "それぞれ会話は引き継がれます。",
     "ap.det.agent_mode.loosens":
       "これにより、{agent} はあなたに確認せずに動けるようになります。",
     "ap.det.agent_mode.now": "現在: 独自のモード、{mode}",
@@ -3161,6 +3168,7 @@
     "crit.k.agent_mode": "エージェントのモードを変更",
     "crit.k.agent_folder": "エージェントのフォルダーを変更",
     "crit.k.agent_stop": "エージェントを停止",
+    "crit.k.agent_restart": "エージェントを再起動",
     "crit.k.agent_sandbox_set": "エージェントのサンドボックスを変更",
     "crit.k.agent_import": "他の場所からエージェントを取り込む",
     "crit.k.persona_create": "ペルソナを作成",

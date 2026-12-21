@@ -148,13 +148,48 @@ export const footerOf = (page, sel = SHELL) =>
     };
   }, sel);
 
+const CUT = " due to access control checks.";
+export function watchPageErrors(page) {
+  const problems = [];
+  const held = [];
+  const refused = new Set();
+  const cancelled = new Set();
+  let leaving = false;
+  const path = (url) => new URL(url).pathname + new URL(url).search;
+  const main = (r) => r.isNavigationRequest() && r.frame() === page.mainFrame();
+  const on = {
+    request: (r) => {
+      if (main(r)) leaving = true;
+    },
+    requestfailed: (r) => {
+      if (main(r)) leaving = false;
+      if (!/cancelled$/i.test(r.failure()?.errorText ?? "")) refused.add(path(r.url()));
+      else if (leaving) cancelled.add(path(r.url()));
+    },
+    framenavigated: (frame) => {
+      if (frame === page.mainFrame()) leaving = false;
+    },
+    pageerror: (e) => {
+      const line = String(e?.message ?? e).split("\n")[0];
+      const own = `/${new URL(page.url()).host}/`;
+      if (!line.startsWith(own) || !line.endsWith(CUT)) problems.push(line);
+      else held.push({ line, leaving, at: line.slice(own.length - 1, -CUT.length) });
+    },
+  };
+  for (const [name, fn] of Object.entries(on)) page.on(name, fn);
+  return () => {
+    for (const [name, fn] of Object.entries(on)) page.off(name, fn);
+    const real = held.filter((h) => refused.has(h.at) || !(h.leaving || cancelled.has(h.at)));
+    return [...problems, ...real.map((h) => h.line)];
+  };
+}
+
 export async function settingsContract(page, o) {
   const widths = o.widths ?? [1280, 390];
   const problems = new Set();
   const bodyPanes = new Set();
   const visited = new Set();
-  const onError = (e) => problems.add(`page error: ${String(e?.message ?? e).split("\n")[0]}`);
-  page.on("pageerror", onError);
+  const pageErrors = watchPageErrors(page);
   try {
   for (const width of widths) {
     const narrow = width <= 600;
@@ -222,7 +257,7 @@ export async function settingsContract(page, o) {
     }
   }
   } finally {
-    page.off("pageerror", onError);
+    for (const line of pageErrors()) problems.add(`page error: ${line}`);
   }
   return { problems: [...problems], bodyPanes: [...bodyPanes], visited: [...visited] };
 }

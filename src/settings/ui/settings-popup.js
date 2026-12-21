@@ -674,14 +674,18 @@ async function mountReactPaneNow(pane, body) {
 let nav = null;
 function settingsNav() {
   if (nav) return nav;
-  ensureCssHere();
+  const styled = ensureCssHere();
   registerDenSettings(shell());
   useDenDialog();
   nav = mountSettingsShell({
     kind: "settings",
     keys: ["project"],
     fromUrl: false,
-    src: (pane, c) => spec(pane, c?.project ?? null),
+    src: async (pane, c) => {
+      const drawn = await spec(pane, c?.project ?? null);
+      await styled;
+      return drawn;
+    },
     onChange: async (id, value, el) => {
       const r = shell()
         .settings()
