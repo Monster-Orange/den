@@ -72,6 +72,10 @@ jobs:
       - name: The versions the release will carry
         id: plan
         run: node scripts/release-dry-run.mjs plan "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+      - name: Main's release gates are this tag's (issue 3326)
+        run: |
+          git show origin/main:.github/workflows/release-gates.yml > "$RUNNER_TEMP/main-gates.yml"
+          node scripts/release-gates-same.mjs "$RUNNER_TEMP/main-gates.yml" .github/workflows/release-gates.yml
 
   gates:
     needs: plan
