@@ -101,14 +101,15 @@ async function endedAsking(agent: string): Promise<string | null> {
 }
 
 export function agentEnded(
-  rec: Pick<AgentRecord, "stoppedAt" | "session"> | null,
+  rec: Pick<AgentRecord, "stoppedAt" | "session" | "swapping"> | null,
   live: ReadonlyMap<string, string> | null,
 ): "stopped" | "exited" | null {
   if (!rec) return "stopped";
-  if (live === null) return rec.stoppedAt ? "stopped" : null;
+  const ended = rec.swapping ? undefined : rec.stoppedAt;
+  if (live === null) return ended ? "stopped" : null;
   const started = live.get(rec.session.id);
-  if (started === undefined) return rec.stoppedAt ? "stopped" : "exited";
-  return rec.stoppedAt && rec.stoppedAt >= started ? "stopped" : null;
+  if (started === undefined) return ended ? "stopped" : "exited";
+  return ended && ended >= started ? "stopped" : null;
 }
 
 async function endedAgents(

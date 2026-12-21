@@ -1,3 +1,4 @@
+import { openAsksNote } from "../notifications/open-asks.js";
 import { refuseRetired } from "./persona-missing.js";
 import { type AgentsResolved, refused, usage, AgentError } from "./deps-cli.js";
 import { noteHubMcpAwaited } from "../shared/agents/hub-mcp-connect.js";
@@ -564,7 +565,7 @@ export async function relaunchAgent(
     const s = sessionOf(await hostSessions(d), refuseRetired(d, rec));
     if (s && !s.exited) {
       await notQuarantined(d, rec.runtime, rec.workspace);
-      const stopped = await stopAgent(d, rec.id, ws);
+      const stopped = await stopAgent(d, rec.id, ws, { swap: true });
       if (stopped.stillStopping)
         throw refused(`agent ${rec.id} is still stopping; try again`);
     }
@@ -610,15 +611,16 @@ export async function relaunchAgent(
         ...(folder ? { folder } : {}),
       },
       {
-        firstPrompt: handoffPrompt(
-          h.text!,
-          reason,
-          compactions,
-          manual ? [] : (before?.leftRunning ?? []),
-          new Date(),
-          personTimeZone(),
-          h.warnings ?? [],
-        ),
+        firstPrompt:
+          handoffPrompt(
+            h.text!,
+            reason,
+            compactions,
+            manual ? [] : (before?.leftRunning ?? []),
+            new Date(),
+            personTimeZone(),
+            h.warnings ?? [],
+          ) + openAsksNote(d.stateDir(), rec.id),
         rotations: [...(rec.rotations ?? []), entry],
         beforeLaunch: () => {
           kept = archive
