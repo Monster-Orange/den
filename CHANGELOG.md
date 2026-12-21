@@ -32,6 +32,7 @@ config and manifest changes a distribution must make to move to it under
 - Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
 - Den no longer reroutes a command that a deny or ask rule could match.
 - A slot-overdue notice now names both figures when a run was given a longer estimate than it usually takes (issue 2789): a `gate run --estimate 20m` that usually takes 2 min reads "past the 2 min it usually takes (you asked for 20 min)", in the notice to the agent and in the bell, and no longer shows a bare 2 min estimate.
+- Tests: the shared-edge route check of `stack up` is tested with an alias domain, a mixed-case domain and `--service` (issue 2744).
 
 ## [0.4.124] - unreleased
 
