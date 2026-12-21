@@ -111,13 +111,12 @@ export async function settingsRow(ctx) {
     "set.layout.chooseSkills",
   );
   const fold = p
-    .locator("dialog[open]")
+    .getByRole("dialog")
     .getByText(
       new RegExp(
         foldWord.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace("{n}", "\\d+"),
       ),
-    )
-    .first();
+    );
   await tree.waitFor({ timeout: 5000 }).catch(() => undefined);
   if (!(await tree.count())) await fold.click();
   await tree.waitFor({ timeout: 20000 }).catch(() => undefined);

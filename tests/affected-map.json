@@ -3824,6 +3824,7 @@
         "tests/unit/test-infra/brittle-prose-2208.test.ts",
         "tests/unit/test-infra/brittle-ratchet.test.ts",
         "tests/unit/test-infra/brittle-weekly-841.test.ts",
+        "tests/unit/test-infra/gate-1631-fold-runner.test.ts",
         "tests/unit/test-infra/gate-evidence.test.ts",
         "tests/unit/verify/verify-plan.test.ts"
       ],
@@ -4247,6 +4248,7 @@
         "tests/unit/test-infra/gate-142-runner.test.ts",
         "tests/unit/test-infra/gate-142-stubs.test.ts",
         "tests/unit/test-infra/gate-143-runner.test.ts",
+        "tests/unit/test-infra/gate-1631-fold-runner.test.ts",
         "tests/unit/test-infra/gate-1668-clauses.test.ts",
         "tests/unit/test-infra/gate-2276-clauses.test.ts",
         "tests/unit/test-infra/gate-2451.test.ts",
@@ -4857,7 +4859,10 @@
     },
     {
       "when": ["gate/1631.mjs"],
-      "run": ["tests/unit/test-infra/gate-93-1631-teardown.test.ts"],
+      "run": [
+        "tests/unit/test-infra/gate-1631-fold-runner.test.ts",
+        "tests/unit/test-infra/gate-93-1631-teardown.test.ts"
+      ],
       "why": "tests that load gate/1631.mjs"
     },
     {
