@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import {
-  resolveAgentsDeps,
-  sendFirstInstruction,
-} from "../../../src/agents/agent-ops.js";
+import { resolveAgentsDeps } from "../../../src/agents/agent-ops.js";
+import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
 import "../../../src/shared/agents/runtimes.js";
 import * as fs from "fs";
 import * as path from "path";
@@ -13,14 +11,17 @@ afterEach(cleanupRigs);
 
 const NOTICE = "Den: the watch finished: 33 passed, 0 failed, id gw-resend";
 const READY = "\x1b[2J\x1b[H> ";
-const AFTER_SEND = [
+const ABOVE = [
   `\x1b[2J\x1b[H> ${NOTICE}`,
   "─".repeat(40),
   "rm -rf ./build && make clean && make all --jobs=8 --output-sync=target",
-  "Allow this command to run now? [Y/n]",
-].join("\r\n");
+];
+const QUESTIONS: [string, string[]][] = [
+  ["a [Y/n] line", ["Allow this command to run now? [Y/n]"]],
+  ["a menu", ["Allow this command to run now?", "❯ 1. Yes", "  2. No"]],
+];
 
-async function setup() {
+async function setup(question: string[]) {
   const r = await rig();
   expect(
     await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
@@ -39,7 +40,7 @@ async function setup() {
     real(b);
     if (b.toString() === "\r") {
       asking = true;
-      pty.emit(`\r\n${AFTER_SEND}`);
+      pty.emit(`\r\n${[...ABOVE, ...question].join("\r\n")}`);
     }
   };
   const rec = JSON.parse(
@@ -50,14 +51,21 @@ async function setup() {
       quietMs: 0,
       maxMs: 0,
     });
-  const enters = () => wrote.filter((w) => w === "\r").length;
-  return { send, enters };
+  const writes = () => [...wrote];
+  return { send, writes };
 }
 
 describe("a message sent again is typed once", () => {
-  it("two more sends of the same message press nothing", async () => {
-    const t = await setup();
-    for (let i = 0; i < 3; i++) await t.send();
-    expect(t.enters()).toBe(1);
-  }, 90_000);
+  it.each(QUESTIONS)(
+    "two more sends of the same message write nothing into %s",
+    async (_name, question) => {
+      const t = await setup(question);
+      await t.send();
+      const first = t.writes();
+      expect(first.filter((w) => w === "\r")).toHaveLength(1);
+      for (let i = 0; i < 2; i++) await t.send();
+      expect(t.writes()).toEqual(first);
+    },
+    90_000,
+  );
 });
