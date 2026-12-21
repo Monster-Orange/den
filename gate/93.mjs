@@ -257,12 +257,13 @@ async function leftWithin(p, ms = 5000) {
 
 const BOX_WAIT_MS = 10000;
 
-async function boxOf(ctx, row, el, tag) {
+export async function boxOf(ctx, row, el, tag) {
   try {
     await el.waitFor({ state: "visible", timeout: BOX_WAIT_MS });
   } catch {
     /* empty */
   }
+  await el.scrollIntoViewIfNeeded?.({ timeout: BOX_WAIT_MS }).catch(() => {});
   let box = await el.boundingBox().catch(() => null);
   if (!box) {
     try {
