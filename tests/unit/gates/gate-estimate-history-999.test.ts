@@ -130,6 +130,17 @@ describe("a given estimate against the median (issue 999)", () => {
     expect(e.expectedMin).toBeUndefined();
   });
 
+  it("another command's median never marks a given estimate padded (issue 1537)", () => {
+    const t = setup();
+    ran(t, [1, 1, 1, 1, 1], { label: "one file" });
+    const e = ask(t, 6, { label: "final x3" });
+    expect(e).toMatchObject({ estimateMin: 6, estimateFrom: "given" });
+    expect(e.padded).toBeUndefined();
+    expect(e.expectedMin).toBeUndefined();
+    const w = ask(t, 10, { label: "other", who: "den · south · a person" });
+    expect(expectedStart(t.store.list(), w.id, t.at())).toBe(t.at() + 6 * MIN);
+  });
+
   it("no history: a given estimate is never flagged", () => {
     const t = setup();
     expect(ask(t, 500).padded).toBeUndefined();

@@ -15,6 +15,7 @@ config and manifest changes a distribution must make to move to it under
 
 - An agent started just as Hub stopped answering is no longer restarted when Hub comes back, if it had already used Hub's tools.
 - Deleting a project now stops its stacks first and keeps their data; a stack that cannot be stopped keeps the project, with Try again (issue 3127).
+- A test run given an estimate is no longer called overdue against the usual time of other commands: only past runs under the same label can shorten what was asked (issue 1537).
 - A refused `stack down` keeps the stack's routes, so a stack that is still running stays reachable (issue 3314).
 - The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
 
