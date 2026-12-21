@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 - In a settings pane, a list row's "see all" link no longer puts its row under "N more" (issue 2672). Only a row marked `more: true` goes under More now, and the row types let a list row carry its link again. Ships in den-ui 0.40.1.
 - An agent started just as Hub stopped answering is no longer restarted when Hub comes back, if it had already used Hub's tools.
 - Deleting a project now stops its stacks first and keeps their data; a stack that cannot be stopped keeps the project, with Try again (issue 3127).
+- A test run given an estimate is no longer called overdue against the usual time of other commands: only past runs under the same label can shorten what was asked (issue 1537).
 - A refused `stack down` keeps the stack's routes, so a stack that is still running stays reachable (issue 3314).
 - The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
 
