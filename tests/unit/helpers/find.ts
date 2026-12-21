@@ -114,6 +114,26 @@ export async function settled<R extends FindResponse = FindResponse>(
   }
 }
 
+export async function until(
+  what: string,
+  check: () => Promise<boolean>,
+  opts: { timeout?: number; every?: number } = {},
+): Promise<void> {
+  const timeout = opts.timeout ?? browserWaitMs();
+  const end = Date.now() + timeout;
+  for (;;) {
+    let why = "";
+    try {
+      if (await check()) return;
+    } catch (e) {
+      why = `: ${firstLine(e)}`;
+    }
+    if (Date.now() >= end)
+      throw new Error(`waited ${timeout} ms for ${what}${why}`);
+    await new Promise((r) => setTimeout(r, opts.every ?? 100));
+  }
+}
+
 function firstLine(e: unknown): string {
   return String((e as Error)?.message ?? e).split("\n")[0];
 }

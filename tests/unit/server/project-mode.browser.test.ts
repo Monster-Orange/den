@@ -158,18 +158,14 @@ describe("issue 225: Settings › Project › Agents' mode", () => {
   it("a change offers to apply to the N agents with their own setting; pressed, they follow", async () => {
     if (skip()) return;
     const { p, posts } = await page();
-    await p.evaluate(() => {
-      const w = window as unknown as { redrawn?: boolean };
-      document.addEventListener("dn:open", () => (w.redrawn = true), {
-        once: true,
-      });
-    });
     await p.selectOption(`${MODE} select`, "auto");
     expect(posts).toEqual([]);
-    await pressFooterSave(p);
-    await p.waitForFunction(
-      () => (window as unknown as { redrawn?: boolean }).redrawn === true,
+    const saved = p.waitForResponse(
+      (r) =>
+        r.url().endsWith("/agent-modes") && r.request().method() === "POST",
     );
+    await pressFooterSave(p);
+    await saved;
     await settledPane(p);
     await p.waitForFunction(
       (sel) =>

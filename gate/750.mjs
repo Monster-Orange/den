@@ -143,6 +143,21 @@ const stepper = (ctx, where) => async (name, f) => {
   }
 };
 
+export async function heldMark(ctx, read, address, ms) {
+  let last = null;
+  await poll(
+    ctx,
+    async () => {
+      const rows = await read();
+      last = (rows ?? []).find((x) => x.address === address) ?? last;
+      return last?.state === "held";
+    },
+    ms,
+    2000,
+  );
+  return { state: last?.state ?? null, reason: last?.reason ?? null };
+}
+
 async function poll(ctx, f, ms, every = 1000) {
   const end = Date.now() + ms;
   for (;;) {
@@ -348,21 +363,15 @@ export async function hubLeg(ctx) {
         `gate 750 check ${Date.now()}`,
       );
       out.thread = sent?.thread ?? null;
-      const marks = await step("held mark poll", () =>
-        poll(
+      out.held = await step("held mark poll", () =>
+        heldMark(
           ctx,
-          async () => {
-            const t = await A.groupThread(company, sent.thread);
-            const m = (t ?? []).find((x) => x.address === `${SLUG}/held`);
-            return m && m.state === "held" ? t : null;
-          },
+          () => A.groupThread(company, sent.thread),
+          `${SLUG}/held`,
           WAIT_MS.heldMarkPoll,
-          2000,
         ),
       );
       keepJournal(ctx, d2);
-      const m = (marks ?? []).find((x) => x.address === `${SLUG}/held`) ?? null;
-      out.held = { state: m?.state ?? null, reason: m?.reason ?? null };
     }
 
     if (!A.requests)

@@ -55,3 +55,41 @@ describe("issue 2546: My order", () => {
     expect(names(inMyOrder(rows))).toEqual(["a", "b", "early", "late"]);
   });
 });
+
+describe("3137: an old pin on the Den agent is ignored", () => {
+  const den = ag("server", {
+    workspace: "den-server",
+    server: true,
+    pinned: true,
+    pin: 0,
+  });
+
+  it("the pinned split never holds the Den agent, however it is flagged", async () => {
+    const { splitPinned } = await mod();
+    const { pinned, rest } = splitPinned([
+      den,
+      ag("ada", { pinned: true, pin: 1 }),
+      ag("cy"),
+    ]);
+    expect(names(pinned)).toEqual(["ada"]);
+    expect(names(rest)).toEqual(["server", "cy"]);
+  });
+
+  it("with the Den agent taken out first it is in neither Pinned nor the rest, and only the band draws it", async () => {
+    const { splitPinned } = await mod();
+    const { splitThisDen } = await import(
+      "../../../src/ui/server/public/agent-this-den.js"
+    );
+    const { den: band, rest } = splitThisDen([den, ag("ada", { pinned: true })]);
+    expect(band?.agent).toBe("server");
+    const s = splitPinned(rest);
+    expect(names(s.pinned)).toEqual(["ada"]);
+    expect(names(s.rest)).toEqual([]);
+  });
+
+  it("pinnable and orderable refuse the Den agent", async () => {
+    const o = await import("../../../src/ui/server/public/agent-order.js");
+    expect(o.pinnable(den)).toBe(false);
+    expect(o.listOrderable(den, "den-server", true)).toBe(false);
+  });
+});

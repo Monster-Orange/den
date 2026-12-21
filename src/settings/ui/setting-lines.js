@@ -13,6 +13,8 @@ const SETS = new Set([
   "form",
 ]);
 
+const NO_LINE = new Set(["agents.account_pairs"]);
+
 function recordOf(r, ctx) {
   const at = storedAt(r, ctx.workspace);
   if (!at) return null;
@@ -32,7 +34,7 @@ function newest({ keys, all }) {
 
 export function withLines(rows, r, ctx, { t, readOnly }) {
   const record = rows && recordOf(r, ctx);
-  if (!rows || (!record && !readOnly)) return rows;
+  if (!rows || NO_LINE.has(r.id) || (!record && !readOnly)) return rows;
   const list = [rows].flat();
   const at = list.findLastIndex((x) => SETS.has(x?.kind));
   const out = list.map((x, i) =>

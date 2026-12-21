@@ -1,9 +1,10 @@
 import type { Locator, Page } from "playwright";
+import { openLoaded } from "./page-load.js";
 
-const PANE_DRAWN = `(() => {
+export const PANE_DRAWN = `(() => {
   const pane = document.querySelector("dialog[open] section[data-pane]:not([hidden])");
   const b = pane && pane.lastElementChild;
-  return !!b && !b.hasAttribute("data-dn-load") && !b.hasAttribute("data-dn-lazy") && b.children.length > 0;
+  return !!b && !b.hasAttribute("data-dn-load") && !b.hasAttribute("data-dn-lazy") && !b.hasAttribute("data-react-pending") && b.children.length > 0;
 })()`;
 
 export async function settledPane(p: Page, timeout = 20_000): Promise<void> {
@@ -23,8 +24,10 @@ export async function openSettingsAt(
   const u = new URL("/", base);
   u.searchParams.set("settings", pane);
   if (o.project) u.searchParams.set("project", o.project);
-  await p.goto(u.href);
-  await settledPane(p, o.timeout);
+  await openLoaded(p, base, u.pathname + u.search, async () => {
+    await p.goto(u.href);
+    await settledPane(p, o.timeout);
+  });
   return openPaneOf(p);
 }
 

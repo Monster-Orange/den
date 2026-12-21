@@ -224,6 +224,7 @@ describe("issue 2358: each row reads the path its setting is written to", () => 
   const NO_ROW = [
     "outbox.socket_route",
     "agents.*.grants",
+    "agents.accept_den_asks",
     "agents.*.sandbox",
     "agents.*.skill_packs",
     "agents.exited_shell_minutes",
@@ -326,6 +327,8 @@ describe("issue 2358: Den's server and CLI record each save", () => {
       path.join(ENGINE, "bin", "den"),
       ["config", "agents.max_per_project=5"],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: path.join(s.tmp, "dist"),
         env: {
           PATH: process.env.PATH,

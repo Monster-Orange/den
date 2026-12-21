@@ -195,7 +195,7 @@ const rowOfAction = (action) => {
 let nav = null;
 export function accountNav() {
   if (nav) return nav;
-  ensureCssHere();
+  const styled = ensureCssHere();
   registerDenSettings(shell());
   useDenDialog();
   const rows = () => [...ACCOUNT_PANES.flatMap((p) => rowsOf(p))];
@@ -205,7 +205,11 @@ export function accountNav() {
     kind: "account",
     keys: [],
     fromUrl: false,
-    src: (pane) => spec(pane),
+    src: async (pane) => {
+      const drawn = await spec(pane);
+      await styled;
+      return drawn;
+    },
     onChange: async (id, value, el) => {
       const act0 = hookOf(rowOfAction(id), "act");
       if (act0 && String(id).includes(ACTION_SEP)) {

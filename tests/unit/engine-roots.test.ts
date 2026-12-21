@@ -53,7 +53,12 @@ function cleanEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
 }
 
 function run(cmd: string, args: string[], env: NodeJS.ProcessEnv) {
-  const r = spawnSync(cmd, args, { env, encoding: "utf-8" });
+  const r = spawnSync(cmd, args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    env,
+    encoding: "utf-8",
+  });
   if (r.status !== 0) throw new Error(`${cmd} exited ${r.status}: ${r.stderr}`);
   const out: Record<string, string> = {};
   for (const line of r.stdout.trim().split("\n")) {
@@ -137,6 +142,8 @@ describe("bin/den: engine root and distribution root", () => {
     const bogus = path.join(tmp, "not-a-dist");
     fs.mkdirSync(bogus);
     const r = spawnSync(path.join(engine, "bin", "den"), ["status"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       env: cleanEnv({ DEN_ROOT: bogus }),
       encoding: "utf-8",
     });
@@ -202,9 +209,15 @@ describe("engine helpers resolve from two roots", () => {
       path.join(engine, "src/gate/pillars/api"),
     );
     expect(distPath("reports")).toBe(path.join(dist, "reports"));
-    expect(tsxCommand("src/gate/pillars/perf/run.ts", "--env", "local")).toEqual({
+    expect(
+      tsxCommand("src/gate/pillars/perf/run.ts", "--env", "local"),
+    ).toEqual({
       command: path.join(dist, "node_modules", ".bin", "tsx"),
-      args: [path.join(engine, "src/gate/pillars/perf/run.ts"), "--env", "local"],
+      args: [
+        path.join(engine, "src/gate/pillars/perf/run.ts"),
+        "--env",
+        "local",
+      ],
     });
   });
 

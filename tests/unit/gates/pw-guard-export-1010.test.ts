@@ -37,7 +37,7 @@ describe("issue 1010: the exported guard", () => {
       execFileSync(
         process.execPath,
         [path.join(ROOT, "scripts/build-pw-guard.mjs"), "--check"],
-        { cwd: ROOT, stdio: "pipe" },
+        { timeout: 300_000, killSignal: "SIGKILL", cwd: ROOT, stdio: "pipe" },
       ),
     ).not.toThrow();
   }, 60_000);
@@ -79,18 +79,16 @@ describe("issue 1010: a fresh project, after npm pack", () => {
     execFileSync(
       "npm",
       ["pack", "--ignore-scripts", "--pack-destination", dir],
-      { cwd: ROOT, stdio: "ignore" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, stdio: "ignore" },
     );
     const tgz = fs.readdirSync(dir).find((f) => f.endsWith(".tgz"))!;
     const at = path.join(dir, "app/node_modules/@monster-orange/den");
     fs.mkdirSync(at, { recursive: true });
-    execFileSync("tar", [
-      "-xzf",
-      path.join(dir, tgz),
-      "-C",
-      at,
-      "--strip-components=1",
-    ]);
+    execFileSync(
+      "tar",
+      ["-xzf", path.join(dir, tgz), "-C", at, "--strip-components=1"],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
     fs.writeFileSync(
       path.join(dir, "app/package.json"),
       JSON.stringify({ name: "app", type: "module", private: true }),
@@ -108,6 +106,8 @@ describe("issue 1010: a fresh project, after npm pack", () => {
       ].join("\n"),
     );
     const out = execFileSync(process.execPath, ["use.mjs"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: path.join(dir, "app"),
       encoding: "utf8",
     });
@@ -145,7 +145,13 @@ describe("issue 1010: a fresh project, after npm pack", () => {
       execFileSync(
         process.execPath,
         [path.join(ROOT, "node_modules/typescript/bin/tsc"), "-p", "."],
-        { cwd: path.join(dir, "app"), encoding: "utf8", stdio: "pipe" },
+        {
+          timeout: 300_000,
+          killSignal: "SIGKILL",
+          cwd: path.join(dir, "app"),
+          encoding: "utf8",
+          stdio: "pipe",
+        },
       ),
     ).not.toThrow();
   }, 60_000);

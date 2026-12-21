@@ -42,6 +42,8 @@ export {
   defaultHubNow,
   mcpStaleOf,
   staleAgents,
+  restartReasons,
+  loginAccount,
   agentTools,
   ROW_HELPERS_SENT,
   rowHelpers,
@@ -263,7 +265,6 @@ export {
   busyReasonOf,
   heldForDraft,
   draftWaiting,
-  sendFirstInstruction,
   agentInputState,
   agentDialogKind,
   agentScreenShowsDialog,
@@ -276,8 +277,10 @@ export {
   answerServerAgentTrust,
   startPlainSession,
 } from "./input-cli.js";
+export { serverAgentScreen } from "./server-agent-screen.js";
 export { typeIntoAgent } from "../outbox/send.js";
 export { accountTick } from "./account-held.js";
+export { accountRestartsSettled } from "./account-restart.js";
 export type { TrustEvent, PlainStarted } from "./input-cli.js";
 export {
   ROTATION_TICK_MS,

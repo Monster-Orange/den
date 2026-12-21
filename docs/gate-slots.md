@@ -6,6 +6,13 @@ Browser and cpu runs wait in separate lines, first come, first served within
 each: a cpu run never waits behind a browser run, and a browser run never
 waits behind a cpu run. A run is never stopped by another.
 
+## Which of an agent's commands go through the gate
+
+Den sends these through `gate run` by default: `jest`, `vitest`, `tsc`,
+`playwright`, `npm test`, `npm run test*`, `node --test`, `eslint`,
+`npm run typecheck` and `npm run lint*` (`*` matches any end). Set your own
+list with `gate.route_commands`; a list you set stays as you set it.
+
 ## cpu runs beside a browser run
 
 Up to `cpu_slots_beside_browser` cpu runs (default 2, never more than
@@ -225,23 +232,22 @@ issue the person reported. It goes to the front of its kind's waiting runs.
 - Between marked runs only: it never passes another marked run that has
   waited `priority_pass_limit_minutes`. The default, 0, means it never
   passes another marked run.
-- It also passes earlier waiting runs of the other kind that have waited
-  up to `release_pass_other_kind_minutes` (default 30): while it waits, a
-  cpu run asked before a browser release run doesn't start in a slot the
-  release run needs, and a browser run asked before a cpu release run
-  doesn't start either. It stops at the first one that has waited longer,
-  and at any marked run. At 0 it passes none of them.
-- A browser release run that waits for this machine holds new cpu runs
-  back to `cpu_slots_beside_release_browser`, even while a plain browser
-  run holds the browser slot. Once it has waited
-  `release_pass_other_kind_minutes`, no plain cpu run starts here beyond
-  that, however long it has waited, until the release run starts
-  (issue 2695). This hold only applies to a cpu run that would still be
-  running when the browser slot frees, by the holder's expected end. One
-  that would end first still starts, so a long plain browser run never
-  stops every cpu run for its whole length. Once the holder is past its
-  expected end, every new cpu run waits. A release run that only runs on
-  test boxes holds nothing here.
+- It also goes ahead of earlier waiting runs of the other kind that have
+  waited up to `release_pass_other_kind_minutes` (default 30). It stops at
+  the first one that has waited longer, and at any marked run. At 0 it
+  passes none of them. This setting only orders the queue.
+- While a browser release run waits for this machine, no new cpu run starts
+  here beyond `cpu_slots_beside_release_browser`, however early it was
+  asked, so the release run waits no longer than the cpu runs already going
+  (issue 3246). One exception: while a plain browser run holds the browser
+  slot, a cpu run that would end before that slot frees, by the holder's
+  expected end, still starts. Once the holder is past its expected end,
+  every new cpu run waits. A release run that only runs on test boxes holds
+  nothing here, and a browser run on a test box does not count as a cpu run
+  for any of this.
+- A release browser run starts alone, so it may start later than the same
+  run without priority would. `gate status` names the runs it waits for and
+  when they are expected to end.
 - `priority_agents` (default 1) lets agents ask for it. At 0, only a person
   may. The MCP tool `gate_slot_request` takes `priority: "release"` and a
   `reason` too.
@@ -753,6 +759,8 @@ run opened itself, never 80 or 443. A box run pins `localhost` and
 allowed `127.0.0.1:*` reaches `localhost:<its port>` (where Den's test
 servers listen), and the reverse. `::1` and the rest of `127.0.0.0/8` are
 not the same host:
+
+One address beyond loopback is allowed: the Hub Den is linked to (`hub.url`). A box run's browser may open that Hub's exact https address (and its `wss` twin) on the default port, so an agent can load a Hub page; any other https host, a look-alike name, a subdomain, plain http, an address with a user name, or another port stays blocked. Signing in to a Hub page is separate.
 
 ```sh
 den gate run --kind browser --box mini --base-url 'http://127.0.0.1:*' -- npx jest tests/unit/server/x.browser.test.ts

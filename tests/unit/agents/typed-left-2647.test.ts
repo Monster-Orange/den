@@ -64,7 +64,15 @@ async function claude() {
   return {
     s,
     submitted,
-    state: () => agentInputState(d, "planner", new Set(), 0),
+    stillState: async () => {
+      read();
+      s.stalled = true;
+      try {
+        return await agentInputState(d, "planner", new Set(), 0);
+      } finally {
+        s.stalled = false;
+      }
+    },
     send: (text: string) => typeIntoAgent(d, "planner", text),
     catchUp: () => {
       s.stalled = false;
@@ -106,7 +114,7 @@ describe("issue 2647: a notice never stays in the message box", () => {
     t.catchUp();
     t.s.box = t.s.box.slice(0, WIDTH * 2);
     t.age();
-    expect(await t.state()).toBe("idle");
+    expect(await t.stillState()).toBe("idle");
     expect(await t.send(FIRST)).toBe(true);
     t.done();
     expect(t.submitted).toEqual([FIRST]);
