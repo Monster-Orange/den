@@ -233,4 +233,36 @@ describe("2947: the agents settings pane is the React pane", () => {
     expect(await p.isDisabled(SAVE)).toBe(false);
     await p.context().close();
   });
+
+  it("a field whose text is selected when the React rows arrive keeps the selection: typing replaces the old value", async () => {
+    if (!browser) return;
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: "reduce",
+    });
+    await signIn(ctx, s!.stateDir, s!.base);
+    let release = () => {};
+    const hold = new Promise<void>((r) => (release = r));
+    await ctx.route(/\/islands\/settings\.js/, async (route) => {
+      await hold;
+      await route.continue();
+    });
+    const p = await ctx.newPage();
+    await p.goto(`${s!.base}/?settings=agents`);
+    await p.waitForSelector(ROW, { state: "attached", timeout: 15_000 });
+    await reveal(p);
+    await p.waitForSelector(BATCH);
+    const typed = String(Number(await p.inputValue(BATCH)) + 7);
+    await p.locator(BATCH).selectText();
+    release();
+    await p.waitForSelector("[data-react-row='agents.max_concurrent'] input", {
+      state: "attached",
+      timeout: 15_000,
+    });
+    await p.keyboard.insertText(typed);
+    expect(await p.inputValue(BATCH)).toBe(typed);
+    await p.waitForSelector(`${ROW}[data-dn-changed]`);
+    expect(await p.isDisabled(SAVE)).toBe(false);
+    await p.context().close();
+  });
 });
