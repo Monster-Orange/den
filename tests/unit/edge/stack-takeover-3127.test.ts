@@ -1494,3 +1494,37 @@ describe("who the shared edge says holds a stack's routes (#3127)", () => {
     expect((await refusal("up")).code).toBe("stack_takeover.route_unknown");
   });
 });
+
+describe("what the takeover says and checks (#3127)", () => {
+  it("does not say nothing was changed after a docker call fails", () => {
+    renamed();
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      return args[0] === "stop" ? fail("daemon gone") : docker(args);
+    });
+    let error: { code?: string; message: string } = { message: "" };
+    try {
+      downOld("shop-old");
+    } catch (e) {
+      error = e as typeof error;
+    }
+    const unchanged = ["Nothing", "was", "changed"].join(" ");
+    expect(error.code).toBe("stack_takeover.docker");
+    expect(error.message.includes(unchanged)).toBe(false);
+  });
+
+  it("still checks how a name reads when a record of another project is released", () => {
+    declare("a");
+    declared = ["data"];
+    projects("b-c", "q-r");
+    up(bare("b-c", "a"), "a");
+    up(bare("q-r", "a"), "a");
+    projects("x");
+    downOld("b-c", "a");
+    boxes.delete("a-q-r-web-1");
+    declare("a", "a-q");
+    expect(code(() => up(bare("x", "a"), "a", "q-r"))).toBe(
+      "stack_takeover.ambiguous_name",
+    );
+  });
+});

@@ -60,6 +60,7 @@ config and manifest changes a distribution must make to move to it under
 - A browser an agent gets from the gate on a test box can now open a page on the Hub Den is linked to (issue 2623). Before, it failed at once with net::ERR_BLOCKED_BY_CLIENT, because the gate's request guard refused every address on port 443. The gate now adds the linked Hub's exact https address to the run's allowed addresses (`DEN_GATE_ALLOW`), and nothing else: another https host, a look-alike name, a subdomain, plain http, an address with a user name or another port stay blocked. Signing in to a Hub page is not part of this change.
 - Tests: live check 2451 (the core journey on a shared edge) logs each step's time, gives each step its own limit, and clears what an earlier cut-off run left behind before it starts; live check 1668 finds an agent's home when the test install masks part of its resume token (issue 3217).
 - Tests: a live check for issue 3127 renames a project whose stack has a database on real Docker, and checks that `stack up` under the new name refuses or asks first, changes nothing until told, and then reads the same rows back.
+- Tests: the takeover's tests fail when a docker failure says nothing was changed again, and when a released record of another project skips the check that a name reads one way only (issue 3127).
 
 ## [0.4.126] - 2026-12-19
 
