@@ -52,7 +52,8 @@ function fitScope(root, top, lang) {
         Array.from(chip.children).some(
           (word) =>
             cut(word) ||
-            (word.matches(".den-n, .den-lbl-l") && !word.getClientRects().length),
+            (word.matches(".den-n, .den-lbl-l") &&
+              !word.getClientRects().length),
         ),
     );
   const fitSearch = () => {
@@ -65,8 +66,7 @@ function fitScope(root, top, lang) {
     const search = top.querySelector(".den-search");
     if (!search) return;
     if (!top.hasAttribute("data-search")) search.removeAttribute("title");
-    else
-      search.title = search.getAttribute("aria-label") + " (⌘K)";
+    else search.title = search.getAttribute("aria-label") + " (⌘K)";
   };
   const chipCut = () => {
     fitSearch();
@@ -74,9 +74,60 @@ function fitScope(root, top, lang) {
   };
   const fold = chipFold(top, lang);
   let ro = null;
+  const theme = appearanceRow(root, top, lang);
+  const oneRow = () => {
+    if (!phone() || document.body.hasAttribute("data-phone-bar")) return false;
+    if (!top.querySelector('.den-scope > [data-scope="ws"]')) return false;
+    return (
+      !top.querySelector('.den-scope > [data-scope="org"]') ||
+      top.hasAttribute("data-org-in-menu")
+    );
+  };
+  const speak = (on) => {
+    const ws = top.querySelector('.den-scope > [data-scope="ws"]');
+    if (!ws) return;
+    if (!on) {
+      if (ws.hasAttribute("data-den-named")) {
+        ws.removeAttribute("data-den-named");
+        ws.removeAttribute("aria-label");
+      }
+      return;
+    }
+    const text = (el) => (el?.textContent || "").trim();
+    const org = top.querySelector(".den-scope .den-org-name");
+    const name = [
+      org?.getClientRects().length ? text(org) : "",
+      [text(ws.querySelector(".den-vn")), text(ws.querySelector(".den-vtag"))]
+        .filter(Boolean)
+        .join(" "),
+    ]
+      .filter(Boolean)
+      .join(", ");
+    ws.setAttribute("data-den-named", "");
+    if (ws.getAttribute("aria-label") !== name)
+      ws.setAttribute("aria-label", name);
+  };
   function fit() {
     top.removeAttribute("data-fit");
     top.removeAttribute("data-fold");
+    theme.paint(phone());
+    const one = oneRow();
+    top.toggleAttribute("data-onerow", one);
+    speak(one);
+    if (one) {
+      const count = chips().length;
+      if (count) top.setAttribute("data-fold", "");
+      fold?.paint(
+        count,
+        chips().some(
+          (chip) => chip.classList.contains("bad") || chip.id === "den-lock",
+        ),
+      );
+      tipNames();
+      tipSearch();
+      versionRow(root, top);
+      return;
+    }
     const namesCut = () => {
       fitSearch();
       return names().some(cut);
@@ -101,6 +152,11 @@ function fitScope(root, top, lang) {
     fold?.paint(count, attention);
     for (const step of phone() ? ["stack"] : ["slim", "bare"])
       if (namesCut()) top.setAttribute("data-fit", step);
+    tipNames();
+    tipSearch();
+    versionRow(root, top);
+  }
+  function tipNames() {
     for (const el of names()) {
       const full = (el.textContent || "").trim();
       if (cut(el)) {
@@ -112,8 +168,6 @@ function fitScope(root, top, lang) {
       }
       if (ro) ro.observe(el);
     }
-    tipSearch();
-    versionRow(root, top);
   }
   let queued = 0;
   if (typeof ResizeObserver === "function")
@@ -138,7 +192,10 @@ function fitScope(root, top, lang) {
     });
     const nav = root.querySelector(".den-rail");
     if (nav)
-      new MutationObserver(() => versionRow(root, top)).observe(nav, {
+      new MutationObserver(() => {
+        versionRow(root, top);
+        theme.paint(phone());
+      }).observe(nav, {
         childList: true,
         subtree: true,
       });
@@ -150,6 +207,51 @@ function fitScope(root, top, lang) {
       attributeFilter: ["style"],
     });
   if (document.fonts) document.fonts.ready.then(fit);
+}
+
+function appearanceRow(root, top, lang) {
+  let btn = null;
+  let home = null;
+  let was = null;
+  const restore = () => {
+    if (!was) return;
+    btn.classList.remove("den-ni");
+    btn.removeAttribute("tabindex");
+    btn.querySelector(".den-lbl")?.remove();
+    btn.setAttribute("aria-label", was);
+    was = null;
+    home.appendChild(btn);
+  };
+  return {
+    paint(phone) {
+      btn = root.querySelector("#appearance-btn") || btn;
+      if (!btn) return;
+      const foot = root.querySelector(".den-rail .den-rail-foot");
+      if (!phone || !foot) return restore();
+      if (!was) {
+        if (!top.contains(btn)) return;
+        home = btn.parentElement;
+        was = btn.getAttribute("aria-label") || kitT(lang(), "kit.appearance");
+        btn.classList.add("den-ni");
+        btn.tabIndex = -1;
+        btn.insertAdjacentHTML("beforeend", '<span class="den-lbl"></span>');
+      }
+      const menu = btn.denAppearance?.() || {};
+      const mode = menu.mode || "system";
+      const word =
+        menu.modes?.find((m) => m.value === mode)?.label ||
+        kitT(lang(), "kit.mode." + mode);
+      const text = kitT(lang(), "kit.appearance") + ": " + word;
+      const label = btn.querySelector(".den-lbl");
+      if (label.textContent !== text) label.textContent = text;
+      if (btn.getAttribute("aria-label") !== text)
+        btn.setAttribute("aria-label", text);
+      const account = foot.querySelector("[data-den-account]");
+      if (!account) {
+        if (btn.parentElement !== foot) foot.appendChild(btn);
+      } else if (account.previousElementSibling !== btn) account.before(btn);
+    },
+  };
 }
 
 function chipFold(top, lang) {
@@ -195,7 +297,9 @@ function chipFold(top, lang) {
       const tone = attention ? "warn" : "calm";
       if (btn.getAttribute("data-tone") !== tone) {
         btn.setAttribute("data-tone", tone);
-        btn.querySelector("svg").outerHTML = icon(attention ? "warn" : "status");
+        btn.querySelector("svg").outerHTML = icon(
+          attention ? "warn" : "status",
+        );
       }
       if (btn.getAttribute("data-count") === String(count)) return;
       btn.setAttribute("data-count", String(count));
@@ -529,7 +633,6 @@ export function hydrateShell(root, opts = {}) {
   };
 }
 
-
 const ITEMS = '[role="menuitem"], a[href], button:not([disabled])';
 
 function filterMenu(menu, text) {
@@ -607,6 +710,20 @@ export function attachMenuFilter(menu, o = {}) {
     true,
   );
   return field;
+}
+
+export function withOrgMenu(kind, menu, host, orgs, orgWord) {
+  const top = host.querySelector(".den-top");
+  const org = host.ownerDocument.getElementById("org-crumb");
+  if (kind !== "ws" || !menu) return menu;
+  if (!top.hasAttribute("data-onerow") || !org || org.hidden) return menu;
+  const head = orgs
+    ? orgs.items
+    : [
+        { heading: orgWord },
+        { note: org.querySelector(".den-org-name").textContent, org: true },
+      ];
+  return { label: menu.label, items: head.concat([{ hr: true }], menu.items) };
 }
 
 export function hydrateScope(root, opts = {}) {
@@ -972,6 +1089,7 @@ const TOP_MARGIN = 8;
 export function hydrateAppearance(btn, opts = {}) {
   const lang = () =>
     typeof opts.lang === "function" ? opts.lang() : opts.lang;
+  btn.denAppearance = opts.menu;
   return popMenu(btn, {
     id: "appearance-btn",
     label: () => kitT(lang(), "kit.appearance"),

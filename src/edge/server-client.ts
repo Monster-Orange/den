@@ -1,6 +1,8 @@
+import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
+import { MAX_SOCKET_PATH } from "../sessions/paths.js";
 
 export const API_VERSION = 1;
 
@@ -29,6 +31,27 @@ export interface Lease {
   urls: string[];
   proof: string;
   token?: string;
+}
+
+export type RouteTarget =
+  | { port: number }
+  | { container: string; port: number; network: string };
+
+export interface Route {
+  host: string;
+  to: RouteTarget;
+}
+
+export interface OwnedRoute extends Route {
+  owner: string;
+  set: string | null;
+}
+
+export type RouteState = "applied" | "pending";
+
+export interface Claim {
+  host: string;
+  owner: string;
 }
 
 export interface EdgeStatus {
@@ -77,9 +100,23 @@ export class EdgeError extends Error {
   }
 }
 
+function edgeFolder(home: string): string {
+  const base = path.join(home, ".local", "share", "den-edge");
+  try {
+    const pointer = JSON.parse(
+      fs.readFileSync(path.join(base, "adopted.json"), "utf-8"),
+    ) as { root?: unknown };
+    if (typeof pointer.root === "string" && path.isAbsolute(pointer.root))
+      return pointer.root;
+  } catch {
+    return base;
+  }
+  return base;
+}
+
 export const edgeSocket = (env: NodeJS.ProcessEnv = process.env): string =>
   env.DEN_EDGE_SOCKET ||
-  path.join(os.homedir(), ".local", "share", "den-edge", "api.sock");
+  path.join(edgeFolder(env.HOME || os.homedir()), "api.sock");
 
 export interface EdgeClientOptions {
   socket?: string;
@@ -94,6 +131,17 @@ export type ServerStatus = EdgeStatus & {
 export type Applied = { applied: boolean; problem?: EdgeErrorCode };
 export type Registration = Lease & Applied & { conflicts: string[] };
 
+function tooLong(socketPath: string): Error | null {
+  const bytes = Buffer.byteLength(socketPath);
+  if (bytes <= MAX_SOCKET_PATH) return null;
+  return Object.assign(
+    new Error(
+      `the shared edge socket path is ${bytes} bytes, over the ${MAX_SOCKET_PATH}-byte limit for a unix socket: ${socketPath}`,
+    ),
+    { code: "socket_path_too_long", path: socketPath, bytes },
+  );
+}
+
 export function connectEdge(options: EdgeClientOptions = {}) {
   const socketPath = options.socket ?? edgeSocket();
   const timeout = options.timeoutMs ?? 30_000;
@@ -105,6 +153,8 @@ export function connectEdge(options: EdgeClientOptions = {}) {
     token?: string,
   ): Promise<T> =>
     new Promise((resolve, reject) => {
+      const refused = tooLong(socketPath);
+      if (refused) return reject(refused);
       const headers = {
         ...(body === undefined ? {} : { "content-type": "application/json" }),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
@@ -182,6 +232,29 @@ export function connectEdge(options: EdgeClientOptions = {}) {
         }
       }
     },
+    putRoutes: (owner: string, set: string, routes: Route[], token?: string) =>
+      request<{ urls: string[]; token?: string }>(
+        "PUT",
+        `/v1/routes/${seg(owner)}/${seg(set)}`,
+        { routes },
+        token,
+      ),
+    deleteRoutes: (owner: string, set: string, token: string) =>
+      request<Applied>(
+        "DELETE",
+        `/v1/routes/${seg(owner)}/${seg(set)}`,
+        undefined,
+        token,
+      ),
+    routes: async () =>
+      (
+        await request<{ routes: (OwnedRoute & { state: RouteState })[] }>(
+          "GET",
+          "/v1/routes",
+        )
+      ).routes,
+    claims: async () =>
+      (await request<{ claims: Claim[] }>("GET", "/v1/claims")).claims,
     newPort: (id: string, reason: string, token: string) =>
       request<{ port: number } & Applied>(
         "POST",

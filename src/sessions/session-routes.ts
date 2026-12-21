@@ -1,5 +1,5 @@
 import { apiOnlyNames } from "../shared/agents/api-only.js";
-import { sendsLine } from "./sends-line.js";
+import { typedAs } from "./sends-line.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
 import * as fs from "fs";
@@ -180,7 +180,7 @@ interface Resolved {
   waitingAgents: () => ReadonlySet<string>;
   waitingWhy: () => ReadonlyMap<string, string>;
   activity: () => ReadonlyMap<string, "working" | "idle">;
-  typed: (id: string, sent: boolean) => void;
+  typed: (id: string, sent: boolean, moved: boolean) => void;
   draftWaiting: (agent: string) => number;
   rotationPolicy?: SessionRouteDeps["rotationPolicy"];
   restartResume?: SessionRouteDeps["restartResume"];
@@ -251,9 +251,9 @@ function resolve(d: SessionRouteDeps = {}): Resolved {
     activity: d.activity ?? (() => new Map<string, "working" | "idle">()),
     typed:
       d.typed ??
-      ((id, sent) =>
+      ((id, ...keys) =>
         void import("../notifications/notification-service.js")
-          .then((m) => m.personTyped(id, sent))
+          .then((m) => m.personTyped(id, ...keys))
           .catch(() => undefined)),
     draftWaiting: d.draftWaiting ?? defaultDraftWaiting,
     hubNow: d.hubNow ?? (() => defaultHubNow()),
@@ -1543,7 +1543,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id, sendsLine(data));
+          d.typed(s.ref.id, ...typedAs(data));
           noteInput(s.ref.id, data);
         }
       }
@@ -1580,7 +1580,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id, sendsLine(data));
+          d.typed(s.ref.id, ...typedAs(data));
           noteInput(s.ref.id, data);
         }
       }
@@ -1667,7 +1667,10 @@ async function helpersRunning(
   let needs = 0;
   for (const r of keep ? rows.filter((x) => keep(x.workspace)) : rows)
     if (isNeedsYouRow(r)) needs += 1;
-  sendJson(res, { running: helpersRunningIn(rows, keep), needs });
+  const agents = listRecords(d.stateDir()).filter(
+    (r) => !isServerScope(r.workspace) && (!keep || keep(r.workspace)),
+  ).length;
+  sendJson(res, { running: helpersRunningIn(rows, keep), needs, agents });
   return true;
 }
 

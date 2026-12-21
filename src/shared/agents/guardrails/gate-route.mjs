@@ -6,6 +6,10 @@ export const ROUTE_DEFAULT = Object.freeze([
   "playwright",
   "npm test",
   "npm run test*",
+  "node --test",
+  "eslint",
+  "npm run typecheck",
+  "npm run lint*",
 ]);
 
 export const WORKERS_FLAG = "--maxWorkers=${DEN_GATE_WORKERS:-1}";

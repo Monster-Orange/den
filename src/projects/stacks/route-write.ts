@@ -12,8 +12,10 @@ import {
   setAsideBeforeWrite,
 } from "../../edge/rejected-routes.js";
 import { edgeNames } from "../../edge/render.js";
+import type { StackServer } from "../../edge/server-routes.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
+import { stackApiRoutes } from "./api-routes.js";
 import { routeHeader } from "./claims.js";
 import {
   assertStackRoutes,
@@ -27,6 +29,7 @@ import type { ResolvedProject, StackConfig } from "./types.js";
 interface RouteContext {
   edge: EdgeConfig;
   workspace: string;
+  server?: StackServer;
 }
 
 export function stackRoutesFile(edge: EdgeConfig, project: string): string {
@@ -37,12 +40,13 @@ export function assertRoutesFree(
   ctx: RouteContext,
   s: StackConfig,
   resolved: ResolvedProject,
+  leaving?: string,
 ): void {
   if (!Object.keys(s.routes).length) return;
   const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   assertStackRoutes(s.name, renderStackRoutes(ctx.edge, s, resolved), {
     dir: path.dirname(file),
-    file: path.basename(file),
+    file: [path.basename(file), leaving ?? ""],
   });
 }
 
@@ -52,6 +56,15 @@ export function writeStackRoutes(
   resolved: ResolvedProject,
   batch?: RouteWatch[],
 ): void {
+  if (ctx.server) {
+    ctx.server.pending.set(
+      projectName(s.name, ctx.workspace),
+      Object.keys(s.routes).length
+        ? stackApiRoutes(ctx.edge, s, resolved)
+        : null,
+    );
+    return;
+  }
   const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   if (!Object.keys(s.routes).length) {
     fs.rmSync(file, { force: true });
