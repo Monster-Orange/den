@@ -285,6 +285,8 @@ jobs:
             const bad = Object.entries(deps).filter(([, v]) => /^(github:|git[+:]|file:|https?:)/.test(v));
             if (bad.length) { console.error("::error::not from npm: " + bad.map(([k, v]) => k + "@" + v).join(", ")); process.exit(1); }
           '
+      - name: Build the island scripts (generated, so the tarball has only what is built here)
+        run: npm run build:islands
       - name: Pack, and the checksums
         id: pack
         env:
@@ -300,6 +302,7 @@ jobs:
           npm pack --ignore-scripts --pack-destination release >/dev/null
           tarball=$(cd release && ls -1 -- *.tgz)
           [ "$(printf '%s\n' "$tarball" | wc -l)" -eq 1 ] || { echo "::error::expected one tarball, got: $tarball"; exit 1; }
+          node scripts/check-packed-islands.mjs "release/$tarball"
           if [ -n "$DEV_TAG" ]; then
             cp release.json release/release.json
             (cd release && sha256sum "$tarball" release.json > SHA256SUMS)
