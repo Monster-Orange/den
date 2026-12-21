@@ -3645,6 +3645,8 @@
     "bell.m.rsFailed": "{id} は再起動されませんでした",
     "bell.m.rsUnknown":
       "{id} は再起動されませんでした: Den はターンの終了を判定できません",
+    "bell.m.agentsRefreshedAsking":
+      "Den {v} のツールのために再起動: {ids}。回答が必要: {waiting}",
     "bell.m.agentsRefreshed":
       "Den {v} のツールを読み込むため再起動しました: {ids}",
     "bell.m.noHub": "{n} 件のエージェントが Hub なしで起動しました",
@@ -3737,7 +3739,7 @@
     "bell.coach.today": "今日 {time}",
     "bell.m.coachWorth":
       "Coach が、やる価値のあることを {count} 件見つけました。最も大きいのは {agent} です。",
-    "bell.m.stuckDialog": "{name} があなたを待っています: {line}",
+    "bell.m.stuckDialog": "{name} は停止中で、回答が必要です: {line}",
     "bell.m.stuckDialogs": "{n} 件のエージェントがあなたを待っています",
     "bell.m.capHeld":
       "{name} は起動しませんでした: {limit} のうち {n} のエージェントが動いています（{key}）。1 つ止めるか、{key} を上げてください。",

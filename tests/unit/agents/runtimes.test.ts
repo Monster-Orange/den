@@ -315,6 +315,23 @@ describe("den-claude launch", () => {
     ).toThrow(/den-claude: claude not found \(searched 1 directory\)/);
   });
 
+  it("issue 3334: only a resume sets the CLI's resume-question thresholds out of reach", () => {
+    const s = shim();
+    const rt = getRuntime("den-claude")!;
+    const inp = input({ env: s.env });
+    const back = rt.resume!({ ...inp, resumeToken: "abc-123" });
+    expect(back?.env).toMatchObject({
+      CLAUDE_CODE_RESUME_THRESHOLD_MINUTES: "525600",
+      CLAUDE_CODE_RESUME_TOKEN_THRESHOLD: "1000000000",
+    });
+    const fresh = rt.launch(inp);
+    expect(
+      Object.keys(fresh.env ?? {}).filter((k) =>
+        k.startsWith("CLAUDE_CODE_RESUME_"),
+      ),
+    ).toEqual([]);
+  });
+
   it("resume continues the same Claude Code session, with the same MCP", () => {
     const s = shim();
     const rt = getRuntime("den-claude")!;

@@ -533,10 +533,12 @@ function choiceListAt(lines: readonly string[]): number {
   return -1;
 }
 
-export function dialogLine(
+const DIALOG_WORDS_MAX = 600;
+
+function dialogBlock(
   output: string,
   rt: TypingScreen | undefined,
-): string | null {
+): { lines: string[]; from: number; mark: number } | null {
   const ip = rt?.inputPrompt;
   if (!ip) return null;
   const screen = screenText(output);
@@ -550,9 +552,34 @@ export function dialogLine(
   let from = mark - 1;
   while (from >= 0 && mark - from <= 30 && !RULE_LINE.test(lines[from])) from--;
   from = from >= 0 && RULE_LINE.test(lines[from]) ? from + 1 : mark - 12;
-  for (const line of lines.slice(Math.max(0, from))) {
-    const text = line.replace(/^[\s│┃|]+|[\s│┃|]+$/gu, "");
-    if (/[\p{L}\p{N}]/u.test(text)) return text.slice(0, LINE_MAX);
+  return { lines, from: Math.max(0, from), mark };
+}
+
+const saidOn = (line: string): string => {
+  const text = line.replace(/^[\s│┃|❯›>]+|[\s│┃|]+$/gu, "");
+  return /[\p{L}\p{N}]/u.test(text) ? text : "";
+};
+
+export function dialogLine(
+  output: string,
+  rt: TypingScreen | undefined,
+): string | null {
+  const b = dialogBlock(output, rt);
+  const first = b?.lines.slice(b.from).map(saidOn).find(Boolean);
+  return first ? first.slice(0, LINE_MAX) : null;
+}
+
+export function dialogWords(
+  output: string,
+  rt: TypingScreen | undefined,
+): string | null {
+  const b = dialogBlock(output, rt);
+  if (!b) return null;
+  const said: string[] = [];
+  for (let at = b.from; at < b.lines.length; at++) {
+    if (at > b.mark && !b.lines[at]!.trim()) break;
+    const text = saidOn(b.lines[at]!);
+    if (text) said.push(text);
   }
-  return null;
+  return said.length ? said.join(" · ").slice(0, DIALOG_WORDS_MAX) : null;
 }

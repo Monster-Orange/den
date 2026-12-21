@@ -782,6 +782,11 @@ export function subagentEnv(input: LaunchInput): Record<string, string> {
     : {};
 }
 
+const NO_RESUME_QUESTION = {
+  CLAUDE_CODE_RESUME_THRESHOLD_MINUTES: "525600",
+  CLAUDE_CODE_RESUME_TOKEN_THRESHOLD: "1000000000",
+};
+
 function binFor(input: LaunchInput): string {
   if (input.bin) return input.bin;
   const d = detect(input.env);
@@ -917,7 +922,11 @@ export const denClaude: Runtime = {
         ...nameArg(input.sessionLabel),
         ...c.argv,
       ],
-      env: { ...subagentEnv(input), ...envHold(input).env },
+      env: {
+        ...subagentEnv(input),
+        ...envHold(input).env,
+        ...NO_RESUME_QUESTION,
+      },
       files: { ...c.files, ...envHold(input).files },
       warnings: [...c.warnings, ...modeWarnings],
     };

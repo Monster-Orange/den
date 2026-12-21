@@ -181,7 +181,7 @@ describe("issue 2458: one stuck agent", () => {
       link: agentPagePath("north", "builder"),
       msg: {
         key: "bell.m.stuckDialog",
-        vars: { name: "BUILDER", line: TITLE },
+        vars: { name: "BUILDER", line: expect.stringContaining(TITLE) },
       },
     });
   });
@@ -517,11 +517,15 @@ describe("issue 2458: an invalid den.yml", () => {
     [{}, 5],
     [{ notifications: { dialog_minutes: 9 } }, 9],
   ])("leaves the bell settings readable", (user, minutes) => {
-    const spy = jest.spyOn(denConfig, "readDenConfig").mockImplementation(() => {
-      throw new Error("invalid");
-    });
+    const spy = jest
+      .spyOn(denConfig, "readDenConfig")
+      .mockImplementation(() => {
+        throw new Error("invalid");
+      });
     try {
-      expect(bellSettings(user as UserConfig).bell_dialog_minutes).toBe(minutes);
+      expect(bellSettings(user as UserConfig).bell_dialog_minutes).toBe(
+        minutes,
+      );
       expect(spy).toHaveBeenCalled();
     } finally {
       spy.mockRestore();
