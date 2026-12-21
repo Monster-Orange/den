@@ -4274,6 +4274,7 @@
         "tests/unit/test-infra/gate-701-659-runner.test.ts",
         "tests/unit/test-infra/gate-746-ask-inside.test.ts",
         "tests/unit/test-infra/gate-746-teardown-1293.test.ts",
+        "tests/unit/test-infra/gate-750-mark-runner.test.ts",
         "tests/unit/test-infra/gate-828.test.ts",
         "tests/unit/test-infra/gate-93-1631-teardown.test.ts",
         "tests/unit/test-infra/gate-93-bell-state-1905.test.ts",
@@ -5042,7 +5043,8 @@
         "tests/unit/gates/gate-750-journal-2953.test.ts",
         "tests/unit/gates/gate-750-real-read.test.ts",
         "tests/unit/gates/gate-750-setup-timing.test.ts",
-        "tests/unit/gates/gate-750-view-switch.test.ts"
+        "tests/unit/gates/gate-750-view-switch.test.ts",
+        "tests/unit/test-infra/gate-750-mark-runner.test.ts"
       ],
       "why": "tests that load gate/750.mjs"
     },
