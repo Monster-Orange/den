@@ -4,12 +4,6 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.129] - unreleased
-
-### Fixed
-
-- A scratch Den (one that keeps its state in a temporary folder) can no longer change the test-gate settings the whole machine shares (issue 3323). The write is refused with `gate_shared_folder`, on the web, the command line and the agent tools. Give the scratch Den `DEN_GATE_DIR` or its own `HOME`.
-
 ## [0.4.128] - unreleased
 
 ### Added
@@ -19,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A scratch Den (one that keeps its state in a temporary folder) can no longer change the test-gate settings the whole machine shares (issue 3323). The write is refused with `gate_shared_folder`, on the web, the command line and the agent tools. Give the scratch Den `DEN_GATE_DIR` or its own `HOME`.
 - An agent started just as Hub stopped answering is no longer restarted when Hub comes back, if it had already used Hub's tools.
 - Deleting a project now stops its stacks first and keeps their data; a stack that cannot be stopped keeps the project, with Try again (issue 3127).
 - Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
