@@ -53,13 +53,11 @@ async function diagnose(ctx, a, since) {
   };
   d.files = masked(await ctx.listBed("state:hub"));
   const doc = String(ctx.cli(["doctor", "--json"])?.all ?? "");
-  d.doctor = (
-    doc.match(
-      /[^"\n]*(mint|not.?covered|agent.?token|install_token|reconnect)[^"\n]*/gi,
-    ) ?? []
-  )
+  d.doctor = doc
+    .split("\n")
+    .filter((line) => /mint|covered|token|reconnect/i.test(line))
     .slice(0, 5)
-    .map((x) => masked(x));
+    .map((line) => masked(line));
   return d;
 }
 
