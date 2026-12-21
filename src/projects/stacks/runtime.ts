@@ -17,7 +17,6 @@ import { stackRoutesFile, writeStackRoutes } from "./route-write.js";
 import type { StackServer } from "../../edge/server-routes.js";
 import { syncEdgeRoutes } from "../../edge/live-sync.js";
 import { settleWatches, type RouteWatch } from "../../edge/provider-check.js";
-import { clearRejected } from "../../edge/rejected-routes.js";
 import { createHash, randomBytes } from "crypto";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -55,12 +54,8 @@ import {
 } from "./takeover.js";
 import { assertRoutesFree } from "./route-write.js";
 import { deletedHolder, withStopped } from "./deleted-holder.js";
-import {
-  judgeStackRows,
-  ownEdgeNetworks,
-  startStopped,
-  usedByOthers,
-} from "./stack-rows.js";
+import { judgeStackRows, ownEdgeNetworks, startStopped } from "./stack-rows.js";
+import { downBeforeUnrouting } from "./stop-order.js";
 import { upServiceNames } from "./targets.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
@@ -668,16 +663,18 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
   assertStackStoppable(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "down");
   const gone = downWithoutRepo(s, projectName(s.name, ctx.workspace));
-  const routes = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
-  fs.rmSync(routes, { force: true });
-  clearRejected(ctx.edge.stateDir, path.basename(routes));
-  if (!ctx.server) syncEdgeRoutes(ctx.edge);
   const edge = edgeContainer(ctx);
   const project = projectName(s.name, ctx.workspace);
-  for (const n of stackNetworks(ctx, s))
-    if (!usedByOthers(ctx.edge, n, project))
-      run("docker", ["network", "disconnect", n, edge]);
-  (gone ?? (() => composeDown(ctx, s)))();
+  downBeforeUnrouting({
+    edge: ctx.edge,
+    container: edge,
+    project,
+    networks: stackNetworks(ctx, s),
+    shared: !!ctx.server,
+    down: gone ?? (() => composeDown(ctx, s)),
+    rejoin: (cut) =>
+      joinEdge(ctx.edge, cut, edgeHostNames([ctx]), edgeAliases(edge), edge),
+  });
   markStackDown(stackDir(ctx, s));
   const needs = providerServices(s);
   for (const p of s.uses) {
