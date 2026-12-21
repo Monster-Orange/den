@@ -1437,7 +1437,10 @@ describe("what Den asks before it starts anything (#3258)", () => {
 describe("who the shared edge says holds a stack's routes (#3127)", () => {
   const HOST = "app.shop.acme.test";
 
-  const shared = (holders: () => Promise<object[]>) => {
+  const shared = (
+    holders: () => Promise<object[]>,
+    edge: Partial<EdgeConfig> = {},
+  ) => {
     renamed();
     fs.rmSync(path.join(stateDir, "dynamic", "stack-shop-shop-old.yml"));
     jest.spyOn(serverRoutes, "stackServer").mockResolvedValue({
@@ -1447,14 +1450,14 @@ describe("who the shared edge says holds a stack's routes (#3127)", () => {
       remove: async () => [],
       holders,
     } as never);
-    const ctx = context("shop-new");
+    const ctx = context("shop-new", "shop", edge);
     jest.spyOn(stackStatus, "loadStackContext").mockReturnValue(ctx);
     mockSpawnSync.mockClear();
   };
 
-  const refusal = async (verb: string) => {
+  const refusal = async (verb: string, ...more: string[]) => {
     const before = snapshot();
-    const e = (await cmdStack([verb, "shop"]).then(
+    const e = (await cmdStack([verb, "shop", ...more]).then(
       () => null,
       (x: unknown) => x,
     )) as { code?: string; message: string } | null;
@@ -1492,6 +1495,29 @@ describe("who the shared edge says holds a stack's routes (#3127)", () => {
       throw new Error("no answer");
     });
     expect((await refusal("up")).code).toBe("stack_takeover.route_unknown");
+  });
+
+  it.each([
+    ["an alias domain", { aliases: ["alt.test"] }, "app.shop.alt.test"],
+    ["a mixed-case domain", { domain: "Acme.Test" }, "app.shop.acme.test"],
+  ])(
+    "starts nothing when another project holds the route under %s",
+    async (_, edge, host) => {
+      shared(
+        async () => [{ host, owner: thisDen().id, set: "shop-shop-old" }],
+        edge,
+      );
+      expect((await refusal("up")).code).toBe("stack_takeover.route_held");
+    },
+  );
+
+  it("starts nothing for one service when another project holds the routes", async () => {
+    shared(async () => [
+      { host: HOST, owner: thisDen().id, set: "shop-shop-old" },
+    ]);
+    expect((await refusal("up", "--service", "web")).code).toBe(
+      "stack_takeover.route_held",
+    );
   });
 });
 
