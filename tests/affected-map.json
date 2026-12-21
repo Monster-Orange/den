@@ -1580,6 +1580,10 @@
     "tests/unit/server/project-delete-stacks-3127.integration.test.ts": [
       "src/projects/stacks/project-stop.ts",
       "src/projects/workspace-routes.ts"
+    ],
+    "tests/unit/server/project-delete-stacks-3127.browser.test.ts": [
+      "src/ui/server/public/project-delete-stacks.js",
+      "src/ui/server/public/project-delete.js"
     ]
   },
   "subjectless": [],
@@ -6793,6 +6797,14 @@
         "src/ui/server/public/project-delete.js"
       ],
       "run": ["tests/unit/server/project-delete-keep-2871.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/project-delete-stacks.js",
+        "src/ui/server/public/project-delete.js"
+      ],
+      "run": ["tests/unit/server/project-delete-stacks-3127.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
