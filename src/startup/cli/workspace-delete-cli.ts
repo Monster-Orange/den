@@ -1,6 +1,9 @@
 import chalk from "chalk";
 import { cliPrompts } from "../../shared/cli/prompts.js";
-import { stacksRefusal } from "../../projects/stacks/project-stop.js";
+import {
+  deleteAnswerMs,
+  stacksRefusal,
+} from "../../projects/stacks/project-stop.js";
 import { product } from "../../shared/product.js";
 import { personServerFor } from "../../sign-in/person-server-cli.js";
 import { retireChoicesAfter } from "../../projects/stacks/retire-choices.js";
@@ -30,13 +33,14 @@ function printUnpushed(unpushed: Record<string, unknown[]> | undefined): void {
 }
 
 export const nothingChanged = (code?: string): boolean =>
-  code !== "folder_not_deleted";
+  code !== "folder_not_deleted" && code !== "stacks_running";
 
 async function throughServer(
   name: string,
   choice: DeleteChoice,
 ): Promise<boolean> {
-  const a = await workspaceViaServer("delete", name, personServerFor(), choice);
+  const server = personServerFor(undefined, { answerMs: deleteAnswerMs(name) });
+  const a = await workspaceViaServer("delete", name, server, choice);
   if (a.kind === "unanswered") return false;
   if (a.kind === "refused") {
     console.log(
@@ -81,7 +85,10 @@ export async function deleteProjectCli(
   if (await throughServer(name, choice)) return;
   const held = await stacksRefusal(name);
   if (held) {
-    console.log(chalk.red(`\n  ${held.body.error}; nothing was changed.\n`));
+    const after = nothingChanged(held.body.code)
+      ? "; nothing was changed."
+      : "";
+    console.log(chalk.red(`\n  ${held.body.error}${after}\n`));
     process.exitCode = 1;
     return;
   }

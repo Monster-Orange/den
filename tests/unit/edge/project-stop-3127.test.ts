@@ -1,11 +1,20 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as status from "../../../src/projects/stacks/status.js";
+import * as config from "../../../src/projects/stacks/config.js";
 import {
   markStackDown,
   markStackUp,
+  stacksRefusal,
   stopProjectStacks,
 } from "../../../src/projects/stacks/project-stop.js";
 import type { StackContext } from "../../../src/projects/stacks/runtime.js";
@@ -45,6 +54,7 @@ const runner = (over: { fails?: string[]; docker?: boolean } = {}) => {
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-stop-"));
   jest.spyOn(status, "loadStackContext").mockImplementation(() => ctx());
+  jest.spyOn(config, "readStacks").mockImplementation(() => ctx().stacks);
 });
 
 afterEach(() => {
@@ -64,8 +74,8 @@ describe("stopping a project's stacks before it is deleted (#3127)", () => {
     const r = runner();
     expect(await stopProjectStacks("shop", r.run)).toEqual({ left: [] });
     expect(r.ran).toEqual([
-      ["stack", "down", "web", "-w", "shop", "--force"],
-      ["stack", "down", "db", "-w", "shop", "--force"],
+      ["stack", "down", "web", "-w", "shop"],
+      ["stack", "down", "db", "-w", "shop"],
     ]);
   });
 
@@ -97,4 +107,29 @@ describe("stopping a project's stacks before it is deleted (#3127)", () => {
       });
     },
   );
+
+  it("refuses when the stacks can't be read, naming why", async () => {
+    jest.spyOn(config, "readStacks").mockImplementation(() => {
+      throw new Error("stacks.web.repo is required");
+    });
+    const r = await stacksRefusal("shop", runner().run);
+    expect(r?.body).toMatchObject({ ok: false, code: "stacks_unreadable" });
+    expect(r?.body.error).toContain("stacks.web.repo");
+  });
+
+  it("refuses when the namespace is forced from the environment", async () => {
+    jest
+      .spyOn(status, "loadStackContext")
+      .mockImplementation(() => ({ ...ctx(), namespaceSource: "env" }));
+    const r = await stacksRefusal("shop", runner().run);
+    expect(r?.body.code).toBe("stacks_unreadable");
+  });
+
+  it("lets a project go when no stack is declared, whatever the edge says", async () => {
+    jest.spyOn(config, "readStacks").mockImplementation(() => ({}));
+    jest.spyOn(status, "loadStackContext").mockImplementation(() => {
+      throw new Error("no edge");
+    });
+    expect(await stacksRefusal("shop", runner().run)).toBeNull();
+  });
 });

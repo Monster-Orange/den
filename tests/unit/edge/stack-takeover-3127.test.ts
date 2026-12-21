@@ -27,6 +27,7 @@ import {
 } from "../../../src/projects/stacks/runtime.js";
 import { retireChoicesAfter } from "../../../src/projects/stacks/retire-choices.js";
 import * as stacksConfig from "../../../src/projects/stacks/config.js";
+import { stopProjectStacks } from "../../../src/projects/stacks/project-stop.js";
 import { cmdStack } from "../../../src/projects/stack-command.js";
 import * as stackStatus from "../../../src/projects/stacks/status.js";
 import * as edgeRuntime from "../../../src/edge/runtime.js";
@@ -37,6 +38,7 @@ import {
   OWN_DATA,
 } from "../../../src/projects/stacks/takeover.js";
 import { recordStackOwner } from "../../../src/projects/stacks/owners.js";
+import * as stackOwners from "../../../src/projects/stacks/owners.js";
 import * as denConfig from "../../../src/shared/den-config.js";
 import * as workspaces from "../../../src/projects/environment-manager/workspaces.js";
 import * as manifests from "../../../src/projects/manifest/read-manifest.js";
@@ -352,6 +354,35 @@ const changes = () =>
     .map((args) => args.join(" "));
 
 describe("a renamed or deleted project's leftovers (#3127)", () => {
+  it("leaves a stack another project still holds running when one is deleted", async () => {
+    const of = (denWorkspace: string): StackContext => ({
+      ...context("shop"),
+      denWorkspace,
+      namespaceSource: "workspace",
+    });
+    up(of("shop"));
+    jest.spyOn(workspaces, "getWorkspaceByName").mockReturnValue({} as never);
+    jest
+      .spyOn(stackStatus, "loadStackContext")
+      .mockImplementation(() => of("storefront"));
+    jest
+      .spyOn(stacksConfig, "readStacks")
+      .mockReturnValue({ shop: stack("shop") });
+    const release = jest
+      .spyOn(stackOwners, "releaseStackOwner")
+      .mockReturnValue({ stop: false, remaining: ["shop"] });
+    await stopProjectStacks("storefront", {
+      down: async ([, ...args]) => {
+        const at = args.indexOf("-w");
+        await cmdStack([...args.slice(0, at), ...args.slice(at + 2)]);
+        return true;
+      },
+      dockerAnswers: async () => true,
+    });
+    expect(release.mock.calls.map((c) => c[2])).toEqual(["storefront"]);
+    expect(boxes.has("shop-shop-web-1")).toBe(true);
+  });
+
   it("marks a stack down once it is stopped, and up again when started", () => {
     const ctx = context("shop");
     const mark = path.join(ctx.edge.stateDir, "stacks", "shop-shop", "down");

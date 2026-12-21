@@ -4,6 +4,7 @@ const order: string[] = [];
 let held: { body: { error: string } } | null = null;
 
 jest.mock("../../../src/projects/stacks/project-stop.js", () => ({
+  deleteAnswerMs: () => 1,
   stacksRefusal: async () => {
     order.push("stacks");
     return held;

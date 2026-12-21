@@ -44,9 +44,12 @@ beforeAll(async () => {
   const bin = path.join(tmp, "bin");
   fs.mkdirSync(path.join(root, "config", "local"), { recursive: true });
   fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, "docker"), "#!/bin/sh\nexit 1\n", {
-    mode: 0o755,
-  });
+  fs.mkdirSync(path.join(tmp, "shop"));
+  fs.writeFileSync(
+    path.join(bin, "docker"),
+    `#!/bin/sh\ntest -f ${path.join(tmp, "docker-ok")}\n`,
+    { mode: 0o755 },
+  );
   fs.writeFileSync(path.join(bin, "launchctl"), "#!/bin/sh\nexit 1\n", {
     mode: 0o755,
   });
@@ -60,6 +63,9 @@ beforeAll(async () => {
     "active: [work]\nfocus: work\nworkspaces:\n  work:\n    services: {}\n  side:\n    services: {}\n",
   );
   fs.mkdirSync(stackState(), { recursive: true });
+  fs.mkdirSync(path.join(tmp, "edge", "stacks", "web-work"), {
+    recursive: true,
+  });
   const started = await startDenServer(
     path.join(ENGINE, "node_modules", ".bin", "tsx"),
     [path.join(ENGINE, "src", "ui", "server", "index.ts")],
@@ -106,6 +112,19 @@ describe("deleting a project stops its stacks first (#3127)", () => {
       dockerAnswered: false,
     });
     expect(projects()).toContain("side");
+  }, 180_000);
+
+  it("stops a running stack with the real command, then deletes", async () => {
+    fs.writeFileSync(path.join(tmp, "docker-ok"), "");
+    const r = await api("DELETE", "/api/workspaces", {
+      name: "work",
+      stacksOnly: true,
+    });
+    fs.rmSync(path.join(tmp, "docker-ok"));
+    expect(r.status).toBe(200);
+    expect(
+      fs.existsSync(path.join(tmp, "edge", "stacks", "web-work", "down")),
+    ).toBe(true);
   }, 180_000);
 
   it("deletes with docker off once the stack is down", async () => {
