@@ -45,6 +45,7 @@ import type { GitHubService } from "../github/github-service.js";
 import { JETBRAINS_EDITORS } from "./editor-manager.js";
 import { stackNamespaceRows } from "./stacks/namespace.js";
 import { projectStackCount, stacksRefusal } from "./stacks/project-stop.js";
+import { hubLoopFields, projectApprovals } from "./project-row-fields.js";
 import { retireChoicesAfter } from "./stacks/retire-choices.js";
 import {
   readWorkspacesFile,
@@ -149,33 +150,16 @@ import {
   principalOf,
 } from "../sign-in/request-guard.js";
 import { narrowByWorkspace } from "../shared/agents/scope-rule.js";
-import { approvalsView, patchApprovals } from "../approvals/approval-policy.js";
+import { patchApprovals } from "../approvals/approval-policy.js";
 
-function projectApprovals(raw: unknown): {
-  approvals_policy: string | null;
-  approvals_watch: string[];
-  approvals_critical: string[];
-} {
-  const v = approvalsView(raw);
-  return {
-    approvals_policy: v.policy,
-    approvals_watch: v.watch,
-    approvals_critical: v.critical,
-  };
-}
 import {
   GIT_REMOTE_TIMEOUT_MS,
   DETACH_WINDOW_MS,
 } from "../shared/constants.js";
 
 import { product } from "../shared/product.js";
-import { patchProjectHubLoop, projectHubLoop } from "../hub-link/hub-loop.js";
+import { patchProjectHubLoop } from "../hub-link/hub-loop.js";
 import { isRepoName } from "./repo-name.js";
-
-const hubLoopFields = (ws: unknown) => {
-  const l = projectHubLoop(ws);
-  return { hub_delivery_loop: l.on, hub_delivery_loop_extra: l.extra };
-};
 
 const ROOT = getDistRoot();
 
