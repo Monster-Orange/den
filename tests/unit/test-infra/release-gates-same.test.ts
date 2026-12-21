@@ -153,7 +153,6 @@ describe("release-gates-same: main's gates are the tag's (issue 3326)", () => {
     expect(step).toBeDefined();
     expect(step?.["continue-on-error"]).toBeUndefined();
     expect(step?.if).toBeUndefined();
-    expect(step?.run).not.toContain("git fetch");
 
     const git = (cwd: string, ...a: string[]) =>
       execFileSync(
@@ -181,6 +180,7 @@ describe("release-gates-same: main's gates are the tag's (issue 3326)", () => {
       const tag = fs.mkdtempSync(path.join(tmp, "tag-"));
       git(tmp, "clone", "-q", origin, tag);
       fs.writeFileSync(path.join(tag, GATES), gates);
+      git(tag, "remote", "set-url", "origin", path.join(tmp, "unreachable"));
       return spawnSync("bash", ["-eo", "pipefail", "-c", String(step?.run)], {
         cwd: tag,
         encoding: "utf8",
