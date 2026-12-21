@@ -227,6 +227,20 @@ const rowOf = (p, link) =>
   p.locator("#den-bell-pop .den-bell-row", {
     has: p.locator(`a[href="${link}"]`),
   });
+const agentOf = (link) =>
+  new URL(link, "http://den.invalid").searchParams.get("agent");
+
+export async function shownPeek(p, link, ms = 5000) {
+  const title = p
+    .getByRole("dialog")
+    .getByRole("heading", { name: agentOf(link), exact: true });
+  try {
+    await title.waitFor({ timeout: ms });
+    return !left(p);
+  } catch {
+    return false;
+  }
+}
 const left = (p) => new URL(p.url()).pathname !== START;
 async function leftWithin(p, ms = 5000) {
   const end = Date.now() + ms;
@@ -315,10 +329,22 @@ export async function run(ctx, state) {
       if (m.box) {
         const { box } = m;
         await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-        opened = (await leftWithin(p)) && p.url().includes(link);
+        opened = await shownPeek(p, link);
       } else noBox = m.detail;
     }
-    seen.click[k] = { link, rows: n, opened, ...(noBox ? { noBox } : {}) };
+    let page = false;
+    if (opened) {
+      await openBell(ctx);
+      await rowOf(p, link).locator('a[data-bell="page"]').click();
+      page = (await leftWithin(p)) && p.url().includes(link);
+    }
+    seen.click[k] = {
+      link,
+      rows: n,
+      opened,
+      page,
+      ...(noBox ? { noBox } : {}),
+    };
   }
   await ctx.shot?.(`bell-${browserName(ctx)}-${ctx.width}`);
 
@@ -366,7 +392,10 @@ export async function run(ctx, state) {
       await p.keyboard.press("Enter");
       await p.locator("#den-bell-pop .den-bell-row").first().waitFor();
       const r = rowOf(p, link);
-      seen.keys.links = await r.getByRole("link").count();
+      const agents = await r
+        .getByRole("link", { name: AGENTS_LINK.en, exact: true })
+        .count();
+      seen.keys.links = (await r.getByRole("link").count()) - agents;
       seen.keys.name = await r
         .locator("a")
         .first()
@@ -376,8 +405,10 @@ export async function run(ctx, state) {
       let at = "";
       for (let i = 0; i < 40 && at !== link; i++) {
         await p.keyboard.press("Tab");
-        at = await p.evaluate(
-          () => document.activeElement?.getAttribute("href") ?? "",
+        at = await p.evaluate(() =>
+          document.activeElement?.dataset.bell === "open"
+            ? (document.activeElement.getAttribute("href") ?? "")
+            : "",
         );
       }
       seen.keys.reached = at === link;
@@ -392,7 +423,7 @@ export async function run(ctx, state) {
       });
       if (seen.keys.reached) {
         await p.keyboard.press("Enter");
-        seen.keys.opened = (await leftWithin(p)) && p.url().includes(link);
+        seen.keys.opened = await shownPeek(p, link);
       }
     }
   }
@@ -475,7 +506,7 @@ function rows(s, cell) {
   return [
     {
       clause: clauses[0],
-      ok: !!c.long?.opened && !!c.short?.opened,
+      ok: [c.long, c.short].every((x) => !!x?.opened && !!x?.page),
       detail: `${tag} ${JSON.stringify(c)}`,
     },
     {

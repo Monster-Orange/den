@@ -4279,6 +4279,7 @@
         "tests/unit/test-infra/gate-93-1631-teardown.test.ts",
         "tests/unit/test-infra/gate-93-bell-state-1905.test.ts",
         "tests/unit/test-infra/gate-93-open-runner.test.ts",
+        "tests/unit/test-infra/gate-93-peek-runner.test.ts",
         "tests/unit/test-infra/gate-93-pointer.test.ts",
         "tests/unit/test-infra/gate-974-probes.test.ts",
         "tests/unit/test-infra/gate-checks.test.ts",
@@ -5058,6 +5059,7 @@
         "tests/unit/test-infra/gate-93-1631-teardown.test.ts",
         "tests/unit/test-infra/gate-93-bell-state-1905.test.ts",
         "tests/unit/test-infra/gate-93-open-runner.test.ts",
+        "tests/unit/test-infra/gate-93-peek-runner.test.ts",
         "tests/unit/test-infra/gate-93-pointer.test.ts"
       ],
       "why": "tests that load gate/93.mjs"
