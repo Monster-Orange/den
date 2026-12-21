@@ -1,4 +1,3 @@
-// Proof only (Refs #3318): the same check with the island scripts handed to the browser, so it can be seen to pass.
 import * as check from "./lib/packed-pages.mjs";
 export { clauses, matrix, timeoutMs, expect } from "./lib/packed-pages.mjs";
 export const issue = 33180;

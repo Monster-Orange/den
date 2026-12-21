@@ -1,4 +1,3 @@
-// Coach and Settings on the installed package (Refs #3318).
 export const issue = 3318;
 export const clauses = [
   "Coach: its page body is drawn",
@@ -33,7 +32,6 @@ export async function run(ctx) {
     )
       missing.add(new URL(r.url()).pathname);
   });
-  // The count needs findings, which a new test install has none of: the browser is told of two. Nothing is written.
   await p.route("**/api/coach/worth*", (route) =>
     route.fulfill({
       json: { on: true, ranAt: new Date(0).toISOString(), unseen: [{}, {}] },
