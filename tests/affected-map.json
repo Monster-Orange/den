@@ -4459,6 +4459,11 @@
       "why": "tests that run scripts/check-no-raw-fetch.mjs"
     },
     {
+      "when": ["scripts/check-packed-islands.mjs"],
+      "run": ["tests/unit/distribution/pack-islands-3318.test.ts"],
+      "why": "tests that run scripts/check-packed-islands.mjs"
+    },
+    {
       "when": ["scripts/ci-force-all.mjs"],
       "run": [
         "tests/unit/scripts/node22-tests.test.ts",
