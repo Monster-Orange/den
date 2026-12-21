@@ -49,7 +49,10 @@ for (const job of names) {
     differ(`gates_differ job=${job} only=${main.jobs[job] ? "main" : "tag"}`);
     continue;
   }
-  if (job === NOT_IN_A_RELEASE) continue;
+  if (job === NOT_IN_A_RELEASE) {
+    main.jobs[job].length = 1;
+    tag.jobs[job].length = 1;
+  }
   const [m, t] = [main.jobs[job], tag.jobs[job]].map((steps) =>
     steps.map((s) => s.join("\n")),
   );

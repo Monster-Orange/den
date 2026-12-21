@@ -121,6 +121,15 @@ describe("release-gates-same: main's gates are the tag's (issue 3326)", () => {
     );
   });
 
+  it.each(["if: always()", "if: false"])(
+    "goes red on the unit suite's job settings: %s",
+    (to) => {
+      const r = compare(gates, plant(gates, "if: inputs.tests", to));
+      expect(r.status).toBe(1);
+      expect(r.out).toContain("gates_differ job=tests side=tag settings");
+    },
+  );
+
   it("goes red when a file has no such job, never green on nothing", () => {
     expect(compare(gates, "jobs:\n").status).toBe(1);
     expect(compare("", "").status).toBe(2);
@@ -144,6 +153,7 @@ describe("release-gates-same: main's gates are the tag's (issue 3326)", () => {
     expect(step).toBeDefined();
     expect(step?.["continue-on-error"]).toBeUndefined();
     expect(step?.if).toBeUndefined();
+    expect(step?.run).not.toContain("git fetch");
 
     const git = (cwd: string, ...a: string[]) =>
       execFileSync(
