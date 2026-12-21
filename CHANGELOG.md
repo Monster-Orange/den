@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.129] - unreleased
+
+### Fixed
+
+- An agent started just as Hub stopped answering is no longer restarted when Hub comes back, if it had already used Hub's tools.
+
 ## [0.4.128] - unreleased
 
 ### Added

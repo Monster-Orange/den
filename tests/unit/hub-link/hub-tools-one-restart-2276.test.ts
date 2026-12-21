@@ -341,4 +341,18 @@ describe("issue 2276: one restart path for an agent without Hub's tools", () => 
       ]);
     });
   });
+
+  it("launched as Hub dropped, before Den had ever listed the tools, and it used them: Hub back does not restart it", async () => {
+    const x = world();
+    x.hub(false);
+    x.launch("has");
+    x.load("has");
+    await x.beat();
+    x.hub(true);
+    x.tick(31_000);
+    await x.beat();
+    await x.beat();
+    x.runQueue();
+    expect(x.restarted).toEqual([]);
+  });
 });

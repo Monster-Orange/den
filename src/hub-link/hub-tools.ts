@@ -371,7 +371,9 @@ export class HubToolsWatch {
       let s = this.seen[a.id];
       let launch = this.launches.get(a.id);
       if (
-        launch?.known === live.hash &&
+        launch &&
+        (launch.known === live.hash ||
+          (launch.hash === UNKNOWN && launch.known === undefined)) &&
         this.d.loadedSince?.(a.id, launch.at)
       ) {
         launch = { at: launch.at, hash: live.hash };
