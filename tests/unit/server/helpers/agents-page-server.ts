@@ -75,6 +75,7 @@ export async function startAgentsPageServer(
     edgeProof?: boolean;
     serverAgent?: "never" | "started";
     realPty?: boolean;
+    gateDir?: string;
   } = {},
 ): Promise<AgentsPageServer> {
   const tmp = fs.realpathSync(
@@ -294,6 +295,7 @@ export async function startAgentsPageServer(
       ? {}
       : { DEN_OUTBOX_SOCKET_ROUTE: process.env.DEN_OUTBOX_SOCKET_ROUTE }),
     ...(opts.testInstall ? { ACME_TEST_INSTALL: "1" } : {}),
+    ...(opts.gateDir ? { DEN_GATE_DIR: opts.gateDir } : {}),
   };
   const startWeb = (pickPort?: () => Promise<number>) =>
     startDenServer(
