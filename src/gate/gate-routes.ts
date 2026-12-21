@@ -1,23 +1,9 @@
 import { line, reviewLines } from "../approvals/review-lines.js";
 import type * as http from "http";
-import {
-  expectedEnd,
-  expectedStart,
-  type GateEntry,
-} from "./rules.js";
-import {
-  RUNNER_NAME_RE,
-  type RunnerTokens,
-} from "./runner-tokens.js";
-import {
-  boxCouldServe,
-  checkBox,
-  type GateBox,
-} from "./boxes.js";
-import {
-  browserSlotCheckOn,
-  browserSlotRefusal,
-} from "./browser-container.js";
+import { expectedEnd, expectedStart, type GateEntry } from "./rules.js";
+import { RUNNER_NAME_RE, type RunnerTokens } from "./runner-tokens.js";
+import { boxCouldServe, checkBox, type GateBox } from "./boxes.js";
+import { browserSlotCheckOn, browserSlotRefusal } from "./browser-container.js";
 import { product } from "../shared/product.js";
 import {
   GateFullError,
@@ -28,10 +14,7 @@ import {
   gateLocked,
   type GateStore,
 } from "./store.js";
-import {
-  checkRunnerEntry,
-  type RunnerEntry,
-} from "./runner-entries.js";
+import { checkRunnerEntry, type RunnerEntry } from "./runner-entries.js";
 import { gateView } from "./view.js";
 import { recordAction } from "../logs-audit/audit.js";
 import type { AskedBy } from "../approvals/approvals.js";
