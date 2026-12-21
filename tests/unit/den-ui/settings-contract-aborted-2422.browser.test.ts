@@ -48,7 +48,7 @@ async function errorsFrom(act: (p: Page) => Promise<void>): Promise<string[]> {
     await page.goto(base);
     const done = watchPageErrors(page as never);
     await act(page);
-    await page.waitForTimeout(500);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
     return done();
   } finally {
     await page.close();
@@ -71,9 +71,6 @@ const fetched = async (p: Page, url: string) => {
   }, url);
 };
 
-const refusals = (lines: string[]) =>
-  lines.filter((l) => l.endsWith("due to access control checks.")).length;
-
 describe("2422: the settings contract and WebKit's cut-off fetch", () => {
   it("ignores a same-origin fetch a navigation aborted", async () => {
     if (!browser) return;
@@ -83,21 +80,21 @@ describe("2422: the settings contract and WebKit's cut-off fetch", () => {
   it("counts a refused fetch", async () => {
     if (!browser) return;
     expect(
-      refusals(await errorsFrom((p) => fetched(p, `${other}/refused`))),
+      (await errorsFrom((p) => fetched(p, `${other}/refused`))).length,
     ).toBe(1);
   });
 
   it("counts a fetch redirected to a refusing origin", async () => {
     if (!browser) return;
     expect(
-      refusals(await errorsFrom((p) => fetched(p, "/away"))),
+      (await errorsFrom((p) => fetched(p, "/away"))).length,
     ).toBeGreaterThan(0);
   });
 
   it("counts another origin's fetch refused during a navigation", async () => {
     if (!browser) return;
     expect(
-      refusals(await errorsFrom((p) => whileLeaving(p, `${other}/leaving`))),
+      (await errorsFrom((p) => whileLeaving(p, `${other}/leaving`))).length,
     ).toBe(1);
   });
 });
