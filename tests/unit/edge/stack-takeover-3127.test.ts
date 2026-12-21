@@ -354,6 +354,46 @@ const changes = () =>
     .map((args) => args.join(" "));
 
 describe("a renamed or deleted project's leftovers (#3127)", () => {
+  const goneRepo = () =>
+    fs.rmSync(path.join(tmp, "repo"), { recursive: true, force: true });
+  const downMark = () => path.join(stateDir, "stacks", "shop-shop", "down");
+
+  it("takes a stack down by its Compose label when the repo folder is gone", () => {
+    const ctx = context("shop");
+    up(ctx);
+    goneRepo();
+    stackDown(ctx, ctx.stacks.shop);
+    expect(boxes.has("shop-shop-web-1")).toBe(false);
+    expect(fs.existsSync(downMark())).toBe(true);
+  });
+
+  it("counts a stack as down when the folder is gone and nothing has its label", () => {
+    const ctx = context("shop");
+    goneRepo();
+    mockSpawnSync.mockClear();
+    stackDown(ctx, ctx.stacks.shop);
+    expect(
+      mockSpawnSync.mock.calls.filter((c) =>
+        (c[1] as string[]).includes("down"),
+      ),
+    ).toEqual([]);
+    expect(fs.existsSync(downMark())).toBe(true);
+  });
+
+  it("changes nothing when the folder is gone and docker does not answer", () => {
+    const ctx = context("shop");
+    up(ctx);
+    goneRepo();
+    const before = routes();
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      return args[0] === "ps" ? fail("no daemon") : docker(args);
+    });
+    expect(() => stackDown(ctx, ctx.stacks.shop)).toThrow();
+    expect(routes()).toEqual(before);
+    expect(fs.existsSync(downMark())).toBe(false);
+  });
+
   it("leaves a stack another project still holds running when one is deleted", async () => {
     const of = (denWorkspace: string): StackContext => ({
       ...context("shop"),
