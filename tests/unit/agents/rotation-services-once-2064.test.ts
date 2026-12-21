@@ -69,8 +69,8 @@ describe("one pass over the agents reads each workspace's services once (issue 2
     ).toBe(0);
     const one = readRecord(r.stateDir, "be-dev")!;
     const d = resolveAgentsDeps(r.deps);
-    expect(policyResolver(d)(one)?.from?.on_due).toBe("service notes");
+    expect(policyResolver(d)(one)?.onDue).toBe("ask");
     notesAt = "/elsewhere/notes";
-    expect(policyResolver(d)(one)?.from?.on_due).not.toBe("service notes");
+    expect(policyResolver(d)(one)?.onDue).not.toBe("ask");
   });
 });
