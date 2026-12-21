@@ -112,9 +112,9 @@ d("issue 988 on a real Linux machine (root, a throwaway container)", () => {
 
   it("setup runs, and doctor (reading as the person) finds it all as it should be", () => {
     const skel = fs.mkdtempSync(path.join(os.tmpdir(), "den-empty-skel-"));
-    expect(
-      root(["useradd", "--create-home", "--skel", skel, PERSON]).status,
-    ).toBe(0);
+    const added = root(["useradd", "--create-home", "--skel", skel, PERSON]);
+    fs.rmdirSync(skel);
+    expect(added.status).toBe(0);
     fs.mkdirSync(STATE, { mode: 0o700 });
     fs.writeFileSync(path.join(STATE, "settings.yml"), "secret: yes\n", {
       mode: 0o600,
