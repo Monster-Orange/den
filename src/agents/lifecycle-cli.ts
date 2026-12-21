@@ -98,6 +98,7 @@ export async function stopAgent(
   opts: {
     wait?: boolean;
     only?: string;
+    swap?: boolean;
   } = {},
 ): Promise<Stopped> {
   return lockAgent(d, id, async () => {
@@ -118,7 +119,12 @@ export async function stopAgent(
           if (!(e instanceof HostError && e.code === "exited")) throw e;
           live = false;
         }
-      const next = { ...rec, stoppedAt: new Date().toISOString() };
+      const { swapping: _was, ...kept } = rec;
+      const next = {
+        ...kept,
+        stoppedAt: new Date().toISOString(),
+        ...(opts.swap ? { swapping: true } : {}),
+      };
       writeRecord(d.stateDir(), next);
       let stillStopping = false;
       if (live && opts.wait !== false && d.stopWaitMs > 0) {
@@ -915,12 +921,10 @@ export async function restartAgent(
       await resumable(d, cur);
       let stopped: Stopped;
       try {
-        stopped = await stopAgent(
-          d,
-          rec.id,
-          rec.workspace,
-          seen ? { only: seen.ref.id } : {},
-        );
+        stopped = await stopAgent(d, rec.id, rec.workspace, {
+          swap: true,
+          ...(seen ? { only: seen.ref.id } : {}),
+        });
       } catch (e) {
         if (!(seen && e instanceof HostError && e.code === "not-found"))
           throw e;
@@ -1130,7 +1134,7 @@ export async function moveAgent(
   return lockAgent(d, rec.id, async () => {
     const there = { ...agentRecord(d, rec.id, rec.workspace), workspace: to };
     await resumable(d, there);
-    const stopped = await stopAgent(d, rec.id, rec.workspace);
+    const stopped = await stopAgent(d, rec.id, rec.workspace, { swap: true });
     if (stopped.stillStopping)
       throw refused(
         `${where}: agent ${rec.id} is still stopping; try again in a moment`,
@@ -1178,7 +1182,7 @@ async function switchPersona(
   where: string,
 ): Promise<PersonaChanged> {
   await notQuarantined(d, rec.runtime, rec.workspace);
-  const stopped = await stopAgent(d, rec.id, rec.workspace);
+  const stopped = await stopAgent(d, rec.id, rec.workspace, { swap: true });
   if (stopped.stillStopping)
     throw refused(
       `${where}: agent ${rec.id} is still stopping; try again in a moment`,

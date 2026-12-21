@@ -1073,7 +1073,10 @@ export async function runAgentFolder(
   const a = c.args;
   const running = !agentRecord(d, a.agent, a.project).stoppedAt;
   if (running) {
-    const stopped = await stopAgent(d, a.agent, a.project, { wait: true });
+    const stopped = await stopAgent(d, a.agent, a.project, {
+      wait: true,
+      swap: true,
+    });
     if (stopped.stillStopping)
       return {
         ok: false,

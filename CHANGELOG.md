@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A question an agent asked you no longer disappears when its session rotates, when it restarts, or when the web server starts in between; a rotated agent is told its open questions (issue 3319).
 - Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
 
 ## [0.4.127] - 2026-12-21
