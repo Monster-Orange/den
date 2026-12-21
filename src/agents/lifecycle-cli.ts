@@ -91,6 +91,9 @@ export interface Stopped {
   stillStopping?: boolean;
 }
 
+export const swapStop = (d: AgentsResolved, id: string, ws: string) =>
+  stopAgent(d, id, ws, { wait: true, swap: true });
+
 export async function stopAgent(
   d: AgentsResolved,
   id: string,
