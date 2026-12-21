@@ -16,6 +16,21 @@ const LONG_Q =
   "Approve the direction for the tests? They run the checks each project already has, by layer and by environment, and nothing new.";
 const SHORT_Q = "Ship it today?";
 const OPEN_WORDS = /^(open|abrir|開く)$/i;
+const AGENTS_LINK = {
+  en: "Open in Agents",
+  es: "Abrir en Agentes",
+  ja: "エージェントで開く",
+};
+
+export function openHits(lang, rows) {
+  return rows
+    .map((r) =>
+      r.peek && r.link === AGENTS_LINK[lang]
+        ? r.text.replace(r.link, "")
+        : r.text,
+    )
+    .filter((t) => /\b(Open|Abrir)\b|開く/.test(t));
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function json(ctx, path, init) {
@@ -323,13 +338,17 @@ export async function run(ctx, state) {
           ),
       );
       const texts = await p.$$eval("#den-bell-pop .den-bell-row", (els) =>
-        els.map((e) => e.textContent ?? ""),
+        els.map((e) => ({
+          text: e.textContent ?? "",
+          peek: !!e.querySelector("[data-peek]"),
+          link: e.querySelector('[data-bell="page"]')?.textContent?.trim(),
+        })),
       );
       seen.names[lang] = {
         rows: texts.length,
         open: [
           ...names.filter((n) => OPEN_WORDS.test(n)),
-          ...texts.filter((t) => /\b(Open|Abrir)\b|開く/.test(t)),
+          ...openHits(lang, texts),
         ],
       };
     }
