@@ -141,6 +141,14 @@ describe("stack commands with a shared edge (#2744)", () => {
     expect(printed).toContain("token_mismatch");
   });
 
+  it("asks the shared edge to remove nothing when the stop is refused (#3314)", async () => {
+    mockStackDown.mockImplementation(() => {
+      throw new Error("no daemon");
+    });
+    await expect(cmdStack(["down", "webapp"])).rejects.toBeInstanceOf(Error);
+    expect(asked.filter((a) => a.startsWith("DELETE"))).toEqual([]);
+  });
+
   it("stack down of a gone project removes its routes from the shared edge", async () => {
     Object.assign(mockContext.current as object, { denWorkspace: "gone" });
     await cmdStack(["down", "webapp"]);

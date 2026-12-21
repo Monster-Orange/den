@@ -394,6 +394,34 @@ describe("a renamed or deleted project's leftovers (#3127)", () => {
     expect(fs.existsSync(downMark())).toBe(false);
   });
 
+  it.each(["compose", "every call"])(
+    "keeps the routes and the edge's networks when docker refuses the stop (%s, #3314)",
+    (refused) => {
+      const ctx = context("shop");
+      up(ctx);
+      const before = routes();
+      mockSpawnSync.mockClear();
+      mockSpawnSync.mockImplementation((...a: unknown[]) => {
+        const args = a[1] as string[];
+        return refused === "every call" ||
+          (args[0] === "compose" && args.includes("down"))
+          ? fail("no daemon")
+          : docker(args);
+      });
+      expect(() => stackDown(ctx, ctx.stacks.shop)).toThrow();
+      expect(routes()).toEqual(before);
+      expect(fs.existsSync(downMark())).toBe(false);
+      const nets = (verb: string) =>
+        mockSpawnSync.mock.calls
+          .map((c) => c[1] as string[])
+          .filter((x) => x[0] === "network" && x[1] === verb)
+          .map((x) => x.at(-2))
+          .sort();
+      if (refused === "compose")
+        expect(nets("connect")).toEqual(nets("disconnect"));
+    },
+  );
+
   it("leaves a stack another project still holds running when one is deleted", async () => {
     const of = (denWorkspace: string): StackContext => ({
       ...context("shop"),

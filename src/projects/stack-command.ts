@@ -327,9 +327,9 @@ export async function cmdStack(argv: string[]): Promise<void> {
           }
         }
         console.log(chalk.cyan(`▼ ${n}`));
-        await removeRoutes(ctx, stacks[n]);
         stackDown(ctx, stacks[n]);
         forgetStackOwners(ctx, stacks[n]);
+        await removeRoutes(ctx, stacks[n]);
       }
       await rejoin(ctx);
       return;
