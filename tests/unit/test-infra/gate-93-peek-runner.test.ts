@@ -48,4 +48,13 @@ describe("gate 93: a bell row opens Peek for its agent", () => {
       false,
     ]);
   });
+
+  it("a control that opens Peek did not leave the row shut", () => {
+    const stayed = (peeks: number) =>
+      run<boolean>(`
+        const p = { url: () => "http://d/services", locator: () => ({ count: async () => ${peeks} }) };
+        return g.stayedPut(p, 100);
+      `);
+    expect([stayed(0), stayed(1)]).toEqual([true, false]);
+  });
 });

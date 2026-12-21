@@ -241,6 +241,10 @@ export async function shownPeek(p, link, ms = 5000) {
     return false;
   }
 }
+export async function stayedPut(p, ms = 1500) {
+  if (await leftWithin(p, ms)) return false;
+  return !(await p.locator("#den-peek").count());
+}
 const left = (p) => new URL(p.url()).pathname !== START;
 async function leftWithin(p, ms = 5000) {
   const end = Date.now() + ms;
@@ -459,7 +463,7 @@ export async function run(ctx, state) {
             await p.keyboard.press("Enter");
           }
           const no = p.locator('#den-bell-pop [data-bell="ask-no"]');
-          const stayed = !(await leftWithin(p, 1500));
+          const stayed = await stayedPut(p);
           if (await no.count()) await no.click();
           seen.controls.tried.push({ what, how, stayed });
         }
