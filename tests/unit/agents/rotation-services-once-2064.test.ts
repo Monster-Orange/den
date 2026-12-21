@@ -52,4 +52,25 @@ describe("one pass over the agents reads each workspace's services once (issue 2
     );
     expect(reads).toBe(1);
   });
+  it("the next pass reads the services again, so a moved service is seen at once", async () => {
+    let notesAt = "";
+    const r = await rig({
+      workspaceServices: (ws) =>
+        ws === "north" ? [{ address: "notes", path: notesAt }] : [],
+    });
+    notesAt = path.join(r.dir, "workspaces", "north");
+    setRotateValue(r.stateDir, "service", "notes", "on_due", "ask");
+    r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
+    expect(
+      await cmdAgents(
+        ["start", "-w", "north", "--persona", "be-dev"],
+        r.deps,
+      ),
+    ).toBe(0);
+    const one = readRecord(r.stateDir, "be-dev")!;
+    const d = resolveAgentsDeps(r.deps);
+    expect(policyResolver(d)(one)?.from?.on_due).toBe("service notes");
+    notesAt = "/elsewhere/notes";
+    expect(policyResolver(d)(one)?.from?.on_due).not.toBe("service notes");
+  });
 });
