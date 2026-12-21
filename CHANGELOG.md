@@ -4,7 +4,18 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.127] - unreleased
+## [0.4.128] - unreleased
+
+### Added
+
+- A project's lead agent can restart its own project's agents and keep their conversations (issue 3156): `agent_restart`, a held write that follows the approval policy. One Allow covers the whole list and shows each agent, the reason and whether it is mid-turn. An agent that is mid-turn restarts when its turn ends.
+
+### Fixed
+
+- Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
+- The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
+
+## [0.4.127] - 2026-12-21
 
 ### Migrations
 
