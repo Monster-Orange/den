@@ -2628,6 +2628,7 @@
       "Cambiar el modo del proyecto {project}: {from} → {to}",
     "ap.do.agent_folder": "Mover el agente {agent} a {where}",
     "ap.do.agent_stop": "Detener {count} agentes en {project}",
+    "ap.do.agent_restart": "Reiniciar {count} agentes en {project}",
     "ap.do.embed_key_create":
       "Permitir que {origin} envíe mensajes a {agent} en {project} y lea su estado",
     "ap.do.embed_key_revoke":
@@ -2869,6 +2870,12 @@
       "Cada uno se puede reanudar: esto no es eliminar.",
     "ap.det.agent_stop.self":
       "Esta lista incluye al agente que lo pidió: también se detiene, y su respuesta para ti termina ahí.",
+    "ap.det.agent_restart.reason": "Motivo: {v}",
+    "ap.det.agent_restart.stopped": "Está detenido: un reinicio no lo arranca.",
+    "ap.det.agent_restart.midturn":
+      "Está a mitad de turno: Den lo reinicia cuando termine.",
+    "ap.det.agent_restart.idle": "Está libre: Den lo reinicia ahora.",
+    "ap.det.agent_restart.conversation": "Cada uno conserva su conversación.",
     "ap.det.agent_mode.loosens": "Esto deja que {agent} actúe sin preguntarte.",
     "ap.det.agent_mode.now": "Ahora: su propio modo, {mode}",
     "ap.det.agent_mode.then": "Después: sigue al proyecto, {mode}",
@@ -3249,6 +3256,7 @@
     "crit.k.agent_mode": "Cambiar el modo de un agente",
     "crit.k.agent_folder": "Cambiar la carpeta de un agente",
     "crit.k.agent_stop": "Detener agentes",
+    "crit.k.agent_restart": "Reiniciar agentes",
     "crit.k.agent_sandbox_set": "Cambiar el aislamiento de un agente",
     "crit.k.agent_import": "Traer un agente de otro sitio",
     "crit.k.persona_create": "Crear una persona",
