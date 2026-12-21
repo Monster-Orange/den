@@ -728,6 +728,21 @@
     "dlg.close": "閉じる",
     "dlg.keep": "残す",
     "dlg.delete": "削除",
+    "dlg.delStacks": "スタックは停止し、データは残ります。",
+    "dlg.stkMayN":
+      "「{ws}」はまだ削除されていません。{n} 個のスタックが実行中の可能性があります。",
+    "dlg.stkMay1":
+      "「{ws}」はまだ削除されていません。スタックが 1 個実行中の可能性があります。",
+    "dlg.stkRunN":
+      "「{ws}」はまだ削除されていません。{n} 個のスタックが実行中です。",
+    "dlg.stkRun1":
+      "「{ws}」はまだ削除されていません。スタックが 1 個実行中です。",
+    "dlg.stkLineN": "次のスタックを停止できませんでした: {names}。",
+    "dlg.stkLine1": "スタック {names} を停止できませんでした。",
+    "dlg.stkDocker": "Docker が応答しませんでした。",
+    "dlg.stkDataN": "データはそのままです。",
+    "dlg.stkData1": "データはそのままです。",
+    "dlg.stkRetry": "もう一度試す",
     "dlg.delProjT": "「{ws}」を削除しますか?",
     "dlg.delEmpty": "リポジトリもエージェントもありません。",
     "dlg.delRest":
@@ -2620,8 +2635,10 @@
       "マシンのランナーは非公開リポジトリでのみ起動します。{repo} が公開リポジトリなら、人がこのプロジェクトで公開リポジトリを許可しない限り起動しません。",
     "ap.det.gate_runner_entry_set.remove":
       "設定の「CI ランナーのエントリ」でいつでも削除できます。",
-    "ap.do.host_login_agent_install": "{repo} のログインエージェント {label} をインストール",
-    "ap.do.host_login_agent_uninstall": "{repo} のログインエージェント {label} を削除",
+    "ap.do.host_login_agent_install":
+      "{repo} のログインエージェント {label} をインストール",
+    "ap.do.host_login_agent_uninstall":
+      "{repo} のログインエージェント {label} を削除",
     "ap.det.login_agent.repo": "リポジトリ: {repo}",
     "ap.det.login_agent.command": "コマンド: {command}",
     "ap.det.login_agent.label": "LaunchAgent: {label}",
@@ -2634,12 +2651,15 @@
     "ap.det.login_agent.calendar": "plist が指定する日時に実行します。",
     "ap.det.login_agent.kept": "停止すると macOS が再び起動します。",
     "ap.det.login_agent.other": "{keys} の条件でも実行します。",
-    "ap.det.login_agent.later": "実行されるファイルを後で変更しても、再び確認は求められません。",
+    "ap.det.login_agent.later":
+      "実行されるファイルを後で変更しても、再び確認は求められません。",
     "ap.det.login_agent.checkout": "チェックアウト: {path}",
     "ap.det.login_agent.stdout": "出力を {file} に追記します",
     "ap.det.login_agent.stderr": "エラー出力を {file} に追記します",
-    "ap.det.login_agent.session": "macOS のログイン種別が {types} のときだけ読み込みます。",
-    "ap.det.login_agent.unmerged": "このコミットはリモートのメインブランチにないため、誰もレビューしていない可能性があります。",
+    "ap.det.login_agent.session":
+      "macOS のログイン種別が {types} のときだけ読み込みます。",
+    "ap.det.login_agent.unmerged":
+      "このコミットはリモートのメインブランチにないため、誰もレビューしていない可能性があります。",
     "ap.det.login_agent.commit": "コミット: {commit}",
     "ap.do.host_restart": "エージェントの手が空いたらターミナルホストを再起動",
     "ap.det.host_restart.wait":
@@ -3471,12 +3491,14 @@
     "ag.band.thisDen": "この Den",
     "ag.thisDen.coach": "Coach: 実行する価値のある提案 {n} 件 ›",
     "ag.thisDen.neverState": "一度も起動していません",
-    "ag.thisDen.what": "この __DEN_TITLE__ についての質問に答え、許可した変更を行います。",
+    "ag.thisDen.what":
+      "この __DEN_TITLE__ についての質問に答え、許可した変更を行います。",
     "ag.thisDen.start": "開始",
     "ag.thisDen.startW": "{name} を開始しています…",
     "ag.thisDen.startS": "{name} を開始しました",
     "ag.thisDen.startF": "{name} を開始できませんでした",
-    "sa.never": "{name} はまだ起動していません。Coach は起動しなくても動きます。",
+    "sa.never":
+      "{name} はまだ起動していません。Coach は起動しなくても動きます。",
     "ag.chip.needs": "対応が必要",
     "ag.chip.needsWhy": "対応が必要 · {why}",
     "ag.chip.done": "完了",
@@ -4049,8 +4071,7 @@
     "sa.fresh.w": "新しい {name} を起動しています…",
     "sa.fresh.done": "完了: 新しい {name} が動いています。",
     "sa.fresh.fail": "新しい {name} を起動できませんでした。",
-    "sa.failed":
-      "起動しませんでした：{why}。",
+    "sa.failed": "起動しませんでした：{why}。",
     "sa.unread":
       "エージェントの状態を読めませんでした。Web サーバーは動いていますか？",
     "sa.none.h": "エージェントを動かせるランタイムがまだありません",
@@ -4255,23 +4276,29 @@
     "bell.coach.rev": "元に戻せるか",
     "co.f.dismiss": "閉じる",
     "co.pg.h": "コーチ",
-    "co.pg.sub": "この __DEN_TITLE__ のエージェントの働き方を見て、変更を提案します。自分では何も変えません。",
+    "co.pg.sub":
+      "この __DEN_TITLE__ のエージェントの働き方を見て、変更を提案します。自分では何も変えません。",
     "co.pg.today": "今日 {time}",
     "co.pg.tomorrow": "明日 {time}",
     "co.pg.run.line": "前回の実行は{last}。次回は{next}。",
     "co.pg.run.never": "次回の実行は{next}。",
-    "co.pg.first": "コーチはまだ実行されていません。この __DEN_TITLE__ のエージェントの直近7日間の働き方（あなたへの質問、拒否、ポーリング、トークン）を読み、変える価値のあることを一覧にします。自分では何も変えません。以後は毎朝 {time} に実行します。",
-    "co.pg.running": "この __DEN_TITLE__ のエージェントを読んでいます：{done} / {total}。このページを離れても大丈夫です。",
-    "co.pg.failed": "{when} の実行は失敗しました：{agent} の記録を読み込めませんでした（{reason}）。",
+    "co.pg.first":
+      "コーチはまだ実行されていません。この __DEN_TITLE__ のエージェントの直近7日間の働き方（あなたへの質問、拒否、ポーリング、トークン）を読み、変える価値のあることを一覧にします。自分では何も変えません。以後は毎朝 {time} に実行します。",
+    "co.pg.running":
+      "この __DEN_TITLE__ のエージェントを読んでいます：{done} / {total}。このページを離れても大丈夫です。",
+    "co.pg.failed":
+      "{when} の実行は失敗しました：{agent} の記録を読み込めませんでした（{reason}）。",
     "co.pg.failed.retry": "もう一度実行すると、たいてい直ります。",
     "co.pg.failed.noretry": "直るまでは、もう一度実行しても変わりません。",
     "co.pg.failed.general": "{when} の実行は完了しませんでした。",
     "co.pg.failed.shown": "前回うまくいった一覧を表示しています。",
-    "co.pg.off": "コーチはオフです。オンにすると、毎朝、変える価値のあることの短い一覧が届きます。",
+    "co.pg.off":
+      "コーチはオフです。オンにすると、毎朝、変える価値のあることの短い一覧が届きます。",
     "co.pg.turnOn": "オンにする",
     "co.pg.worth": "やる価値のあること",
     "co.pg.also": "ほかに見つけたこと",
-    "co.pg.also.sub": "これらには、コーチが提案できる変更はありません。「伝える」で内容をエージェントに送ります。",
+    "co.pg.also.sub":
+      "これらには、コーチが提案できる変更はありません。「伝える」で内容をエージェントに送ります。",
     "co.pg.earlier": "これまでの変更の結果",
     "co.pg.numbers": "すべての数字、{from} – {to}・{n} 件のエージェント",
     "co.pg.noworth": "今週は変える価値のあることはありません。",
@@ -4308,7 +4335,8 @@
     "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
     "co.pg.reason.record_missing": "記録が見つからないためです",
     "co.pg.reason.read_failed": "Den には原因が分かりませんでした",
-    "co.pg.title.subagent_opus": "{agent} は小さな作業に一番高いモデルを使っています",
+    "co.pg.title.subagent_opus":
+      "{agent} は小さな作業に一番高いモデルを使っています",
     "co.pg.title.polling": "{agent} は何度も確認しています",
     "co.pg.title.no_rotation": "{agent} は長く動き続けています",
     "co.pg.title.denials": "{agent} は1日に{n}回拒否されています",
@@ -4321,16 +4349,25 @@
     "co.pg.title.repeat_ask": "{agent} は同じことをまた聞いています",
     "co.pg.title.trivial_ask": "{agent} は自分で決められることを聞いています",
     "co.pg.title.relay": "{agent} は自分で答えられることを回しています",
-    "co.pg.cost.stops": "断られるたびに、あなたが答えるまで止まります。週に約 {n} 回の停止です。",
-    "co.pg.cost.extra_calls": "長い作業が終わったかの確認に、週に約{n}回の余分な呼び出しをしています。",
-    "co.pg.cost.unclear_asks": "今週の質問{of}件のうち{n}件が分かりにくいものでした。",
+    "co.pg.cost.stops":
+      "断られるたびに、あなたが答えるまで止まります。週に約 {n} 回の停止です。",
+    "co.pg.cost.extra_calls":
+      "長い作業が終わったかの確認に、週に約{n}回の余分な呼び出しをしています。",
+    "co.pg.cost.unclear_asks":
+      "今週の質問{of}件のうち{n}件が分かりにくいものでした。",
     "co.pg.cost.slow_answers": "今週、{n} 件の返事が長く待たされました。",
-    "co.pg.cost.repeated_messages": "今週、{n}件のメッセージが2回送られました。相手のエージェントはそのたびに読み直します。",
-    "co.pg.cost.unanswered_messages": "今週、{n} 件のメッセージに返事がありませんでした。",
-    "co.pg.cost.megabytes": "会話ファイルは {n} MB で、読み直すたびにコストが増えます。",
-    "co.pg.cost.wasted_asks": "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
-    "co.pg.cost.compactions": "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
-    "co.pg.cost.dear_calls": "必要以上に高いモデルへの呼び出しが週に {n} 回あります。",
+    "co.pg.cost.repeated_messages":
+      "今週、{n}件のメッセージが2回送られました。相手のエージェントはそのたびに読み直します。",
+    "co.pg.cost.unanswered_messages":
+      "今週、{n} 件のメッセージに返事がありませんでした。",
+    "co.pg.cost.megabytes":
+      "会話ファイルは {n} MB で、読み直すたびにコストが増えます。",
+    "co.pg.cost.wasted_asks":
+      "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
+    "co.pg.cost.compactions":
+      "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
+    "co.pg.cost.dear_calls":
+      "必要以上に高いモデルへの呼び出しが週に {n} 回あります。",
     "co.f.undo": "元に戻す",
     "co.f.toast": "「{title}」を閉じました。",
     "co.f.fail": "「{title}」を閉じられませんでした。もう一度お試しください。",
@@ -6096,7 +6133,8 @@
     "ag.startMore": "エージェントを開始するその他の方法",
     "ag.new": "新しいエージェント",
     "ag.none.yet": "エージェントはまだありません",
-    "ag.none.den": "この __DEN_TITLE__ にはエージェントがまだありません。1つ開始して、{ws} のセットアップを頼んでください。",
+    "ag.none.den":
+      "この __DEN_TITLE__ にはエージェントがまだありません。1つ開始して、{ws} のセットアップを頼んでください。",
     "sa.why.login": "Claude へのログインが必要です。",
     "sa.why.stopped": "停止しました: {why}",
     "sa.why.silent": "理由を表示せずに停止しました。",
