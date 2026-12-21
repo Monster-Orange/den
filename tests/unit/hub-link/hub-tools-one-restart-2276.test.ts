@@ -58,6 +58,7 @@ function world() {
   };
   let w = new HubToolsWatch(deps);
   return {
+    file: deps.file,
     launch,
     restarted,
     queued,
@@ -354,5 +355,21 @@ describe("issue 2276: one restart path for an agent without Hub's tools", () => 
     await x.beat();
     x.runQueue();
     expect(x.restarted).toEqual([]);
+  });
+
+  it("no launch record and Hub's tools noted after it launched: it may hold old ones, so it is restarted even though it used Hub", async () => {
+    const x = world();
+    x.launch("a");
+    await x.beat();
+    const state = JSON.parse(fs.readFileSync(x.file, "utf8"));
+    state.launches = {};
+    state.agents.a.at = "2027-01-01T00:00:00.000Z";
+    fs.writeFileSync(x.file, JSON.stringify(state));
+    x.restartDen();
+    x.load("a");
+    await x.beat();
+    await x.beat();
+    x.runQueue();
+    expect(x.restarted).toEqual(["a"]);
   });
 });

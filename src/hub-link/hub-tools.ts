@@ -235,6 +235,7 @@ interface Launch {
   at: string;
   hash?: string;
   known?: string;
+  blind?: boolean;
 }
 
 const now = () => new Date().toISOString();
@@ -271,6 +272,7 @@ export class HubToolsWatch {
               at: l.at,
               ...(typeof l.hash === "string" ? { hash: l.hash } : {}),
               ...(typeof l.known === "string" ? { known: l.known } : {}),
+              ...(l.blind === true ? { blind: true } : {}),
             });
       if (isRecord(raw?.tried))
         for (const [id, h] of Object.entries(raw.tried))
@@ -343,6 +345,7 @@ export class HubToolsWatch {
           ...(unchecked && hash === UNKNOWN && this.live
             ? { known: this.live.hash }
             : {}),
+          ...(unchecked && !this.live ? { blind: true } : {}),
         });
       }
       dirty = true;
@@ -373,7 +376,7 @@ export class HubToolsWatch {
       if (
         launch &&
         (launch.known === live.hash ||
-          (launch.hash === UNKNOWN && launch.known === undefined)) &&
+          (launch.hash === UNKNOWN && launch.blind)) &&
         this.d.loadedSince?.(a.id, launch.at)
       ) {
         launch = { at: launch.at, hash: live.hash };
