@@ -160,8 +160,9 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
       expect(`${r.stdout}${r.stderr}`).toMatch(/waiting/i);
       expect(`${r.stdout}${r.stderr}`).toContain("holder");
     } finally {
+      const gone = new Promise((r) => holder.once("exit", r));
       holder.stdin?.end();
-      holder.kill("SIGTERM");
+      if (holder.kill("SIGTERM")) await gone;
       settings();
     }
   }, 90_000);
