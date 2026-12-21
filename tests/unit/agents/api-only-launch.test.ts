@@ -13,7 +13,7 @@ import {
   loadPersonas,
   type Persona,
 } from "../../../src/shared/agents/personas.js";
-import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
+import { STARTER_PERSONAS } from "./helpers/starter-personas.js";
 import {
   getRuntime,
   type LaunchInput,
@@ -163,7 +163,7 @@ describe("D47: every den-claude agent's hook reads the rules", () => {
     rules: "/s/guardrails/api-only.json",
     audit: "/s/audit/api-only.jsonl",
   };
-  const planner = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!;
+  const planner = loadPersonas(STARTER_PERSONAS).get("planner")!;
 
   it("with Den's guardrails: the same hook, given the rules, sees the file tools", () => {
     const h = launch(planner, apiOnly)!;
@@ -198,7 +198,7 @@ describe("D47: every den-claude agent's hook reads the rules", () => {
       path.join(dir, "quiet.md"),
       "---\nname: quiet\nden_hooks: false\n---\nYou plan.\n",
     );
-    const quiet = loadPersonas([dir], CAME_WITH_DEN_SOURCE).get("quiet")!;
+    const quiet = loadPersonas(STARTER_PERSONAS, [dir]).get("quiet")!;
     expect(quiet.guardrails?.hooks).toBe(false);
     expect(launch(quiet)).toBeUndefined();
     const h = launch(quiet, apiOnly)!;

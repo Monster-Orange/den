@@ -28,10 +28,10 @@ export const UI_MODULES: readonly string[] = [
   "/agents-list.js",
   "/agents-data.js",
   "/agents-layout.js",
+  "/agents-phone.js",
   "/agents-bar.js",
   "/agents-term.js",
   "/agents-panes.js",
-  "/agents-reorder.js",
   "/agents-pins.js",
   "/agents-order-actions.js",
   "/agents-full-window.js",
@@ -44,7 +44,9 @@ export const UI_MODULES: readonly string[] = [
   "/agent-helpers.js",
   "/agent-order.js",
   "/agent-bands.js",
+  "/agent-this-den.js",
   "/agent-groups.js",
+  "/agent-hub-work.js",
   "/agents-keep.js",
   "/agent-loss.js",
   "/poc-card.js",
@@ -58,6 +60,9 @@ export const UI_MODULES: readonly string[] = [
   "/persona-model.js",
   "/persona-ui.css",
   "/term-input.js",
+  "/term-touch.js",
+  "/phone-bar.js",
+  "/phone-screen.js",
   "/term-drop.js",
   "/agent-composer.js",
   "/i18n/ja.js",
@@ -67,16 +72,19 @@ export const UI_MODULES: readonly string[] = [
   "/server-agent-page.js",
   "/svc-panel.js",
   "/log-source.js",
+  "/pane-keys.js",
   "/pane-reconnect.js",
   "/term-pane.js",
   "/peek.js",
   "/bell-links.js",
+  "/bell-coach.js",
   "/peek.css",
   "/shell-pick.js",
   "/terminals-list.js",
   "/pty-refusal.js",
   "/ws-delete-agents.js",
   "/project-delete.js",
+  "/project-delete-stacks.js",
   "/project-delete-step.js",
   "/project-empty.js",
   "/project-legacy.js",
@@ -224,6 +232,7 @@ const KIT_SHELL_NAMES = [
   "shellHtml",
   "topBarHtml",
   "markHtml",
+  "withOrgMenu",
   "railHtml",
   "railGroupHtml",
   "navItemHtml",
@@ -376,13 +385,28 @@ export function domainUiFile(
   }
 }
 
+const ISLAND = /^\/islands\/([A-Za-z0-9][A-Za-z0-9-]*\.js)$/;
+
+export function islandFile(pathname: string, publicDir: string): string | null {
+  const m = ISLAND.exec(pathname);
+  if (!m) return null;
+  const file = path.join(publicDir, "islands", m[1]);
+  try {
+    return fs.lstatSync(file).isFile() ? file : null;
+  } catch {
+    return null;
+  }
+}
+
 export function serveUiAsset(
   res: http.ServerResponse,
   pathname: string,
   publicDir: string,
 ): boolean {
   const ui =
-    uiModuleFile(pathname, publicDir) ?? domainUiFile(pathname, publicDir);
+    uiModuleFile(pathname, publicDir) ??
+    domainUiFile(pathname, publicDir) ??
+    islandFile(pathname, publicDir);
   if (ui) {
     serveFile(res, ui);
     return true;

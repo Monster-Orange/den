@@ -91,7 +91,7 @@ describe("issue 631, clause 2: an agent relaunched from its handoff", () => {
     fs.writeFileSync(path.join(dir, `${t2}.jsonl`), "{}\n");
 
     await r.restartHost();
-    await resumeAfterHostRestart(d, "be-dev", null);
+    await resumeAfterHostRestart(d, "be-dev", null, async () => true);
     const last = r.made[r.made.length - 1];
     expect(last.args.slice(0, 2)).toEqual(["--resume", t2]);
     expect(rec(r, "be-dev").resumeToken).toBe(t2);
@@ -118,7 +118,7 @@ describe("issue 631, clauses 3 and 4: a resume that didn't hold", () => {
     await started(r);
     const d = resolveAgentsDeps(r.deps);
     await r.restartHost();
-    await resumeAfterHostRestart(d, "be-dev", null);
+    await resumeAfterHostRestart(d, "be-dev", null, async () => true);
     const pty = r.made[r.made.length - 1];
     pty.emit("Error: the conversation could not be continued\r\n");
     pty.exit(1);

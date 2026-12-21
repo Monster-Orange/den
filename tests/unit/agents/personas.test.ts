@@ -7,9 +7,7 @@ import {
   loadPersonas,
   parsePersona,
   readPack,
-  resolvePackDirs,
 } from "../../../src/shared/agents/personas.js";
-import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 import { readAgentsConfig } from "../../../src/shared/den-config.js";
 
 const tmps: string[] = [];
@@ -129,31 +127,6 @@ describe("parsePersona", () => {
 });
 
 describe("packs", () => {
-  it("Den's default pack has the eight role personas, runtime-neutral", () => {
-    const ids = readPack(CAME_WITH_DEN_SOURCE).map((p) => p.id);
-    expect(ids.sort()).toEqual(
-      [
-        "be-dev",
-        "devops",
-        "fe-dev",
-        "orchestrator",
-        "planner",
-        "reviewer",
-        "tester",
-        "ux-designer",
-      ].sort(),
-    );
-    const byId = new Map(readPack(CAME_WITH_DEN_SOURCE).map((p) => [p.id, p]));
-    expect(byId.get("planner")?.standing).toBe(true);
-    expect(byId.get("orchestrator")?.standing).toBe(true);
-    expect(byId.get("reviewer")?.standing).toBe(false);
-    for (const p of byId.values()) {
-      expect(p.prompt.length).toBeGreaterThan(40);
-      expect(p.runtime).toBeUndefined();
-      expect(p.prompt).not.toMatch(/claude/i);
-    }
-  });
-
   it("a pack pointing at a Claude Code plugin reads its agents/ directory", () => {
     const dir = pack({
       "agents/code-reviewer.md": CLAUDE_CODE_AGENT,
@@ -171,37 +144,20 @@ describe("packs", () => {
     expect(() => readPack(dir)).toThrow(/a\.md and .*b\.md both define "twin"/);
   });
 
-  it("a distribution's pack overrides the default by id and adds its own", () => {
+  it("a project's folder adds its own personas, with its origin", () => {
     const dir = pack({
       "planner.md": "---\nname: planner\ndescription: Ours.\n---\nOur plan.\n",
       "code-reviewer.md": CLAUDE_CODE_AGENT,
     });
-    const all = loadPersonas([dir], CAME_WITH_DEN_SOURCE);
+    const all = loadPersonas(undefined, [dir]);
     expect(all.get("planner")?.prompt).toBe("Our plan.");
     expect(all.get("planner")?.source).toBe(path.join(dir, "planner.md"));
+    expect(all.get("planner")?.origin).toBe("project");
     expect(all.get("code-reviewer")?.model).toBe("sonnet");
-    expect(all.get("orchestrator")?.standing).toBe(true);
   });
 });
 
 describe("agents.persona_packs", () => {
-  it("paths are relative to the distribution root", () => {
-    const root = pack({ "personas/a.md": "---\nname: a\n---\nx\n" });
-    expect(resolvePackDirs(["personas"], root)).toEqual([
-      path.join(root, "personas"),
-    ]);
-  });
-
-  it("a pack that is not a directory is an error naming the key", () => {
-    const root = pack({ "file.md": "x" });
-    expect(() => resolvePackDirs(["nope"], root)).toThrow(
-      /agents\.persona_packs\[0\]: .*nope is not a directory/,
-    );
-    expect(() => resolvePackDirs(["file.md"], root)).toThrow(
-      /agents\.persona_packs\[0\]/,
-    );
-  });
-
   it("must be a list of paths, naming the key", () => {
     const cfg = (v: unknown) => ({
       environments: [],

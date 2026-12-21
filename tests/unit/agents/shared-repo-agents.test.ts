@@ -35,7 +35,7 @@ function git(cwd: string, ...args: string[]): void {
       "gc.auto=0",
       ...args,
     ],
-    { cwd, encoding: "utf-8" },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd, encoding: "utf-8" },
   );
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
 }

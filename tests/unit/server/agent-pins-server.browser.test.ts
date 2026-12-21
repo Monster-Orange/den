@@ -147,53 +147,67 @@ async function until(p: Page, band: string, want: string[]): Promise<void> {
 describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
   const skip = () => !browsers[engine] || !s;
 
-  it("pins with Alt+P, keeps its place among the pinned, and unpins from its menu", async () => {
+  it("the Den agent sits first in This Den, not in Pinned, and has no pin control", async () => {
     if (skip()) return;
     resetAll();
     const p = await open(engine);
+    await p.locator(row(sid.srv)).waitFor({ timeout: 20_000 });
+    await until(p, "this-den", ["srv"]);
     await p.locator(row(sid.srv)).focus();
     await p.keyboard.press("Alt+KeyP");
-    await until(p, "pinned", ["srv"]);
-    await chooseFirst(p, "ada");
-    await until(p, "pinned", ["ada", "srv"]);
-    await p.locator(row(sid.srv)).focus();
-    await p.keyboard.press("Alt+ArrowUp");
-    await until(p, "pinned", ["srv", "ada"]);
-    expect(userYml().agents?.pins).toEqual(["srv", "ada"]);
-    await p.reload();
-    await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
-    await until(p, "pinned", ["srv", "ada"]);
+    await until(p, "pinned", []);
+    expect(userYml().agents?.pins ?? []).toEqual([]);
+    await p.locator(more("srv")).click();
+    const items = await p.$$eval('[role="menu"] [role="menuitem"]', (els) =>
+      els.map((e) => (e as HTMLElement).textContent ?? ""),
+    );
+    await p.keyboard.press("Escape");
+    expect(items.length).toBeGreaterThan(0);
     expect(
-      await p
-        .locator('#agl [data-band="pinned"] [data-agent="srv"] [data-grip]')
-        .count(),
-    ).toBe(1);
-    await chooseFirst(p, "srv");
+      await p.locator('#agl [data-band="this-den"] [data-grip]').count(),
+    ).toBe(0);
+    await chooseFirst(p, "ada");
     await until(p, "pinned", ["ada"]);
-    expect(userYml().agents?.pins).toEqual(["ada"]);
-    await chooseFirst(p, "srv");
-    await until(p, "pinned", ["srv", "ada"]);
+    await until(p, "this-den", ["srv"]);
     await p.goto(`${s!.base}/agents?ws=north`);
     await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
-    await until(p, "pinned", ["srv", "ada"]);
     for (const by of ["project", "mine", "need"]) {
-      await p.locator(`[data-by-switch] button[data-by="${by}"]`).click();
+      await Promise.all([
+        p.waitForResponse(
+          (r) =>
+            r.request().method() === "POST" &&
+            r.url().endsWith("/api/settings"),
+        ),
+        p.locator(`[data-by-switch] button[data-by="${by}"]`).click(),
+      ]);
       await p
         .locator(
           `[data-by-switch] button[data-by="${by}"][aria-pressed="true"]`,
         )
         .waitFor();
-      await until(p, "pinned", ["srv", "ada"]);
+      await until(p, "this-den", ["srv"]);
+      expect(
+        await p.locator('#agl [data-band="pinned"] [data-agent="srv"]').count(),
+      ).toBe(0);
     }
-    await chooseFirst(p, "srv");
-    await until(p, "pinned", ["ada"]);
-    await p.locator(row(sid.srv)).waitFor();
-    expect(
-      await p.locator('#agl [data-band="pinned"] [data-agent="srv"]').count(),
-    ).toBe(0);
     expect(await p.locator('#agl [data-agent="srv"]').count()).toBe(1);
     await p.context().close();
   }, 90_000);
+
+  it("an old pin on the Den agent is ignored: one copy, in This Den only", async () => {
+    if (skip()) return;
+    resetAll();
+    const u = userYml();
+    u.agents = { ...(u.agents ?? {}), pins: ["srv", "ada"] };
+    fs.writeFileSync(userFile(), stringifyYaml(u));
+    const p = await open(engine);
+    await p.locator(row(sid.srv)).waitFor({ timeout: 20_000 });
+    await until(p, "this-den", ["srv"]);
+    await until(p, "pinned", ["ada"]);
+    expect(await p.locator('#agl [data-agent="srv"]').count()).toBe(1);
+    expect(await p.locator("#agl [data-none]").count()).toBe(0);
+    await p.context().close();
+  }, 60_000);
 
   it("shows each row's project badge whole, its bottom border included", async () => {
     if (skip()) return;

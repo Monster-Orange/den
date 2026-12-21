@@ -1,5 +1,7 @@
 import { type AgentsResolved, refused, usage } from "./deps-cli.js";
-import { sendFirstInstruction, takeBackUnsent } from "./input-cli.js";
+import { sendNotice } from "../outbox/notice-send.js";
+import { dropDeadTyped } from "./typed-box-cli.js";
+import { type sendFirstInstruction, takeBackUnsent } from "./input-cli.js";
 import { draftPending } from "../shared/agents/draft-input.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
@@ -69,6 +71,7 @@ import { auditConfig } from "../logs-audit/config-audit.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { agentRows } from "./rows-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
+import { endedOnNo } from "./trust-answer.js";
 import {
   refreshHubStanding,
   type GroupsAnswer,
@@ -209,6 +212,7 @@ export async function rotationTick(
     groups?: () => Promise<GroupsAnswer>;
     branchPr?: PrLookups["branchPr"];
     prState?: PrLookups["prState"];
+    issueState?: PrLookups["issueState"];
     gateActors?: PrLookups["gateActors"];
     tell?: PrLookups["tell"];
   } = {},
@@ -220,10 +224,14 @@ export async function rotationTick(
   } catch {
     return events;
   }
+  dropDeadTyped(
+    d.stateDir(),
+    new Set(sessions.filter((x) => !x.exited).map((x) => x.ref.id)),
+  );
   await refreshHubStanding(d.stateDir(), () => d.hub(), o.groups);
   const policyOf = policyResolver(d);
   const gap = o.askGapMs ?? ROTATION_ASK_GAP_MS;
-  const send = o.send ?? sendFirstInstruction;
+  const send = o.send ?? sendNotice;
   const records = listRecords(d.stateDir());
   const running = records.filter(
     (r) => !r.stoppedAt && r.session && !sessionOf(sessions, r)?.exited,
@@ -346,7 +354,7 @@ export async function askForHandoff(
   d: AgentsResolved,
   id: string,
   ws?: string,
-  send: typeof sendFirstInstruction = sendFirstInstruction,
+  send: typeof sendFirstInstruction = sendNotice,
   o: { relaunch?: boolean; now?: boolean; fromQueue?: boolean } = {},
 ): Promise<
   AgentRecord & {
@@ -532,6 +540,19 @@ export async function exitTick(
   return out;
 }
 
+async function saidNo(
+  d: AgentsResolved,
+  rec: AgentRecord,
+  s: SessionInfo,
+): Promise<boolean> {
+  const c = await d.connectExisting();
+  try {
+    return c ? await endedOnNo(c, rec, s, d.env) : false;
+  } finally {
+    c?.close();
+  }
+}
+
 async function unaskedExit(
   d: AgentsResolved,
   s: SessionInfo,
@@ -545,6 +566,8 @@ async function unaskedExit(
     if (!rec || rec.stoppedAt || rec.restartFailed) return undefined;
     if (rec.unaskedExit?.session === s.ref.id) return undefined;
     const code = s.exitCode ?? 0;
+    if (rec.trustDeclined || (code !== 0 && rec.trustAsked)) return undefined;
+    if (await saidNo(d, rec, s)) return undefined;
     const who = { agent: rec.id, workspace: rec.workspace, code };
     const prev = rec.unaskedExit;
     const at = now.toISOString();

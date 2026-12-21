@@ -1,11 +1,11 @@
+import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { UNSENT_MS } from "../../../src/agents/typed-box-cli.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   resolveAgentsDeps,
-  sendFirstInstruction,
 } from "../../../src/agents/agent-ops.js";
-import "../../../src/shared/agents/runtimes.js";
+import { getRuntime } from "../../../src/shared/agents/runtimes.js";
 import * as fs from "fs";
 import * as path from "path";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
@@ -47,7 +47,24 @@ async function setup() {
     });
   const copies = () => wrote.filter((w) => w.includes("gw-2620")).length;
   const enters = () => wrote.filter((w) => w === "\r").length;
-  return { r, wrote, show, send, copies, enters, echoOn: () => (echo = true) };
+  const turn = (v: boolean | null) => {
+    const rt = getRuntime(rec.runtime)!;
+    const was = rt.turnBusy;
+    rt.turnBusy = () => v;
+    return () => {
+      rt.turnBusy = was;
+    };
+  };
+  return {
+    r,
+    wrote,
+    show,
+    send,
+    copies,
+    enters,
+    turn,
+    echoOn: () => (echo = true),
+  };
 }
 
 describe("issue 2620: a delivery is written into the input once", () => {
@@ -86,12 +103,53 @@ describe("issue 2620: a delivery is written into the input once", () => {
     expect(t.copies()).toBe(1);
     const later = Date.now() + UNSENT_MS + 1;
     const clock = jest.spyOn(Date, "now").mockImplementation(() => later);
+    const idle = t.turn(false);
     try {
       expect(await t.send()).toBe(true);
     } finally {
       clock.mockRestore();
+      idle();
     }
     expect([t.copies(), t.enters()]).toEqual([2, 1]);
+  }, 60_000);
+
+  const afterWait = async (
+    t: Awaited<ReturnType<typeof setup>>,
+    busy: boolean | null,
+    tries: number,
+  ) => {
+    expect(await t.send()).toBe(false);
+    await t.show(`${READY}`);
+    let at = Date.now();
+    const clock = jest.spyOn(Date, "now").mockImplementation(() => (at += 500));
+    const reading = t.turn(busy);
+    try {
+      for (let i = 0; i < tries; i++) {
+        at += UNSENT_MS + 1;
+        await t.send();
+      }
+    } finally {
+      clock.mockRestore();
+      reading();
+    }
+  };
+
+  it("the wait is over but the turn is still running: not written again", async () => {
+    const t = await setup();
+    await afterWait(t, true, 3);
+    expect(t.copies()).toBe(1);
+  }, 60_000);
+
+  it("the wait is over and whether a turn runs is unknown: not written again", async () => {
+    const t = await setup();
+    await afterWait(t, null, 3);
+    expect(t.copies()).toBe(1);
+  }, 60_000);
+
+  it("the wait is over again and again with no turn running: written once more, never a third time", async () => {
+    const t = await setup();
+    await afterWait(t, false, 4);
+    expect(t.copies()).toBe(2);
   }, 60_000);
 
   it("an erase that does nothing: the newer text is not typed over the older one", async () => {

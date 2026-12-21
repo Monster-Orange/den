@@ -38,6 +38,8 @@ function runCli(share: boolean): void {
       "metrics:\n  share: true\n",
     );
   const r = spawnSync(path.join(ENGINE, "bin", "den"), ["--version"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     encoding: "utf-8",
     input: "",

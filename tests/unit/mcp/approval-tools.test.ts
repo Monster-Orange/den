@@ -610,6 +610,25 @@ describe("issue 2125: agent_stop", () => {
   });
 });
 
+describe("issue 3156: agent_restart", () => {
+  it("asks with the agents and their reasons and the caller's project", async () => {
+    const { api, calls } = fakeApi([], () => ({
+      id: ID,
+      state: "done",
+      result: { ok: true, restarted: ["a"], afterTurn: [], notBack: [] },
+    }));
+    const agents = [{ agent: "a", reason: "tools" }];
+    const r = await callTool("agent_restart", { agents }, ctx(api, true));
+    expect(r.isError).toBe(false);
+    expect(calls.find((c) => c.path === "/api/approvals")?.body).toEqual({
+      action: "agent_restart",
+      args: { agents, project: "north" },
+    });
+    const none = await callTool("agent_restart", { agents: [] }, ctx(api));
+    expect(none.isError).toBe(true);
+  });
+});
+
 describe("SRV-P3: repo_clone", () => {
   it("asks with the source, and the name and branch when given", async () => {
     const { api, calls } = fakeApi([], () => ({

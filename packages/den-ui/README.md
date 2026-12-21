@@ -1216,9 +1216,15 @@ The top bar's search sits in the same place in every product (issue 303).
   (`legacy`). `accountWho(a)` gives the lines and the shape.
 - **The search keeps its place.** While the names fit the left column, its
   x is a function of the viewport only: `searchSlot(width)` gives
-  `{ x, w }` (464 / 240 at 1280, 396 at 1100, 256 at 960, 82 / 54 on a
+  `{ x, w }` (464 / 240 at 1280, 396 at 1100, 256 at 960, 82 / 32 on a
   phone). The column is the smaller of `--den-top-left` (444px) and what the
   search and the right group's reserve (`--den-top-right`, 380px) leave.
+- **Icons at phone width (issue 3091).** At 720px and under the search is a
+  32px square button holding the drawn magnifier, and Report in the top bar is
+  a 32px icon button with its label visually hidden (the accessible name stays).
+  The theme switch is one drawn icon at every width, with no chevron or "◐ ▾"
+  text. All keep their ids, accessible names, `aria-haspopup` and
+  `data-nav-kit`. The mark has no ring in dark or light.
 - **Names show in full (issue 2749).** Names wider than the column push the
   search to the right of them, and the search narrows down to its icon and
   ⌘K; when the words no longer fit it is the drawn search icon alone, the size of the bell's, with ⌘K in
@@ -1385,10 +1391,6 @@ selected }`, a line under them, the languages `{ id, name, current }`,
   `marks/den.svg` is for 22px and up. `marks/den-16.svg` is drawn for
   16-18px: at the kit's 18px brand pass `marks/den-16.svg` (Den serves it
   at `/kit/marks/den-16.svg`). Both are exported (`./marks/*`).
-- **Mark edge in dark mode**: in dark mode (`data-mode="dark"`, or the
-  system's dark with no mode set) a mark gets a 1px cream edge
-  (`--den-mark-edge`, `shell.css`) so its dark tile keeps its outline on a
-  dark bar. Never in light. One mark file serves both modes.
 - **Tab icons and the head snippet** (issue 644): `src/site/` holds one
   head snippet, `site/head.html` (the favicon as .ico and .svg, the touch
   icon, the manifest link and `<meta name="theme-color">`), and every file

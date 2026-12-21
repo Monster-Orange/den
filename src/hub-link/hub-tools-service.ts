@@ -1,4 +1,5 @@
 import path from "node:path";
+import type { AgentsResolved } from "../agents/deps-cli.js";
 import {
   HubToolsWatch,
   fetchHubTools,
@@ -6,6 +7,7 @@ import {
 } from "./hub-tools.js";
 import {
   hubToolsFailed,
+  hubMcpProven,
   readHubMcpInit,
 } from "../shared/agents/hub-mcp-connect.js";
 import type { RestartQueue } from "../shared/agents/restart-queue.js";
@@ -46,6 +48,33 @@ async function checkSeconds(): Promise<number> {
   }
 }
 
+export function noticeThroughQueue(queue: {
+  send(agent: string, text: string, sender: { kind: "den" }): string;
+  tick(agent: string): Promise<void>;
+}): (id: string, text: string) => Promise<boolean> {
+  return async (id, text) => {
+    try {
+      queue.send(id, text, { kind: "den" });
+    } catch {
+      return false;
+    }
+    await queue.tick(id).catch(() => undefined);
+    return true;
+  };
+}
+
+export function toolsNoticeDeps(
+  d: AgentsResolved,
+  outbox: (
+    d: AgentsResolved,
+  ) => Promise<Parameters<typeof noticeThroughQueue>[0]> = async (x) =>
+    (await import("../outbox/shared.js")).sharedOutbox(x),
+): Pick<HubToolsWatchDeps, "type"> {
+  return {
+    type: async (id, text) => noticeThroughQueue(await outbox(d))(id, text),
+  };
+}
+
 export function toolsRestartDeps(
   stateDir: string,
   queue: Pick<RestartQueue, "add">,
@@ -59,6 +88,8 @@ export function toolsRestartDeps(
     loadedSince: (id, launchedAt) => {
       const init = readHubMcpInit(stateDir, id);
       const r = readRecord(stateDir, id);
+      if (r && hubMcpProven(stateDir, { id, startedAt: launchedAt }))
+        return true;
       return (
         !!init &&
         !!r &&
@@ -152,7 +183,7 @@ export function startHubToolsWatch(o: {
             id === SERVER_AGENT_ID
               ? ops.serverAgentInputState(d)
               : ops.agentInputState(d, id, o.waiting()),
-          type: (id, text) => ops.typeIntoAgent(d, id, text),
+          ...toolsNoticeDeps(d),
           reloadsInPlace: (id) => {
             const r = rec(id);
             return Boolean(r && getRuntime(r.runtime)?.reloadsToolsInPlace);

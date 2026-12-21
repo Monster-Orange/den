@@ -259,7 +259,7 @@ async function resumable(d: AgentsResolved, rec: AgentRecord): Promise<void> {
   const persona = personaFor(
     d,
     rec,
-    personas(d, cfg, rec.workspace),
+    personas(d, rec.workspace),
     rec.persona,
     cfg,
   );
@@ -296,7 +296,7 @@ export async function resumeAgent(
     const persona = personaFor(
       d,
       rec,
-      personas(d, cfg, rec.workspace),
+      personas(d, rec.workspace),
       rec.persona,
       cfg,
     );
@@ -402,7 +402,9 @@ export async function resumeAgent(
           {
             rec: {
               ...base,
-              ...(rec.personaPin ? recordedPersonaFields(persona) : {}),
+              ...(rec.personaPin || persona.origin === "hub"
+                ? recordedPersonaFields(persona)
+                : {}),
               ...(permission ? { permission } : {}),
               ...subagentsField(rt, persona, cfg),
               skillPackDirs: (input.skillPacks ?? []).map((x) => x.dir),
@@ -509,6 +511,7 @@ export interface PersonaRequest {
   model?: string;
   version?: string;
   when?: "now" | "after-turn";
+  skillsOff?: string[];
   by?: string;
 }
 
@@ -765,6 +768,12 @@ export function personaChangeRefusal(rec: AgentRecord): string | null {
   return resumeRefusal(rec);
 }
 
+const sameSkills = (a: string[] = [], b: string[] = []) =>
+  a.length === b.length && a.every((x) => b.includes(x));
+
+const skillsOffChanges = (rec: AgentRecord, req: PersonaRequest) =>
+  req.skillsOff !== undefined && !sameSkills(rec.skillsOff, req.skillsOff);
+
 export async function changePersona(
   d: AgentsResolved,
   id: string,
@@ -774,13 +783,16 @@ export async function changePersona(
 ): Promise<PersonaChanged> {
   const where = "agents persona";
   const rec = agentRecord(d, id, ws);
-  const cfg = agentsConfig(d);
-  const all = personas(d, cfg, rec.workspace);
+  const all = personas(d, rec.workspace);
   if (!all.get(req.persona))
     throw usage(
       `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,
     );
-  if (req.persona === rec.persona && req.model === undefined)
+  if (
+    req.persona === rec.persona &&
+    req.model === undefined &&
+    !skillsOffChanges(rec, req)
+  )
     throw usage(`${where}: agent ${rec.id} is already ${rec.persona}`);
   const why = personaChangeRefusal(rec);
   if (why) throw refused(why, [], 422);
@@ -1178,16 +1190,19 @@ async function switchPersona(
     pendingPersona: _pp,
     personaHash: _ph,
     personaPin: _pin,
+    skillsOff: _so,
     personaHubTag: _tag,
     ...base
   } = stopped.rec;
-  const to = personas(d, agentsConfig(d), rec.workspace).get(req.persona);
+  const skillsOff = req.skillsOff ?? _so;
+  const to = personas(d, rec.workspace).get(req.persona);
   const keptOverrides = (rec.overrides ?? []).filter(
     (o) => o === "runtime" || o === "model" || o === "version",
   );
   const next: AgentRecord = {
     ...base,
     persona: req.persona,
+    ...(skillsOff?.length ? { skillsOff } : {}),
     ...(to ? recordedPersonaFields(to) : {}),
     ...(req.model !== undefined
       ? { model: req.model, version: req.version ?? "latest" }

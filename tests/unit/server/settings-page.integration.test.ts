@@ -59,6 +59,7 @@ function snapshot(): Record<string, string> {
   walk(tmp);
   return out;
 }
+const GRAPH_CACHE = path.join("dist", "config", "local", ".graph-cache.json");
 const USER_YML = path.join("dist", "config", "local", "user.yml");
 const WS_YML = path.join("dist", "config", "local", "workspaces.yml");
 const TRACKED = [
@@ -71,6 +72,7 @@ const changedSince = (before: Record<string, string>) => {
   const after = snapshot();
   return Object.keys({ ...before, ...after })
     .filter((f) => !f.startsWith(STATE) || f === AUDIT)
+    .filter((f) => f !== GRAPH_CACHE)
     .filter((f) => before[f] !== after[f])
     .sort();
 };

@@ -9,6 +9,8 @@ function bash(
   flags: string[] = [],
 ): { code: number | null; stderr: string; rewritten: string | null } {
   const r = spawnSync(process.execPath, [HOOK, ...flags], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: JSON.stringify({
       tool_name: "Bash",
       tool_input: { command },

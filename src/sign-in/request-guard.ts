@@ -691,6 +691,8 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/coach/run",
   "/api/coach/dismiss",
   "/api/coach/undismiss",
+  "/api/coach/seen",
+  "/api/coach/turn-on",
   "/api/coach/apply",
   "/api/coach/unapply",
   "/api/coach/tell",
@@ -894,6 +896,7 @@ function readsOnly(method: string, cls: RouteClass): boolean {
 
 export const STRICT_PERSON_READS: readonly string[] = [
   "/api/hub/personas",
+  "/api/hub/personas/copy-all",
   "/api/hub/skills/offered",
   "/api/server-log",
   "/api/approvals",

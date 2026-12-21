@@ -129,6 +129,7 @@ Reads (they change nothing):
   Den, by the report id its issue names. Only you and your person may read
   it; a project agent is refused, so it asks you.
 - `ask_human`: ask your person a question.
+- `den_ask`, `den_ask_reply`: ask the lead of a project in another Den on this machine to act, and answer such an ask.
 - `ask_withdraw`: withdraw your question once it is settled another way, or (with `request`) your own pending write request once it turns out wrong.
 - `page_view`: a one-time link to open this Den's own pages read-only, as
   you, to look, take a screenshot or check a fix. It changes nothing, and
@@ -157,12 +158,17 @@ Hub files (through Den, as you; when Hub is connected):
   image or doc, sent in parts. Publish files through it, never by pasting
   a page's text into one call.
 - `hub_pull`: fetch a version's files into a folder, each hash checked.
+- Every Den mock starts from `docs/den-mock-template.html` in Den's install
+  and never pastes or overrides colours: it carries den-ui's own tokens inline. After a den-ui
+  update, `node scripts/mock-template.cjs` in Den's install regenerates them from the package.
 
 Direct writes (they run at once, audited, as you):
 
 - `issue_write`: create an issue, comment, label or set a milestone in a
   project's GitHub repo (name the project). Den adds a line naming you to
   what you write. It never closes, deletes, transfers or locks an issue.
+- `review_ok`: sign and post your OK on a pull request's head, with your own
+  reviewer key (give the repo, the number and the full head sha you reviewed).
 
 Held (each waits for the person's Allow):
 
@@ -173,6 +179,9 @@ Held (each waits for the person's Allow):
 - `agent_create`: start an agent in a project.
 - `agent_folder`: move an agent to another repo or folder of its project.
 - `agent_stop`: stop a batch of agents of one project with one Allow, each with a reason; `remove: true` removes them too. An agent ending itself needs no Allow.
+- `agent_restart`: restart a batch of agents of one project with one Allow,
+  each with a reason and on the same conversation; a mid-turn one restarts
+  when its turn ends.
 - `project_mode`: set a project's mode. A change that lets agents do more
   without asking runs only on the person's own Allow, never by itself.
   Agents with a mode of their own keep it: the Allow names them, and the
@@ -215,6 +224,8 @@ Held (each waits for the person's Allow):
   at once and the person can Undo it, and on a strict one it waits for
   their Allow. Den's own address and its Hub's are refused.
 - `persona_create`, `persona_update`: add or change a persona.
+- `persona_copy_all`: copy every persona not yet in the linked Hub there.
+  Only the person's own Allow runs it.
 - `hub_connect`: set, change or clear Hub's address (no `url` uses the
   default one). After the Allow, Den
   restarts; the person then clicks Connect in Settings › Hub.
@@ -249,6 +260,11 @@ Held (each waits for the person's Allow):
   person set (its labels, routing variable, slots, heavy or light, who
   answers for it). It waits for the person's Allow. Nothing starts a
   runner yet: it is a setting.
+- `host_login_agent_install`: install the macOS login agent a repo names
+  in its manifest (project and repo), when a service has to come back
+  after a restart of the Mac. It waits for the person's Allow, every
+  time, and runs only the repo's committed script.
+- `host_login_agent_uninstall`: remove that login agent, the same way.
 - `host_restart`: when doctor's terminal host row says a restart
   is needed and offers it (Den's own restart failed or never ran). It
   waits for the person's Allow, then for no agent mid-turn, restarts the
@@ -287,6 +303,9 @@ Only when Den's config turns them on (`mcp.actions`):
   line, a message to paste to another agent, or a hand-edit of an
   installed file. Ask another Den's agent through Hub yourself; when Den
   can't do a step, file it with `report`.
+- <!-- rule: den-ask --> When another team's project has no reachable Hub
+  group but runs in another Den on this machine, ask its lead with `den_ask`.
+  Answer an ask that reaches you with `den_ask_reply`.
 - Never run sudo. When Den needs the password, it asks in its own prompt.
 - Never edit the person's repos, or files in your folder beyond the ones
   above.

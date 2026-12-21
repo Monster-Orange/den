@@ -1,3 +1,4 @@
+import { phoneBarHooks } from "/phone-bar.js";
 import { followRestarts, restartAllAnswer, restartAllText, restartNow, syncRestarts, waitsOnPerson } from "/updates/ui/restart-result.js";
 import {
   quarantinedHtml,
@@ -7,7 +8,13 @@ import {
   runtimeOptions,
   wireQuarantine,
 } from "/agent-start.js";
-import { refreshSkills, resetSkills, skillsOff } from "/agents-skills.js";
+import {
+  refreshSkills,
+  resetSkills,
+  skillsDiffer,
+  skillsOff,
+  skillsPicked,
+} from "/agents-skills.js";
 import { PROJECT_COLOURS_KEY } from "/workspace-picker.js";
 
 
@@ -72,7 +79,9 @@ export {
 import { MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
-import { VIEWS_KEY, claimSize, connect, keepInTab, refit, remeasure } from "/agents-term.js";
+import { phoneHooks, rememberList, toggleTermKeys } from "/agents-phone.js";
+import { twoScreens } from "/phone-screen.js";
+import { VIEWS_KEY, claimSize, connect, holdDial, keepInTab, refit, remeasure } from "/agents-term.js";
 import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal } from "/agents-panes.js";
 export { deepLinkOf, layoutFromUrl, openFromUrl };
 
@@ -302,6 +311,8 @@ document.addEventListener("keydown", dropStalePick, true);
 
 async function pick(id, add) {
   st.picked = true;
+  rememberList();
+  st.phoneList = false;
   const layout = shownLayout();
   if (layout === "focus" && !add) {
     st.side.clear();
@@ -477,6 +488,17 @@ function followAgentRestarts() {
       restartFollow = null;
     },
   });
+}
+
+async function startThisDen(button) {
+  await window.denShell.busyAction(
+    "start-this-den",
+    (headers) =>
+      window.denShell.api("POST", "/api/server-agent/start", {}, { headers }),
+    { button, vars: { name: st.thisDen?.name ?? "" } },
+  );
+  st.thisDenAt = 0;
+  await refresh();
 }
 
 async function restartAllForTools(button) {
@@ -825,6 +847,7 @@ async function removeRow(r, button) {
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
+  const dial = holdDial(st.panes.get(r.id));
   try {
     const out = await api("POST", agentPath(r, "remove"));
     if (st.panes.has(r.id)) closePane(r.id, { quiet: true });
@@ -835,6 +858,7 @@ async function removeRow(r, button) {
       ids.length ? ids : [r.agent],
     );
   } catch (err) {
+    dial();
     window.denShell?.errorToast?.(err);
     await refresh();
   } finally {
@@ -847,11 +871,13 @@ async function removeShell(r, button) {
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
+  const dial = holdDial(st.panes.get(r.id));
   try {
     await api("POST", `/api/sessions/${encodeURIComponent(r.id)}/close`);
     if (st.panes.has(r.id)) closePane(r.id, { quiet: true });
     window.denShell?.toast?.(t("ag.removed", { id: r.label || r.name }));
   } catch (err) {
+    dial();
     window.denShell?.errorToast?.(err);
   } finally {
     void release();
@@ -902,14 +928,20 @@ async function removeStoppedInView(opener) {
     opener,
     t,
     remove: async (r) => {
-      // busy-ok: Remove all stopped holds its button until all answer
-      const out = await api("POST", agentPath(r, "remove"), {
-        skipBlocked: true,
-      });
-      const removed = (out?.removed ?? []).map((x) => x.agent);
-      if (removed.length && st.panes.has(r.id))
-        closePane(r.id, { quiet: true });
-      return { removed, blockers: out?.skipped?.[0]?.blockers };
+      const dial = holdDial(st.panes.get(r.id));
+      let removed = [];
+      try {
+        // busy-ok: Remove all stopped holds its button until all answer
+        const out = await api("POST", agentPath(r, "remove"), {
+          skipBlocked: true,
+        });
+        removed = (out?.removed ?? []).map((x) => x.agent);
+        if (removed.length && st.panes.has(r.id))
+          closePane(r.id, { quiet: true });
+        return { removed, blockers: out?.skipped?.[0]?.blockers };
+      } finally {
+        if (!removed.length) dial();
+      }
     },
     done: async (ids) => {
       await refresh();
@@ -1121,7 +1153,21 @@ function pickConversation(id) {
     b.setAttribute("aria-checked", String(b.dataset.cid === id));
   if (c.suggest && (sd.data?.personas ?? []).some((p) => p.id === c.suggest))
     pickPersona(c.suggest);
-  else paintRuntime(false);
+  else {
+    paintRuntime(false);
+    askSkills();
+  }
+}
+
+function askSkills() {
+  if (!sd.pid || sd.pid === PLAIN) return;
+  const rt = chosenRuntime();
+  void refreshSkills(
+    sd.data?.workspace,
+    sd.pid,
+    rt,
+    runtimeName(sd.data?.runtimes ?? [], rt),
+  );
 }
 
 function paintKeep() {
@@ -1244,7 +1290,11 @@ function paintRuntimeFields(reset) {
     $d("#ag-r-miss").hidden = true;
     ready.hidden = true;
     const p = curPersona();
-    const ok = !!p && (p.id !== sd.change.persona || !!sd.model);
+    const ok =
+      !!p &&
+      (p.id !== sd.change.persona ||
+        !!sd.model ||
+        skillsDiffer(sd.change.skillsOff));
     go.disabled = !ok;
     go.dataset.blocked = ok ? "" : "persona";
     return;
@@ -1369,8 +1419,8 @@ function pickPersona(id) {
   paintDetails();
   paintRuntime(true);
   paintAdvanced();
-  if (id === PLAIN || sd.bring || sd.change) resetSkills();
-  else void refreshSkills(sd.data?.workspace, id, chosenRuntime(), runtimeName(sd.data?.runtimes ?? [], chosenRuntime()));
+  if (id === PLAIN) resetSkills();
+  else askSkills();
   if (sd.det) void loadDetail();
 }
 
@@ -1640,9 +1690,16 @@ function openPersonaChange(r) {
     persona: r.persona,
     runtime: r.runtime,
     model: r.model || "",
+    skillsOff: r.skillsOff ?? [],
     name: paneName(r),
   });
 }
+
+const ROW_ACTS = {
+  "show-all": () => showAllActive(),
+  "switch-back": () => switchBack(),
+  "new-agent": () => openStart(),
+};
 
 async function openStart(bring = false, change = null) {
   const dlg = $d("#ag-dlg");
@@ -1664,7 +1721,7 @@ async function openStart(bring = false, change = null) {
   sd.f = { q: "", cat: "", src: "" };
   sd.det = false;
   sd.what = false;
-  resetSkills();
+  resetSkills(change?.skillsOff);
   $d("#ag-err").hidden = true;
   $d("#ag-task").value = "";
   $d("#ag-adv").open = false;
@@ -1919,6 +1976,8 @@ async function submitPersonaChange(when) {
   const body = { persona: p.id };
   if (sd.model) body.model = sd.model;
   if (sd.model && sd.ver) body.version = sd.ver;
+  const picked = skillsPicked();
+  if (picked !== undefined) body.skillsOff = picked;
   if (when) body.when = when;
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(go)
@@ -1994,6 +2053,7 @@ async function submitBringIn(ws) {
         runtime: c.runtime,
         ...(sd.model ? { model: sd.model } : {}),
         ...(sd.model && sd.ver ? { version: sd.ver } : {}),
+        ...(skillsOff().length ? { skillsOff: skillsOff() } : {}),
         ...((sd.bring?.away ?? []).includes(c) ? { outside: c.cwd } : {}),
       },
     );
@@ -2116,14 +2176,16 @@ function wireStartDialog(root) {
   );
   form.addEventListener("change", (e) => {
     const id = e.target.id;
-    if (id === "ag-ws") void fillForWorkspace(e.target.value);
+    if (e.target.dataset?.skill) {
+      if (sd.change) paintRuntime(false);
+    } else if (id === "ag-ws") void fillForWorkspace(e.target.value);
     else if (id === "ag-runtime") {
       sd.model = "";
       sd.ver = "";
       $d("#ag-r-fb").hidden = true;
       paintRuntime(false);
       paintAdvanced();
-      if (sd.pid !== PLAIN && !sd.bring && !sd.change) void refreshSkills(sd.data?.workspace, sd.pid, chosenRuntime(), runtimeName(sd.data?.runtimes ?? [], chosenRuntime()));
+      askSkills();
     } else if (id === "ag-model") {
       sd.model = e.target.value;
       sd.ver = "";
@@ -2326,8 +2388,42 @@ function openSkillPackMenu(anchor, r, own) {
   });
 }
 
+phoneHooks.composer = (r) => void ensureComposer(r);
+
+function phoneMenuItems(r, b) {
+  const p = st.panes.get(r.id);
+  if (!twoScreens() || !p || isStopped(r) || p.lost || p.exited) return [];
+  return [
+    {
+      key: "stop",
+      label: t("ag.stopName", { id: r.agent }),
+      onSelect: async () => {
+        const ok = await askConfirm({
+          title: t("ag.stopAsk.title", { id: r.agent }),
+          message: t("ag.stopAsk.message"),
+          okLabel: t("ag.stop"),
+          danger: true,
+        });
+        if (ok) void stopAgent(p, b);
+      },
+    },
+    {
+      key: "keys",
+      label: t(p.keys || p.askedKeys ? "ag.keys.hide" : "ag.keys.show"),
+      onSelect: () => toggleTermKeys(p),
+    },
+    {
+      key: "attach",
+      label: t("ag.up.attachName", { id: r.agent }),
+      onSelect: () =>
+        pickFiles((files) => void attachFiles(p.el, files, dropOpts(p))),
+    },
+  ];
+}
+
 function runningMenuItems(r, b) {
   return [
+    ...phoneMenuItems(r, b),
     ...pinItems(r),
     { label: t("ag.rn.item"), onSelect: () => openRename(r, b) },
     ...modeItems(r, b),
@@ -2708,29 +2804,11 @@ export async function mountAgentsPage(root) {
       if (which === "resume-all") return void resumeAll(act);
       if (which === "review") return review();
       if (which === "switch-ws") return void switchWorkspace(act);
-      if (which === "show-all") return void showAllActive();
-      if (which === "switch-back") return void switchBack();
+      if (ROW_ACTS[which]) return void ROW_ACTS[which](act);
       if (which === "retry-list") return void refresh();
+      if (which === "start-this-den") return void startThisDen(act);
       if (which === "helpers-toggle") return void toggleHelpers(act);
       if (which === "mark-seen") return void markAllSeen();
-      if (which === "reorder") {
-        if (act.hasAttribute("data-stopped"))
-          st.reorderStopped = !st.reorderStopped;
-        else if (act.dataset.band)
-          st.reorderBand =
-            st.reorderBand === act.dataset.band ? null : act.dataset.band;
-        paintList();
-        return;
-      }
-      if (which === "ord-up" || which === "ord-down") {
-        const w = act.closest(".agord");
-        const r = visibleRows().find(
-          (x) => x.agent === w?.dataset.agent && x.workspace === w?.dataset.ws,
-        );
-        if (r && act.getAttribute("aria-disabled") !== "true")
-          void moveDir(r, which === "ord-up" ? "up" : "down", false);
-        return;
-      }
       if (which === "restart-shell")
         return void restartShell(
           rowOf(act.closest(".agst")?.dataset.shell),
@@ -2916,6 +2994,8 @@ export async function mountAgentsPage(root) {
       items: [{ label: t("ag.import"), onSelect: () => void openStart(true) }],
     });
   });
+  phoneBarHooks.setBy = setBy;
+  phoneBarHooks.start = (imp) => void openStart(imp);
   wireStartDialog(root);
   root.querySelector("#ag-cancel").addEventListener("click", () => {
     root.querySelector("#ag-dlg").close?.();
@@ -3076,11 +3156,11 @@ async function openLinkedAgent(agent, ws) {
   if (deep?.context) openComposer(r, deep.context);
 }
 
-function openComposer(r, text) {
+function ensureComposer(r) {
   const p = st.panes.get(r.id);
-  if (!p) return;
+  if (!p) return null;
   if (!p.composer) {
-    const name = displayName(r);
+    const name = paneName(r);
     const c = makeComposer({
       t,
       name,
@@ -3104,18 +3184,30 @@ function openComposer(r, text) {
           },
         );
         if (!out) throw new Error(t("agc.kept"));
+        p.term?.scrollToBottom();
       },
-      onClose: () => {
-        c.el.remove();
-        p.composer = null;
-        refit(p);
-        p.term?.focus();
-      },
+      ...(twoScreens()
+        ? {}
+        : {
+            onClose: () => {
+              c.el.remove();
+              p.composer = null;
+              refit(p);
+              p.term?.focus();
+            },
+          }),
     });
+    c.el.classList.toggle("agc-phone", twoScreens());
     p.composer = c;
     p.el.insertBefore(c.el, p.el.querySelector(".agto"));
     refit(p);
   }
+  return p;
+}
+
+function openComposer(r, text) {
+  const p = ensureComposer(r);
+  if (!p) return;
   p.composer.setText(text);
   if (st.focusOnOpen === r.id) st.focusOnOpen = null;
   p.composer.focus();

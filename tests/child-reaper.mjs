@@ -38,6 +38,8 @@ function members(pgid, marker) {
   let ps = "";
   try {
     ps = execFileSync("ps", ["-A", "-o", "pid=,pgid=,command="], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       maxBuffer: 32 * 1024 * 1024,
     });

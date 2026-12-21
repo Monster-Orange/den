@@ -1,4 +1,5 @@
 import { pendingCopyWarnings } from "../edge/live-sync.js";
+import { readPlistNode } from "./doctor-node-path.js";
 import { readEdgeWatchState } from "../edge/watch.js";
 import { featureProblems } from "../shared/features.js";
 import { MEMORY_NOT_MEASURED_WORDS } from "../gate/rules.js";
@@ -54,6 +55,8 @@ import {
 } from "../shared/agents/git-signing.js";
 import { approvalsState } from "../mcp/tools.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
+import { edgeModeProblem, leasedProofDir } from "../edge/server-peer.js";
+import { sharedEdgeProofLines } from "./doctor-edge-shared.js";
 import {
   ownStateDirProblem,
   stateDirShared,
@@ -211,6 +214,7 @@ import { hostLabel } from "../projects/service-command.js";
 import { loginEnvRows } from "./doctor-login-env.js";
 import { denWebBase } from "../edge/web-dial.js";
 import { opAccessRow } from "./doctor-op-access.js";
+import { personaPacksRow } from "./doctor-persona-packs.js";
 import { stateCredentialsPresent } from "./doctor-state-credentials.js";
 import { unknownKeyChecks } from "./doctor-agent-commits.js";
 import { agentGitBlockInForce } from "../shared/agents/agent-commit-env.js";
@@ -599,14 +603,18 @@ export async function defaultWhereDeps(): Promise<WhereDeps> {
         signal: AbortSignal.timeout(1500),
       });
       if (!res.ok) return null;
-      const body = (await res.json()) as { launchd?: string | null };
-      return { launchd: body.launchd ?? null };
+      const body = (await res.json()) as {
+        launchd?: string | null;
+        node?: string | null;
+      };
+      return { launchd: body.launchd ?? null, node: body.node ?? null };
     },
     host: async () => {
       const c = await connectHost(sessionPaths(getStateDir()).socket);
       try {
         return {
           launchd: c.hostLaunchd,
+          node: c.hostNode,
           pid: c.hostPid,
           startedAt: c.hostStartedAt || undefined,
           access: await c.access().catch(() => null),
@@ -660,6 +668,25 @@ export async function defaultWhereDeps(): Promise<WhereDeps> {
         return !!job && job.state !== "not-loaded";
       } catch {
         return true;
+      }
+    },
+    jobNodes: () => {
+      try {
+        const { label } = readWebServiceConfig(
+          cfg(),
+          getDistRoot(),
+          os.homedir(),
+        );
+        const uid = process.getuid?.() ?? 0;
+        return [
+          { name: "web job", label },
+          { name: "host job", label: hostLabel(label) },
+        ].map((j) => {
+          const job = serviceJobState(j.label, os.homedir(), uid);
+          return { name: j.name, node: job ? readPlistNode(job.plist) : null };
+        });
+      } catch {
+        return [];
       }
     },
     signIn: async () => {
@@ -1868,7 +1895,11 @@ export function edgeProofLines(
       return null;
     }
   },
+  leased: () => string | null = leasedProofDir,
+  badMode: () => string | null = edgeModeProblem,
 ): { lines: string[]; check?: OnboardCheck } {
+  const shared = sharedEdgeProofLines(title, cli, leased, badMode);
+  if (shared) return shared;
   const dir = edgeDir();
   if (!dir) return { lines: [] };
   const yml = readEdgeDynamic(dir);
@@ -2525,7 +2556,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
         }
       }
       r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks, ...loginEnvRows().checks);
-      r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks);
+      r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks, ...personaPacksRow(readConfigOrNull()).checks);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
       if (bx.lines.length) r.checks.push(bx.check);
@@ -2681,7 +2712,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
   for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines, ...loginEnvRows().lines]) console.log(l);
-  for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines]) console.log(l);
+  for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines, ...personaPacksRow(readConfigOrNull()).lines]) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);
   for (const l of (await gateVmRows()).lines) console.log(l);

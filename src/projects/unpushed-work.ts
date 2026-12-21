@@ -1,4 +1,4 @@
-import { spawnSync } from "child_process";
+import { spawn } from "child_process";
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -60,26 +60,44 @@ export class UnpushedWorkError extends Error {
 const MAX_DEPTH = 8;
 const SKIP = new Set(["node_modules"]);
 
-function run(dir: string, args: string[]): string | null {
-  const r = spawnSync("git", ["-c", "core.quotePath=false", ...args], {
-    cwd: dir,
-    encoding: "utf-8",
-    stdio: ["ignore", "pipe", "pipe"],
-    timeout: 30_000,
-    env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" },
+const GIT_TIMEOUT_MS = 30_000;
+
+function run(dir: string, args: string[]): Promise<string | null> {
+  return new Promise((resolve) => {
+    const child = spawn("git", ["-c", "core.quotePath=false", ...args], {
+      cwd: dir,
+      stdio: ["ignore", "pipe", "ignore"],
+      env: {
+        ...process.env,
+        GIT_OPTIONAL_LOCKS: "0",
+        GIT_TERMINAL_PROMPT: "0",
+      },
+    });
+    const out: Buffer[] = [];
+    const timer = setTimeout(() => child.kill("SIGKILL"), GIT_TIMEOUT_MS);
+    child.stdout.on("data", (c: Buffer) => out.push(c));
+    child.on("error", () => {
+      clearTimeout(timer);
+      resolve(null);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve(code === 0 ? Buffer.concat(out).toString("utf-8") : null);
+    });
   });
-  return r.status === 0 && !r.error ? r.stdout : null;
 }
 
 const lines = (s: string): string[] => s.split("\n").filter(Boolean);
 
-function walkGuarded(dir: string): string[] | null {
+async function walkGuarded(dir: string): Promise<string[] | null> {
   const found: string[] = [];
   let seen = 0;
-  const walk = (rel: string): boolean => {
+  const walk = async (rel: string): Promise<boolean> => {
     let entries: fs.Dirent[];
     try {
-      entries = fs.readdirSync(path.join(dir, rel), { withFileTypes: true });
+      entries = await fs.promises.readdir(path.join(dir, rel), {
+        withFileTypes: true,
+      });
     } catch {
       return false;
     }
@@ -87,16 +105,17 @@ function walkGuarded(dir: string): string[] | null {
       if (++seen > WALK_LIMIT) return false;
       const sub = path.posix.join(rel, e.name);
       if (e.isDirectory()) {
-        if (!walk(sub)) return false;
+        if (fs.existsSync(path.join(dir, sub, ".git"))) found.push(`${sub}/`);
+        else if (!(await walk(sub))) return false;
       } else if (IGNORED_GUARDED.some((re) => re.test(e.name))) found.push(sub);
     }
     return true;
   };
-  return walk("") ? found.sort() : null;
+  return (await walk("")) ? found.sort() : null;
 }
 
-export function ignoredWork(repoDir: string): string[] | null {
-  const out = run(repoDir, [
+export async function ignoredWork(repoDir: string): Promise<string[] | null> {
+  const out = await run(repoDir, [
     "ls-files",
     "--others",
     "--ignored",
@@ -114,15 +133,15 @@ export function ignoredWork(repoDir: string): string[] | null {
       continue;
     }
     if (IGNORED_NOT_SEARCHED.includes(base)) continue;
-    const guarded = walkGuarded(path.join(repoDir, trimmed));
+    const guarded = await walkGuarded(path.join(repoDir, trimmed));
     if (guarded === null) return null;
     names.push(...guarded.map((f) => path.posix.join(trimmed, f)));
   }
   return names.sort();
 }
 
-function otherWorktrees(repoDir: string): string[] | null {
-  const out = run(repoDir, ["worktree", "list", "--porcelain"]);
+async function otherWorktrees(repoDir: string): Promise<string[] | null> {
+  const out = await run(repoDir, ["worktree", "list", "--porcelain"]);
   if (out === null) return null;
   const paths = out
     .split("\n\n")
@@ -136,8 +155,8 @@ function otherWorktrees(repoDir: string): string[] | null {
 const NUL = "\0";
 const HASH_CHUNK = 500;
 
-function unwatchedEdits(dir: string): string[] | null {
-  const flagged = run(dir, ["ls-files", "-v", "-z"]);
+async function unwatchedEdits(dir: string): Promise<string[] | null> {
+  const flagged = await run(dir, ["ls-files", "-v", "-z"]);
   if (flagged === null) return null;
   const paths = flagged
     .split(NUL)
@@ -153,7 +172,7 @@ function unwatchedEdits(dir: string): string[] | null {
   const edited: string[] = [];
   for (let i = 0; i < paths.length; i += HASH_CHUNK) {
     const chunk = paths.slice(i, i + HASH_CHUNK);
-    const staged = run(dir, [
+    const staged = await run(dir, [
       "--literal-pathspecs",
       "ls-files",
       "-s",
@@ -161,7 +180,7 @@ function unwatchedEdits(dir: string): string[] | null {
       "--",
       ...chunk,
     ]);
-    const onDisk = run(dir, ["hash-object", "--", ...chunk]);
+    const onDisk = await run(dir, ["hash-object", "--", ...chunk]);
     if (staged === null || onDisk === null) return null;
     const blob = new Map(
       staged
@@ -177,12 +196,22 @@ function unwatchedEdits(dir: string): string[] | null {
   return edited;
 }
 
-function worktreeState(dir: string): string | null {
-  const status = run(dir, ["status", "--porcelain", "--untracked-files=all"]);
-  const head = run(dir, ["rev-parse", "HEAD"]);
-  const ahead = run(dir, ["rev-list", "--count", "HEAD", "--not", "--remotes"]);
-  const ignored = ignoredWork(dir);
-  const edits = unwatchedEdits(dir);
+async function worktreeState(dir: string): Promise<string | null> {
+  const status = await run(dir, [
+    "status",
+    "--porcelain",
+    "--untracked-files=all",
+  ]);
+  const head = await run(dir, ["rev-parse", "HEAD"]);
+  const ahead = await run(dir, [
+    "rev-list",
+    "--count",
+    "HEAD",
+    "--not",
+    "--remotes",
+  ]);
+  const ignored = await ignoredWork(dir);
+  const edits = await unwatchedEdits(dir);
   if (status === null || ahead === null || ignored === null || edits === null)
     return null;
   const has =
@@ -216,13 +245,14 @@ const keyOf = (...parts: unknown[]): string =>
 export const unreadableRow = (repo: string): RepoWork =>
   row(repo, { unreadable: true });
 
-export function unpushedWork(
+export async function unpushedWork(
   repoDir: string,
   label = path.basename(repoDir),
-): RepoWork | null {
+): Promise<RepoWork | null> {
   const unreadable = (): RepoWork => unreadableRow(label);
-  if (run(repoDir, ["rev-parse", "--git-dir"]) === null) return unreadable();
-  const remote = run(repoDir, [
+  if ((await run(repoDir, ["rev-parse", "--git-dir"])) === null)
+    return unreadable();
+  const remote = await run(repoDir, [
     "for-each-ref",
     "--format=%(refname)",
     "refs/remotes",
@@ -231,7 +261,7 @@ export function unpushedWork(
   const onRemote = new Set(
     lines(remote).map((r) => r.replace(/^refs\/remotes\/[^/]+\//, "")),
   );
-  const heads = run(repoDir, [
+  const heads = await run(repoDir, [
     "for-each-ref",
     "--format=%(refname)",
     "refs/heads",
@@ -239,7 +269,13 @@ export function unpushedWork(
   if (heads === null) return unreadable();
   const branches: BranchWork[] = [];
   for (const ref of lines(heads)) {
-    const n = run(repoDir, ["rev-list", "--count", ref, "--not", "--remotes"]);
+    const n = await run(repoDir, [
+      "rev-list",
+      "--count",
+      ref,
+      "--not",
+      "--remotes",
+    ]);
     if (n === null) return unreadable();
     const commits = parseInt(n, 10);
     if (commits > 0) {
@@ -248,8 +284,8 @@ export function unpushedWork(
     }
   }
   const hasHead =
-    run(repoDir, ["rev-parse", "--verify", "-q", "HEAD"]) !== null;
-  const total = run(repoDir, [
+    (await run(repoDir, ["rev-parse", "--verify", "-q", "HEAD"])) !== null;
+  const total = await run(repoDir, [
     "rev-list",
     "--count",
     "--branches",
@@ -260,25 +296,25 @@ export function unpushedWork(
   ]);
   if (total === null) return unreadable();
   const commits = parseInt(total, 10);
-  const status = run(repoDir, [
+  const status = await run(repoDir, [
     "status",
     "--porcelain",
     "--untracked-files=all",
   ]);
   if (status === null) return unreadable();
-  const edits = unwatchedEdits(repoDir);
+  const edits = await unwatchedEdits(repoDir);
   if (edits === null) return unreadable();
   const files = lines(status).length + edits.length;
-  const stash = run(repoDir, ["stash", "list", "--format=%H"]);
+  const stash = await run(repoDir, ["stash", "list", "--format=%H"]);
   if (stash === null) return unreadable();
   const stashes = lines(stash).length;
-  const ignored = ignoredWork(repoDir);
+  const ignored = await ignoredWork(repoDir);
   if (ignored === null) return unreadable();
-  const trees = otherWorktrees(repoDir);
+  const trees = await otherWorktrees(repoDir);
   if (trees === null) return unreadable();
   const treeStates: string[] = [];
   for (const t of trees) {
-    const state = worktreeState(t);
+    const state = await worktreeState(t);
     if (state === null) return unreadable();
     if (state) treeStates.push(state);
   }
@@ -292,7 +328,7 @@ export function unpushedWork(
     ignored,
     branches,
   });
-  const refs = run(repoDir, [
+  const refs = await run(repoDir, [
     "for-each-ref",
     "--format=%(refname) %(objectname)",
     "refs/heads",
@@ -304,8 +340,8 @@ export function unpushedWork(
   };
 }
 
-function submodulePaths(repoDir: string): string[] | null {
-  const out = run(repoDir, ["ls-files", "-s", "-z"]);
+async function submodulePaths(repoDir: string): Promise<string[] | null> {
+  const out = await run(repoDir, ["ls-files", "-s", "-z"]);
   if (out === null) return null;
   return out
     .split(NUL)
@@ -313,31 +349,39 @@ function submodulePaths(repoDir: string): string[] | null {
     .map((e) => e.slice(e.indexOf("\t") + 1));
 }
 
-function submoduleRows(repoDir: string, label: string, depth = 0): RepoWork[] {
-  const subs = submodulePaths(repoDir);
-  if (subs === null || depth >= MAX_DEPTH) return [unreadableRow(label)];
-  return subs.flatMap((sub) => {
-    const dir = path.join(repoDir, sub);
-    if (!fs.existsSync(path.join(dir, ".git"))) return [];
-    const name = path.join(label, sub);
-    const own = unpushedWork(dir, name);
-    return [...(own ? [own] : []), ...submoduleRows(dir, name, depth + 1)];
-  });
-}
-
-export function repoScan(
+async function submoduleRows(
   repoDir: string,
   label: string,
-): { work: RepoWork[]; fetchedAt: number | null } {
-  const own = unpushedWork(repoDir, label);
-  const fetchedAt = lastFetched(repoDir);
+  depth = 0,
+): Promise<RepoWork[]> {
+  const subs = await submodulePaths(repoDir);
+  if (subs === null || depth >= MAX_DEPTH) return [unreadableRow(label)];
+  const rows: RepoWork[] = [];
+  for (const sub of subs) {
+    const dir = path.join(repoDir, sub);
+    if (!fs.existsSync(path.join(dir, ".git"))) continue;
+    const name = path.join(label, sub);
+    const own = await unpushedWork(dir, name);
+    if (own) rows.push(own);
+    rows.push(...(await submoduleRows(dir, name, depth + 1)));
+  }
+  return rows;
+}
+
+export async function repoScan(
+  repoDir: string,
+  label: string,
+): Promise<{ work: RepoWork[]; fetchedAt: number | null }> {
+  const own = await unpushedWork(repoDir, label);
+  const fetchedAt = await lastFetched(repoDir);
   const work = own ? [own] : fetchedAt === null ? [unreadableRow(label)] : [];
-  if (!own?.unreadable) work.push(...submoduleRows(repoDir, label));
+  if (!own?.unreadable) work.push(...(await submoduleRows(repoDir, label)));
   return { work, fetchedAt };
 }
 
 export interface Found {
   repos: string[];
+  bare: string[];
   unreadable: string[];
   loose: string[];
 }
@@ -360,7 +404,7 @@ function generatedByDen(dir: string, name: string): boolean {
 }
 
 export function reposUnder(dir: string, depth = 0): Found {
-  const out: Found = { repos: [], unreadable: [], loose: [] };
+  const out: Found = { repos: [], bare: [], unreadable: [], loose: [] };
   let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -376,12 +420,13 @@ export function reposUnder(dir: string, depth = 0): Found {
     }
     const sub = path.join(dir, e.name);
     if (fs.existsSync(path.join(sub, ".git"))) out.repos.push(sub);
-    else if (looksBare(sub)) out.unreadable.push(sub);
+    else if (looksBare(sub)) out.bare.push(sub);
     else if (depth + 1 < MAX_DEPTH) {
       const inner = reposUnder(sub, depth + 1);
       out.repos.push(...inner.repos);
+      out.bare.push(...inner.bare);
       out.unreadable.push(...inner.unreadable);
-      if (inner.repos.length || inner.unreadable.length)
+      if (inner.repos.length || inner.bare.length || inner.unreadable.length)
         out.loose.push(...inner.loose.map((f) => `${e.name}/${f}`));
       else if (inner.loose.length) out.loose.push(`${e.name}/`);
     } else out.unreadable.push(sub);
@@ -391,12 +436,37 @@ export function reposUnder(dir: string, depth = 0): Found {
   return out;
 }
 
+async function bareWork(dir: string, label: string): Promise<RepoWork | null> {
+  const remotes = await run(dir, ["remote"]);
+  if (remotes === null || lines(remotes).length > 0)
+    return unreadableRow(label);
+  const heads = await run(dir, [
+    "for-each-ref",
+    "--format=%(refname)",
+    "refs/heads",
+  ]);
+  const total = await run(dir, ["rev-list", "--count", "--branches", "--tags"]);
+  if (heads === null || total === null) return unreadableRow(label);
+  const branches: BranchWork[] = [];
+  for (const ref of lines(heads)) {
+    const n = await run(dir, ["rev-list", "--count", ref]);
+    if (n === null) return unreadableRow(label);
+    branches.push({
+      branch: ref.replace(/^refs\/heads\//, ""),
+      commits: parseInt(n, 10),
+      pushed: false,
+    });
+  }
+  const commits = parseInt(total, 10);
+  return commits > 0 ? row(label, { commits, branches }) : null;
+}
+
 export interface Scan {
   work: RepoWork[];
   fetchedAt: number | null;
 }
 
-export function unpushedScan(dir: string): Scan {
+export async function unpushedScan(dir: string): Promise<Scan> {
   if (!fs.existsSync(dir)) return { work: [], fetchedAt: null };
   const self = path.basename(dir);
   const isRepo = fs.existsSync(path.join(dir, ".git"));
@@ -404,11 +474,15 @@ export function unpushedScan(dir: string): Scan {
   const work: RepoWork[] = found.unreadable.map((p) =>
     unreadableRow(path.relative(dir, p) || self),
   );
+  for (const b of found.bare) {
+    const w = await bareWork(b, path.relative(dir, b));
+    if (w) work.push(w);
+  }
   if (found.loose.length && !isRepo)
     work.push(row(self, { loose: found.loose }));
   let oldest: number | null = null;
   for (const repo of [...(isRepo ? [dir] : []), ...found.repos]) {
-    const scan = repoScan(repo, path.relative(dir, repo) || self);
+    const scan = await repoScan(repo, path.relative(dir, repo) || self);
     work.push(...scan.work);
     const at = scan.fetchedAt;
     if (at !== null && (oldest === null || at < oldest)) oldest = at;
@@ -416,19 +490,21 @@ export function unpushedScan(dir: string): Scan {
   return { work, fetchedAt: oldest };
 }
 
-export function unpushedUnder(dir: string): RepoWork[] {
-  return unpushedScan(dir).work;
+export async function unpushedUnder(dir: string): Promise<RepoWork[]> {
+  return (await unpushedScan(dir)).work;
 }
 
-export function lastFetched(repoDir: string): number | null {
-  const common = run(repoDir, ["rev-parse", "--git-common-dir"]);
+export async function lastFetched(repoDir: string): Promise<number | null> {
+  const common = await run(repoDir, ["rev-parse", "--git-common-dir"]);
   if (common === null) return null;
   const gitDir = path.resolve(repoDir, common.trim());
   let fetched = 0;
   let pushed = 0;
   try {
-    const head = fs.statSync(path.join(gitDir, "FETCH_HEAD"));
-    fetched = head.size > 0 ? head.mtimeMs : 0;
+    const file = path.join(gitDir, "FETCH_HEAD");
+    const head = fs.statSync(file);
+    const listsBranches = /\bbranch '/.test(fs.readFileSync(file, "utf-8"));
+    fetched = head.size > 0 && listsBranches ? head.mtimeMs : 0;
   } catch {
     fetched = 0;
   }

@@ -52,10 +52,6 @@ import {
   categoryRegistry,
 } from "../shared/agents/roles.js";
 import { loadHubPersonas } from "../shared/agents/hub-personas.js";
-import {
-  cameWithDenDir,
-  settleCameWithDen,
-} from "../shared/agents/came-with-den.js";
 import { personaHashOf } from "./persona-pin.js";
 import {
   runtimeIds,
@@ -117,7 +113,7 @@ export function addPersonaNewer(
 ): void {
   let all: Map<string, Persona>;
   try {
-    all = personas(d, d.agentsConfig(), ws);
+    all = personas(d, ws);
   } catch {
     return;
   }
@@ -134,20 +130,17 @@ export function addPersonaNewer(
   }
 }
 
-export function personas(
-  d: AgentsResolved,
-  cfg: ResolvedAgentsConfig,
-  ws?: string,
-): Map<string, Persona> {
+export function personas(d: AgentsResolved, ws?: string): Map<string, Persona> {
   try {
-    settleCameWithDen(d.stateDir());
+    const cfg = d.agentsConfig();
     const all = loadPersonas(
-      resolvePackDirs(cfg.personaPacks, d.distRoot()),
-      cameWithDenDir(d.stateDir()),
-      { defaultPack: cfg.defaultPackGuardrails, packs: cfg.packGuardrails },
       localPersonasDir(d.stateDir()),
       projectPersonaDirs(d, ws),
       loadHubPersonas(d.stateDir()),
+      {
+        dirs: resolvePackDirs(cfg.personaPacks, d.distRoot()),
+        guardrails: cfg.packGuardrails,
+      },
     );
     if (isServerScope(ws)) all.set(SERVER_PERSONA_ID, serverPersona());
     return all;
@@ -192,7 +185,7 @@ export function policyResolver(
     const key = rec.workspace;
     if (!byWs.has(key)) {
       try {
-        byWs.set(key, personas(d, cfg, rec.workspace));
+        byWs.set(key, personas(d, rec.workspace));
       } catch {
         byWs.set(key, null);
       }
@@ -260,13 +253,7 @@ function listed(p: Persona): ListedPersona {
 }
 
 export function listPersonas(d: AgentsResolved, ws?: string): ListedPersona[] {
-  return [
-    ...personas(
-      d,
-      agentsConfig(d),
-      isServerScope(ws) ? undefined : ws,
-    ).values(),
-  ]
+  return [...personas(d, isServerScope(ws) ? undefined : ws).values()]
     .sort((a, b) => a.id.localeCompare(b.id))
     .map(listed);
 }
@@ -276,11 +263,7 @@ export function personaDetail(
   id: string,
   ws?: string,
 ): ListedPersona & { instructions: string } {
-  const p = personas(
-    d,
-    agentsConfig(d),
-    isServerScope(ws) ? undefined : ws,
-  ).get(id);
+  const p = personas(d, isServerScope(ws) ? undefined : ws).get(id);
   if (!p) throw refused(`no persona "${id}"`, [], 404);
   return { ...listed(p), instructions: p.prompt };
 }
@@ -319,7 +302,7 @@ function checkedInput(d: AgentsResolved, body: unknown): PersonaInput {
 
 export function createPersona(d: AgentsResolved, body: unknown): ListedPersona {
   const input = checkedInput(d, body);
-  const all = personas(d, agentsConfig(d));
+  const all = personas(d);
   const id = newPersonaId(input, new Set(all.keys()));
   writeLocalPersona(d.stateDir(), id, input);
   return personaDetail(d, id);
@@ -330,7 +313,7 @@ export function updatePersona(
   id: string,
   body: unknown,
 ): ListedPersona {
-  const p = personas(d, agentsConfig(d)).get(id);
+  const p = personas(d).get(id);
   if (!p) throw refused(`no persona "${id}"`, [], 404);
   if (p.origin !== "local" || !localPersonaExists(d.stateDir(), id))
     throw new AgentError(
@@ -495,10 +478,7 @@ function personaCreateCheck(
     const home = personaHome(d, r, who, "add");
     if (!home.ok) return home;
     const input = checkedInput(d, personaFields(r));
-    const id = newPersonaId(
-      input,
-      new Set(personas(d, agentsConfig(d), home.ws).keys()),
-    );
+    const id = newPersonaId(input, new Set(personas(d, home.ws).keys()));
     const name = input.displayName ?? id;
     if (!home.ws)
       return {
@@ -538,10 +518,7 @@ export async function runPersonaCreate(
   const home = personaHome(d, args, {}, "add");
   if (!home.ok || !home.dir) throw usage(home.ok ? "no project" : home.error);
   const input = checkedInput(d, personaFields(args));
-  const id = newPersonaId(
-    input,
-    new Set(personas(d, agentsConfig(d), home.ws).keys()),
-  );
+  const id = newPersonaId(input, new Set(personas(d, home.ws).keys()));
   writeProjectPersona(home.dir, id, input);
   return personaDetail(d, id, home.ws);
 }
@@ -592,7 +569,7 @@ function personaUpdateCheck(
     const ws = mine ?? asked;
     if (ws && !d.workspaceExists(ws))
       return { ok: false, error: `no project "${ws}"` };
-    const p = personas(d, agentsConfig(d), ws).get(id);
+    const p = personas(d, ws).get(id);
     if (!p) return { ok: false, error: `no persona "${id}"` };
     if (mine && p.origin !== "project")
       return {
@@ -680,7 +657,7 @@ export async function runPersonaUpdate(
   const { id, project, repo: _r, copy, ...input } = args;
   if (copy === true) return copyPersona(d, String(id), input);
   if (typeof project !== "string") return updatePersona(d, String(id), input);
-  const p = personas(d, agentsConfig(d), project).get(String(id));
+  const p = personas(d, project).get(String(id));
   if (!p || p.origin !== "project")
     throw refused(`no persona "${String(id)}" in project ${project}`, [], 404);
   writeProjectPersona(
@@ -696,7 +673,7 @@ function copyPersona(
   id: string,
   body: unknown,
 ): ListedPersona {
-  const p = personas(d, agentsConfig(d)).get(id);
+  const p = personas(d).get(id);
   if (!p) throw refused(`no persona "${id}"`, [], 404);
   const input = checkedInput(d, body);
   if (p.origin !== "local") copyToLocalPersona(d.stateDir(), id, p.source);
@@ -705,7 +682,7 @@ function copyPersona(
 }
 
 export function deletePersona(d: AgentsResolved, id: string): void {
-  const p = personas(d, agentsConfig(d)).get(id);
+  const p = personas(d).get(id);
   if (!p) throw refused(`no persona "${id}"`, [], 404);
   if (p.origin !== "local" || !deleteLocalPersona(d.stateDir(), id))
     throw new AgentError(
