@@ -12,12 +12,13 @@ import {
 import { enText } from "../server/helpers/en-catalog.js";
 import { GateStore } from "../../../src/gate/store.js";
 import { GATE_DEFAULTS } from "../../../src/gate/rules.js";
+import { endKids } from "./end-kids.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];
 const strays: number[] = [];
-afterEach(() => {
-  for (const k of kids.splice(0)) if (k.exitCode === null) k.kill("SIGKILL");
+afterEach(async () => {
+  await endKids(kids);
   for (const p of strays.splice(0))
     try {
       process.kill(p, "SIGKILL");
