@@ -21,7 +21,9 @@ function tarball(tag: string, files: Record<string, string>): string {
     fs.writeFileSync(file, text);
   }
   const out = path.join(tmp, `${tag}.tgz`);
-  execFileSync("tar", ["-czf", out, "-C", root, "package"]);
+  execFileSync("tar", ["-czf", out, "-C", root, "package"], {
+    timeout: 60_000,
+  });
   return out;
 }
 
@@ -31,11 +33,17 @@ const built = (...names: string[]) =>
 const full = () => built(...ENTRIES);
 
 const check = (file: string) =>
-  spawnSync(process.execPath, [CHECK, file], { encoding: "utf-8" });
+  spawnSync(process.execPath, [CHECK, file], {
+    encoding: "utf-8",
+    timeout: 60_000,
+  });
 
 const missing = (tag: string, files: Record<string, string>) => {
   const r = check(tarball(tag, files));
-  return { status: r.status, names: r.stderr.match(/(?<=missing_island )\S+/g) };
+  return {
+    status: r.status,
+    names: r.stderr.match(/(?<=missing_island )\S+/g),
+  };
 };
 
 describe("issue 3318: the packed tarball carries the built islands", () => {
