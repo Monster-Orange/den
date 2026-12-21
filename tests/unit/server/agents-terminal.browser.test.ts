@@ -603,16 +603,16 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         0,
         n - 37,
       ) + "#0f3a9c1e-5b2d-4e8f-9a7c-1d2e3f4a5b6c";
-    const show = (text: string) =>
-      eventually(async () => {
-        pty("planner").emit(`\u001b[2J\u001b[H${text}\r\nEND3057\r\n`);
+    let screens = 0;
+    const show = (text: string) => {
+      const end = `END3057-${++screens}.`;
+      return eventually(async () => {
+        pty("planner").emit(`\u001b[2J\u001b[H${text}\r\n${end}\r\n`);
         return p
           .waitForFunction(
-            (sel) =>
-              (document.querySelector(sel)?.textContent ?? "").includes(
-                "END3057",
-              ),
-            pane,
+            ([sel, mark]) =>
+              (document.querySelector(sel!)?.textContent ?? "").includes(mark!),
+            [pane, end],
             { timeout: 1_000 },
           )
           .then(
@@ -620,6 +620,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
             () => false,
           );
       }, 20_000);
+    };
     const clickOpens = async (col: number, row: number) => {
       const before = (await opened(p)).length;
       expect(await linkAt(p, "planner", col, row)).toBe(true);
