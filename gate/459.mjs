@@ -342,14 +342,20 @@ export async function run(ctx, s) {
 
     const pg = ctx.page;
     await ctx.goto(pg, `/settings?project=${encodeURIComponent(r.ws)}&q=feed`);
-    const row = pg.locator(`[data-feed="${FEED}"]`);
+    const row = pg
+      .locator(".den-lrow[data-feed-state]")
+      .filter({ hasText: FEED });
     await row.waitFor({ timeout: 15000 }).catch(() => {});
     r.row = await row
-      .evaluate((e) => ({
-        state: e.getAttribute("data-feed-state"),
-        st: e.querySelector("[data-feed-st]")?.textContent?.trim() ?? null,
-        last: e.querySelector("[data-feed-last]")?.textContent?.trim() ?? null,
-      }))
+      .evaluate((e) => {
+        const why = e.querySelector(".den-lrow-why")?.textContent?.trim() ?? "";
+        const [st, ...rest] = why.split(" · ");
+        return {
+          state: e.getAttribute("data-feed-state"),
+          st: st || null,
+          last: rest.join(" · ") || null,
+        };
+      })
       .catch(() => null);
     r.rowWords = r.row?.state
       ? await words(pg, `feed.st.${r.row.state}`)

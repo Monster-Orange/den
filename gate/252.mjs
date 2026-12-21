@@ -121,7 +121,7 @@ async function openMode(ctx, ws, mode) {
   );
   const row = await agentRow(p);
   await waitOr(ctx, row, 20000, "row");
-  const more = p.getByRole("button", {
+  const more = p.locator(`.agrm[data-agent="${ID}"]`).getByRole("button", {
     name: await words(p, "ag.more", { id: ID }),
     exact: true,
   });
