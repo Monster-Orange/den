@@ -7,8 +7,17 @@ import type { StackConfig } from "./types.js";
 const LOOK_TIMEOUT_MS = 10_000;
 const DOWN_TIMEOUT_MS = 100_000;
 
-export const stackRepoPath = (s: StackConfig): string =>
+const stackRepoPath = (s: StackConfig): string =>
   path.join(s.repoPath ?? path.join(getReposRoot(), s.repo), s.dir ?? "");
+
+export function repoDir(s: StackConfig): string {
+  const dir = stackRepoPath(s);
+  if (!fs.existsSync(dir))
+    throw new Error(
+      `stack ${s.name}: ${dir} does not exist (clone ${s.repo} first)`,
+    );
+  return dir;
+}
 
 export function downWithoutRepo(
   s: StackConfig,

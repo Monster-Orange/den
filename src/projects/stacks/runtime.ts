@@ -6,7 +6,7 @@ import {
   routeFiles,
   thisDen,
 } from "./claims.js";
-import { downWithoutRepo, stackRepoPath } from "./gone-repo.js";
+import { downWithoutRepo, repoDir } from "./gone-repo.js";
 import { markStackDown, markStackUp } from "./stack-down-mark.js";
 import { checkBranchDatabase } from "./branch-database.js";
 import { parseEdgeAliases, hasHosts } from "./edge-names.js";
@@ -187,15 +187,6 @@ export function assertStackOwned(
       `would act on them. Give the stack a project of its own (compose.name in ` +
       `the repo's .den.yml), or stop that project yourself.`,
   );
-}
-
-export function repoDir(s: StackConfig): string {
-  const dir = stackRepoPath(s);
-  if (!fs.existsSync(dir))
-    throw new Error(
-      `stack ${s.name}: ${dir} does not exist (clone ${s.repo} first)`,
-    );
-  return dir;
 }
 
 function generatedEnv(
@@ -846,4 +837,4 @@ export function stackHealth(
   );
 }
 
-export { composeEnv, resolve, secretComposeEnv };
+export { composeEnv, repoDir, resolve, secretComposeEnv };
