@@ -61,7 +61,6 @@ config and manifest changes a distribution must make to move to it under
 - Tests: live check 2451 (the core journey on a shared edge) logs each step's time, gives each step its own limit, and clears what an earlier cut-off run left behind before it starts; live check 1668 finds an agent's home when the test install masks part of its resume token (issue 3217).
 - Tests: a live check for issue 3127 renames a project whose stack has a database on real Docker, and checks that `stack up` under the new name refuses or asks first, changes nothing until told, and then reads the same rows back.
 - Tests: the takeover's tests fail when a docker failure says nothing was changed again, and when a released record of another project skips the check that a name reads one way only (issue 3127).
-- Tests: the shared-edge route check of `stack up` is tested with an alias domain, a mixed-case domain and `--service` (issue 2744).
 
 ## [0.4.126] - 2026-12-19
 
