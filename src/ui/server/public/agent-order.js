@@ -3,6 +3,21 @@ export function orderable(r, serverWs) {
   return !!r && r.kind === "agent" && !!r.agent && r.workspace !== serverWs;
 }
 
+export function pinnable(r) {
+  return (
+    !!r &&
+    r.kind === "agent" &&
+    !!r.agent &&
+    !r.server &&
+    r.workspace !== "den-server"
+  );
+}
+
+export function listOrderable(r, serverWs, mine) {
+  if (r?.workspace === serverWs || r?.server) return false;
+  return orderable(r, serverWs) || (pinnable(r) && (!!r.pinned || mine));
+}
+
 export function orderGroup(rows, r, stoppedOf) {
   if (!r || r.kind !== "agent" || !r.agent) return [];
   const side = !!stoppedOf(r);

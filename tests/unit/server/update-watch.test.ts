@@ -179,4 +179,11 @@ describe("update-watch.mjs (SRV-1b)", () => {
     expect(await runWatch(file)).toBe(1);
     expect(state().state).toBe("rollback_failed");
   });
+
+  it("the restart never happened and the old version still serves: rolled_back, not rollback_failed (issue 2590)", async () => {
+    answer = () => ({ pid: 1111, version: "1.0.0" });
+    const { file } = plan();
+    expect(await runWatch(file)).toBe(0);
+    expect(state()).toMatchObject({ state: "rolled_back", pid: 1111 });
+  });
 });

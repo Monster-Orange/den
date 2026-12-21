@@ -11,9 +11,15 @@ import type { RotationPolicy } from "../shared/agents/rotation.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import type { SessionInfo } from "../sessions/types.js";
 import { ghPrState } from "../github/git/gh-pr-state.js";
+import {
+  ghIssueState,
+  type IssueStateLookup,
+} from "../github/git/gh-issue-state.js";
 import { ghBranchPr, type BranchPrLookup } from "../github/git/gh-branch-pr.js";
 import type { PrStateCheck } from "../shared/usage/report.js";
 import { GateStore, gateDir } from "../gate/store.js";
+import { tellWorkerEnded, type TellAgent } from "./worker-ended.js";
+import { savedWork } from "./saved-work.js";
 
 export const WORKER_END_GRACE_MS = 10 * 60_000;
 export const WORKER_PR_GAP_MS = 5 * 60_000;
@@ -22,7 +28,9 @@ const SHARED = new Set(["main", "master", "next/queue"]);
 export interface PrLookups {
   branchPr?: BranchPrLookup;
   prState?: PrStateCheck;
+  issueState?: IssueStateLookup;
   gateActors?: () => string[];
+  tell?: TellAgent;
 }
 
 interface Seen {
@@ -35,10 +43,53 @@ interface Seen {
 
 interface Tree {
   dir: string;
+  branch?: string;
   mergedHead?: string;
 }
 
 const seen = new Map<string, Seen>();
+const issuesSeen = new Map<string, { at: number; state: string }>();
+const ISSUE_BRANCH = /^w\/(\d+)-/;
+
+async function openIssue(
+  d: AgentsResolved,
+  rec: AgentRecord,
+  trees: Tree[],
+  owned: string[],
+  now: number,
+  o: PrLookups,
+): Promise<"issue" | "unreadable" | null> {
+  const numbers = [
+    ...new Set(
+      trees.flatMap((t) => {
+        const n = ISSUE_BRANCH.exec(t.branch ?? "")?.[1];
+        return n ? [Number(n)] : [];
+      }),
+    ),
+  ];
+  let unreadable = false;
+  for (const n of numbers) {
+    const key = `${d.stateDir()}\0${rec.id}\0${owned.join(" ")}\0${n}`;
+    let got = issuesSeen.get(key);
+    if (!got || (got.state !== "CLOSED" && now - got.at >= WORKER_PR_GAP_MS)) {
+      let state = "";
+      try {
+        state = (
+          await (o.issueState ?? ghIssueState(d.env))(n, { cwd: rec.cwd })
+        )
+          .trim()
+          .toUpperCase();
+      } catch {
+        state = "";
+      }
+      got = { at: now, state };
+      issuesSeen.set(key, got);
+    }
+    if (got.state === "OPEN") return "issue";
+    if (got.state !== "CLOSED") unreadable = true;
+  }
+  return unreadable ? "unreadable" : null;
+}
 
 function run(cwd: string, args: string[]) {
   return new Promise<{ ok: boolean; out: string }>((res) => {
@@ -171,6 +222,7 @@ async function lookUp(
     if (mine) states.set(mine.url, mine.state);
     next.trees.push({
       dir,
+      branch,
       ...(mine?.state === "MERGED" ? { mergedHead: mine.headRefOid } : {}),
     });
   }
@@ -196,6 +248,15 @@ function gateActorsNow(env: NodeJS.ProcessEnv): string[] {
   return new GateStore({ dir: gateDir(env) })
     .peekAll()
     .flatMap((e) => (e.actor ? [e.actor] : []));
+}
+
+function keepFor(d: AgentsResolved, id: string, why: string[]): boolean {
+  const now = readRecord(d.stateDir(), id);
+  if (now && (now.keptFor ?? []).join() !== why.join()) {
+    const { keptFor: _was, ...rest } = now;
+    writeRecord(d.stateDir(), why.length ? { ...rest, keptFor: why } : rest);
+  }
+  return why.length > 0;
 }
 
 export async function endFinishedWorker(
@@ -235,10 +296,26 @@ export async function endFinishedWorker(
   }
   if (now.getTime() - pr.overSince < WORKER_END_GRACE_MS) return false;
   if ((await leftRunningOf(d, rec, s)).length) return false;
-  for (const tree of pr.trees) if (await unfinished(tree)) return false;
+  const why: string[] = savedWork(d.stateDir(), rec);
+  for (const tree of pr.trees)
+    if (await unfinished(tree)) {
+      why.push("work");
+      break;
+    }
+  if (!why.length) {
+    const issue = await openIssue(d, rec, pr.trees, owned, now.getTime(), o);
+    if (issue) why.push(issue);
+  }
+  if (keepFor(d, rec.id, why)) return false;
   await stopAgent(d, rec.id, rec.workspace, { only: s.ref.id });
   const after = readRecord(d.stateDir(), rec.id);
-  if (after) writeRecord(d.stateDir(), { ...after, endedFor: owned });
   seen.delete(`${d.stateDir()}\0${rec.id}`);
+  if (!after?.stoppedAt) return true;
+  writeRecord(d.stateDir(), {
+    ...after,
+    endedFor: owned,
+    endedBy: { stoppedAt: after.stoppedAt, why: "pr_done", prs: owned },
+  });
+  await tellWorkerEnded(d, after, owned, o.tell);
   return true;
 }

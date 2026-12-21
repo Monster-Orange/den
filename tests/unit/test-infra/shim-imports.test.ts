@@ -21,13 +21,23 @@ function repo(files: Record<string, string>, shims: string[]): string {
     fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true });
     fs.writeFileSync(path.join(d, f), text);
   }
-  execFileSync("git", ["init", "-q"], { cwd: d });
-  execFileSync("git", ["add", "-A"], { cwd: d });
+  execFileSync("git", ["init", "-q"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: d,
+  });
+  execFileSync("git", ["add", "-A"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: d,
+  });
   return d;
 }
 
 function run(root: string) {
   const r = spawnSync(process.execPath, [SCRIPT, "--root", root], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf8",
   });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };

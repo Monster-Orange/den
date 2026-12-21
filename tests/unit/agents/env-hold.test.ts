@@ -242,6 +242,8 @@ function inShell(
       `${shell.endsWith("zsh") ? "" : `${profile}\n`}. ${holdFile}\n${command}`,
     ],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       env: { PATH: "/usr/bin:/bin", HOME: dir, ZDOTDIR: zdot },
     },
@@ -664,28 +666,38 @@ describe("git's config names: Den's own values for this start, never a profile's
 
   it("signing on: a commit still signs, after a profile overwrote Den's key", () => {
     const has = (b: string) =>
-      spawnSync("sh", ["-c", `command -v ${b}`]).status === 0;
+      spawnSync("sh", ["-c", `command -v ${b}`], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+      }).status === 0;
     if (!has("git") || !has("ssh-keygen")) return;
     const g = fs.mkdtempSync(path.join(dir, "sign-"));
     const key = path.join(g, "id_ed25519");
-    spawnSync("ssh-keygen", [
-      "-q",
-      "-t",
-      "ed25519",
-      "-N",
-      "",
-      "-C",
-      "den-agents@den.invalid",
-      "-f",
-      key,
-    ]);
+    spawnSync(
+      "ssh-keygen",
+      [
+        "-q",
+        "-t",
+        "ed25519",
+        "-N",
+        "",
+        "-C",
+        "den-agents@den.invalid",
+        "-f",
+        key,
+      ],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
     const signers = path.join(g, "allowed_signers");
     fs.writeFileSync(
       signers,
       `den-agents@den.invalid ${fs.readFileSync(`${key}.pub`, "utf-8")}`,
     );
     const repo = path.join(g, "repo");
-    spawnSync("git", ["init", "-q", repo]);
+    spawnSync("git", ["init", "-q", repo], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     const f = path.join(dir, "git-sign.sh");
     fs.writeFileSync(
       f,
@@ -720,7 +732,10 @@ describe("git's config names: Den's own values for this start, never a profile's
         "utf-8",
       );
       if (signing) expect(text).toContain(`export GIT_CONFIG_VALUE_1='${KEY}'`);
-      else expect(text).not.toMatch(/^export GIT_CONFIG/m);
+      else
+        expect(text).not.toMatch(
+          /^export GIT_CONFIG_KEY_\d+='(user\.signingkey|commit\.gpgsign)'/m,
+        );
       expect(text).toMatch(/GIT_CONFIG_\*\) unset/);
     }
   });

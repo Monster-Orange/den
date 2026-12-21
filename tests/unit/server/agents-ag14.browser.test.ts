@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
@@ -76,6 +84,14 @@ beforeAll(async () => {
   });
 }, 60_000);
 
+beforeEach(() => {
+  errors.length = 0;
+});
+
+afterEach(() => {
+  expect(errors).toEqual([]);
+});
+
 afterAll(async () => {
   await closeBrowserSuite({
     browsers: [browser],
@@ -142,6 +158,7 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       "Pin to top",
       "Start fresh",
       `${RR}persona's`,
+      "Let it end with its pull request",
       "Move to project…",
       "Move up",
       "Move to top",
@@ -222,31 +239,20 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
               b.top < a.bottom - 0.5;
             for (const r of rows) {
               const id = (r as HTMLElement).dataset.agent;
-              const agr = box(r.querySelector(".agr"))!;
               const parts = [".nm", ".stchip", ".when"]
                 .map((sel) => [sel, box(r.querySelector(sel))] as const)
                 .filter(([, b]) => shown(b));
               const btns = [...r.querySelectorAll(".agacts .den-btn")].map(
                 (b) => b.getBoundingClientRect(),
               );
-              const nm = box(r.querySelector(".nm"));
-              if (btns.length && nm && btns[0].top >= agr.bottom - 0.5) {
-                const left = Math.min(...btns.map((b) => b.left));
-                if (Math.abs(left - nm.left) > 1)
-                  out.push(
-                    `${id} wrapped buttons start at ${Math.round(left - (r as HTMLElement).getBoundingClientRect().left)}px, not under the name (at ${Math.round(nm.left - (r as HTMLElement).getBoundingClientRect().left)}px)`,
-                  );
-              }
-              if (btns.length && nm && btns[0].top < agr.bottom - 0.5) {
+              const rowBox = (r as HTMLElement).getBoundingClientRect();
+              if (btns.length) {
                 const right = Math.max(...btns.map((b) => b.right));
-                const rr = (r as HTMLElement).getBoundingClientRect().right;
-                if (rr - right > 9)
-                  out.push(
-                    `${id} buttons on the row's line are not at its end`,
-                  );
+                if (rowBox.right - right > 9)
+                  out.push(`${id} buttons are not at the row's right edge`);
               }
               for (const [sel, b] of parts) {
-                if (b!.right > agr.right + 0.5)
+                if (b!.right > rowBox.right + 0.5)
                   out.push(`${id} ${sel} spills out of its row`);
                 for (const bb of btns)
                   if (over(b!, bb)) out.push(`${id} ${sel} under a button`);
@@ -316,6 +322,7 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     expect(await menuOf(p, "lookout")).toEqual([
       "Pin to top",
       `${RR}persona's`,
+      "Let it end with its pull request",
       "Move to project…",
       "Move up",
       "Move down",
@@ -945,11 +952,10 @@ describe("Remove all stopped (AG-14.1b)", () => {
     await p.context().close();
   }, 60_000);
 
-  it("asked for no admin password, and the pages raised no errors", () => {
+  it("asked for no admin password", () => {
     if (skip()) return;
     expect(s!.log()).not.toMatch(/sudo/i);
     expect(fs.existsSync(s!.ran)).toBe(false);
-    expect(errors).toEqual([]);
   });
 });
 

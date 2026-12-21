@@ -1,6 +1,14 @@
 
-import { paneSettings, termPane } from "/term-pane.js";
+import {
+  cssVar,
+  followTermTheme,
+  paneSettings,
+  termPane,
+  termTheme,
+} from "/term-pane.js";
 import { imeOnce } from "/term-input.js";
+import { neverStarted } from "/agent-this-den.js";
+import { touchScroll } from "/term-touch.js";
 import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 const t = (key, vars) => globalThis.window?.denShell?.t?.(key, vars) ?? key;
@@ -46,34 +54,67 @@ export function serverAgentView(s, o = {}) {
   if (running)
     return {
       sub,
-      body: login + readsOnly + freshBtn,
+      body: (s.problem ? whyHtml(s, true) : login) + readsOnly + freshBtn,
       autoStart: false,
       terminal: s.sessionId,
     };
   if (!hasRuntime)
     return {
       sub,
-      body: noRuntimeHtml(s),
+      body:
+        noRuntimeHtml(s) +
+        `<div class="sa-acts"><button type="button" class="den-btn primary" data-act="reread">${esc(t("sa.retry"))}</button></div>`,
       autoStart: false,
       terminal: null,
     };
-  if (s.fresh && !o.popup)
+  if (neverStarted(s) && o.home)
     return {
       sub,
       body: `<p class="note" data-note="starting">${esc(t("sa.starting"))}</p>${readsOnly}`,
       autoStart: true,
       terminal: null,
     };
+  if (s.problem)
+    return {
+      sub,
+      body: whyHtml(s, false) + readsOnly + freshBtn,
+      autoStart: false,
+      terminal: null,
+    };
+  const never = neverStarted(s);
   return {
     sub,
     body:
-      `<div class="sa-idle" data-note="idle"><p>${esc(t("sa.idle", { name: s.name }))}</p>` +
+      `<div class="sa-idle" data-note="${never ? "never" : "idle"}"><p>${esc(never ? t("sa.never", { name: s.name }) : t("sa.idle", { name: s.name }))}</p>` +
       `<button type="button" class="den-btn primary" data-act="start">${esc(t("sa.start"))}</button></div>` +
       readsOnly +
-      freshBtn,
+      (never ? "" : freshBtn),
     autoStart: false,
     terminal: null,
   };
+}
+
+function whyHtml(s, running) {
+  const { kind, text } = s.problem;
+  const line =
+    kind === "login"
+      ? t("sa.why.login")
+      : text
+        ? t("sa.why.stopped", { why: text })
+        : t("sa.why.silent");
+  const signIn =
+    kind !== "login"
+      ? ""
+      : running
+        ? `<button type="button" class="den-btn primary" data-act="sign-in">${esc(t("sa.signIn"))}</button> `
+        : `<button type="button" class="den-btn primary" data-act="sign-in">${esc(t("sa.signIn"))}</button> `;
+  const retry = running || kind === "login"
+    ? ""
+    : `<button type="button" class="den-btn primary" data-act="start">${esc(t("sa.retry"))}</button>`;
+  return (
+    `<div class="note bad" data-note="stopped-why" data-kind="${esc(kind)}" role="alert">` +
+    `<p>${esc(line)}</p>${signIn}${retry}</div>`
+  );
 }
 
 function noRuntimeHtml(s) {
@@ -133,6 +174,7 @@ const st = {
   starting: false,
   autoTried: false,
   rereads: 0,
+  failure: null,
   trustLater: false,
   lookTimer: 0,
   staleTimer: 0,
@@ -191,10 +233,12 @@ function paint() {
   const q = new URLSearchParams(location.search);
   const v = serverAgentView(s, {
     trustLater: st.trustLater,
-    popup: q.has("settings") || q.has("account"),
+    home:
+      location.pathname === "/" && !q.has("settings") && !q.has("account"),
   });
   sub.textContent = v.sub;
-  body.innerHTML = v.body;
+  if (v.terminal) st.failure = null;
+  body.innerHTML = st.failure === null ? v.body : failedHtml(st.failure);
   const opts = runtimeOptionsHtml(s);
   pick.hidden = !opts;
   if (opts) pick.querySelector("select").innerHTML = opts;
@@ -234,15 +278,31 @@ async function refresh() {
     void start();
     return;
   }
-  if (st.autoTried && !v.terminal && v.autoStart && st.rereads < REREADS) {
-    st.rereads++;
-    setTimeout(() => void refresh(), 1000);
+  if (st.failure === null && st.autoTried && !v.terminal && v.autoStart) {
+    if (st.rereads < REREADS) {
+      st.rereads++;
+      setTimeout(() => void refresh(), 1000);
+    } else failed("");
   }
+}
+
+function failedHtml(why) {
+  const line = why ? t("sa.failed", { why }) : t("sa.why.silent");
+  return (
+    `<div class="note bad" data-note="failed" data-why="${why ? "error" : "unknown"}" role="alert"><p>${esc(line)}</p>` +
+    `<button type="button" class="den-btn primary" data-act="start">${esc(t("sa.retry"))}</button></div>`
+  );
+}
+
+function failed(why) {
+  st.failure = why;
+  st.root.querySelector("#sa-body").innerHTML = failedHtml(why);
 }
 
 async function start(button) {
   if (st.starting) return;
   st.starting = true;
+  st.failure = null;
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
@@ -251,9 +311,7 @@ async function start(button) {
   } catch (err) {
     st.starting = false;
     void release();
-    const body = st.root.querySelector("#sa-body");
-    const why = err?.message ?? String(err);
-    body.innerHTML = `<p class="note bad" data-note="failed" role="alert">${esc(t("sa.failed", { why, cli: CLI }))}</p>`;
+    failed(err?.message ?? String(err));
     return;
   }
   st.starting = false;
@@ -297,6 +355,7 @@ async function startFresh(button) {
     return;
   }
   closeTerminal();
+  st.failure = null;
   await window.denShell.busyAction(
     "fresh-start",
     (headers) =>
@@ -356,13 +415,6 @@ async function saveRuntime(id) {
 }
 
 
-function cssVar(name) {
-  const v = getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
-  return v || undefined;
-}
-
 async function csrf() {
   try {
     const r = await fetch("/api/session", { credentials: "same-origin" });
@@ -381,6 +433,7 @@ function closeTerminal() {
   p.conn?.stop();
   p.term?.dispose();
   p.observer?.disconnect();
+  p.unfollow?.();
   p.el.remove();
 }
 
@@ -412,17 +465,18 @@ async function openTerminal(id) {
     return;
   }
   if (p.closed) return;
-  const bg = cssVar("--sunken");
   const term = new lib.Terminal({
     fontFamily: cssVar("--mono") ?? "monospace",
     fontSize: 12,
     lineHeight: 1.25,
     scrollback: 5000,
-    theme: { background: bg, foreground: cssVar("--text"), cursorAccent: bg },
+    theme: termTheme(),
   });
   const fit = new lib.FitAddon();
   term.loadAddon(fit);
   term.open(el.querySelector(".tbox"));
+  touchScroll(term);
+  p.unfollow = followTermTheme(term);
   p.term = term;
   p.fit = fit;
   const refit = () => {
@@ -437,6 +491,7 @@ async function openTerminal(id) {
   p.observer.observe(el);
   const enc = new TextEncoder();
   const typeIn = (d) => {
+    if (p.conn?.keep(d)) return;
     if (p.sock?.readyState === WebSocket.OPEN) p.sock.send(enc.encode(d));
   };
   imeOnce(el, typeIn);
@@ -467,7 +522,8 @@ async function openTerminal(id) {
       p.sock = sock;
       refit();
       size();
-      term.focus();
+      const a = document.activeElement;
+      if (!a || a === document.body || p.el.contains(a)) term.focus();
     },
     onText: (msg) => {
       if (msg?.type === "exit") {
@@ -500,6 +556,13 @@ function paintRecon(p, r) {
     ?.addEventListener("click", () => p.conn.retry());
 }
 
+async function offerNewProject(link) {
+  const d = await fetch("/api/workspaces")
+    .then((r) => r.json())
+    .catch(() => null);
+  if (link && d && !Object.keys(d.workspaces ?? {}).length) link.hidden = false;
+}
+
 export async function mountServerAgentPage(root) {
   if (!root) return;
   st.root = root;
@@ -508,15 +571,21 @@ export async function mountServerAgentPage(root) {
     ["#sa-runtime > span", "sa.runsOn"],
     ["#sa-model > span", "sa.model"],
     ["#sa-open", "sa.openAgents"],
+    ["#sa-new-project", "sa.newProject"],
   ]) {
     const el = root.querySelector(sel);
     if (el) el.textContent = t(key);
   }
+  void offerNewProject(root.querySelector("#sa-new-project"));
   if (window.denShell?.apiOff?.()) return;
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-act]");
     if (b?.dataset.act === "start") void start(b);
     if (b?.dataset.act === "fresh") void startFresh(b);
+    if (b?.dataset.act === "reread") void refresh();
+    if (b?.dataset.act === "sign-in")
+      if (st.pane) st.pane.term?.focus();
+      else void start(b);
     if (b?.dataset.act === "trust-yes" || b?.dataset.act === "trust-no")
       void answerTrust(b.dataset.act === "trust-yes" ? "yes" : "no", b);
   });

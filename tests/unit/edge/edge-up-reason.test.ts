@@ -92,7 +92,11 @@ describe("the edge's own spec, as Den renders it", () => {
     );
     expect(
       Object.entries(s.mounts)
-        .map(([dst, src]) => `${src.replace(ROOT, ".")}:${dst}:ro`)
+        .map(([dst, src]) =>
+          src.startsWith("volume:")
+            ? `${src.replace(/^volume:.*-/, "")}:${dst}`
+            : `${src.replace(ROOT, ".")}:${dst}:ro`,
+        )
         .sort(),
     ).toEqual([...svc.volumes].sort());
     expect(s.networks).toEqual([...svc.networks].sort());

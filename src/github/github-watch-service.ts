@@ -3,6 +3,7 @@ import { readUserConfig } from "../shared/den-config.js";
 import { ghGet } from "./watch/gh-http.js";
 import { githubWatchSettings } from "./watch/settings.js";
 import { watchStatusFile } from "./watch/status-line.js";
+import { startWatchPump } from "./watch/pump.js";
 import { GithubWatcher } from "./watch/watcher.js";
 import { WatchFollowUps } from "./watch/follow-up.js";
 import type { Delivery } from "../hub-link/hub-delivery.js";
@@ -21,7 +22,7 @@ function settingsNow() {
 }
 
 let watcher: GithubWatcher | null = null;
-let timer: NodeJS.Timeout | null = null;
+let stopPump: (() => void) | null = null;
 let relay: (dv: Delivery) => Promise<boolean> = async () => false;
 let landed: ((id: string) => boolean) | undefined;
 let logLine: ((line: string) => void) | undefined;
@@ -78,20 +79,12 @@ export function startGithubWatch(d: {
   landed = d.landed;
   logLine = d.log;
   const w = githubWatcher();
-  if (timer) clearInterval(timer);
-  let busy = false;
-  timer = setInterval(() => {
-    if (busy) return;
-    busy = true;
-    w.tick()
-      .then(() => w.deliver())
-      .then(() => watchFollowUps().tick())
-      .catch((e) =>
-        d.log?.(
-          `github watch: ${String((e as Error)?.message ?? e).slice(0, 200)}`,
-        ),
-      )
-      .finally(() => (busy = false));
-  }, PUMP_MS);
-  timer.unref();
+  stopPump?.();
+  stopPump = startWatchPump({
+    tick: () => w.tick(),
+    deliver: () => w.deliver(),
+    followUps: () => watchFollowUps().tick(),
+    everyMs: PUMP_MS,
+    log: d.log,
+  });
 }

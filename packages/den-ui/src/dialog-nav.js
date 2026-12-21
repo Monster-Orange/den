@@ -1,8 +1,8 @@
-import { askConfirm, dialogHtml, dialogWord, mountDialog } from "./dialog.js";
+import { askChoice, askConfirm, dialogHtml, dialogWord, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 import { buttonHtml } from "./button.js";
 
-const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo"];
+const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo", "saveAsk", "save"];
 
 function wordsOf(lang, given) {
   const w = { close: dialogWord("close", lang) };
@@ -349,6 +349,8 @@ export function dialogNavHtml(o) {
     "data-dn-discard": w.discard,
     "data-dn-yes": w.discardYes,
     "data-dn-no": w.discardNo,
+    "data-dn-save-ask": w.saveAsk,
+    "data-dn-save": w.save,
     ...Object.fromEntries(Object.entries(o.attrs ?? {}).filter(([k]) => /^data-[a-z0-9-]+$/.test(k))),
   };
   if (o.as === "dialog")
@@ -379,6 +381,33 @@ const bold = (text, q) => {
     ? esc(text)
     : `${esc(text.slice(0, i))}<b>${esc(text.slice(i, i + q.length))}</b>${esc(text.slice(i + q.length))}`;
 };
+const UNSPACED = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+const atWord = (text, q) => {
+  const t = lower(text);
+  for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + 1))
+    if (!i || UNSPACED.test(q[0]) || !/[\p{L}\p{N}]/u.test(t[i - 1])) return true;
+  return false;
+};
+const lead = (q, name, rest) => (!q ? 0 : atWord(name, q) ? 2 : atWord(rest, q) ? 1 : 0);
+function byLead(list) {
+  const rows = [...list.querySelectorAll(".dn-row")];
+  rows.forEach((r, i) => (r._dnAt ??= i));
+  const runs = [];
+  for (const r of rows) {
+    const run = runs.at(-1);
+    let next = run?.at(-1).nextElementSibling;
+    while (next?.matches(".dn-hit")) next = next.nextElementSibling;
+    if (next === r) run.push(r);
+    else runs.push([r]);
+  }
+  for (const run of runs) {
+    const mark = document.createComment("");
+    run[0].before(mark);
+    const sorted = [...run].sort((a, b) => b._dnLead - a._dnLead || a._dnAt - b._dnAt);
+    const groups = sorted.map((r) => [r, ...(r._dnHits ?? [])]);
+    mark.replaceWith(...groups.flat());
+  }
+}
 const phone = () => window.matchMedia("(max-width: 600px)").matches;
 const fire = (root, name, detail) =>
   root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
@@ -392,6 +421,8 @@ function search(root, raw) {
   const list = root.querySelector(".dn-list, .dn-tree");
   const none = root.querySelector("[data-dn-none]");
   if (!list) return;
+  root.classList.toggle("dn-q-on", Boolean(q));
+  root.classList.remove("dn-picked");
   for (const h of list.querySelectorAll(".dn-hit, .dn-empty")) h.remove();
   let any = false;
   const inTree = list.matches(".dn-tree");
@@ -399,6 +430,8 @@ function search(root, raw) {
     const pane = paneEl(root, r.dataset.pane);
     const label = r.querySelector(".dn-row-t") ?? r;
     const title = r.dataset.title ?? (r.dataset.title = label.textContent);
+    r._dnLead = 0;
+    r._dnHits = [];
     if (!q) {
       r.hidden = false;
       label.textContent = title;
@@ -412,9 +445,12 @@ function search(root, raw) {
         .filter((e) => !seen.has(e.dataset.entry))
         .map((e) => ({ e, id: e.dataset.entry, label: entryLabel(e) }))
         .filter(({ e, label }) => label && lower(`${label} ${entryHelp(e)}`).includes(q))
-        .map(({ id, label }) => ({ id, label })),
-    ].slice(0, 6);
-    const self = lower(title).includes(q) || lower(pane?.dataset.terms).includes(q);
+        .map(({ e, id, label }) => ({ id, label, terms: entryHelp(e), more: Boolean(e.closest(".dn-k-morebox")) })),
+    ];
+    for (const e of hits) e.lead = lead(q, e.label, e.terms);
+    hits.sort((a, b) => b.lead - a.lead);
+    r._dnLead = Math.max(lead(q, title, pane?.dataset.terms), ...hits.map((e) => e.lead));
+    const self = lower(title).includes(q) || atWord(pane?.dataset.terms, q);
     r.hidden = !self && !hits.length;
     label.innerHTML = bold(title, q);
     any ||= !r.hidden;
@@ -432,10 +468,19 @@ function search(root, raw) {
         c.textContent = kitT(document.documentElement.lang || "en", "kit.dn.hitIn", { section: title });
         a.append(c);
       }
+      if (e.more) {
+        const m = document.createElement("span");
+        m.className = "dn-hit-more";
+        m.dataset.dnUnder = "";
+        m.textContent = kitT(document.documentElement.lang || "en", "kit.dn.underMore");
+        a.append(m);
+      }
       after.after(a);
       after = a;
+      r._dnHits.push(a);
     }
   }
+  byLead(list);
   for (const c of list.querySelectorAll(".dn-cap")) c.hidden = Boolean(q);
   if (list.matches(".dn-tree")) any = treeFilter(list, q) || any;
   if (none) {
@@ -634,7 +679,7 @@ function wireTree(root, tree, h) {
 function entriesOf(pane) {
   try {
     const v = JSON.parse(pane?.dataset.dnEntries || "[]");
-    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label), terms: String(e.terms ?? "") })) : [];
+    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label), terms: String(e.terms ?? ""), more: e.more === true })) : [];
   } catch {
     return [];
   }
@@ -655,6 +700,8 @@ function flash(root, pane, entry, tries = 0) {
   if (!at && tries < 40) return void setTimeout(() => flash(root, pane, entry, tries + 1), 50);
   const el = at;
   if (!el) return;
+  const box = el.closest(".dn-k-morebox[hidden]");
+  if (box) openMore(box, true);
   inPane(el);
   el.classList.remove("dn-flash");
   void el.offsetWidth;
@@ -664,6 +711,11 @@ function flash(root, pane, entry, tries = 0) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) el._dnFlash = setTimeout(done, 1800);
   else el.addEventListener("animationend", done, { once: true });
   el.querySelector("input, select, textarea, button")?.focus({ preventScroll: true });
+}
+
+function openMore(box, open) {
+  box.hidden = !open;
+  box.previousElementSibling?.setAttribute("aria-expanded", String(open));
 }
 
 function toList(root) {
@@ -719,11 +771,14 @@ function wireCommon(root, h) {
     q.focus();
   });
   root.addEventListener("click", (e) => {
+    const more = e.target.closest?.(".dn-k-morebtn");
+    if (more) return openMore(more.nextElementSibling, more.nextElementSibling.hidden);
     const a = e.target.closest?.("a");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (a.matches(".dn-ctx-row")) return;
     if (a.matches(".dn-row, .dn-hit")) {
       e.preventDefault();
+      root.classList.add("dn-picked");
       h.pick(a.dataset.pane, a.dataset.entry);
     } else if (a.hasAttribute("data-dn-back")) {
       e.preventDefault();
@@ -780,14 +835,19 @@ const boxOf = (dlg, sel) => (sel === ":scope" ? dlg : dlg.querySelector(sel));
 function placeOf(dlg) {
   const el = document.activeElement;
   const tops = SCROLLERS.map((sel) => [sel, boxOf(dlg, sel)?.scrollTop ?? 0]);
-  if (!el || el === dlg || !dlg.contains(el)) return { tops };
+  const open = [...dlg.querySelectorAll(".dn-k-morebox:not([hidden])")].map((b) => b.id);
+  if (!el || el === dlg || !dlg.contains(el)) return { tops, open };
   const own = ["data-dn-action", "data-dn-item", "name", "value", "data-pane", "data-entry", "href"]
     .filter((a) => el.hasAttribute(a))
     .map((a) => `[${a}="${CSS.escape(el.getAttribute(a))}"]`)
     .join("");
-  return { tops, focus: el.id ? `#${CSS.escape(el.id)}` : el.tagName.toLowerCase() + own, row: el.closest("[data-entry]")?.dataset.entry };
+  return { tops, open, focus: el.id ? `#${CSS.escape(el.id)}` : el.tagName.toLowerCase() + own, row: el.closest("[data-entry]")?.dataset.entry };
 }
 function goBack(dlg, place) {
+  for (const id of place.open ?? []) {
+    const box = dlg.querySelector(`#${CSS.escape(id)}`);
+    if (box) openMore(box, true);
+  }
   if (place.focus) {
     const row = place.row && dlg.querySelector(`.dn-pane:not([hidden]) [data-entry="${CSS.escape(place.row)}"]`);
     const to = row?.querySelector(place.focus) ?? dlg.querySelector(place.focus) ?? row?.querySelector("button, a[href], input, select, textarea");
@@ -834,6 +894,9 @@ async function fillPane(root, pane, o, again = false) {
 }
 
 function unsaved(dlg) {
+  const held = dlg._dnChanged?.();
+  if (held) return held;
+  if (dlg._dnChanged) return null;
   for (const el of dlg.querySelectorAll(
     ".dn-pane input:not([type]), .dn-pane input[type=text], .dn-pane input[type=email], .dn-pane input[type=url], .dn-pane input[type=number], .dn-pane textarea",
   )) {
@@ -979,7 +1042,11 @@ export function mountDialogNav(o) {
       void switchContext(e.detail.href);
     });
     wireCommon(dlg, {
-      pick,
+      pick: (pane, entry) => {
+        const el = state?.dlg === dlg && dlg._dnSave ? unsaved(dlg) : null;
+        if (el) return ask(dlg, el, () => pick(pane, entry));
+        return pick(pane, entry);
+      },
       back() {
         if (state?.dlg === dlg && state.paned) return history.back();
         toList(dlg);
@@ -1149,13 +1216,34 @@ export function mountDialogNav(o) {
     if (place) {
       goBack(dlg, place);
       await filled;
-      if (mine === asked && state?.dlg === dlg) goBack(dlg, document.activeElement && dlg.contains(document.activeElement) ? { tops: place.tops } : place);
+      if (mine === asked && state?.dlg === dlg) goBack(dlg, document.activeElement && dlg.contains(document.activeElement) ? { tops: place.tops, open: place.open } : place);
       return;
     }
     (dlg.querySelector('.dn-pj-h[aria-current], .dn-pj.dn-open > .dn-pj-h, .dn-ctx-row[aria-current], select[data-context-pick]') ?? dlg.querySelector(".dn-q"))?.focus?.();
   }
 
-  function ask(dlg, el) {
+  function ask(dlg, el, then) {
+    if (dlg._dnSave) {
+      void askChoice({
+        title: dlg.dataset.dnSaveAsk,
+        message: dlg._dnSummary?.() ?? "",
+        report: false,
+        saveLabel: dlg.dataset.dnSave,
+        discardLabel: dlg.dataset.dnYes,
+        keepLabel: dlg.dataset.dnNo,
+        opener: el,
+      }).then(async (c) => {
+        if (c === "discard") {
+          await dlg._dnDiscard?.();
+          if (then) then();
+          else close({ force: true });
+        } else if (c === "save" && (await dlg._dnSave())) {
+          if (then) then();
+          else close({ force: true });
+        } else el.focus();
+      });
+      return;
+    }
     const field = (el.labels?.[0]?.textContent || el.getAttribute("aria-label") || el.name || "").trim();
     void askConfirm({
       message: (dlg.dataset.dnDiscard || "").replace("{field}", field),

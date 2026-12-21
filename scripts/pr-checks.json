@@ -102,6 +102,14 @@
       "reason": "runner setup: the local command runs in the checkout you have"
     },
     {
+      "ci": "Wait 45 s before the second checkout",
+      "reason": "runner setup: it waits before the checkout's second try (issue 3138)"
+    },
+    {
+      "ci": "Check out, second try (the first one failed on the network to github.com)",
+      "reason": "runner setup: the checkout's second try (issue 3138); the local command runs in the checkout you have"
+    },
+    {
       "ci": "actions/setup-node",
       "reason": "runner setup: the local command runs on the Node you have"
     },

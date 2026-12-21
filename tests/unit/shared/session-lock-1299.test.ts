@@ -144,7 +144,7 @@ describe("issue 1299: web.sessions_lock_wait_ms", () => {
       /id: "access\.sessions_lock_wait"[\s\S]{0,900}web_sessions\.lock_wait_ms/,
     );
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {

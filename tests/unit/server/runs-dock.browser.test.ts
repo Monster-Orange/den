@@ -10,6 +10,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { enText } from "./helpers/en-catalog.js";
+import { until } from "../helpers/find.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -115,7 +116,7 @@ async function shellPrefs(): Promise<{ dock: boolean; dockHeight: number }> {
 async function open(
   url: string,
   width = 1280,
-  o: { keep?: boolean } = {},
+  o: { keep?: boolean; before?: (p: Page) => Promise<unknown> } = {},
 ): Promise<Page> {
   if (!o.keep) await resetDock();
   const ctx = await browser!.newContext({
@@ -135,6 +136,7 @@ async function open(
     }
   }, latest);
   const p = await ctx.newPage();
+  await o.before?.(p);
   await p.goto(`http://localhost:${port}${url}`);
   await p.waitForSelector("#den-dock .den-bar");
   return p;
@@ -437,6 +439,49 @@ describe("the runs dock (R16)", () => {
     await p.context().close();
   }, 30_000);
 
+  it("a click on Show runs before the page's first settings read lands keeps the dock open", async () => {
+    if (!browser) return;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((ok) => (release = ok));
+    const p = await open("/services", 1280, {
+      before: (pg) =>
+        pg.route("**/api/settings", async (r) => {
+          const req = r.request();
+          if (req.method() !== "GET" || req.headers().accept?.includes("json"))
+            return r.continue();
+          const res = await r.fetch();
+          const body = (await res.json()) as { shell?: object };
+          await held;
+          await r.fulfill({
+            response: res,
+            json: {
+              ...body,
+              shell: { ...body.shell, dock: false, collapsed: true },
+            },
+          });
+        }),
+    });
+    const saved = p.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" && r.url().endsWith("/api/settings"),
+    );
+    await p.click('#den-dock [data-act="dock"]');
+    await p.waitForSelector("#den-dock-out");
+    await saved;
+    release();
+    await p.waitForFunction(() =>
+      Object.keys(localStorage).some(
+        (k) =>
+          k.endsWith("-shell") &&
+          JSON.parse(localStorage[k]).collapsed === true,
+      ),
+    );
+    expect(await runs(p, "isOpen")).toBe(true);
+    expect(await p.$("#den-dock-out")).not.toBeNull();
+    await p.unrouteAll({ behavior: "ignoreErrors" });
+    await p.context().close();
+  }, 45_000);
+
   it("R16a: open/closed and the height are user prefs: a reload and a fresh browser keep them; the drag stops at half the window", async () => {
     if (!browser) return;
     const p = await open("/services");
@@ -451,10 +496,10 @@ describe("the runs dock (R16)", () => {
     expect(
       await p.$eval("#den-dock-out", (e) => getComputedStyle(e).height),
     ).toBe("400px");
-    await p.waitForFunction(async (u) => {
-      const s = await (await fetch(u)).json();
-      return s.shell.dock === true && s.shell.dockHeight === 400;
-    }, `http://localhost:${port}/api/settings`);
+    await until("the open dock and its height to be saved", async () => {
+      const s = await shellPrefs();
+      return s.dock === true && s.dockHeight === 400;
+    });
     expect(await shellPrefs()).toMatchObject({ dock: true, dockHeight: 400 });
     await p.reload();
     await p.waitForSelector("#den-dock-out");
@@ -468,9 +513,9 @@ describe("the runs dock (R16)", () => {
       await q.$eval("#den-dock-out", (e) => getComputedStyle(e).height),
     ).toBe("400px");
     await q.click('#den-dock [data-act="dock"]');
-    await q.waitForFunction(
-      async (u) => (await (await fetch(u)).json()).shell.dock === false,
-      `http://localhost:${port}/api/settings`,
+    await until(
+      "the closed dock to be saved",
+      async () => (await shellPrefs()).dock === false,
     );
     await q.context().close();
     const r = await open("/logs", 1280, { keep: true });

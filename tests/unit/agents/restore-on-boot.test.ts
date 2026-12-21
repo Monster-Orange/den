@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { connectHost } from "../../../src/sessions/client.js";
@@ -11,14 +11,11 @@ import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   markInterrupted,
   resolveAgentsDeps,
+  resumeAgent,
 } from "../../../src/agents/agent-ops.js";
 import { noteStartedWithoutHub } from "../../../src/agents/agent-routes.js";
 import { hubToolsMissing } from "../../../src/ui/cli/mcp-reconnect.js";
-import {
-  HUB_PROOF_MS,
-  noteHubMcpAnswer,
-  noteHubMcpProof,
-} from "../../../src/shared/agents/hub-mcp-connect.js";
+import { hubMcpHooks } from "../../../src/shared/agents/hub-mcp-connect.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 const hubHere = async () => ({
@@ -27,6 +24,24 @@ const hubHere = async () => ({
 });
 
 afterEach(cleanupRigs);
+
+function listedTools(r: Rig, id: string): void {
+  const hooks = hubMcpHooks(r.stateDir);
+  hooks.onMcpInit(id, { ok: true });
+  hooks.onMcpToolsList(id, { ok: true });
+}
+
+async function missingLater(
+  d: ReturnType<typeof resolveAgentsDeps>,
+): Promise<string[]> {
+  const later = Date.now() + 60_000;
+  const clock = jest.spyOn(Date, "now").mockReturnValue(later);
+  try {
+    return (await hubToolsMissing(d)).map((m) => m.id).sort();
+  } finally {
+    clock.mockRestore();
+  }
+}
 
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 const record = (r: Rig, id: string) =>
@@ -51,13 +66,12 @@ async function typeInto(r: Rig, id: string, text: string): Promise<void> {
 }
 
 function persona(r: Rig, name: string, extra = ""): void {
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, `${name}.md`),
     `---\nname: ${name}\n${extra}---\nYou work.\n`,
   );
-  r.config.personaPacks = ["personas"];
 }
 
 const modeOf = (args: string[]) => {
@@ -138,6 +152,40 @@ describe("0.4.46: agents.restore_on_boot", () => {
     expect(late.withoutHub.sort()).toEqual(["helper", "planner"]);
   }, 60_000);
 
+  async function helperStartsWhileDenWaits(reachedHub: boolean) {
+    const r = await fourThenRestart();
+    const d = resolveAgentsDeps(r.deps);
+    let asked = 0;
+    const found = await markInterrupted(d, {
+      restoreAll: true,
+      hubUp: async () => {
+        if (asked++ === 0) {
+          await resumeAgent(d, "helper");
+          if (reachedHub) {
+            listedTools(r, "helper");
+          }
+        }
+        return false;
+      },
+      hubWaitMs: 20,
+      hubPollMs: 10,
+    });
+    return { found, missing: await missingLater({ ...d, hub: hubHere }) };
+  }
+
+  it("issue 2637: one already running when Den gets to it, which never calls Hub, is on the reconnect list too", async () => {
+    const { found, missing } = await helperStartsWhileDenWaits(false);
+    expect(found.failed.map((f) => f.agent)).toEqual(["helper"]);
+    expect(found.resumed).toEqual(["planner"]);
+    expect(missing).toEqual(["helper", "planner"]);
+  }, 30_000);
+
+  it("issue 2637: one already running that has Hub's tools since it started is left alone", async () => {
+    const { found, missing } = await helperStartsWhileDenWaits(true);
+    expect(found.failed.map((f) => f.agent)).toEqual(["helper"]);
+    expect(missing).toEqual(["planner"]);
+  }, 30_000);
+
   it("issue 2276: started without Hub, each is kept where the reconnect loop reads it until its session proves it has Hub", async () => {
     const r = await fourThenRestart();
     const d = resolveAgentsDeps(r.deps);
@@ -147,14 +195,10 @@ describe("0.4.46: agents.restore_on_boot", () => {
       hubWaitMs: 20,
       hubPollMs: 10,
     });
-    const missing = async (ahead: number) =>
-      (await hubToolsMissing({ ...d, hub: hubHere }, Date.now() + ahead))
-        .map((m) => m.id)
-        .sort();
-    expect(await missing(HUB_PROOF_MS + 1)).toEqual(["helper", "planner"]);
-    noteHubMcpAnswer(r.stateDir, "helper", { ok: true });
-    noteHubMcpProof(r.stateDir, "helper");
-    expect(await missing(HUB_PROOF_MS + 1)).toEqual(["planner"]);
+    const missing = () => missingLater({ ...d, hub: hubHere });
+    expect(await missing()).toEqual(["helper", "planner"]);
+    listedTools(r, "helper");
+    expect(await missing()).toEqual(["planner"]);
   }, 60_000);
 
   it("the bell says how many started without Hub", () => {

@@ -181,7 +181,7 @@ describe("gate status and the Gate panel show the flag (issue 999)", () => {
     expect(src).toMatch(/t\("gate\.padded"/);
     const pub = path.join(process.cwd(), "src/ui/server/public");
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ])

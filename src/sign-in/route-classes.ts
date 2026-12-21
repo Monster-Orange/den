@@ -1,6 +1,9 @@
 import { pathMatches } from "./path-matches.js";
+import { NOTIFICATION_WRITE_ROUTES } from "./notification-route-classes.js";
 import { PERSONA_ROUTES } from "./persona-route-classes.js";
+import { SERVER_ENV_ROUTES } from "./server-env-route-classes.js";
 import { UI_FILE_ROUTES } from "./ui-file-routes.js";
+import { COACH_WRITE_ROUTES } from "./coach-route-classes.js";
 
 export { pathMatches };
 export type RouteClass = "readonly" | "mutating" | "shell-grade";
@@ -63,6 +66,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/settings.html",
     "/health-rollup.js",
     "/:domain/ui/:file",
+    "/islands/:file",
     "/favicon.ico",
     "/favicon.svg",
     "/apple-touch-icon.png",
@@ -129,6 +133,8 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/release/deploy/active",
     "/api/changelog",
     "/api/coach",
+    "/api/coach/page",
+    "/api/coach/worth",
     "/api/sudo-password/status",
     "/api/sudo-password/vault-status",
     "/api/scope",
@@ -366,26 +372,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/web/fixture-person",
     "issue 810: whether this is a test install and its fixture person is set up (never the secret)",
   ),
-  M(
-    ["POST"],
-    "/api/coach/run",
-    "issue 52: the Coach's Run now, a person's (read-only: it reads transcripts and saves counts)",
-  ),
-  M(
-    ["POST"],
-    "/api/coach/dismiss",
-    "issue 52: Dismiss a Coach finding, a person's (a reason kept when given)",
-  ),
-  M(
-    ["POST"],
-    "/api/coach/undismiss",
-    "issue 52: Undo a Coach finding's dismissal, a person's",
-  ),
-  M(
-    ["POST"],
-    "/api/coach/apply",
-    "issue 110: Apply a Coach finding's change, a person's: it asks for a held write, which waits for a person's Allow",
-  ),
+  ...COACH_WRITE_ROUTES,
   M(
     ["POST"],
     "/api/web/fixture-person",
@@ -514,11 +501,7 @@ export const ROUTES: readonly RouteEntry[] = [
   M(["POST"], "/api/settings/undo", "puts a setting back (user.yml)"),
   M(["POST"], "/api/web-url"),
   M(["POST"], "/api/web-url/adopt"),
-  M(
-    ["POST"],
-    "/api/keep-running-after-logout",
-    "re-installs Den's launchd jobs in the chosen mode",
-  ),
+  ...SERVER_ENV_ROUTES,
   M(
     ["POST", "DELETE"],
     "/api/agents/signin-token",
@@ -841,6 +824,11 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/agents/self/issue-write",
     "issue_write: an agent (its own token only) writes a GitHub issue in its own project's repos; audited",
   ),
+  M(
+    ["POST"],
+    "/api/agents/self/review-ok",
+    "review_ok: an agent (its own token only) signs and posts its OK on a pull request's head in its own project's repos; audited",
+  ),
   R(
     "/api/agents/self/github-watches",
     "An agent's own watches in the shared GitHub watcher (its token only); reads Den's state, asks GitHub nothing",
@@ -855,23 +843,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/agents/self/github-watches/cancel",
     "An agent stops one of its own GitHub watches",
   ),
-  M(["POST"], "/api/notifications/read", "NT-3: mark notifications read"),
-  M(["POST"], "/api/notifications/clear", "NT-3: clear the read ones"),
-  M(
-    ["POST"],
-    "/api/notifications/mute",
-    "NT-3: mute an agent or a project for a time",
-  ),
-  M(
-    ["POST"],
-    "/api/notifications/withdraw",
-    "Issue 1008: withdraw a question settled elsewhere (the agent that asked, or the person); audited",
-  ),
-  M(
-    ["POST"],
-    "/api/notifications/looking",
-    "NT-2: a page shows these agents now, so they don't notify",
-  ),
+  ...NOTIFICATION_WRITE_ROUTES,
   R(
     "/api/alerts",
     "Issue 172: the person's new alerts (an agent needs them) for an open tab to show; never an agent's",

@@ -36,10 +36,7 @@
  * Its capture writes the record.
  */
 import { visualOff } from "../helpers/visual-guard.js";
-import {
-  visualEnvOf,
-  writeVisualEnv,
-} from "../../../src/gate/visual.js";
+import { visualEnvOf, writeVisualEnv } from "../../../src/gate/visual.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -62,7 +59,11 @@ import {
   type NavDiff,
   type NavSnapshot,
 } from "../../../packages/den-ui/inventory/nav-inventory.js";
-import { DEN_HOST_SLOTS, referenceFile } from "./nav-inventory-helpers.js";
+import {
+  closedIfItThrows,
+  DEN_HOST_SLOTS,
+  referenceFile,
+} from "./nav-inventory-helpers.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const CAPTURE = process.env.DEN_UI_NAV_CAPTURE === "1";
@@ -119,6 +120,12 @@ async function open(
     colorScheme: "light",
     reducedMotion: "reduce",
   });
+  return closedIfItThrows(ctx, () => ready(ctx));
+}
+
+async function ready(
+  ctx: BrowserContext,
+): Promise<{ p: Page; ctx: BrowserContext }> {
   await ctx.addInitScript(() => {
     try {
       localStorage.setItem("den-changelog-seen", "9.9.0");
@@ -139,6 +146,15 @@ async function open(
       role: "Owner",
     };
     await route.fulfill({ response: res, json: j });
+  });
+  await ctx.route("**/api/sessions/helpers*", async (route) => {
+    try {
+      const res = await route.fetch();
+      const j = (await res.json()) as Record<string, unknown>;
+      await route.fulfill({ response: res, json: { ...j, agents: 1 } });
+    } catch {
+      return;
+    }
   });
   await ctx.route("**/api/server-info", async (route) => {
     const res = await route.fetch();
@@ -257,6 +273,8 @@ const EXPECT: Record<string, string[]> = {
   move3: [
     "#den-search > kbd box.left",
     "#den-search > kbd box.right",
+    "#den-search > span.den-search-ic > svg box.left",
+    "#den-search > span.den-search-ic > svg box.right",
     "#den-search > span.den-search-ic box.left",
     "#den-search > span.den-search-ic box.right",
     "#den-search > span.den-search-ph box.left",
@@ -295,6 +313,7 @@ const EXPECT: Record<string, string[]> = {
   ],
   kbdIcon: [
     "#den-search > kbd element",
+    "#den-search > span.den-search-ic > svg element",
     "#den-search > span.den-search-ic element",
     "#den-search > span.den-search-ph box.right",
   ],
@@ -375,7 +394,7 @@ for (const b of BROWSERS)
           const snap = await snapOf(p);
           expect(formatNavDiffs(searchSlotDiffs(snap))).toBe("");
           const off = structuredClone(snap);
-          off.elements.find((e) => e.key === SEARCH)!.box.x = 464;
+          off.elements.find((e) => e.key === SEARCH)!.box.x += 40;
           expect(searchSlotDiffs(off).map((d) => d.property)).toEqual([
             "slot.x",
           ]);
@@ -462,7 +481,6 @@ for (const b of BROWSERS)
       });
       expect(ids(d)).toEqual(EXPECT.kbdIcon);
     }, 60_000);
-
 
     it("fails when a host restyles its first crumb (padding, colour)", async () => {
       if (skip(b)) return;
@@ -575,6 +593,9 @@ for (const b of BROWSERS)
         const v = document.querySelector<HTMLElement>(
           "#org-crumb > :not(.den-k)",
         );
+        document
+          .querySelector<HTMLElement>("#org-crumb > .den-k")!
+          .style.setProperty("display", "inline", "important");
         if (v)
           Object.assign(v.style, {
             width: "0",
@@ -620,9 +641,9 @@ for (const b of BROWSERS)
       const d = await diffAfter(b, W, H, () => {
         document
           .querySelector<HTMLElement>("#den-search")!
-          .style.setProperty("width", "420px");
+          .style.setProperty("flex", "0 0 420px");
       });
-      expect(ids(d)).toContain("#den-search box.right");
+      expect(ids(d)).toContain("#den-search slot.w");
     }, 60_000);
 
     it("passes on host content at 390: the account entry's words", async () => {

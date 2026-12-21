@@ -207,6 +207,11 @@ describe("issue 2384: the busy helper never opens a modal", () => {
       null,
       { timeout: 5000 },
     );
+    await p.waitForFunction(
+      "(() => { const r = document.querySelector('[data-toasts]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()",
+      null,
+      { timeout: 5000 },
+    );
     const box = await p.$eval("[data-toasts]", (s) => {
       const r = s.getBoundingClientRect();
       return {

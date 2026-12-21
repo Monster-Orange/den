@@ -13,9 +13,31 @@ import {
   principalOf,
 } from "../sign-in/request-guard.js";
 import { sendJson } from "../ui/server/http-helpers.js";
+import type { Persona } from "../shared/agents/personas.js";
 import type { AgentsResolved } from "./agent-ops.js";
+import { planPersonaCopyAll } from "./hub-persona-copy-all.js";
+import { reconcileAgentPersonas } from "./persona-reconcile.js";
 import { personas } from "./personas-cli.js";
 import { agentsConfig } from "./rows-cli.js";
+import { offeredSkills } from "./skills-at-launch.js";
+
+function skillsOffered(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  d: AgentsResolved,
+): void {
+  const q = new URL(req.url ?? "", "http://den").searchParams;
+  const ws = q.get("workspace") ?? "";
+  const persona = personas(d, ws).get(q.get("persona") ?? "");
+  if (!d.workspaceExists(ws) || !persona) {
+    sendJson(res, { ok: false, code: "unknown_persona" }, 404);
+    return;
+  }
+  sendJson(res, {
+    ok: true,
+    ...offeredSkills(d, agentsConfig(d), persona, ws, q.get("runtime") ?? ""),
+  });
+}
 
 export const COPY_TO_HUB_PATH = /^\/api\/personas\/([^/]+)\/copy-to-hub$/;
 
@@ -33,7 +55,22 @@ function paneBody(d: AgentsResolved) {
   const agentCounts: Record<string, number> = {};
   for (const r of listRecords(d.stateDir()))
     agentCounts[r.persona] = (agentCounts[r.persona] ?? 0) + 1;
-  return { hub: currentHubPane(d.stateDir()), agentCounts };
+  return { hub: currentHubPane(d.stateDir(), d.agentsConfig()), agentCounts };
+}
+
+function findPersona(
+  d: AgentsResolved,
+  id: string,
+  url: URL,
+): Persona | undefined {
+  const ask = url.searchParams.get("workspace");
+  const spaces = ask ? [ask] : d.workspaceNames();
+  for (const ws of [undefined, ...spaces]) {
+    if (ws && !d.workspaceExists(ws)) continue;
+    const p = personas(d, ws).get(id);
+    if (p) return p;
+  }
+  return undefined;
 }
 
 async function copy(
@@ -42,7 +79,7 @@ async function copy(
   id: string,
   d: AgentsResolved,
 ): Promise<void> {
-  const p = personas(d, agentsConfig(d)).get(id);
+  const p = findPersona(d, id, new URL(req.url ?? "", "http://den"));
   if (!p || p.origin === "hub")
     return sendJson(res, { ok: false, code: "no_persona" }, 404);
   const r = await copyToLinkedHub(p);
@@ -65,7 +102,9 @@ export async function hubPersonaRoute(
   deps: () => AgentsResolved,
 ): Promise<boolean> {
   const copied = COPY_TO_HUB_PATH.exec(pathname);
-  const reads = pathname === "/api/hub/personas";
+  const planning = pathname === "/api/hub/personas/copy-all";
+  const offers = pathname === "/api/hub/skills/offered";
+  const reads = planning || offers || pathname === "/api/hub/personas";
   if (!copied && !reads && pathname !== "/api/hub/personas/read") return false;
   const method = req.method ?? "GET";
   if (reads ? method !== "GET" && method !== "HEAD" : method !== "POST") {
@@ -79,9 +118,17 @@ export async function hubPersonaRoute(
     return true;
   }
   try {
-    if (copied) await copy(req, res, decodeURIComponent(copied[1]), deps());
+    if (planning) {
+      const plan = await planPersonaCopyAll(deps());
+      sendJson(res, plan, plan.ok ? 200 : STATUS[plan.code as CopyCode]);
+    } else if (offers) skillsOffered(req, res, deps());
+    else if (copied)
+      await copy(req, res, decodeURIComponent(copied[1]), deps());
     else {
-      if (!reads) await refreshHubPersonas();
+      if (!reads) {
+        await refreshHubPersonas();
+        reconcileAgentPersonas(deps());
+      }
       sendJson(res, { ok: true, ...paneBody(deps()) });
     }
   } catch (e) {

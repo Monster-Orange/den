@@ -26,6 +26,21 @@ If `op` fails, say that Den has no 1Password access and link to Den's
 Settings › Secrets (`<Den's address>/settings?q=1password`). Never hand your
 person shell commands to fetch a secret.
 
+### Shell lines and other Dens
+
+<!-- rule: no-shell-relay -->
+Never hand your person a shell line, a `!` line, a message to paste to
+another agent, or a hand-edit of an installed file. When another Den's
+agent must act, ask it yourself through Hub: `hub_group_send` to its
+group's lead. When Den can't do a step, file it with `report`, tell your
+person in one line what is missing, and stop there.
+
+<!-- rule: den-ask -->
+When that team's project has no reachable Hub group but runs in another Den
+on this machine, ask its lead with `den_ask` (project, what to do, why). The
+lead acts under its own Den's approval policy, and the answer comes back to
+you. Never ask your person to carry it.
+
 ### Reading and waiting
 
 - Don't read a whole log or a large file into the conversation. Read a slice

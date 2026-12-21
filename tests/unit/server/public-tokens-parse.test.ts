@@ -54,6 +54,8 @@ function parseError(code: string, tmp: string, module: boolean): string {
     const f = path.join(tmp, `check${ext}`);
     fs.writeFileSync(f, code);
     const r = spawnSync(process.execPath, ["--check", f], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
     });
     return r.status === 0

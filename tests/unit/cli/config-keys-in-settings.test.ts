@@ -11,7 +11,11 @@ const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
 function commandKeys(): { file: string; key: string }[] {
   const out: { file: string; key: string }[] = [];
-  for (const f of ["settings-registry.js", "../../../page-frame/ui/shell.js"]) {
+  for (const f of [
+    "settings-registry.js",
+    "../../../page-frame/ui/shell.js",
+    "i18n/en.js",
+  ]) {
     const src =
       f === "settings-registry.js"
         ? readSettingsSources()
@@ -23,6 +27,8 @@ function commandKeys(): { file: string; key: string }[] {
   }
   return out;
 }
+
+const CLI_LIMIT_MS = 90_000;
 
 describe("MODE-5: the config keys Settings names", () => {
   it("finds the commands Settings gives", () => {
@@ -50,8 +56,8 @@ describe("MODE-5: `config` sets the limits Settings names, with the page's check
         path.join(root, "config", "den.yml"),
         "environments: [local]\n",
       );
-      const cli = (arg: string) =>
-        spawnSync(
+      const cli = (arg: string) => {
+        const r = spawnSync(
           path.join(process.cwd(), "node_modules", ".bin", "tsx"),
           [
             path.join(process.cwd(), "src", "ui", "cli", "index.ts"),
@@ -69,8 +75,16 @@ describe("MODE-5: `config` sets the limits Settings names, with the page's check
               TSX_DISABLE_CACHE: "1",
               NO_COLOR: "1",
             },
+            timeout: CLI_LIMIT_MS,
+            killSignal: "SIGKILL",
           },
         );
+        if (r.error)
+          throw new Error(
+            `den config ${arg}: no result within ${CLI_LIMIT_MS} ms (${r.error.message}); stdout ${r.stdout} stderr ${r.stderr}`,
+          );
+        return r;
+      };
       const user = () =>
         (parseYaml(
           fs.readFileSync(
@@ -114,6 +128,11 @@ describe("MODE-5: `config` sets the limits Settings names, with the page's check
       const long = cli("feedback.visibility_cache_hours=1000");
       expect(long.status).not.toBe(0);
       expect(long.stderr + long.stdout).toMatch(/from 0 to 720/);
+      expect(cli("hub.new_text_versions=ask").status).toBe(0);
+      expect(user().hub).toEqual({ new_text_versions: "ask" });
+      expect(cli("hub.new_text_versions=sometimes").status).not.toBe(0);
+      expect(cli("hub.new_text_versions=auto").status).toBe(0);
+      expect(user().hub).toBeUndefined();
       expect(cli("rm feedback.visibility_cache_hours").status).toBe(0);
       expect(cli("rm feedback.visibility_timeout_seconds").status).toBe(0);
       expect(cli("rm feedback.visibility_retry_seconds").status).toBe(0);

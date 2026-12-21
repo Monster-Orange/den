@@ -65,9 +65,23 @@ function jsonFiles(dir) {
   });
 }
 
+const ATTEMPT = /(?:^|[\\/])(shard-times-\d+)-attempt-(\d+)[\\/]/;
+
+function newestAttempts(files) {
+  const newest = new Map();
+  for (const f of files) {
+    const [, shard, n] = ATTEMPT.exec(f) ?? [];
+    if (shard) newest.set(shard, Math.max(Number(n), newest.get(shard) ?? 0));
+  }
+  return files.filter((f) => {
+    const [, shard, n] = ATTEMPT.exec(f) ?? [];
+    return !shard || Number(n) === newest.get(shard);
+  });
+}
+
 function failingFiles(dir) {
   const out = new Set();
-  for (const f of jsonFiles(dir)) {
+  for (const f of newestAttempts(jsonFiles(dir))) {
     let r;
     try {
       r = JSON.parse(fs.readFileSync(f, "utf-8"));

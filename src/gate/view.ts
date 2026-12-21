@@ -1,5 +1,7 @@
+import { waitView } from "./mcp-wait.js";
 import {
   expectedStart,
+  releaseWaitsFor,
   loadHold,
   memoryHold,
   swapHoldFor,
@@ -10,9 +12,11 @@ import {
   queueMinOf,
   yieldedTo,
   type EstimateSource,
+  type GateEntry,
   type MachineReading,
 } from "./rules.js";
 import { swapSlot } from "./swap-pressure.js";
+import { lockGiveUps } from "./lock-wait.js";
 import { boxEndpoints, boxSkipReason, type GateBox } from "./boxes.js";
 import { classOf, windowHeld } from "./classes.js";
 import { vmOvercommit } from "./vms.js";
@@ -44,6 +48,7 @@ export interface GateSlotView {
   expectedStart?: string;
   priority?: { reason: string; holds: boolean };
   yieldedTo?: string[];
+  waitsFor?: string[];
   class?: string;
   window?: string;
   loadHold?: {
@@ -170,6 +175,10 @@ export function gateView(
   const memHold = memoryHold(all, settings, freeMem);
   const swapGb = store.swapUsedGb();
   const swapFor = swapHoldFor(all, settings, store.swapRead(), freeMem);
+  const waitsFor = (e: GateEntry) => {
+    const w = releaseWaitsFor(all, e.id, settings, now);
+    return w ? { waitsFor: w.ids } : {};
+  };
   const slots: GateSlotView[] = all.map((e) => ({
     id: e.id,
     kind: e.kind,
@@ -219,6 +228,8 @@ export function gateView(
         }
       : {}),
     ...swapSlot(e, swapFor(e)),
+    ...waitsFor(e),
+    ...waitView(e, now),
     ...(e.grantedAt
       ? {
           grantedAt: e.grantedAt,
@@ -251,6 +262,7 @@ export function gateView(
     outsideToday: store.outsideToday(),
     machine: machineView(store, freeMem, swapGb, !!o.vmsNow),
     removed: removedView(store, now),
+    lockGiveUps: lockGiveUps(store.dir, now),
   };
 }
 

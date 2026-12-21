@@ -21,7 +21,6 @@
   "tests/unit/server/bell-allow-review.browser.test.ts": 1,
   "tests/unit/server/bell-decide-746.browser.test.ts": 1,
   "tests/unit/server/fresh-create-ui.browser.test.ts": 1,
-  "tests/unit/server/held-window-742.test.ts": 5,
   "tests/unit/server/light-contrast.browser.test.ts": 1,
   "tests/unit/server/needs-you-allow-746.test.ts": 1,
   "tests/unit/server/runs-bar-band-283.browser.test.ts": 1,

@@ -457,7 +457,7 @@ export function assign(
   swap?: Parameters<typeof swapHoldFor>[2],
 ): { id: string; box?: string }[] {
   const holders = entries.filter((e) => e.grantedAt);
-  const room = localRoom(entries, s);
+  const room = localRoom(entries, s, now);
   const used: Record<string, number> = {};
   for (const h of holders) if (h.box) used[h.box] = (used[h.box] ?? 0) + 1;
   const key = (place: string, kind: GateEntry["kind"]) =>
@@ -485,13 +485,9 @@ export function assign(
       if (places.includes("local")) room.wait(w);
       continue;
     }
-    if (at === "local") {
-      room.take(w);
-      out.push({ id: w.id });
-    } else {
-      used[at] = (used[at] ?? 0) + 1;
-      out.push({ id: w.id, box: at });
-    }
+    if (at !== "local") used[at] = (used[at] ?? 0) + 1;
+    room.take(w, at);
+    out.push(at === "local" ? { id: w.id } : { id: w.id, box: at });
   }
   return out;
 }

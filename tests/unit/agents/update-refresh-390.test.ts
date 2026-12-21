@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import {
@@ -16,9 +16,19 @@ import { agentsLimitsData } from "../../../src/shared/agents-limits-data.js";
 import { engineVersion } from "../../../src/shared/paths.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { RestartLive } from "../../../src/ui/server/restart-live.js";
-import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
+import { cleanupRigsAfter, rig, settle, type Rig } from "./helpers/rig.js";
 
-afterEach(cleanupRigs);
+const inFlight: (() => Promise<void>)[] = [];
+const restartsOver = async () => {
+  await Promise.all(inFlight.map((over) => over()));
+};
+const cleanup = async () => {
+  await restartsOver();
+  await cleanupRigsAfter(restartsOver);
+  inFlight.length = 0;
+};
+
+afterEach(cleanup, 30_000);
 
 const NOW = engineVersion()!;
 const OLD = "0.0.1-old";
@@ -82,12 +92,21 @@ const age = (r: Rig, v = OLD) => {
   writeRecord(r.stateDir, { ...rec, denVersion: v });
 };
 
+let stages: string[] = [];
+let stageStart = 0;
+const stage = (name: string) =>
+  stages.push(`${name} ${Date.now() - stageStart}ms`);
+
 async function started(o: { ended?: boolean } = {}) {
+  stages = [];
+  stageStart = Date.now();
   const r = await rig();
+  stage("rig");
   endOnTerm(r);
   expect(
     await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
   ).toBe(0);
+  stage("start");
   await settle();
   const token = readRecord(r.stateDir, "planner")!.resumeToken!;
   const file = transcript(r, token, o.ended ?? true);
@@ -102,7 +121,15 @@ async function started(o: { ended?: boolean } = {}) {
   const store = new NotificationStore(r.stateDir);
   const live = new RestartLive({ store });
   const done: RestartOutcome[] = [];
-  const run = (more: Record<string, unknown> = {}) =>
+  const runs: Promise<unknown>[] = [];
+  inFlight.push(async () => {
+    await Promise.race([
+      Promise.allSettled(runs),
+      new Promise((x) => setTimeout(x, 5_000).unref()),
+    ]);
+    await until(() => !live.restarting());
+  });
+  const refresh = (more: Record<string, unknown>) =>
     refreshAfterUpdate(resolveAgentsDeps(r.deps), {
       live,
       store,
@@ -111,6 +138,11 @@ async function started(o: { ended?: boolean } = {}) {
       onDone: (x: RestartOutcome) => done.push(x),
       ...more,
     });
+  const run = (more: Record<string, unknown> = {}) => {
+    const p = refresh(more);
+    runs.push(p);
+    return p;
+  };
   const notes = (key: string) => store.list().filter((n) => n.msg?.key === key);
   return { r, token, file, job, store, live, done, run, notes };
 }
@@ -119,6 +151,20 @@ const until = async (ok: () => boolean, ms = 5_000) => {
   const end = Date.now() + ms;
   while (!ok() && Date.now() < end) await new Promise((x) => setTimeout(x, 20));
 };
+
+beforeAll(async () => {
+  const t = await started();
+  age(t.r);
+  updateState(t.r.stateDir, "good");
+  await t.run();
+  stage("run");
+  await until(() => t.done.length > 0, 60_000);
+  stage("restarted");
+  if (Date.now() - stageStart > 5_000)
+    process.stderr.write(`first restart was slow: ${stages.join(", ")}\n`);
+  expect(t.done.map((x) => x.outcome)).toEqual(["restarted"]);
+  await cleanup();
+}, 90_000);
 
 describe("issue 390: after a good update, agents on older Den tools restart at idle", () => {
   it("an idle one restarts once, and the bell names it", async () => {

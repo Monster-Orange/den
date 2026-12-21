@@ -1,3 +1,4 @@
+import { refuseRetired } from "./persona-missing.js";
 import { type AgentsResolved, refused, usage, AgentError } from "./deps-cli.js";
 import { noteHubMcpAwaited } from "../shared/agents/hub-mcp-connect.js";
 import {
@@ -22,7 +23,6 @@ import {
   workspacePermissionOf,
   installPermissionOf,
   followedPermissionOf,
-  skillPacksFor,
   type Started,
   liveSessionOf,
   runtimeFor,
@@ -31,6 +31,7 @@ import {
   startAgent,
   plainLines,
 } from "./start-cli.js";
+import { skillPacksFor } from "./skills-at-launch.js";
 import {
   type CommandLineOf,
   psCommandLine,
@@ -43,7 +44,6 @@ import {
   rowState,
   resumesOnRestart,
   resumeRefusal,
-  rotatedRefusal,
 } from "./rows-cli.js";
 import {
   restartAgent,
@@ -84,7 +84,7 @@ import { noteHubUnbindFailed } from "../hub-link/hub-agent-tokens.js";
 import type { RestartQueue } from "../shared/agents/restart-queue.js";
 import { readActivity } from "../shared/agents/activity.js";
 import { redactSecrets } from "../secrets/redact.js";
-import { inputState, sendFirstInstruction } from "./input-cli.js";
+import { inputState, type sendFirstInstruction } from "./input-cli.js";
 
 export function permissionNow(
   d: AgentsResolved,
@@ -347,6 +347,7 @@ export async function skillPackDrift(
       launchedPackDirs(agentFilesDir(d.stateDir(), rec.id));
     const p = find(rec);
     if (!p || !SKILL_PACK_RUNTIMES.includes(rec.runtime)) continue;
+    if (!getRuntime(rec.runtime)?.resume) continue;
     let want: string[];
     try {
       want = (skillPacksFor(d, cfg, p, rec.id, rec.runtime).skillPacks ?? [])
@@ -488,6 +489,29 @@ export async function undoUnbegunRelaunches(
   return out;
 }
 
+type HandoffRead = {
+  status: string;
+  text?: string;
+  problems: string[];
+  warnings?: string[];
+};
+
+function readManualHandoff(source: string): HandoffRead {
+  let text: string;
+  try {
+    text = fs.readFileSync(source, "utf-8");
+  } catch {
+    throw usage(`agents relaunch: can't read ${source}`, 404);
+  }
+  const c = checkHandoff(text);
+  return {
+    status: c.ok ? "ok" : "invalid",
+    text,
+    problems: c.problems,
+    warnings: c.warnings,
+  };
+}
+
 export async function relaunchAgent(
   d: AgentsResolved,
   id: string,
@@ -515,18 +539,11 @@ export async function relaunchAgent(
         resume,
         fromLast,
       ]);
-    let h: { status: string; text?: string; problems: string[] };
+    let h: HandoffRead;
     let source = handoffFile(files);
     if (manual?.file !== undefined) {
       source = path.resolve(manual.file);
-      let text: string;
-      try {
-        text = fs.readFileSync(source, "utf-8");
-      } catch {
-        throw usage(`agents relaunch: can't read ${source}`, 404);
-      }
-      const c = checkHandoff(text);
-      h = { status: c.ok ? "ok" : "invalid", text, problems: c.problems };
+      h = readManualHandoff(source);
     } else if (manual) {
       const n = newestHandoff(files);
       if (n) source = n.file;
@@ -544,7 +561,7 @@ export async function relaunchAgent(
         { code: "no_handoff", hints: [fresh, resume] },
       );
     const archive = source === handoffFile(files);
-    const s = sessionOf(await hostSessions(d), rec);
+    const s = sessionOf(await hostSessions(d), refuseRetired(d, rec));
     if (s && !s.exited) {
       await notQuarantined(d, rec.runtime, rec.workspace);
       const stopped = await stopAgent(d, rec.id, ws);
@@ -600,6 +617,7 @@ export async function relaunchAgent(
           manual ? [] : (before?.leftRunning ?? []),
           new Date(),
           personTimeZone(),
+          h.warnings ?? [],
         ),
         rotations: [...(rec.rotations ?? []), entry],
         beforeLaunch: () => {
@@ -807,15 +825,14 @@ export async function markInterrupted(
     if (r.early) found.failed.push({ agent: rec.id, why: "exited at once" });
     else {
       found.resumed.push(rec.id);
-      if (!hubAnswered) {
-        found.withoutHub.push(rec.id);
-        const started = readRecord(d.stateDir(), rec.id);
-        if (started) noteHubMcpAwaited(d.stateDir(), started);
-      }
+      if (!hubAnswered)
+        found.withoutHub.push(noteHubMcpAwaited(d.stateDir(), rec.id));
     }
   };
-  const failed = (rec: AgentRecord, e: unknown) =>
+  const failed = (rec: AgentRecord, e: unknown) => {
+    if (!hubAnswered) noteHubMcpAwaited(d.stateDir(), rec.id);
     found.failed.push({ agent: rec.id, why: (e as Error).message });
+  };
   if (opts.queue) {
     const activity = readActivity(d.stateDir());
     const q = opts.queue;
@@ -936,7 +953,7 @@ export async function resumeAfterHostRestart(
   d: AgentsResolved,
   id: string,
   note: string | null = null,
-  send: typeof sendFirstInstruction = sendFirstInstruction,
+  send: typeof sendFirstInstruction,
 ): Promise<void> {
   const rec = readRecord(d.stateDir(), id);
   if (!rec) throw new Error(`no agent "${id}"`);
@@ -950,8 +967,9 @@ export async function resumeAfterHostRestart(
     const last = r.early.tail[r.early.tail.length - 1];
     throw new Error(`exited at once${code}${last ? `: ${last}` : ""}`);
   }
-  if (note && !rotated)
+  if (note && !rotated) {
     void send(d, r.info.ref.id, r.rec.runtime, note).catch(() => false);
+  }
 }
 
 export async function resumeInterrupted(
@@ -970,15 +988,13 @@ export async function resumeInterrupted(
   const resumed: Resumed[] = [];
   const failed: { agent: string; why: string }[] = [];
   for (const rec of recs) {
-    const rot = rotationOf(d, rec);
-    const why =
-      resumeRefusal(rec) ?? (rot?.ready ? rotatedRefusal(rec, rot) : null);
+    const why = resumeRefusal(rec);
     if (why) {
       failed.push({ agent: rec.id, why });
       continue;
     }
     try {
-      const r = await resumeAgent(d, rec.id);
+      const r = await resumeAgent(d, rec.id, undefined, { countAgain: true });
       if (r.early) failed.push({ agent: rec.id, why: "exited at once" });
       else resumed.push(r);
     } catch (e) {

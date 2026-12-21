@@ -1,5 +1,4 @@
 import { createHash } from "crypto";
-import { isCatchAllProject } from "../projects/catch-all-project.js";
 
 export const REVIEW_MAX_PROJECTS = 50;
 export const REVIEW_MAX_BYTES = 6144;
@@ -29,7 +28,7 @@ export type ReviewParam =
   | { ok: false; why: string; code: FallbackCode };
 
 export function reviewParam(projects: ReviewProject[]): ReviewParam {
-  const list = projects.filter((p) => !isCatchAllProject(p.key) && !p.empty);
+  const list = projects.filter((p) => !p.empty);
   if (!list.length)
     return { ok: false, why: "no projects to link", code: "empty" };
   if (list.length > REVIEW_MAX_PROJECTS)

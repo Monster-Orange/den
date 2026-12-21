@@ -4,6 +4,7 @@ import semver from "semver";
 import type { NotificationStore } from "../notifications/notifications.js";
 import type { Ran } from "./den-update.js";
 import type { RoleWhy } from "./maintainer.js";
+import type { FollowMode } from "./update-check.js";
 
 export type Run = (argv: string[], cwd: string) => Promise<Ran>;
 
@@ -62,7 +63,8 @@ export async function readRemotePin(
   const file = await git("show", `${ref}:package.json`);
   if (file.code !== 0) return null;
   const version = pinOf(file.out, name);
-  return version ? { version, ref } : null;
+  if (!version) return null;
+  return { version, ref };
 }
 
 export type PullResult =
@@ -77,6 +79,7 @@ export async function pullRemotePin(
   root: string,
   ref: string,
   run: Run,
+  upTo = ref,
 ): Promise<PullResult> {
   const git = (...a: string[]) => run(["git", ...a], root);
   const dirty = await git("status", "--porcelain", "--untracked-files=no");
@@ -103,7 +106,10 @@ export async function pullRemotePin(
       code: "diverged",
       why: `the distribution's folder has commits that ${ref} doesn't have, so Den left it alone`,
     };
-  const merged = await git("merge", "--ff-only", "--quiet", ref);
+  const known = await git("merge-base", "--is-ancestor", upTo, ref);
+  if (known.code !== 0)
+    return { ok: false, code: "failed", why: `${upTo} isn't on ${ref}` };
+  const merged = await git("merge", "--ff-only", "--quiet", upTo);
   return merged.code === 0
     ? { ok: true }
     : { ok: false, code: "failed", why: merged.out.trim().slice(-300) };
@@ -119,14 +125,23 @@ export async function hasOrigin(root: string, run: Run): Promise<boolean> {
   );
 }
 
+export async function remoteInfo(
+  root: string,
+  name: string,
+  raw: RawRun,
+): Promise<RemotePin | null | false> {
+  const run = quietGit(raw);
+  if (!(await hasOrigin(root, run))) return false;
+  return await readRemotePin(root, name, run);
+}
+
 export async function remoteVersion(
   root: string,
   name: string,
   raw: RawRun,
 ): Promise<string | null | false> {
-  const run = quietGit(raw);
-  if (!(await hasOrigin(root, run))) return false;
-  return (await readRemotePin(root, name, run))?.version ?? null;
+  const r = await remoteInfo(root, name, raw);
+  return r ? r.version : r;
 }
 
 export async function syncPin(
@@ -162,11 +177,16 @@ export function localPin(root: string, name: string): string | null {
 }
 
 export function roleDeps(
-  config: () => { role: "lead" | "follower"; roleWhy: RoleWhy },
+  config: () => {
+    role: "lead" | "follower";
+    roleWhy: RoleWhy;
+    teamVersion: FollowMode;
+  },
   deps: () => { store: Pick<NotificationStore, "add" | "list"> },
 ) {
   return {
     role: () => config().role,
+    teamMode: () => config().teamVersion,
     maintainerWhy: () => config().roleWhy,
     noMaintainerNote: () =>
       deps()
@@ -183,5 +203,15 @@ export function roleDeps(
         },
         link: "/server-agent",
       }),
+  };
+}
+
+export function pinDeps(root: () => string, name: string, run: RawRun) {
+  return {
+    pinned: () => localPin(root(), name),
+    remotePin: async () => {
+      const r = await remoteInfo(root(), name, run);
+      return r ? r.version : r;
+    },
   };
 }

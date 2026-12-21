@@ -25,13 +25,12 @@ async function typeInto(r: Rig, id: string, text: string): Promise<void> {
 }
 
 function persona(r: Rig, name: string, extra: string): void {
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, `${name}.md`),
     `---\nname: ${name}\n${extra}---\nYou plan.\n`,
   );
-  r.config.personaPacks = ["personas"];
 }
 
 async function listRows(r: Rig, ws: string) {
@@ -134,6 +133,7 @@ describe("agents start", () => {
         "sandbox",
         "recordId",
         "skillPackDirs",
+        "claudeConfigDir",
       ].sort(),
     );
     const packs = rec.skillPackDirs as unknown[];
@@ -180,13 +180,12 @@ describe("agents start", () => {
 
   it("--id, --runtime and --model override the persona's defaults", async () => {
     const r = await rig();
-    const packs = path.join(r.dir, "personas");
-    fs.mkdirSync(packs);
+    const packs = path.join(r.stateDir, "personas");
+    fs.mkdirSync(packs, { recursive: true });
     fs.writeFileSync(
       path.join(packs, "shell.md"),
       '---\nname: shell\nruntime: generic\nargv: ["sh", "-c", "echo {model}"]\nmodel: small\n---\nA shell.\n',
     );
-    r.config.personaPacks = ["personas"];
     expect(
       await agents(
         r,
@@ -591,13 +590,12 @@ describe("agents stop and resume", () => {
 
   it("resume is refused when the runtime declares none", async () => {
     const r = await rig();
-    const packs = path.join(r.dir, "personas");
-    fs.mkdirSync(packs);
+    const packs = path.join(r.stateDir, "personas");
+    fs.mkdirSync(packs, { recursive: true });
     fs.writeFileSync(
       path.join(packs, "shell.md"),
       '---\nname: shell\nruntime: generic\nargv: ["sh"]\n---\nA shell.\n',
     );
-    r.config.personaPacks = ["personas"];
     await agents(r, "start", "-w", "north", "--persona", "shell");
     r.made[0].exit(0);
     await settle();

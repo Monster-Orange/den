@@ -14,6 +14,7 @@ export const UI_MODULES: readonly string[] = [
   "/settings-page.js",
   "/settings-save-opts.js",
   "/bell.js",
+  "/bell-row-acts.js",
   "/alerts.js",
   "/alert-sounds.js",
   "/den-sw.js",
@@ -27,21 +28,27 @@ export const UI_MODULES: readonly string[] = [
   "/agents-list.js",
   "/agents-data.js",
   "/agents-layout.js",
+  "/agents-phone.js",
   "/agents-bar.js",
   "/agents-term.js",
   "/agents-panes.js",
-  "/agents-reorder.js",
   "/agents-pins.js",
   "/agents-order-actions.js",
   "/agents-full-window.js",
+  "/agents-drag.js",
+  "/agents-skills.js",
+  "/agents-skills.css",
   "/agents-remove-all.js",
   "/agents-actions.js",
   "/agents-start-dialog.js",
   "/agent-helpers.js",
   "/agent-order.js",
   "/agent-bands.js",
+  "/agent-this-den.js",
   "/agent-groups.js",
-  "/agent-standing.js",
+  "/agent-hub-work.js",
+  "/agents-keep.js",
+  "/agent-loss.js",
   "/poc-card.js",
   "/workspace-picker.js",
   "/project-colour-picker.js",
@@ -53,6 +60,9 @@ export const UI_MODULES: readonly string[] = [
   "/persona-model.js",
   "/persona-ui.css",
   "/term-input.js",
+  "/term-touch.js",
+  "/phone-bar.js",
+  "/phone-screen.js",
   "/term-drop.js",
   "/agent-composer.js",
   "/i18n/ja.js",
@@ -62,15 +72,22 @@ export const UI_MODULES: readonly string[] = [
   "/server-agent-page.js",
   "/svc-panel.js",
   "/log-source.js",
+  "/pane-keys.js",
   "/pane-reconnect.js",
   "/term-pane.js",
   "/peek.js",
+  "/bell-links.js",
+  "/bell-coach.js",
   "/peek.css",
   "/shell-pick.js",
   "/terminals-list.js",
   "/pty-refusal.js",
   "/ws-delete-agents.js",
   "/project-delete.js",
+  "/project-delete-stacks.js",
+  "/project-delete-step.js",
+  "/project-empty.js",
+  "/project-legacy.js",
   "/add-service.js",
   "/local-dev-actions.js",
 ];
@@ -136,12 +153,17 @@ export const KIT_FILES: readonly string[] = [
   "setting-field.css",
   "group-header.js",
   "group-header.css",
+  "full-window.js",
+  "sortable.js",
+  "sortable.css",
   "time.js",
   "attention.js",
   "preview.js",
   "preview-frame.js",
   "update-pill.js",
   "update-pill.css",
+  "suggestions-menu.js",
+  "suggestions-menu.css",
   "pager.js",
   "pager.css",
   "tabs.js",
@@ -153,6 +175,11 @@ export const KIT_FILES: readonly string[] = [
   "settings-shell.css",
   "list-row.js",
   "list-row.css",
+  "code-input.js",
+  "code-input.css",
+  "strings-en.js",
+  "strings-es.js",
+  "strings-ja.js",
   "strings.js",
   "icons.js",
   "shell-html.js",
@@ -190,6 +217,9 @@ export function kitAssetFile(
 
 export const KIT_SHELL_SCRIPT = "/den-ui-shell.js";
 const KIT_SHELL_PARTS = [
+  "strings-en.js",
+  "strings-es.js",
+  "strings-ja.js",
   "strings.js",
   "icons.js",
   "shell-html.js",
@@ -202,6 +232,7 @@ const KIT_SHELL_NAMES = [
   "shellHtml",
   "topBarHtml",
   "markHtml",
+  "withOrgMenu",
   "railHtml",
   "railGroupHtml",
   "navItemHtml",
@@ -209,6 +240,7 @@ const KIT_SHELL_NAMES = [
   "reportButtonHtml",
   "hydrateShell",
   "syncPinToggles",
+  "setCrumbTag",
   "icon",
   "esc",
   "kitT",
@@ -304,8 +336,10 @@ export const KIT_PAGE_CSS: readonly string[] = [
   "/kit/whatsnew.css",
   "/kit/report.css",
   "/kit/busy.css",
+  "/kit/toast.css",
   "/kit/dialog.css",
   "/kit/group-header.css",
+  "/kit/sortable.css",
 ];
 
 export function kitPage(html: string): string {
@@ -351,13 +385,28 @@ export function domainUiFile(
   }
 }
 
+const ISLAND = /^\/islands\/([A-Za-z0-9][A-Za-z0-9-]*\.js)$/;
+
+export function islandFile(pathname: string, publicDir: string): string | null {
+  const m = ISLAND.exec(pathname);
+  if (!m) return null;
+  const file = path.join(publicDir, "islands", m[1]);
+  try {
+    return fs.lstatSync(file).isFile() ? file : null;
+  } catch {
+    return null;
+  }
+}
+
 export function serveUiAsset(
   res: http.ServerResponse,
   pathname: string,
   publicDir: string,
 ): boolean {
   const ui =
-    uiModuleFile(pathname, publicDir) ?? domainUiFile(pathname, publicDir);
+    uiModuleFile(pathname, publicDir) ??
+    domainUiFile(pathname, publicDir) ??
+    islandFile(pathname, publicDir);
   if (ui) {
     serveFile(res, ui);
     return true;

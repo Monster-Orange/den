@@ -157,6 +157,7 @@ describe("issue 963: each setting says what it means", () => {
     "route_agents",
     "route_commands",
     "throwaway_sweep",
+    "holder_silent_minutes",
   ];
 
   it.each(["en", "es", "ja"] as UiLanguage[])(

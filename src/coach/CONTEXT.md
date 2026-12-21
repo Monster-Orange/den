@@ -5,8 +5,11 @@ finds into findings on the server agent's Coach tab.
 
 ## Decisions
 
-- The Coach reads; it never changes anything by itself. Apply on a finding asks for the change as a held
-  write, and nothing changes until a person allows it in the bell.
+- The Coach reads; it never changes anything by itself. A person's Apply in the finding's dialog is the
+  approval: the signed-in browser check the bell's Allow uses, in the same request, then the held write is
+  created and allowed at once, with no bell row. An agent can't call it. An agent's own change requests
+  still wait in the bell.
+- Undo puts the persona back exactly as it was, and refuses once the persona has changed since.
 - Den builds an Apply's change from the finding itself, never from a stored change. Today one kind has a
   change: a persona's subagents move to Sonnet.
 - Most findings come from counts against thresholds (`agents.coach.findings`). The model judge only adds

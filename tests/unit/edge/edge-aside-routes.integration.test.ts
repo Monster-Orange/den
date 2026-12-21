@@ -6,14 +6,20 @@ import * as http from "http";
 import * as path from "path";
 import type { AddressInfo } from "net";
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
+import { safeSyncRoutes } from "../../../src/edge/live-sync.js";
 import { beginWatch, settleWatches } from "../../../src/edge/provider-check.js";
 import { setAsideRejectedRoutes } from "../../../src/edge/rejected-routes.js";
 import { edgeCommand, renderEdgeDynamic } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  publishedPort,
+} from "./helpers/docker-edge.js";
 
 const NAME = `den-test-edge-aside-${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
 
+const VOL = `${NAME}-live`;
 let started = false;
 let livePort = 0;
 let dir = "";
@@ -43,6 +49,12 @@ afterAll(async () => {
       stdio: "ignore",
       timeout: 60_000,
     });
+  if (started)
+    spawnSync("docker", ["volume", "rm", "-f", VOL], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
   await new Promise<void>((r) => upstream.close(() => r()));
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
 }, 90_000);
@@ -52,7 +64,7 @@ describe("an edge started with one bad route file present (issue 2408)", () => {
     if (!dockerOk()) return;
     await new Promise<void>((r) => upstream.listen(0, "0.0.0.0", r));
     const up = (upstream.address() as AddressInfo).port;
-    const edgePort = await freePort();
+    let edgePort = 0;
     dir = dockerShareTmp("edge-aside-");
     const cfg: EdgeConfig = {
       org: "empty",
@@ -110,16 +122,20 @@ describe("an edge started with one bad route file present (issue 2408)", () => {
         "--name",
         NAME,
         "-p",
-        `127.0.0.1:${edgePort}:80`,
+        `127.0.0.1::80`,
         "--add-host",
         "host.docker.internal:host-gateway",
         "-v",
         `${path.join(dir, "dynamic")}:/etc/edge/dynamic:ro`,
+        "-v",
+        `${VOL}:/etc/edge/live`,
         DEFAULT_TRAEFIK_IMAGE,
         ...edgeCommand(cfg),
       ],
       { stdio: "ignore", timeout: 180_000 },
     );
+    edgePort = publishedPort(NAME, 80);
+    expect(safeSyncRoutes(NAME, dir)).toBe("synced");
     const until = Date.now() + 60_000;
     let got = await status(edgePort);
     while (got !== 200 && Date.now() < until) {
@@ -154,18 +170,11 @@ describe("an edge started with one bad route file present (issue 2408)", () => {
       container: NAME,
       file: badName,
     });
-    execFileSync("docker", ["restart", NAME], {
-      stdio: "ignore",
-      timeout: 120_000,
-    });
+    expect(safeSyncRoutes(NAME, dir)).toBe("synced");
     const errors = settleWatches([watch], { windowMs: 8000 });
     expect(errors.map((e) => e.code)).toEqual(["stack_routes.traefik_error"]);
     expect(fs.existsSync(path.join(dir, "rejected", badName))).toBe(true);
     expect(fs.existsSync(path.join(dir, "dynamic", badName))).toBe(false);
-    execFileSync("docker", ["restart", NAME], {
-      stdio: "ignore",
-      timeout: 120_000,
-    });
     const until = Date.now() + 60_000;
     let got = await status(livePort);
     while (got !== 200 && Date.now() < until) {

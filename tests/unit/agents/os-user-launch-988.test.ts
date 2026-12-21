@@ -235,6 +235,8 @@ describe("issue 988: nothing from the login's home or the caller's folder is loa
       "/bin/sh",
       [launcher, "scout", "0123456789abcdef0123456789abcdef"],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: caller,
         encoding: "utf-8",
         env: {

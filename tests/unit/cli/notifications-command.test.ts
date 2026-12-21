@@ -157,7 +157,7 @@ describe("notifications read / clear", () => {
   it("a bad subcommand: usage, 2", async () => {
     expect(await run(["nope"])).toBe(2);
     expect(err.join("\n")).toMatch(
-      /usage: .*notifications \[list\|read\|clear\]/,
+      /usage: .*notifications \[list\|read\|clear\|post\]/,
     );
   });
 });

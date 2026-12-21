@@ -97,9 +97,30 @@ export function fakeBed({ den = "good" } = {}) {
   const checkedOf = (m) =>
     String(m === "follow" ? st.own === null : st.own === m);
 
+  const moreButton = (name, shown) => {
+    const only = () => {
+      if (name !== t("ag.more", { id: ID })) fail(name);
+      if (shown > 1) fail(`strict mode violation: ${name}`);
+    };
+    return {
+      async count() {
+        return name === t("ag.more", { id: ID }) ? shown : 0;
+      },
+      async waitFor() {
+        only();
+      },
+      async click() {
+        only();
+        menuOpen = "top";
+      },
+    };
+  };
+
   const page = {
     async waitForSelector() {},
     locator(sel) {
+      if (sel.startsWith(`[data-agent="${ID}"][data-ws=`))
+        return { getByRole: (role, o = {}) => moreButton(o.name, 1) };
       return {
         async waitFor() {
           fail(sel);
@@ -140,18 +161,7 @@ export function fakeBed({ den = "good" } = {}) {
         };
         return row;
       }
-      if (role === "button")
-        return {
-          async count() {
-            return o.name === t("ag.more", { id: ID }) ? 1 : 0;
-          },
-          async waitFor() {
-            if (o.name !== t("ag.more", { id: ID })) fail(o.name);
-          },
-          async click() {
-            menuOpen = "top";
-          },
-        };
+      if (role === "button") return moreButton(o.name, 2);
       if (role === "menuitem")
         return {
           async click() {

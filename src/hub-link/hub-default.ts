@@ -3,6 +3,7 @@ import { getStateDir } from "../shared/paths.js";
 import { product } from "../shared/product.js";
 import type { HubStatus } from "./hub.js";
 import { defaultHubUrl, type DefaultHubUrl } from "./hub-url.js";
+import { shippedRows } from "./hub-shipped-record.js";
 
 interface WarnRow {
   id: string;
@@ -58,11 +59,16 @@ export async function hubAddressRows(
 ): Promise<{ lines: string[]; checks: WarnRow[] }> {
   const bad = hubDefaultUrlRows(readDefaultHubUrl());
   const old = hubOldUrlRows(readDenConfig().hub?.stale_url);
-  const own = {
+  const base = {
     lines: [...bad.lines, ...old.lines],
     checks: [...bad.checks, ...old.checks],
   };
-  if (!st.configured || !st.connected) return own;
+  if (!st.configured || !st.connected) return base;
+  const shipped = shippedRows(getStateDir(), readDenConfig(), st.url);
+  const own = {
+    lines: [...base.lines, ...shipped.lines],
+    checks: [...base.checks, ...shipped.checks],
+  };
   const [{ readDenUrlTell, denUrlTellRow }, { readWebUrl }] = await Promise.all(
     [import("./hub-den-url.js"), import("../edge/web-url.js")],
   );

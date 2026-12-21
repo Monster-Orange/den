@@ -1,4 +1,6 @@
 import * as http from "http";
+import { checkSkillsOff } from "./skills-at-launch.js";
+import { earlyExitAnswer } from "./early-exit.js";
 import {
   AgentError,
   NOT_IN_WORKSPACE,
@@ -22,7 +24,7 @@ import { readBody, sendJson } from "../ui/server/http-helpers.js";
 
 export interface AgentRouteDeps {
   agents?: AgentsDeps;
-  instruction?: { quietMs?: number; maxMs?: number };
+  firstInstruction?: typeof import("../outbox/send.js").typeIntoAgent;
   personaWait?: { pollMs?: number; maxMs?: number };
   hubStatus?: () => Promise<import("../hub-link/hub.js").HubStatus>;
   hubGithub?: () => Promise<
@@ -114,6 +116,7 @@ export function sendError(
         ...(e.running ? { running: e.running } : {}),
         ...(e.job ? { job: e.job } : {}),
         ...(e.quarantined ? { quarantined: e.quarantined } : {}),
+        ...(e.subject ? { subject: e.subject } : {}),
       },
       e.status,
     );
@@ -155,28 +158,7 @@ export function restarted(
     : what;
 }
 
-const EARLY_LINES_SAID = 3;
-
-export function earlyExitAnswer(
-  id: string,
-  early: NonNullable<Started["early"]>,
-  warnings: readonly string[] = [],
-): Record<string, unknown> {
-  const code = early.exitCode === undefined ? "" : ` (exit ${early.exitCode})`;
-  const last = early.tail.slice(-EARLY_LINES_SAID);
-  const said = last.length
-    ? `. Its last ${last.length === 1 ? "line" : `${last.length} lines`}: ${last.join(" / ")}`
-    : ". It printed nothing";
-  return {
-    ok: false,
-    error: `agent ${id} exited at once${code}${said}`,
-    code: "exited_at_once",
-    ...(early.exitCode === undefined ? {} : { exitCode: early.exitCode }),
-    tail: early.tail,
-    session: early.sessionName,
-    ...(warnings.length ? { warnings } : {}),
-  };
-}
+export { earlyExitAnswer };
 
 export function sendStarted(
   res: http.ServerResponse,
@@ -224,6 +206,7 @@ interface StartBody {
   name?: unknown;
   folder?: string;
   repo?: string | null;
+  skillsOff?: string[];
 }
 
 const START_KEYS = [
@@ -238,6 +221,7 @@ const START_KEYS = [
   "name",
   "folder",
   "repo",
+  "skillsOff",
 ];
 
 export async function startBody(req: http.IncomingMessage): Promise<StartBody> {
@@ -289,6 +273,12 @@ export async function startBody(req: http.IncomingMessage): Promise<StartBody> {
     if (typeof o.folder !== "string" || o.folder.length > 4096)
       throw new AgentError("folder must be a path", { usage: true });
     out.folder = o.folder;
+  }
+  try {
+    const off = checkSkillsOff(o.skillsOff);
+    if (off) out.skillsOff = off;
+  } catch (e) {
+    throw new AgentError((e as Error).message, { usage: true });
   }
   if (o.repo === null || o.repo === "") out.repo = null;
   else if (o.repo !== undefined) out.repo = checkRepoName(o.repo);

@@ -7,6 +7,7 @@ import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   resolveAgentsDeps,
   skillPackCheck,
+  skillPackDrift,
   skillPackRestartDetail,
   type SkillPackRestarted,
 } from "../../../src/agents/agent-ops.js";
@@ -26,13 +27,12 @@ const record = (r: Rig, id: string) =>
   ) as Record<string, unknown>;
 
 function persona(r: Rig, name: string): void {
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, `${name}.md`),
     `---\nname: ${name}\n---\nYou work.\n`,
   );
-  r.config.personaPacks = ["personas"];
 }
 
 async function endedTurn(r: Rig, id: string): Promise<void> {
@@ -185,5 +185,19 @@ describe("issue 1631: a skill_packs change reaches a running agent on its own", 
     await endedTurn(r, "lead");
     const c = skillPackCheck(resolveAgentsDeps(r.deps), { pollMs: 20 });
     expect(await c.tick()).toEqual(["lead"]);
+  }, 30_000);
+
+  it("issue 2974: an agent on a runtime that cannot resume is never seen as drifted, so no restart is tried and refused every poll", async () => {
+    const r = await oneAgent();
+    const file = path.join(r.stateDir, "agents", "lead.json");
+    const rec = record(r, "lead");
+    rec.skillPackDirs = [];
+    rec.runtime = "codex";
+    fs.writeFileSync(file, JSON.stringify(rec));
+    fs.rmSync(path.join(r.stateDir, "agent-files", "lead", "settings.json"), {
+      force: true,
+    });
+    await endedTurn(r, "lead");
+    expect(await skillPackDrift(resolveAgentsDeps(r.deps))).toEqual([]);
   }, 30_000);
 });

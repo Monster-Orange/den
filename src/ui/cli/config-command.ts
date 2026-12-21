@@ -1,3 +1,8 @@
+import {
+  SOCKET_KEY,
+  patchSocketRoute,
+  socketRouteOn,
+} from "../../outbox/socket-switch.js";
 import chalk from "chalk";
 import * as yaml from "yaml";
 import {
@@ -43,7 +48,9 @@ function readDenConfigOrEmpty(): DenConfig {
 import { hubGroupsMode, patchHubGroups } from "../../hub-link/hub.js";
 import {
   deliveryMaxQueueDays,
+  newTextVersionsMode,
   patchHubDeliveryMaxQueueDays,
+  patchHubNewTextVersions,
 } from "../../hub-link/hub-loop.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { testInstallByHandRefusal } from "../../test-installs/fixture-person.js";
@@ -200,10 +207,14 @@ function agentsLimitValue(name: string): unknown {
 
 const DOTTED_SWITCH: Record<string, string> = {
   "agents.keep_running_after_logout": "keep_running_after_logout",
+  "agents.accept_den_asks": "accept_den_asks",
   "services.restore_on_boot": "restore_services_on_boot",
+  "services.login_env": "command_login_env",
+  "services.login_env_skip": "command_login_env_skip",
 };
 
 const HUB_DAYS = "hub.delivery_max_queue_days";
+const HUB_NEW_TEXT = "hub.new_text_versions";
 
 const HUB_GROUPS: Record<string, "mode" | "cache_seconds"> = {
   "hub.groups": "mode",
@@ -217,12 +228,16 @@ export function configKeyNames(): string[] {
     ...Object.keys(DOTTED_SWITCH),
     ...Object.keys(HUB_GROUPS),
     HUB_DAYS,
+    HUB_NEW_TEXT,
+    SOCKET_KEY,
     ...skillPackKeyNames(),
   ];
 }
 
 function hubGroupsValue(name: string): string | undefined {
   if (name === HUB_DAYS) return String(deliveryMaxQueueDays(readUserConfig()));
+  if (name === HUB_NEW_TEXT) return newTextVersionsMode(readUserConfig());
+  if (name === SOCKET_KEY) return String(socketRouteOn(readUserConfig()));
   const field = HUB_GROUPS[name];
   if (!field) return undefined;
   const hubOf = (c: unknown) =>
@@ -253,6 +268,8 @@ export function patchConfigKey(
   if (TEST_INSTALL_KEYS.has(name))
     return { ok: false, error: testInstallByHandRefusal(product().configFile) };
   if (name === HUB_DAYS) return patchHubDeliveryMaxQueueDays(user, value);
+  if (name === HUB_NEW_TEXT) return patchHubNewTextVersions(user, value);
+  if (name === SOCKET_KEY) return patchSocketRoute(user, value);
   if (HUB_GROUPS[name])
     return patchHubGroups(user, { [HUB_GROUPS[name]]: value });
   if (isSkillPackKey(name))
@@ -296,12 +313,12 @@ function parseValue(raw: string): unknown {
 }
 
 export type ConfigApi = (
-  method: "POST",
+  method: "GET" | "POST",
   path: string,
-  body: unknown,
+  body?: unknown,
 ) => Promise<{ status: number; data: Record<string, unknown> }>;
 
-const httpApi: ConfigApi = async (method, p, body) => {
+export const httpApi: ConfigApi = async (method, p, body) => {
   let port: number;
   try {
     port = readWebPort();
@@ -311,7 +328,7 @@ const httpApi: ConfigApi = async (method, p, body) => {
   const r = await fetch(`${denWebBase(port)}${p}`, {
     method,
     headers: { "content-type": "application/json", ...cliAuthHeaders() },
-    body: JSON.stringify(body),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     signal: AbortSignal.timeout(60_000),
   });
   const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
@@ -405,7 +422,7 @@ export async function cmdConfig(args: string[]): Promise<void> {
       console.log(chalk.green(`  ✓ Removed ${keyArg}`));
       return;
     }
-    if (HUB_GROUPS[keyArg] || keyArg === HUB_DAYS) {
+    if (HUB_GROUPS[keyArg] || keyArg === HUB_DAYS || keyArg === HUB_NEW_TEXT) {
       setDotted(keyArg, null);
       console.log(chalk.green(`  ✓ Removed ${keyArg}`));
       return;
@@ -477,7 +494,7 @@ export async function cmdConfig(args: string[]): Promise<void> {
     console.log(chalk.green(`  ✓ Set ${name}`));
     return;
   }
-  if (HUB_GROUPS[name] || name === HUB_DAYS) {
+  if (HUB_GROUPS[name] || name === HUB_DAYS || name === HUB_NEW_TEXT) {
     setDotted(name, parseValue(assignment.slice(eq + 1)));
     console.log(chalk.green(`  ✓ Set ${name}`));
     return;

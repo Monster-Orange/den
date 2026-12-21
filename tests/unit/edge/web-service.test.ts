@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { spawn } from "child_process";
 import * as net from "net";
 
 import {
@@ -43,6 +44,7 @@ async function closedPort(): Promise<number> {
 function fakeLaunchd(mode: "login" | "always" = "login") {
   const calls: { target: string; kill: boolean }[] = [];
   const lines: string[] = [];
+  const signalled: number[] = [];
   let pid = 31126;
   const svc: Svc = {
     label: "com.example.acme.web",
@@ -57,12 +59,17 @@ function fakeLaunchd(mode: "login" | "always" = "login") {
   return {
     calls,
     lines,
+    signalled,
     deps: {
       service: () => svc,
       kickstart: (target: string, kill: boolean) => {
         calls.push({ target, kill });
         pid += 1;
         return 0;
+      },
+      signal: (target: number) => {
+        signalled.push(target);
+        pid += 1;
       },
       jobPid: () => pid,
       waitReady: async () => true,
@@ -134,17 +141,17 @@ describe("web restart / up / down with the service installed", () => {
     expect(logged.join("\n")).not.toMatch(/Starting/);
   });
 
-  it("always mode: prints the sudo kickstart, never runs it", async () => {
+  it("always mode: signals the job's own process so launchd starts it again, without sudo (issue 2590)", async () => {
     const port = await closedPort();
     const f = fakeLaunchd("always");
     setWebServiceDepsForTest(f.deps);
     spy();
     await cmdWeb(["restart", "--no-open", "--port", String(port)]);
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode ?? 0).toBe(0);
+    expect(f.signalled).toEqual([31126]);
     expect(f.calls).toEqual([]);
-    expect(f.lines).toContain(
-      "  sudo launchctl kickstart -k system/com.example.acme.web",
-    );
+    expect(f.lines.join("\n")).toContain("(pid 31127)");
+    expect(f.lines.join("\n")).not.toContain("sudo");
   });
 });
 
@@ -186,5 +193,64 @@ describe("webServiceAction", () => {
     expect(f.lines[0]).toBe(
       "✗ launchctl kickstart -k gui/501/com.example.acme.web failed (exit 113)",
     );
+  });
+
+  const sudoLine = "  sudo launchctl kickstart -k system/com.example.acme.web";
+
+  it("always mode, the signal refused: names the sudo command", async () => {
+    const f = fakeLaunchd("always");
+    const r = await webServiceAction("restart", 1, true, ready, {
+      ...f.deps,
+      signal: () => {
+        throw Object.assign(new Error("kill EPERM"), { code: "EPERM" });
+      },
+    });
+    expect(r).toEqual({ handled: true, code: 1 });
+    expect(f.lines).toContain(sudoLine);
+  });
+
+  it("always mode, the job has no process: signals nothing, names the sudo command", async () => {
+    const f = fakeLaunchd("always");
+    const r = await webServiceAction("restart", 1, false, ready, {
+      ...f.deps,
+      jobPid: () => null,
+    });
+    expect(r).toEqual({ handled: true, code: 1 });
+    expect(f.signalled).toEqual([]);
+    expect(f.lines).toContain(sudoLine);
+  });
+
+  it.each([0, 1])(
+    "always mode, launchd reports pid %i: signals nothing, names the sudo command",
+    async (reported) => {
+      const f = fakeLaunchd("always");
+      const r = await webServiceAction("restart", 1, true, ready, {
+        ...f.deps,
+        jobPid: () => reported,
+      });
+      expect(r).toEqual({ handled: true, code: 1 });
+      expect(f.signalled).toEqual([]);
+      expect(f.lines).toContain(sudoLine);
+    },
+  );
+
+  it("always mode: by default the job's process gets SIGTERM", async () => {
+    const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"]);
+    const gone = new Promise<NodeJS.Signals | null>((resolve) =>
+      child.once("exit", (_code, signal) => resolve(signal)),
+    );
+    try {
+      const { signal: _fake, ...deps } = fakeLaunchd("always").deps;
+      const r = await webServiceAction("restart", 1, true, ready, {
+        ...deps,
+        jobPid: () =>
+          child.signalCode === null ? child.pid! : child.pid! + 1,
+        pidTimeoutMs: 5000,
+      });
+      expect(r).toEqual({ handled: true, code: 0, pid: child.pid! + 1 });
+      expect(await gone).toBe("SIGTERM");
+    } finally {
+      child.kill("SIGKILL");
+    }
   });
 });

@@ -95,6 +95,10 @@ export interface LaunchInput {
   firstPrompt?: string;
   sessionLabel?: string;
   skillPacks?: { name: string; dir: string }[];
+  hubSkills?: {
+    plugins: { name: string; dir: string }[];
+    withheld: { id: string; why: "code" | "own_plugin" | "unreadable" }[];
+  };
 }
 
 export interface LaunchOutput {

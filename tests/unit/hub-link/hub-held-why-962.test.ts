@@ -27,10 +27,10 @@ describe("issue 962: why Hub delivery holds an agent's items", () => {
       );
   });
 
-  it("Den's own holds (an Allow, a pause) come before what the screen shows", async () => {
+  it("Den's own hold (a pause) comes before what the screen shows", async () => {
     expect(
-      await heldWhyOf(ops({ screen: true }), d, "ag-1", () => "approval"),
-    ).toBe("approval");
+      await heldWhyOf(ops({ screen: true }), d, "ag-1", () => "paused"),
+    ).toBe("paused");
   });
 
   it("issue 1311: its person's unsent draft on the line: draft", async () => {

@@ -138,7 +138,10 @@ beforeAll(async () => {
     path.join(repo, "package.json"),
     JSON.stringify({ name: "shop", scripts: { dev: "node server.js" } }),
   );
-  execFileSync("git", ["init", "-q", repo]);
+  execFileSync("git", ["init", "-q", repo], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
   const started = await startDenServer(
     TSX,
     [path.join(ENGINE, "src", "ui", "server", "index.ts")],
