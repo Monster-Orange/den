@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
+- The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
 
 ## [0.4.127] - 2026-12-21
 
