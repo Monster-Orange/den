@@ -737,6 +737,7 @@ import {
   patchCoachPrefs,
   type AgentPrefsBody,
 } from "./agents-layout-pref.js";
+import { mergeChanges } from "../../shared/merge-changes.js";
 import {
   bellSettings,
   patchBell,
@@ -9207,7 +9208,8 @@ async function handleRequest(
             },
             403,
           );
-        const user = readUserConfig();
+        let user = readUserConfig();
+        const read = structuredClone(user);
         const fixture = fixturePersonOf(req);
         const personOnly = personOnlyFields(body, fixture);
         if (personOnly.length && notAPersonOf(req))
@@ -9507,6 +9509,7 @@ async function handleRequest(
             );
           }
         }
+        user = mergeChanges(read, user, readUserConfig());
         personSetCaps(readUserConfig(), user, denForCaps());
         writeUserConfig(user, auditActorOf(req)?.agent); mode.audit();
         if (hubSaved) {
