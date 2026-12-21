@@ -51,6 +51,15 @@ async function diagnose(ctx, a, since) {
     hubBound: (await rowOf(ctx, ID))?.hubBound ?? null,
     stored: await stored(ctx, ID),
   };
+  d.files = masked(await ctx.listBed("state:hub"));
+  const doc = String(ctx.cli(["doctor", "--json"])?.all ?? "");
+  d.doctor = (
+    doc.match(
+      /[^"\n]*(mint|not.?covered|agent.?token|install_token|reconnect)[^"\n]*/gi,
+    ) ?? []
+  )
+    .slice(0, 5)
+    .map((x) => masked(x));
   return d;
 }
 
