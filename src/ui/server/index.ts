@@ -372,7 +372,6 @@ import {
 } from "../../secrets/stores/index.js";
 import { DEN_BANNER_LINES, DEN_SUBTITLE } from "../../shared/banner.js";
 import {
-  GateLockBusy,
   GateStore,
   gateLocked,
   checkGatePatch,
@@ -738,6 +737,7 @@ import {
   type AgentPrefsBody,
 } from "./agents-layout-pref.js";
 import { mergeChanges } from "../../shared/merge-changes.js";
+import { saveGateSettings } from "./settings-gate-save.js";
 import {
   bellSettings,
   patchBell,
@@ -9484,31 +9484,19 @@ async function handleRequest(
             delete user.editor_overrides;
           }
         }
-        if (gatePatch) {
-          const a = auditActorOf(req);
-          const patch = gatePatch;
-          try {
-            await gateLocked(() =>
-              gates().writeSettings(
-                patch,
-                a
-                  ? actorLabel(a)
-                  : `${product().title} · Settings page · a person`,
-              ),
-            );
-          } catch (e) {
-            if (!(e instanceof GateLockBusy)) throw e;
-            return sendJson(
-              res,
-              {
-                ok: false,
-                error:
-                  "the gate's lock stayed busy (a slot decision was being made), so nothing was saved: save again",
-              },
-              503,
-            );
-          }
-        }
+        if (
+          gatePatch &&
+          !(await saveGateSettings(gates, gatePatch, auditActorOf(req)))
+        )
+          return sendJson(
+            res,
+            {
+              ok: false,
+              error:
+                "the gate's lock stayed busy (a slot decision was being made), so nothing was saved: save again",
+            },
+            503,
+          );
         user = mergeChanges(read, user, readUserConfig());
         personSetCaps(readUserConfig(), user, denForCaps());
         writeUserConfig(user, auditActorOf(req)?.agent); mode.audit();
