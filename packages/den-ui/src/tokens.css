@@ -17,6 +17,7 @@
 
   --radius: 8px;
   --radius-button: 6px;
+  --radius-sheet: calc(var(--radius) * 2.5);
   --r: var(--radius);
   --r-btn: var(--radius-button);
 
@@ -59,7 +60,6 @@
   --kit-scrim-over: rgb(0 0 0 / 0.55);
   --kit-veil: rgba(0, 0, 0, 0.65);
   --kit-backdrop: rgba(0, 0, 0, 0.3);
-  --den-mark-edge: rgba(244, 239, 232, 0.18);
 }
 
 :where(:root),

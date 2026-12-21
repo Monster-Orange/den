@@ -38,12 +38,31 @@ export async function loadSettings(more = []) {
   return { ...made, rest };
 }
 
+const CSS_WAIT_MS = 5_000;
+const cssLoads = new Map();
+
+function loadCss(href) {
+  const there = document.querySelector(`link[href="${href}"]`);
+  if (there?.sheet) return Promise.resolve();
+  const link = there ?? document.createElement("link");
+  const done = new Promise((resolve) => {
+    link.addEventListener("load", () => resolve(), { once: true });
+    link.addEventListener("error", () => resolve(), { once: true });
+    setTimeout(resolve, CSS_WAIT_MS);
+  });
+  if (!there) {
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.append(link);
+  }
+  return done;
+}
+
 export function ensureCss(hrefs) {
-  for (const href of hrefs)
-    if (!document.querySelector(`link[href="${href}"]`)) {
-      const l = document.createElement("link");
-      l.rel = "stylesheet";
-      l.href = href;
-      document.head.append(l);
-    }
+  return Promise.all(
+    hrefs.map((href) => {
+      if (!cssLoads.has(href)) cssLoads.set(href, loadCss(href));
+      return cssLoads.get(href);
+    }),
+  );
 }

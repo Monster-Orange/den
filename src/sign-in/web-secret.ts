@@ -3,7 +3,6 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import { settleCameWithDen } from "../shared/agents/came-with-den.js";
 import {
   actorTokenOf,
   isActorTokenShape,
@@ -46,12 +45,10 @@ export function ensureWebSecret(stateDir: string = getStateDir()): Buffer {
   const file = webSecretPath(stateDir);
   const existing = readWebSecret(stateDir);
   if (existing) {
-    settleCameWithDen(stateDir);
     tighten(file);
     return existing;
   }
   fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
-  settleCameWithDen(stateDir);
   const fresh = randomBytes(SECRET_BYTES);
   try {
     if (fs.existsSync(file)) fs.unlinkSync(file);

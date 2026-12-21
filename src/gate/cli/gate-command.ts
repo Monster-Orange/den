@@ -1,4 +1,5 @@
 import { realExec, signalCode, type GateRun } from "./gate-exec.js";
+import { readHubConfig } from "../../hub-link/hub.js";
 export {
   GATE_HOLD_NEVER_STARTED,
   GATE_HOLD_SHIM,
@@ -25,6 +26,7 @@ import {
   MEMORY_NOT_MEASURED_WORDS,
   type MemoryHold,
   expectedStart,
+  releaseWaitsFor,
   GATE_DEFAULTS,
   loadHold,
   startHold,
@@ -89,10 +91,12 @@ import {
   PRIORITY_OFF_WARNING,
   LEFTOVER_WORDS,
   START_HOLD_WORDS,
+  RELEASE_WAIT_WORDS,
 } from "../meanings.js";
 import { descendsFrom } from "../../sign-in/peer-process.js";
 import {
   allowOf,
+  allowOfHub,
   checkBaseUrl,
   isLoopbackHost,
 } from "../pw-guard.js";
@@ -132,6 +136,8 @@ export const GATE_HELP = {
     "    waits for a slot, runs <cmd>, gives the slot back when it ends",
     "    --priority release --reason <why>: a release run a person waits on",
     "    goes to the front of its kind's queue (one at a time; recorded)",
+    "    such a browser run starts alone here: it may wait longer than a plain",
+    "    one, until the unit test runs already going end",
     "    a browser run takes whichever browser slot frees first, here or on a",
     "    test box (DEN_PW_WS is set); --box local keeps it here, --box <name>",
     "    sends it to one box. One with no --base-url, its own browser, no box",
@@ -179,11 +185,24 @@ export const GATE_HELP = {
     '    [--browser-host-only "<project>, label:<pattern>"]   browser runs kept here ("" clears)',
     "    [--route-agents 0|1]   agents' heavy runs go through the gate (0: run as written, counted)",
     "    [--throwaway-sweep 0|1]   Den removes throwaway test containers whose run ended (0: never runs docker for them)",
-    '    [--route-commands "jest, vitest, tsc, playwright, npm test, npm run test*"]   the programs routed ("" clears)',
+    '    [--route-commands "jest, vitest, tsc, playwright, npm test, npm run test*, node --test, eslint, npm run typecheck, npm run lint*"]   the programs routed ("" clears)',
     "A CI job in a runner VM takes a slot over HTTP with a gate-only runner",
     "token (an agent asks for one; you allow it): docs/gate-slots.md.",
   ],
 };
+
+function hubAllow(d: GateDeps): string[] {
+  const hub = allowOfHub((d.hubUrl ?? linkedHubUrl)());
+  return hub ? [hub] : [];
+}
+
+function linkedHubUrl(): string | null {
+  try {
+    return readHubConfig()?.url ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export interface GateDeps {
   store: GateStore;
@@ -210,6 +229,7 @@ export interface GateDeps {
   server?: PersonServer;
   docker?: Docker;
   browserRead?: BrowserRead;
+  hubUrl?: () => string | null;
 }
 
 async function viaServer(
@@ -567,9 +587,13 @@ export function slotLine(
       : undefined;
   const cls = classOf(e, margin.classes);
   const win = windowHeld(all, margin.classes, now).get(e.id);
+  const waits = releaseWaitsFor(all, e.id, margin, now);
   const pri =
     priorityWords(e, all, margin) +
     (cls ? `  class ${cls}` : "") +
+    (waits
+      ? `  ${RELEASE_WAIT_WORDS[margin.lang ?? "en"](waits.ids.join(", "), hm(waits.at))}`
+      : "") +
     (win ? `  waits for its ${win.text} window` : "") +
     (hold ? `  ${holdWords(hold)}` : "") +
     (mem ? `  ${memoryHoldWords(mem)}` : "") +
@@ -905,7 +929,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
         ...(endpoint !== undefined ? { value: endpoint } : {}),
       }),
     );
-  const allow: string[] = [];
+  const allow: string[] = where && where !== "local" ? hubAllow(d) : [];
   if (where && where !== "local") {
     if (!urls.length)
       throw new GateUsage(

@@ -56,6 +56,7 @@ const load = async () => {
   window.loads++;
   const mode = state.mode;
   if (state.delay) await new Promise((r) => setTimeout(r, state.delay));
+  if (state.hold) await new Promise((r) => (window.held = window.held || []).push(r));
   window.done = (window.done || 0) + 1;
   if (mode === "fail") throw new Error("x");
   return mode === "empty" ? [] : mode === "long" ? L : mode === "html" ? H : S;
@@ -144,11 +145,12 @@ const on = (p: Page) =>
     .locator(`${OPEN} [role=option][aria-selected=true]`)
     .evaluateAll((os) => os.map((o) => o.getAttribute("data-id")));
 const state = (p: Page) => p.locator(OPEN).getAttribute("data-state");
-const setup = (p: Page, o: { mode?: string; delay?: number }) =>
+const setup = (p: Page, o: { mode?: string; delay?: number; hold?: boolean }) =>
   p.evaluate((x) => {
     const s = (window as unknown as { state: Record<string, unknown> }).state;
     if (x.mode) s.mode = x.mode;
     if (x.delay !== undefined) s.delay = x.delay;
+    if (x.hold !== undefined) s.hold = x.hold;
   }, o);
 const picked = (p: Page) =>
   p.evaluate(() => (window as unknown as { picked: string[] }).picked);
@@ -287,12 +289,17 @@ for (const engine of ["chromium", "webkit"])
       await p.keyboard.press("Alt+ArrowDown");
       await expect(waitOpen(p)).resolves.toBe(true);
       await p.keyboard.press("Escape");
+      await p.waitForFunction(
+        (open) => !document.querySelector(open),
+        OPEN,
+        { timeout: 3_000 },
+      );
       await p.keyboard.press("Escape");
-      await expect(
-        p.evaluate(
-          () => (document.getElementById("dlg") as HTMLDialogElement).open,
-        ),
-      ).resolves.toBe(false);
+      await p.waitForFunction(
+        () => !(document.getElementById("dlg") as HTMLDialogElement).open,
+        null,
+        { timeout: 3_000 },
+      );
       await p.evaluate(() => {
         (document.getElementById("dlg") as HTMLDialogElement).showModal();
         (document.getElementById("dta") as HTMLTextAreaElement).value = "";
@@ -743,7 +750,7 @@ for (const engine of ["chromium", "webkit"])
     it("refresh() in the first 300 ms of a load still opens the menu, with a second load", async () => {
       if (skip()) return;
       const p = await open();
-      await setup(p, { delay: 600 });
+      await setup(p, { hold: true });
       await p.focus("#ta");
       await p.keyboard.type("/");
       await p.evaluate(() =>
@@ -751,8 +758,21 @@ for (const engine of ["chromium", "webkit"])
           window as unknown as { ctl: { ta: { refresh(): void } } }
         ).ctl.ta.refresh(),
       );
-      await expect(waitOpen(p)).resolves.toBe(true);
-      await expect(state(p)).resolves.toBe("ok");
+      await p.waitForFunction(
+        () => document.querySelector("[data-state]:popover-open") !== null,
+      );
+      await expect(state(p)).resolves.toBe("loading");
+      await p.evaluate(() =>
+        (window as unknown as { held: (() => void)[] }).held
+          .splice(0)
+          .forEach((release) => release()),
+      );
+      await p.waitForFunction(
+        () =>
+          document
+            .querySelector("[data-state]:popover-open")
+            ?.getAttribute("data-state") === "ok",
+      );
       expect(
         await p.evaluate(() => (window as unknown as { loads: number }).loads),
       ).toBe(2);

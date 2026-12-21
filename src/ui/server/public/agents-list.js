@@ -1,4 +1,10 @@
-import { attnSub, bandsOf, byNeed } from "/agent-bands.js";
+import { attnSub, bandsOf, byNeed, needsCount } from "/agent-bands.js";
+import {
+  neverStarted,
+  splitThisDen,
+  thisDenHtml,
+} from "/agent-this-den.js";
+import { setPhoneNeeds } from "/phone-bar.js";
 import { groupsLineHtml, groupsOffered, groupsViewHtml, viewSwitchHtml } from "/agent-groups.js";
 import { toolsBarHtml } from "/agents-bar.js";
 import { CLI, SERVER_WS, TITLE, esc, rowOf, st, t } from "/agents-core.js";
@@ -6,7 +12,6 @@ import { FOLLOW_FOR_MS, refresh } from "/agents-data.js";
 import { closePane } from "/agents-panes.js";
 import { inMyOrder, splitPinned } from "/agents-pins.js";
 import { removeAllButtonHtml } from "/agents-remove-all.js";
-import { orderRowHtml, reorderBandHtml, reorderStoppedHtml, runningMovable, stoppedMovable } from "/agents-reorder.js";
 import { exitedShell, exitedShellHtml, inStopped, isStopped, pcAttr, projName, rowHtml, seenMap, stoppedHtml, wsLinkHtml } from "/agents-rows.js";
 import { agoPlain } from "/agents-start-dialog.js";
 import { PAGE, phone, pickedWorkspace, shellUsed, shownLayout, urlWorkspace, viewWorkspaces, writeUrl } from "/agents-url.js";
@@ -36,8 +41,8 @@ function listFocusKey(el) {
   if (el.matches("button.agr[data-id]"))
     return `#agl button.agr[data-id="${q(el.dataset.id)}"]`;
   if (el.matches("[data-act]")) {
-    const row = el.closest(".agst[data-agent], .agord[data-agent], .agrm[data-agent]");
-    const cls = row?.classList.contains("agord") ? "agord" : row?.classList.contains("agrm") ? "agrm" : "agst";
+    const row = el.closest(".agst[data-agent], .agrm[data-agent]");
+    const cls = row?.classList.contains("agrm") ? "agrm" : "agst";
     const act = `[data-act="${q(el.dataset.act)}"]`;
     return row
       ? `#agl .${cls}[data-agent="${q(row.dataset.agent)}"][data-ws="${q(row.dataset.ws)}"] ${act}`
@@ -92,7 +97,7 @@ function paintList() {
   );
   const shown = [
     ...new Set([
-      ...(visibleRows().some((r) => r.server)
+      ...(PAGE === "terminal" && visibleRows().some((r) => r.server)
         ? [SERVER_WS]
         : []),
       ...viewWorkspaces(),
@@ -148,9 +153,12 @@ function paintList() {
         ` · <button type="button" class="lnk" data-act="review">${esc(t("ag.review"))}</button></div>`,
     );
   if (PAGE !== "terminal") notes.push(movedNote());
-  const inView = shown.flatMap((ws) =>
+  const inViewAll = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
   );
+  const den = PAGE === "terminal" ? null : splitThisDen(visibleRows()).den;
+  const inView =
+    PAGE === "terminal" ? inViewAll : splitThisDen(inViewAll).rest;
   const { pinned, unpinned } = viewSplit(inView);
   const stopped = unpinned.filter(inStopped);
   if (PAGE !== "terminal") {
@@ -167,7 +175,7 @@ function paintList() {
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
-  const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
+  const none = emptyHtml(neverAlone(inViewAll));
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
   else if (byGroup)
@@ -189,24 +197,23 @@ function paintList() {
             .map(
               (b) =>
                 `<div class="wsg agband" data-band="${b.state}" data-sort-list="band:${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span>${markSeenHtml(b.state)}</div>` +
-                reorderBandHtml(b) +
-                b.rows
-                  .map((r) =>
-                    orderRowHtml(
-                      rowHtml(r),
-                      r,
-                      phone() &&
-                        st.reorderBand === b.state &&
-                        runningMovable(r),
-                    ),
-                  )
-                  .join("") +
+                b.rows.map((r) => rowHtml(r)).join("") +
                 `</div>`,
             )
             .join("") + stoppedGroupHtml(stopped)
         : none;
   }
   if (pinned.length) body = pinnedBandHtml(pinned) + (body === none ? "" : body);
+  if (PAGE !== "terminal")
+    body =
+      thisDenHtml({
+        den,
+        status: st.thisDen,
+        worth: st.coachWorth,
+        t,
+        esc,
+        rowHtml,
+      }) + (body === none && den ? "" : body);
   setList(
     el,
     notes.join("") +
@@ -230,23 +237,32 @@ function fitListFloor() {
     agx.style.removeProperty("--agl-floor");
     return;
   }
-  const rows = Array.from(el.querySelectorAll(".agr")).filter(
+  const shownRows = Array.from(el.querySelectorAll(".agr")).filter(
     (r) => !r.closest("details:not([open])") && r.getClientRects().length > 0,
   );
+  const den = el.querySelector('[data-band="this-den"]');
+  const others = shownRows.filter((r) => !den?.contains(r));
+  const rows = others.length ? others : shownRows;
   if (!rows.length) {
     agx.style.removeProperty("--agl-floor");
     return;
   }
+  const right = agx.querySelector("#agr");
+  const pane = right?.querySelector(".pane:not([hidden])");
   const top = el.getBoundingClientRect().top - el.scrollTop;
   const card = el.parentElement;
   const border = card.offsetHeight - card.clientHeight;
   const above =
     el.getBoundingClientRect().top - card.getBoundingClientRect().top;
   const upTo = (r) =>
-    Math.ceil(r.getBoundingClientRect().bottom - top + above + border);
+    Math.ceil(
+      r.getBoundingClientRect().bottom -
+        top +
+        above +
+        border -
+        (pane && den && !den.contains(r) ? den.offsetHeight : 0),
+    );
   let px = upTo(rows[Math.min(LIST_FLOOR_ROWS, rows.length) - 1]);
-  const right = agx.querySelector("#agr");
-  const pane = right?.querySelector(".pane:not([hidden])");
   if (pane) {
     if (document.querySelector(".den-dock.open"))
       px = Math.max(LIST_FLOOR_MIN_PX, upTo(rows[0]));
@@ -433,20 +449,30 @@ function stoppedGroupHtml(rows) {
     removeAllButtonHtml(st.stoppedInView.length, t) +
     `<details class="wsg agstg" data-stopped data-sort-list="stopped"${stoppedOpen(rows.length) ? " open" : ""}>` +
     `<summary class="wsh" title="${esc(t("ag.stoppedGroupTip"))}"><span>${esc(t("ag.stoppedGroup", { n: rows.length }))}</span></summary>` +
-    reorderStoppedHtml(rows) +
     rows
       .map((r) =>
         exitedShell(r)
           ? exitedShellHtml(r, wsTag)
-          :
-            orderRowHtml(
-              stoppedHtml(r, wsTag),
-              r,
-              phone() && st.reorderStopped && stoppedMovable(r),
-            ),
+          : stoppedHtml(r, wsTag),
       )
       .join("") +
     `</details></div>`
+  );
+}
+
+function emptyHtml(never) {
+  const any = st.data.sessions.some((s) => s.kind === "agent" && !s.server);
+  const ws = pickedWorkspace() ? viewWorkspaces()[0] : st.data.workspaces?.[0];
+  const line = never
+    ? t("ag.none.projects")
+    : any
+    ? t("ag.none.scope", { scope: st.scopeLabel })
+    : ws
+      ? t("ag.none.den", { ws: typeof ws === "string" ? ws : ws.name })
+      : t("ag.none.yet");
+  return (
+    `<div class="none" data-none data-empty="agents"><p>${esc(line)}</p>` +
+    `<button type="button" class="den-btn${neverStarted(st.thisDen) ? "" : " primary"}" data-act="new-agent">${esc(t("ag.new"))}</button></div>`
   );
 }
 
@@ -513,6 +539,9 @@ async function showProject(ws) {
   await refresh();
 }
 
+const neverAlone = (rows) =>
+  st.scope === "all" && neverStarted(st.thisDen) && !rows.length;
+
 function paintSub() {
   const rows = visibleRows();
   const count = st.root.querySelector("#ag-count");
@@ -520,14 +549,24 @@ function paintSub() {
     count.textContent =
       PAGE === "terminal"
         ? terminalsCountText(rows.length, st.scopeLabel, t)
-        : attnSub(
-            rows.filter((r) => !inStopped(r)),
-            st.scopeLabel,
-            seenMap(),
-            viewSplit(rows).unpinned.filter(inStopped).length,
-          );
+        : neverAlone(rows)
+          ? t("ag.sub.noneInProjects")
+          : attnSub(
+              rows.filter((r) => !inStopped(r)),
+              st.scopeLabel,
+              seenMap(),
+              viewSplit(rows).unpinned.filter(inStopped).length,
+            );
   const url = st.root.querySelector("#ag-url");
   if (url) url.textContent = location.pathname + location.search;
+  setPhoneNeeds(
+    PAGE === "terminal"
+      ? 0
+      : needsCount(
+          rows.filter((r) => !inStopped(r)),
+          seenMap(),
+        ),
+  );
 }
 
 function scopeLabelFor(shown) {

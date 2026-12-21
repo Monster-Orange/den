@@ -101,6 +101,8 @@ describe("every guarded name resolves to a fake or the sentinel's stub (nothing 
 describe("a spawn whose env sets its own PATH keeps the sentinel (nothing runs)", () => {
   const which = (name: string, opts: object) =>
     spawnSync("/bin/sh", ["-c", `command -v ${name}`], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       ...opts,
     }).stdout.trim();
@@ -150,6 +152,8 @@ describe("a spawn whose env sets its own PATH keeps the sentinel (nothing runs)"
     expect(process.env.DEN_SYSTEM_SUDO).toBe(path.join(sentinel(), "sudo"));
     const echo = (env: NodeJS.ProcessEnv) =>
       spawnSync("/bin/sh", ["-c", 'printf %s "$DEN_SYSTEM_SUDO"'], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
         env,
       }).stdout;
@@ -165,7 +169,11 @@ describe("a spawn whose env sets its own PATH keeps the sentinel (nothing runs)"
       stub(which(n, { env })),
     );
     if (!name) return;
-    const r = spawnSync(name, ["managername"], { env });
+    const r = spawnSync(name, ["managername"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      env,
+    });
     expect(r.status).toBe(99);
     expect(sentinelCalls()).toContain(`${name} managername`);
     clearSentinel();
@@ -180,7 +188,11 @@ describe("the stub, once it is first: exit 99 and a logged call", () => {
     const f = resolve(name, process.env.PATH);
     expect(inSentinel(f)).toBe(true);
     if (!inSentinel(f)) return;
-    const r = spawnSync(name, args, { input: "never-logged-stdin" });
+    const r = spawnSync(name, args, {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      input: "never-logged-stdin",
+    });
     expect(r.status).toBe(99);
     const calls = sentinelCalls();
     expect(calls.some((c) => c.includes(`${name} ${args.join(" ")}`))).toBe(

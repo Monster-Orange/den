@@ -12,6 +12,9 @@
   "extends": "./tsconfig.json",
   "exclude": [
     // Mirrors tsconfig.json's own excludes (exclude is replaced, not merged).
+    "src/ui/islands/query/entry.ts",
+    "src/ui/islands/settings",
+    "src/ui/islands/coach",
     "node_modules",
     "dist",
     "**/*.test.ts",

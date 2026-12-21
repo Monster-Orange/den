@@ -61,10 +61,11 @@ function run(file: string, args: string[]): Promise<number> {
 }
 
 function deadPid(): number {
-  const r = spawnSync(process.execPath, [
-    "-e",
-    "process.stdout.write(String(process.pid))",
-  ]);
+  const r = spawnSync(
+    process.execPath,
+    ["-e", "process.stdout.write(String(process.pid))"],
+    { timeout: 90_000, killSignal: "SIGKILL" },
+  );
   return Number(String(r.stdout));
 }
 

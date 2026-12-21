@@ -11,6 +11,7 @@ import {
   type AgentsPageServer,
 } from "../server/helpers/agents-page-server.js";
 import { runtimeArgs } from "../helpers/unwrap-sandbox.js";
+import { listLive } from "../../live-listing.js";
 
 const TOKEN = "hubi_TESTONLY_tools_restart_5c2e";
 
@@ -226,9 +227,7 @@ describe("issue 193 reopened: Hub adds a tool while an idle Claude Code agent ru
     expect(notes(next)).toBe(1);
     expect(s.made.length).toBe(next + 1);
 
-    const audit = fs
-      .readdirSync(s.stateDir, { recursive: true })
-      .map(String)
+    const audit = listLive(s.stateDir)
       .filter((f) => /audit.*\.jsonl$/.test(f))
       .map((f) => fs.readFileSync(path.join(s.stateDir, f), "utf8"))
       .join("");

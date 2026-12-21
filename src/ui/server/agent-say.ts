@@ -1,13 +1,15 @@
 import type * as http from "http";
 import {
   AgentError,
+  agentDialogKind,
   checkInstruction,
-  sendFirstInstruction,
+  typeIntoAgent,
   type AgentsResolved,
 } from "../../agents/agent-ops.js";
 import type { AgentRecord } from "../../shared/agents/records.js";
 import { readUserConfig } from "../../shared/den-config.js";
 import { embedSettings } from "../../apps/embed-settings.js";
+import { said } from "../../notifications/said.js";
 import { readBody } from "./http-helpers.js";
 import {
   MAX_SHARED,
@@ -77,6 +79,8 @@ export async function typeMessage(
   d: AgentsResolved,
   rec: AgentRecord,
   text: string,
+  send: typeof typeIntoAgent = typeIntoAgent,
+  dialogKind: typeof agentDialogKind = agentDialogKind,
 ): Promise<void> {
   if (rec.stoppedAt && rec.endedBy?.stoppedAt === rec.stoppedAt)
     throw new AgentError(
@@ -88,39 +92,20 @@ export async function typeMessage(
       status: 409,
       code: "not_running",
     });
-  let dialog = false;
-  let notAtPrompt = false;
-  const sent = await sendFirstInstruction(
-    d,
-    rec.session.id,
-    rec.runtime,
-    text,
-    {
-      quietMs: 0,
-      maxMs: 0,
-      onDialog: () => {
-        dialog = true;
-      },
-      onNotAtPrompt: () => {
-        notAtPrompt = true;
-      },
-    },
-  );
-  if (notAtPrompt)
-    throw new AgentError(
-      `${rec.id} isn't at its prompt. Send it again when it is.`,
-      { status: 409, code: "not_at_prompt" },
-    );
-  if (dialog)
-    throw new AgentError(
+  const waitingOnYou = () =>
+    new AgentError(
       `${rec.id} is waiting on you in its terminal. Answer it there first.`,
       { status: 409, code: "dialog_open" },
     );
+  if ((await dialogKind(d, rec.id)) !== null) throw waitingOnYou();
+  const sent = await send(d, rec.id, text, { sender: { kind: "person" } });
+  if (!sent && (await dialogKind(d, rec.id)) !== null) throw waitingOnYou();
   if (!sent)
     throw new AgentError(`${rec.id} is not running. Resume it first.`, {
       status: 409,
       code: "not_running",
     });
+  said(rec.id);
 }
 
 export async function sayToAgent(

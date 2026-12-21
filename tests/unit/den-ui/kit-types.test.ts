@@ -75,7 +75,7 @@ describe("den-ui types", () => {
         "es2022,dom",
         consumer,
       ],
-      { encoding: "utf-8" },
+      { timeout: 300_000, killSignal: "SIGKILL", encoding: "utf-8" },
     );
     expect(r.stdout + r.stderr).toBe("");
     expect(r.status).toBe(0);

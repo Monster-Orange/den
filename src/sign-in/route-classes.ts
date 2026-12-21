@@ -3,6 +3,7 @@ import { NOTIFICATION_WRITE_ROUTES } from "./notification-route-classes.js";
 import { PERSONA_ROUTES } from "./persona-route-classes.js";
 import { SERVER_ENV_ROUTES } from "./server-env-route-classes.js";
 import { UI_FILE_ROUTES } from "./ui-file-routes.js";
+import { COACH_WRITE_ROUTES } from "./coach-route-classes.js";
 
 export { pathMatches };
 export type RouteClass = "readonly" | "mutating" | "shell-grade";
@@ -65,6 +66,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/settings.html",
     "/health-rollup.js",
     "/:domain/ui/:file",
+    "/islands/:file",
     "/favicon.ico",
     "/favicon.svg",
     "/apple-touch-icon.png",
@@ -131,6 +133,8 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/release/deploy/active",
     "/api/changelog",
     "/api/coach",
+    "/api/coach/page",
+    "/api/coach/worth",
     "/api/sudo-password/status",
     "/api/sudo-password/vault-status",
     "/api/scope",
@@ -368,36 +372,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/web/fixture-person",
     "issue 810: whether this is a test install and its fixture person is set up (never the secret)",
   ),
-  M(
-    ["POST"],
-    "/api/coach/run",
-    "issue 52: the Coach's Run now, a person's (read-only: it reads transcripts and saves counts)",
-  ),
-  M(
-    ["POST"],
-    "/api/coach/dismiss",
-    "issue 52: Dismiss a Coach finding, a person's (a reason kept when given)",
-  ),
-  M(
-    ["POST"],
-    "/api/coach/undismiss",
-    "issue 52: Undo a Coach finding's dismissal, a person's",
-  ),
-  M(
-    ["POST"],
-    "/api/coach/apply",
-    "issue 2757: Apply a Coach finding's change, a person's only (the same signed-in check as the bell's Allow): the change is allowed in the same press, and Undo puts it back",
-  ),
-  M(
-    ["POST"],
-    "/api/coach/unapply",
-    "issue 2757: Undo an applied Coach change, a person's only; refused once the persona changed since",
-  ),
-  M(
-    ["POST"],
-    "/api/coach/tell",
-    "issue 2757: Tell the running agent a Coach finding and samples, a person's only (a message, no change)",
-  ),
+  ...COACH_WRITE_ROUTES,
   M(
     ["POST"],
     "/api/web/fixture-person",
@@ -848,6 +823,11 @@ export const ROUTES: readonly RouteEntry[] = [
     ["POST"],
     "/api/agents/self/issue-write",
     "issue_write: an agent (its own token only) writes a GitHub issue in its own project's repos; audited",
+  ),
+  M(
+    ["POST"],
+    "/api/agents/self/review-ok",
+    "review_ok: an agent (its own token only) signs and posts its OK on a pull request's head in its own project's repos; audited",
   ),
   R(
     "/api/agents/self/github-watches",

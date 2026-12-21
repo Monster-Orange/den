@@ -16,13 +16,13 @@ import {
   RESTART_NEXT,
   UPDATE_NEXT,
   updateWaitingScoped,
-  personaShape,
-  personaArgs,
   projectMcpProject,
 } from "./approval-ask.js";
+import { PERSONA_TOOLS } from "./persona-tools.js";
 import { z } from "zod";
 import { ScopeRefusal } from "../ui/mcp/scope.js";
 import { gateBoxTools } from "../ui/mcp/gate-box-tools.js";
+import { hostTools } from "./host-tools.js";
 import { Refusal } from "../ui/mcp/guards.js";
 import { NOTHING_RAN_EXIT } from "../gate/run-outcome.js";
 import { agentImportTool } from "./action-tools.js";
@@ -119,14 +119,20 @@ export const APPROVAL_TOOLS: DenTool[] = [
     action: true,
     shape: {
       url: z
-        .string().optional()
-        .describe("Hub's address (https://…), none to clear it, or left out for the default"),
+        .string()
+        .optional()
+        .describe(
+          "Hub's address (https://…), none to clear it, or left out for the default",
+        ),
       note: noteArg,
       ask: askArg,
     },
     async run(a, ctx) {
       refuseScoped("hub_connect", ctx.scope);
-      const url = (await import("../hub-link/hub-default.js")).hubUrlArg(a.url, ctx.hubDefault);
+      const url = (await import("../hub-link/hub-default.js")).hubUrlArg(
+        a.url,
+        ctx.hubDefault,
+      );
       return askPerson("hub_connect", "hub_connect", { url }, a, ctx);
     },
   },
@@ -262,43 +268,7 @@ export const APPROVAL_TOOLS: DenTool[] = [
       );
     },
   },
-  {
-    name: "persona_create",
-    title: "Add a persona",
-    description:
-      "Add a persona (a reusable role an agent starts from), as the Personas page's New persona does. The person's Allow shows every field and the instructions in full. personas lists the roles, categories and runtimes it may name. It gets an id from its name. A project's agent adds it to its project: a file in the project's repo (.den/personas) for the person to commit; Den's own agent adds this machine's own, or a project's when it names `project`." +
-      HELD,
-    action: true,
-    shape: personaShape(false),
-    async run(a, ctx) {
-      return askPerson(
-        "persona_create",
-        "persona_create",
-        personaArgs(a),
-        a,
-        ctx,
-      );
-    },
-  },
-  {
-    name: "persona_update",
-    title: "Change a persona",
-    description:
-      "Change a persona (`id`), giving only the fields that change. A project's agent changes its project's personas (its repos' .den/personas files); Den's own agent changes this machine's own, or a project's when it names `project`. A built-in persona, or one the distribution ships, can't change: add a copy with persona_create." +
-      HELD,
-    action: true,
-    shape: personaShape(true),
-    async run(a, ctx) {
-      const id = needArg("persona_update", a, "id", "the persona's id");
-      return askPerson(
-        "persona_update",
-        "persona_update",
-        { id, ...personaArgs(a) },
-        a,
-        ctx,
-      );
-    },
-  },
+  ...PERSONA_TOOLS,
   {
     name: "repo_clone",
     title: "Clone a repo",
@@ -886,22 +856,7 @@ export const APPROVAL_TOOLS: DenTool[] = [
     },
   },
   ...gateBoxTools({ ask: askPerson, noteArg, askArg, held: HELD }),
-  {
-    name: "host_restart",
-    title: "Restart the terminal host when agents are idle",
-    description:
-      "Issue 731: doctor's fix when its terminal host row says a restart is needed and Den's own restart of it failed or is not known to have run. On the person's Allow, Den waits until no agent is mid-turn (at most sessions.host_restart_wait_seconds), restarts the terminal host on the installed Den, resumes the agents it ran and records it in the activity trail (terminal-host). Open terminals end. Never stop the terminal host any other way: that stops every agent at once. Refused while Den is already waiting to restart it (doctor says since when). Den's own agent only; always the person's own Allow." +
-      HELD,
-    action: true,
-    shape: {
-      note: noteArg,
-      ask: askArg,
-    },
-    async run(a, ctx) {
-      refuseScoped("host_restart", ctx.scope);
-      return askPerson("host_restart", "host_restart", {}, a, ctx);
-    },
-  },
+  ...hostTools(),
   {
     name: "web_url_set",
     title: "Propose this install's address",

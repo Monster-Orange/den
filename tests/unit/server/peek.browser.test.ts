@@ -225,6 +225,11 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
           `${e.message}\npeek data-conn=${conn} status=${JSON.stringify(status)} pageerrors=${JSON.stringify(errors)} sockets=${JSON.stringify(socks)} xterm=${xterm}`,
         );
       });
+    const fingerScroll = d.locator('[data-term="screen"]');
+    await fingerScroll.waitFor({ timeout: 15_000 });
+    expect(
+      await fingerScroll.evaluate((e) => getComputedStyle(e).touchAction),
+    ).toBe("pinch-zoom");
     const mark = `peek-${Math.random().toString(36).slice(2, 8)}`;
     pty.emit(`${mark}$ `);
     await p.waitForFunction(
@@ -266,6 +271,29 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
     );
     await p.context().close();
   }, 90_000);
+
+  it("a repaint of the bell keeps the focus on the row it was on", async () => {
+    if (skip()) return;
+    const p = await open(width);
+    await openBell(p);
+    for (const agent of ["planner", "reviewer"]) {
+      await p.locator(`#den-bell-pop a[data-peek="${agent}"]`).focus();
+      await p.evaluate(() => {
+        for (const x of document.querySelectorAll("#den-bell-pop [data-bell]"))
+          (x as HTMLElement).dataset.old = "1";
+        window.dispatchEvent(new Event("focus"));
+      });
+      await p.waitForFunction(
+        () => !document.querySelector("#den-bell-pop [data-old]"),
+      );
+      expect(
+        await p.evaluate(() =>
+          document.activeElement?.getAttribute("data-peek"),
+        ),
+      ).toBe(agent);
+    }
+    await p.context().close();
+  });
 
   it("× closes it (and the dim area on a desk, the back arrow on a phone)", async () => {
     if (skip()) return;
@@ -551,6 +579,12 @@ describe("issue 791: the panel never resizes the agent's terminal for the full v
           ).length,
         open,
       );
+    const rule = "\u2500".repeat(20);
+    pty.emit(`\x1b[2J\x1b[Hredrawn-3168\r\n${rule}\r\n> \r\n${rule}\r\n`);
+    await p
+      .locator("#den-peek")
+      .getByText("redrawn-3168")
+      .waitFor({ timeout: 10_000 });
     expect(await ios(true)).toBe(1);
     await p.evaluate(() =>
       (

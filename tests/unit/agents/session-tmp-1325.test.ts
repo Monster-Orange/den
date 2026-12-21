@@ -283,15 +283,18 @@ describe("issue 1325: agents start and stop", () => {
 
 function realTool(): "darwin" | "linux" | null {
   if (process.platform === "darwin") {
-    const r = spawnSync("/usr/bin/sandbox-exec", [
-      "-p",
-      "(version 1)(allow default)",
-      "/usr/bin/true",
-    ]);
+    const r = spawnSync(
+      "/usr/bin/sandbox-exec",
+      ["-p", "(version 1)(allow default)", "/usr/bin/true"],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
     return r.status === 0 ? "darwin" : null;
   }
   if (process.platform === "linux") {
-    const r = spawnSync("bwrap", ["--dev-bind", "/", "/", "true"]);
+    const r = spawnSync("bwrap", ["--dev-bind", "/", "/", "true"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     if (r.status === 0) return "linux";
   }
   return null;
@@ -318,6 +321,8 @@ function run(
   );
   expect(w.applied).toBe(true);
   const r = spawnSync(w.argv[0]!, w.argv.slice(1), {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
     env: { ...process.env, ...w.env },
   });
@@ -357,6 +362,8 @@ describe("issue 1325, in the real sandbox", () => {
         );
         expect(w.applied).toBe(true);
         const r = spawnSync(w.argv[0]!, w.argv.slice(1), {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           encoding: "utf-8",
           env: { ...process.env, TMPDIR: `${dir}/`, ...w.env },
         });
