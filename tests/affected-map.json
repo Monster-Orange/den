@@ -96,6 +96,11 @@
       "src/ui/islands/**",
       "packages/den-ui/src/react/**"
     ],
+    "tests/unit/den-ui/settings-styles-first.browser.test.ts": [
+      "src/settings/ui/popup-common.js",
+      "src/settings/ui/settings-popup.js",
+      "src/settings/ui/account-popup.js"
+    ],
     "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
       "packages/den-ui/src/settings-shell.js",
       "packages/den-ui/src/dialog-nav.js",
@@ -1922,6 +1927,7 @@
         "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
@@ -2477,6 +2483,7 @@
         "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
@@ -2939,6 +2946,7 @@
         "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
@@ -3293,6 +3301,7 @@
         "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
@@ -3895,6 +3904,7 @@
         "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
@@ -5315,6 +5325,15 @@
         "src/settings/ui/settings-ui-*.js"
       ],
       "run": ["tests/unit/den-ui/settings-shell-signed-in.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/account-popup.js",
+        "src/settings/ui/popup-common.js",
+        "src/settings/ui/settings-popup.js"
+      ],
+      "run": ["tests/unit/den-ui/settings-styles-first.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
