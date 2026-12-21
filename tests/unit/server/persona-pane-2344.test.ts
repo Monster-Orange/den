@@ -105,7 +105,6 @@ describe("2344: Settings, Personas: From Hub and In this Den", () => {
     ]);
     expect(r[P].buttons!.map((b) => b.action)).toEqual([
       `${P}|new`,
-      `${P}|copyall`,
       `${P}|hubnew`,
     ]);
   });

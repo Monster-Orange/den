@@ -6062,8 +6062,6 @@
       "Reading from this machine needs sign-in",
     "set.access.local_reads_need_proof.d":
       "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
-    "pe.copyAll": "Copy all to Hub",
-    "pe.copyAll.nothing": "Every persona is in Hub already.",
     "ap.do.persona_copy_all": "Copy {count} personas to Hub",
     "crit.k.persona_copy_all": "Copy all personas to Hub",
     "ap.det.persona_copy_all.copy": "{id}: copy as {name}",

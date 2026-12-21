@@ -275,9 +275,6 @@ export async function personasShell(ctx, row) {
       help: t(linked ? "pe.whatHub" : "pe.what"),
       buttons: [
         { label: t("ag.new.newP"), action: `${ROW}|new` },
-        ...(linked
-          ? [{ label: t("pe.copyAll"), action: `${ROW}|copyall` }]
-          : []),
         ...(data.hub.newUrl
           ? [{ label: `${t("pe.hub.new")} ↗`, action: `${ROW}|hubnew` }]
           : []),
@@ -330,36 +327,6 @@ async function askAllow(id, anchor) {
     (headers) => api("POST", "/api/approvals", ask, { headers }),
     { button: anchor },
   );
-  if (!r) return;
-  const bell = document.getElementById("den-bell");
-  if (bell && bell.getAttribute("aria-expanded") !== "true") bell.click();
-}
-
-const PLAN_URL = "/api/hub/personas/copy-all";
-
-async function copyAll(anchor) {
-  let said;
-  let kind = "error";
-  const r = await busy(
-    "save",
-    async (headers) => {
-      try {
-        const plan = await api("GET", PLAN_URL);
-        if (plan.items.every((i) => i.action === "skip_match")) {
-          said = t("pe.copyAll.nothing");
-          kind = "ok";
-          return null;
-        }
-        const ask = { action: "persona_copy_all", args: {} };
-        return await api("POST", "/api/approvals", ask, { headers });
-      } catch (e) {
-        said = t(copyMessageKey(e?.data?.code ?? e?.code), { field: "" });
-        return null;
-      }
-    },
-    { button: anchor, skipDone: () => true },
-  );
-  if (said) showToast({ id: "persona-copy:all", kind, text: said, anchor });
   if (!r) return;
   const bell = document.getElementById("den-bell");
   if (bell && bell.getAttribute("aria-expanded") !== "true") bell.click();
@@ -516,7 +483,6 @@ export async function personasAct(action, _ctx, el, value) {
     window.open(data.hub.newUrl, "_blank", "noopener");
   else if (verb === "open")
     window.open(data.hub.personas[id].url, "_blank", "noopener");
-  else if (verb === "copyall") await copyAll(el?.closest?.("button"));
   else if (verb === "allow") await askAllow(id, el?.closest?.("button"));
   else if (verb === "menu") await menu(anchorOf(action, el), id);
   else await run(verb, id, anchorOf(action, el));
@@ -524,9 +490,7 @@ export async function personasAct(action, _ctx, el, value) {
 }
 
 globalThis.window?.addEventListener?.("den:approval-done", (e) => {
-  const action = e.detail?.action;
-  if (action === "persona_hub_allow" || action === "persona_copy_all")
-    refresh();
+  if (e.detail?.action === "persona_hub_allow") refresh();
 });
 
 export const personasPane = (host, ctx) => renderPersonasSettings(host, ctx);

@@ -3307,8 +3307,6 @@
       "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
     "pe.whatHub":
       "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
-    "pe.copyAll": "すべて Hub にコピー",
-    "pe.copyAll.nothing": "すべてのペルソナはすでに Hub にあります。",
     "ap.do.persona_copy_all": "{count} 件のペルソナを Hub にコピー",
     "crit.k.persona_copy_all": "すべてのペルソナを Hub にコピー",
     "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",

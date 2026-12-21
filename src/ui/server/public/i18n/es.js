@@ -3406,8 +3406,6 @@
       "Los agentes con esta versión los reciben al arrancar o reiniciar. Una versión nueva vuelve a preguntar.",
     "pe.whatHub":
       "Las instrucciones con las que trabaja un agente. Las personas de Hub son de tu empresa. Edítalas en Hub.",
-    "pe.copyAll": "Copiar todas a Hub",
-    "pe.copyAll.nothing": "Todas las personas ya están en Hub.",
     "ap.do.persona_copy_all": "Copiar {count} personas a Hub",
     "crit.k.persona_copy_all": "Copiar todas las personas a Hub",
     "ap.det.persona_copy_all.copy": "{id}: copiar como {name}",
