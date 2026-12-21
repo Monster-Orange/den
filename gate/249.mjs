@@ -18,6 +18,42 @@ async function stored(ctx, id) {
   return Array.isArray(names) ? names.includes(`${id}.json`) : null;
 }
 
+const masked = (x) =>
+  String(JSON.stringify(x) ?? "")
+    .replace(/[A-Za-z0-9+/=_-]{32,}/g, "<masked>")
+    .slice(0, 220);
+
+async function diagnose(ctx, a, since) {
+  const d = {};
+  const hub = await ctx.api("/api/hub").catch((e) => ({ error: e.message }));
+  d.hub = masked({
+    connected: hub?.connected,
+    state: hub?.state,
+    error: hub?.error,
+  });
+  const seen = () => ctx.stubLog(ID, { since }) ?? [];
+  d.kinds = seen().map((x) => x.k);
+  d.log = seen()
+    .filter((x) => /hook|stop|hub|inbox|mcp|start/i.test(x.k))
+    .slice(-8)
+    .map((x) => `${x.k}=${masked(x.v)}`);
+  const at = new Date().toISOString();
+  a.line("/hubmcp hub_whoami {}");
+  await ctx.until(
+    () => ctx.stubLog(ID, { since: at, k: "hubmcp" }).length > 0,
+    30000,
+  );
+  d.call = masked(
+    ctx.stubLog(ID, { since: at, k: "hubmcp" }).at(-1)?.v ?? null,
+  );
+  await ctx.until(async () => (await stored(ctx, ID)) === true, 15000);
+  d.afterCall = {
+    hubBound: (await rowOf(ctx, ID))?.hubBound ?? null,
+    stored: await stored(ctx, ID),
+  };
+  return d;
+}
+
 export async function setup(ctx) {
   const hub = await ctx.api("/api/hub").catch(() => ({}));
   const s = { connected: hub?.connected === true };
@@ -33,6 +69,7 @@ export async function run(ctx, s) {
   if (!s.connected) return s;
   const r = { ...s };
   const a = ctx.agent(ID);
+  r.since = new Date(0).toISOString();
   await a.exit();
   r.boundMs = await ctx.until(
     async () =>
@@ -44,6 +81,7 @@ export async function run(ctx, s) {
   const srv = await rowOf(ctx, SERVER);
   r.server = srv ? { listed: true, hubBound: srv.hubBound ?? null } : null;
   r.storedBefore = await stored(ctx, ID);
+  r.diag = await diagnose(ctx, a, r.since);
 
   await a.stop();
   await ctx.until(() => a.state() !== "running", 20000);
@@ -67,7 +105,7 @@ export function expect(r) {
         r.row.hubBound === true &&
         r.storedBefore !== false &&
         (r.server === null || r.server.hubBound !== true),
-      detail: `start ${r.start}, running after ${r.runMs} ms; row bound after ${r.boundMs} ms (${r.row.hubBound}); token in the server's store: ${r.storedBefore}; server agent row: ${JSON.stringify(r.server)}`,
+      detail: `start ${r.start}, running after ${r.runMs} ms; row bound after ${r.boundMs} ms (${r.row.hubBound}); token in the server's store: ${r.storedBefore}; server agent row: ${JSON.stringify(r.server)}; diag ${JSON.stringify(r.diag)}`,
     },
     {
       clause: clauses[1],
