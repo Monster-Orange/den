@@ -123,6 +123,13 @@ export function tagHtml(r, { all = false, name, pc } = {}) {
   return `<span class="ptag" data-ptag="project"${at}>${esc(n)}</span>`;
 }
 
+export function needsCount(rows, seenNow) {
+  const c = attentionCounts(
+    (rows ?? []).map((r) => ({ state: rowState(r, seenNow) })),
+  );
+  return c.needs ?? 0;
+}
+
 export function attnSub(rows, scope, seenNow, stopped = 0) {
   const list = rows ?? [];
   const agents = list.filter((r) => r.kind === "agent").length;

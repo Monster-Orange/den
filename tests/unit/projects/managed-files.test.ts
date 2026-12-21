@@ -61,9 +61,10 @@ function fake(repos: Record<string, Repo>) {
         const [file, ref] = rest.slice(9).split("?ref=");
         if (file === "scripts/pr-issue-ref.mjs")
           return r.hasScript ? ok({ content: "" }) : none;
-        const text = r.files?.[decodeURIComponent(ref)]?.[
-          file.replace(".github/workflows/", "")
-        ];
+        const text =
+          r.files?.[decodeURIComponent(ref)]?.[
+            file.replace(".github/workflows/", "")
+          ];
         return text === undefined
           ? none
           : ok({
@@ -147,7 +148,10 @@ describe("issue 2284: a repo without the files gets one PR", () => {
 
   it("a second run opens none while the first PR is open", async () => {
     const f = fake({
-      "o/a": { queue: true, openPrs: [{ number: 7, head: "den/managed-files" }] },
+      "o/a": {
+        queue: true,
+        openPrs: [{ number: 7, head: "den/managed-files" }],
+      },
     });
     const r = await syncRepo("o/a", f.deps);
     expect(r).toMatchObject({ code: "open-pr", pr: 7 });
@@ -171,7 +175,10 @@ describe("issue 2284: a repo without the files gets one PR", () => {
 
   it("a repo that has Den's own issue-ref script needs no second file", async () => {
     const f = fake({
-      "o/den": { files: { main: { [CLOSE]: managedText(CLOSE) } }, hasScript: true },
+      "o/den": {
+        files: { main: { [CLOSE]: managedText(CLOSE) } },
+        hasScript: true,
+      },
     });
     expect((await syncRepo("o/den", f.deps)).code).toBe("current");
   });
@@ -208,11 +215,11 @@ describe("issue 2284: the backfill", () => {
       "o/done": { files: have("main") },
     });
     const sleep = jest.fn(async (_ms: number) => {});
-    const rows = await backfill(
-      ["o/a", "o/b", "o/idle", "o/done"],
-      f.deps,
-      { sleep, pauseMs: 5000, idleDays: 90 },
-    );
+    const rows = await backfill(["o/a", "o/b", "o/idle", "o/done"], f.deps, {
+      sleep,
+      pauseMs: 5000,
+      idleDays: 90,
+    });
     expect(rows.map((r) => [r.repo, r.code])).toEqual([
       ["o/a", "opened"],
       ["o/b", "opened"],
@@ -346,7 +353,10 @@ describe("issue 2284: Doctor and the daily check", () => {
   });
 });
 
-import { joinTick, dailyTick } from "../../../src/projects/managed-files/managed-run";
+import {
+  joinTick,
+  dailyTick,
+} from "../../../src/projects/managed-files/managed-run";
 import { readManagedCounts } from "../../../src/projects/managed-files/managed-counts";
 import { managedFilesDoctor } from "../../../src/projects/managed-files/managed-doctor";
 import * as os from "node:os";
@@ -358,11 +368,26 @@ describe("issue 2284: a repo joining, a Den update, and the daily check", () => 
   it("a repo that joins later gets one PR, once", async () => {
     const f = fake({ "o/a": { files: have("main") }, "o/new": {} });
     const dir = tmp();
-    await joinTick({ stateDir: dir, repos: () => ["o/a"], deps: f.deps, sleep });
+    await joinTick({
+      stateDir: dir,
+      repos: () => ["o/a"],
+      deps: f.deps,
+      sleep,
+    });
     expect(f.opened).toHaveLength(0);
-    const r = await joinTick({ stateDir: dir, repos: () => ["o/a", "o/new"], deps: f.deps, sleep });
+    const r = await joinTick({
+      stateDir: dir,
+      repos: () => ["o/a", "o/new"],
+      deps: f.deps,
+      sleep,
+    });
     expect(r.opened).toEqual(["o/new"]);
-    const again = await joinTick({ stateDir: dir, repos: () => ["o/a", "o/new"], deps: f.deps, sleep });
+    const again = await joinTick({
+      stateDir: dir,
+      repos: () => ["o/a", "o/new"],
+      deps: f.deps,
+      sleep,
+    });
     expect(again.opened).toEqual([]);
     expect(f.opened.map((o) => o.repo)).toEqual(["o/new"]);
   });
@@ -371,27 +396,55 @@ describe("issue 2284: a repo joining, a Den update, and the daily check", () => 
     const repos: Record<string, Repo> = { "o/a": { files: have("main") } };
     const f = fake(repos);
     const dir = tmp();
-    await joinTick({ stateDir: dir, repos: () => ["o/a"], deps: f.deps, hash: "v1", sleep });
+    await joinTick({
+      stateDir: dir,
+      repos: () => ["o/a"],
+      deps: f.deps,
+      hash: "v1",
+      sleep,
+    });
     expect(f.opened).toHaveLength(0);
     repos["o/a"].files = have("main", "name: old\n");
-    const r = await joinTick({ stateDir: dir, repos: () => ["o/a"], deps: f.deps, hash: "v2", sleep });
+    const r = await joinTick({
+      stateDir: dir,
+      repos: () => ["o/a"],
+      deps: f.deps,
+      hash: "v2",
+      sleep,
+    });
     expect(r.opened).toEqual(["o/a"]);
   });
 
   it("the daily check writes counts, Doctor and the Coach read them, once a day", async () => {
     const f = fake({
-      "o/a": { closed: [{ number: 10, body: "Fixes #5", mergedAt: day(2) }], issues: { 5: { state: "open" } } },
+      "o/a": {
+        closed: [{ number: 10, body: "Fixes #5", mergedAt: day(2) }],
+        issues: { 5: { state: "open" } },
+      },
     });
     const dir = tmp();
     const added: string[] = [];
-    const bell = { add: (n: { subject: string }) => (added.push(n.subject), null) };
-    const d = { stateDir: dir, projects: () => ({ p: ["o/a"] }), deps: f.deps, bell: () => bell as never, now: () => NOW };
+    const bell = {
+      add: (n: { subject: string }) => (added.push(n.subject), null),
+    };
+    const d = {
+      stateDir: dir,
+      projects: () => ({ p: ["o/a"] }),
+      deps: f.deps,
+      bell: () => bell as never,
+      now: () => NOW,
+    };
     expect(await dailyTick(d)).toBe(true);
     expect(readManagedCounts(dir)).toMatchObject({ missing: 1, stale: 1 });
-    expect(added.sort()).toEqual(["record:managed-files:o/a", "record:stale-fix:o/a#5"]);
+    expect(added.sort()).toEqual([
+      "record:managed-files:o/a",
+      "record:stale-fix:o/a#5",
+    ]);
     expect(await dailyTick(d)).toBe(false);
     const doc = managedFilesDoctor(dir);
-    expect(doc.checks.map((c) => [c.id, c.status])).toEqual([["managed-files:p", "warn"]]);
+    expect(doc.checks.map((c) => [c.id, c.status])).toEqual([
+      ["managed-files:p", "warn"],
+    ]);
   });
 });
 
@@ -404,34 +457,63 @@ describe("issue 2284: review fixes", () => {
   const sleep = async () => {};
 
   it("a repo whose PR fails is checked once a day; the others are not re-checked", async () => {
-    const f = fake({ "o/bad": { files: have("main", "name: old\n") }, "o/good": { files: have("main", "name: old\n") } });
+    const f = fake({
+      "o/bad": { files: have("main", "name: old\n") },
+      "o/good": { files: have("main", "name: old\n") },
+    });
     const real = f.deps.openPr;
-    f.deps.openPr = async (a) => (a.repo === "o/bad" ? { ok: false, error: "x" } : real(a));
+    f.deps.openPr = async (a) =>
+      a.repo === "o/bad" ? { ok: false, error: "x" } : real(a);
     const dir = tmp();
     const repos = () => ["o/bad", "o/good"];
     let t = NOW;
-    const tick = (hash: string) => joinTick({ stateDir: dir, repos, deps: f.deps, hash, sleep, now: () => t });
+    const tick = (hash: string) =>
+      joinTick({
+        stateDir: dir,
+        repos,
+        deps: f.deps,
+        hash,
+        sleep,
+        now: () => t,
+      });
     await tick("v1");
     await tick("v2");
     const after = f.calls.filter((c) => c.startsWith("repos/o/bad")).length;
-    const goodAfter = f.calls.filter((c) => c.startsWith("repos/o/good")).length;
+    const goodAfter = f.calls.filter((c) =>
+      c.startsWith("repos/o/good"),
+    ).length;
     for (let i = 0; i < 30; i++) {
       t += 3_600_000 + 1;
       await tick("v2");
     }
-    const badCalls = f.calls.filter((c) => c.startsWith("repos/o/bad")).length - after;
+    const badCalls =
+      f.calls.filter((c) => c.startsWith("repos/o/bad")).length - after;
     expect(badCalls).toBeGreaterThan(0);
     expect(badCalls).toBeLessThanOrEqual(10);
-    expect(f.calls.filter((c) => c.startsWith("repos/o/good")).length).toBe(goodAfter);
+    expect(f.calls.filter((c) => c.startsWith("repos/o/good")).length).toBe(
+      goodAfter,
+    );
     expect(managedFilesDoctor(dir).lines.join("\n")).toContain("o/bad");
   });
 
   it("a bot's pull request with no issue passes; a person's fails", async () => {
-    const text = yaml.parse(managedText(REF)).jobs["issue-ref"].steps[0].with.script as string;
+    const text = yaml.parse(managedText(REF)).jobs["issue-ref"].steps[0].with
+      .script as string;
     const run = async (type: string, body: string) => {
       const failed: string[] = [];
-      const fn = new Function("context", "core", `return (async () => { ${text} })();`);
-      await fn({ payload: { pull_request: { body, user: { type }, head: { ref: "feat/x" } } } }, { setFailed: (m: string) => failed.push(m) });
+      const fn = new Function(
+        "context",
+        "core",
+        `return (async () => { ${text} })();`,
+      );
+      await fn(
+        {
+          payload: {
+            pull_request: { body, user: { type }, head: { ref: "feat/x" } },
+          },
+        },
+        { setFailed: (m: string) => failed.push(m) },
+      );
       return failed.length;
     };
     expect(await run("Bot", "")).toBe(0);
@@ -441,7 +523,13 @@ describe("issue 2284: review fixes", () => {
 
   it("opening the PR leaves no local branch in the person's clone", async () => {
     const root = tmp();
-    const sh = (cwd: string, ...a: string[]) => execFileSync("git", a, { cwd, encoding: "utf8" });
+    const sh = (cwd: string, ...a: string[]) =>
+      execFileSync("git", a, {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd,
+        encoding: "utf8",
+      });
     const bare = path.join(root, "remote.git");
     const clone = path.join(root, "clone");
     sh(root, "init", "-q", "--bare", "-b", "main", bare);
@@ -453,17 +541,39 @@ describe("issue 2284: review fixes", () => {
     sh(clone, "add", "a.txt");
     sh(clone, "commit", "-q", "-m", "a");
     sh(clone, "push", "-q", "origin", "main");
-    const gh = (async () => ({ code: 0, stdout: "https://github.com/o/r/pull/9\n", stderr: "" })) as never;
+    const gh = (async () => ({
+      code: 0,
+      stdout: "https://github.com/o/r/pull/9\n",
+      stderr: "",
+    })) as never;
     const key = path.join(root, "k");
-    execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-C", "t", "-f", key]);
-    const who = () => ({ name: "n", email: "n@noreply.invalid", signingKey: key });
-    const r = await openPrViaClone(() => clone, gh, who)({
-      repo: "o/r", base: "main", branch: "den/managed-files", title: "t", body: "b",
+    execFileSync(
+      "ssh-keygen",
+      ["-q", "-t", "ed25519", "-N", "", "-C", "t", "-f", key],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
+    const who = () => ({
+      name: "n",
+      email: "n@noreply.invalid",
+      signingKey: key,
+    });
+    const r = await openPrViaClone(
+      () => clone,
+      gh,
+      who,
+    )({
+      repo: "o/r",
+      base: "main",
+      branch: "den/managed-files",
+      title: "t",
+      body: "b",
       files: [{ path: ".github/workflows/x.yml", text: "x" }],
     });
     expect(r).toMatchObject({ ok: true, number: 9 });
     expect(sh(clone, "branch", "--list", "den/managed-files*").trim()).toBe("");
-    expect(sh(bare, "branch", "--list", "den/managed-files*").trim()).not.toBe("");
+    expect(sh(bare, "branch", "--list", "den/managed-files*").trim()).not.toBe(
+      "",
+    );
     expect(sh(bare, "log", "-1", "--format=%s", "main").trim()).toBe("a");
   });
 });

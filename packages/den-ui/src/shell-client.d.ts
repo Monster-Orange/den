@@ -81,6 +81,17 @@ export interface ScopeHandle {
   close(): void;
   isOpen(): boolean;
 }
+export interface ScopeMenuModel {
+  label?: string;
+  items: unknown[];
+}
+export declare function withOrgMenu<M extends ScopeMenuModel | null>(
+  kind: string,
+  menu: M,
+  host: ParentNode & { ownerDocument: Document },
+  orgs: ScopeMenuModel | null,
+  orgWord: string,
+): M;
 export declare function hydrateScope(
   root: ParentNode & EventTarget,
   opts?: ScopeHydrateOptions,
@@ -129,6 +140,7 @@ export interface BellHandle {
  * data-id or id, and replaced whole only when it changed).
  */
 export declare function patchChildren(live: Element, next: Element): void;
+export declare function clickLike(a: HTMLElement, e: MouseEvent): void;
 /** Issue 420: a click anywhere on a row clicks its link (not on its controls). */
 export declare function wireRowOpens(
   root: Element,

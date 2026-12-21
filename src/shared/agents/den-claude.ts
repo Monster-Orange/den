@@ -3,11 +3,8 @@ import {
   readClaudeHelperTranscript,
   readClaudeHelpers,
 } from "./claude-helpers.js";
-import {
-  hubSkillWarnings,
-  pluginsOf,
-  skillsPrompt,
-} from "./skill-launch.js";
+import { stableNode } from "../stable-node.js";
+import { hubSkillWarnings, pluginsOf, skillsPrompt } from "./skill-launch.js";
 import { otherStateRules } from "./other-state-rules.js";
 import { fitted } from "./settings-size.js";
 import { sortHelpers, type Helper } from "./helpers.js";
@@ -595,13 +592,14 @@ function common(input: LaunchInput): {
   const inbox = inboxBase
     ? { base: inboxBase, ...(call ? { call } : {}) }
     : undefined;
-  const gate = input.persona.guardrails?.hooks ? gateRouteArgs() : undefined;
+  const route = input.persona.guardrails?.hooks ? gateRouteArgs() : undefined;
+  const gate = route && { ...route, launch: settingsPath(input) };
   const baseHooks = input.persona.guardrails?.hooks
     ? guardrailHooks(
         GUARDRAILS_DIR,
         hookCommands(
           GUARDRAILS_DIR,
-          process.execPath,
+          stableNode(),
           {
             files: input.filesDir,
             after: input.rotateAfter ?? DEFAULT_ROTATE.afterCompactions,
@@ -618,14 +616,14 @@ function common(input: LaunchInput): {
       ? apiOnlyHooks(
           input.apiOnly,
           GUARDRAILS_DIR,
-          process.execPath,
+          stableNode(),
           inbox && { ...inbox, files: input.filesDir },
         )
       : null;
   const envGuard = input.envHold?.guard;
   const guarded =
     envGuard === true && !baseHooks?.PreToolUse
-      ? mergeHooks(baseHooks, envGuardHooks(GUARDRAILS_DIR, process.execPath))
+      ? mergeHooks(baseHooks, envGuardHooks(GUARDRAILS_DIR, stableNode()))
       : baseHooks;
   if (envGuard === false && guarded) withoutEnvGuard(guarded);
   else if (guarded && input.envHold?.mask?.length)
@@ -747,6 +745,7 @@ function common(input: LaunchInput): {
             ],
           },
           ...(allHooks ? { hooks: allHooks } : {}),
+          crossSessionInbound: "accept",
           ...(noConnectors ? { disableClaudeAiConnectors: true } : {}),
           ...(strays
             ? {

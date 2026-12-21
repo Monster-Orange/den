@@ -109,7 +109,7 @@ const BLOCKS: Record<string, Record<string, unknown>> = {
     load_ceiling: true,
     max_wait_seconds: true,
   },
-  coach: { enabled: true },
+  coach: { enabled: true, run_at: true },
   agent_issue_writes: {
     roles: true,
     per_hour: true,
@@ -214,6 +214,7 @@ describe("the settings inventory (R21)", () => {
     expect(accepted.sort()).toEqual(
       [
         "agents_default_mode",
+        "agents_account_pairs",
         "agents_git_email",
         "agents_git_name",
         "agents_layout",
@@ -359,6 +360,7 @@ describe("the settings inventory (R21)", () => {
         "agent_issue_writes.visibility_minutes",
         "agent_issue_writes.public",
         "coach.enabled",
+        "coach.run_at",
         "agent_context.compaction_loop_count",
         "agent_context.compaction_loop_minutes",
         "agent_context.pause_after_loop",

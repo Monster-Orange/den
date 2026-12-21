@@ -751,6 +751,21 @@
     "dlg.close": "Cerrar",
     "dlg.keep": "Conservar",
     "dlg.delete": "Eliminar",
+    "dlg.delStacks": "Sus stacks se detienen y sus datos se conservan.",
+    "dlg.stkMayN":
+      "“{ws}” aún no se ha eliminado. Puede que {n} stacks sigan en ejecución.",
+    "dlg.stkMay1":
+      "“{ws}” aún no se ha eliminado. Puede que un stack siga en ejecución.",
+    "dlg.stkRunN":
+      "“{ws}” aún no se ha eliminado. {n} stacks siguen en ejecución.",
+    "dlg.stkRun1":
+      "“{ws}” aún no se ha eliminado. Un stack sigue en ejecución.",
+    "dlg.stkLineN": "No se pudieron detener estos stacks: {names}.",
+    "dlg.stkLine1": "No se pudo detener el stack {names}.",
+    "dlg.stkDocker": "Docker no respondió.",
+    "dlg.stkDataN": "Sus datos no se han tocado.",
+    "dlg.stkData1": "Sus datos no se han tocado.",
+    "dlg.stkRetry": "Reintentar",
     "dlg.delProjT": "¿Eliminar “{ws}”?",
     "dlg.delEmpty": "No tiene repositorios ni agentes.",
     "dlg.delRest":
@@ -1506,7 +1521,7 @@
       "Activado, Den quita los contenedores de prueba desechables cuya ejecución en la cola ha terminado, y detiene los conservados que están inactivos. Desactivado, Den nunca ejecuta docker para ellos: se quedan hasta que los quites, y Doctor dice que la limpieza está desactivada. __DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "Programas que pasan por la cola",
     "set.server.gate_route_commands.d":
-      'Nombres de programas separados por comas, o npm test y npm run test* (* vale por cualquier final). Vacío: jest, vitest, tsc, playwright, npm test, npm run test*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Nombres de programas separados por comas, o npm test y npm run test* (* vale por cualquier final). Vacío: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint* y node --test (el ejecutor de pruebas de Node). __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "Ejecuciones fuera de la cola hoy",
     "set.server.gate_outside.d":
       "Pruebas, comprobaciones de tipos y pruebas de navegador de los agentes que hoy no tomaron un turno: un comando de varias partes, o el envío a la cola desactivado. Se guardan el programa y el agente, nunca los argumentos.",
@@ -2201,6 +2216,23 @@
     "ag.state.exited": "salió",
     "ag.state.exitedCode": "salió ({code})",
     "ag.stop": "Detener",
+    "ag.back": "Volver",
+    "ag.stopAsk.title": "¿Detener {id}?",
+    "ag.stopAsk.message": "Sigue detenido hasta que lo reanudes.",
+    "ag.keys.show": "Teclas del terminal",
+    "ag.keys.hide": "Ocultar teclas del terminal",
+    "ag.keys.esc": "Escape",
+    "ag.keys.escKey": "Esc",
+    "ag.keys.ctrlc": "Control C",
+    "ag.keys.ctrlcKey": "Ctrl-C",
+    "ag.keys.tab": "Tabulador",
+    "ag.keys.tabKey": "Tab",
+    "ag.keys.enter": "Intro",
+    "ag.keys.enterKey": "Intro",
+    "ag.keys.up": "Flecha arriba",
+    "ag.keys.down": "Flecha abajo",
+    "ag.keys.left": "Flecha izquierda",
+    "ag.keys.right": "Flecha derecha",
     "ag.closeShell": "Cerrar shell",
     "ag.closeShellTip": "Termina este shell y lo que se ejecuta en él",
     "ag.newShell": "Nueva terminal",
@@ -2486,6 +2518,9 @@
     "ag.mcp.failed": "Las herramientas de Hub no cargaron",
     "ag.mcp.failedTip":
       "Este agente no pudo cargar al iniciar las herramientas de Hub ({error}), así que no se le puede contactar por Hub. Reiniciar conserva su conversación y espera a que termine su turno.",
+    "ag.mcp.account": "iniciado con otra cuenta de Claude",
+    "ag.mcp.accountTip":
+      "Este agente empezó con una cuenta de Claude distinta de la que está en uso ahora.",
     "ag.mcp.den": "Las herramientas de Den {to} llegan al reiniciar",
     "ag.mcp.denTip":
       "Den se actualizó a {to} después de que este agente empezara, así que sus herramientas de Den siguen con el código de {from}. Reiniciar carga las de {to}, en su próxima pausa, en la misma conversación.",
@@ -2506,6 +2541,7 @@
     "ag.keep.why.question": "una pregunta para ti",
     "ag.keep.why.watch": "una vigilancia sin terminar",
     "ag.keep.why.work": "cambios sin fusionar",
+    "ag.keep.why.issue": "incidencia aún abierta",
     "ag.keep.why.unreadable": "Den no puede comprobar el trabajo guardado",
     "ag.grp.noHub": "Los grupos vienen con Den Hub.",
     "ag.grp.connect": "Conectar Den Hub",
@@ -2615,6 +2651,7 @@
       "Cambiar el modo del proyecto {project}: {from} → {to}",
     "ap.do.agent_folder": "Mover el agente {agent} a {where}",
     "ap.do.agent_stop": "Detener {count} agentes en {project}",
+    "ap.do.agent_restart": "Reiniciar {count} agentes en {project}",
     "ap.do.embed_key_create":
       "Permitir que {origin} envíe mensajes a {agent} en {project} y lea su estado",
     "ap.do.embed_key_revoke":
@@ -2688,6 +2725,32 @@
       "Los runners de la máquina solo arrancan en un repositorio privado: si {repo} es público, no arranca ninguno salvo que una persona permita los repositorios públicos en este proyecto.",
     "ap.det.gate_runner_entry_set.remove":
       "Puedes quitarla cuando quieras en Ajustes, en Entradas de runners de CI.",
+    "ap.do.host_login_agent_install":
+      "Instalar el agente de inicio {label} de {repo}",
+    "ap.do.host_login_agent_uninstall":
+      "Quitar el agente de inicio {label} de {repo}",
+    "ap.det.login_agent.repo": "Repositorio: {repo}",
+    "ap.det.login_agent.command": "Comando: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.starts": "El plist inicia: {program}",
+    "ap.det.login_agent.folder": "En la carpeta {folder}",
+    "ap.det.login_agent.env": "Con las variables {variables}",
+    "ap.det.login_agent.login": "En cada inicio de sesión de tu Mac.",
+    "ap.det.login_agent.every": "Cada {seconds} segundos.",
+    "ap.det.login_agent.calendar": "En las fechas que fija el plist.",
+    "ap.det.login_agent.kept": "macOS lo vuelve a iniciar si se detiene.",
+    "ap.det.login_agent.other": "También cuando lo indica {keys}.",
+    "ap.det.login_agent.later":
+      "Los cambios posteriores en lo que ejecuta se aplican sin volver a preguntarte.",
+    "ap.det.login_agent.checkout": "Copia local: {path}",
+    "ap.det.login_agent.stdout": "Añade su salida a {file}",
+    "ap.det.login_agent.stderr": "Añade sus errores a {file}",
+    "ap.det.login_agent.session":
+      "Solo se carga en estos tipos de inicio de macOS: {types}.",
+    "ap.det.login_agent.unmerged":
+      "Este commit no está en la rama principal del remoto, así que quizá nadie lo ha revisado.",
+    "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart":
       "Reiniciar el host de terminales cuando los agentes estén libres",
     "ap.det.host_restart.wait":
@@ -2835,6 +2898,12 @@
       "Cada uno se puede reanudar: esto no es eliminar.",
     "ap.det.agent_stop.self":
       "Esta lista incluye al agente que lo pidió: también se detiene, y su respuesta para ti termina ahí.",
+    "ap.det.agent_restart.reason": "Motivo: {v}",
+    "ap.det.agent_restart.stopped": "Está detenido: un reinicio no lo arranca.",
+    "ap.det.agent_restart.midturn":
+      "Está a mitad de turno: Den lo reinicia cuando termine.",
+    "ap.det.agent_restart.idle": "Está libre: Den lo reinicia ahora.",
+    "ap.det.agent_restart.conversation": "Cada uno conserva su conversación.",
     "ap.det.agent_mode.loosens": "Esto deja que {agent} actúe sin preguntarte.",
     "ap.det.agent_mode.now": "Ahora: su propio modo, {mode}",
     "ap.det.agent_mode.then": "Después: sigue al proyecto, {mode}",
@@ -3215,6 +3284,7 @@
     "crit.k.agent_mode": "Cambiar el modo de un agente",
     "crit.k.agent_folder": "Cambiar la carpeta de un agente",
     "crit.k.agent_stop": "Detener agentes",
+    "crit.k.agent_restart": "Reiniciar agentes",
     "crit.k.agent_sandbox_set": "Cambiar el aislamiento de un agente",
     "crit.k.agent_import": "Traer un agente de otro sitio",
     "crit.k.persona_create": "Crear una persona",
@@ -3223,6 +3293,8 @@
     "crit.k.approval_policy": "Cambiar qué necesita tu permiso",
     "crit.k.den_update": "Actualizar Den",
     "crit.k.den_restart": "Reiniciar Den",
+    "crit.k.host_login_agent_install": "Instalar un agente de inicio",
+    "crit.k.host_login_agent_uninstall": "Quitar un agente de inicio",
     "crit.k.host_restart": "Reiniciar el host de terminales",
     "crit.k.den_pin_commit": "Fijar Den en una versión",
     "crit.k.den_sandbox_on": "Activar el aislamiento de Den",
@@ -3310,6 +3382,7 @@
       "Viene con tu distribución. Solo lectura aquí; duplícalo para personalizarlo.",
     "pe.src.local.p": "Tuyo, en esta máquina.",
     "pe.noHub": "No hay personas de Den Hub.",
+    "pe.connectHub": "Conecta un Hub para obtener personas.",
     "pe.noneYet": "Aún no tienes personas.",
     "pe.src.hub.p": "Compartido a través de Den Hub. Solo lectura aquí.",
     "pe.src.project.p":
@@ -3349,16 +3422,13 @@
       "Dejar que la persona de Hub {name} (v{version}) use su propio modo y sus órdenes",
     "ap.do.persona_hub_allow.text":
       "{name} v{version} tiene instrucciones nuevas",
-    "ap.det.persona_text_allow.added":
-      "«{text}»",
+    "ap.det.persona_text_allow.added": "«{text}»",
     "ap.det.persona_text_allow.only":
       "Solo cambia el texto. No pide ningún permiso nuevo.",
     "ap.det.persona_text_allow.until":
       "Hasta que lo permitas, {agents} arrancan con la v{on}.",
-    "ap.det.persona_text_allow.here":
-      "Se pregunta solo en este Den",
-    "pe.hub.what.text":
-      "instrucciones nuevas en la v{version}",
+    "ap.det.persona_text_allow.here": "Se pregunta solo en este Den",
+    "pe.hub.what.text": "instrucciones nuevas en la v{version}",
     "crit.k.persona_hub_allow":
       "Permitir el modo y las órdenes de una persona de Hub",
     "ap.det.persona_hub_allow.persona":
@@ -3372,6 +3442,13 @@
       "Los agentes con esta versión los reciben al arrancar o reiniciar. Una versión nueva vuelve a preguntar.",
     "pe.whatHub":
       "Las instrucciones con las que trabaja un agente. Las personas de Hub son de tu empresa. Edítalas en Hub.",
+    "ap.do.persona_copy_all": "Copiar {count} personas a Hub",
+    "crit.k.persona_copy_all": "Copiar todas las personas a Hub",
+    "ap.det.persona_copy_all.copy": "{id}: copiar como {name}",
+    "ap.det.persona_copy_all.skip_match": "{id}: ya está en Hub, no se toca",
+    "ap.det.persona_copy_all.rename": "{id}: otra persona tiene este nombre, copiar como {name}",
+    "ap.det.persona_copy_all.hub": "Copia al Hub en {hub}.",
+    "ap.det.persona_copy_all.then": "Cada copia solo la ves tú en Hub. No se sobrescribe nada en Hub.",
     "pe.f.label": "Mostrar",
     "pe.f.all": "Todas",
     "pe.f.hub": "De Hub",
@@ -3472,6 +3549,8 @@
     "set.agents.rotation": "Rotación",
     "set.agents.hub": "Hub",
     "n.agents": "Agentes",
+    "n.denAgent": "Agente de __DEN_TITLE__",
+    "n.coach": "Coach",
     "n.terminal": "Terminales",
     "n.terminalTip":
       "Tus terminales en una lista, cada una en la carpeta de un proyecto",
@@ -3506,6 +3585,7 @@
     "ag.sub.agent": "{n} agente",
     "ag.sub.shells": "{n} shells",
     "ag.sub.shell": "{n} shell",
+    "ag.sub.noneInProjects": "0 agentes en tus proyectos",
     "ag.all": "todos los proyectos",
     "ag.waiting": "en espera",
     "ag.waiting.approval": "necesita tu Permitir",
@@ -3518,6 +3598,16 @@
     "ag.band.done": "Terminado, sin ver",
     "ag.band.working": "Trabajando",
     "ag.band.idle": "Inactivo",
+    "ag.band.thisDen": "Este Den",
+    "ag.thisDen.coach": "Coach: {n} que vale la pena hacer ›",
+    "ag.thisDen.neverState": "Nunca se ha iniciado",
+    "ag.thisDen.what":
+      "Responde preguntas sobre este __DEN_TITLE__ y hace los cambios que permitas.",
+    "ag.thisDen.start": "Iniciar",
+    "ag.thisDen.startW": "Iniciando {name}…",
+    "ag.thisDen.startS": "{name} iniciado",
+    "ag.thisDen.startF": "{name} no se inició",
+    "sa.never": "{name} no se ha iniciado. Coach funciona sin él.",
     "ag.chip.needs": "Te necesita",
     "ag.chip.needsWhy": "Te necesita · {why}",
     "ag.chip.done": "Terminado",
@@ -3674,6 +3764,28 @@
     "bell.m.unaskedExit":
       "{name} terminó sin que Den lo pidiera (salida {code}): {why}",
     "bell.m.trust": "{name}: En espera: ¿confiar en esta carpeta?",
+    "set.agents.account_pairs":
+      "Accesos con los que los agentes pueden continuar",
+    "set.agents.account_pairs.d":
+      "Cuando el acceso de este ordenador pasa a otro, un agente cuya conversación empezó con el primero se detiene y espera. Elige, para cada par que Den ha visto, si Den puede reiniciar cada agente en espera en su propia conversación y pedirle que continúe. Den nunca responde por ti a la pregunta sobre el acceso. Solo reinicia un agente que muestra el aviso de acceso, que no esté trabajando, como máximo una vez por cada cambio de acceso. Los pares aparecen aquí cuando Den los ve por primera vez.",
+    "set.agents.account_pairs.none": "Todavía no se ha visto ningún par.",
+    "set.agents.account_pairs.login": "Acceso {n}",
+    "set.agents.account_pairs.o.allow": "Permitir",
+    "set.agents.account_pairs.o.ask": "Preguntarme",
+    "set.agents.account_pairs.o.deny": "No permitir",
+    "bell.m.accountPair":
+      "{n} agentes detenidos: sus conversaciones empezaron en el Acceso {from} y este ordenador está ahora en el Acceso {to}.",
+    "bell.m.accountPair.one":
+      "{n} agente detenido: su conversación empezó en el Acceso {from} y este ordenador está ahora en el Acceso {to}.",
+    "bell.m.accountStill":
+      "{n} agentes siguen detenidos después de que Den los reiniciara.",
+    "bell.m.accountStill.one":
+      "{n} agente sigue detenido después de que Den lo reiniciara.",
+    "bell.accountPairBody":
+      "Permitir: Den reinicia cada agente en espera en su propia conversación y le pide que continúe. Den nunca responde por ti a la pregunta sobre el acceso. Solo reinicia agentes que muestran el aviso de acceso, que no estén trabajando, como máximo una vez por cada cambio de acceso. No permitir los deja detenidos. Puedes cambiarlo después en Ajustes.",
+    "bell.accountStillBody":
+      "El reinicio no lo liberó y Den no volverá a reiniciarlo por este cambio de acceso. Responde a la pregunta sobre el acceso en el agente.",
+    "bell.accountPairSettings": "Ajustes › Agentes",
     "bell.m.accountWaiting":
       "{n} agentes detenidos: conversación de otro inicio de sesión",
     "bell.m.accountWaiting.one":
@@ -3686,6 +3798,8 @@
       "{name} retiró su solicitud: {what}. Retirada: {reason}",
     "bell.m.personaUnapproved":
       "{name} no tiene ninguna versión aprobada en tu empresa ahora mismo. Los agentes que la usan conservan la versión que tienen.",
+    "bell.m.personaGone":
+      "{name} ya no está en Den Hub ni en esta instalación. Los agentes que la usan siguen funcionando con el texto que tienen.",
     "bell.m.trainStopped": "El tren de versiones se detuvo en {step} ({code}).",
     "bell.m.trainStoppedAgent":
       "{name}: El tren de versiones se detuvo en {step} ({code}).",
@@ -3733,6 +3847,13 @@
       "La promoción {id} lleva {minutes} min sin versión en npm. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckWaiting":
       "{owner} lleva {minutes} min esperándote y tiene el paso {id} de la publicación. Abre: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.coach.title": "Coach: {count} cosas que valen la pena",
+    "bell.coach.title.one": "Coach: {count} cosa que vale la pena",
+    "bell.coach.biggest": "La mayor: {what}.",
+    "bell.coach.open": "Abrir Coach",
+    "bell.coach.today": "Hoy, {time}",
+    "bell.m.coachWorth":
+      "El Coach encontró {count} cosas que conviene hacer; la mayor, en {agent}.",
     "bell.m.stuckDialog": "{name} te necesita: {line}",
     "bell.m.stuckDialogs": "{n} agentes te necesitan",
     "bell.m.capHeld":
@@ -3748,6 +3869,8 @@
     "bell.go.h": "Turnos de prueba pasados de su estimación",
     "bell.go.row": "{who} tiene el turno de prueba {kind}: {label}",
     "bell.go.sub": "Desde {time} · estimación {est} min · {over} min de más",
+    "bell.go.subUsual":
+      "Desde {time} · pedidos {est} min, suele tardar {usual} min · {over} min de más",
     "bell.go.end": "Terminar",
     "bell.go.ended":
       "Turno de prueba terminado. Empieza el siguiente en la fila.",
@@ -3770,7 +3893,7 @@
     "rs.nowBtn": "Reiniciar ahora",
     "rs.all": "Reiniciar los {n} ahora",
     "rs.none": "Ningún agente necesita reiniciarse.",
-    "rs.bar": "{n} agentes necesitan reiniciarse para cargar sus herramientas.",
+    "rs.bar": "{n} agentes necesitan reiniciarse.",
     "rs.barBtn": "Reiniciar los {n} en su próxima pausa",
     "rs.barBusy": "Reiniciando {done} de {total}…",
     "rs.barJob": "Reiniciando {done} de {total} ({n} esperando un trabajo)…",
@@ -3968,6 +4091,8 @@
     "ag.hub.queued": "{n} comentarios de Hub lo esperan",
     "ag.hub.notAtPrompt":
       "En espera: el agente no está en su indicador de entrada",
+    "ag.hub.permission": "En espera: el agente pide permiso",
+    "ag.hub.allow": "Permitir",
     "ag.draftWaiting":
       "{n} mensajes en espera: se envían después de tu borrador",
     "ag.draftWaiting.one":
@@ -4031,6 +4156,7 @@
     "ag.empty":
       "Elige un agente a la izquierda para abrir su terminal. Abre más para verlos en mosaico (hasta 4).",
     "ag.none.scope": "Aún no hay agentes en {scope}",
+    "ag.none.projects": "Aún no hay agentes en tus proyectos",
     "ag.detach": "Cerrar panel",
     "ag.to": "Para {name} · {ws}",
     "ag.toName": "Para {name}",
@@ -4113,7 +4239,7 @@
     "sa.fresh.w": "Iniciando un nuevo {name}…",
     "sa.fresh.done": "Listo: un nuevo {name} está en marcha.",
     "sa.fresh.fail": "No se pudo iniciar un nuevo {name}.",
-    "sa.failed": "No se inició: {why}. {cli} agents doctor da más detalles.",
+    "sa.failed": "No se inició: {why}.",
     "sa.unread":
       "No se pudo leer el estado del agente. ¿Está en marcha el servidor web?",
     "sa.none.h": "Aún no hay ningún runtime para el agente",
@@ -4230,6 +4356,9 @@
     "co.counts.w": "Guardando…",
     "co.counts.done": "Guardado.",
     "co.counts.fail": "No se pudo guardar cómo se muestran los recuentos.",
+    "co.on.w": "Activando el Coach…",
+    "co.on.done": "El Coach está activado",
+    "co.on.fail": "No se activó el Coach",
     "co.off.status": "Apagado",
     "co.f.h": "Hallazgos",
     "co.f.count":
@@ -4314,6 +4443,122 @@
     "bell.coach.why": "Por qué",
     "bell.coach.rev": "Reversible",
     "co.f.dismiss": "Descartar",
+    "co.pg.h": "Coach",
+    "co.pg.sub":
+      "Observa cómo trabajan los agentes de este __DEN_TITLE__ y sugiere cambios. No cambia nada por sí solo.",
+    "co.pg.today": "hoy a las {time}",
+    "co.pg.tomorrow": "mañana a las {time}",
+    "co.pg.run.line": "Se ejecutó {last}. Próxima {next}.",
+    "co.pg.run.never": "Próxima ejecución {next}.",
+    "co.pg.first":
+      "Coach aún no se ha ejecutado. Lee cómo han trabajado los agentes de este __DEN_TITLE__ en los últimos 7 días: tus preguntas, rechazos, consultas repetidas y tokens. Después lista lo que vale la pena cambiar, sin cambiar nada por sí solo. A partir de ahí se ejecuta cada mañana a las {time}.",
+    "co.pg.running":
+      "Leyendo los agentes de este __DEN_TITLE__: {done} de {total}. Puedes salir de esta página.",
+    "co.pg.failed":
+      "La ejecución de {when} falló: no se pudo leer el registro de {agent}, {reason}.",
+    "co.pg.failed.retry": "Volver a ejecutar suele funcionar.",
+    "co.pg.failed.noretry":
+      "Volver a ejecutar no ayudará hasta que se arregle.",
+    "co.pg.failed.general": "La ejecución de {when} no terminó.",
+    "co.pg.failed.shown": "Se muestra la última lista buena.",
+    "co.pg.off":
+      "Coach está desactivado. Actívalo para tener cada mañana una lista corta de cambios que valen la pena.",
+    "co.pg.turnOn": "Activar",
+    "co.pg.worth": "Vale la pena",
+    "co.pg.also": "También visto",
+    "co.pg.also.sub":
+      "Coach no tiene ningún cambio que sugerir. Avisar envía el hallazgo al agente.",
+    "co.pg.earlier": "Qué hicieron tus cambios anteriores",
+    "co.pg.numbers": "Todas las cifras, {from} – {to} · {n} agentes",
+    "co.pg.numbers.one": "Todas las cifras, {from} – {to} · {n} agente",
+    "co.pg.noworth": "Nada que valga la pena cambiar esta semana.",
+    "co.pg.tell": "Avisar",
+    "co.pg.where": "{agent} · {project}",
+    "co.pg.improved": "Mejorado {when}: {change}.",
+    "co.pg.worse": "Peor desde tu cambio del {when}: {change}.",
+    "co.pg.same": "Sin cambios desde {when}: sigue en {now}.",
+    "co.pg.pending": "Mejorado {when}. Aún no se ha vuelto a medir.",
+    "co.pg.cleared": "Mejorado {when}. Ahora está por debajo del límite.",
+    "co.pg.down.per_day": "bajó de {was} a {now} al día",
+    "co.pg.up.per_day": "subió de {was} a {now} al día",
+    "co.pg.down.percent": "bajó del {was}% al {now}%",
+    "co.pg.up.percent": "subió del {was}% al {now}%",
+    "co.pg.down.minutes": "bajó de {was} a {now} minutos",
+    "co.pg.up.minutes": "subió de {was} a {now} minutos",
+    "co.pg.down.mb": "bajó de {was} a {now} MB",
+    "co.pg.up.mb": "subió de {was} a {now} MB",
+    "co.pg.down.count": "bajó de {was} a {now}",
+    "co.pg.up.count": "subió de {was} a {now}",
+    "co.pg.earlier.line": "{what}: {change} desde que lo mejoraste el {when}.",
+    "co.pg.did.subagent_opus": "usa menos el modelo caro",
+    "co.pg.did.polling": "consulta menos",
+    "co.pg.did.no_rotation": "recorta menos su memoria",
+    "co.pg.did.denials": "recibe menos rechazos",
+    "co.pg.did.transcript_size": "tiene un archivo de conversación más pequeño",
+    "co.pg.did.ask_r12": "te hace preguntas más claras",
+    "co.pg.did.ask_wait": "te hace esperar menos",
+    "co.pg.did.msg_repeat": "repite menos mensajes",
+    "co.pg.did.msg_no_reply": "deja menos mensajes sin respuesta",
+    "co.pg.did.repeat_ask": "te repite menos preguntas",
+    "co.pg.did.trivial_ask": "te pregunta menos cosas menores",
+    "co.pg.did.relay": "pasa menos cosas por ti",
+    "co.pg.reason.file_being_written":
+      "porque el archivo se estaba escribiendo",
+    "co.pg.reason.record_missing": "porque falta el registro",
+    "co.pg.reason.read_failed": "por un motivo que Den no pudo determinar",
+    "co.pg.title.subagent_opus":
+      "{agent} usa el modelo más caro para tareas pequeñas",
+    "co.pg.title.polling": "{agent} consulta demasiado",
+    "co.pg.title.no_rotation": "{agent} lleva demasiado tiempo en marcha",
+    "co.pg.title.denials": "A {agent} se le deniega {n} veces al día",
+    "co.pg.title.denials.any": "A {agent} se le deniega a menudo",
+    "co.pg.title.transcript_size":
+      "El archivo de conversación de {agent} es muy grande",
+    "co.pg.title.ask_r12": "{agent} te hace preguntas poco claras",
+    "co.pg.title.ask_wait": "{agent} espera mucho tus respuestas",
+    "co.pg.title.msg_repeat": "{agent} envía el mismo mensaje otra vez",
+    "co.pg.title.msg_no_reply": "Los mensajes de {agent} quedan sin respuesta",
+    "co.pg.title.repeat_ask": "{agent} te pregunta lo mismo otra vez",
+    "co.pg.title.trivial_ask":
+      "{agent} te pregunta cosas que podría decidir solo",
+    "co.pg.title.relay": "{agent} reenvía lo que podría responder solo",
+    "co.pg.cost.stops":
+      "Cada rechazo lo detiene hasta que respondes: unas {n} paradas por semana.",
+    "co.pg.cost.stops.one":
+      "Cada rechazo lo detiene hasta que respondes: {n} parada por semana.",
+    "co.pg.cost.extra_calls":
+      "Unas {n} llamadas de más a la semana, gastadas en comprobar si ha terminado un trabajo largo.",
+    "co.pg.cost.extra_calls.one":
+      "Alrededor de {n} llamada de más a la semana, gastada en comprobar si ha terminado un trabajo largo.",
+    "co.pg.cost.unclear_asks":
+      "{n} de sus {of} preguntas de esta semana no estaban claras.",
+    "co.pg.cost.unclear_asks.one":
+      "{n} de sus {of} preguntas de esta semana no estaba clara.",
+    "co.pg.cost.slow_answers": "{n} respuestas esperaron mucho esta semana.",
+    "co.pg.cost.slow_answers.one": "{n} respuesta esperó mucho esta semana.",
+    "co.pg.cost.repeated_messages":
+      "{n} mensajes enviados dos veces esta semana. El otro agente vuelve a leer cada uno.",
+    "co.pg.cost.repeated_messages.one":
+      "{n} mensaje enviado dos veces esta semana. El otro agente lo vuelve a leer.",
+    "co.pg.cost.unanswered_messages": "{n} mensajes sin respuesta esta semana.",
+    "co.pg.cost.unanswered_messages.one":
+      "{n} mensaje sin respuesta esta semana.",
+    "co.pg.cost.megabytes":
+      "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
+    "co.pg.cost.megabytes.one":
+      "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
+    "co.pg.cost.wasted_asks":
+      "{n} preguntas esta semana que podría haber resuelto solo.",
+    "co.pg.cost.wasted_asks.one":
+      "{n} pregunta esta semana que podría haber resuelto solo.",
+    "co.pg.cost.compactions":
+      "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
+    "co.pg.cost.compactions.one":
+      "Su memoria se ha recortado {n} vez en esta conversación (límite {limit}), y vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
+    "co.pg.cost.dear_calls":
+      "{n} llamadas por semana a un modelo más caro de lo necesario.",
+    "co.pg.cost.dear_calls.one":
+      "{n} llamada por semana a un modelo más caro de lo necesario.",
     "co.f.undo": "Deshacer",
     "co.f.toast": "Descartado “{title}”.",
     "co.f.fail": "No se pudo descartar “{title}”. Inténtalo de nuevo.",
@@ -4417,12 +4662,6 @@
     "ag.ord.up": "Subir",
     "ag.ord.down": "Bajar",
     "ag.ord.top": "Mover al principio",
-    "ag.ord.upOne": "Subir {id}",
-    "ag.ord.downOne": "Bajar {id}",
-    "ag.ord.reorder": "Reordenar",
-    "ag.ord.reorderBand": "Reordenar los agentes en {band}",
-    "ag.ord.reorderStopped": "Reordenar los agentes detenidos",
-    "ag.ord.done": "Listo",
     "ag.ord.lands": "irá aquí: {n} de {of}",
     "ag.ord.grip": "Arrastra para cambiar su orden en el proyecto",
     "ag.ord.gripOne": "Arrastra para mover {id}",
@@ -4501,6 +4740,9 @@
     "gate.removed.one": "{n} contenedor de {label} ({images})",
     "gate.removedBare": "{n} contenedores de {label}",
     "gate.removedBare.one": "{n} contenedor de {label}",
+    "busy.pairW": "Guardando tu respuesta…",
+    "busy.pairS": "Tu respuesta está guardada.",
+    "busy.pairF": "No se pudo guardar tu respuesta.",
     "busy.setUndoW": "Devolviendo el ajuste…",
     "busy.setUndoS": "El ajuste vuelve a estar como antes.",
     "busy.setUndoF": "No se pudo devolver el ajuste.",
@@ -5322,6 +5564,9 @@
     "set.agents.coach": "Coach",
     "set.agents.coach.d":
       "Activado (lo predeterminado), la pestaña Coach lee cómo gastan tokens y tiempo los propios agentes de este __DEN_TITLE__ y escribe un informe. Solo lee en esta máquina, no envía nada a ningún sitio y no cambia nada. Desactivado, la pestaña Coach dice que está apagado. Un paso del camino de publicación (una fusión, una etiqueta dev, un veredicto del banco, una promoción, un agente que te espera) que lleva un rato sin moverse (30 minutos si no se cambia) envía un solo aviso a la campana con la línea que pegar, un responsable de respaldo y una pregunta de sí o no.",
+    "set.agents.coach_run_at": "Coach: hora de la ejecución diaria",
+    "set.agents.coach_run_at.d":
+      "La hora local, como HH:MM, a la que el Coach se ejecuta solo una vez al día, sin que nadie esté en la página Coach. Si este __DEN_TITLE__ estaba apagado a esa hora, se ejecuta cuando vuelve a arrancar. Ejecutar ahora sigue en la página Coach. 06:00 si no se cambia.",
     "set.agents.coach_counts": "Pestaña Coach: mostrar recuentos como",
     "set.agents.coach_counts.d":
       "Total muestra los recuentos del periodo; Por día los divide entre sus días. Los porcentajes y las medias no cambian. El interruptor de la pestaña Coach también lo cambia.",
@@ -5468,7 +5713,7 @@
     "set.cli.log_window_lines.d":
       "Cuántas líneas mantiene cargadas un panel de Registros; la búsqueda en todo el historial no se ve afectada. __DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web.", // words-ok: the en string's own word, translated
+      "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web. Mientras el edge compartido tenga una concesión, la concesión decide el puerto.", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
       "Cada navegador inicia sesión una vez, también en esta máquina, y la sesión se mantiene. Aquí, al abrir Den desde esta máquina se obtiene un enlace de acceso de un solo uso; un navegador que no ha iniciado sesión puede mirar pero no cambiar nada. Desde otra máquina: Iniciar sesión con GitHub o un enlace de un solo uso. Ajustes › Acceso muestra los navegadores con sesión iniciada.", // words-ok: "iniciar sesión" is how Spanish says sign in
     "set.cli.sudo.d":
@@ -6112,6 +6357,28 @@
     "ag.fullExit": "Salir de ventana completa",
     "ag.fullExitTip": "Salir de ventana completa (Esc)",
     "ag.startMore": "Más formas de iniciar un agente",
+    "ag.new": "Nuevo agente",
+    "ag.none.yet": "Aún no hay agentes",
+    "ag.none.den":
+      "Este __DEN_TITLE__ aún no tiene agentes. Inicia uno y pídele que configure {ws}.",
+    "sa.why.login": "Claude necesita que inicies sesión.",
+    "sa.why.stopped": "Se detuvo: {why}",
+    "sa.why.silent": "Se detuvo sin decir por qué.",
+    "sa.signIn": "Iniciar sesión",
+    "sa.retry": "Reintentar",
+    "ag.bar.by.need": "por necesidad",
+    "ag.bar.by.project": "por proyecto",
+    "ag.bar.by.mine": "mi orden",
+    "ag.bar.by.group": "por grupo",
+    "ag.bar.addLabel": "Iniciar agente o importar",
+    "ag.bar.start": "Iniciar agente",
+    "phm.search": "Buscar",
+    "phm.appearance": "Claro u oscuro",
+    "phm.health": "Estado de Den",
+    "phm.menu": "Menú",
+    "phm.menuBad": "Menú. Den tiene un problema",
+    "phm.healthBadOne": "Estado de Den · 1 problema",
+    "phm.healthBadMany": "Estado de Den · {n} problemas",
   };
 })((window.denMessages = window.denMessages || {}));
 

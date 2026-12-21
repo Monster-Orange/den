@@ -16,9 +16,18 @@ const GATE = "/opt/den/bin/den";
 
 function run(
   tool_input: Record<string, unknown>,
-  args: string[] = ["--gate", GATE, "--gate-settings", settings],
+  args: string[] = [
+    "--gate",
+    GATE,
+    "--gate-settings",
+    settings,
+    "--launch-settings",
+    path.resolve("tests/fixtures/no-rules-settings.json"),
+  ],
 ): { code: number | null; stdout: string; stderr: string } {
   const r = spawnSync(process.execPath, [HOOK, ...args], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: JSON.stringify({ tool_name: "Bash", tool_input, cwd: dir }),
     encoding: "utf-8",
     env: { PATH: process.env.PATH ?? "", HOME: dir },

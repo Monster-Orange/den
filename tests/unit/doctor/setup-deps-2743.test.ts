@@ -234,6 +234,8 @@ describe("one dependency step for both setups (#2743)", () => {
   const repo = path.resolve(".");
   const dry = (dir: string, args: string[]) =>
     execFileSync("make", ["-n", "-C", dir, ...args], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       env: { ...process.env, DEN_ROOT: dir, MAKEFLAGS: "" },
     });

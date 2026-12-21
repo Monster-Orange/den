@@ -6,10 +6,13 @@ export type SocketDeps = {
   locate(agent: string): SessionSocket | null;
   hasId(agent: string, id: string): Promise<boolean>;
   copies?(agent: string, id: string): Promise<number>;
-  queued?(agent: string, id: string): Promise<boolean>;
-  held?(agent: string, id: string): Promise<boolean>;
+  countText?(agent: string, text: string, afterMs: number): Promise<number>;
+  queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
+  queuedText?(agent: string, text: string, sinceMs: number): Promise<number>;
+  held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
   running(agent: string): Promise<boolean>;
+  idle?(agent: string): Promise<boolean>;
   settleMs?: number;
   timeoutMs?: number;
 };
@@ -34,8 +37,12 @@ const writeLines = (sock: string, lines: string[], settleMs: number, timeoutMs: 
 export const socketRoute = (deps: SocketDeps): Route => ({
   id: "socket",
   canConfirm: true,
+  together: true,
   async available(agent: string): Promise<boolean> {
     return deps.locate(agent) !== null && (await deps.running(agent));
+  },
+  async restarted(agent: string, sinceMs: number): Promise<boolean> {
+    return (deps.locate(agent)?.startedAt ?? 0) > sinceMs;
   },
   async ready(): Promise<boolean> {
     return true;
@@ -53,8 +60,20 @@ export const socketRoute = (deps: SocketDeps): Route => ({
   async seen(agent: string, id: string): Promise<boolean> {
     return deps.hasId(agent, id);
   },
+  ...(deps.countText
+    ? {
+        seenText: async (agent: string, text: string, afterMs: number, nth: number) =>
+          (await deps.countText!(agent, text, afterMs)) >= nth + 1,
+      }
+    : {}),
+  ...(deps.queuedText
+    ? {
+        queuedText: async (agent: string, text: string, sinceMs: number) =>
+          !(await deps.idle?.(agent)) && (await deps.queuedText!(agent, text, sinceMs)) > 0,
+      }
+    : {}),
   ...(deps.takenBack ? { takenBack: (agent: string, id: string) => deps.takenBack!(agent, id) } : {}),
-  ...(deps.held ? { held: (agent: string, id: string) => deps.held!(agent, id) } : {}),
-  ...(deps.queued ? { queued: (agent: string, id: string) => deps.queued!(agent, id) } : {}),
+  ...(deps.held ? { held: (agent: string, id: string, sinceMs?: number) => deps.held!(agent, id, sinceMs) } : {}),
+  ...(deps.queued ? { queued: (agent: string, id: string, sinceMs?: number) => deps.queued!(agent, id, sinceMs) } : {}),
   ...(deps.copies ? { copies: (agent: string, id: string) => deps.copies!(agent, id) } : {}),
 });

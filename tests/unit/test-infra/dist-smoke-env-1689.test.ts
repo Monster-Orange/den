@@ -6,6 +6,8 @@ const SCRIPT = path.join(process.cwd(), "scripts", "dist-smoke.sh");
 
 function smokeEnv(extra: NodeJS.ProcessEnv): Map<string, string> {
   const r = spawnSync("bash", [SCRIPT], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     env: { ...process.env, ...extra, DIST_SMOKE_PRINT_ENV: "1" },
     encoding: "utf-8",
   });

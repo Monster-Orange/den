@@ -221,8 +221,12 @@ describe("Apply through the real install.sh (shims)", () => {
       cmdService(["install", "--mode", mode], {
         handOff: true,
         run: (cmd, args, e) =>
-          spawnSync(cmd, args, { encoding: "utf-8", env: { ...env, ...e } })
-            .status ?? 1,
+          spawnSync(cmd, args, {
+            timeout: 90_000,
+            killSignal: "SIGKILL",
+            encoding: "utf-8",
+            env: { ...env, ...e },
+          }).status ?? 1,
         stateDir: path.join(t, "state"),
         config: { environments: ["local"] } as never,
         job: () => null,

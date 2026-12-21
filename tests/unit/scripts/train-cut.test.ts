@@ -79,6 +79,8 @@ const train = async (opts: { dryRun?: boolean } = {}) => {
     console.log(JSON.stringify({ result, ...f }));`;
   const r = JSON.parse(
     execFileSync(process.execPath, ["--input-type=module", "-e", js], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf8",
     }),
@@ -495,6 +497,8 @@ describe("train-cut: the last run", () => {
     const state = path.join(path.dirname(lock), "last.json");
     fs.writeFileSync(state, JSON.stringify(fake.records[0]));
     const r = spawnSync(process.execPath, ["scripts/train-cut.mjs", "status"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf8",
       env: { ...process.env, DEN_TRAIN_STATE: state },
@@ -556,7 +560,7 @@ describe("train-cut: what the log may carry", () => {
         "-e",
         `const { redact } = await import("./scripts/train-pr.mjs"); console.log(redact(${JSON.stringify(text)}));`,
       ],
-      { cwd: ROOT, encoding: "utf8" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf8" },
     );
     for (const s of secrets) expect(out).not.toContain(s);
     expect(out).toContain("h.test");
@@ -700,6 +704,8 @@ describe("train-cut: the main merge, in a real repository", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "train-main-"));
     const sh = (...a: string[]) =>
       execFileSync("git", a, {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: dir,
         encoding: "utf8",
         env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
@@ -714,7 +720,10 @@ describe("train-cut: the main merge, in a real repository", () => {
     const main = sh("rev-parse", "HEAD");
     const tree = sh("rev-parse", `${sha}^{tree}`);
     const key = path.join(dir, "k");
-    execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]);
+    execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     const js = `
       import { execFileSync } from "node:child_process";
       const { makeMainMerge } = await import("./scripts/train-cut.mjs");
@@ -723,7 +732,7 @@ describe("train-cut: the main merge, in a real repository", () => {
     const mm = execFileSync(
       process.execPath,
       ["--input-type=module", "-e", js],
-      { cwd: ROOT, encoding: "utf8" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf8" },
     ).trim();
     expect(sh("show", "-s", "--format=%P %T", mm)).toBe(
       `${sha} ${main} ${tree}`,
@@ -735,6 +744,8 @@ describe("train-cut: the main merge, in a real repository", () => {
 describe("train-cut: the version commit, in a real repository", () => {
   const sh = (cwd: string, ...a: string[]) =>
     execFileSync("git", a, {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd,
       encoding: "utf8",
       env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
@@ -759,7 +770,10 @@ describe("train-cut: the version commit, in a real repository", () => {
     sh(dir, "commit", "-qm", "base");
     const base = sh(dir, "rev-parse", "HEAD");
     const key = path.join(dir, "k");
-    execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]);
+    execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     const js = `
       import { execFileSync } from "node:child_process";
       const { makeVersionCommit } = await import("./scripts/train-cut.mjs");
@@ -769,6 +783,8 @@ describe("train-cut: the version commit, in a real repository", () => {
       process.execPath,
       ["--input-type=module", "-e", js],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf8",
       },
@@ -801,6 +817,8 @@ describe("train-cut: the version commit, in a real repository", () => {
 describe("train-cut: install takes a clean, ordinary checkout", () => {
   const sh = (cwd: string, ...a: string[]) =>
     execFileSync("git", a, {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd,
       encoding: "utf8",
       env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
@@ -813,7 +831,7 @@ describe("train-cut: install takes a clean, ordinary checkout", () => {
         "-e",
         `const { checkInstallPath } = await import("./scripts/train-cut.mjs"); console.log(checkInstallPath(${JSON.stringify(dir)}));`,
       ],
-      { cwd: ROOT, encoding: "utf8" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf8" },
     ).trim();
   const repo = () => {
     const dir = fs.realpathSync(
@@ -858,6 +876,8 @@ describe("train-cut: install takes a clean, ordinary checkout", () => {
       process.execPath,
       ["scripts/train-cut.mjs", "install"],
       {
+        timeout: 300_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf8",
       },
@@ -873,6 +893,8 @@ describe("train-cut: the launchd job", () => {
       process.execPath,
       ["scripts/train-cut.mjs", "plist"],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf8",
       },
@@ -894,7 +916,7 @@ describe("train-cut: the job's alert settings", () => {
         `const m = await import("./scripts/train-cut.mjs");
          process.stdout.write(m.plist({ node: "n", script: "s", repo: "r", log: "l", env: ${JSON.stringify(env)} }));`,
       ],
-      { cwd: ROOT, encoding: "utf8" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf8" },
     );
 
   it("carries the den binary and the alert command into the job", () => {
@@ -944,6 +966,8 @@ describe("train-cut: reading gh output", () => {
         `const { ghText } = await import("./scripts/train-cut.mjs"); console.log(ghText(".", ["api", "x"]).length);`,
       ],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf8",
         env: {

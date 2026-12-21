@@ -21,6 +21,7 @@ import {
 import { signInPage } from "./helpers/signed-in.js";
 import {
   openSettingRow,
+  footerSaved,
   pressFooterSave,
   settledPane,
 } from "./helpers/settings-popup.js";
@@ -581,6 +582,34 @@ describe("the add override form (D30)", () => {
 
 describe("Settings › Agents › Rotation (D28)", () => {
   for (const width of [1280, 375])
+    it(`one footer Save rebuilds the pane once, so a picker opened after it stays (issue 3225) (${width} px)`, async () => {
+      if (!browser) return;
+      fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
+      const { p, errors } = await openRotation(width);
+      let reads = 0;
+      p.on("request", (r) => {
+        const u = new URL(r.url());
+        if (u.pathname === "/api/agents/rotation" && r.method() === "GET")
+          reads += 1;
+      });
+      await rot(p, "on_due").getByRole("radio", { name: "Ask" }).check();
+      await pressFooterSave(p);
+      await rot(p, "on_due").filter({ hasText: "this install" }).waitFor();
+      await footerSaved(p, kitT("en", "kit.dn.savedNow"));
+      expect(reads).toBe(1);
+      const picker = await chooseFor(p, "be-d");
+      expect(
+        await picker
+          .getByRole("group", { name: "Persona", exact: true })
+          .getByRole("button", { name: "be-dev" })
+          .isVisible(),
+      ).toBe(true);
+      expect(errors).toEqual([]);
+      await p.context().close();
+      fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
+    }, 60_000);
+
+  for (const width of [1280, 375])
     it(`saves this install's value and an override (${width} px)`, async () => {
       if (!browser) return;
       fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
@@ -703,6 +732,49 @@ describe("a saved override follows the one save model (issue 2946)", () => {
     expect(
       readRotateFile(s!.stateDir).overrides?.persona?.["be-dev"],
     ).toBeUndefined();
+    expect(errors).toEqual([]);
+    await p.context().close();
+  }, 120_000);
+
+  it("Clear pressed before the save has finished still counts as a change (issue 3151)", async () => {
+    if (!browser) return;
+    fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
+    const { p, errors } = await openRotation(1280);
+    const picker = await chooseFor(p, "be-d");
+    await picker
+      .getByRole("group", { name: "Persona", exact: true })
+      .getByRole("button", { name: "be-dev" })
+      .click();
+    const ov = rot(p, "ov|after_compactions");
+    await ov.waitFor();
+    await ov.getByRole("textbox", { name: "After compactions" }).fill("5");
+    await p.evaluate(() => {
+      const seen = new MutationObserver(() => {
+        const clear = document.querySelector<HTMLElement>(
+          "dialog[open] [data-dn-queue]",
+        );
+        if (!clear) return;
+        seen.disconnect();
+        clear.click();
+      });
+      seen.observe(document.body, { subtree: true, childList: true });
+      window.addEventListener(
+        "den:setting-saved",
+        () => document.body.setAttribute("data-test-saved", ""),
+        { once: true },
+      );
+    });
+    await pressFooterSave(p);
+    await p.locator("body[data-test-saved]").waitFor();
+    expect(
+      await rot(p, "overrides").locator("[data-dn-removing]").count(),
+    ).toBe(1);
+    expect(
+      await p.locator("dialog[open] [data-dn-savestatus]").textContent(),
+    ).toBe(kitT("en", "kit.dn.changeOne"));
+    expect(
+      await p.locator('dialog[open] [data-dn-foot="save"]').isDisabled(),
+    ).toBe(false);
     expect(errors).toEqual([]);
     await p.context().close();
   }, 120_000);

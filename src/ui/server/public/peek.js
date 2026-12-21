@@ -484,8 +484,9 @@ async function attach(st) {
     paint(st);
     return;
   }
-  const [{ termPane, paneSettings }] = await Promise.all([
+  const [{ termPane, paneSettings }, { touchScroll }] = await Promise.all([
     import("/term-pane.js"),
+    import("/term-touch.js"),
   ]);
   if (st.closed || st.gen !== gen || st.row?.id !== r.id) return;
   const box = d.querySelector(".den-peek-tbox");
@@ -504,6 +505,7 @@ async function attach(st) {
   const fit = new lib.FitAddon();
   term.loadAddon(fit);
   term.open(box);
+  touchScroll(term);
   st.term = term;
   st.fit = fit;
   const enc = new TextEncoder();
@@ -533,6 +535,7 @@ async function attach(st) {
       true,
     );
   const typeIn = (data) => {
+    if (st.pane?.keep(data)) return;
     if (st.sock?.readyState !== WebSocket.OPEN) return;
     const person =
       st.inputAt !== undefined &&
