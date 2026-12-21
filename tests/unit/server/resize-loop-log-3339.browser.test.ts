@@ -41,16 +41,15 @@ describe.each(["chromium", "webkit"] as const)("issue 3339 in %s", (name) => {
   it("the report names the page and the observer that resized what it watches", async () => {
     if (!browser) return;
     const ctx = await browser.newContext();
-    const reports: string[] = [];
-    await nameResizeLoops(ctx, (line) => reports.push(line));
+    let report: (line: string) => void = () => {};
+    const first = new Promise<string>((r) => (report = r));
+    await nameResizeLoops(ctx, (line) => report(line));
     const p = await ctx.newPage();
     const { port } = server.address() as AddressInfo;
     await p.goto(`http://127.0.0.1:${port}/planted-page?x=1`);
-    await p.waitForTimeout(500);
-    expect(reports.length).toBeGreaterThan(0);
-    const [first] = reports;
-    expect(first).toContain("/planted-page?x=1");
-    expect(first).toMatch(/changed .*#planted-3339/);
-    expect(first).not.toMatch(/changed .*#quiet-3339/);
+    const line = await first;
+    expect(line).toContain("/planted-page?x=1");
+    expect(line).toMatch(/changed .*#planted-3339/);
+    expect(line).not.toMatch(/changed .*#quiet-3339/);
   }, 60_000);
 });
