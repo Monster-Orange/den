@@ -1728,6 +1728,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
@@ -1778,6 +1779,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
@@ -1792,6 +1794,7 @@
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts"
       ],
       "why": "embed-connect.html"
@@ -1804,6 +1807,7 @@
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts"
       ],
       "why": "embed.html"
@@ -1824,6 +1828,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -1845,6 +1850,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts"
@@ -1862,6 +1868,7 @@
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2018,6 +2025,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
@@ -2084,6 +2092,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2110,6 +2119,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
@@ -2153,6 +2163,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
@@ -2206,6 +2217,7 @@
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/scope-retry-1051.browser.test.ts",
@@ -2265,6 +2277,7 @@
         "tests/unit/server/pair-unseen.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
@@ -2300,6 +2313,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/verify-page.browser.test.ts",
@@ -2407,6 +2421,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
@@ -2639,6 +2654,7 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
@@ -2822,6 +2838,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
@@ -2878,6 +2895,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -3117,6 +3135,7 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
@@ -3477,6 +3496,7 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
@@ -4083,6 +4103,7 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
@@ -4459,6 +4480,11 @@
       "why": "tests that run scripts/check-no-raw-fetch.mjs"
     },
     {
+      "when": ["scripts/check-packed-islands.mjs"],
+      "run": ["tests/unit/distribution/pack-islands-3318.test.ts"],
+      "why": "tests that run scripts/check-packed-islands.mjs"
+    },
+    {
       "when": ["scripts/ci-force-all.mjs"],
       "run": [
         "tests/unit/scripts/node22-tests.test.ts",
@@ -4663,6 +4689,11 @@
       "why": "tests that run scripts/release-dry-run.mjs"
     },
     {
+      "when": ["scripts/release-gates-same.mjs"],
+      "run": ["tests/unit/test-infra/release-gates-same.test.ts"],
+      "why": "tests that run scripts/release-gates-same.mjs"
+    },
+    {
       "when": ["scripts/release-promote.sh"],
       "run": [
         "tests/unit/test-infra/release-promote-workflow.test.ts",
@@ -4674,6 +4705,7 @@
       "when": ["scripts/release-quarantine.mjs"],
       "run": [
         "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
+        "tests/unit/test-infra/release-gates-same.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts"
       ],
       "why": "tests that run scripts/release-quarantine.mjs"

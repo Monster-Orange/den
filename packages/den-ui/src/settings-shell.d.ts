@@ -11,20 +11,22 @@ export interface ShellLevel {
   children?: ShellLevel[];
 }
 
-export type ShellRow = { terms?: string; more?: boolean; heading?: string; alert?: boolean; fold?: string } & (
-  | ({ kind: "toggle"; instant?: boolean } & SettingRowOptions)
-  | ({ kind: "multipicker" } & ShellMultiPickerRow)
-  | ({ kind: "toggles" } & ShellTogglesRow)
-  | ({ kind: "text" } & ShellTextRow)
-  | ({ kind: "picker" } & ShellPickerRow)
-  | ({ kind: "pickers" } & ShellPickersRow)
-  | ShellFormRow
-  | ({ kind: "action" } & ShellActionRow)
-  | ({ kind: "list" } & ShellListRow)
-  | ({ kind: "order" } & ShellOrderRow)
-  | ({ kind: "swatch" } & ShellSwatchRow)
-  | ({ kind: "searchpicker" } & ShellSearchPickerRow)
-  | { kind: "note"; id: string; html: string; attrs?: Record<string, string> }
+export type ShellRow = { terms?: string; heading?: string; alert?: boolean; fold?: string } & (
+  | ({ more?: boolean } & (
+      | ({ kind: "toggle"; instant?: boolean } & SettingRowOptions)
+      | ({ kind: "multipicker" } & ShellMultiPickerRow)
+      | ({ kind: "toggles" } & ShellTogglesRow)
+      | ({ kind: "text" } & ShellTextRow)
+      | ({ kind: "picker" } & ShellPickerRow)
+      | ({ kind: "pickers" } & ShellPickersRow)
+      | ShellFormRow
+      | ({ kind: "action" } & ShellActionRow)
+      | ({ kind: "order" } & ShellOrderRow)
+      | ({ kind: "swatch" } & ShellSwatchRow)
+      | ({ kind: "searchpicker" } & ShellSearchPickerRow)
+      | { kind: "note"; id: string; html: string; attrs?: Record<string, string> }
+    ))
+  | ({ kind: "list"; more?: boolean | ShellListMore } & Omit<ShellListRow, "more">)
 );
 
 export interface ShellMultiPickerRow extends SettingLineOptions {
@@ -192,12 +194,19 @@ export interface ShellPickersRow extends SettingLineOptions {
   items: { id: string; name?: string; label: string; value: string; options: { value: string; label: string; hint?: string; disabled?: boolean }[] }[];
 }
 
+export interface ShellListMore {
+  label: string;
+  href: string;
+  external?: boolean;
+  attrs?: Record<string, string>;
+}
+
 export interface ShellListRow {
   id: string;
   label: string;
   help?: string;
   labelHidden?: boolean;
-  more?: { label: string; href: string; external?: boolean; attrs?: Record<string, string> };
+  more?: ShellListMore;
   move?: boolean;
   rows: (ListRowOptions & { id?: string; actions?: ShellButton[] })[];
   pager?: { prev?: string; next?: string; label?: string };
