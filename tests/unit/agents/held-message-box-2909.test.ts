@@ -8,6 +8,7 @@ import { dialogLine } from "../../../src/shared/agents/trust-prompt";
 import { agentPagePath } from "../../../src/shared/agent-links";
 
 const TITLE = "Held message from another session";
+const CHOICE = "Deliver this message to Claude";
 const BODY = "hello-from-bravo";
 const HELD_BOX = [
   "────────────────────────────────────────────────────────────",
@@ -20,7 +21,7 @@ const HELD_BOX = [
   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
   " Deliver by default: /config → Messaging → Messages from your other sessions",
   " ❯ Deny — drop it and tell the sender it was declined",
-  "   Deliver this message to Claude",
+  `   ${CHOICE}`,
   " ctrl+x a to always deliver › · esc to cancel",
 ].join("\r\n");
 const MIN = 60_000;
@@ -71,7 +72,7 @@ describe("issue 2909: the held peer message box, as Claude Code draws it", () =>
     });
     const line = (entries[0] as { msg: { vars: { line: string } } }).msg.vars
       .line;
-    expect(line).toContain("Deliver this message to Claude");
+    expect(line).toContain(CHOICE);
     expect(line).not.toContain(BODY);
   });
 });
