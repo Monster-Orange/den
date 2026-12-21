@@ -83,6 +83,7 @@ describe("release.yml: the packed package's pages are opened before it publishes
     try {
       execFileSync(process.execPath, [path.join(ROOT, SCRIPT)], {
         stdio: "pipe",
+        timeout: 60000,
       });
     } catch (e) {
       const err = e as { status: number; stderr: Buffer };
