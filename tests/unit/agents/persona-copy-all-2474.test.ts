@@ -134,6 +134,16 @@ describe("2474: Copy all to Hub, the dry run", () => {
     });
   });
 
+  it("renames on a clash of name alone, under another id", async () => {
+    const { d } = await world();
+    const hub = fakeHub([
+      { slug: "other", version: 1, name: "Fresh", body: "THEIRS" },
+    ]);
+    const plan = await planPersonaCopyAll(d, opts(hub));
+    if (!plan.ok) throw new Error(plan.code);
+    expect(actionsOf(plan.items).fresh).toBe("rename");
+  });
+
   it("writes nothing, in Hub or here", async () => {
     const { d, hub } = await world();
     const before = filesUnder(d.stateDir());
@@ -339,6 +349,12 @@ describe("2474: an agent raises it, only a person's Allow runs it", () => {
   it("is held on every install mode, whatever the policy says", () => {
     for (const mode of ["personal", "strict"] as const)
       expect(isCriticalWrite("persona_copy_all", true, [], mode)).toBe(true);
+  });
+
+  it("marks the ask as one only a person may allow", async () => {
+    const { d, hub } = await world();
+    const asked = await checkPersonaCopyAll(d, {}, opts(hub));
+    expect(asked).toMatchObject({ ok: true, personOnly: true });
   });
 
   it("stays pending for an agent, which can't decide it", async () => {
