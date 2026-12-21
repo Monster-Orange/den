@@ -1,5 +1,3 @@
-// Issue 3318: the packed package is installed in an empty folder and its Coach page and Settings are opened in a
-// browser before it publishes. The four checks are the test bed's. Prints codes; exit 1 when one fails.
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -54,8 +52,7 @@ const run = (cmd, args, cwd) =>
   });
 const den = (...args) => run("./bin/acme", args, app);
 
-// `web login` prints its one-time link only to a terminal
-function loginLink(origin) {
+function loginLinkFromTerminal(origin) {
   const cmd = [
     "./bin/acme",
     "web",
@@ -98,7 +95,6 @@ async function open(origin, link) {
       )
         missing.add(new URL(r.url()).pathname);
     });
-    // A new install has no findings to count: the browser is told of two. Nothing is written.
     await page.route("**/api/coach/worth*", (route) =>
       route.fulfill({
         json: { on: true, ranAt: new Date(0).toISOString(), unseen: [{}, {}] },
@@ -158,7 +154,7 @@ try {
   den("web", "url", "https://acme.local.example.com", "--no-check");
   den("web", "up", "--no-open", "--port", String(port));
   const origin = `http://localhost:${port}`;
-  const link = loginLink(origin);
+  const link = loginLinkFromTerminal(origin);
   if (!link) throw new Error("no_sign_in_link");
   const checks = await open(origin, link);
   for (const [code, ok, detail] of checks)
