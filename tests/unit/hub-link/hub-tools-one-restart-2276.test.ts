@@ -372,4 +372,24 @@ describe("issue 2276: one restart path for an agent without Hub's tools", () => 
     x.runQueue();
     expect(x.restarted).toEqual(["a"]);
   });
+
+  it("the same with Hub down when Den restarts: it may still hold old tools, so it is restarted once Hub is back", async () => {
+    const x = world();
+    x.launch("a");
+    await x.beat();
+    const state = JSON.parse(fs.readFileSync(x.file, "utf8"));
+    state.launches = {};
+    state.agents.a.at = "2027-01-01T00:00:00.000Z";
+    fs.writeFileSync(x.file, JSON.stringify(state));
+    x.hub(false);
+    x.restartDen();
+    x.load("a");
+    await x.beat();
+    x.hub(true);
+    x.tick(31_000);
+    await x.beat();
+    await x.beat();
+    x.runQueue();
+    expect(x.restarted).toEqual(["a"]);
+  });
 });

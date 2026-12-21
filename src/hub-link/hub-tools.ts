@@ -332,7 +332,9 @@ export class HubToolsWatch {
         const unchecked = this.answered === false;
         let hash = unchecked ? UNKNOWN : this.live?.hash;
         if (hash === UNKNOWN) delete this.tried[a.id];
-        if (!prev && s?.conv === a.conv && !this.d.reloadsInPlace(a.id)) {
+        const noted =
+          !prev && s?.conv === a.conv && !this.d.reloadsInPlace(a.id);
+        if (noted) {
           if (atOrBefore(s.at, a.launchedAt)) hash = s.hash;
           else {
             hash = UNKNOWN;
@@ -345,7 +347,7 @@ export class HubToolsWatch {
           ...(unchecked && hash === UNKNOWN && this.live
             ? { known: this.live.hash }
             : {}),
-          ...(unchecked && !this.live ? { blind: true } : {}),
+          ...(unchecked && !this.live && !noted ? { blind: true } : {}),
         });
       }
       dirty = true;
