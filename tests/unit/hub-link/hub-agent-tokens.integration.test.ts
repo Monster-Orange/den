@@ -144,7 +144,7 @@ async function den(
   const r: Rig = await rig({
     hub: async () => ({ url: hubUrl, token: INSTALL }),
     hubAgentToken: async (h, a) => {
-      const t = await tokens!.tokenToSend(h, a);
+      const t = await tokens!.sendToken(h, a);
       opts.duringToken?.(rr!, a.id);
       return t;
     },

@@ -346,7 +346,7 @@ export class HubAgentTokens {
     );
   }
 
-  async tokenToSend(
+  async sendToken(
     hub: HubInstall,
     a: { id: string; name: string; workspace: string },
   ): Promise<string | null> {

@@ -751,13 +751,11 @@ describe("issue 249: Hub's mint refusals, by their error value", () => {
     const stateDir = tmp();
     let now = 1_000_000;
     const posted: string[] = [];
-    const logged: string[] = [];
     const b = new HubAgentTokens({
       stateDir: () => stateDir,
       settings: settings({ retrySeconds: 60 }),
       now: () => now,
       onNotCovered: (url) => void posted.push(url),
-      log: (l) => void logged.push(l),
     });
     const h = { url: hub.url, token: INSTALL };
     const a = { id: "ada", name: "Ada", workspace: "north" };
@@ -771,9 +769,9 @@ describe("issue 249: Hub's mint refusals, by their error value", () => {
       "hubi_TESTONLY_agent_1",
     );
     expect(posted).toEqual([hub.url]);
-    const refused = logged.filter((l) => /didn't mint/.test(l));
-    expect(refused).toHaveLength(1);
-    expect(refused[0]).toMatch(/status 403, error agents_manage_missing/);
+    expect(readAgentTokenProblems(stateDir).map((p) => p.code)).toEqual([
+      "agents_manage_missing",
+    ]);
   });
 
   it("403 agents_not_covered: ONE reconnect item; mints are asked again with back-off and at once after a restart; the first mint clears the item", async () => {
