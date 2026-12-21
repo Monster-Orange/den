@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.128] - unreleased
+
+### Fixed
+
+- Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
+
 ## [0.4.127] - 2026-12-21
 
 ### Migrations
