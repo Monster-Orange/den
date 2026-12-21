@@ -112,7 +112,7 @@ describe("release-gates-same: main's gates are the tag's (issue 3326)", () => {
 
   it("goes red when the unit suite's job is gone from one copy", () => {
     const without = gates.replace(
-      /\n  tests:\n[\s\S]*?(?=\n  # The tarball)/,
+      /\n {2}tests:\n[\s\S]*?(?=\n {2}# The tarball)/,
       "\n",
     );
     expect(without).not.toBe(gates);
