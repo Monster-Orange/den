@@ -745,7 +745,7 @@ describe("issue 249: Hub's mint refusals, by their error value", () => {
     expect(hub.seen.filter((s) => s.url === "/connect/agent")).toHaveLength(1);
   });
 
-  it("403 agents_manage_missing is handled as agents_not_covered: one reconnect item, asked again with back-off, and the log names the code", async () => {
+  it("403 agents_manage_missing a role that cannot mint keeps the install token: no reconnect item, asked again with back-off, and the problem names the code", async () => {
     const mode = { v: "manage" as Mode };
     const hub = await fakeHub(mode);
     const stateDir = tmp();
@@ -760,6 +760,8 @@ describe("issue 249: Hub's mint refusals, by their error value", () => {
     const h = { url: hub.url, token: INSTALL };
     const a = { id: "ada", name: "Ada", workspace: "north" };
     expect(await b.tokenFor(h, a)).toBeNull();
+    expect(b.installTokenAllowed(h, a)).toBe(true);
+    expect(await b.sendToken(h, a)).toBe(INSTALL);
     mode.v = "ok";
     now += 4_000;
     expect(await b.tokenFor(h, { ...a, id: "bob" })).toBeNull();
@@ -768,7 +770,8 @@ describe("issue 249: Hub's mint refusals, by their error value", () => {
     expect(await b.tokenFor(h, { ...a, id: "bob" })).toBe(
       "hubi_TESTONLY_agent_1",
     );
-    expect(posted).toEqual([hub.url]);
+    expect(posted).toEqual([]);
+    expect(agentsNotCovered(stateDir, hub.url)).toBe(false);
     expect(readAgentTokenProblems(stateDir).map((p) => p.code)).toEqual([
       "agents_manage_missing",
     ]);

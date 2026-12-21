@@ -205,6 +205,7 @@ export class HubAgentTokens {
   private notOffered: { url: string; until: number } | null = null;
   private readonly pacing = new MintPacing(() => this.now());
   private readonly notInstall = new Set<string>();
+  private readonly installStands = new Set<string>();
 
   constructor(private readonly deps: HubAgentTokensDeps) {}
 
@@ -342,7 +343,8 @@ export class HubAgentTokens {
     return (
       !this.deps.settings().enabled ||
       usesInstallToken(a) ||
-      this.notOffered?.url === hub.url
+      this.notOffered?.url === hub.url ||
+      this.installStands.has(this.installKey(hub))
     );
   }
 
@@ -385,6 +387,7 @@ export class HubAgentTokens {
   private minted(hub: HubInstall, id: string): void {
     this.pacing.clear(id);
     this.pacing.clear(this.installKey(hub));
+    this.installStands.delete(this.installKey(hub));
     this.notOffered = null;
     const stateDir = this.deps.stateDir();
     if (!agentsNotCovered(stateDir, hub.url)) return;
@@ -424,6 +427,9 @@ export class HubAgentTokens {
     } else if (why === "not_allowed") {
       this.pacing.backOff(this.installKey(hub), s.retrySeconds);
       this.markRefused(hub.url);
+    } else if (why === "cannot_mint") {
+      this.pacing.backOff(this.installKey(hub), s.retrySeconds);
+      this.installStands.add(this.installKey(hub));
     } else if (why === "not_offered")
       this.notOffered = {
         url: hub.url,
@@ -643,6 +649,7 @@ export class HubAgentTokens {
       }
     }
     this.pacing.reset();
+    this.installStands.clear();
     this.notOffered = null;
     this.notInstall.clear();
     return { revoked, failed };

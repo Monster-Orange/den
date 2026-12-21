@@ -1,5 +1,8 @@
 import { HubCallError } from "./hub.js";
-import { INSTALL_TOKEN_REQUIRED } from "./hub-agent-grant.js";
+import {
+  AGENTS_NOT_COVERED,
+  INSTALL_TOKEN_REQUIRED,
+} from "./hub-agent-grant.js";
 
 const FIRST_WAIT_MS = 5_000;
 const OUTAGE_PAUSES_MS = [500, 1_500];
@@ -33,7 +36,9 @@ export class MintPacing {
   }
 
   waiting(key: string): boolean {
-    return this.stopped.has(key) || (this.waits.get(key)?.until ?? 0) > this.now();
+    return (
+      this.stopped.has(key) || (this.waits.get(key)?.until ?? 0) > this.now()
+    );
   }
 
   clear(key: string): void {
@@ -50,6 +55,7 @@ export class MintPacing {
 export type MintRefusal =
   | "connection_gone"
   | "not_allowed"
+  | "cannot_mint"
   | "wrong_token"
   | "bad_request"
   | "not_offered"
@@ -59,7 +65,8 @@ export function mintRefusal(e: unknown): MintRefusal {
   if (!(e instanceof HubCallError)) return "outage";
   if (e.kind === "rejected" || e.status === 401) return "connection_gone";
   if (e.code === INSTALL_TOKEN_REQUIRED) return "wrong_token";
-  if (e.kind === "forbidden" || e.status === 403) return "not_allowed";
+  if (e.code === AGENTS_NOT_COVERED) return "not_allowed";
+  if (e.kind === "forbidden" || e.status === 403) return "cannot_mint";
   if (e.status === 404 || e.status === 405) return "not_offered";
   if (e.status === 400) return "bad_request";
   return "outage";
