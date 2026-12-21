@@ -4,7 +4,7 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.128] - unreleased
+## [0.4.129] - unreleased
 
 ### Added
 
@@ -15,8 +15,17 @@ config and manifest changes a distribution must make to move to it under
 
 - An agent started just as Hub stopped answering is no longer restarted when Hub comes back, if it had already used Hub's tools.
 - Deleting a project now stops its stacks first and keeps their data; a stack that cannot be stopped keeps the project, with Try again (issue 3127).
-- Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
+- A refused `stack down` keeps the stack's routes, so a stack that is still running stays reachable (issue 3314).
 - The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
+
+## [0.4.128] - unreleased
+
+### Fixed
+
+- The npm package carries the built page scripts again, so the Coach page, its menu count and the React parts of Settings load on an install from npm (issue 3318). Releases from 0.4.122 to 0.4.127 shipped without them.
+- Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
+- A question an agent asked you no longer disappears when its session rotates, when it restarts, or when the web server starts in between; a rotated agent is told its open questions (issue 3319).
+- Settings: text you select in a field while the pane finishes loading stays selected, so typing replaces the old value instead of adding to it (issue 2947).
 
 ## [0.4.127] - 2026-12-21
 
