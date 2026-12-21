@@ -332,8 +332,19 @@ export async function run(ctx, state) {
       const m = await boxOf(ctx, r, r.locator(".den-bell-t, a").first(), k);
       if (m.box) {
         const { box } = m;
+        const at = await p.evaluate(
+          ([x, y]) => {
+            const e = document.elementFromPoint(x, y);
+            return `${x},${y} of ${innerWidth}x${innerHeight}: ${e ? e.outerHTML.slice(0, 120) : "nothing"}`;
+          },
+          [
+            Math.round(box.x + box.width / 2),
+            Math.round(box.y + box.height / 2),
+          ],
+        );
         await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         opened = await shownPeek(p, link);
+        if (!opened) noBox = `under the click: ${at}; url ${p.url()}`;
       } else noBox = m.detail;
     }
     let page = false;
