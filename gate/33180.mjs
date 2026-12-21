@@ -1,5 +1,11 @@
 import * as check from "./lib/packed-pages.mjs";
-export { clauses, matrix, timeoutMs, expect } from "./lib/packed-pages.mjs";
+export {
+  clauses,
+  matrix,
+  timeoutMs,
+  expect,
+  setup,
+} from "./lib/packed-pages.mjs";
 export const issue = 33180;
 
 export async function run(ctx) {

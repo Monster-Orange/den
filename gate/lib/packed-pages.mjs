@@ -22,6 +22,10 @@ const seen = async (loc, ms = 20000) => {
   return loc.count();
 };
 
+export async function setup() {
+  return {};
+}
+
 export async function run(ctx) {
   const p = ctx.page;
   const missing = new Set();
