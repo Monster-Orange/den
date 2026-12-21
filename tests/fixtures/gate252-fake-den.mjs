@@ -119,7 +119,7 @@ export function fakeBed({ den = "good" } = {}) {
   const page = {
     async waitForSelector() {},
     locator(sel) {
-      if (sel === `.agrm[data-agent="${ID}"]`)
+      if (sel.startsWith(`[data-agent="${ID}"][data-ws=`))
         return { getByRole: (role, o = {}) => moreButton(o.name, 1) };
       return {
         async waitFor() {

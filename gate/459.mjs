@@ -342,13 +342,14 @@ export async function run(ctx, s) {
 
     const pg = ctx.page;
     await ctx.goto(pg, `/settings?project=${encodeURIComponent(r.ws)}&q=feed`);
-    const row = pg
-      .locator(".den-lrow[data-feed-state]")
-      .filter({ hasText: FEED });
+    const row = pg.locator("[data-feed-state]").filter({ hasText: FEED });
     await row.waitFor({ timeout: 15000 }).catch(() => {});
     r.row = await row
       .evaluate((e) => {
-        const why = e.querySelector(".den-lrow-why")?.textContent?.trim() ?? "";
+        const why =
+          [...e.querySelectorAll("span")]
+            .map((n) => n.textContent?.trim() ?? "")
+            .findLast((x) => x.includes(" · ")) ?? "";
         const [st, ...rest] = why.split(" · ");
         return {
           state: e.getAttribute("data-feed-state"),

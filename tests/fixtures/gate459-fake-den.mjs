@@ -239,11 +239,10 @@ export function fakeBed({ den = "good", bed = "file" } = {}) {
     async evaluate(_fn, arg) {
       return t(arg[0], arg[1]);
     },
-    // The row as the settings list draws it: state on the row, "<state> · <last event>" in its reason line.
     locator(sel) {
       let name = null;
       const row = () => {
-        const f = sel === ".den-lrow[data-feed-state]" && st.feeds.get(name);
+        const f = sel === "[data-feed-state]" && st.feeds.get(name);
         return f ? viewOf(f) : null;
       };
       const element = (v) => {
@@ -254,7 +253,7 @@ export function fakeBed({ den = "good", bed = "file" } = {}) {
         const why = { textContent: `${word} · ${last}` };
         return {
           getAttribute: (a) => (a === "data-feed-state" ? v.state : null),
-          querySelector: (q) => (q === ".den-lrow-why" ? why : null),
+          querySelectorAll: (q) => (q === "span" ? [why] : []),
         };
       };
       const found = {
