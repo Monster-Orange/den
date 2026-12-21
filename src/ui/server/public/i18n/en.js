@@ -3345,6 +3345,7 @@
     "ap.do.project_mode": "Set project {project}'s mode: {from} → {to}",
     "ap.do.agent_folder": "Move agent {agent} to {where}",
     "ap.do.agent_stop": "Stop {count} agents in {project}",
+    "ap.do.agent_restart": "Restart {count} agents in {project}",
     "ap.do.embed_key_create":
       "Let {origin} message {agent} in {project} and read its state",
     "ap.do.embed_key_revoke": "Revoke {origin}'s key for {agent} in {project}",
@@ -3583,6 +3584,13 @@
     "ap.det.agent_stop.resumable": "Each stays resumable: this is not remove.",
     "ap.det.agent_stop.self":
       "This list includes the agent that asked: it stops too, and its answer to you ends there.",
+    "ap.det.agent_restart.reason": "Why: {v}",
+    "ap.det.agent_restart.stopped":
+      "It is stopped: a restart does not start it.",
+    "ap.det.agent_restart.midturn":
+      "It is mid-turn: Den restarts it when its turn ends.",
+    "ap.det.agent_restart.idle": "It is idle: Den restarts it now.",
+    "ap.det.agent_restart.conversation": "Each keeps its conversation.",
     "ap.det.agent_mode.loosens": "This lets {agent} act without asking you.",
     "ap.det.agent_mode.now": "Now: its own mode, {mode}",
     "ap.det.agent_mode.then": "Then: it follows the project, {mode}",
@@ -3948,6 +3956,7 @@
     "crit.k.agent_mode": "Change an agent's mode",
     "crit.k.agent_folder": "Change an agent's folder",
     "crit.k.agent_stop": "Stop agents",
+    "crit.k.agent_restart": "Restart agents",
     "crit.k.agent_sandbox_set": "Change an agent's sandbox",
     "crit.k.agent_import": "Bring in an agent from elsewhere",
     "crit.k.persona_create": "Create a persona",

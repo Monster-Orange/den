@@ -450,11 +450,11 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         phone.p.evaluate(
           () => (window as unknown as { opened: string[] }).opened.length,
         );
-      const onLinks = async () => {
+      const onLinks = async (count = 300) => {
         await screen(
           phone,
           Array.from(
-            { length: 300 },
+            { length: count },
             (_, i) =>
               `https://example.com/x${String(i + 1).padStart(5, "0")}\r\n`,
           ).join(""),
@@ -498,7 +498,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
 
       it("the tap that stops a flick opens nothing, the next tap does", async () => {
         if (!browsers.size) return;
-        const at = await onLinks();
+        const at = await onLinks(4900);
         const scrolled = () =>
           phone.p.evaluate(() => {
             const m = /x(\d{5})/.exec(
@@ -524,7 +524,9 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         await phone.touch("touchstart", [at]);
         await phone.touch("touchend", [at]);
         await frames(phone.p, 10);
-        const state = { flying, tops, first, second: await opened() };
+        const landed = await scrolled();
+        const state = { flying, tops, landed, first, second: await opened() };
+        expect(landed).toBeGreaterThan(1);
         expect(state).toEqual({ ...state, flying: true, first: 0, second: 1 });
       });
     });

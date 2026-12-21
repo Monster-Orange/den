@@ -143,6 +143,10 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "routine",
     why: "stops agents of the asker's own project; each stays resumable unless removed (issue 2125)",
   },
+  agent_restart: {
+    risk: "routine",
+    why: "restarts agents of the asker's own project on the same conversation, at the end of their turn",
+  },
   workspace_create: { risk: "routine", why: "adds an empty project" },
   repo_add: {
     risk: "critical",
