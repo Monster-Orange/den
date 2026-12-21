@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 export const issue = 249;
 export const clauses = [
   "with Hub connected, an agent's Hub calls go out with that agent's bound token, and the server agent's with the install token",
@@ -65,6 +67,13 @@ export async function setup(ctx) {
   const hub = await ctx.api("/api/hub").catch(() => ({}));
   const s = { connected: hub?.connected === true };
   if (!s.connected) return s;
+  const home = process.env.DEN_GATE_HOME;
+  s.cleared = false;
+  if (home && /\.den-gate-bed[^/]*$/.test(home)) {
+    const mark = path.join(home, "hub", "agents-not-covered.json");
+    s.cleared = fs.existsSync(mark);
+    fs.rmSync(mark, { force: true });
+  }
   const a = ctx.agent(ID);
   s.start = a.start("tester")?.code ?? null;
   s.runMs = await a.running(20000);
@@ -112,7 +121,7 @@ export function expect(r) {
         r.row.hubBound === true &&
         r.storedBefore !== false &&
         (r.server === null || r.server.hubBound !== true),
-      detail: `start ${r.start}, running after ${r.runMs} ms; row bound after ${r.boundMs} ms (${r.row.hubBound}); token in the server's store: ${r.storedBefore}; server agent row: ${JSON.stringify(r.server)}; diag ${JSON.stringify(r.diag)}`,
+      detail: `start ${r.start}, running after ${r.runMs} ms; row bound after ${r.boundMs} ms (${r.row.hubBound}); token in the server's store: ${r.storedBefore}; server agent row: ${JSON.stringify(r.server)}; mark cleared ${r.cleared}; diag ${JSON.stringify(r.diag)}`,
     },
     {
       clause: clauses[1],
