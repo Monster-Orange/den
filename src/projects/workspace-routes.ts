@@ -44,6 +44,7 @@ import type { EditorManager } from "./editor-manager.js";
 import type { GitHubService } from "../github/github-service.js";
 import { JETBRAINS_EDITORS } from "./editor-manager.js";
 import { stackNamespaceRows } from "./stacks/namespace.js";
+import { projectStackCount, stacksRefusal } from "./stacks/project-stop.js";
 import { retireChoicesAfter } from "./stacks/retire-choices.js";
 import {
   readWorkspacesFile,
@@ -653,6 +654,7 @@ export async function handleWorkspaceRoutes(
           agents?: string;
           agentsTo?: string;
           cliDefault?: string;
+          stacksOnly?: boolean;
         };
         const { cleanupDirectory, cleanupDev, cleanupDen } = parsed;
         if (!parsed.name) return send400(res, "name required");
@@ -694,9 +696,17 @@ export async function handleWorkspaceRoutes(
           cleanupDen: cleanupDen === true,
           deleteUnpushed: tickedFrom(parsed.deleteUnpushed),
         };
+        if (parsed.stacksOnly === true) {
+          const held = await stacksRefusal(name);
+          return held
+            ? sendJson(res, held.body, held.status)
+            : sendJson(res, { ok: true });
+        }
         const targetsNow = () => computeCleanupTargets(name);
         const refused = await unpushedRefusal(name, targetsNow(), flags);
         if (refused) return sendJson(res, refused.body, refused.status);
+        const held = await stacksRefusal(name);
+        if (held) return sendJson(res, held.body, held.status);
         let agentsDone: Awaited<ReturnType<typeof disposeWorkspaceAgents>>;
         try {
           agentsDone = await disposeWorkspaceAgents(
@@ -826,6 +836,7 @@ export async function handleWorkspaceRoutes(
     const agents = await workspaceAgents(wsAgentsDeps(), name).catch(() => []);
     const targets = computeCleanupTargets(name);
     return sendJson(res, {
+      stacks: projectStackCount(name),
       ...targets,
       unpushed: await unpushedForDelete(name, targets),
       agents,

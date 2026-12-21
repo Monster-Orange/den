@@ -1655,6 +1655,18 @@
       "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
     "dlg.autoFail": "Couldn't change auto-start for {repo}.",
     "dlg.delete": "Delete",
+    "dlg.delStacks": "Its stacks stop and their data stays.",
+    "dlg.stkMayN":
+      "“{ws}” is not deleted yet. {n} stacks may still be running.",
+    "dlg.stkMay1": "“{ws}” is not deleted yet. One stack may still be running.",
+    "dlg.stkRunN": "“{ws}” is not deleted yet. {n} stacks are still running.",
+    "dlg.stkRun1": "“{ws}” is not deleted yet. One stack is still running.",
+    "dlg.stkLineN": "These stacks could not be stopped: {names}.",
+    "dlg.stkLine1": "The stack {names} could not be stopped.",
+    "dlg.stkDocker": "Docker did not answer.",
+    "dlg.stkDataN": "Their data is untouched.",
+    "dlg.stkData1": "Its data is untouched.",
+    "dlg.stkRetry": "Try again",
     "dlg.delProjT": "Delete “{ws}”?",
     "dlg.delEmpty": "It has no repos or agents.",
     "dlg.delRest":
@@ -3404,8 +3416,10 @@
       "Box runners start only for a private repo: if {repo} is public, none starts unless a person allows public repos for this project.",
     "ap.det.gate_runner_entry_set.remove":
       "You can remove it any time in Settings, under CI runner entries.",
-    "ap.do.host_login_agent_install": "Install the login agent {label} from {repo}",
-    "ap.do.host_login_agent_uninstall": "Remove the login agent {label} from {repo}",
+    "ap.do.host_login_agent_install":
+      "Install the login agent {label} from {repo}",
+    "ap.do.host_login_agent_uninstall":
+      "Remove the login agent {label} from {repo}",
     "ap.det.login_agent.repo": "Repo: {repo}",
     "ap.det.login_agent.command": "Command: {command}",
     "ap.det.login_agent.label": "LaunchAgent: {label}",
@@ -3418,12 +3432,15 @@
     "ap.det.login_agent.calendar": "On the calendar times the plist sets.",
     "ap.det.login_agent.kept": "macOS starts it again if it stops.",
     "ap.det.login_agent.other": "Also when {keys} says so.",
-    "ap.det.login_agent.later": "Later changes to what it runs take effect without asking you again.",
+    "ap.det.login_agent.later":
+      "Later changes to what it runs take effect without asking you again.",
     "ap.det.login_agent.checkout": "Checkout: {path}",
     "ap.det.login_agent.stdout": "Appends its output to {file}",
     "ap.det.login_agent.stderr": "Appends its errors to {file}",
-    "ap.det.login_agent.session": "Loads only for these macOS login types: {types}.",
-    "ap.det.login_agent.unmerged": "This commit is not on the remote's main branch, so nobody may have reviewed it.",
+    "ap.det.login_agent.session":
+      "Loads only for these macOS login types: {types}.",
+    "ap.det.login_agent.unmerged":
+      "This commit is not on the remote's main branch, so nobody may have reviewed it.",
     "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart": "Restart the terminal host when agents are idle",
     "ap.det.host_restart.wait":
@@ -4150,7 +4167,8 @@
     "ag.band.thisDen": "This Den",
     "ag.thisDen.coach": "Coach: {n} worth doing ›",
     "ag.thisDen.neverState": "Never started",
-    "ag.thisDen.what": "Answers questions about this __DEN_TITLE__, and makes changes you allow.",
+    "ag.thisDen.what":
+      "Answers questions about this __DEN_TITLE__, and makes changes you allow.",
     "ag.thisDen.start": "Start",
     "ag.thisDen.startW": "Starting {name}…",
     "ag.thisDen.startS": "{name} started",
@@ -4916,23 +4934,29 @@
     "bell.coach.rev": "Reversible",
     "co.f.dismiss": "Dismiss",
     "co.pg.h": "Coach",
-    "co.pg.sub": "Watches how this __DEN_TITLE__’s agents work, and suggests changes. It changes nothing by itself.",
+    "co.pg.sub":
+      "Watches how this __DEN_TITLE__’s agents work, and suggests changes. It changes nothing by itself.",
     "co.pg.today": "today at {time}",
     "co.pg.tomorrow": "tomorrow at {time}",
     "co.pg.run.line": "Ran {last}. Next run {next}.",
     "co.pg.run.never": "Next run {next}.",
-    "co.pg.first": "Coach hasn't run yet. It reads how this __DEN_TITLE__’s agents worked over the last 7 days: your questions, refusals, polling and tokens. Then it lists what's worth changing, and changes nothing by itself. After this it runs every morning at {time}.",
-    "co.pg.running": "Reading this __DEN_TITLE__’s agents: {done} of {total}. You can leave this page.",
-    "co.pg.failed": "The run at {when} failed: {agent}’s record couldn’t be read, {reason}.",
+    "co.pg.first":
+      "Coach hasn't run yet. It reads how this __DEN_TITLE__’s agents worked over the last 7 days: your questions, refusals, polling and tokens. Then it lists what's worth changing, and changes nothing by itself. After this it runs every morning at {time}.",
+    "co.pg.running":
+      "Reading this __DEN_TITLE__’s agents: {done} of {total}. You can leave this page.",
+    "co.pg.failed":
+      "The run at {when} failed: {agent}’s record couldn’t be read, {reason}.",
     "co.pg.failed.retry": "Run again usually works.",
     "co.pg.failed.noretry": "Running again won’t help until that is fixed.",
     "co.pg.failed.general": "The run at {when} didn’t finish.",
     "co.pg.failed.shown": "Showing the last good list.",
-    "co.pg.off": "Coach is off. Turn it on for a short list of changes worth making, each morning.",
+    "co.pg.off":
+      "Coach is off. Turn it on for a short list of changes worth making, each morning.",
     "co.pg.turnOn": "Turn on",
     "co.pg.worth": "Worth doing",
     "co.pg.also": "Also seen",
-    "co.pg.also.sub": "Coach has no change to suggest for these. Tell sends the agent the finding.",
+    "co.pg.also.sub":
+      "Coach has no change to suggest for these. Tell sends the agent the finding.",
     "co.pg.earlier": "What your earlier changes did",
     "co.pg.numbers": "All numbers, {from} – {to} · {n} agents",
     "co.pg.numbers.one": "All numbers, {from} – {to} · {n} agent",
@@ -4970,7 +4994,8 @@
     "co.pg.reason.file_being_written": "because the file was being written",
     "co.pg.reason.record_missing": "because the record is missing",
     "co.pg.reason.read_failed": "for a reason Den could not tell",
-    "co.pg.title.subagent_opus": "{agent} uses the dearest model for small jobs",
+    "co.pg.title.subagent_opus":
+      "{agent} uses the dearest model for small jobs",
     "co.pg.title.polling": "{agent} polls a lot",
     "co.pg.title.no_rotation": "{agent} has run too long",
     "co.pg.title.denials": "{agent} is refused {n} times a day",
@@ -4983,26 +5008,41 @@
     "co.pg.title.repeat_ask": "{agent} asks you the same thing again",
     "co.pg.title.trivial_ask": "{agent} asks you things it could decide itself",
     "co.pg.title.relay": "{agent} passes on what it could answer itself",
-    "co.pg.cost.stops": "Each refusal stops it until you answer: about {n} stops a week.",
-    "co.pg.cost.stops.one": "Each refusal stops it until you answer: about {n} stop a week.",
-    "co.pg.cost.extra_calls": "About {n} extra calls a week, spent checking whether a long job has ended.",
-    "co.pg.cost.extra_calls.one": "About {n} extra call a week, spent checking whether a long job has ended.",
-    "co.pg.cost.unclear_asks": "{n} of its {of} questions to you this week weren’t clear.",
-    "co.pg.cost.unclear_asks.one": "{n} of its {of} questions to you this week wasn’t clear.",
+    "co.pg.cost.stops":
+      "Each refusal stops it until you answer: about {n} stops a week.",
+    "co.pg.cost.stops.one":
+      "Each refusal stops it until you answer: about {n} stop a week.",
+    "co.pg.cost.extra_calls":
+      "About {n} extra calls a week, spent checking whether a long job has ended.",
+    "co.pg.cost.extra_calls.one":
+      "About {n} extra call a week, spent checking whether a long job has ended.",
+    "co.pg.cost.unclear_asks":
+      "{n} of its {of} questions to you this week weren’t clear.",
+    "co.pg.cost.unclear_asks.one":
+      "{n} of its {of} questions to you this week wasn’t clear.",
     "co.pg.cost.slow_answers": "{n} answers waited a long time this week.",
     "co.pg.cost.slow_answers.one": "{n} answer waited a long time this week.",
-    "co.pg.cost.repeated_messages": "{n} messages sent twice this week. The other agent reads each one again.",
-    "co.pg.cost.repeated_messages.one": "{n} message sent twice this week. The other agent reads it again.",
+    "co.pg.cost.repeated_messages":
+      "{n} messages sent twice this week. The other agent reads each one again.",
+    "co.pg.cost.repeated_messages.one":
+      "{n} message sent twice this week. The other agent reads it again.",
     "co.pg.cost.unanswered_messages": "{n} messages got no reply this week.",
     "co.pg.cost.unanswered_messages.one": "{n} message got no reply this week.",
-    "co.pg.cost.megabytes": "Its conversation file is {n} MB, and reading it again costs more each time.",
-    "co.pg.cost.megabytes.one": "Its conversation file is {n} MB, and reading it again costs more each time.",
-    "co.pg.cost.wasted_asks": "{n} questions to you this week it could have settled itself.",
-    "co.pg.cost.wasted_asks.one": "{n} question to you this week it could have settled itself.",
-    "co.pg.cost.compactions": "Its memory was cut down {n} times in this conversation (limit {limit}), and each time it reads its files again. Relaunching it from its handoff starts it fresh.",
-    "co.pg.cost.compactions.one": "Its memory was cut down {n} time in this conversation (limit {limit}), and it reads its files again. Relaunching it from its handoff starts it fresh.",
+    "co.pg.cost.megabytes":
+      "Its conversation file is {n} MB, and reading it again costs more each time.",
+    "co.pg.cost.megabytes.one":
+      "Its conversation file is {n} MB, and reading it again costs more each time.",
+    "co.pg.cost.wasted_asks":
+      "{n} questions to you this week it could have settled itself.",
+    "co.pg.cost.wasted_asks.one":
+      "{n} question to you this week it could have settled itself.",
+    "co.pg.cost.compactions":
+      "Its memory was cut down {n} times in this conversation (limit {limit}), and each time it reads its files again. Relaunching it from its handoff starts it fresh.",
+    "co.pg.cost.compactions.one":
+      "Its memory was cut down {n} time in this conversation (limit {limit}), and it reads its files again. Relaunching it from its handoff starts it fresh.",
     "co.pg.cost.dear_calls": "{n} calls a week on a dearer model than needed.",
-    "co.pg.cost.dear_calls.one": "{n} call a week on a dearer model than needed.",
+    "co.pg.cost.dear_calls.one":
+      "{n} call a week on a dearer model than needed.",
     "co.f.undo": "Undo",
     "co.f.toast": "Dismissed “{title}”.",
     "co.f.fail": "Could not dismiss “{title}”. Try again.",

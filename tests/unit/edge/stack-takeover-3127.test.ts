@@ -352,6 +352,17 @@ const changes = () =>
     .map((args) => args.join(" "));
 
 describe("a renamed or deleted project's leftovers (#3127)", () => {
+  it("marks a stack down once it is stopped, and up again when started", () => {
+    const ctx = context("shop");
+    const mark = path.join(ctx.edge.stateDir, "stacks", "shop-shop", "down");
+    up(ctx);
+    expect(fs.existsSync(mark)).toBe(false);
+    stackDown(ctx, ctx.stacks.shop);
+    expect(fs.existsSync(mark)).toBe(true);
+    up(ctx);
+    expect(fs.existsSync(mark)).toBe(false);
+  });
+
   it("refuses up and restart before anything changes, naming the old project", () => {
     renamed();
     const before = snapshot();

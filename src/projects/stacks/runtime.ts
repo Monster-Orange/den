@@ -6,6 +6,7 @@ import {
   routeFiles,
   thisDen,
 } from "./claims.js";
+import { markStackDown, markStackUp } from "./stack-down-mark.js";
 import { checkBranchDatabase } from "./branch-database.js";
 import { parseEdgeAliases, hasHosts } from "./edge-names.js";
 import { edgeHostNames } from "./edge-hosts.js";
@@ -581,6 +582,7 @@ export function stackUp(
     }
     leaving?.run(opts.onLine, true);
     const dir = stackDir(ctx, s);
+    markStackUp(dir);
     fs.mkdirSync(dir, { recursive: true });
     writeFileAtomic(
       path.join(dir, "override.yml"),
@@ -683,6 +685,7 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
     env: interpolationEnv(ctx, s),
     inherit: true,
   });
+  markStackDown(stackDir(ctx, s));
   const needs = providerServices(s);
   for (const p of s.uses) {
     const net = linkNetwork(s.name, p, ctx.workspace);

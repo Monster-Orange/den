@@ -1,5 +1,6 @@
 import chalk from "chalk";
 import { cliPrompts } from "../../shared/cli/prompts.js";
+import { stacksRefusal } from "../../projects/stacks/project-stop.js";
 import { product } from "../../shared/product.js";
 import { personServerFor } from "../../sign-in/person-server-cli.js";
 import { retireChoicesAfter } from "../../projects/stacks/retire-choices.js";
@@ -78,6 +79,12 @@ export async function deleteProjectCli(
     ));
   if (!confirmed) return;
   if (await throughServer(name, choice)) return;
+  const held = await stacksRefusal(name);
+  if (held) {
+    console.log(chalk.red(`\n  ${held.body.error}; nothing was changed.\n`));
+    process.exitCode = 1;
+    return;
+  }
   const retired = retireChoicesAfter(name);
   if (choice.deleteFiles) {
     try {
