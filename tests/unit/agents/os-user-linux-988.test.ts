@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import {
   launcherScript,
@@ -110,7 +111,10 @@ d("issue 988 on a real Linux machine (root, a throwaway container)", () => {
   });
 
   it("setup runs, and doctor (reading as the person) finds it all as it should be", () => {
-    expect(root(["useradd", "--create-home", PERSON]).status).toBe(0);
+    const skel = fs.mkdtempSync(path.join(os.tmpdir(), "den-empty-skel-"));
+    const added = root(["useradd", "--create-home", "--skel", skel, PERSON]);
+    fs.rmdirSync(skel);
+    expect(added.status).toBe(0);
     fs.mkdirSync(STATE, { mode: 0o700 });
     fs.writeFileSync(path.join(STATE, "settings.yml"), "secret: yes\n", {
       mode: 0o600,

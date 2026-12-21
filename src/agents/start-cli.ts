@@ -487,6 +487,7 @@ export async function startSession(
   if (sessionTmp) rec.sessionTmp = sessionTmp;
   else delete rec.sessionTmp;
   delete rec.stoppedAt;
+  delete rec.swapping;
   delete rec.endedAt;
   delete rec.exitCode;
   delete rec.interruptedAt;
