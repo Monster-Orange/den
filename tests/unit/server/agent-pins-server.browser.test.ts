@@ -172,7 +172,14 @@ describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
     await p.goto(`${s!.base}/agents?ws=north`);
     await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
     for (const by of ["project", "mine", "need"]) {
-      await p.locator(`[data-by-switch] button[data-by="${by}"]`).click();
+      await Promise.all([
+        p.waitForResponse(
+          (r) =>
+            r.request().method() === "POST" &&
+            r.url().endsWith("/api/settings"),
+        ),
+        p.locator(`[data-by-switch] button[data-by="${by}"]`).click(),
+      ]);
       await p
         .locator(
           `[data-by-switch] button[data-by="${by}"][aria-pressed="true"]`,

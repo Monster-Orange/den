@@ -5,12 +5,13 @@ import * as os from "os";
 import * as path from "path";
 import { GateStore } from "../../../src/gate/store.js";
 import { GATE_RUN_SIGNALS } from "../../../src/gate/cli/gate-command.js";
+import { endKids } from "./end-kids.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];
 const strays: number[] = [];
-afterEach(() => {
-  for (const k of kids.splice(0)) if (k.exitCode === null) k.kill("SIGKILL");
+afterEach(async () => {
+  await endKids(kids);
   for (const p of strays.splice(0))
     try {
       process.kill(p, "SIGKILL");
