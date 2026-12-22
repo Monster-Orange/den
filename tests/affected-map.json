@@ -1964,6 +1964,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",

@@ -304,6 +304,7 @@ async function signedInThroughEdge(): Promise<Page> {
   );
   await p.getByRole("button", { name: enText("err.signin.pairStart") }).click();
   const { code } = (await (await asked).json()) as { code: string };
+  const left = p.waitForURL((u) => u.pathname === "/", { timeout: 30_000 });
   await approveOnThisMachine(owner, code);
   await until(
     "the browser to be signed in through the edge",
@@ -313,6 +314,7 @@ async function signedInThroughEdge(): Promise<Page> {
       ),
     { timeout: 30_000 },
   );
+  await left;
   return p;
 }
 
@@ -324,6 +326,7 @@ describe("a key typed in a browser reaches the terminal through the edge", () =>
       const pty = s!.made.at(-1)!;
       pty.emit("ready\r\n$ ");
       const p = await signedInThroughEdge();
+      expect(new URL(p.url()).pathname).toBe("/");
       const sockets: string[] = [];
       p.on("websocket", (w) => sockets.push(w.url()));
       const pane = p.locator(`section[data-id="${id}"]`);
