@@ -22,6 +22,7 @@ import {
   type AgentsPageServer,
 } from "../server/helpers/agents-page-server.js";
 import { enText } from "../server/helpers/en-catalog.js";
+import { until } from "../helpers/find.js";
 import { launchBrowser } from "../helpers/browser.js";
 import {
   dockerOk,
@@ -56,14 +57,6 @@ const denRoute = () => {
     return "";
   }
 };
-
-async function until(pred: () => boolean, ms: number, what: string) {
-  const end = Date.now() + ms;
-  while (!pred()) {
-    if (Date.now() > end) throw new Error(`timed out: ${what}`);
-    await new Promise((r) => setTimeout(r, 100));
-  }
-}
 
 async function personsShell(): Promise<string> {
   const host = await connectHost(sessionPaths(s!.stateDir).socket);
@@ -162,9 +155,9 @@ async function routeToThisServer(): Promise<void> {
   await s!.webUp();
   const own = `url: http://host.docker.internal:${s!.port}`;
   await until(
-    () => denRoute().includes(own),
-    30_000,
-    "Den's edge route does not point at this test's server",
+    "an edge route that points at this test's server",
+    async () => denRoute().includes(own),
+    { timeout: 30_000 },
   );
 }
 
@@ -214,9 +207,9 @@ beforeAll(async () => {
     ].join("\n"),
   });
   await until(
-    () => denRoute().includes("X-Den-Edge-Proof"),
-    30_000,
-    "Den wrote no edge route with its proof",
+    "Den's edge route with its proof",
+    async () => denRoute().includes("X-Den-Edge-Proof"),
+    { timeout: 30_000 },
   );
   await routeToThisServer();
   if (BREAK) breakTheTerminalRoute();
@@ -241,30 +234,25 @@ async function signedInThroughEdge(): Promise<Page> {
     viewport: { width: 1440, height: 900 },
     reducedMotion: "reduce",
   });
-  const changelog = await (await fetch(`${s!.base}/api/changelog`)).json();
+  const [latest] = (await (await fetch(`${s!.base}/api/changelog`)).json()) as {
+    version: string;
+  }[];
   await ctx.addInitScript(
     (v) => {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     },
-    String((changelog as { version: string }[])[0]?.version ?? ""),
+    String(latest?.version ?? ""),
   );
   const p = await ctx.newPage();
-  const end = Date.now() + 60_000;
-  for (;;) {
-    let last = "";
-    const r = await p.goto(url("/api/health")).catch((e: Error) => {
-      last = e.message.split("\n")[0]!;
-      return null;
-    });
-    if (r && ![404, 421, 502].includes(r.status())) break;
-    if (Date.now() > end)
-      throw new Error(
-        `edge_never_routed url=${url("/")} status=${r?.status() ?? "none"} ${last}\n` +
-          edgeSays(),
-      );
-    await new Promise((res) => setTimeout(res, 300));
-  }
+  await until(
+    `the edge to answer at ${url("/api/health")}\n${edgeSays()}`,
+    async () => {
+      const r = await p.goto(url("/api/health"));
+      return !!r && ![404, 421, 502].includes(r.status());
+    },
+    { timeout: 60_000, every: 300 },
+  );
   const owner = await signedIn(s!.stateDir, s!.base);
   await p.goto(url("/auth?c=expired"));
   const asked = p.waitForResponse(
@@ -275,15 +263,14 @@ async function signedInThroughEdge(): Promise<Page> {
   await p.getByRole("button", { name: enText("err.signin.pairStart") }).click();
   const { code } = (await (await asked).json()) as { code: string };
   await approveOnThisMachine(owner, code);
-  const signedInBy = Date.now() + 30_000;
-  while (
-    !(await p.context().cookies()).some((c) =>
-      /^__Host-den_session_/.test(c.name),
-    )
-  ) {
-    if (Date.now() > signedInBy) throw new Error("edge_browser_not_signed_in");
-    await new Promise((r) => setTimeout(r, 200));
-  }
+  await until(
+    "the browser to be signed in through the edge",
+    async () =>
+      (await p.context().cookies()).some((c) =>
+        c.name.startsWith("__Host-den_session_"),
+      ),
+    { timeout: 30_000 },
+  );
   return p;
 }
 
@@ -296,38 +283,26 @@ describe("a key typed in a browser reaches the terminal through the edge", () =>
     const p = await signedInThroughEdge();
     const sockets: string[] = [];
     p.on("websocket", (w) => sockets.push(w.url()));
-    const pane = `.pane[data-id="${id}"]`;
+    const pane = p.locator(`section[data-id="${id}"]`);
     await p.goto(url(`/terminals?project=north&open=${id}`));
-    await p.waitForFunction(
-      (sel) =>
-        (
-          document.querySelector(`${sel} .xterm-rows`)?.textContent ?? ""
-        ).includes("ready"),
-      pane,
-      { timeout: 20_000 },
-    );
+    await pane.filter({ hasText: "ready" }).waitFor({ timeout: 20_000 });
     const before = pty.writes.length;
     const got = () =>
       Buffer.concat(pty.writes.slice(before)).toString("latin1");
-    await p.click(`${pane} .xterm-screen`);
+    await pane.click();
     await p.keyboard.press(KEY);
-    await until(() => got().length > 0, 10_000, "no key reached the terminal");
+    await until("a key to reach the terminal", async () => got().length > 0, {
+      timeout: 10_000,
+    });
     expect(got()).toBe(KEY);
-    expect(sockets.map((u) => u.split("?")[0])).toContain(
-      `wss://${HOST}:${edgePort}/api/sessions/${id}/io`,
-    );
+    expect(
+      sockets.map((u) => new URL(u)).map((u) => `${u.origin}${u.pathname}`),
+    ).toContain(`wss://${HOST}:${edgePort}/api/sessions/${id}/io`);
     process.stdout.write(
       `edge-key: terminal ${id} received ${JSON.stringify(got())} from ${url("")}\n`,
     );
     if (SHOTS) {
-      await p.waitForFunction(
-        ([sel, k]) =>
-          (
-            document.querySelector(`${sel} .xterm-rows`)?.textContent ?? ""
-          ).includes(`$ ${k}`),
-        [pane, KEY] as const,
-        { timeout: 10_000 },
-      );
+      await pane.filter({ hasText: `$ ${KEY}` }).waitFor({ timeout: 10_000 });
       fs.mkdirSync(SHOTS, { recursive: true });
       await p.screenshot({ path: path.join(SHOTS, "edge-terminal-key.png") });
     }
