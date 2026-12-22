@@ -978,6 +978,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       kind: kind as GateKind,
       who: whoAsks(d.env, d.cwd),
       label,
+      ...(typeof f["--label"] === "string" ? {} : { labelled: false }),
       pid: d.pid,
       estimateMin,
       agent: isAgentEnv(d.env),

@@ -1054,6 +1054,7 @@ export class GateStore {
       kind: e.kind,
       who: e.who,
       label: e.label,
+      ...(e.labelled === false ? { labelled: false as const } : {}),
       ...(e.remote ? { runner: e.remote.runner } : {}),
       ...(e.mcp ? { actor: e.actor, install: e.mcp.install } : {}),
       ...(e.box ? { box: e.box } : {}),
@@ -1434,6 +1435,7 @@ export class GateStore {
   measured(o: {
     kind: GateKind;
     label: string;
+    labelled?: boolean;
     who: string;
     actor?: string;
   }): { minutes: number; from: "label" | "actor" } | null {
@@ -1442,13 +1444,19 @@ export class GateStore {
     this.tailRows((r) => {
       if (r.event !== "released" || typeof r.minutes !== "number") return true;
       if (r.kind !== o.kind) return true;
-      if (r.label === o.label && label.length < 10) label.push(r.minutes);
+      if (
+        o.labelled !== false &&
+        r.labelled !== false &&
+        r.label === o.label &&
+        label.length < 10
+      )
+        label.push(r.minutes);
       if (
         mine.length < 10 &&
         (r.who === o.who || (!!o.actor && r.actor === o.actor))
       )
         mine.push(r.minutes);
-      return label.length < 10;
+      return (o.labelled === false ? mine.length : label.length) < 10;
     });
     if (label.length >= 3) return { minutes: median(label), from: "label" };
     return mine.length ? { minutes: median(mine), from: "actor" } : null;
@@ -1507,6 +1515,7 @@ export class GateStore {
   private estimateOf(o: {
     kind: GateKind;
     label: string;
+    labelled?: boolean;
     who: string;
     actor?: string;
     estimateMin?: number;
@@ -1517,6 +1526,7 @@ export class GateStore {
     const m = this.measured({
       kind: o.kind,
       label: o.label.slice(0, 120),
+      ...(o.labelled === false ? { labelled: false } : {}),
       who: o.who.slice(0, 200),
       ...(o.actor ? { actor: o.actor } : {}),
     });
@@ -1543,6 +1553,7 @@ export class GateStore {
     kind: GateKind;
     who: string;
     label: string;
+    labelled?: boolean;
     pid: number;
     estimateMin?: number;
     agent?: boolean;
@@ -1579,6 +1590,7 @@ export class GateStore {
           ? { checkout: o.checkout }
           : {}),
         label: o.label.slice(0, 120),
+        ...(o.labelled === false ? { labelled: false as const } : {}),
         pid: o.pid,
         askedAt: new Date(this.now()).toISOString(),
         ...this.estimateOf(o),
