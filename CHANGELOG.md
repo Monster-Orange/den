@@ -4,12 +4,6 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.130] - unreleased
-
-### Fixed
-
-- Settings search also finds a field in a section of another level, and opening it lands on the field (issue 3375) (den-ui)
-
 ## [0.4.129] - unreleased
 
 ### Added
@@ -19,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Settings search also finds a field in a section of another level, and opening it lands on the field (issue 3375) (den-ui)
 - 0.4.128 did not fix the pauses that come about every 15 seconds (issue 2064). 0.4.129 removes one cause: the check that asks whether a project's lead agent is running (the Den-to-Den ask heartbeat) built every agent's full row, which reads each agent's conversation and helper files; it now only looks at the running sessions. Other causes may remain, and the issue stays open until a busy Den shows no calls over 200 ms.
 - Peek no longer says "Could not connect" when the server refuses the terminal: it says the person may not open it, with the server's reason, and offers no Retry. Signed out (401) shows the sign-in words, and a dropped connection keeps "Could not connect" with Retry (issue 3345).
 - On a phone the Agents list reaches down to the Runs bar instead of stopping at 60% of the screen, and each row's line now runs under its more (⋯) button (issue 3376).
