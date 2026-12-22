@@ -6,6 +6,7 @@ import {
   type AgentsPageServer,
 } from "../server/helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
+import { seeWhatsNew } from "../server/helpers/whats-new-seen.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const BROWSERS = ["chromium", "webkit"] as const;
@@ -40,6 +41,7 @@ async function open(
     colorScheme: scheme,
     reducedMotion: "reduce",
   });
+  await seeWhatsNew(ctx, s!.base);
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base, "/");
   await p.waitForFunction(() => "denShell" in window, undefined, {

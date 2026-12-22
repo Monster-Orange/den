@@ -4,6 +4,16 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.128] - 2026-12-21
+
+### Fixed
+
+- The npm package carries the built page scripts again, so the Coach page, its menu count and the React parts of Settings load on an install from npm (issue 3318). Releases from 0.4.122 to 0.4.127 shipped without them.
+- Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
+- A question an agent asked you no longer disappears when its session rotates, when it restarts, or when the web server starts in between; a rotated agent is told its open questions (issue 3319).
+- Settings: text you select in a field while the pane finishes loading stays selected, so typing replaces the old value instead of adding to it (issue 2947).
+- Den no longer pauses for a moment every 15 seconds on an install with many agents: one look at the agents reads each project's services once, not twice per agent (issue 2064).
+
 ## [0.4.127] - 2026-12-21
 
 ### Migrations
