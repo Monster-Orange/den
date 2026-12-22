@@ -259,7 +259,7 @@ export function accountNav() {
 const ACCOUNT_DIALOG_ID = "dn-account";
 
 function focusBackWhenLost(id) {
-  if (!id) return;
+  if (!id) return () => {};
   let shown = false;
   const watch = new MutationObserver(() => {
     const d = document.getElementById(ACCOUNT_DIALOG_ID);
@@ -279,11 +279,17 @@ function focusBackWhenLost(id) {
     attributes: true,
     attributeFilter: ["open"],
   });
+  return () => watch.disconnect();
 }
 
 export function openAccount(pane, opener) {
   const n = accountNav();
   const want = ACCOUNT_PANES.includes(pane) ? pane : null;
-  focusBackWhenLost((opener ?? document.activeElement)?.id);
-  return n.open(want, { opener: opener ?? null });
+  const stop = focusBackWhenLost((opener ?? document.activeElement)?.id);
+  const opening = n.open(want, { opener: opener ?? null });
+  const settled = () => {
+    if (!document.getElementById(ACCOUNT_DIALOG_ID)?.open) stop();
+  };
+  opening.then(settled, settled);
+  return opening;
 }
