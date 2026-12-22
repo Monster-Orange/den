@@ -325,7 +325,10 @@ describe("issue 3335: an agent waiting on a permission prompt", () => {
     const d = resolveAgentsDeps(r.deps);
     const pending = runAgentStop(
       d,
-      { agents: [{ agent: ids[0], project: "north", reason: "done" }] },
+      {
+        agents: [{ agent: ids[0], project: "north", reason: "done" }],
+        remove: false,
+      },
       { pollMs: 20, maxMs: 5_000, wait: true },
     );
     await new Promise((x) => setTimeout(x, 200));
@@ -343,7 +346,10 @@ describe("issue 3335: an agent waiting on a permission prompt", () => {
     const d = resolveAgentsDeps(r.deps);
     const pending = runAgentStop(
       d,
-      { agents: [{ agent: ids[0], project: "north", reason: "done" }] },
+      {
+        agents: [{ agent: ids[0], project: "north", reason: "done" }],
+        remove: false,
+      },
       { pollMs: 20, maxMs: 5_000, wait: true },
     );
     await new Promise((x) => setTimeout(x, 200));
