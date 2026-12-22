@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- 0.4.128 did not fix the pauses every 15 seconds (issue 2064): the main thread still stopped for 200 to 800 ms about every 15 s. The cause: the check that asks whether a project's lead agent is running (the Den-to-Den ask heartbeat) built every agent's full row, which reads each agent's conversation and helper files. It now only looks at the running sessions. The issue stays open until Warren shows no calls over 200 ms.
 - Den's tests remove the temp folders they make, and a test run that leaves one behind now fails (issue 3274)
 - A gate run started with no `--label` no longer borrows the program name's machine-wide time, so long runs stop showing a false overrun in the bell (issue 3354)
 - The Account pop-up's focus watcher stops when the pop-up never opened (issue 3290)

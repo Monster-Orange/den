@@ -18,7 +18,10 @@ jest.mock("../../../src/outbox/send.js", () => ({
   },
 }));
 jest.mock("../../../src/agents/rows-cli.js", () => ({
-  listAgents: async () => [{ agent: "lead-1", state: "running" }],
+  listAgents: async () => {
+    throw new Error("the heartbeat must not build full agent rows");
+  },
+  runningAgentIds: async () => new Set(["lead-1"]),
   personaLookup: () => () => ({ role: "lead" }),
 }));
 jest.mock("../../../src/shared/agents/records.js", () => ({
