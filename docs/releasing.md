@@ -163,6 +163,10 @@ trusted publisher must name that `release` environment too, so npm takes
 a publish only from it. These are settings outside the repository: set
 them before the first release that should prove them.
 
+Before anything is built, the release stops red when `release-gates.yml` on
+`main` differs from the promoted commit's (comments and the unit suite's steps
+aside), and names the job and step: copy `main`'s file into the candidate.
+
 Then the release builds that commit: the gates, the tarball, SHA256SUMS,
 a browser check of that tarball (installed in an empty folder: its Coach page
 and Settings draw, and no script or stylesheet is missing; the tag and both
