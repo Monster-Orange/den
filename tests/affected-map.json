@@ -2247,6 +2247,7 @@
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
         "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
@@ -4697,6 +4698,11 @@
       "when": ["scripts/release-gates-same.mjs"],
       "run": ["tests/unit/test-infra/release-gates-same.test.ts"],
       "why": "tests that run scripts/release-gates-same.mjs"
+    },
+    {
+      "when": ["scripts/release-pages-check.mjs"],
+      "run": ["tests/unit/test-infra/release-pages-check.test.ts"],
+      "why": "tests that run scripts/release-pages-check.mjs"
     },
     {
       "when": ["scripts/release-promote.sh"],

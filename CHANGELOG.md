@@ -14,6 +14,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A kept question now follows its agent: a folder change tells the new conversation the question, and a project move points the question's bell entry at the new project (issue 3338).
+- Settings and Account wait for the files a style sheet already in the page imports, not only for the sheet itself, so the Save button no longer moves when Settings opens while the persona form is still loading its styles (issue 3307).
 - Stopping an agent that is waiting on a permission prompt or a dialog now stops it at once, and it stays resumable (issue 3335).
 - A scratch Den (one that keeps its state in a temporary folder) can no longer change the test-gate settings the whole machine shares (issue 3323). The write is refused with `gate_shared_folder`, on the web, the command line and the agent tools. Give the scratch Den `DEN_GATE_DIR` or its own `HOME`.
 - An agent stopped on a dialog now shows the dialog's question and choices in the bell and says it needs an answer; its project's lead is told once (issue 3334).
@@ -26,7 +27,7 @@ config and manifest changes a distribution must make to move to it under
 - A refused `stack down` keeps the stack's routes, so a stack that is still running stays reachable (issue 3314).
 - The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
 
-## [0.4.128] - unreleased
+## [0.4.128] - 2026-12-21
 
 ### Fixed
 
@@ -34,6 +35,7 @@ config and manifest changes a distribution must make to move to it under
 - Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
 - A question an agent asked you no longer disappears when its session rotates, when it restarts, or when the web server starts in between; a rotated agent is told its open questions (issue 3319).
 - Settings: text you select in a field while the pane finishes loading stays selected, so typing replaces the old value instead of adding to it (issue 2947).
+- Den no longer pauses for a moment every 15 seconds on an install with many agents: one look at the agents reads each project's services once, not twice per agent (issue 2064).
 
 ## [0.4.127] - 2026-12-21
 
