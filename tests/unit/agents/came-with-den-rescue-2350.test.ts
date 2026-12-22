@@ -211,4 +211,38 @@ describe("2350: a person's changes in came-with-den are kept", () => {
     expect(renamed(r)).toBe(true);
     expect(own(r)).toEqual({ "reviewer.md": EDITED });
   });
+
+  describe("3278: a file there that cannot be read", () => {
+    const said = (spy: ReturnType<typeof jest.spyOn>) =>
+      spy.mock.calls.map((c) => String(c[0])).join("");
+
+    it("holds the agent on that persona, names the file, and the next run copies it", async () => {
+      const r = await setup();
+      await onBuiltin(r, "reviewer", "a1");
+      put(carriedDir(r), "reviewer.md", EDITED);
+      put(carriedDir(r), "writer.md", "---\nname: writer\n---\nMine.\n");
+      const bad = path.join(carriedDir(r), "reviewer.md");
+      fs.chmodSync(bad, 0o000);
+      await syncHubPersonas(r.stateDir, HUB, { fetch: hub });
+      const before = readRecord(r.stateDir, "a1");
+      const spy = jest.spyOn(process.stderr, "write");
+      try {
+        expect(run(r).moved).toEqual([]);
+        expect(said(spy)).toContain(`came_with_den_unreadable file=${bad}`);
+      } finally {
+        spy.mockRestore();
+      }
+      expect(renamed(r)).toBe(false);
+      expect(own(r)).toEqual({});
+      expect(readRecord(r.stateDir, "a1")).toEqual(before);
+      fs.chmodSync(bad, 0o644);
+      run(r);
+      expect(renamed(r)).toBe(true);
+      expect(Object.keys(own(r)).sort()).toEqual(["reviewer.md", "writer.md"]);
+      expect(readRecord(r.stateDir, "a1")).toMatchObject({
+        persona: "reviewer",
+        personaOrigin: "local",
+      });
+    });
+  });
 });

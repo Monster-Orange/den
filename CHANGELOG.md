@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- An unreadable file in `came-with-den` no longer lets its agent move to the Hub version of that persona: the agent stays put, the log names the file (`came_with_den_unreadable`), and the next run copies it once it can be read (issue 3278).
 - A scratch Den (one that keeps its state in a temporary folder) can no longer change the test-gate settings the whole machine shares (issue 3323). The write is refused with `gate_shared_folder`, on the web, the command line and the agent tools. Give the scratch Den `DEN_GATE_DIR` or its own `HOME`.
 - An agent stopped on a dialog now shows the dialog's question and choices in the bell and says it needs an answer; its project's lead is told once (issue 3334).
 - The line after Den restarts agents for an update names an agent that stopped on a dialog as needing an answer, instead of counting it as restarted (issue 3334).

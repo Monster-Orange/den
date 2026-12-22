@@ -57,7 +57,7 @@ function withId(text: string, id: string): string {
   });
 }
 
-function personaFiles(dir: string): Found[] {
+function personaFiles(dir: string, unreadable?: string[]): Found[] {
   const agents = path.join(dir, "agents");
   const from = fs.statSync(agents, { throwIfNoEntry: false })?.isDirectory()
     ? agents
@@ -69,12 +69,19 @@ function personaFiles(dir: string): Found[] {
     .filter((n) => n.endsWith(".md"))
     .map((n) => path.join(from, n))
     .filter((file) => fs.statSync(file).isFile())
-    .map((file) => {
-      const text = fs.readFileSync(file, "utf-8");
+    .flatMap((file) => {
+      let text: string;
       try {
-        return { file, text, persona: parsePersona(text, file) };
+        text = fs.readFileSync(file, "utf-8");
+      } catch (e) {
+        if (!unreadable) throw e;
+        unreadable.push(file);
+        return [];
+      }
+      try {
+        return [{ file, text, persona: parsePersona(text, file) }];
       } catch {
-        return { file, text, persona: null };
+        return [{ file, text, persona: null }];
       }
     });
 }
@@ -138,10 +145,17 @@ export function rescueCameWithDen(d: AgentsResolved): Rescue {
   const stateDir = d.stateDir();
   const held = new Set<string>();
   try {
-    const changed = personaFiles(path.join(stateDir, "came-with-den")).filter(
-      (f) => !shippedText(f.text),
-    );
+    const unreadable: string[] = [];
+    const changed = personaFiles(
+      path.join(stateDir, "came-with-den"),
+      unreadable,
+    ).filter((f) => !shippedText(f.text));
     for (const f of changed) if (f.persona) held.add(f.persona.id);
+    for (const file of unreadable) {
+      held.add(path.basename(file, ".md"));
+      process.stderr.write(`came_with_den_unreadable file=${file}\n`);
+    }
+    if (unreadable.length) return { ok: false, held };
     if (!changed.length) return { ok: true, held: new Set() };
     const own = localPersonasDir(stateDir);
     const mine = personaFiles(own);
