@@ -75,11 +75,19 @@ describe("doctor: an unclear gate_slots.route_agents", () => {
     });
   });
 
-  it("doctor shows the row in its report and its text", () => {
-    const src = fs.readFileSync(
-      path.resolve("src/doctor/doctor-command.ts"),
-      "utf8",
-    );
-    expect(src.match(/await routeAgentsRows\(\)/g)?.length).toBe(2);
+  it("doctor's report and its text get the row", async () => {
+    const { agentRowChecks, routeAgentsRows } =
+      await import("../../../src/doctor/doctor-agent-rows.js");
+    const before = process.env.DEN_GATE_DIR;
+    process.env.DEN_GATE_DIR = store({ route_agents: "maybe" }).dir;
+    try {
+      expect((await agentRowChecks()).map((c) => c.id)).toContain(
+        "gate_route_agents",
+      );
+      expect((await routeAgentsRows()).lines.join("\n")).toContain("maybe");
+    } finally {
+      if (before === undefined) delete process.env.DEN_GATE_DIR;
+      else process.env.DEN_GATE_DIR = before;
+    }
   });
 });
