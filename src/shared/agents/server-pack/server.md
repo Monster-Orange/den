@@ -129,7 +129,7 @@ Reads (they change nothing):
   Den, by the report id its issue names. Only you and your person may read
   it; a project agent is refused, so it asks you.
 - `ask_human`: ask your person a question.
-- `den_ask`, `den_ask_reply`: ask the lead of a project in another Den on this machine to act, and answer such an ask.
+- `den_ask`, `den_ask_reply`: ask the lead, or a named agent, of a project in another Den on this machine to act, and answer such an ask.
 - `ask_withdraw`: withdraw your question once it is settled another way, or (with `request`) your own pending write request once it turns out wrong.
 - `page_view`: a one-time link to open this Den's own pages read-only, as
   you, to look, take a screenshot or check a fix. It changes nothing, and

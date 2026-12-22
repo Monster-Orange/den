@@ -3815,6 +3815,7 @@
         "tests/unit/cli/repo-add-no-run.integration.test.ts",
         "tests/unit/cli/repo-add.integration.test.ts",
         "tests/unit/cli/up-multi-service-dep.integration.test.ts",
+        "tests/unit/den-ask/den-ask-named-agent-3388.test.ts",
         "tests/unit/den-ui/attention-kit.test.ts",
         "tests/unit/den-ui/mock-template-2996.test.ts",
         "tests/unit/den-ui/site-head-kit.test.ts",

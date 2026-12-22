@@ -127,19 +127,26 @@ export class DenAskWatch {
     );
     if (!fact)
       return this.refuse(ask, "no_such_project", "No such project here.");
-    if (!fact.lead)
+    const agent = ask.to.named ? ask.to.lead : fact.lead;
+    if (ask.to.named && !fact.agents?.includes(ask.to.lead))
+      return this.refuse(
+        ask,
+        "agent_not_running",
+        "The named agent is not running.",
+      );
+    if (!agent)
       return this.refuse(ask, "no_lead", "The project has no lead.");
-    if (!fact.running)
+    if (!ask.to.named && !fact.running)
       return this.refuse(
         ask,
         "lead_not_running",
         "The project's lead is not running.",
       );
-    const mine = { ...ask, to: { ...ask.to, lead: fact.lead } };
+    const mine = { ...ask, to: { ...ask.to, lead: agent } };
     const expiresAt = ask.at + ASK_NO_ANSWER_MS;
     if (this.d.now() >= expiresAt) return this.expire(mine);
     markOpen(dir, den, mine);
-    const took = await this.d.type(fact.lead, formatAsk(mine), {
+    const took = await this.d.type(agent, formatAsk(mine), {
       onceId: `den-ask-${ask.id}`,
       expiresAt,
     });
@@ -147,14 +154,14 @@ export class DenAskWatch {
       closeOpen(dir, den, ask.id);
       return this.refuse(
         mine,
-        "lead_not_running",
-        "The lead did not take the ask.",
+        ask.to.named ? "agent_not_running" : "lead_not_running",
+        "The agent did not take the ask.",
       );
     }
     if (readOpen(dir, den, ask.id))
       markOpen(dir, den, { ...mine, handed: true });
     dropAsk(dir, den, ask.id);
-    this.d.log({ code: "ask_delivered", id: ask.id, agent: fact.lead });
+    this.d.log({ code: "ask_delivered", id: ask.id, agent });
   }
 
   private expire(ask: AskRecord): void {
