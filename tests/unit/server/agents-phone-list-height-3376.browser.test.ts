@@ -111,7 +111,8 @@ const measure = (p: Page) =>
     const rows = [
       ...document.querySelectorAll('#agl [data-band="done"] button[data-kind]'),
     ];
-    const last = rows.at(-1)!;
+    const bottom = (el: Element) => el.getBoundingClientRect().bottom;
+    const last = rows.reduce((a, b) => (bottom(b) > bottom(a) ? b : a));
     const lastBottomBefore = last.getBoundingClientRect().bottom;
     last.scrollIntoView({ block: "end" });
     const lastBox = last.getBoundingClientRect();
@@ -124,7 +125,7 @@ const measure = (p: Page) =>
       lastBottom: lastBox.bottom,
       pageOverflow: document.documentElement.scrollHeight - innerHeight,
       phoneList: document.body.hasAttribute("data-phone-list"),
-      moved: !!document.querySelector('#agl .agnote[data-note="moved"]'),
+      moved: !!document.querySelector('#agl [data-note="moved"]'),
     };
     for (let el = last.parentElement; el; el = el.parentElement)
       el.scrollTop = 0;
@@ -153,15 +154,15 @@ describe("issue 3376: the Agents list on a phone reaches the Runs bar", () => {
       const p = await open(scheme);
       await shot(p, `list-${scheme}`);
       await expectFills(p);
-      await p.click('.den-dock [data-act="dock"]');
-      await p.waitForSelector(".den-dock.open");
+      await p.click('#den-dock [data-act="dock"]');
+      await p.waitForSelector("#den-dock-out");
       await shot(p, `runs-open-${scheme}`);
       await expectFills(p);
-      await p.click('.den-dock [data-act="dock"]');
-      await p.waitForSelector(".den-dock:not(.open)");
+      await p.click('#den-dock [data-act="dock"]');
+      await p.waitForSelector("#den-dock-out", { state: "hidden" });
       expect((await measure(p)).moved).toBe(true);
       await p.click('#agl [data-act="dismiss-moved"]');
-      await p.waitForSelector('#agl .agnote[data-note="moved"]', {
+      await p.waitForSelector('#agl [data-note="moved"]', {
         state: "detached",
       });
       await expectFills(p);
@@ -175,11 +176,13 @@ describe("issue 3376: the Agents list on a phone reaches the Runs bar", () => {
     const p = await open("light");
     const row = await p.evaluate(() => {
       const line = (el: Element) => getComputedStyle(el).borderTopWidth;
-      const wrap = document.querySelector('#agl [data-band="done"] .agrm')!;
-      const more = wrap.querySelector(".agmore")!;
+      const more = document.querySelector(
+        '#agl [data-agent="planner"] [data-act="row-more"]',
+      )!;
+      const wrap = more.parentElement!;
       return {
         wrap: line(wrap),
-        row: line(wrap.querySelector(".agr")!),
+        row: line(wrap.querySelector("button[data-kind]")!),
         moreEdge: getComputedStyle(more).borderTopColor,
       };
     });
@@ -189,8 +192,7 @@ describe("issue 3376: the Agents list on a phone reaches the Runs bar", () => {
       moreEdge: "rgba(0, 0, 0, 0)",
     });
     const tap = await p
-      .locator('#agl [data-band="done"] .agmore')
-      .first()
+      .locator('#agl [data-agent="planner"] [data-act="row-more"]')
       .boundingBox();
     expect(tap!.width).toBeGreaterThanOrEqual(44);
     expect(tap!.height).toBeGreaterThanOrEqual(44);

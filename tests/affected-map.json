@@ -36,6 +36,9 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-phone-list-height-3376.browser.test.ts": [
+      "src/ui/server/public/agents.html"
+    ],
     "tests/unit/server/coach-gaps-3137.integration.test.ts": [
       "src/coach/web.ts",
       "src/notifications/notification-routes.ts",
@@ -5957,6 +5960,13 @@
     {
       "when": ["src/updates/asset-stamp.ts"],
       "run": ["tests/unit/server/agents-pane-retry.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/agents.html"],
+      "run": [
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts"
+      ],
       "why": "starts Den as a process: its subject"
     },
     {
