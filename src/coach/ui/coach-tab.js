@@ -5,6 +5,7 @@ export { findingWords };
 import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 
 export { improveDialogBody, previewAdd } from "./coach-improve.js";
+export { boxText, willItems } from "./coach-improve.js";
 export { when };
 
 const doc = () => globalThis.document;
@@ -536,9 +537,10 @@ let rev = 0;
 
 function applyExtra(id) {
   const f = (data?.findings ?? []).find((x) => x.id === id);
-  if (!f?.applied?.state) return null;
+  const state = f?.applied?.state ?? (f?.covered ? "applied" : null);
+  if (!state) return null;
   const p = applyParts({ ...f, improved: undefined }, false);
-  return { state: f.applied.state, html: p.chip + p.line };
+  return { state, html: p.chip + p.line };
 }
 
 const rowFocus = (id) =>

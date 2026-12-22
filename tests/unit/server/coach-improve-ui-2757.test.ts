@@ -3,6 +3,8 @@ import {
   coachTabView,
   improveDialogBody,
   previewAdd,
+  willItems,
+  boxText,
 } from "../../../src/coach/ui/coach-tab.js";
 
 const g = globalThis as unknown as { window?: unknown };
@@ -133,5 +135,85 @@ describe("the preview follows what is ticked to allow", () => {
     expect(
       previewAdd("STOP: `gh pr`. END", [DENIED.refused[0]], ["gh pr"]),
     ).toBe("");
+  });
+});
+
+describe("issue 3379: the dialog says what Apply will do", () => {
+  const F = {
+    kind: "denials",
+    agent: "builder",
+    persona: "worker",
+    window: { days: 7 },
+    refused: [
+      { label: "cd", n: 27 },
+      { label: "gh pr", rule: "gh pr", n: 4 },
+      {
+        label: "Read",
+        n: 21,
+        paths: [{ path: "src/a.ts" }, { path: "/x/y", hidden: true }],
+      },
+    ],
+    apply: { add: "- one\n- " + "x".repeat(200) },
+  } as never;
+
+  it("has a row per command, a row per path, and fits the text box", () => {
+    const html = improveDialogBody(F);
+    expect(html.match(/data-note="coach-persona-line"/g)).toHaveLength(1);
+    expect(html.match(/class="co-rule"/g)).toHaveLength(2);
+    expect(html.match(/class="co-path"/g)).toHaveLength(2);
+    expect(html.match(/data-note="coach-hidden"/g)).toHaveLength(1);
+    expect(Number(/rows="(\d+)"/.exec(html)![1])).toBeGreaterThanOrEqual(7);
+  });
+
+  it("lists each separate change once; the files line is its own bullet", () => {
+    const will = (files: boolean, text?: string, allowed: string[] = []) =>
+      willItems(
+        { ...(F as object), apply: { add: text, files } } as never,
+        text,
+        allowed,
+      ).map((x: string) => x.split(/[:\]]/)[0]);
+    expect(will(true, "- a")).toEqual([
+      "[co.ap.will.line",
+      "[co.ap.will.files",
+    ]);
+    expect(will(true)).toEqual(["[co.ap.will.files"]);
+    expect(will(false, "- a\n- b", ["gh pr"])).toEqual([
+      "[co.ap.will.lines",
+      "[co.ap.will.allow",
+    ]);
+  });
+
+  it("only files refused: no box", () => {
+    const html = improveDialogBody({
+      ...(F as object),
+      apply: { files: true },
+    } as never);
+    expect(html).not.toContain("<textarea");
+  });
+
+  it("says under each path why nothing can be ticked", () => {
+    const html = improveDialogBody(F);
+    expect(html.match(/co\.im\.path\.later/g)).toHaveLength(1);
+    expect(html.match(/co\.im\.hidden/g)).toHaveLength(1);
+  });
+});
+
+describe("issue 3379: ticking Allow keeps what the person typed", () => {
+  const refused = [{ label: "gh pr", rule: "gh pr", n: 4 }];
+  const f = { refused, apply: { add: "- a" } } as never;
+  const typed = [
+    "- These are refused here, so stop asking for them: `gh pr`, `rm`.",
+    "- Keep `gh pr` output short.",
+  ].join("\n");
+
+  it("edited box: only the stop-asking line loses the allowed command", () => {
+    expect(boxText(f, typed, true, ["gh pr"]).split("\n")).toEqual([
+      "- These are refused here, so stop asking for them: `rm`.",
+      "- Keep `gh pr` output short.",
+    ]);
+  });
+
+  it("untouched box: built from Den's own text", () => {
+    expect(boxText(f, "ignored", false, ["gh pr"])).toBe("- a");
   });
 });

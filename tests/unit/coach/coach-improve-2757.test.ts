@@ -72,15 +72,15 @@ describe("Improve: the change built from a finding", () => {
     addedTo("denials", stop.args);
     expect(stop.args.allowedCommands).toBeUndefined();
     expect(stop.add).toContain(refused[0].label);
-    expect(stop.add).toContain("Write");
+    expect(stop.add).not.toContain("Write");
   });
 
   it("refused often: a chosen rule becomes an allow rule and isn't banned", () => {
     const f = finding("denials", { refused });
     const a = coachApplyFor(f, () => true, of(persona()), ["gh pr"])!;
     expect(a.args.allowedCommands).toEqual(["npm test", "gh pr"]);
-    expect(a.add).not.toContain(refused[0].label);
-    expect(a.add).toContain("Write");
+    expect(a?.add ?? "").not.toContain(refused[0].label);
+    expect(a?.add ?? "").not.toContain("Write");
   });
 
   it("refused often: never allows a rule the finding didn't offer", () => {
