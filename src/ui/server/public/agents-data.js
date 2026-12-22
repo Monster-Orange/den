@@ -164,7 +164,7 @@ const FOLLOW_FOR_MS = 15_000;
 function followAgents() {
   for (const p of [...st.panes.values()]) {
     const r = knowAgent(p);
-    const agent = p.agent ?? (r ? undefined : p.label);
+    const agent = p.agent ?? (r || p.wasShell ? undefined : p.label);
     const ws = p.agent ? p.agentWs : p.workspace;
     if (!agent || p.closed || (r?.kind === "agent" && r.state === "running"))
       continue;
@@ -185,6 +185,7 @@ function followAgents() {
 
 function knowAgent(p) {
   const r = rowOf(p.id);
+  if (r?.kind === "session") p.wasShell = true;
   if (r?.kind === "agent" && r.agent) {
     p.agent = r.agent;
     p.agentWs = r.workspace;
