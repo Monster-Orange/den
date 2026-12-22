@@ -238,6 +238,7 @@ async function sessionSignals(): Promise<{
     if (!c) return none;
     try {
       const sessions = await c.list();
+      for (const id of sentLinesOf(sessions)) personTyped(id, true, false);
       if (!sessions.some((x) => x.bellAt || x.status)) return none;
       const records = listRecords(getStateDir());
       return {
@@ -465,6 +466,27 @@ export function agentStateDeps(): AgentStateDeps {
     waitingSince: (agent) => a.waitingDetail(agent)?.since,
     waitingWhat: (agent) => a.waitingDetail(agent)?.what,
   };
+}
+
+const sentSeen = new Map<string, string>();
+
+export function sentLinesOf(
+  sessions: readonly SessionInfo[],
+  seen: Map<string, string> = sentSeen,
+): string[] {
+  const out: string[] = [];
+  const live = new Set<string>();
+  for (const s of sessions) {
+    if (s.exited) continue;
+    const id = s.ref.id;
+    live.add(id);
+    const at = s.sentAt ?? "";
+    const prev = seen.get(id);
+    seen.set(id, at);
+    if (prev !== undefined && prev !== at && at) out.push(id);
+  }
+  for (const id of [...seen.keys()]) if (!live.has(id)) seen.delete(id);
+  return out;
 }
 
 export function personTyped(
