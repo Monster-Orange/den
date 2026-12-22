@@ -14,7 +14,7 @@ let browser: Browser | null = null;
 let s: AgentsPageServer;
 let latest = "";
 
-async function startScout(id = "scout"): Promise<string> {
+async function startSession(id: string): Promise<string> {
   const host = await connectHost(sessionPaths(s.stateDir).socket);
   const info = await host.start({
     name: `acme-north:${id}`,
@@ -25,15 +25,20 @@ async function startScout(id = "scout"): Promise<string> {
     rows: 24,
   });
   host.close();
+  return info.ref.id;
+}
+
+async function startScout(id = "scout"): Promise<string> {
+  const session = await startSession(id);
   s.seed({
     id,
     persona: "builder",
     runtime: "den-claude",
     workspace: "north",
-    session: { backend: "den-pty", id: info.ref.id },
+    session: { backend: "den-pty", id: session },
     sessionName: `acme-north:${id}`,
   });
-  return info.ref.id;
+  return session;
 }
 
 beforeAll(async () => {
@@ -216,6 +221,32 @@ describe("issue 1641: a pane says its PTY's size only for the session it is on",
       throw e;
     }
     expect(new URL(p.url()).searchParams.get("open")).toBe(next);
+    await ctx.close();
+  }, 120_000);
+
+  it("an ended shell named like an agent keeps its pane when that agent starts", async () => {
+    if (!browser) return;
+    const shell = await startSession("ranger");
+    const { ctx, p } = await openAgentPage(shell);
+    await p.goto(`${s.base}/terminals?project=north&layout=tabs&open=${shell}`);
+    await p.locator(`[data-id="${shell}"][data-pty-cols]`).waitFor({
+      timeout: 20_000,
+    });
+    await exitAgent(p, shell);
+    const agent = await startScout("ranger");
+    const listsAgent = () =>
+      p.waitForResponse(
+        async (r) =>
+          new URL(r.url()).pathname === "/api/sessions" &&
+          ((await r.json()) as { sessions: { id: string }[] }).sessions.some(
+            (x) => x.id === agent,
+          ),
+        { timeout: 20_000 },
+      );
+    await listsAgent();
+    await listsAgent();
+    expect(await p.locator(`[data-id="${shell}"][data-cols]`).count()).toBe(1);
+    expect(new URL(p.url()).searchParams.get("open")).toBe(shell);
     await ctx.close();
   }, 120_000);
 });
