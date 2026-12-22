@@ -1,17 +1,23 @@
-import type { Notification } from "./notifications.js";
+interface Groupable {
+  scope: string;
+  subject: string;
+  kind: string;
+  read: boolean;
+  at: string;
+}
 
-export function groupNotifications(
-  items: Notification[],
-): { scope: string; subjects: { subject: string; items: Notification[] }[] }[] {
-  const by = new Map<string, Map<string, Notification[]>>();
+export function groupNotifications<N extends Groupable>(
+  items: N[],
+): { scope: string; subjects: { subject: string; items: N[] }[] }[] {
+  const by = new Map<string, Map<string, N[]>>();
   for (const n of [...items].sort((a, b) => b.at.localeCompare(a.at))) {
-    const s = by.get(n.scope) ?? new Map<string, Notification[]>();
+    const s = by.get(n.scope) ?? new Map<string, N[]>();
     const l = s.get(n.subject) ?? [];
     l.push(n);
     s.set(n.subject, l);
     by.set(n.scope, s);
   }
-  const waiting = (l: Notification[]) =>
+  const waiting = (l: N[]) =>
     l.some((n) => n.kind === "waiting" && !n.read) ? 0 : 1;
   return [...by.entries()].map(([scope, s]) => ({
     scope,
