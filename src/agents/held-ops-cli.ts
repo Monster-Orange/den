@@ -1084,7 +1084,7 @@ export async function runAgentFolder(
     ...(a.repo !== undefined ? { repo: a.repo } : {}),
     ...(a.folder !== undefined ? { folder: a.folder } : {}),
   });
-  if (running) await startFresh(d, a.agent, a.project);
+  if (running) await startFresh(d, a.agent, a.project, { withAsks: true });
   return {
     ok: true,
     id: a.agent,
