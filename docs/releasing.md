@@ -164,6 +164,9 @@ a publish only from it. These are settings outside the repository: set
 them before the first release that should prove them.
 
 Then the release builds that commit: the gates, the tarball, SHA256SUMS,
+a browser check of that tarball (installed in an empty folder: its Coach page
+and Settings draw, and no script or stylesheet is missing; the tag and both
+publishes stop without it),
 the tag `v<version>`, `npm publish`, and a GitHub release. The tarball
 carries `release.json` (the version, the dev tag, its commit and the
 release commit), and SHA256SUMS ends with a line naming the dev tag and
