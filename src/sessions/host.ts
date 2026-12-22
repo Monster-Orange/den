@@ -1,5 +1,5 @@
 import { randomBytes } from "crypto";
-import { sendsLine } from "./sends-line.js";
+import { personSent } from "./sends-line.js";
 import { BellScanner } from "./bell.js";
 import * as fs from "fs";
 import * as net from "net";
@@ -510,7 +510,7 @@ export class SessionHost {
           s.pty.write(bytes);
           if (!terminalReply(bytes)) {
             s.info.inputAt = new Date().toISOString();
-            if (sendsLine(bytes)) s.info.sentAt = s.info.inputAt;
+            if (personSent(bytes, req.person)) s.info.sentAt = s.info.inputAt;
           }
           if (
             !s.info.prompted &&

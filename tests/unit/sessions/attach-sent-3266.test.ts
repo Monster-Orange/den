@@ -6,6 +6,11 @@ import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { SessionHost } from "../../../src/sessions/host.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { sentLinesOf } from "../../../src/notifications/notification-service.js";
+import { Attention } from "../../../src/notifications/attention.js";
+import {
+  NotificationStore,
+  isOpenAsk,
+} from "../../../src/notifications/notifications.js";
 import { scriptedFactory, type ScriptedPty } from "./helpers/fake-pty.js";
 
 const tmps: string[] = [];
@@ -59,42 +64,72 @@ afterEach(async () => {
 
 const sentAt = async (c: HostClient) =>
   ((await c.list())[0] as { sentAt?: string }).sentAt;
+const PERSON = { person: true } as const;
 
 describe("issue 3266: a line typed through den sessions attach", () => {
-  it("the host stamps sentAt for a sent line only: not typing, a terminal reply or a pasted line break", async () => {
+  it("the host stamps sentAt for a person's sent line only: not typing, a terminal reply, a pasted line break, or Den's own delivery", async () => {
     const { c, made, id } = await setup();
-    c.write(id, Buffer.from("yes"));
-    c.write(id, Buffer.from("\u001b[12;40R"));
-    c.write(id, Buffer.from("\u001b[200~a\rb\u001b[201~"));
-    await until(() => made[0].writes.length === 3);
-    expect(await sentAt(c)).toBeUndefined();
+    c.write(id, Buffer.from("yes"), PERSON);
+    c.write(id, Buffer.from("\u001b[12;40R"), PERSON);
+    c.write(id, Buffer.from("\u001b[200~a\rb\u001b[201~"), PERSON);
+    c.write(id, Buffer.from("a message from a peer"));
     c.write(id, Buffer.from("\r"));
-    await until(() => made[0].writes.length === 4);
+    await until(() => made[0].writes.length === 5);
+    expect(await sentAt(c)).toBeUndefined();
+    c.write(id, Buffer.from("\r"), PERSON);
+    await until(() => made[0].writes.length === 6);
     expect(Date.parse((await sentAt(c)) ?? "")).not.toBeNaN();
   });
 
-  it("Den hears of it once, from the session list, and not for a line its own web terminal sent", async () => {
+  it("Den hears of a person's line once, and not again", async () => {
     const { c, made, id } = await setup();
     const seen = new Map<string, string>();
-    const web = new Map<string, number>();
-    const heard = async () =>
-      sentLinesOf(await c.list(), seen, (s) => web.get(s) ?? 0);
+    const heard = async () => sentLinesOf(await c.list(), seen);
     expect(await heard()).toEqual([]);
-    c.write(id, Buffer.from("yes\r"));
+    c.write(id, Buffer.from("yes\r"), PERSON);
     await until(() => made[0].writes.length === 1);
     expect(await heard()).toEqual([id]);
-    expect(await heard()).toEqual([]);
-    web.set(id, Date.now());
-    c.write(id, Buffer.from("no\r"));
-    await until(() => made[0].writes.length === 2);
     expect(await heard()).toEqual([]);
   });
 
   it("a line sent before Den first looked is not replayed", async () => {
     const { c, made, id } = await setup();
-    c.write(id, Buffer.from("old\r"));
+    c.write(id, Buffer.from("old\r"), PERSON);
     await until(() => made[0].writes.length === 1);
+    expect(sentLinesOf(await c.list(), new Map())).toEqual([]);
+  });
+
+  it("an open question ends for the person's line, and stays for Den's own delivery with Enter", async () => {
+    const { c, made, id } = await setup();
+    const dir = tmps[0];
+    const store = new NotificationStore(dir);
+    const a = new Attention({
+      store,
+      outputMark: async () => "m",
+      nameOf: () => "Planner",
+    });
+    const open = () =>
+      store.list().filter((n) => n.subject === "agent:planner" && isOpenAsk(n));
+    await a.event("planner", "north", {
+      event: "waiting",
+      why: "asked",
+      text: "Ship it?",
+    });
+    expect(open()).toHaveLength(1);
     const seen = new Map<string, string>();
-    expect(sentLinesOf(await c.list(), seen, () => 0)).toEqual([]);
+    sentLinesOf(await c.list(), seen);
+    const apply = async () => {
+      for (const sid of sentLinesOf(await c.list(), seen))
+        if (sid === id) a.typed("planner", true, false);
+    };
+    c.write(id, Buffer.from("a note from a peer"));
+    c.write(id, Buffer.from("\r"));
+    await until(() => made[0].writes.length === 2);
+    await apply();
+    expect(open()).toHaveLength(1);
+    c.write(id, Buffer.from("yes\r"), PERSON);
+    await until(() => made[0].writes.length === 3);
+    await apply();
+    expect(open()).toHaveLength(0);
   });
 });

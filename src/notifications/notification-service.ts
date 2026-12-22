@@ -238,7 +238,7 @@ async function sessionSignals(): Promise<{
     if (!c) return none;
     try {
       const sessions = await c.list();
-      for (const id of sentLinesOf(sessions)) typedIn(id, true, false);
+      for (const id of sentLinesOf(sessions)) personTyped(id, true, false);
       if (!sessions.some((x) => x.bellAt || x.status)) return none;
       const records = listRecords(getStateDir());
       return {
@@ -468,14 +468,11 @@ export function agentStateDeps(): AgentStateDeps {
   };
 }
 
-const WEB_SENT_WINDOW_MS = 2_000;
-const webSent = new Map<string, number>();
 const sentSeen = new Map<string, string>();
 
 export function sentLinesOf(
   sessions: readonly SessionInfo[],
   seen: Map<string, string> = sentSeen,
-  webAt: (sessionId: string) => number = (id) => webSent.get(id) ?? 0,
 ): string[] {
   const out: string[] = [];
   const live = new Set<string>();
@@ -486,8 +483,7 @@ export function sentLinesOf(
     const at = s.sentAt ?? "";
     const prev = seen.get(id);
     seen.set(id, at);
-    if (prev === undefined || prev === at || !at) continue;
-    if (Date.parse(at) > webAt(id) + WEB_SENT_WINDOW_MS) out.push(id);
+    if (prev !== undefined && prev !== at && at) out.push(id);
   }
   for (const id of [...seen.keys()]) if (!live.has(id)) seen.delete(id);
   return out;
@@ -498,11 +494,6 @@ export function personTyped(
   sent = true,
   moved = false,
 ): void {
-  if (sent) webSent.set(sessionId, Date.now());
-  typedIn(sessionId, sent, moved);
-}
-
-function typedIn(sessionId: string, sent: boolean, moved: boolean): void {
   if (!attention?.waitingNow().size && !attention?.hasSettled()) return;
   try {
     const rec = listRecords(getStateDir()).find(
