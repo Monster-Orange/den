@@ -39,7 +39,9 @@ const KEY = "k";
 const BREAK = process.env.DEN_EDGE_TEST_BREAK === "1";
 const SHOTS = process.env.DEN_EDGE_TEST_SHOTS;
 
-let ok = false;
+const DOCKER_EXPECTED = process.env.DEN_TEST_DOCKER === "only";
+const RUNS = DOCKER_EXPECTED || dockerOk();
+const withDocker = RUNS ? it : it.skip;
 let tmp = "";
 let shared = "";
 let edgePort = 0;
@@ -161,6 +163,16 @@ async function routeToThisServer(): Promise<void> {
   );
 }
 
+function bridgeOnlyDocker(): Record<string, string> | undefined {
+  if (process.platform !== "linux") return undefined;
+  const real = execFileSync("sh", ["-c", "command -v docker"], {
+    encoding: "utf8",
+  }).trim();
+  return {
+    docker: `[ "$1 $2 $3" = "network inspect bridge" ] && exec ${real} "$@"\nexit 1`,
+  };
+}
+
 function breakTheTerminalRoute(): void {
   fs.writeFileSync(
     path.join(dynamic(), "zz-break.yml"),
@@ -184,8 +196,7 @@ function breakTheTerminalRoute(): void {
 }
 
 beforeAll(async () => {
-  ok = dockerOk();
-  if (!ok) return;
+  if (!RUNS) return;
   const pw = await import("playwright");
   browser = await launchBrowser(pw.chromium);
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-ek-")));
@@ -196,6 +207,7 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(dynamic(), "edge.yml"), "# set up\n");
   s = await startAgentsPageServer({
     root: tmp,
+    scripts: bridgeOnlyDocker(),
     userYml: [
       "web:",
       `  url: https://${HOST}:${edgePort}`,
@@ -246,13 +258,18 @@ async function signedInThroughEdge(): Promise<Page> {
   );
   const p = await ctx.newPage();
   await until(
-    `the edge to answer at ${url("/api/health")}\n${edgeSays()}`,
+    `the edge to answer at ${url("/api/health")}`,
     async () => {
       const r = await p.goto(url("/api/health"));
-      return !!r && ![404, 421, 502].includes(r.status());
+      if (!r) return false;
+      if ([404, 421, 502, 504].includes(r.status()))
+        throw new Error(`status ${r.status()}`);
+      return true;
     },
     { timeout: 60_000, every: 300 },
-  );
+  ).catch((e: Error) => {
+    throw new Error(`${e.message}\n${edgeSays()}\n${s!.log().slice(-1500)}`);
+  });
   const owner = await signedIn(s!.stateDir, s!.base);
   await p.goto(url("/auth?c=expired"));
   const asked = p.waitForResponse(
@@ -275,36 +292,39 @@ async function signedInThroughEdge(): Promise<Page> {
 }
 
 describe("a key typed in a browser reaches the terminal through the edge", () => {
-  it("Chromium, by the edge name, through a real Traefik over HTTPS", async () => {
-    if (!ok) return;
-    const id = await personsShell();
-    const pty = s!.made.at(-1)!;
-    pty.emit("ready\r\n$ ");
-    const p = await signedInThroughEdge();
-    const sockets: string[] = [];
-    p.on("websocket", (w) => sockets.push(w.url()));
-    const pane = p.locator(`section[data-id="${id}"]`);
-    await p.goto(url(`/terminals?project=north&open=${id}`));
-    await pane.filter({ hasText: "ready" }).waitFor({ timeout: 20_000 });
-    const before = pty.writes.length;
-    const got = () =>
-      Buffer.concat(pty.writes.slice(before)).toString("latin1");
-    await pane.click();
-    await p.keyboard.press(KEY);
-    await until("a key to reach the terminal", async () => got().length > 0, {
-      timeout: 10_000,
-    });
-    expect(got()).toBe(KEY);
-    expect(
-      sockets.map((u) => new URL(u)).map((u) => `${u.origin}${u.pathname}`),
-    ).toContain(`wss://${HOST}:${edgePort}/api/sessions/${id}/io`);
-    process.stdout.write(
-      `edge-key: terminal ${id} received ${JSON.stringify(got())} from ${url("")}\n`,
-    );
-    if (SHOTS) {
-      await pane.filter({ hasText: `$ ${KEY}` }).waitFor({ timeout: 10_000 });
-      fs.mkdirSync(SHOTS, { recursive: true });
-      await p.screenshot({ path: path.join(SHOTS, "edge-terminal-key.png") });
-    }
-  }, 90_000);
+  withDocker(
+    "Chromium, by the edge name, through a real Traefik over HTTPS",
+    async () => {
+      const id = await personsShell();
+      const pty = s!.made.at(-1)!;
+      pty.emit("ready\r\n$ ");
+      const p = await signedInThroughEdge();
+      const sockets: string[] = [];
+      p.on("websocket", (w) => sockets.push(w.url()));
+      const pane = p.locator(`section[data-id="${id}"]`);
+      await p.goto(url(`/terminals?project=north&open=${id}`));
+      await pane.filter({ hasText: "ready" }).waitFor({ timeout: 20_000 });
+      const before = pty.writes.length;
+      const got = () =>
+        Buffer.concat(pty.writes.slice(before)).toString("latin1");
+      await pane.click();
+      await p.keyboard.press(KEY);
+      await until("a key to reach the terminal", async () => got().length > 0, {
+        timeout: 10_000,
+      });
+      expect(got()).toBe(KEY);
+      expect(
+        sockets.map((u) => new URL(u)).map((u) => `${u.origin}${u.pathname}`),
+      ).toContain(`wss://${HOST}:${edgePort}/api/sessions/${id}/io`);
+      process.stdout.write(
+        `edge-key: terminal ${id} received ${JSON.stringify(got())} from ${url("")}\n`,
+      );
+      if (SHOTS) {
+        await pane.filter({ hasText: `$ ${KEY}` }).waitFor({ timeout: 10_000 });
+        fs.mkdirSync(SHOTS, { recursive: true });
+        await p.screenshot({ path: path.join(SHOTS, "edge-terminal-key.png") });
+      }
+    },
+    90_000,
+  );
 });
