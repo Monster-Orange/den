@@ -1,7 +1,6 @@
 import * as os from "os";
 import * as path from "path";
 import { sandboxHidesPath } from "../shared/agents/sandbox.js";
-import type { RefusedAction } from "./findings.js";
 
 const within = (p: string, base: string | undefined) =>
   !!base && p.startsWith(base + path.sep);
@@ -10,11 +9,12 @@ export const homeShort = (p: string): string =>
   within(p, os.homedir()) ? "~/" + p.slice(os.homedir().length + 1) : p;
 
 type Path = { path: string; hidden?: true };
+type Refused = { paths?: (string | Path)[] };
 
-function mapPaths(
-  refused: readonly RefusedAction[],
+function mapPaths<T extends Refused>(
+  refused: readonly T[],
   to: (p: Path) => Path,
-): RefusedAction[] {
+): T[] {
   return refused.map((r) =>
     r.paths
       ? {
@@ -27,10 +27,10 @@ function mapPaths(
   );
 }
 
-export function flagHidden(
-  refused: readonly RefusedAction[],
+export function flagHidden<T extends Refused>(
+  refused: readonly T[],
   stateDir: string,
-): RefusedAction[] {
+): T[] {
   return mapPaths(refused, (x) =>
     x.hidden || (path.isAbsolute(x.path) && sandboxHidesPath(x.path, stateDir))
       ? { path: x.path, hidden: true }
@@ -38,11 +38,11 @@ export function flagHidden(
   );
 }
 
-export function markHidden(
-  refused: readonly RefusedAction[],
+export function markHidden<T extends Refused>(
+  refused: readonly T[],
   stateDir: string,
   root?: string,
-): RefusedAction[] {
+): T[] {
   return mapPaths(flagHidden(refused, stateDir), (x) => ({
     ...x,
     path: within(x.path, root)
