@@ -17,7 +17,7 @@ import { launchBrowser } from "../helpers/browser.js";
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
 let latest = "";
-const AGENTS = 9;
+const AGENTS = 14;
 
 async function startDoneAgent(): Promise<void> {
   const r = await asPerson(s!.stateDir, () =>
@@ -55,7 +55,7 @@ beforeAll(async () => {
     throw err;
   }
   s = await startAgentsPageServer({
-    userYml: "agents:\n  max_concurrent: 12\n",
+    userYml: "agents:\n  max_concurrent: 20\n",
   });
   const [newest] = (await (await fetch(`${s.base}/api/changelog`)).json()) as {
     version: string;
@@ -112,10 +112,12 @@ const measure = (p: Page) =>
       ...document.querySelectorAll('#agl [data-band="done"] button[data-kind]'),
     ];
     const last = rows.at(-1)!;
+    const lastBottomBefore = last.getBoundingClientRect().bottom;
     last.scrollIntoView({ block: "end" });
     const lastBox = last.getBoundingClientRect();
     const out = {
       rows: rows.length,
+      lastBottomBefore,
       listBottom: box("#aglc").bottom,
       listHeight: box("#aglc").height,
       dockTop: box("#den-dock").top,
@@ -124,7 +126,8 @@ const measure = (p: Page) =>
       phoneList: document.body.hasAttribute("data-phone-list"),
       moved: !!document.querySelector('#agl .agnote[data-note="moved"]'),
     };
-    document.querySelector("#agl")!.scrollTop = 0;
+    for (let el = last.parentElement; el; el = el.parentElement)
+      el.scrollTop = 0;
     return out;
   });
 
@@ -137,6 +140,7 @@ async function expectFills(p: Page): Promise<void> {
   const m = await measure(p);
   expect(m.phoneList).toBe(true);
   expect(m.rows).toBe(AGENTS);
+  expect(m.lastBottomBefore).toBeGreaterThan(m.dockTop + 100);
   expect(Math.abs(m.listBottom - m.dockTop)).toBeLessThanOrEqual(2);
   expect(m.lastBottom).toBeLessThanOrEqual(m.dockTop + 1);
 }
@@ -184,6 +188,12 @@ describe("issue 3376: the Agents list on a phone reaches the Runs bar", () => {
       row: "0px",
       moreEdge: "rgba(0, 0, 0, 0)",
     });
+    const tap = await p
+      .locator('#agl [data-band="done"] .agmore')
+      .first()
+      .boundingBox();
+    expect(tap!.width).toBeGreaterThanOrEqual(44);
+    expect(tap!.height).toBeGreaterThanOrEqual(44);
     await p.context().close();
   }, 60_000);
 
