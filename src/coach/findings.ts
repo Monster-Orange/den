@@ -4,6 +4,7 @@ import { writePrivate } from "../shared/agents/records.js";
 import type { CoachAgentRow, CoachReport, CoachWindow } from "./breakdown.js";
 import type { FindingThresholds } from "./settings.js";
 import { replied, sendKey } from "./asks.js";
+import { flagHidden, homeShort } from "./hidden-paths.js";
 
 export type FindingKind =
   | "subagent_opus"
@@ -86,6 +87,10 @@ const OWN_WAY: Record<string, string> = {
   sleep: "- Wait with a background command or Monitor, never sleep.",
 };
 
+const BARE_TOOL = /^(?:[A-Z]|mcp__)/;
+
+const named = (s: string) => `\`${s.replace(/`/g, "")}\``;
+
 function deniedChange(
   refused: RefusedAction[],
   allow: readonly string[],
@@ -97,6 +102,7 @@ function deniedChange(
       : [],
   );
   const told = now.instructions.includes("<!-- coach:denials -->");
+  const said = (s: string) => told && now.instructions.includes(named(s));
   const left = refused.filter((r) => {
     if (
       r.rule &&
@@ -106,15 +112,22 @@ function deniedChange(
     const own = OWN_WAY[r.label];
     return own
       ? !now.instructions.includes(own)
-      : !(told && now.instructions.includes(`\`${r.label}\``));
+      : !BARE_TOOL.test(r.label) && !said(r.label);
   });
-  const stop = left
-    .filter((r) => !OWN_WAY[r.label])
-    .map((r) => `\`${r.label.replace(/`/g, "")}\``);
+  const stop = left.filter((r) => !OWN_WAY[r.label]).map((r) => named(r.label));
+  const files = refused
+    .flatMap((r) => r.paths ?? [])
+    .flatMap((x) => (typeof x !== "string" && x.hidden ? [x.path] : []))
+    .filter((x) => !said(homeShort(x)))
+    .map((x) => named(homeShort(x)));
   const lines = left.flatMap((r) => OWN_WAY[r.label] ?? []);
   if (stop.length)
     lines.push(
       `- These are refused here, so stop asking for them: ${stop.join(", ")}. Find another way, or ask your person.`,
+    );
+  if (files.length)
+    lines.push(
+      `- No setting can open these files, so stop asking for them: ${[...new Set(files)].join(", ")}.`,
     );
   return { rules, text: lines.join("\n") };
 }
@@ -197,7 +210,11 @@ export function coachCovered(
   personaOf?: PersonaOf,
 ): boolean {
   if (!COVERABLE.includes(f.kind)) return false;
-  if (f.kind === "denials" && !f.refused?.length) return false;
+  if (f.kind === "denials") {
+    const fresh = { instructions: "", allowedCommands: [], shipped: false };
+    if (!f.refused?.length || !deniedChange(f.refused, [], fresh).text)
+      return false;
+  }
   if (typeof f.persona !== "string" || typeof f.workspace !== "string")
     return false;
   if (!personaOf?.(f.persona, f.workspace)) return false;
@@ -490,5 +507,9 @@ export function openFindings(
   findings: readonly CoachFinding[],
 ): CoachFinding[] {
   const gone = new Set(readDismissals(stateDir).map((d) => d.id));
-  return findings.filter((f) => !gone.has(f.id));
+  return findings
+    .filter((f) => !gone.has(f.id))
+    .map((f) =>
+      f.refused ? { ...f, refused: flagHidden(f.refused, stateDir) } : f,
+    );
 }

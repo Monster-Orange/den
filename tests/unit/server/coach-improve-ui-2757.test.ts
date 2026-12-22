@@ -3,6 +3,7 @@ import {
   coachTabView,
   improveDialogBody,
   previewAdd,
+  willItems,
 } from "../../../src/coach/ui/coach-tab.js";
 
 const g = globalThis as unknown as { window?: unknown };
@@ -133,5 +134,44 @@ describe("the preview follows what is ticked to allow", () => {
     expect(
       previewAdd("STOP: `gh pr`. END", [DENIED.refused[0]], ["gh pr"]),
     ).toBe("");
+  });
+});
+
+describe("issue 3379: the dialog says what Apply will do", () => {
+  const F = {
+    kind: "denials",
+    agent: "builder",
+    persona: "worker",
+    window: { days: 7 },
+    refused: [
+      { label: "cd", n: 27 },
+      { label: "gh pr", rule: "gh pr", n: 4 },
+      {
+        label: "Read",
+        n: 21,
+        paths: [{ path: "src/a.ts" }, { path: "/x/y", hidden: true }],
+      },
+    ],
+    apply: { add: "- one\n- " + "x".repeat(200) },
+  } as never;
+
+  it("has a row per command, a row per path, and fits the text box", () => {
+    const html = improveDialogBody(F);
+    expect(html.match(/data-note="coach-persona-line"/g)).toHaveLength(1);
+    expect(html.match(/class="co-rule"/g)).toHaveLength(2);
+    expect(html.match(/class="co-path"/g)).toHaveLength(2);
+    expect(html.match(/data-note="coach-hidden"/g)).toHaveLength(1);
+    expect(Number(/rows="(\d+)"/.exec(html)![1])).toBeGreaterThanOrEqual(7);
+  });
+
+  it("lists the lines, each ticked rule and the hidden files", () => {
+    const keys = (allowed: string[]) =>
+      willItems(F, "a\nb", allowed).map((x: string) => x.split(/[:\]]/)[0]);
+    expect(keys([])).toEqual(["[co.ap.will.lines", "[co.ap.will.files"]);
+    expect(keys(["gh pr"])).toEqual([
+      "[co.ap.will.lines",
+      "[co.ap.will.allow",
+      "[co.ap.will.files",
+    ]);
   });
 });

@@ -1,4 +1,3 @@
-import { agentPagePath } from "../shared/agent-links.js";
 import type { CoachAgentRow, CoachReport } from "./breakdown.js";
 import type { CoachFinding, FindingKind } from "./findings.js";
 import type { Improved } from "./improved.js";
@@ -208,9 +207,7 @@ export function buildCoachPage(i: PageInput): CoachPage {
         }
       : {}),
     ...(i.told?.[f.id] ? { told: i.told[f.id] } : {}),
-    ...(i.stopped?.has(f.agent)
-      ? { start: agentPagePath(f.workspace, f.agent) }
-      : {}),
+    ...(i.stopped?.has(f.agent) ? { stopped: true as const } : {}),
   }));
   const order = (a: CoachPageFinding, b: CoachPageFinding) =>
     b.cost.count - a.cost.count || a.id.localeCompare(b.id);

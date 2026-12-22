@@ -86,6 +86,11 @@ function FindingButtons({
   const applied = f.applied;
   return (
     <div className="cp-fb">
+      {f.stopped && !f.told && !applied && (
+        <small className="cp-why" data-stopped="">
+          {t("sa.idle", { name: f.agent })}
+        </small>
+      )}
       {applied && (
         <span className="cp-said" data-applied="" data-apply-state="applied">
           {t("co.pg.applied", { when: stamp(o, applied.at) })}
@@ -128,17 +133,12 @@ function FindingButtons({
             className={buttonClass()}
             data-act="tell"
             data-id={f.id}
-            disabled={busy || !!f.start}
+            disabled={busy || !!f.stopped}
             aria-label={t("co.im.tell", { agent: f.agent })}
             onClick={act(o.tell)}
           >
             {t("co.pg.tell")}
           </button>
-          {f.start && (
-            <a className={buttonClass()} data-act="start" href={f.start}>
-              {t("fix.startX", { s: f.agent })}
-            </a>
-          )}
         </>
       )}
       {f.canImprove && state !== "waiting" && state !== "applied" && (

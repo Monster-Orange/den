@@ -3,14 +3,39 @@ import * as path from "path";
 import { sandboxHidesPath } from "../shared/agents/sandbox.js";
 import type { RefusedAction } from "./findings.js";
 
-function shortPath(p: string, root: string | undefined): string {
-  for (const [base, as] of [
-    [root, ""],
-    [os.homedir(), "~/"],
-  ] as const)
-    if (base && p.startsWith(base + path.sep))
-      return as + p.slice(base.length + 1);
-  return p;
+const within = (p: string, base: string | undefined) =>
+  !!base && p.startsWith(base + path.sep);
+
+export const homeShort = (p: string): string =>
+  within(p, os.homedir()) ? "~/" + p.slice(os.homedir().length + 1) : p;
+
+type Path = { path: string; hidden?: true };
+
+function mapPaths(
+  refused: readonly RefusedAction[],
+  to: (p: Path) => Path,
+): RefusedAction[] {
+  return refused.map((r) =>
+    r.paths
+      ? {
+          ...r,
+          paths: r.paths.map((x) =>
+            to(typeof x === "string" ? { path: x } : x),
+          ),
+        }
+      : r,
+  );
+}
+
+export function flagHidden(
+  refused: readonly RefusedAction[],
+  stateDir: string,
+): RefusedAction[] {
+  return mapPaths(refused, (x) =>
+    x.hidden || (path.isAbsolute(x.path) && sandboxHidesPath(x.path, stateDir))
+      ? { path: x.path, hidden: true }
+      : { path: x.path },
+  );
 }
 
 export function markHidden(
@@ -18,19 +43,10 @@ export function markHidden(
   stateDir: string,
   root?: string,
 ): RefusedAction[] {
-  return refused.map((r) =>
-    r.paths
-      ? {
-          ...r,
-          paths: r.paths.map((x) => {
-            const p = typeof x === "string" ? x : x.path;
-            const hidden = path.isAbsolute(p) && sandboxHidesPath(p, stateDir);
-            const short = shortPath(p, root);
-            return hidden
-              ? { path: short, hidden: true as const }
-              : { path: short };
-          }),
-        }
-      : r,
-  );
+  return mapPaths(flagHidden(refused, stateDir), (x) => ({
+    ...x,
+    path: within(x.path, root)
+      ? x.path.slice(root!.length + 1)
+      : homeShort(x.path),
+  }));
 }

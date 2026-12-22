@@ -72,20 +72,19 @@ describe("issue 3379: a change is offered only when it changes something", () =>
   it("a second finding with a new refusal still adds only that one", () => {
     const once = after(apply(finding("denials", { refused }), persona()));
     const more = finding("denials", {
-      refused: [...refused, { label: "Write", n: 3 }],
+      refused: [...refused, { label: "rm", n: 3 }],
     });
     const a = apply(more, once)!;
-    expect(a.add).toContain("`Write`");
-    expect(a.add).not.toContain("`Read`");
+    expect(a.add).toContain("`rm`");
     expect(a.add).not.toContain("sleep");
   });
 
   it("cd and sleep get their own way instead of a stop-asking line", () => {
     const a = apply(finding("denials", { refused }), persona())!;
-    expect(a.add!.split("\n")).toHaveLength(3);
+    expect(a.add!.split("\n")).toHaveLength(2);
     expect(a.add).not.toContain("`cd`");
     expect(a.add).not.toContain("`sleep`");
-    expect(a.add).toContain("`Read`");
+    expect(a.add).not.toContain("Read");
   });
 
   it("a rule the persona already allows is not offered again", () => {
@@ -104,9 +103,8 @@ describe("issue 3379: a change is offered only when it changes something", () =>
     ];
     const a = apply(finding("denials", { refused: list }), persona())!;
     const out = previewAdd(a.add, list, ["gh pr"]);
-    expect(out).toContain("`Read`");
     expect(out).not.toContain("`gh pr`");
-    expect(out.split("\n")).toHaveLength(2);
+    expect(out.split("\n")).toHaveLength(1);
   });
 
   it("keeps the refused Read path and gives cd and sleep no rule", async () => {
@@ -208,11 +206,11 @@ describe("issue 3379: Worth doing holds only what works now", () => {
     expect(p.worth.map((f) => f.id).sort()).toEqual(["denials:a", "denials:d"]);
   });
 
-  it("a stopped agent's row says so and links to its row", async () => {
+  it("a stopped agent's row says so", async () => {
     const p = await page([F("denials:a"), F("denials:b")], ["b"]);
     const row = (id: string) => p.worth.find((f) => f.id === id)!;
-    expect(row("denials:a").start).toBeUndefined();
-    expect(row("denials:b").start).toBe("/agents?project=shop&agent=b");
+    expect(row("denials:a").stopped).toBeUndefined();
+    expect(row("denials:b").stopped).toBe(true);
   });
 
   it("the server agent's own finding with no change is not worth", async () => {
@@ -272,5 +270,28 @@ describe("issue 3379: applied and told rows", () => {
     log.mark("b", "2026-12-22T00:00:00.000Z");
     log.keep(new Set(["b"]));
     expect(Object.keys(log.read())).toEqual(["b"]);
+  });
+});
+
+describe("issue 3379: a bare tool is never named in the persona", () => {
+  const onlyRead = (paths: { path: string; hidden?: true }[]) =>
+    finding("denials", { refused: [{ label: "Read", n: 9, paths }] });
+
+  it("names only the files no setting can open", () => {
+    const f = onlyRead([
+      { path: "src/a.ts" },
+      { path: "/state/audit.jsonl", hidden: true },
+    ]);
+    const a = apply(f, persona())!;
+    expect(a.add).toContain("`/state/audit.jsonl`");
+    expect(a.add).not.toContain("src/a.ts");
+    expect(a.add).not.toContain("`Read`");
+    expect(coachCovered(f as never, () => true, of(after(a)))).toBe(true);
+  });
+
+  it("with nothing hidden there is nothing to apply, and nothing applied", () => {
+    const f = onlyRead([{ path: "src/a.ts" }]);
+    expect(apply(f, persona())).toBeUndefined();
+    expect(coachCovered(f as never, () => true, of(persona()))).toBe(false);
   });
 });

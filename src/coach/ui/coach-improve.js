@@ -13,28 +13,105 @@ function decidedWhen(a) {
 
 const OWN_WAY = ["cd", "sleep"];
 
-const pathRow = (p) =>
-  `<span class="co-muted co-path"${p.hidden ? ' data-note="coach-hidden"' : ""}><code>${esc(p.path)}</code>` +
-  (p.hidden ? ` ${esc(t("co.im.hidden"))}` : "") +
-  `</span>`;
+const lock = `<svg class="co-lock" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 7V5a3 3 0 0 1 6 0v2h1v7H4V7h1Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z"/></svg>`;
 
 function allowCell(r) {
   if (r.rule)
     return `<label class="co-allow"><input type="checkbox" data-rule="${esc(r.rule)}"> ${esc(t("co.im.allow"))}</label>`;
-  if (OWN_WAY.includes(r.label)) return "";
-  return `<span class="co-muted co-noallow" data-note="coach-no-allow">${esc(t("co.im.noAllow"))}</span>`;
+  const [note, key] = OWN_WAY.includes(r.label)
+    ? ["coach-persona-line", "co.im.line"]
+    : ["coach-no-allow", "co.im.noAllow"];
+  return `<span class="co-muted co-noallow" data-note="${note}">${esc(t(key))}</span>`;
 }
 
-const ruleRows = (f) =>
-  (f.refused ?? [])
+const ruleRows = (list) =>
+  list
     .map(
       (r) =>
-        `<li class="co-rule"><span class="co-rule-name"><code>${esc(r.label)}</code> <span class="co-muted">${esc(t("co.im.times", { n: r.n }))}</span></span>` +
-        allowCell(r) +
-        (r.paths ?? []).map(pathRow).join("") +
-        `</li>`,
+        `<li class="co-rule"><span class="co-rule-name"><code>${esc(r.label)}</code> <span class="co-muted">${esc(t("co.im.times", { n: r.n }))}</span></span>${allowCell(r)}</li>`,
     )
     .join("");
+
+const pathRow = (p) =>
+  `<li class="co-path"${p.hidden ? ' data-note="coach-hidden"' : ""}><code>${esc(p.path)}</code>` +
+  (p.hidden
+    ? `<span class="co-muted co-none">${lock}<span>${esc(t("co.im.hidden"))}</span></span>`
+    : "") +
+  `</li>`;
+
+const sec = (key) => `<h3 class="co-sec">${esc(t(key))}</h3>`;
+const muted = (text) => `<p class="dk-text co-muted">${esc(text)}</p>`;
+
+function commandsHtml(f, days) {
+  const list = (f.refused ?? []).filter((r) => r.label !== "Read");
+  if (!list.length) return muted(t("co.im.noCommands", { days }));
+  return (
+    sec("co.im.commands") +
+    muted(t("co.im.days", { days })) +
+    `<ul class="co-rules">${ruleRows(list)}</ul>`
+  );
+}
+
+function filesHtml(f, days) {
+  const read = (f.refused ?? []).find((r) => r.label === "Read");
+  if (!read) return "";
+  const paths = read.paths ?? [];
+  const lead = paths.length ? "co.im.files.lead" : "co.im.files.none";
+  return (
+    sec("co.im.files") +
+    muted(t(lead, { n: read.n, days })) +
+    (paths.length
+      ? `<ul class="co-rules">${paths.map(pathRow).join("")}</ul>`
+      : "")
+  );
+}
+
+export function willItems(f, text, allowed) {
+  if (f.kind === "subagent_opus")
+    return [
+      t("co.ap.change.subagent_opus", applyVars(f)),
+      t("co.im.next", applyVars(f)),
+    ];
+  const n = String(text ?? "")
+    .split("\n")
+    .filter((l) => l.trim()).length;
+  const vars = { ...applyVars(f), n };
+  return [
+    ...(n ? [t(n === 1 ? "co.ap.will.line" : "co.ap.will.lines", vars)] : []),
+    ...allowed.map((rule) => t("co.ap.will.allow", { ...vars, rule })),
+    ...((f.refused ?? []).some((r) => r.paths?.some((p) => p.hidden))
+      ? [t("co.ap.will.files", vars)]
+      : []),
+  ];
+}
+
+const willList = (items) => items.map((x) => `<li>${esc(x)}</li>`).join("");
+
+export function improveWillHtml(f) {
+  return `<div class="co-will" aria-live="polite"><b>${esc(t("co.ap.will"))}</b><ul>${willList(willItems(f, f.apply?.add, []))}</ul></div>`;
+}
+
+const addRows = (text) =>
+  Math.max(
+    3,
+    text.split("\n").reduce((n, l) => n + Math.ceil(l.length / 34 || 1), 0),
+  );
+
+export function improveDialogBody(f) {
+  const days = f.window?.days ?? 7;
+  const denials = f.kind === "denials";
+  return (
+    `<p class="dk-text">${esc(t(`co.ap.change.${f.kind}`, applyVars(f)))}</p>` +
+    (denials ? commandsHtml(f, days) : "") +
+    (f.apply?.add
+      ? `<p class="dk-text co-muted">${esc(t("co.im.lines", applyVars(f)))}</p><textarea class="co-add" data-add rows="${addRows(f.apply.add)}" maxlength="4000" aria-label="${esc(t("co.im.editLabel"))}">${esc(f.apply.add)}</textarea>`
+      : "") +
+    (denials ? filesHtml(f, days) : "") +
+    (f.apply?.copy
+      ? `<p class="dk-text co-muted">${esc(t("co.im.copy", { persona: f.persona }))}</p>`
+      : "")
+  );
+}
 
 export function previewAdd(add, refused, allowed) {
   const off = new Set(
@@ -55,23 +132,6 @@ export function previewAdd(add, refused, allowed) {
 
 const ticked = (d) =>
   [...d.querySelectorAll("[data-rule]:checked")].map((x) => x.dataset.rule);
-
-export function improveDialogBody(f) {
-  const rows = ruleRows(f);
-  return (
-    `<p class="dk-text">${esc(t(`co.ap.change.${f.kind}`, applyVars(f)))}</p>` +
-    (rows
-      ? `<p class="dk-text co-muted">${esc(t(f.refused.some((r) => r.rule) ? "co.im.refused" : "co.im.refused.none"))}</p><ul class="co-rules">${rows}</ul>`
-      : "") +
-    (f.apply?.add
-      ? `<textarea class="co-add" data-add rows="6" maxlength="4000" aria-label="${esc(t("co.im.editLabel"))}">${esc(f.apply.add)}</textarea>`
-      : "") +
-    (f.apply?.copy
-      ? `<p class="dk-text" data-note="coach-copy">${esc(t("co.im.copy"))}</p>`
-      : "") +
-    `<p class="dk-text co-muted">${esc(t("co.im.next", applyVars(f)))}</p>`
-  );
-}
 
 export function improvedLine(i) {
   if (!i) return "";
@@ -171,6 +231,20 @@ export function applyParts(f, wide) {
   }
 }
 
+const improveTitle = (f) =>
+  f.kind === "denials" && f.evidence?.denials_per_day !== undefined
+    ? t("co.pg.title.denials", {
+        agent: f.agent,
+        n: f.evidence.denials_per_day,
+      })
+    : null;
+
+function redoWill(dialog, f) {
+  const box = dialog.querySelector("[data-add]");
+  const list = dialog.querySelector(".co-will ul");
+  if (list) list.innerHTML = willList(willItems(f, box?.value, ticked(dialog)));
+}
+
 export function improveActions(c) {
   async function applyFinding(button, id, allow, add) {
     const body = {
@@ -204,8 +278,12 @@ export function improveActions(c) {
     const dialog = mountDialog(
       dialogHtml({
         id: "co-improve",
-        title: c.title(f),
+        kind: "panel",
+        size: "md",
+        sheet: true,
+        title: improveTitle(f) ?? c.title(f),
         body: improveDialogBody(f),
+        foot: improveWillHtml(f),
         actions: [
           { label: t("dlg.cancel"), value: "cancel" },
           { label: t("co.ap.apply"), value: "ok", kind: "primary" },
@@ -220,14 +298,18 @@ export function improveActions(c) {
       },
     );
     dialog.dialog.addEventListener("input", (e) => {
-      if (e.target.matches?.("[data-add]")) edited = true;
+      if (!e.target.matches?.("[data-add]")) return;
+      edited = true;
+      redoWill(dialog.dialog, f);
     });
     dialog.dialog.addEventListener("change", () => {
       const box = dialog.dialog.querySelector("[data-add]");
-      if (!box || !f.refused || edited) return;
-      const text = previewAdd(f.apply.add, f.refused, ticked(dialog.dialog));
-      box.value = text;
-      box.hidden = !text;
+      if (box && f.refused && !edited) {
+        const text = previewAdd(f.apply.add, f.refused, ticked(dialog.dialog));
+        box.value = text;
+        box.hidden = !text;
+      }
+      redoWill(dialog.dialog, f);
     });
     if ((await dialog.closed) === "ok")
       await applyFinding(button, id, allow, add);
