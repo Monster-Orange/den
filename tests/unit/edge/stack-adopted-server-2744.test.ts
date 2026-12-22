@@ -19,7 +19,11 @@ import {
   thisDen,
 } from "../../../src/projects/stacks/claims.js";
 import { writeStackRoutes } from "../../../src/projects/stacks/route-write.js";
-import { stackDown, stackUp } from "../../../src/projects/stacks/runtime.js";
+import {
+  assertStackStartable,
+  stackDown,
+  stackUp,
+} from "../../../src/projects/stacks/runtime.js";
 import { downBeforeUnrouting } from "../../../src/projects/stacks/stop-order.js";
 import type {
   ResolvedProject,
@@ -28,9 +32,24 @@ import type {
 import { getProfile } from "../../../src/shared/paths.js";
 import { envName } from "../../../src/shared/profile.js";
 
+let mockContainers = "";
+const mockRan: string[][] = [];
+
 jest.mock("child_process", () => ({
   ...(jest.requireActual("child_process") as object),
-  spawnSync: () => ({ status: 0, stdout: "", stderr: "" }),
+  spawnSync: (_cmd: string, args: string[] = []) => {
+    mockRan.push(args);
+    const listing = args[0] === "ps" && args.includes("-a");
+    return {
+      status: 0,
+      stdout: listing
+        ? mockContainers
+        : args.includes("den-edge")
+          ? "true\n"
+          : "",
+      stderr: "",
+    };
+  },
 }));
 
 const homeKey = envName(getProfile(), "HOME");
@@ -90,6 +109,8 @@ beforeEach(() => {
     env: {},
     profiles: [],
   };
+  mockContainers = "";
+  mockRan.length = 0;
   put(ADOPTED_FILE, JSON.stringify({ api: 1 }));
   put("dynamic/stack-webapp-main.yml", "x");
   put("rejected/stack-webapp-main.yml", "y");
@@ -161,5 +182,56 @@ describe("an adopted edge folder behind the shared edge's API (#2744)", () => {
       expect.objectContaining({ code: "edge_adopted.stopped" }),
     );
     expect(tree(edge.stateDir)).toEqual(before);
+  });
+});
+
+describe("a second Den behind the shared edge's API (#2744)", () => {
+  const theirs = () => {
+    edge = {
+      ...edge,
+      managed: false,
+      tls: { strategy: "files" },
+    } as unknown as EdgeConfig;
+    put(
+      "dynamic/routes.yml",
+      "http:\n  routers:\n    stack-webapp-app:\n      rule: Host(`app.webapp.acme.localhost`)\n",
+    );
+  };
+
+  it("leaves a route's name to the server, to start, stop and claim", () => {
+    theirs();
+    expect(() => assertStackStartable(context(server()), stack)).not.toThrow();
+    expect(claimStack(edge, "webapp", ["app"], true)).toBe(false);
+    expect(() => stackDown(context(server()), stack)).not.toThrow();
+  });
+
+  it("still refuses a stack name another Den claimed", () => {
+    theirs();
+    put(
+      "claims/webapp.json",
+      JSON.stringify({ id: "other", name: "den2", root: "/other" }),
+    );
+    expect(() => assertStackStartable(context(server()), stack)).toThrow(
+      expect.objectContaining({ code: "stack_claim.stack_taken" }),
+    );
+  });
+
+  it("stack up is refused when another Den's containers have the name", () => {
+    theirs();
+    mockContainers = "webapp-main-frontend-1\tanother-den\t/other/compose.yml";
+    const before = tree(edge.stateDir);
+    expect(() => stackUp(context(server()), stack)).toThrow(
+      "webapp-main-frontend-1",
+    );
+    expect(mockRan.filter((a) => a.includes("up"))).toEqual([]);
+    expect(tree(edge.stateDir)).toEqual(before);
+  });
+
+  it("without the API the managing Den's name still wins", () => {
+    theirs();
+    fs.rmSync(path.join(edge.stateDir, ADOPTED_FILE));
+    expect(() => assertStackStartable(context(), stack)).toThrow(
+      expect.objectContaining({ code: "stack_claim.host_taken" }),
+    );
   });
 });

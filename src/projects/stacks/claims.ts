@@ -130,11 +130,13 @@ export function assertStackFree(
   edge: EdgeConfig,
   stack: string,
   routes: readonly string[],
+  shared = false,
 ): void {
   const me = thisDen().id;
   const claim = readClaim(edge.stateDir, stack);
   if (claim && claim.id !== me)
     throw new StackClaimError("stack_claim.stack_taken", stack, claim);
+  if (shared) return;
   const mine = new Set(stackHosts(edge, stack, routes));
   for (const { text, header } of routeFiles(edge.stateDir)) {
     if (header ? header.id === me : edge.managed !== false) continue;
@@ -154,17 +156,19 @@ export function assertStackStoppable(
   edge: EdgeConfig,
   stack: string,
   routes: readonly string[],
+  shared = false,
 ): void {
   if (readClaim(edge.stateDir, stack)?.id !== thisDen().id)
-    assertStackFree(edge, stack, routes);
+    assertStackFree(edge, stack, routes, shared);
 }
 
 export function claimStack(
   edge: EdgeConfig,
   stack: string,
   routes: readonly string[],
+  shared = false,
 ): boolean {
-  assertStackFree(edge, stack, routes);
+  assertStackFree(edge, stack, routes, shared);
   if (adoptedMark(edge.stateDir)) return false;
   const had = readClaim(edge.stateDir, stack);
   if (had) {
@@ -184,7 +188,7 @@ export function claimStack(
     return true;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-    assertStackFree(edge, stack, routes);
+    assertStackFree(edge, stack, routes, shared);
     return false;
   }
 }
