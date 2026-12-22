@@ -429,7 +429,13 @@ export class HubAgentTokens {
       this.markRefused(hub.url);
     } else if (why === "cannot_mint") {
       this.pacing.backOff(this.installKey(hub), s.retrySeconds);
+      if (!this.installStands.has(this.installKey(hub)))
+        this.log(
+          `agents use the install's token: this Hub role can't mint agent tokens (hub_role_cannot_mint, ${code})`,
+        );
       this.installStands.add(this.installKey(hub));
+    } else if (why === "other_403") {
+      this.pacing.backOff(this.installKey(hub), s.retrySeconds);
     } else if (why === "not_offered")
       this.notOffered = {
         url: hub.url,

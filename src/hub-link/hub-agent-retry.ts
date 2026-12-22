@@ -52,10 +52,18 @@ export class MintPacing {
   }
 }
 
+export const ROLE_CANNOT_MINT_CODES: readonly string[] = [
+  "agents_manage_missing",
+  "role_refused",
+  "agent_role_refused",
+  "guest_refused",
+];
+
 export type MintRefusal =
   | "connection_gone"
   | "not_allowed"
   | "cannot_mint"
+  | "other_403"
   | "wrong_token"
   | "bad_request"
   | "not_offered"
@@ -66,7 +74,8 @@ export function mintRefusal(e: unknown): MintRefusal {
   if (e.kind === "rejected" || e.status === 401) return "connection_gone";
   if (e.code === INSTALL_TOKEN_REQUIRED) return "wrong_token";
   if (e.code === AGENTS_NOT_COVERED) return "not_allowed";
-  if (e.kind === "forbidden" || e.status === 403) return "cannot_mint";
+  if (e.code && ROLE_CANNOT_MINT_CODES.includes(e.code)) return "cannot_mint";
+  if (e.kind === "forbidden" || e.status === 403) return "other_403";
   if (e.status === 404 || e.status === 405) return "not_offered";
   if (e.status === 400) return "bad_request";
   return "outage";

@@ -8,7 +8,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- Each agent reaches Hub with its own token. Den asks Hub for it on its own, and the bell says when Hub needs reconnecting.
 - "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use `agents personas copy-to-hub` (add `--dry-run` to only list), or the MCP tool `persona_copy_all`. An agent can ask for it; only your Allow runs it.
 - A project's lead agent can restart its own project's agents and keep their conversations (issue 3156): `agent_restart`, a held write that follows the approval policy. One Allow covers the whole list and shows each agent, the reason and whether it is mid-turn. An agent that is mid-turn restarts when its turn ends.
 
