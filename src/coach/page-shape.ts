@@ -8,6 +8,7 @@ export type CoachCostUnit =
   | "repeated_messages"
   | "unanswered_messages"
   | "dear_calls"
+  | "fork_calls"
   | "compactions"
   | "megabytes"
   | "wasted_asks";

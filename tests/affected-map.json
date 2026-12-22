@@ -2135,6 +2135,7 @@
         "src/coach/ui/coach-count.js",
         "src/coach/ui/coach-improve.js",
         "src/coach/ui/coach-tab.js",
+        "src/coach/ui/coach-words.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
       ],

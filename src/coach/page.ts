@@ -38,6 +38,7 @@ const MB = 1024 * 1024;
 
 const UNIT: Record<FindingKind, CoachCostUnit> = {
   subagent_opus: "dear_calls",
+  subagent_fork: "fork_calls",
   polling: "extra_calls",
   no_rotation: "compactions",
   denials: "stops",
@@ -72,6 +73,8 @@ export function costOf(
         ),
         unit,
       };
+    case "subagent_fork":
+      return { count: week(e.fork_calls ?? 0), unit };
     case "ask_r12":
       return {
         count: week(
@@ -122,6 +125,8 @@ function currentMeasure(
       return row.perDay?.denials_per_day ?? null;
     case "subagent_opus":
       return row.metrics?.subagent_opus_pct ?? null;
+    case "subagent_fork":
+      return row.metrics?.fork_opus_calls ?? null;
     case "ask_r12":
       return row.asks?.metrics.ask_r12_pass_pct ?? null;
     case "ask_wait":
