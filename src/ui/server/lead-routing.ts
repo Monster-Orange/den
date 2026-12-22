@@ -96,3 +96,11 @@ export async function tellLead(
     return false;
   }
 }
+
+export function leadStuckText(
+  agent: string,
+  name: string,
+  words: string,
+): string {
+  return `Den: ${name} (agent ${agent}) is stopped on a dialog and takes no work until someone answers it in its terminal. It reads: ${words}. Ask your person to answer it.`;
+}

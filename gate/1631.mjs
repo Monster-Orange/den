@@ -90,7 +90,7 @@ export async function run(ctx, state) {
   return r;
 }
 
-async function settingsRow(ctx) {
+export async function settingsRow(ctx) {
   const out = {};
   const data = await ctx.api("/api/settings");
   const pack = data?.skill_packs?.packs?.find((p) => p.name === "pstack");
@@ -106,6 +106,19 @@ async function settingsRow(ctx) {
     globalThis.denShell.t("set.ui.skillPackLicence"),
   );
   const licence = p.getByRole("link", { name: licenceWord, exact: true });
+  const foldWord = await p.evaluate(
+    (key) => globalThis.denShell.t(key),
+    "set.layout.chooseSkills",
+  );
+  const fold = p
+    .getByRole("dialog")
+    .getByText(
+      new RegExp(
+        foldWord.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace("{n}", "\\d+"),
+      ),
+    );
+  await tree.waitFor({ timeout: 5000 }).catch(() => undefined);
+  if (!(await tree.count())) await fold.click();
   await tree.waitFor({ timeout: 20000 }).catch(() => undefined);
   out.treeText =
     (await tree.count()) === 1 &&
