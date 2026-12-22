@@ -37,6 +37,7 @@ config and manifest changes a distribution must make to move to it under
 - A test run given an estimate is no longer called overdue against the usual time of other commands: only past runs under the same label can shorten what was asked (issue 1537).
 - A refused `stack down` keeps the stack's routes, so a stack that is still running stays reachable (issue 3314).
 - The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
+- A test now holds the bell's 99+ count inside its 44 px tap area on a phone's top bar (issue 3279).
 
 ## [0.4.128] - 2026-12-21
 
