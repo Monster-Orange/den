@@ -149,6 +149,50 @@ const SUBAGENT_FILE = /[\\/]subagents[\\/]/;
 
 export { mapLimited };
 
+async function statsSinceModelChange(
+  o: CoachOptions,
+  rec: AgentRecord,
+  src: UsageSource,
+  files: readonly string[],
+  stats: readonly TranscriptStats[],
+  since: number,
+): Promise<readonly TranscriptStats[]> {
+  const changed = subagentModelChangedAt(o.stateDir, rec);
+  if (changed === undefined || changed <= since) return stats;
+  return mapLimited(
+    files.filter((f) => SUBAGENT_FILE.test(f)),
+    MINE_AT_ONCE,
+    (f) => src.mine(f, { since: changed }),
+  );
+}
+
+async function asksOf(
+  o: CoachOptions,
+  src: UsageSource,
+  files: readonly string[],
+  since: number,
+): Promise<CoachAgentRow["asks"]> {
+  const read = src.asks;
+  if (!read) return undefined;
+  const asks = await mapLimited(
+    files.filter((f) => !SUBAGENT_FILE.test(f)),
+    MINE_AT_ONCE,
+    (f) => read(f, { since, maxWords: o.sentenceWords }),
+  );
+  const merged: AskStats = {
+    asks: asks.flatMap((a) => a.asks),
+    sends: asks.flatMap((a) => a.sends),
+    received: asks.flatMap((a) => a.received),
+    prompts: keepNewest(
+      asks.flatMap((a) => a.prompts ?? []),
+      MAX_KEPT_PROMPTS,
+    ),
+    refused: asks.flatMap((a) => a.refused ?? []),
+    polls: asks.flatMap((a) => a.polls ?? []),
+  };
+  return { metrics: askMetrics(asks, o.days), stats: merged };
+}
+
 export async function coachBreakdown(
   records: readonly AgentRecord[],
   o: CoachOptions,
@@ -224,41 +268,15 @@ export async function coachBreakdown(
     const rot = readRotation(agentFilesDir(o.stateDir, rec.id));
     if (rot && rot.conversation && rot.conversation === rec.resumeToken)
       row.current = { compactions: rot.compactions, after: rot.after };
-    const changed = subagentModelChangedAt(o.stateDir, rec);
-    const moved =
-      changed === undefined || changed <= since
-        ? stats
-        : await mapLimited(
-            files.filter((f) => SUBAGENT_FILE.test(f)),
-            MINE_AT_ONCE,
-            (f) => src.mine(f, { since: changed }),
-          );
+    const moved = await statsSinceModelChange(o, rec, src, files, stats, since);
     row.metrics = { ...metrics, ...subagentShare(moved) };
     row.perDay = perDayOf(metrics, o.days);
     row.models = {
       main: modelsOf(stats).main,
       subagent: modelsOf(moved).subagent,
     };
-    if (src.asks) {
-      const read = src.asks;
-      const asks = await mapLimited(
-        files.filter((f) => !SUBAGENT_FILE.test(f)),
-        MINE_AT_ONCE,
-        (f) => read(f, { since, maxWords: o.sentenceWords }),
-      );
-      const merged: AskStats = {
-        asks: asks.flatMap((a) => a.asks),
-        sends: asks.flatMap((a) => a.sends),
-        received: asks.flatMap((a) => a.received),
-        prompts: keepNewest(
-          asks.flatMap((a) => a.prompts ?? []),
-          MAX_KEPT_PROMPTS,
-        ),
-        refused: asks.flatMap((a) => a.refused ?? []),
-        polls: asks.flatMap((a) => a.polls ?? []),
-      };
-      row.asks = { metrics: askMetrics(asks, o.days), stats: merged };
-    }
+    const asks = await asksOf(o, src, files, since);
+    if (asks) row.asks = asks;
     all.push(...stats);
   };
   for (const [i, rec] of records.entries()) {

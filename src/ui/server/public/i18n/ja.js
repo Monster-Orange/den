@@ -4396,7 +4396,6 @@
     "co.f.hide": "隠す",
     "co.f.dismissedAt": "{when} に閉じました",
     "co.f.subagent_fork.t": "{agent} は fork サブエージェントで Opus を使っています",
-      "{agent} は調査と確認を Opus の fork で実行しています",
     "co.f.subagent_fork.why":
       "サブエージェント呼び出し {forks} 件が fork で Opus を使いました。モデル設定で変えられる {calls} 件とは別に数えています。fork は常に親のモデルで動きます。",
     "co.f.subagent_opus.t":

@@ -122,16 +122,17 @@ function headType(line: string): string | null {
   return m ? m[1] : null;
 }
 
-function isFork(file: string): boolean {
-  if (!/[\\/]subagents[\\/]/.test(file)) return false;
+function subagentKind(file: string) {
+  if (!/[\\/]subagents[\\/]/.test(file)) return { subagent: false };
   try {
     const meta = fs.readFileSync(
       file.replace(/\.jsonl$/, ".meta.json"),
       "utf-8",
     );
-    return (JSON.parse(meta) as { agentType?: unknown }).agentType === "fork";
+    const { agentType } = JSON.parse(meta) as { agentType?: unknown };
+    return { subagent: true, ...(agentType === "fork" ? { fork: true } : {}) };
   } catch {
-    return false;
+    return { subagent: true };
   }
 }
 
@@ -141,8 +142,7 @@ export async function mineTranscript(
 ): Promise<TranscriptStats> {
   const r: TranscriptStats = {
     file,
-    subagent: /[\\/]subagents[\\/]/.test(file),
-    ...(isFork(file) ? { fork: true } : {}),
+    ...subagentKind(file),
     calls: 0,
     tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     models: {},
