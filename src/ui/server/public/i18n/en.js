@@ -5034,6 +5034,7 @@
     "co.pg.title.polling": "{agent} polls a lot",
     "co.pg.title.no_rotation": "{agent} has run too long",
     "co.pg.title.denials": "{agent} is refused {n} times a day",
+    "co.pg.title.denials.one": "{agent} is refused {n} time a day",
     "co.pg.title.denials.any": "{agent} is refused often",
     "co.pg.title.transcript_size": "{agent}’s conversation file is very big",
     "co.pg.title.ask_r12": "{agent} asks you unclear questions",

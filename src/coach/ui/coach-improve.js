@@ -235,9 +235,12 @@ export function applyParts(f, wide) {
   }
 }
 
+export const denialsTitleKey = (n) =>
+  n === 1 ? "co.pg.title.denials.one" : "co.pg.title.denials";
+
 const improveTitle = (f) =>
   f.kind === "denials" && f.evidence?.denials_per_day !== undefined
-    ? t("co.pg.title.denials", {
+    ? t(denialsTitleKey(f.evidence.denials_per_day), {
         agent: f.agent,
         n: f.evidence.denials_per_day,
       })

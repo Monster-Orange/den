@@ -4377,6 +4377,7 @@
     "co.pg.title.polling": "{agent} は何度も確認しています",
     "co.pg.title.no_rotation": "{agent} は長く動き続けています",
     "co.pg.title.denials": "{agent} は1日に{n}回拒否されています",
+    "co.pg.title.denials.one": "{agent} は1日に{n}回拒否されています",
     "co.pg.title.denials.any": "{agent} はよく拒否されています",
     "co.pg.title.transcript_size": "{agent} の会話ファイルが大きすぎます",
     "co.pg.title.ask_r12": "{agent} の質問が分かりにくいです",

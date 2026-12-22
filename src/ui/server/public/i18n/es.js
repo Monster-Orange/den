@@ -4533,6 +4533,7 @@
     "co.pg.title.polling": "{agent} consulta demasiado",
     "co.pg.title.no_rotation": "{agent} lleva demasiado tiempo en marcha",
     "co.pg.title.denials": "A {agent} se le deniega {n} veces al día",
+    "co.pg.title.denials.one": "A {agent} se le deniega {n} vez al día",
     "co.pg.title.denials.any": "A {agent} se le deniega a menudo",
     "co.pg.title.transcript_size":
       "El archivo de conversación de {agent} es muy grande",

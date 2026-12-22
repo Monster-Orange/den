@@ -176,10 +176,15 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
           {f.kind === "denials"
             ? f.detail?.perDay === undefined
               ? t("co.pg.title.denials.any", { agent: f.agent })
-              : t("co.pg.title.denials", {
-                  agent: f.agent,
-                  n: f.detail.perDay,
-                })
+              : t(
+                  f.detail.perDay === 1
+                    ? "co.pg.title.denials.one"
+                    : "co.pg.title.denials",
+                  {
+                    agent: f.agent,
+                    n: f.detail.perDay,
+                  },
+                )
             : t(`co.pg.title.${f.kind}`, { agent: f.agent })}
         </b>
         <p>
