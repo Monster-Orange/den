@@ -179,13 +179,15 @@ for (const engine of ["chromium", "webkit"]) {
       if (!b) return;
       const p = await open(b);
       await p.locator("#host-ask").click();
-      await p.locator("dialog.dk-dlg[open]").waitFor();
+      await p.locator("dialog[data-dk-kind=confirm][open]").waitFor();
       await p.evaluate(() => {
         const old = document.getElementById("host-ask")!;
         old.replaceWith(old.cloneNode(true));
       });
       await p.keyboard.press("Escape");
-      await p.locator("dialog.dk-dlg").waitFor({ state: "detached" });
+      await p
+        .locator("dialog[data-dk-kind=confirm]")
+        .waitFor({ state: "detached" });
       await expect(focused(p)).resolves.toBe("host-ask");
       await p.context().close();
     });
@@ -196,17 +198,21 @@ for (const engine of ["chromium", "webkit"]) {
       const p = await open(b);
       const errors: string[] = [];
       p.on("pageerror", (e) => errors.push(String(e)));
-      await p.evaluate(() =>
-        document.getElementById("host-ask")!.removeAttribute("id"),
-      );
-      await p.locator("main button:nth-of-type(2)").click();
-      await p.locator("dialog.dk-dlg[open]").waitFor();
       await p.evaluate(() => {
-        const old = document.querySelector("main button:nth-of-type(2)")!;
+        const b = document.getElementById("host-ask")!;
+        b.removeAttribute("id");
+        b.setAttribute("data-t", "ask");
+      });
+      await p.locator("[data-t=ask]").click();
+      await p.locator("dialog[data-dk-kind=confirm][open]").waitFor();
+      await p.evaluate(() => {
+        const old = document.querySelector("[data-t=ask]")!;
         old.replaceWith(old.cloneNode(true));
       });
       await p.keyboard.press("Escape");
-      await p.locator("dialog.dk-dlg").waitFor({ state: "detached" });
+      await p
+        .locator("dialog[data-dk-kind=confirm]")
+        .waitFor({ state: "detached" });
       await expect(focused(p)).resolves.toBe("body");
       expect(errors).toEqual([]);
       await p.context().close();
@@ -216,18 +222,21 @@ for (const engine of ["chromium", "webkit"]) {
       const b = browsers[engine];
       if (!b) return;
       const p = await open(b);
-      await p.evaluate(() =>
-        document.getElementById("host-ask")!.removeAttribute("id"),
-      );
-      await p.locator("main button:nth-of-type(2)").click();
-      await p.locator("dialog.dk-dlg[open]").waitFor();
+      await p.evaluate(() => {
+        const b = document.getElementById("host-ask")!;
+        b.removeAttribute("id");
+        b.setAttribute("data-t", "ask");
+      });
+      await p.locator("[data-t=ask]").click();
+      await p.locator("dialog[data-dk-kind=confirm][open]").waitFor();
       await p.keyboard.press("Escape");
-      await p.locator("dialog.dk-dlg").waitFor({ state: "detached" });
+      await p
+        .locator("dialog[data-dk-kind=confirm]")
+        .waitFor({ state: "detached" });
       await expect(
         p.evaluate(
           () =>
-            document.activeElement ===
-            document.querySelector("main button:nth-of-type(2)"),
+            document.activeElement === document.querySelector("[data-t=ask]"),
         ),
       ).resolves.toBe(true);
       await p.context().close();
