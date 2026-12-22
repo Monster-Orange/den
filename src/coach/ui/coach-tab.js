@@ -1,4 +1,12 @@
-import { esc, fmtDate, numbersHead, sh, t, turnOn, when } from "./coach-base.js";
+import {
+  esc,
+  fmtDate,
+  numbersHead,
+  sh,
+  t,
+  turnOn,
+  when,
+} from "./coach-base.js";
 import { markCoachSeen } from "./coach-count.js";
 import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 
@@ -577,9 +585,10 @@ let rev = 0;
 
 function applyExtra(id) {
   const f = (data?.findings ?? []).find((x) => x.id === id);
-  if (!f?.applied?.state) return null;
+  const state = f?.applied?.state ?? (f?.covered ? "applied" : null);
+  if (!state) return null;
   const p = applyParts({ ...f, improved: undefined }, false);
-  return { state: f.applied.state, html: p.chip + p.line };
+  return { state, html: p.chip + p.line };
 }
 
 const rowFocus = (id) =>

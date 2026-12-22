@@ -128,12 +128,17 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
           className={buttonClass()}
           data-act="tell"
           data-id={f.id}
-          disabled={busy}
+          disabled={busy || !!f.start}
           aria-label={t("co.im.tell", { agent: f.agent })}
           onClick={act(o.tell)}
         >
           {t("co.pg.tell")}
         </button>
+        {f.start && (
+          <a className={buttonClass()} data-act="start" href={f.start}>
+            {t("fix.startX", { s: f.agent })}
+          </a>
+        )}
         {f.canImprove && state !== "waiting" && state !== "applied" && (
           <button
             type="button"

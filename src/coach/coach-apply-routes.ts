@@ -7,6 +7,7 @@ import {
 } from "./findings.js";
 import { measureOf } from "./improved.js";
 import type { ApplyUndo, CoachUndo } from "./undo.js";
+import type { CoachToldLog } from "./told.js";
 
 export const COACH_APPLY_ROUTES = [
   "/api/coach/apply",
@@ -105,6 +106,7 @@ export interface CoachApplyDeps {
   personaOf?: PersonaOf;
   running: (agent: string) => Promise<boolean>;
   tell: (agent: string, text: string) => void;
+  told?: CoachToldLog;
   projectExists?: (ws: string) => boolean;
   now?: () => number;
 }
@@ -306,7 +308,21 @@ async function tellAgent(
     );
     return true;
   }
-  d.tell(f.agent, tellText(f));
+  const text = tellText(f);
+  if (d.told?.has(f.id, text)) {
+    d.sendJson(
+      res,
+      {
+        ok: false,
+        code: "already_told",
+        error: `${f.agent} already has this.`,
+      },
+      409,
+    );
+    return true;
+  }
+  d.tell(f.agent, text);
+  d.told?.mark(f.id, text);
   d.audit(req, {
     verb: "coach-tell",
     detail: `Coach finding ${f.id}: told ${f.agent}`,

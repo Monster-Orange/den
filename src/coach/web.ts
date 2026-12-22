@@ -33,6 +33,7 @@ import type { CoachApplyDeps } from "./coach-apply-routes.js";
 import type { CoachRouteDeps } from "./coach-routes.js";
 import {
   coachApplyFor,
+  coachCovered,
   dismissFinding,
   openFindings,
   readDismissals,
@@ -52,6 +53,9 @@ import { markSeen, readSeen, runThenForget } from "./seen.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
 import { readCoachReport } from "./store.js";
 import { coachUndo } from "./undo.js";
+import { markHidden } from "./hidden-paths.js";
+import { coachToldLog } from "./told.js";
+import type { RefusedAction } from "./findings.js";
 
 export interface CoachWebHost {
   agents: () => ReturnType<typeof resolveAgentsDeps>;
@@ -79,6 +83,14 @@ function lookups(host: CoachWebHost) {
       return Object.hasOwn(readWorkspacesFile().workspaces ?? {}, ws);
     } catch {
       return false;
+    }
+  }
+
+  function coachProjectDir(ws: string): string | undefined {
+    try {
+      return readWorkspacesFile().workspaces?.[ws]?.directory;
+    } catch {
+      return undefined;
     }
   }
 
@@ -116,6 +128,7 @@ function lookups(host: CoachWebHost) {
       return {
         instructions: p.instructions,
         allowedCommands: [...p.allowedCommands],
+        ...(p.subagentModel ? { subagentModel: p.subagentModel } : {}),
         shipped: p.origin !== "local" && p.origin !== "project",
       };
     } catch {
@@ -180,6 +193,7 @@ function lookups(host: CoachWebHost) {
 
   return {
     coachProjectExists,
+    coachProjectDir,
     coachHeldState,
     coachHeldView,
     coachApplyState,
@@ -193,17 +207,41 @@ function lookups(host: CoachWebHost) {
 type Lookups = ReturnType<typeof lookups>;
 
 function withApplyState<
-  T extends { id: string; kind: string; apply?: unknown },
+  T extends {
+    id: string;
+    kind: string;
+    apply?: unknown;
+    workspace?: string;
+    persona?: string;
+    refused?: RefusedAction[];
+  },
 >(look: Lookups, open: T[]) {
   const links = readApplyLinks(getStateDir());
   return open.map((raw) => {
     const { apply: _stored, ...rest } = raw;
-    const apply = coachApplyFor(
-      raw,
-      look.coachProjectExists,
-      look.coachPersonaOf,
-    );
-    const f = { ...rest, ...(apply ? { apply } : {}) };
+    const personaOf = Object.hasOwn(links, raw.id)
+      ? (id: string, ws: string) => {
+          const p = look.coachPersonaOf(id, ws);
+          return p && { ...p, subagentModel: undefined };
+        }
+      : look.coachPersonaOf;
+    const apply = coachApplyFor(raw, look.coachProjectExists, personaOf);
+    const covered =
+      !apply && coachCovered(raw, look.coachProjectExists, personaOf);
+    const f = {
+      ...rest,
+      ...(apply ? { apply } : {}),
+      ...(covered ? { covered: raw.persona } : {}),
+      ...(raw.refused
+        ? {
+            refused: markHidden(
+              raw.refused,
+              getStateDir(),
+              raw.workspace ? look.coachProjectDir(raw.workspace) : undefined,
+            ),
+          }
+        : {}),
+    };
     return Object.hasOwn(links, f.id)
       ? {
           ...f,
@@ -275,6 +313,7 @@ function routeDeps(look: Lookups): CoachRouteDeps {
       read: () => readSeen(getStateDir()),
       mark: (ids) => markSeen(getStateDir(), ids),
     },
+    running: look.coachAgentRunning,
     nextAt: () =>
       nextRunAt(Date.now(), coachSettingsNow().run_at ?? DEFAULT_RUN_AT),
     turnOn: () => {
@@ -311,6 +350,7 @@ function applyDeps(
     link: (id, approval, at, was, undo) =>
       linkApply(getStateDir(), id, approval, at, was, undo),
     personaOf: look.coachPersonaOf,
+    told: coachToldLog(getStateDir),
     running: look.coachAgentRunning,
     tell: (agent, text) =>
       void host

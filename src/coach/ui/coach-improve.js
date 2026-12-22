@@ -11,23 +11,46 @@ function decidedWhen(a) {
   return a?.decidedAt ? when(a.decidedAt) : "";
 }
 
+const OWN_WAY = ["cd", "sleep"];
+
+const pathRow = (p) =>
+  `<span class="co-muted co-path"${p.hidden ? ' data-note="coach-hidden"' : ""}><code>${esc(p.path)}</code>` +
+  (p.hidden ? ` ${esc(t("co.im.hidden"))}` : "") +
+  `</span>`;
+
+function allowCell(r) {
+  if (r.rule)
+    return `<label class="co-allow"><input type="checkbox" data-rule="${esc(r.rule)}"> ${esc(t("co.im.allow"))}</label>`;
+  if (OWN_WAY.includes(r.label)) return "";
+  return `<span class="co-muted co-noallow" data-note="coach-no-allow">${esc(t("co.im.noAllow"))}</span>`;
+}
+
 const ruleRows = (f) =>
   (f.refused ?? [])
     .map(
       (r) =>
         `<li class="co-rule"><span class="co-rule-name"><code>${esc(r.label)}</code> <span class="co-muted">${esc(t("co.im.times", { n: r.n }))}</span></span>` +
-        (r.rule
-          ? `<label class="co-allow"><input type="checkbox" data-rule="${esc(r.rule)}"> ${esc(t("co.im.allow"))}</label>`
-          : `<span class="co-muted co-noallow" data-note="coach-no-allow">${esc(t("co.im.noAllow"))}</span>`) +
+        allowCell(r) +
+        (r.paths ?? []).map(pathRow).join("") +
         `</li>`,
     )
     .join("");
 
 export function previewAdd(add, refused, allowed) {
-  const code = (r) => `\`${r.label}\``;
-  const left = refused.filter((r) => !r.rule || !allowed.includes(r.rule));
-  if (!left.length) return "";
-  return add.replace(refused.map(code).join(", "), left.map(code).join(", "));
+  const off = new Set(
+    refused
+      .filter((r) => r.rule && allowed.includes(r.rule))
+      .map((r) => `\`${r.label}\``),
+  );
+  return add
+    .split("\n")
+    .flatMap((line) => {
+      const list = line.match(/`[^`]*`(?:, `[^`]*`)*/)?.[0];
+      if (!list) return [line];
+      const left = list.split(", ").filter((x) => !off.has(x));
+      return left.length ? [line.replace(list, () => left.join(", "))] : [];
+    })
+    .join("\n");
 }
 
 const ticked = (d) =>
@@ -38,7 +61,7 @@ export function improveDialogBody(f) {
   return (
     `<p class="dk-text">${esc(t(`co.ap.change.${f.kind}`, applyVars(f)))}</p>` +
     (rows
-      ? `<p class="dk-text co-muted">${esc(t("co.im.refused"))}</p><ul class="co-rules">${rows}</ul>`
+      ? `<p class="dk-text co-muted">${esc(t(f.refused.some((r) => r.rule) ? "co.im.refused" : "co.im.refused.none"))}</p><ul class="co-rules">${rows}</ul>`
       : "") +
     (f.apply?.add
       ? `<textarea class="co-add" data-add rows="6" maxlength="4000" aria-label="${esc(t("co.im.editLabel"))}">${esc(f.apply.add)}</textarea>`
@@ -64,6 +87,12 @@ export function applyParts(f, wide) {
     `<button type="button" class="den-btn primary ${cls("sm co-fap")}" data-act="coach-improve" data-id="${esc(f.id)}">${esc(t(label))}</button>`;
   const done = improvedLine(f.improved);
   const pair = (html) => (wide ? `<div class="co-fpair">${html}</div>` : html);
+  if (!f.apply && !f.applied && f.covered)
+    return {
+      line: `<p class="co-apl">${esc(t(`co.ap.now.${f.kind}`, applyVars({ ...f, persona: f.covered })))}</p>${done}`,
+      chip: `<span class="co-chip ok" data-apply-state="covered">${esc(t("co.ap.applied"))}</span>`,
+      buttons: pair(tell + dismiss),
+    };
   if (!f.apply && !f.applied)
     return { line: done, none: true, chip: "", buttons: pair(tell + dismiss) };
   const v = applyVars(f);

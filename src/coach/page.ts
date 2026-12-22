@@ -1,3 +1,4 @@
+import { agentPagePath } from "../shared/agent-links.js";
 import type { CoachAgentRow, CoachReport } from "./breakdown.js";
 import type { CoachFinding, FindingKind } from "./findings.js";
 import type { Improved } from "./improved.js";
@@ -17,11 +18,12 @@ import type { CoachSettings } from "./settings.js";
 export interface PageInput {
   settings: CoachSettings;
   report: CoachReport | null;
-  open: readonly CoachFinding[];
+  open: readonly (CoachFinding & { applied?: { state: string } })[];
   improved: Record<string, Improved>;
   run: RunSnapshot;
   seen: readonly string[];
   nextAt: number | null;
+  stopped?: ReadonlySet<string>;
 }
 
 const WEEK = 7;
@@ -188,7 +190,10 @@ export function buildCoachPage(i: PageInput): CoachPage {
     cost: costOf(f, days),
     ...(detailOf(f) ? { detail: detailOf(f) } : {}),
     improved: improvedOf(i.improved[f.id]),
-    canImprove: !!f.apply,
+    canImprove: !!f.apply && f.applied?.state !== "applied",
+    ...(i.stopped?.has(f.agent)
+      ? { start: agentPagePath(f.workspace, f.agent) }
+      : {}),
   }));
   const order = (a: CoachPageFinding, b: CoachPageFinding) =>
     b.cost.count - a.cost.count || a.id.localeCompare(b.id);

@@ -4882,6 +4882,8 @@
     "co.im.times": "refused {n} times",
     "co.im.refused":
       "Tick what to allow. The agent is told to stop asking for the rest.",
+    "co.im.refused.none": "The agent is told to stop asking for these.",
+    "co.im.hidden": "Hidden from every agent. No setting opens it.",
     "co.im.noAllow": "Can't be allowed here: only a command can be.",
     "co.im.editLabel": "The text to add",
     "co.ap.done": "Done. {agent} follows it from its next start.",

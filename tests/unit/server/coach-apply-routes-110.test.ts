@@ -47,15 +47,15 @@ function harness(over: Partial<CoachApplyDeps> = {}) {
     sendJson: (_res, b, status = 200) =>
       void sent.push({ status, body: b as Record<string, unknown> }),
     approve: () => ({ ok: true, session: "s" }),
-      decide: () => Promise.resolve({ ok: true }),
-      undo: {
-        start: (persona, workspace) => ({ persona, workspace, before: null }),
-        finish: (start) => ({ ...start, after: null }),
-        stands: () => true,
-        run: () => true,
-      },
-      unlink: () => undefined,
-      notAPerson: () => false,
+    decide: () => Promise.resolve({ ok: true }),
+    undo: {
+      start: (persona, workspace) => ({ persona, workspace, before: null }),
+      finish: (start) => ({ ...start, after: null }),
+      stands: () => true,
+      run: () => true,
+    },
+    unlink: () => undefined,
+    notAPerson: () => false,
     readBody: () => Promise.resolve(body),
     audit: (_req, e) => void audits.push(e),
     running: () => Promise.resolve(true),
@@ -118,8 +118,7 @@ describe("POST /api/coach/apply", () => {
     expect(h.audits).toEqual([
       {
         verb: "coach-apply",
-        detail:
-          "Coach finding subagent_opus:builder: applied [a1]",
+        detail: "Coach finding subagent_opus:builder: applied [a1]",
       },
     ]);
   });
@@ -262,5 +261,34 @@ describe("POST /api/coach/apply", () => {
     }
     const get = await h.call("GET", {});
     expect(get.last.status).toBe(405);
+  });
+});
+
+describe("issue 3379: one Tell per line", () => {
+  it("refuses a repeat Tell for a finding with the same line", async () => {
+    const said: Record<string, string> = {};
+    const tells: string[] = [];
+    const h = harness({
+      readBody: () => Promise.resolve('{"id":"polling:builder"}'),
+      tell: (agent) => void tells.push(agent),
+      told: {
+        has: (id, text) => said[id] === text,
+        mark: (id, text) => void (said[id] = text),
+      },
+    });
+    const tell = () =>
+      handleCoachApplyRoute(
+        { method: "POST" } as http.IncomingMessage,
+        {} as http.ServerResponse,
+        "/api/coach/tell",
+        h.d,
+      );
+    await tell();
+    await tell();
+    expect(tells).toHaveLength(1);
+    expect(h.sent.map((s) => [s.status, s.body.code])).toEqual([
+      [202, undefined],
+      [409, "already_told"],
+    ]);
   });
 });

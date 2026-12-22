@@ -4372,6 +4372,8 @@
     "co.im.times": "denegado {n} veces",
     "co.im.refused":
       "Marca lo que quieras permitir. Al agente se le dirá que deje de pedir lo demás.",
+    "co.im.refused.none": "Se le pide al agente que deje de pedirlos.",
+    "co.im.hidden": "Oculto para todos los agentes. Ningún ajuste lo abre.",
     "co.im.noAllow": "No se puede permitir aquí: solo un comando se puede.",
     "co.im.editLabel": "El texto que se añade",
     "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",

@@ -44,6 +44,7 @@ export interface RefusedAction {
   label: string;
   rule?: string;
   n: number;
+  paths?: (string | { path: string; hidden?: true })[];
 }
 
 export interface CoachApply {
@@ -59,6 +60,7 @@ export interface CoachPersona {
   instructions: string;
   allowedCommands: string[];
   shipped: boolean;
+  subagentModel?: string;
 }
 
 export type PersonaOf = (id: string, ws: string) => CoachPersona | null;
@@ -79,17 +81,42 @@ interface Applicable {
   refused?: RefusedAction[];
 }
 
-function deniedChange(refused: RefusedAction[], allow: readonly string[]) {
+const OWN_WAY: Record<string, string> = {
+  cd: "- Use absolute paths; don't cd.",
+  sleep: "- Wait with a background command or Monitor, never sleep.",
+};
+
+function deniedChange(
+  refused: RefusedAction[],
+  allow: readonly string[],
+  now: CoachPersona,
+) {
   const rules = refused.flatMap((r) =>
-    r.rule && allow.includes(r.rule) ? [r.rule] : [],
+    r.rule && allow.includes(r.rule) && !now.allowedCommands.includes(r.rule)
+      ? [r.rule]
+      : [],
   );
-  const stop = refused
-    .filter((r) => !r.rule || !rules.includes(r.rule))
+  const told = now.instructions.includes("<!-- coach:denials -->");
+  const left = refused.filter((r) => {
+    if (
+      r.rule &&
+      (allow.includes(r.rule) || now.allowedCommands.includes(r.rule))
+    )
+      return false;
+    const own = OWN_WAY[r.label];
+    return own
+      ? !now.instructions.includes(own)
+      : !(told && now.instructions.includes(`\`${r.label}\``));
+  });
+  const stop = left
+    .filter((r) => !OWN_WAY[r.label])
     .map((r) => `\`${r.label.replace(/`/g, "")}\``);
-  const text = stop.length
-    ? `- These are refused here, so stop asking for them: ${stop.join(", ")}. Find another way, or ask your person.`
-    : "";
-  return { rules, text };
+  const lines = left.flatMap((r) => OWN_WAY[r.label] ?? []);
+  if (stop.length)
+    lines.push(
+      `- These are refused here, so stop asking for them: ${stop.join(", ")}. Find another way, or ask your person.`,
+    );
+  return { rules, text: lines.join("\n") };
 }
 
 export function coachApplyFor(
@@ -115,6 +142,8 @@ export function coachApplyFor(
       : {}),
   };
   const now = personaOf?.(persona, workspace);
+  if (kind === "subagent_opus" && now?.subagentModel === "sonnet")
+    return undefined;
   const copy = now?.shipped ? { copy: true } : {};
   const reversible = `Set it back in ${persona}'s persona.`;
   if (kind === "subagent_opus")
@@ -128,12 +157,13 @@ export function coachApplyFor(
   if (!now) return undefined;
   const denied =
     kind === "denials" && f.refused?.length
-      ? deniedChange(f.refused, allow)
+      ? deniedChange(f.refused, allow, now)
       : undefined;
   const text = denied ? denied.text : INSTRUCTIONS[kind];
   const rules = denied?.rules ?? [];
   const marker = `<!-- coach:${kind} -->`;
-  const fresh = text && !now.instructions.includes(marker) ? text : "";
+  const fresh =
+    text && (denied || !now.instructions.includes(marker)) ? text : "";
   const add = fresh && edit !== undefined ? edit.trim() : fresh;
   if (!add && !rules.length) return undefined;
   return {
@@ -159,17 +189,34 @@ export function coachApplyFor(
   };
 }
 
+const COVERABLE = ["subagent_opus", "ask_r12", "polling", "denials"];
+
+export function coachCovered(
+  f: Applicable,
+  projectExists?: (ws: string) => boolean,
+  personaOf?: PersonaOf,
+): boolean {
+  if (!COVERABLE.includes(f.kind)) return false;
+  if (f.kind === "denials" && !f.refused?.length) return false;
+  if (typeof f.persona !== "string" || typeof f.workspace !== "string")
+    return false;
+  if (!personaOf?.(f.persona, f.workspace)) return false;
+  return !coachApplyFor(f, projectExists, personaOf);
+}
+
 function topRefused(a: CoachAgentRow): RefusedAction[] {
   const by = new Map<string, RefusedAction>();
   for (const r of a.asks?.stats?.refused ?? []) {
     const was = by.get(r.label);
-    if (was) was.n++;
-    else
-      by.set(r.label, {
-        label: r.label,
-        ...(r.rule ? { rule: r.rule } : {}),
-        n: 1,
-      });
+    const one = was ?? {
+      label: r.label,
+      ...(r.rule ? { rule: r.rule } : {}),
+      n: 0,
+    };
+    one.n++;
+    if (r.path && (one.paths?.length ?? 0) < MAX_SAMPLES)
+      one.paths = [...new Set([...(one.paths ?? []), r.path])] as string[];
+    by.set(r.label, one);
   }
   return [...by.values()].sort((x, y) => y.n - x.n).slice(0, MAX_SAMPLES);
 }

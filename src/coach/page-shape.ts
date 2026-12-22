@@ -38,6 +38,7 @@ export interface CoachPageFinding {
   detail?: CoachDetail;
   improved: CoachImprovedShape | null;
   canImprove: boolean;
+  start?: string;
 }
 
 export interface CoachEarlierFinding extends CoachPageFinding {
