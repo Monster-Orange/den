@@ -36,7 +36,7 @@ const pathRow = (p) =>
   `<li class="co-path"${p.hidden ? ' data-note="coach-hidden"' : ""}><code>${esc(p.path)}</code>` +
   (p.hidden
     ? `<span class="co-muted co-none">${lock}<span>${esc(t("co.im.hidden"))}</span></span>`
-    : "") +
+    : `<span class="co-muted co-none">${esc(t("co.im.path.later"))}</span>`) +
   `</li>`;
 
 const sec = (key) => `<h3 class="co-sec">${esc(t(key))}</h3>`;
@@ -66,22 +66,24 @@ function filesHtml(f, days) {
   );
 }
 
+const FILES_LINE = "- No setting can open these files";
+
 export function willItems(f, text, allowed) {
   if (f.kind === "subagent_opus")
     return [
       t("co.ap.change.subagent_opus", applyVars(f)),
       t("co.im.next", applyVars(f)),
     ];
-  const n = String(text ?? "")
+  const lines = String(text ?? "")
     .split("\n")
-    .filter((l) => l.trim()).length;
+    .filter((l) => l.trim());
+  const files = lines.filter((l) => l.startsWith(FILES_LINE)).length;
+  const n = lines.length - files;
   const vars = { ...applyVars(f), n };
   return [
     ...(n ? [t(n === 1 ? "co.ap.will.line" : "co.ap.will.lines", vars)] : []),
     ...allowed.map((rule) => t("co.ap.will.allow", { ...vars, rule })),
-    ...((f.refused ?? []).some((r) => r.paths?.some((p) => p.hidden))
-      ? [t("co.ap.will.files", vars)]
-      : []),
+    ...(files ? [t("co.ap.will.files", vars)] : []),
   ];
 }
 
@@ -304,8 +306,9 @@ export function improveActions(c) {
     });
     dialog.dialog.addEventListener("change", () => {
       const box = dialog.dialog.querySelector("[data-add]");
-      if (box && f.refused && !edited) {
-        const text = previewAdd(f.apply.add, f.refused, ticked(dialog.dialog));
+      if (box && f.refused) {
+        const from = edited ? box.value : f.apply.add;
+        const text = previewAdd(from, f.refused, ticked(dialog.dialog));
         box.value = text;
         box.hidden = !text;
       }

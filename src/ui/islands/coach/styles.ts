@@ -21,6 +21,7 @@ export const COACH_CSS = `
 .cp-fb{display:flex;gap:8px;flex:none;align-items:center}
 .cp-fb .den-btn{min-height:36px}
 .cp-said{color:var(--ok)}
+.cp-said[data-told]{white-space:nowrap}
 .cp-why{color:var(--muted)}
 .cp-clear{margin:0 0 20px}
 .cp-early{padding:12px 14px;overflow-wrap:anywhere}

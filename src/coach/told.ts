@@ -5,6 +5,7 @@ import { writePrivate } from "../shared/agents/records.js";
 export interface CoachToldLog {
   read(): Record<string, string>;
   mark(id: string, at: string): void;
+  unmark(id: string): void;
   keep(ids: ReadonlySet<string>): void;
 }
 
@@ -22,6 +23,10 @@ export function coachToldLog(stateDir: () => string): CoachToldLog {
   return {
     read,
     mark: (id, at) => write({ ...read(), [id]: at }),
+    unmark: (id) => {
+      const { [id]: _gone, ...rest } = read();
+      write(rest);
+    },
     keep: (ids) => {
       const was = Object.entries(read());
       const left = was.filter(([id]) => ids.has(id));

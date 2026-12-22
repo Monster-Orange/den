@@ -164,14 +164,24 @@ describe("issue 3379: the dialog says what Apply will do", () => {
     expect(Number(/rows="(\d+)"/.exec(html)![1])).toBeGreaterThanOrEqual(7);
   });
 
-  it("lists the lines, each ticked rule and the hidden files", () => {
-    const keys = (allowed: string[]) =>
-      willItems(F, "a\nb", allowed).map((x: string) => x.split(/[:\]]/)[0]);
-    expect(keys([])).toEqual(["[co.ap.will.lines", "[co.ap.will.files"]);
-    expect(keys(["gh pr"])).toEqual([
-      "[co.ap.will.lines",
-      "[co.ap.will.allow",
+  it("lists each separate change once; the files line is its own bullet", () => {
+    const will = (text: string, allowed: string[] = []) =>
+      willItems(F, text, allowed).map((x: string) => x.split(/[:\]]/)[0]);
+    const files = "- No setting can open these files, so stop asking: `/x/y`.";
+    expect(will(`- a\n${files}`)).toEqual([
+      "[co.ap.will.line",
       "[co.ap.will.files",
     ]);
+    expect(will(files)).toEqual(["[co.ap.will.files"]);
+    expect(will("- a\n- b", ["gh pr"])).toEqual([
+      "[co.ap.will.lines",
+      "[co.ap.will.allow",
+    ]);
+  });
+
+  it("says under each path why nothing can be ticked", () => {
+    const html = improveDialogBody(F);
+    expect(html.match(/co\.im\.path\.later/g)).toHaveLength(1);
+    expect(html.match(/co\.im\.hidden/g)).toHaveLength(1);
   });
 });

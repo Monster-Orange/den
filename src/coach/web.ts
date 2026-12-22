@@ -359,11 +359,9 @@ function applyDeps(
     told: coachToldLog(getStateDir),
     running: look.coachAgentRunning,
     tell: (agent, text) =>
-      void host
-        .tell(agent, text)
-        .catch((e) =>
-          host.log(`  ⚠ Coach couldn't tell ${agent}: ${(e as Error).message}`),
-        ),
+      host.tell(agent, text).catch((e) => {
+        host.log(`  ⚠ Coach couldn't tell ${agent}: ${(e as Error).message}`);
+      }),
     projectExists: look.coachProjectExists,
     lineOf: (kind) => {
       const t = coachSettingsNow().findings;

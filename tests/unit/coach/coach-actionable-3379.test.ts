@@ -295,3 +295,28 @@ describe("issue 3379: a bare tool is never named in the persona", () => {
     expect(coachCovered(f as never, () => true, of(persona()))).toBe(false);
   });
 });
+
+describe("issue 3379: an allowed command is never also told to stop", () => {
+  const list = [
+    { label: "gh pr", rule: "gh pr", n: 4 },
+    { label: "rm", n: 2 },
+  ];
+  const f = finding("denials", { refused: list });
+  const gh = (allow: string[], edit?: string) =>
+    coachApplyFor(f as never, () => true, of(persona()), allow, edit)!;
+
+  it("built by Den", () => {
+    const a = gh(["gh pr"]);
+    expect(a.args.allowedCommands).toEqual(["gh pr"]);
+    expect(String(a.args.instructions)).not.toContain("`gh pr`");
+  });
+
+  it("and when the person had edited the text before ticking it", () => {
+    const edit = `${gh([]).add}\n- Keep \`gh pr\` output short.`;
+    const a = gh(["gh pr"], edit);
+    const text = String(a.args.instructions);
+    expect(a.args.allowedCommands).toEqual(["gh pr"]);
+    expect(text).toContain("`rm`");
+    expect(text.match(/`gh pr`/g)).toHaveLength(1);
+  });
+});

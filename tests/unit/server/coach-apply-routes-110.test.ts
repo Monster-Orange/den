@@ -270,10 +270,14 @@ describe("issue 3379: one Tell per finding", () => {
     const tells: string[] = [];
     const h = harness({
       readBody: () => Promise.resolve('{"id":"polling:builder"}'),
-      tell: (agent) => void tells.push(agent),
+      tell: (agent) => {
+        tells.push(agent);
+        return Promise.resolve("told");
+      },
       told: {
         read: () => said,
         mark: (id, at) => void (said[id] = at),
+        unmark: (id) => void delete said[id],
         keep: () => undefined,
       },
     });
@@ -291,5 +295,36 @@ describe("issue 3379: one Tell per finding", () => {
       [202, undefined],
       [409, "already_told"],
     ]);
+  });
+});
+
+describe("issue 3379: a Tell that never arrives isn't kept as sent", () => {
+  it.each([
+    ["stopped", () => Promise.resolve("stopped")],
+    ["not_typed", () => Promise.resolve("not_typed")],
+    ["thrown", () => Promise.reject(new Error("x"))],
+  ])("%s: it can be sent again", async (_name, result) => {
+    const said: Record<string, string> = {};
+    const h = harness({
+      readBody: () => Promise.resolve('{"id":"polling:builder"}'),
+      tell: result,
+      told: {
+        read: () => said,
+        mark: (id, at) => void (said[id] = at),
+        unmark: (id) => void delete said[id],
+        keep: () => undefined,
+      },
+    });
+    const tell = () =>
+      handleCoachApplyRoute(
+        { method: "POST" } as http.IncomingMessage,
+        {} as http.ServerResponse,
+        "/api/coach/tell",
+        h.d,
+      );
+    await tell();
+    await new Promise((r) => setImmediate(r));
+    await tell();
+    expect(h.sent.map((s) => s.status)).toEqual([202, 202]);
   });
 });

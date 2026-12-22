@@ -87,6 +87,21 @@ const OWN_WAY: Record<string, string> = {
   sleep: "- Wait with a background command or Monitor, never sleep.",
 };
 
+function withoutAllowed(text: string, rules: readonly string[]): string {
+  const off = new Set(rules.map(named));
+  return text
+    .split("\n")
+    .flatMap((line) => {
+      const list = line.includes("stop asking")
+        ? line.match(/`[^`]*`(?:, `[^`]*`)*/)?.[0]
+        : undefined;
+      if (!list) return [line];
+      const left = list.split(", ").filter((x) => !off.has(x));
+      return left.length ? [line.replace(list, () => left.join(", "))] : [];
+    })
+    .join("\n");
+}
+
 const BARE_TOOL = /^(?:[A-Z]|mcp__)/;
 
 const named = (s: string) => `\`${s.replace(/`/g, "")}\``;
@@ -177,7 +192,8 @@ export function coachApplyFor(
   const marker = `<!-- coach:${kind} -->`;
   const fresh =
     text && (denied || !now.instructions.includes(marker)) ? text : "";
-  const add = fresh && edit !== undefined ? edit.trim() : fresh;
+  const add =
+    fresh && edit !== undefined ? withoutAllowed(edit, rules).trim() : fresh;
   if (!add && !rules.length) return undefined;
   return {
     action: "persona_update",
