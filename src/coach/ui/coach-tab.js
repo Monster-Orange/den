@@ -1,12 +1,4 @@
-import {
-  esc,
-  fmtDate,
-  numbersHead,
-  sh,
-  t,
-  turnOn,
-  when,
-} from "./coach-base.js";
+import { esc, fmtDate, numbersHead, sh, t, turnOn, when } from "./coach-base.js";
 import { markCoachSeen } from "./coach-count.js";
 import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 

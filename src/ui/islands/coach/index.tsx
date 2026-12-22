@@ -61,7 +61,15 @@ function changeText(
   return o.t(better ? "co.pg.improved" : "co.pg.worse", { change, when });
 }
 
-function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
+function FindingButtons({
+  f,
+  o,
+  state,
+}: {
+  f: CoachPageFinding;
+  o: CoachMountOptions;
+  state: string | undefined;
+}) {
   const { t } = o;
   const [busy, setBusy] = useState(false);
   const act =
@@ -75,6 +83,88 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
         setBusy(false);
       }
     };
+  const applied = f.applied;
+  return (
+    <div className="cp-fb">
+      {applied && (
+        <span className="cp-said" data-applied="" data-apply-state="applied">
+          {t("co.pg.applied", { when: stamp(o, applied.at) })}
+          {applied.undo && (
+            <>
+              {" · "}
+              <button
+                type="button"
+                className="co-link"
+                data-act="coach-unapply"
+                data-id={f.id}
+              >
+                {t("co.ap.undo")}
+              </button>
+            </>
+          )}
+        </span>
+      )}
+      {!applied && state !== "waiting" && (
+        <button
+          type="button"
+          className={buttonClass("ghost")}
+          data-act="dismiss"
+          data-id={f.id}
+          disabled={busy}
+          onClick={act(o.dismiss)}
+        >
+          {t("co.f.dismiss")}
+        </button>
+      )}
+      {f.told && !applied && (
+        <span className="cp-said" data-told="">
+          {t("co.pg.told", { agent: f.agent, when: stamp(o, f.told) })}
+        </span>
+      )}
+      {!f.told && !applied && state !== "applied" && (
+        <>
+          <button
+            type="button"
+            className={buttonClass()}
+            data-act="tell"
+            data-id={f.id}
+            disabled={busy || !!f.start}
+            aria-label={t("co.im.tell", { agent: f.agent })}
+            onClick={act(o.tell)}
+          >
+            {t("co.pg.tell")}
+          </button>
+          {f.start && (
+            <a className={buttonClass()} data-act="start" href={f.start}>
+              {t("fix.startX", { s: f.agent })}
+            </a>
+          )}
+        </>
+      )}
+      {f.canImprove && state !== "waiting" && state !== "applied" && (
+        <button
+          type="button"
+          className={buttonClass("primary")}
+          data-act="improve"
+          data-id={f.id}
+          disabled={busy}
+          onClick={(e) => o.improve(e.currentTarget)}
+        >
+          {t(
+            state === "denied"
+              ? "co.ap.again"
+              : state === "failed"
+                ? "co.ap.retry"
+                : "co.im.improve",
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
+  const { t } = o;
   const applied = f.applied;
   const applying = applied ? null : o.extra(f.id);
   const state = applying?.state;
@@ -111,81 +201,7 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
           <div dangerouslySetInnerHTML={{ __html: applying.html }} />
         )}
       </div>
-      <div className="cp-fb">
-        {applied && (
-          <span className="cp-said" data-applied="" data-apply-state="applied">
-            {t("co.pg.applied", { when: stamp(o, applied.at) })}
-            {applied.undo && (
-              <>
-                {" · "}
-                <button
-                  type="button"
-                  className="co-link"
-                  data-act="coach-unapply"
-                  data-id={f.id}
-                >
-                  {t("co.ap.undo")}
-                </button>
-              </>
-            )}
-          </span>
-        )}
-        {!applied && state !== "waiting" && (
-          <button
-            type="button"
-            className={buttonClass("ghost")}
-            data-act="dismiss"
-            data-id={f.id}
-            disabled={busy}
-            onClick={act(o.dismiss)}
-          >
-            {t("co.f.dismiss")}
-          </button>
-        )}
-        {f.told && !applied && (
-          <span className="cp-said" data-told="">
-            {t("co.pg.told", { agent: f.agent, when: stamp(o, f.told) })}
-          </span>
-        )}
-        {!f.told && !applied && state !== "applied" && (
-          <>
-            <button
-              type="button"
-              className={buttonClass()}
-              data-act="tell"
-              data-id={f.id}
-              disabled={busy || !!f.start}
-              aria-label={t("co.im.tell", { agent: f.agent })}
-              onClick={act(o.tell)}
-            >
-              {t("co.pg.tell")}
-            </button>
-            {f.start && (
-              <a className={buttonClass()} data-act="start" href={f.start}>
-                {t("fix.startX", { s: f.agent })}
-              </a>
-            )}
-          </>
-        )}
-        {f.canImprove && state !== "waiting" && state !== "applied" && (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            data-act="improve"
-            data-id={f.id}
-            disabled={busy}
-            onClick={(e) => o.improve(e.currentTarget)}
-          >
-            {t(
-              state === "denied"
-                ? "co.ap.again"
-                : state === "failed"
-                  ? "co.ap.retry"
-                  : "co.im.improve",
-            )}
-          </button>
-        )}
-      </div>
+      <FindingButtons f={f} o={o} state={state} />
     </li>
   );
 }
