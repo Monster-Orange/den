@@ -3,6 +3,7 @@ import type { FindingKind } from "../../../coach/findings.js";
 
 export const FINDING_KINDS = [
   "subagent_opus",
+  "subagent_fork",
   "polling",
   "no_rotation",
   "denials",
@@ -27,11 +28,13 @@ const UNITS: Record<CoachCostUnit, true> = {
   wasted_asks: true,
   compactions: true,
   dear_calls: true,
+  fork_calls: true,
 };
 export const COST_UNITS = Object.keys(UNITS) as CoachCostUnit[];
 
 export const MEASURED_IN: Record<FindingKind, string> = {
   subagent_opus: "percent",
+  subagent_fork: "count",
   ask_r12: "percent",
   polling: "per_day",
   denials: "per_day",

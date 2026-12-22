@@ -4248,9 +4248,13 @@
     "co.ap.rev.denials": "はい：{persona} のペルソナを編集します。",
     "co.ap.apply": "適用",
     "co.ap.proposed": "提案する変更: {change}",
+    "co.ap.change.subagent_fork":
+      "{agent} のペルソナ（{persona}）に、調査と確認には fork ではなく汎用サブエージェントを使うよう指示します。",
     "co.ap.change.subagent_opus":
       "{persona} のサブエージェントのモデルを Sonnet にします。",
+    "co.ap.rev.subagent_fork": "はい：{persona} のペルソナを編集してください。",
     "co.ap.rev.subagent_opus": "はい: {persona} のペルソナで元に戻せます。",
+    "co.ap.now.subagent_fork": "{persona} に新しい指示が入りました。",
     "co.ap.now.subagent_opus":
       "{persona} のサブエージェントのモデルは Sonnet になりました。",
     "co.ap.none": "この指摘には Coach が提案する変更はありません。",
@@ -4332,6 +4336,7 @@
     "co.pg.down.count": "{was} から {now} に減少",
     "co.pg.up.count": "{was} から {now} に増加",
     "co.pg.earlier.line": "{what}：{when} の改善以降、{change}。",
+    "co.pg.did.subagent_fork": "fork での Opus 呼び出しが減ります",
     "co.pg.did.subagent_opus": "高価なモデルの利用が減りました",
     "co.pg.did.polling": "ポーリングが減りました",
     "co.pg.did.no_rotation": "記憶の圧縮が減りました",
@@ -4347,6 +4352,7 @@
     "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
     "co.pg.reason.record_missing": "記録が見つからないためです",
     "co.pg.reason.read_failed": "Den には原因が分かりませんでした",
+    "co.pg.title.subagent_fork": "{agent} は fork サブエージェントで Opus を使っています",
     "co.pg.title.subagent_opus":
       "{agent} は小さな作業に一番高いモデルを使っています",
     "co.pg.title.polling": "{agent} は何度も確認しています",
@@ -4378,6 +4384,7 @@
       "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
     "co.pg.cost.compactions":
       "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
+    "co.pg.cost.fork_calls": "週に {n} 件の fork 呼び出しが Opus を使いました。汎用サブエージェントならペルソナのモデルを使います。",
     "co.pg.cost.dear_calls":
       "必要以上に高いモデルへの呼び出しが週に {n} 回あります。",
     "co.f.undo": "元に戻す",
@@ -4389,6 +4396,9 @@
     "co.f.show": "表示",
     "co.f.hide": "隠す",
     "co.f.dismissedAt": "{when} に閉じました",
+    "co.f.subagent_fork.t": "{agent} は fork サブエージェントで Opus を使っています",
+    "co.f.subagent_fork.why":
+      "サブエージェント呼び出し {forks} 件が fork で Opus を使いました。モデル設定で変えられる {calls} 件とは別に数えています。fork は常に親のモデルで動きます。",
     "co.f.subagent_opus.t":
       "{agent} はサブエージェントを Opus で動かしています",
     "co.f.subagent_opus.why":

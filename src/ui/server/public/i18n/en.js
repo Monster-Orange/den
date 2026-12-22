@@ -4914,8 +4914,12 @@
     "co.ap.rev.denials": "Yes: edit {persona}'s persona.",
     "co.ap.apply": "Apply",
     "co.ap.proposed": "Proposed change: {change}",
+    "co.ap.change.subagent_fork":
+      "Tell {agent}’s persona ({persona}) to use a general-purpose subagent, not a fork, for searches and checks.",
     "co.ap.change.subagent_opus": "Set {persona}’s subagent model to Sonnet.",
+    "co.ap.rev.subagent_fork": "Yes: edit {persona}’s persona.",
     "co.ap.rev.subagent_opus": "Yes: set it back in {persona}’s persona.",
+    "co.ap.now.subagent_fork": "{persona} has the new instructions.",
     "co.ap.now.subagent_opus": "{persona}’s subagent model is now Sonnet.",
     "co.ap.none": "Coach has no change to propose for this one.",
     "co.ap.waiting": "Waiting for Allow",
@@ -4993,6 +4997,7 @@
     "co.pg.down.count": "down from {was} to {now}",
     "co.pg.up.count": "up from {was} to {now}",
     "co.pg.earlier.line": "{what}: {change} since you improved it on {when}.",
+    "co.pg.did.subagent_fork": "makes fewer fork calls on Opus",
     "co.pg.did.subagent_opus": "uses the dearer model less",
     "co.pg.did.polling": "polls less",
     "co.pg.did.no_rotation": "has its memory cut down less",
@@ -5008,6 +5013,7 @@
     "co.pg.reason.file_being_written": "because the file was being written",
     "co.pg.reason.record_missing": "because the record is missing",
     "co.pg.reason.read_failed": "for a reason Den could not tell",
+    "co.pg.title.subagent_fork": "{agent} uses Opus in fork subagents",
     "co.pg.title.subagent_opus":
       "{agent} uses the dearest model for small jobs",
     "co.pg.title.polling": "{agent} polls a lot",
@@ -5054,6 +5060,8 @@
       "Its memory was cut down {n} times in this conversation (limit {limit}), and each time it reads its files again. Relaunching it from its handoff starts it fresh.",
     "co.pg.cost.compactions.one":
       "Its memory was cut down {n} time in this conversation (limit {limit}), and it reads its files again. Relaunching it from its handoff starts it fresh.",
+    "co.pg.cost.fork_calls": "{n} fork calls a week ran on Opus. A general-purpose subagent would use the persona’s model.",
+    "co.pg.cost.fork_calls.one": "{n} fork call a week ran on Opus. A general-purpose subagent would use the persona’s model.",
     "co.pg.cost.dear_calls": "{n} calls a week on a dearer model than needed.",
     "co.pg.cost.dear_calls.one":
       "{n} call a week on a dearer model than needed.",
@@ -5066,6 +5074,9 @@
     "co.f.show": "Show",
     "co.f.hide": "Hide",
     "co.f.dismissedAt": "Dismissed {when}",
+    "co.f.subagent_fork.t": "{agent} uses Opus in fork subagents",
+    "co.f.subagent_fork.why":
+      "{forks} subagent calls ran on Opus in forks, counted apart from the {calls} the model setting can move. A fork always runs on its parent’s model.",
     "co.f.subagent_opus.t": "{agent} runs its subagents on Opus",
     "co.f.subagent_opus.why":
       "{n}% of {calls} subagent calls ran on Opus, past the line of {line}%. Setting its persona's subagent model to Sonnet runs exploring and checking on the cheaper model.",

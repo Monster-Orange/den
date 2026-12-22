@@ -30,6 +30,7 @@ function coachAskFor(
   const given: Record<string, number | undefined> =
     {
       subagent_opus: { n: e.subagent_opus_pct, calls: e.subagent_calls },
+      subagent_fork: { forks: e.fork_calls, calls: e.subagent_calls },
       polling: { n: e.polls_per_day },
       denials: { n: e.denials_per_day },
       ask_r12: { n: e.asks, pct: e.ask_r12_pass_pct },
