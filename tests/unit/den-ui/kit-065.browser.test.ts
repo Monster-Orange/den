@@ -174,6 +174,65 @@ for (const engine of ["chromium", "webkit"]) {
       await p.context().close();
     });
 
+    it("askConfirm: the opener drawn again while the dialog is open still gets focus back", async () => {
+      const b = browsers[engine];
+      if (!b) return;
+      const p = await open(b);
+      await p.locator("#host-ask").click();
+      await p.locator("dialog.dk-dlg[open]").waitFor();
+      await p.evaluate(() => {
+        const old = document.getElementById("host-ask")!;
+        old.replaceWith(old.cloneNode(true));
+      });
+      await p.keyboard.press("Escape");
+      await p.locator("dialog.dk-dlg").waitFor({ state: "detached" });
+      await expect(focused(p)).resolves.toBe("host-ask");
+      await p.context().close();
+    });
+
+    it("askConfirm: an opener with no id, drawn again, closes without an error and focus is not forced", async () => {
+      const b = browsers[engine];
+      if (!b) return;
+      const p = await open(b);
+      const errors: string[] = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.evaluate(() =>
+        document.getElementById("host-ask")!.removeAttribute("id"),
+      );
+      await p.locator("main button:nth-of-type(2)").click();
+      await p.locator("dialog.dk-dlg[open]").waitFor();
+      await p.evaluate(() => {
+        const old = document.querySelector("main button:nth-of-type(2)")!;
+        old.replaceWith(old.cloneNode(true));
+      });
+      await p.keyboard.press("Escape");
+      await p.locator("dialog.dk-dlg").waitFor({ state: "detached" });
+      await expect(focused(p)).resolves.toBe("body");
+      expect(errors).toEqual([]);
+      await p.context().close();
+    });
+
+    it("askConfirm: an opener with no id that is still there gets focus back as before", async () => {
+      const b = browsers[engine];
+      if (!b) return;
+      const p = await open(b);
+      await p.evaluate(() =>
+        document.getElementById("host-ask")!.removeAttribute("id"),
+      );
+      await p.locator("main button:nth-of-type(2)").click();
+      await p.locator("dialog.dk-dlg[open]").waitFor();
+      await p.keyboard.press("Escape");
+      await p.locator("dialog.dk-dlg").waitFor({ state: "detached" });
+      await expect(
+        p.evaluate(
+          () =>
+            document.activeElement ===
+            document.querySelector("main button:nth-of-type(2)"),
+        ),
+      ).resolves.toBe(true);
+      await p.context().close();
+    });
+
     it("What's new from a host button: Esc", async () => {
       const b = browsers[engine];
       if (!b) return;
