@@ -160,8 +160,8 @@ export function rescueCameWithDen(d: AgentsResolved): Rescue {
     const own = localPersonasDir(stateDir);
     const mine = personaFiles(own);
     const taken = new Set(
-      [...mine, ...otherDirs(d).flatMap(personaFiles)].flatMap((f) =>
-        f.persona ? [f.persona.id] : [],
+      [...mine, ...otherDirs(d).flatMap((dir) => personaFiles(dir))].flatMap(
+        (f) => (f.persona ? [f.persona.id] : []),
       ),
     );
     const moved = new Map<string, { id: string; file: string }>();
