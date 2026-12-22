@@ -81,6 +81,10 @@ describe("doctor: an unclear gate_slots.route_agents", () => {
       "utf8",
     );
     expect(src.match(/await routeAgentsRows\(\)/g)?.length).toBe(1);
-    expect(src).toContain("AGENT_ROW_SOURCES = [routeAgentsRows,");
+    const rows = fs.readFileSync(
+      path.resolve("src/doctor/doctor-agent-rows.ts"),
+      "utf8",
+    );
+    expect(rows).toContain("AGENT_ROW_SOURCES = [routeAgentsRows,");
   });
 });
