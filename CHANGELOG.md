@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A line typed through `den sessions attach` now ends that agent's open question in the bell, like one typed in the web terminal (issue 3266).
 - Stopping an agent that is waiting on a permission prompt or a dialog now stops it at once, and it stays resumable (issue 3335).
 - A scratch Den (one that keeps its state in a temporary folder) can no longer change the test-gate settings the whole machine shares (issue 3323). The write is refused with `gate_shared_folder`, on the web, the command line and the agent tools. Give the scratch Den `DEN_GATE_DIR` or its own `HOME`.
 - An agent stopped on a dialog now shows the dialog's question and choices in the bell and says it needs an answer; its project's lead is told once (issue 3334).
