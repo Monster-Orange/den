@@ -164,17 +164,22 @@ const FOLLOW_FOR_MS = 15_000;
 function followAgents() {
   for (const p of [...st.panes.values()]) {
     const r = knowAgent(p);
-    if (!p.agent || p.closed || (r?.kind === "agent" && r.state === "running"))
+    const agent = p.agent ?? (r ? undefined : p.label);
+    const ws = p.agent ? p.agentWs : p.workspace;
+    if (!agent || p.closed || (r?.kind === "agent" && r.state === "running"))
       continue;
     const next = st.data?.sessions?.find(
       (x) =>
         x.kind === "agent" &&
-        x.agent === p.agent &&
-        x.workspace === p.agentWs &&
+        x.agent === agent &&
+        x.workspace === ws &&
         x.id !== p.id &&
         x.state === "running",
     );
-    if (next && !st.panes.has(next.id)) retarget(p, next);
+    if (!next || st.panes.has(next.id)) continue;
+    p.agent = agent;
+    p.agentWs = ws;
+    retarget(p, next);
   }
 }
 
