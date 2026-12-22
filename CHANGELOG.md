@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- An unreadable file in `came-with-den` no longer lets its agent move to the Hub version of that persona: the agent stays put, the log names the file (`came_with_den_unreadable`), and the next run copies it once it can be read (issue 3278).
 - Settings and Account wait for the files a style sheet already in the page imports, not only for the sheet itself, so the Save button no longer moves when Settings opens while the persona form is still loading its styles (issue 3307).
 - Stopping an agent that is waiting on a permission prompt or a dialog now stops it at once, and it stays resumable (issue 3335).
 - A scratch Den (one that keeps its state in a temporary folder) can no longer change the test-gate settings the whole machine shares (issue 3323). The write is refused with `gate_shared_folder`, on the web, the command line and the agent tools. Give the scratch Den `DEN_GATE_DIR` or its own `HOME`.
