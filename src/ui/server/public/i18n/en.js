@@ -3578,6 +3578,7 @@
     "ap.det.agent_stop.stopped": "It is already stopped.",
     "ap.det.agent_stop.midturn":
       "It is mid-turn: Den stops it when its turn ends.",
+    "ap.det.agent_stop.prompt": "It is waiting on a prompt: Den stops it now.",
     "ap.det.agent_stop.idle": "It is idle: Den stops it now.",
     "ap.det.agent_stop.remove":
       "Each is removed after it stops: its history stays in the audit.",
