@@ -4699,6 +4699,11 @@
       "why": "tests that run scripts/release-gates-same.mjs"
     },
     {
+      "when": ["scripts/release-pages-check.mjs"],
+      "run": ["tests/unit/test-infra/release-pages-check.test.ts"],
+      "why": "tests that run scripts/release-pages-check.mjs"
+    },
+    {
       "when": ["scripts/release-promote.sh"],
       "run": [
         "tests/unit/test-infra/release-promote-workflow.test.ts",

@@ -7,6 +7,7 @@ import {
   retryUnloaded,
   serverAnswers,
   openLoaded,
+  reloadable,
 } from "./helpers/page-load.js";
 import { openSettingsAt } from "./helpers/settings-popup.js";
 import { signInPage } from "./helpers/signed-in.js";
@@ -32,6 +33,40 @@ function attempts(results: (Error | string)[], alive = true) {
   );
   return { run, said, calls: () => calls };
 }
+
+describe("WebKit's own error, loaded once more only if Den's server answered 200 or never saw it (issue 2301)", () => {
+  const PAGE = "/?settings=general";
+  it.each([
+    ["the page itself, answered 200", [at(PAGE)], [`200 ${PAGE}`]],
+    ["the page itself, never reached the server", [at(PAGE)], []],
+    ["a page path, answered 200", [at("/settings")], ["200 /settings"]],
+    ["a script, answered 200", [at("/i18n/en.js")], ["200 /i18n/en.js"]],
+    ["a script, never reached the server", [at("/kit/base.css?v=1")], []],
+  ])("%s: loaded once more", (_n, trace, requests) => {
+    expect(reloadable(trace, requests)).toBe(true);
+  });
+
+  it.each([
+    ["the page, the server answered 500", [at(PAGE)], [`500 ${PAGE}`]],
+    ["the page, the server answered 404", [at(PAGE)], [`404 ${PAGE}`]],
+    ["the page, the server cut the connection", [at(PAGE)], [`cut ${PAGE}`]],
+    [
+      "the page answered 200, a script the server answered 404",
+      [at(PAGE), at("/x.js")],
+      [`200 ${PAGE}`, "404 /x.js"],
+    ],
+    ["only an API call", [at("/api/alerts")], ["200 /api/alerts"]],
+    ["only the manifest", [at("/site.webmanifest")], []],
+    [
+      "a cancelled page",
+      [at(PAGE, "Load request cancelled")],
+      [`200 ${PAGE}`],
+    ],
+    ["no failed request", [], [`200 ${PAGE}`]],
+  ])("%s: not loaded again", (_n, trace, requests) => {
+    expect(reloadable(trace as string[], requests)).toBe(false);
+  });
+});
 
 describe("a page the browser failed to load (issue 2273)", () => {
   it.each(["/page-frame/ui/shell.js?v=1", "/kit/base.css?v=1"])(
