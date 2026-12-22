@@ -14,10 +14,10 @@ let browser: Browser | null = null;
 let s: AgentsPageServer;
 let latest = "";
 
-async function startScout(): Promise<string> {
+async function startScout(id = "scout"): Promise<string> {
   const host = await connectHost(sessionPaths(s.stateDir).socket);
   const info = await host.start({
-    name: "acme-north:scout",
+    name: `acme-north:${id}`,
     cwd: s.wsDir("north"),
     argv: ["sh"],
     env: {},
@@ -26,12 +26,12 @@ async function startScout(): Promise<string> {
   });
   host.close();
   s.seed({
-    id: "scout",
+    id,
     persona: "builder",
     runtime: "den-claude",
     workspace: "north",
     session: { backend: "den-pty", id: info.ref.id },
-    sessionName: "acme-north:scout",
+    sessionName: `acme-north:${id}`,
   });
   return info.ref.id;
 }
@@ -71,6 +71,48 @@ const tap = (way: string, url: string, m: string | Buffer) => {
     note(`${way} ${sessionOf(url)} ${m}`);
 };
 
+function watchList(p: Page) {
+  seen.length = 0;
+  const listRead = (url: string) => new URL(url).pathname === "/api/sessions";
+  p.on("requestfailed", (r) => {
+    if (listRead(r.url())) note("list failed");
+  });
+  p.on("response", async (r) => {
+    if (!listRead(r.url())) return;
+    const at = Date.now();
+    const body = (await r.json().catch(() => null)) as {
+      sessions?: Record<string, unknown>[];
+    } | null;
+    const rows = (body?.sessions ?? []).map(
+      (x) => `${x.id}:${x.kind}:${x.state}:${x.agent ?? ""}`,
+    );
+    seen.push(`${at} list ${r.status()} ${rows.join(" ")}`);
+  });
+}
+
+async function openAgentPage(old: string) {
+  const ctx = await browser!.newContext({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: "reduce",
+  });
+  await signIn(ctx, s.stateDir, s.base);
+  await ctx.addInitScript((v) => {
+    for (const k of ["den-changelog-seen", "acme-changelog-seen"])
+      localStorage.setItem(k, v);
+  }, latest);
+  const p = await ctx.newPage();
+  const url = `${s.base}/agents?open=${old}&layout=tabs`;
+  return { ctx, p, url };
+}
+
+async function exitAgent(p: Page, old: string) {
+  note("exit old");
+  s.made.at(-1)!.exit(0);
+  await p
+    .locator(`[data-id="${old}"][data-cols] [data-act="attach"]`)
+    .waitFor({ state: "detached", timeout: 15_000 });
+}
+
 async function diagnose(p: Page, old: string, next: string) {
   const panes = await p.$$eval("#agr [data-id]", (els) =>
     els.map((e) => ({
@@ -78,13 +120,16 @@ async function diagnose(p: Page, old: string, next: string) {
       visible: (e as HTMLElement).offsetParent !== null,
     })),
   );
+  const held = await p.evaluate(
+    `import(performance.getEntriesByType("resource").find((e) => e.name.includes("/agents-core.js?")).name).then((c) => [...c.st.panes].map(([id, x]) => ({ id, agent: x.agent ?? null, agentWs: x.agentWs ?? null })))`,
+  );
   const ptys = s.made.map((m) => ({
     cols: m.opts.cols,
     rows: m.opts.rows,
     resizes: m.resizes,
   }));
   console.warn(
-    `issue 1641 restart check failed\n${JSON.stringify({ old, next, url: p.url(), panes, ptys }, null, 1)}\n${seen.join("\n")}`,
+    `issue 1641 restart check failed\n${JSON.stringify({ old, next, url: p.url(), held, panes, ptys }, null, 1)}\n${seen.join("\n")}`,
   );
 }
 
@@ -95,18 +140,10 @@ describe("issue 1641: a pane says its PTY's size only for the session it is on",
   it("after a restart, the pane claims no PTY size until its new session's terminal connects", async () => {
     if (!browser) return;
     const old = await startScout();
-    const ctx = await browser.newContext({
-      viewport: { width: 1280, height: 900 },
-      reducedMotion: "reduce",
-    });
-    await signIn(ctx, s.stateDir, s.base);
-    await ctx.addInitScript((v) => {
-      for (const k of ["den-changelog-seen", "acme-changelog-seen"])
-        localStorage.setItem(k, v);
-    }, latest);
-    const p = await ctx.newPage();
+    const { ctx, p, url } = await openAgentPage(old);
     const errors: string[] = [];
     p.on("pageerror", (e) => errors.push(e.message));
+    watchList(p);
     let release = () => {};
     const held = new Promise<void>((r) => (release = r));
     const routed: string[] = [];
@@ -127,15 +164,11 @@ describe("issue 1641: a pane says its PTY's size only for the session it is on",
         });
       },
     );
-    await p.goto(`${s.base}/agents?open=${old}&layout=tabs`);
+    await p.goto(url);
     await p.locator(`[data-id="${old}"][data-pty-cols]`).waitFor({
       timeout: 20_000,
     });
-    note("exit old");
-    s.made.at(-1)!.exit(0);
-    await p
-      .locator(`[data-id="${old}"][data-cols] [data-act="attach"]`)
-      .waitFor({ state: "detached", timeout: 15_000 });
+    await exitAgent(p, old);
     const next = await startScout();
     note(`seeded next ${next}`);
     try {
@@ -155,6 +188,34 @@ describe("issue 1641: a pane says its PTY's size only for the session it is on",
       throw e;
     }
     expect(errors).toEqual([]);
+    await ctx.close();
+  }, 120_000);
+
+  it("a pane that never got its row from the list still moves to the restarted agent's session", async () => {
+    if (!browser) return;
+    const old = await startScout("rover");
+    const { ctx, p, url } = await openAgentPage(old);
+    watchList(p);
+    let restarted = false;
+    await p.route(/\/api\/sessions(\?|$)/, (r) =>
+      restarted ? r.continue() : r.abort(),
+    );
+    await p.goto(url);
+    await p.locator(`[data-id="${old}"][data-pty-cols]`).waitFor({
+      timeout: 20_000,
+    });
+    await exitAgent(p, old);
+    const next = await startScout("rover");
+    restarted = true;
+    try {
+      await p
+        .locator(`[data-id="${next}"][data-pty-cols]`)
+        .waitFor({ timeout: 20_000 });
+    } catch (e) {
+      await diagnose(p, old, next);
+      throw e;
+    }
+    expect(new URL(p.url()).searchParams.get("open")).toBe(next);
     await ctx.close();
   }, 120_000);
 });
