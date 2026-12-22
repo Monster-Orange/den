@@ -75,7 +75,8 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
         setBusy(false);
       }
     };
-  const applying = o.extra(f.id);
+  const applied = f.applied;
+  const applying = applied ? null : o.extra(f.id);
   const state = applying?.state;
   const im = f.improved;
   return (
@@ -111,7 +112,25 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
         )}
       </div>
       <div className="cp-fb">
-        {state !== "waiting" && (
+        {applied && (
+          <span className="cp-said" data-applied="" data-apply-state="applied">
+            {t("co.pg.applied", { when: stamp(o, applied.at) })}
+            {applied.undo && (
+              <>
+                {" · "}
+                <button
+                  type="button"
+                  className="co-link"
+                  data-act="coach-unapply"
+                  data-id={f.id}
+                >
+                  {t("co.ap.undo")}
+                </button>
+              </>
+            )}
+          </span>
+        )}
+        {!applied && state !== "waiting" && (
           <button
             type="button"
             className={buttonClass("ghost")}
@@ -123,21 +142,30 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
             {t("co.f.dismiss")}
           </button>
         )}
-        <button
-          type="button"
-          className={buttonClass()}
-          data-act="tell"
-          data-id={f.id}
-          disabled={busy || !!f.start}
-          aria-label={t("co.im.tell", { agent: f.agent })}
-          onClick={act(o.tell)}
-        >
-          {t("co.pg.tell")}
-        </button>
-        {f.start && (
-          <a className={buttonClass()} data-act="start" href={f.start}>
-            {t("fix.startX", { s: f.agent })}
-          </a>
+        {f.told && !applied && (
+          <span className="cp-said" data-told="">
+            {t("co.pg.told", { agent: f.agent, when: stamp(o, f.told) })}
+          </span>
+        )}
+        {!f.told && !applied && state !== "applied" && (
+          <>
+            <button
+              type="button"
+              className={buttonClass()}
+              data-act="tell"
+              data-id={f.id}
+              disabled={busy || !!f.start}
+              aria-label={t("co.im.tell", { agent: f.agent })}
+              onClick={act(o.tell)}
+            >
+              {t("co.pg.tell")}
+            </button>
+            {f.start && (
+              <a className={buttonClass()} data-act="start" href={f.start}>
+                {t("fix.startX", { s: f.agent })}
+              </a>
+            )}
+          </>
         )}
         {f.canImprove && state !== "waiting" && state !== "applied" && (
           <button
@@ -214,6 +242,11 @@ function dayTime(o: CoachMountOptions, iso: string): string {
         ? "co.pg.tomorrow"
         : null;
   return key ? o.t(key, { time: o.clock(iso) }) : o.when(iso);
+}
+
+function stamp(o: CoachMountOptions, iso: string): string {
+  const today = o.day(iso) === o.day(new Date().toISOString());
+  return today ? o.clock(iso) : o.when(iso);
 }
 
 function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {

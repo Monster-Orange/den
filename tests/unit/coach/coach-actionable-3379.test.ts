@@ -16,6 +16,7 @@ import { createRunTracker } from "../../../src/coach/run-state.js";
 import { COACH_DEFAULTS } from "../../../src/coach/settings.js";
 import type { CoachPage } from "../../../src/coach/page-shape.js";
 import { markHidden } from "../../../src/coach/hidden-paths.js";
+import { coachToldLog } from "../../../src/coach/told.js";
 import { previewAdd } from "../../../src/coach/ui/coach-improve.js";
 
 const persona = (over: Partial<CoachPersona> = {}): CoachPersona => ({
@@ -167,7 +168,11 @@ const F = (id: string, over: object = {}) => ({
   ...over,
 });
 
-async function page(open: object[], stopped: string[] = []) {
+async function page(
+  open: object[],
+  stopped: string[] = [],
+  told: Record<string, string> = {},
+) {
   let body: unknown;
   const deps = {
     sendJson: (_r: unknown, b: unknown) => void (body = b),
@@ -181,6 +186,7 @@ async function page(open: object[], stopped: string[] = []) {
     }),
     findings: () => ({ open, dismissed: [], improved: {} }),
     tracker: createRunTracker(),
+    told: { read: () => told },
     running: async (agent: string) => !stopped.includes(agent),
   } as unknown as CoachRouteDeps;
   await handleCoachRoute(
@@ -196,7 +202,6 @@ describe("issue 3379: Worth doing holds only what works now", () => {
   it("an applied finding and one with nothing to change are not worth", async () => {
     const p = await page([
       F("denials:a"),
-      F("denials:b", { applied: { state: "applied" } }),
       F("denials:c", { apply: undefined, covered: "worker" }),
       F("denials:d", { applied: { state: "failed" } }),
     ]);
@@ -236,5 +241,36 @@ describe("issue 3379: refused paths are short, and say when none can open them",
       { path: "~/notes/b.md" },
       { path: "/state/den/audit.jsonl", hidden: true },
     ]);
+  });
+});
+
+describe("issue 3379: applied and told rows", () => {
+  it("an applied finding stays where it was, with when and Undo", async () => {
+    const at = "2026-12-22T17:42:00.000Z";
+    const p = await page([
+      F("denials:b", {
+        apply: undefined,
+        applied: { state: "applied", at, undo: true },
+      }),
+    ]);
+    expect(p.worth).toMatchObject([
+      { canImprove: false, applied: { at, undo: true } },
+    ]);
+  });
+
+  it("a told finding carries when", async () => {
+    const at = "2026-12-22T17:51:00.000Z";
+    const p = await page([F("denials:a")], [], { "denials:a": at });
+    expect(p.worth[0]!.told).toBe(at);
+  });
+
+  it("a finding that left the report can be told again", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "den-told-3379-"));
+    tmp.push(d);
+    const log = coachToldLog(() => d);
+    log.mark("a", "2026-12-22T00:00:00.000Z");
+    log.mark("b", "2026-12-22T00:00:00.000Z");
+    log.keep(new Set(["b"]));
+    expect(Object.keys(log.read())).toEqual(["b"]);
   });
 });

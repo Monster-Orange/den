@@ -2883,7 +2883,8 @@
     "ap.det.agent_stop.stopped": "Ya está detenido.",
     "ap.det.agent_stop.midturn":
       "Está en medio de un turno: Den lo detiene cuando termine.",
-    "ap.det.agent_stop.prompt": "Está esperando una respuesta: Den lo detiene ahora.",
+    "ap.det.agent_stop.prompt":
+      "Está esperando una respuesta: Den lo detiene ahora.",
     "ap.det.agent_stop.idle": "Está libre: Den lo detiene ahora.",
     "ap.det.agent_stop.remove":
       "Cada uno se elimina tras detenerse: su historial queda en la auditoría.",
@@ -3439,9 +3440,11 @@
     "crit.k.persona_copy_all": "Copiar todas las personas a Hub",
     "ap.det.persona_copy_all.copy": "{id}: copiar como {name}",
     "ap.det.persona_copy_all.skip_match": "{id}: ya está en Hub, no se toca",
-    "ap.det.persona_copy_all.rename": "{id}: otra persona tiene este nombre, copiar como {name}",
+    "ap.det.persona_copy_all.rename":
+      "{id}: otra persona tiene este nombre, copiar como {name}",
     "ap.det.persona_copy_all.hub": "Copia al Hub en {hub}.",
-    "ap.det.persona_copy_all.then": "Cada copia solo la ves tú en Hub. No se sobrescribe nada en Hub.",
+    "ap.det.persona_copy_all.then":
+      "Cada copia solo la ves tú en Hub. No se sobrescribe nada en Hub.",
     "pe.f.label": "Mostrar",
     "pe.f.all": "Todas",
     "pe.f.hub": "De Hub",
@@ -4463,9 +4466,11 @@
       "Coach está desactivado. Actívalo para tener cada mañana una lista corta de cambios que valen la pena.",
     "co.pg.turnOn": "Activar",
     "co.pg.worth": "Vale la pena",
-    "co.pg.also": "También visto",
+    "co.pg.also": "Nada que cambiar",
     "co.pg.also.sub":
-      "Coach no tiene ningún cambio que sugerir. Avisar envía el hallazgo al agente.",
+      "Coach vio estas cosas, pero ningún ajuste las arregla. Avisar envía al agente una sola nota.",
+    "co.pg.applied": "Aplicado {when}",
+    "co.pg.told": "Enviado a {agent}, {when}",
     "co.pg.earlier": "Qué hicieron tus cambios anteriores",
     "co.pg.numbers": "Todas las cifras, {from} – {to} · {n} agentes",
     "co.pg.numbers.one": "Todas las cifras, {from} – {to} · {n} agente",

@@ -264,16 +264,17 @@ describe("POST /api/coach/apply", () => {
   });
 });
 
-describe("issue 3379: one Tell per line", () => {
-  it("refuses a repeat Tell for a finding with the same line", async () => {
+describe("issue 3379: one Tell per finding", () => {
+  it("refuses a repeat Tell for a finding", async () => {
     const said: Record<string, string> = {};
     const tells: string[] = [];
     const h = harness({
       readBody: () => Promise.resolve('{"id":"polling:builder"}'),
       tell: (agent) => void tells.push(agent),
       told: {
-        has: (id, text) => said[id] === text,
-        mark: (id, text) => void (said[id] = text),
+        read: () => said,
+        mark: (id, at) => void (said[id] = at),
+        keep: () => undefined,
       },
     });
     const tell = () =>

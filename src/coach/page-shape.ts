@@ -39,6 +39,8 @@ export interface CoachPageFinding {
   improved: CoachImprovedShape | null;
   canImprove: boolean;
   start?: string;
+  told?: string;
+  applied?: { at: string; undo: boolean };
 }
 
 export interface CoachEarlierFinding extends CoachPageFinding {

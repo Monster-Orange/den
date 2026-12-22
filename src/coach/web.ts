@@ -284,8 +284,13 @@ function routeDeps(look: Lookups): CoachRouteDeps {
             settings: coachSettingsNow(),
             ...(progress ? { progress } : {}),
           }),
-        (report) =>
-          openFindings(getStateDir(), report.findings ?? []).map((f) => f.id),
+        (report) => {
+          const open = openFindings(getStateDir(), report.findings ?? []).map(
+            (f) => f.id,
+          );
+          coachToldLog(getStateDir).keep(new Set(open));
+          return open;
+        },
       ),
     audit: (req, e) =>
       void recordAction(auditActorOf(req), e, principalOf(req)),
@@ -314,6 +319,7 @@ function routeDeps(look: Lookups): CoachRouteDeps {
       mark: (ids) => markSeen(getStateDir(), ids),
     },
     running: look.coachAgentRunning,
+    told: coachToldLog(getStateDir),
     nextAt: () =>
       nextRunAt(Date.now(), coachSettingsNow().run_at ?? DEFAULT_RUN_AT),
     turnOn: () => {

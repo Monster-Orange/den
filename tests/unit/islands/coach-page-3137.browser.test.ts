@@ -508,7 +508,7 @@ describe("3137: a finding's buttons", () => {
       );
     for (const [state, want] of [
       ["waiting", ["tell"]],
-      ["applied", ["dismiss", "tell"]],
+      ["applied", ["dismiss"]],
       ["denied", ["dismiss", "tell", "improve"]],
       ["failed", ["dismiss", "tell", "improve"]],
     ] as const) {
@@ -562,6 +562,37 @@ describe("3137: a finding's buttons", () => {
       ["dismiss", id],
       ["run"],
     ]);
+    await p.context().close();
+  });
+});
+
+describe("3379: a told row and an applied row", () => {
+  const page: CoachPage = {
+    ...base,
+    worth: [
+      f("denials:night-tests", "night-tests", false, {
+        applied: { at: "2026-12-22T10:42:00Z", undo: true },
+      }),
+    ],
+    also: [
+      f("msg_repeat:planner", "planner", false, {
+        told: "2026-12-22T10:51:00Z",
+      }),
+    ],
+  };
+
+  it("applied shows the time and Undo, with no Tell; told shows when instead of Tell", async () => {
+    if (!browser) return;
+    STATES.told = page;
+    const p = await open(page);
+    const row = "[data-part=worth] [data-finding]";
+    expect(await p.$(`${row} [data-applied]`)).not.toBeNull();
+    expect(await p.$(`${row} [data-act=coach-unapply]`)).not.toBeNull();
+    expect(await p.$(`${row} [data-act=tell]`)).toBeNull();
+    const told = "[data-part=also] [data-finding]";
+    expect(await p.$(`${told} [data-told]`)).not.toBeNull();
+    expect(await p.$(`${told} [data-act=tell]`)).toBeNull();
+    expect(await p.$(`${told} [data-act=dismiss]`)).not.toBeNull();
     await p.context().close();
   });
 });

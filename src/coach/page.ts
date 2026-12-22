@@ -18,12 +18,20 @@ import type { CoachSettings } from "./settings.js";
 export interface PageInput {
   settings: CoachSettings;
   report: CoachReport | null;
-  open: readonly (CoachFinding & { applied?: { state: string } })[];
+  open: readonly (CoachFinding & {
+    applied?: {
+      state: string;
+      at?: string;
+      decidedAt?: string;
+      undo?: boolean;
+    };
+  })[];
   improved: Record<string, Improved>;
   run: RunSnapshot;
   seen: readonly string[];
   nextAt: number | null;
   stopped?: ReadonlySet<string>;
+  told?: Readonly<Record<string, string>>;
 }
 
 const WEEK = 7;
@@ -191,14 +199,24 @@ export function buildCoachPage(i: PageInput): CoachPage {
     ...(detailOf(f) ? { detail: detailOf(f) } : {}),
     improved: improvedOf(i.improved[f.id]),
     canImprove: !!f.apply && f.applied?.state !== "applied",
+    ...(f.applied?.state === "applied"
+      ? {
+          applied: {
+            at: f.applied.decidedAt ?? f.applied.at ?? "",
+            undo: !!f.applied.undo,
+          },
+        }
+      : {}),
+    ...(i.told?.[f.id] ? { told: i.told[f.id] } : {}),
     ...(i.stopped?.has(f.agent)
       ? { start: agentPagePath(f.workspace, f.agent) }
       : {}),
   }));
   const order = (a: CoachPageFinding, b: CoachPageFinding) =>
     b.cost.count - a.cost.count || a.id.localeCompare(b.id);
-  const worth = shown.filter((f) => f.canImprove).sort(order);
-  const also = shown.filter((f) => !f.canImprove).sort(order);
+  const inWorth = (f: CoachPageFinding) => f.canImprove || !!f.applied;
+  const worth = shown.filter(inWorth).sort(order);
+  const also = shown.filter((f) => !inWorth(f)).sort(order);
   const off = state === "off";
   const f = i.run.failed;
   const seen = new Set(i.seen);

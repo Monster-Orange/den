@@ -4968,9 +4968,11 @@
       "Coach is off. Turn it on for a short list of changes worth making, each morning.",
     "co.pg.turnOn": "Turn on",
     "co.pg.worth": "Worth doing",
-    "co.pg.also": "Also seen",
+    "co.pg.also": "Nothing to change",
     "co.pg.also.sub":
-      "Coach has no change to suggest for these. Tell sends the agent the finding.",
+      "Coach saw these, but no setting fixes them. Tell sends the agent one note about it.",
+    "co.pg.applied": "Applied {when}",
+    "co.pg.told": "Sent to {agent}, {when}",
     "co.pg.earlier": "What your earlier changes did",
     "co.pg.numbers": "All numbers, {from} – {to} · {n} agents",
     "co.pg.numbers.one": "All numbers, {from} – {to} · {n} agent",

@@ -2803,7 +2803,8 @@
     "ap.det.agent_stop.stopped": "すでに停止しています。",
     "ap.det.agent_stop.midturn":
       "ターンの途中です: ターンが終わると Den が停止します。",
-    "ap.det.agent_stop.prompt": "プロンプトの応答待ちです: Den はいますぐ停止します。",
+    "ap.det.agent_stop.prompt":
+      "プロンプトの応答待ちです: Den はいますぐ停止します。",
     "ap.det.agent_stop.idle": "待機中です: Den が今すぐ停止します。",
     "ap.det.agent_stop.remove":
       "停止後にそれぞれ削除されます: 履歴は監査に残ります。",
@@ -3339,10 +3340,13 @@
     "ap.do.persona_copy_all": "{count} 件のペルソナを Hub にコピー",
     "crit.k.persona_copy_all": "すべてのペルソナを Hub にコピー",
     "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",
-    "ap.det.persona_copy_all.skip_match": "{id}: すでに Hub にあるため変更しません",
-    "ap.det.persona_copy_all.rename": "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
+    "ap.det.persona_copy_all.skip_match":
+      "{id}: すでに Hub にあるため変更しません",
+    "ap.det.persona_copy_all.rename":
+      "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
     "ap.det.persona_copy_all.hub": "コピー先の Hub: {hub}",
-    "ap.det.persona_copy_all.then": "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
+    "ap.det.persona_copy_all.then":
+      "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
     "pe.f.label": "表示",
     "pe.f.all": "すべて",
     "pe.f.hub": "Hub から",
@@ -4214,7 +4218,8 @@
     "co.im.refused":
       "許可するものにチェックを入れてください。残りは、もう求めないようエージェントに指示します。",
     "co.im.refused.none": "エージェントには、これらを要求しないよう伝えます。",
-    "co.im.hidden": "すべてのエージェントに対して非表示です。どの設定でも開けません。",
+    "co.im.hidden":
+      "すべてのエージェントに対して非表示です。どの設定でも開けません。",
     "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
     "co.im.editLabel": "追加する文章",
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
@@ -4308,9 +4313,11 @@
       "コーチはオフです。オンにすると、毎朝、変える価値のあることの短い一覧が届きます。",
     "co.pg.turnOn": "オンにする",
     "co.pg.worth": "やる価値のあること",
-    "co.pg.also": "ほかに見つけたこと",
+    "co.pg.also": "変更するものなし",
     "co.pg.also.sub":
-      "これらには、コーチが提案できる変更はありません。「伝える」で内容をエージェントに送ります。",
+      "Coach が気づきましたが、設定では直せません。「伝える」はエージェントにメモを一度だけ送ります。",
+    "co.pg.applied": "適用済み {when}",
+    "co.pg.told": "{agent} に送信済み、{when}",
     "co.pg.earlier": "これまでの変更の結果",
     "co.pg.numbers": "すべての数字、{from} – {to}・{n} 件のエージェント",
     "co.pg.noworth": "今週は変える価値のあることはありません。",

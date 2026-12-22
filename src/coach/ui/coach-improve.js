@@ -253,6 +253,7 @@ export function improveActions(c) {
     if (await c.write("coach-tell", "/api/coach/tell", { id }, button))
       sh().toast?.(t("co.im.told", { agent }));
     else sh()?.errorToast?.(t("co.im.tellFail", { agent }));
+    await c.load?.();
   }
 
   return { improve, tellAgent, unapply };

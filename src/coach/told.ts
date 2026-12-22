@@ -3,8 +3,9 @@ import * as path from "path";
 import { writePrivate } from "../shared/agents/records.js";
 
 export interface CoachToldLog {
-  has(id: string, text: string): boolean;
-  mark(id: string, text: string): void;
+  read(): Record<string, string>;
+  mark(id: string, at: string): void;
+  keep(ids: ReadonlySet<string>): void;
 }
 
 export function coachToldLog(stateDir: () => string): CoachToldLog {
@@ -16,9 +17,15 @@ export function coachToldLog(stateDir: () => string): CoachToldLog {
       return {};
     }
   };
+  const write = (v: Record<string, string>) =>
+    writePrivate(file(), JSON.stringify(v) + "\n");
   return {
-    has: (id, text) => read()[id] === text,
-    mark: (id, text) =>
-      writePrivate(file(), JSON.stringify({ ...read(), [id]: text }) + "\n"),
+    read,
+    mark: (id, at) => write({ ...read(), [id]: at }),
+    keep: (ids) => {
+      const was = Object.entries(read());
+      const left = was.filter(([id]) => ids.has(id));
+      if (left.length < was.length) write(Object.fromEntries(left));
+    },
   };
 }

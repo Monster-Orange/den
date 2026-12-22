@@ -13,7 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- The Coach tab offers Improve only when pressing it would change something; a stopped agent's row links to starting it, and refused files are listed by path (issue 3379)
+- The Coach tab offers Improve only when pressing it would change something; a stopped agent's row links to starting it, refused files are listed by path, a told or applied row says when instead of offering Tell again, and "Also seen" is now "Nothing to change" (issue 3379)
 - On a phone the Agents list reaches down to the Runs bar instead of stopping at 60% of the screen, and each row's line now runs under its more (⋯) button (issue 3376).
 - Den's tests remove the temp folders they make, and a test run that leaves one behind now fails (issue 3274)
 - A gate run started with no `--label` no longer borrows the program name's machine-wide time, so long runs stop showing a false overrun in the bell (issue 3354)

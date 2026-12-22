@@ -37,6 +37,7 @@ export interface CoachAuditEntry {
 }
 
 export interface CoachRouteDeps {
+  told?: { read(): Record<string, string> };
   running?: (agent: string) => Promise<boolean>;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
   notAPerson: (req: http.IncomingMessage) => boolean;
@@ -76,6 +77,7 @@ export function coachPageOf(
     seen: d.seen?.read() ?? [],
     nextAt: d.nextAt?.() ?? null,
     ...(stopped ? { stopped } : {}),
+    ...(d.told ? { told: d.told.read() } : {}),
   });
 }
 

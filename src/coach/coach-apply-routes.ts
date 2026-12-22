@@ -308,21 +308,22 @@ async function tellAgent(
     );
     return true;
   }
-  const text = tellText(f);
-  if (d.told?.has(f.id, text)) {
+  const at = d.told?.read()[f.id];
+  if (at) {
     d.sendJson(
       res,
       {
         ok: false,
         code: "already_told",
+        at,
         error: `${f.agent} already has this.`,
       },
       409,
     );
     return true;
   }
-  d.tell(f.agent, text);
-  d.told?.mark(f.id, text);
+  d.tell(f.agent, tellText(f));
+  d.told?.mark(f.id, new Date(d.now?.() ?? Date.now()).toISOString());
   d.audit(req, {
     verb: "coach-tell",
     detail: `Coach finding ${f.id}: told ${f.agent}`,
