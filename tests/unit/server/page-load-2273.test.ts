@@ -14,6 +14,7 @@ import { signInPage } from "./helpers/signed-in.js";
 import { startAgentsPageServer } from "./helpers/agents-page-server.js";
 import type { Page } from "playwright";
 
+const SERVER_START_MS = 60_000;
 const BROKE = "WebKit encountered an internal error";
 const at = (path: string, why = BROKE) =>
   `2075 ms requestfailed http://localhost:33447${path} ${why}`;
@@ -248,7 +249,7 @@ describe("the shared helpers that open a page (issue 2273)", () => {
     } finally {
       await s.stop();
     }
-  });
+  }, SERVER_START_MS);
 
   it("opens a settings pane again after the browser's own load error", async () => {
     const s = await startAgentsPageServer();
@@ -259,7 +260,7 @@ describe("the shared helpers that open a page (issue 2273)", () => {
     } finally {
       await s.stop();
     }
-  });
+  }, SERVER_START_MS);
 
   it("gives up after the second failed load", async () => {
     const s = await startAgentsPageServer();
@@ -281,5 +282,5 @@ describe("the shared helpers that open a page (issue 2273)", () => {
     } finally {
       await s.stop();
     }
-  });
+  }, SERVER_START_MS);
 });
