@@ -2883,7 +2883,8 @@
     "ap.det.agent_stop.stopped": "Ya está detenido.",
     "ap.det.agent_stop.midturn":
       "Está en medio de un turno: Den lo detiene cuando termine.",
-    "ap.det.agent_stop.prompt": "Está esperando una respuesta: Den lo detiene ahora.",
+    "ap.det.agent_stop.prompt":
+      "Está esperando una respuesta: Den lo detiene ahora.",
     "ap.det.agent_stop.idle": "Está libre: Den lo detiene ahora.",
     "ap.det.agent_stop.remove":
       "Cada uno se elimina tras detenerse: su historial queda en la auditoría.",
@@ -3439,9 +3440,11 @@
     "crit.k.persona_copy_all": "Copiar todas las personas a Hub",
     "ap.det.persona_copy_all.copy": "{id}: copiar como {name}",
     "ap.det.persona_copy_all.skip_match": "{id}: ya está en Hub, no se toca",
-    "ap.det.persona_copy_all.rename": "{id}: otra persona tiene este nombre, copiar como {name}",
+    "ap.det.persona_copy_all.rename":
+      "{id}: otra persona tiene este nombre, copiar como {name}",
     "ap.det.persona_copy_all.hub": "Copia al Hub en {hub}.",
-    "ap.det.persona_copy_all.then": "Cada copia solo la ves tú en Hub. No se sobrescribe nada en Hub.",
+    "ap.det.persona_copy_all.then":
+      "Cada copia solo la ves tú en Hub. No se sobrescribe nada en Hub.",
     "pe.f.label": "Mostrar",
     "pe.f.all": "Todas",
     "pe.f.hub": "De Hub",
@@ -4372,8 +4375,21 @@
     "co.im.tellFail": "No se pudo avisar a {agent}. ¿Está en marcha?",
     "co.im.allow": "Permitirlo",
     "co.im.times": "denegado {n} veces",
-    "co.im.refused":
-      "Marca lo que quieras permitir. Al agente se le dirá que deje de pedir lo demás.",
+    "co.im.line": "Una línea en la persona, abajo",
+    "co.im.commands": "Comandos",
+    "co.im.days": "En los últimos {days} días.",
+    "co.im.noCommands": "No se rechazó ningún comando en los últimos {days} días.",
+    "co.im.lines": "Líneas que se añaden a la persona {persona}",
+    "co.im.files": "Archivos que no pudo leer",
+    "co.im.files.lead": "Read rechazado {n} veces en los últimos {days} días. Hasta 3 de las rutas:",
+    "co.im.files.none": "Read rechazado {n} veces en los últimos {days} días. Den no guardó qué archivos.",
+    "co.im.hidden": "Ningún ajuste puede abrir este archivo, así que no hay nada que permitir.",
+    "co.ap.will": "Aplicar hará esto:",
+    "co.ap.will.line": "Añadir la línea de arriba a la persona {persona}. {agent} la sigue desde su próximo inicio.",
+    "co.ap.will.lines": "Añadir las {n} líneas de arriba a la persona {persona}. {agent} las sigue desde su próximo inicio.",
+    "co.ap.will.files": "Pedir a {agent} que deje de pedir archivos que ningún ajuste puede abrir.",
+    "co.ap.will.allow": "Dejar que {agent} ejecute {rule} sin preguntar.",
+    "co.im.path.later": "Den todavía no puede permitir un archivo desde aquí.",
     "co.im.noAllow": "No se puede permitir aquí: solo un comando se puede.",
     "co.im.editLabel": "El texto que se añade",
     "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
@@ -4405,10 +4421,14 @@
     "co.ap.rev.denials": "Sí: edita la persona {persona}.",
     "co.ap.apply": "Aplicar",
     "co.ap.proposed": "Cambio propuesto: {change}",
+    "co.ap.change.subagent_fork":
+      "Indicar al perfil de {agent} ({persona}) que use un subagente de propósito general, no un fork, para buscar y comprobar.",
     "co.ap.change.subagent_opus":
       "Poner el modelo de subagentes de {persona} en Sonnet.",
+    "co.ap.rev.subagent_fork": "Sí: edita el perfil {persona}.",
     "co.ap.rev.subagent_opus":
       "Sí: vuelve a cambiarlo en la persona de {persona}.",
+    "co.ap.now.subagent_fork": "{persona} tiene las nuevas instrucciones.",
     "co.ap.now.subagent_opus":
       "El modelo de subagentes de {persona} ahora es Sonnet.",
     "co.ap.none": "Coach no tiene un cambio que proponer para este.",
@@ -4463,9 +4483,11 @@
       "Coach está desactivado. Actívalo para tener cada mañana una lista corta de cambios que valen la pena.",
     "co.pg.turnOn": "Activar",
     "co.pg.worth": "Vale la pena",
-    "co.pg.also": "También visto",
+    "co.pg.also": "Nada que cambiar",
     "co.pg.also.sub":
-      "Coach no tiene ningún cambio que sugerir. Avisar envía el hallazgo al agente.",
+      "Coach vio estas cosas, pero ningún ajuste las arregla. Avisar envía al agente una sola nota.",
+    "co.pg.applied": "Aplicado {when}",
+    "co.pg.told": "Enviado a {agent} a las {when}",
     "co.pg.earlier": "Qué hicieron tus cambios anteriores",
     "co.pg.numbers": "Todas las cifras, {from} – {to} · {n} agentes",
     "co.pg.numbers.one": "Todas las cifras, {from} – {to} · {n} agente",
@@ -4488,6 +4510,7 @@
     "co.pg.down.count": "bajó de {was} a {now}",
     "co.pg.up.count": "subió de {was} a {now}",
     "co.pg.earlier.line": "{what}: {change} desde que lo mejoraste el {when}.",
+    "co.pg.did.subagent_fork": "hace menos llamadas en forks con Opus",
     "co.pg.did.subagent_opus": "usa menos el modelo caro",
     "co.pg.did.polling": "consulta menos",
     "co.pg.did.no_rotation": "recorta menos su memoria",
@@ -4504,6 +4527,7 @@
       "porque el archivo se estaba escribiendo",
     "co.pg.reason.record_missing": "porque falta el registro",
     "co.pg.reason.read_failed": "por un motivo que Den no pudo determinar",
+    "co.pg.title.subagent_fork": "{agent} usa Opus en subagentes fork",
     "co.pg.title.subagent_opus":
       "{agent} usa el modelo más caro para tareas pequeñas",
     "co.pg.title.polling": "{agent} consulta demasiado",
@@ -4553,6 +4577,8 @@
       "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
     "co.pg.cost.compactions.one":
       "Su memoria se ha recortado {n} vez en esta conversación (límite {limit}), y vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
+    "co.pg.cost.fork_calls": "{n} llamadas en forks por semana usaron Opus. Un subagente de propósito general usaría el modelo del perfil.",
+    "co.pg.cost.fork_calls.one": "{n} llamada en fork por semana usó Opus. Un subagente de propósito general usaría el modelo del perfil.",
     "co.pg.cost.dear_calls":
       "{n} llamadas por semana a un modelo más caro de lo necesario.",
     "co.pg.cost.dear_calls.one":
@@ -4566,6 +4592,9 @@
     "co.f.show": "Mostrar",
     "co.f.hide": "Ocultar",
     "co.f.dismissedAt": "Descartado el {when}",
+    "co.f.subagent_fork.t": "{agent} usa Opus en subagentes fork",
+    "co.f.subagent_fork.why":
+      "{forks} llamadas de subagentes se hicieron con Opus en forks, contadas aparte de las {calls} que el ajuste de modelo puede cambiar. Un fork siempre usa el modelo de su agente principal.",
     "co.f.subagent_opus.t": "{agent} usa Opus en sus subagentes",
     "co.f.subagent_opus.why":
       "El {n}% de {calls} llamadas de subagentes usó Opus, por encima del límite del {line}%. Poner Sonnet como modelo de subagentes en su persona hace que explorar y comprobar usen el modelo más barato.",

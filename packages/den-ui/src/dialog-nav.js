@@ -249,7 +249,7 @@ function treeHtml(t, o, cur, lang) {
   const row = (p, href, here, to) =>
     here
       ? `<a class="dn-row" href="${esc(href)}" data-pane="${esc(p.id)}"${p.id === cur ? ' aria-current="true"' : ""}><span class="dn-row-t">${esc(p.title)}</span></a>`
-      : `<a class="dn-trow" href="${esc(href)}" data-dn-to="${esc(to)}"${p.terms ? ` data-terms="${esc(lower(p.terms))}"` : ""}><span class="dn-row-t">${esc(p.title)}</span></a>`;
+      : `<a class="dn-trow" href="${esc(href)}" data-dn-to="${esc(to)}"${p.terms ? ` data-terms="${esc(lower(p.terms))}"` : ""}${p.entries?.length ? ` data-dn-entries="${esc(JSON.stringify(p.entries))}"` : ""}><span class="dn-row-t">${esc(p.title)}</span></a>`;
   const head = (cls, ctl, label, sub, open, extra = "") =>
     `<button type="button" class="${cls}" aria-expanded="${open}" aria-controls="${esc(ctl)}">${CHEV}${extra}<span class="dn-tl" title="${esc(label)}">${esc(label)}</span>${sub ? `<span class="dn-tk">${esc(sub)}</span>` : ""}</button>`;
   const levels = (t.levels ?? [])
@@ -390,7 +390,7 @@ const atWord = (text, q) => {
 };
 const lead = (q, name, rest) => (!q ? 0 : atWord(name, q) ? 2 : atWord(rest, q) ? 1 : 0);
 function byLead(list) {
-  const rows = [...list.querySelectorAll(".dn-row")];
+  const rows = [...list.querySelectorAll(".dn-row, .dn-trow")];
   rows.forEach((r, i) => (r._dnAt ??= i));
   const runs = [];
   for (const r of rows) {
@@ -426,8 +426,10 @@ function search(root, raw) {
   for (const h of list.querySelectorAll(".dn-hit, .dn-empty")) h.remove();
   let any = false;
   const inTree = list.matches(".dn-tree");
-  for (const r of list.querySelectorAll(".dn-row")) {
-    const pane = paneEl(root, r.dataset.pane);
+  for (const r of list.querySelectorAll(".dn-row, .dn-trow")) {
+    const away = r.matches(".dn-trow");
+    const pane = away ? null : paneEl(root, r.dataset.pane);
+    const terms = away ? r.dataset.terms : pane?.dataset.terms;
     const label = r.querySelector(".dn-row-t") ?? r;
     const title = r.dataset.title ?? (r.dataset.title = label.textContent);
     r._dnLead = 0;
@@ -437,7 +439,7 @@ function search(root, raw) {
       label.textContent = title;
       continue;
     }
-    const listed = entriesOf(pane);
+    const listed = entriesOf(away ? r : pane);
     const seen = new Set(listed.map((e) => e.id));
     const hits = [
       ...listed.filter((e) => lower(`${e.label} ${e.terms}`).includes(q)),
@@ -449,8 +451,8 @@ function search(root, raw) {
     ];
     for (const e of hits) e.lead = lead(q, e.label, e.terms);
     hits.sort((a, b) => b.lead - a.lead);
-    r._dnLead = Math.max(lead(q, title, pane?.dataset.terms), ...hits.map((e) => e.lead));
-    const self = lower(title).includes(q) || atWord(pane?.dataset.terms, q);
+    r._dnLead = away && !listed.length ? 0 : Math.max(lead(q, title, terms), ...hits.map((e) => e.lead));
+    const self = lower(title).includes(q) || (away ? lower(terms).includes(q) : atWord(terms, q));
     r.hidden = !self && !hits.length;
     label.innerHTML = bold(title, q);
     any ||= !r.hidden;
@@ -459,7 +461,8 @@ function search(root, raw) {
       const a = document.createElement("a");
       a.className = "dn-hit";
       a.href = r.getAttribute("href");
-      a.dataset.pane = r.dataset.pane;
+      if (away) a.dataset.dnTo = r.dataset.dnTo;
+      else a.dataset.pane = r.dataset.pane;
       a.dataset.entry = e.id;
       a.innerHTML = inTree ? `<span class="dn-hit-t">${bold(e.label, q)}</span>` : bold(e.label, q);
       if (inTree) {
@@ -508,12 +511,6 @@ function keepSearch(root, value) {
 
 function treeFilter(tree, q) {
   tree.classList.toggle("dn-searching", Boolean(q));
-  for (const r of tree.querySelectorAll(".dn-trow")) {
-    const label = r.querySelector(".dn-row-t");
-    const title = r.dataset.title ?? (r.dataset.title = label.textContent);
-    r.hidden = Boolean(q) && !lower(title).includes(q) && !lower(r.dataset.terms).includes(q);
-    label.innerHTML = q ? bold(title, q) : esc(title);
-  }
   for (const p of tree.querySelectorAll(".dn-pj")) {
     const label = p.querySelector(".dn-pj-h .dn-tl");
     const title = label.dataset.title ?? (label.dataset.title = label.textContent);
@@ -616,7 +613,7 @@ function wireTree(root, tree, h) {
   };
   if (pjs?.closest(".dn-lv")?.querySelector(".dn-sort")) applySort();
   requestAnimationFrame(() => showCurrent(root, tree));
-  const fire = (to, href) => root.dispatchEvent(new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id: to, href } }));
+  const fire = (to, href, entry) => root.dispatchEvent(new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id: to, href, entry } }));
   const go = (to, href) => {
     if (fire(to, href)) location.assign(href);
   };
@@ -646,9 +643,9 @@ function wireTree(root, tree, h) {
       } catch {}
       applySort();
       tree.querySelector('.dn-sort button[data-sort="az"]')?.focus();
-    } else if (t.matches("a.dn-trow")) {
+    } else if (t.matches("a.dn-trow, a.dn-hit[data-dn-to]")) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-      if (!fire(t.dataset.dnTo, t.getAttribute("href"))) e.preventDefault();
+      if (!fire(t.dataset.dnTo, t.getAttribute("href"), t.dataset.entry)) e.preventDefault();
     }
   });
   tree.addEventListener("keydown", (e) => {
@@ -776,7 +773,7 @@ function wireCommon(root, h) {
     const a = e.target.closest?.("a");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (a.matches(".dn-ctx-row")) return;
-    if (a.matches(".dn-row, .dn-hit")) {
+    if (a.matches(".dn-row, .dn-hit:not([data-dn-to])")) {
       e.preventDefault();
       root.classList.add("dn-picked");
       h.pick(a.dataset.pane, a.dataset.entry);
@@ -1039,7 +1036,7 @@ export function mountDialogNav(o) {
     dlg.addEventListener("dn:context", (e) => {
       if (state?.dlg !== dlg || !e.detail?.href || o.contextInPlace === false) return;
       e.preventDefault();
-      void switchContext(e.detail.href);
+      void switchContext(e.detail.href, e.detail.entry);
     });
     wireCommon(dlg, {
       pick: (pane, entry) => {
@@ -1159,11 +1156,11 @@ export function mountDialogNav(o) {
     if (oo.entry && at) requestAnimationFrame(() => flash(dlg, at, oo.entry));
   }
 
-  async function switchContext(href) {
+  async function switchContext(href, entry) {
     if (!state) return;
     const el = unsaved(state.dlg);
     if (el) return ask(state.dlg, el);
-    await refreshContext(takeKeys(href));
+    await refreshContext(takeKeys(href), entry);
   }
 
   let asked = 0;

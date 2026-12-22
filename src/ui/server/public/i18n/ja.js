@@ -2803,7 +2803,8 @@
     "ap.det.agent_stop.stopped": "すでに停止しています。",
     "ap.det.agent_stop.midturn":
       "ターンの途中です: ターンが終わると Den が停止します。",
-    "ap.det.agent_stop.prompt": "プロンプトの応答待ちです: Den はいますぐ停止します。",
+    "ap.det.agent_stop.prompt":
+      "プロンプトの応答待ちです: Den はいますぐ停止します。",
     "ap.det.agent_stop.idle": "待機中です: Den が今すぐ停止します。",
     "ap.det.agent_stop.remove":
       "停止後にそれぞれ削除されます: 履歴は監査に残ります。",
@@ -3339,10 +3340,13 @@
     "ap.do.persona_copy_all": "{count} 件のペルソナを Hub にコピー",
     "crit.k.persona_copy_all": "すべてのペルソナを Hub にコピー",
     "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",
-    "ap.det.persona_copy_all.skip_match": "{id}: すでに Hub にあるため変更しません",
-    "ap.det.persona_copy_all.rename": "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
+    "ap.det.persona_copy_all.skip_match":
+      "{id}: すでに Hub にあるため変更しません",
+    "ap.det.persona_copy_all.rename":
+      "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
     "ap.det.persona_copy_all.hub": "コピー先の Hub: {hub}",
-    "ap.det.persona_copy_all.then": "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
+    "ap.det.persona_copy_all.then":
+      "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
     "pe.f.label": "表示",
     "pe.f.all": "すべて",
     "pe.f.hub": "Hub から",
@@ -4213,8 +4217,21 @@
     "co.im.tellFail": "{agent} に伝えられませんでした。動いていますか？",
     "co.im.allow": "許可する",
     "co.im.times": "{n} 回拒否",
-    "co.im.refused":
-      "許可するものにチェックを入れてください。残りは、もう求めないようエージェントに指示します。",
+    "co.im.line": "下のペルソナ行で対応",
+    "co.im.commands": "コマンド",
+    "co.im.days": "過去 {days} 日間。",
+    "co.im.noCommands": "過去 {days} 日間に拒否されたコマンドはありません。",
+    "co.im.lines": "{persona} ペルソナに追加する行",
+    "co.im.files": "読めなかったファイル",
+    "co.im.files.lead": "過去 {days} 日間に Read が {n} 回拒否されました。パスは最大 3 件です:",
+    "co.im.files.none": "過去 {days} 日間に Read が {n} 回拒否されました。Den はどのファイルかを保存していません。",
+    "co.im.hidden": "このファイルはどの設定でも開けないため、許可するものはありません。",
+    "co.ap.will": "適用すると:",
+    "co.ap.will.line": "上の行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
+    "co.ap.will.lines": "上の {n} 行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
+    "co.ap.will.files": "どの設定でも開けないファイルを要求しないよう {agent} に伝えます。",
+    "co.ap.will.allow": "{agent} が {rule} を確認なしで実行できるようにします。",
+    "co.im.path.later": "ここからファイルを許可することは、まだできません。",
     "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
     "co.im.editLabel": "追加する文章",
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
@@ -4248,9 +4265,13 @@
     "co.ap.rev.denials": "はい：{persona} のペルソナを編集します。",
     "co.ap.apply": "適用",
     "co.ap.proposed": "提案する変更: {change}",
+    "co.ap.change.subagent_fork":
+      "{agent} のペルソナ（{persona}）に、調査と確認には fork ではなく汎用サブエージェントを使うよう指示します。",
     "co.ap.change.subagent_opus":
       "{persona} のサブエージェントのモデルを Sonnet にします。",
+    "co.ap.rev.subagent_fork": "はい：{persona} のペルソナを編集してください。",
     "co.ap.rev.subagent_opus": "はい: {persona} のペルソナで元に戻せます。",
+    "co.ap.now.subagent_fork": "{persona} に新しい指示が入りました。",
     "co.ap.now.subagent_opus":
       "{persona} のサブエージェントのモデルは Sonnet になりました。",
     "co.ap.none": "この指摘には Coach が提案する変更はありません。",
@@ -4308,9 +4329,11 @@
       "コーチはオフです。オンにすると、毎朝、変える価値のあることの短い一覧が届きます。",
     "co.pg.turnOn": "オンにする",
     "co.pg.worth": "やる価値のあること",
-    "co.pg.also": "ほかに見つけたこと",
+    "co.pg.also": "変更するものなし",
     "co.pg.also.sub":
-      "これらには、コーチが提案できる変更はありません。「伝える」で内容をエージェントに送ります。",
+      "Coach が気づきましたが、設定では直せません。「伝える」はエージェントにメモを一度だけ送ります。",
+    "co.pg.applied": "適用済み {when}",
+    "co.pg.told": "{when}に{agent}へ送信",
     "co.pg.earlier": "これまでの変更の結果",
     "co.pg.numbers": "すべての数字、{from} – {to}・{n} 件のエージェント",
     "co.pg.noworth": "今週は変える価値のあることはありません。",
@@ -4332,6 +4355,7 @@
     "co.pg.down.count": "{was} から {now} に減少",
     "co.pg.up.count": "{was} から {now} に増加",
     "co.pg.earlier.line": "{what}：{when} の改善以降、{change}。",
+    "co.pg.did.subagent_fork": "fork での Opus 呼び出しが減ります",
     "co.pg.did.subagent_opus": "高価なモデルの利用が減りました",
     "co.pg.did.polling": "ポーリングが減りました",
     "co.pg.did.no_rotation": "記憶の圧縮が減りました",
@@ -4347,6 +4371,7 @@
     "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
     "co.pg.reason.record_missing": "記録が見つからないためです",
     "co.pg.reason.read_failed": "Den には原因が分かりませんでした",
+    "co.pg.title.subagent_fork": "{agent} は fork サブエージェントで Opus を使っています",
     "co.pg.title.subagent_opus":
       "{agent} は小さな作業に一番高いモデルを使っています",
     "co.pg.title.polling": "{agent} は何度も確認しています",
@@ -4378,6 +4403,7 @@
       "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
     "co.pg.cost.compactions":
       "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
+    "co.pg.cost.fork_calls": "週に {n} 件の fork 呼び出しが Opus を使いました。汎用サブエージェントならペルソナのモデルを使います。",
     "co.pg.cost.dear_calls":
       "必要以上に高いモデルへの呼び出しが週に {n} 回あります。",
     "co.f.undo": "元に戻す",
@@ -4389,6 +4415,9 @@
     "co.f.show": "表示",
     "co.f.hide": "隠す",
     "co.f.dismissedAt": "{when} に閉じました",
+    "co.f.subagent_fork.t": "{agent} は fork サブエージェントで Opus を使っています",
+    "co.f.subagent_fork.why":
+      "サブエージェント呼び出し {forks} 件が fork で Opus を使いました。モデル設定で変えられる {calls} 件とは別に数えています。fork は常に親のモデルで動きます。",
     "co.f.subagent_opus.t":
       "{agent} はサブエージェントを Opus で動かしています",
     "co.f.subagent_opus.why":

@@ -13,18 +13,23 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- `den_ask` reaches an agent in a project with no lead role (issue 3388). A project with one running agent gets the ask; with several, the refusal lists them. A new `agent` field names a running agent, for example the one that asked. Both Dens need this version to name an agent.
+- Coach counts a persona's subagent calls only from when its subagent model was changed, and counts fork subagents apart, since a fork always runs on its parent's model; when forks make up the Opus share it offers a line telling the persona to use a general-purpose subagent for searches and checks (issue 3380)
 - 0.4.128 did not fix the pauses that come about every 15 seconds (issue 2064). 0.4.129 removes one cause: the check that asks whether a project's lead agent is running (the Den-to-Den ask heartbeat) built every agent's full row, which reads each agent's conversation and helper files; it now only looks at the running sessions. Other causes may remain, and the issue stays open until a busy Den shows no calls over 200 ms.
 - Peek no longer says "Could not connect" when the server refuses the terminal: it says the person may not open it, with the server's reason, and offers no Retry. Signed out (401) shows the sign-in words, and a dropped connection keeps "Could not connect" with Retry (issue 3345).
 - On a phone the Agents list reaches down to the Runs bar instead of stopping at 60% of the screen, and each row's line now runs under its more (⋯) button (issue 3376).
 - Den's tests remove the temp folders they make, and a test run that leaves one behind now fails (issue 3274)
 - A gate run started with no `--label` no longer borrows the program name's machine-wide time, so long runs stop showing a false overrun in the bell (issue 3354)
 - The Account pop-up's focus watcher stops when the pop-up never opened (issue 3290)
+- An Agents page pane that opened while the list could not be read now still follows its agent to the new session after a restart (issue 3389)
+- The Coach tab offers Improve only when pressing it would change something; the dialog says what Apply will do and lists refused files by path, a stopped agent's row says it isn't running, a told or applied row says when instead of offering Tell again, and "Also seen" is now "Nothing to change" (issue 3379)
 - The Account pop-up returns focus to the account entry in the rail even when the rail drew that entry again while the pop-up was open (issue 3290).
 - The browser request guard no longer fails a test with "Route is already handled" when a page route is added while requests are in flight; a refused request is still blocked and reported (issue 3342).
 - The page-load test cases that start a Den server now say how long they may take, so a slow start no longer fails them at the 10 s default (issue 3333).
 - A line typed through `den sessions attach` now ends that agent's open question in the bell, like one typed in the web terminal (issue 3266).
 - A kept question now follows its agent: a folder change tells the new conversation the question, and a project move points the question's bell entry at the new project (issue 3338).
 - An unreadable file in `came-with-den` no longer lets its agent move to the Hub version of that persona: the agent stays put, the log names the file (`came_with_den_unreadable`), and the next run copies it once it can be read (issue 3278).
+- Settings search also finds a field in a section of another level, and opening it lands on the field (issue 3375) (den-ui)
 - Settings and Account wait for the files a style sheet already in the page imports, not only for the sheet itself, so the Save button no longer moves when Settings opens while the persona form is still loading its styles (issue 3307).
 - Stopping an agent that is waiting on a permission prompt or a dialog now stops it at once, and it stays resumable (issue 3335).
 - A scratch Den (one that keeps its state in a temporary folder) can no longer change the test-gate settings the whole machine shares (issue 3323). The write is refused with `gate_shared_folder`, on the web, the command line and the agent tools. Give the scratch Den `DEN_GATE_DIR` or its own `HOME`.
@@ -37,6 +42,7 @@ config and manifest changes a distribution must make to move to it under
 - A test run given an estimate is no longer called overdue against the usual time of other commands: only past runs under the same label can shorten what was asked (issue 1537).
 - A refused `stack down` keeps the stack's routes, so a stack that is still running stays reachable (issue 3314).
 - The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
+- A test now holds the bell's 99+ count inside its 44 px tap area on a phone's top bar (issue 3279).
 
 ## [0.4.128] - 2026-12-21
 

@@ -17,7 +17,7 @@ const BEAT_MS = 15_000;
 
 let timer: NodeJS.Timeout | null = null;
 
-async function factsOf(d: AgentsResolved): Promise<ProjectFact[]> {
+export async function factsOf(d: AgentsResolved): Promise<ProjectFact[]> {
   const { personaLookup } = await import("./rows-cli.js");
   const { runningAgentIds } = await import("./running-ids.js");
   const find = personaLookup(d);
@@ -25,17 +25,19 @@ async function factsOf(d: AgentsResolved): Promise<ProjectFact[]> {
   const out: ProjectFact[] = [];
   for (const project of Object.keys(readWorkspacesFile().workspaces ?? {})) {
     const running = await runningAgentIds(d, project);
-    const leads = records.filter(
-      (r) =>
-        r.workspace === project &&
-        JOURNAL_LEAD_ROLES.includes(find(r)?.role ?? ""),
+    const mine = records.filter((r) => r.workspace === project);
+    const leads = mine.filter((r) =>
+      JOURNAL_LEAD_ROLES.includes(find(r)?.role ?? ""),
     );
     const live = (id: string) => running.has(id);
-    const lead = leads.find((r) => live(r.id)) ?? leads[0];
+    const agents = mine.map((r) => r.id).filter(live);
+    const sole = agents.length === 1 ? { id: agents[0]! } : undefined;
+    const lead = leads.find((r) => live(r.id)) ?? leads[0] ?? sole;
     out.push({
       project,
       ...(lead ? { lead: lead.id } : {}),
       running: lead ? live(lead.id) : false,
+      agents,
     });
   }
   return out;
