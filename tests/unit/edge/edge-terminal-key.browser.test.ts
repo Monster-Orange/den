@@ -154,6 +154,12 @@ async function routeToThisServer(): Promise<void> {
   };
   user.web.port = s!.port;
   await s!.webDown();
+  const team = path.join(tmp, "dist", "config", "acme.yml");
+  const config = parse(fs.readFileSync(team, "utf8")) as {
+    edge: { org: string };
+  };
+  config.edge.org = ORG;
+  fs.writeFileSync(team, stringify(config));
   fs.writeFileSync(file, stringify(user));
   await s!.webUp();
   const own = `url: http://host.docker.internal:${s!.port}`;
@@ -170,9 +176,24 @@ function bridgeOnlyDocker(): Record<string, string> | undefined {
     encoding: "utf8",
     timeout: 30_000,
   }).trim();
+  const id = "[0-9a-f]".repeat(12);
+  const reads = [
+    '"network inspect bridge "*',
+    `"ps --filter label=${EDGE_ROOT_LABEL}=${shared} "*`,
+    `"inspect --type container ${CONTAINER} "`,
+    `"inspect --type container "*" ${CONTAINER} "`,
+    `"inspect --type container --format "*" "${id}*" "`,
+  ].join("|");
   return {
-    docker: `[ "$1 $2 $3" = "network inspect bridge" ] && exec ${real} "$@"\necho "Error: No such object: $*" >&2\nexit 1`,
+    docker: `echo "$*" >> "$TMP/docker.log"\ncase "$* " in "events "*) exec ${real} "$@" --filter container=${CONTAINER};; ${reads}) exec ${real} "$@";; esac\necho "Error: No such object: $*" >&2\nexit 1`,
   };
+}
+
+function dockerAsked(): string {
+  const log = path.join(tmp, "docker.log");
+  return fs.existsSync(log)
+    ? fs.readFileSync(log, "utf8").slice(-1500)
+    : "docker_never_asked";
 }
 
 function breakTheTerminalRoute(): void {
@@ -270,7 +291,9 @@ async function signedInThroughEdge(): Promise<Page> {
     },
     { timeout: 60_000, every: 300 },
   ).catch((e: Error) => {
-    throw new Error(`${e.message}\n${edgeSays()}\n${s!.log().slice(-1500)}`);
+    throw new Error(
+      `${e.message}\n${edgeSays()}\n${dockerAsked()}\n${s!.log().slice(-1500)}`,
+    );
   });
   const owner = await signedIn(s!.stateDir, s!.base);
   await p.goto(url("/auth?c=expired"));
@@ -318,6 +341,7 @@ describe("a key typed in a browser reaches the terminal through the edge", () =>
       expect(
         sockets.map((u) => new URL(u)).map((u) => `${u.origin}${u.pathname}`),
       ).toContain(`wss://${HOST}:${edgePort}/api/sessions/${id}/io`);
+      process.stdout.write(`edge-docker:\n${dockerAsked()}\n`);
       process.stdout.write(
         `edge-key: terminal ${id} received ${JSON.stringify(got())} from ${url("")}\n`,
       );
