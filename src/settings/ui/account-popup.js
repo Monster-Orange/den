@@ -256,8 +256,34 @@ export function accountNav() {
   return nav;
 }
 
+const ACCOUNT_DIALOG_ID = "dn-account";
+
+function focusBackWhenLost(id) {
+  if (!id) return;
+  let shown = false;
+  const watch = new MutationObserver(() => {
+    const d = document.getElementById(ACCOUNT_DIALOG_ID);
+    if (d?.open) {
+      shown = true;
+      return;
+    }
+    if (!shown) return;
+    watch.disconnect();
+    const a = document.activeElement;
+    if (a && a !== document.body) return;
+    document.getElementById(id)?.focus?.({ preventScroll: true });
+  });
+  watch.observe(document.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["open"],
+  });
+}
+
 export function openAccount(pane, opener) {
   const n = accountNav();
   const want = ACCOUNT_PANES.includes(pane) ? pane : null;
+  focusBackWhenLost((opener ?? document.activeElement)?.id);
   return n.open(want, { opener: opener ?? null });
 }

@@ -13,7 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- A pop-up now returns focus to the control that opened it even when the page drew a new copy of that control while the pop-up was open (found through the Account pop-up's focus-return test, issue 3290).
+- The Account pop-up returns focus to the account entry in the rail even when the rail drew that entry again while the pop-up was open (issue 3290).
 - The page-load test cases that start a Den server now say how long they may take, so a slow start no longer fails them at the 10 s default (issue 3333).
 - A line typed through `den sessions attach` now ends that agent's open question in the bell, like one typed in the web terminal (issue 3266).
 - A kept question now follows its agent: a folder change tells the new conversation the question, and a project move points the question's bell entry at the new project (issue 3338).
