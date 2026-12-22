@@ -77,12 +77,13 @@ export async function refusalOf(id, words, timeoutMs = 10_000) {
     });
     const refused =
       r.status >= 400 && r.status < 500 && ![408, 426, 429].includes(r.status);
-    if (r.status === 401) return { refused, why: words.signin() };
+    if (r.status === 401) return { refused, status: 401, why: words.signin() };
     const b = await r.json().catch(() => null);
-    if (r.status === 426) return { refused, why: words.refusedUnknown() };
+    if (r.status === 426)
+      return { refused, status: 426, why: words.refusedUnknown() };
     if (typeof b?.error === "string" && b.error)
-      return { refused, why: b.error };
-    return { refused, why: words.refusedStatus(r.status) };
+      return { refused, status: r.status, why: b.error };
+    return { refused, status: r.status, why: words.refusedStatus(r.status) };
   } catch {
     return { refused: false, why: words.notAnswering() };
   }
@@ -225,12 +226,17 @@ function socketPane(o) {
       if (stopped || suspended) return;
       let why = e.reason || String(e.code);
       let refused = false;
+      let status = 0;
       if (!opened) {
-        ({ why, refused } = await refusalOf(o.id, o.words, connectMs));
+        ({
+          why,
+          refused,
+          status = 0,
+        } = await refusalOf(o.id, o.words, connectMs));
         if (stopped || sock) return;
       }
       o.onClose?.({ opened, refused, why });
-      if (!ended) rc.closed({ opened, refused, why });
+      if (!ended) rc.closed({ opened, refused, why, status });
     };
   }
   const c = {

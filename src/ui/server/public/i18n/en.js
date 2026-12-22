@@ -4240,6 +4240,8 @@
     "peek.chipRunning": "Running",
     "peek.connecting": "Connecting to {name}…",
     "peek.noConnect": "Could not connect to {name}’s terminal.",
+    "peek.noOpen": "You may not open {name}’s terminal.",
+    "peek.noOpenWhy": "You may not open {name}’s terminal: {why}",
     "peek.retry": "Retry",
     "peek.finished":
       "{name} finished while you were looking. It is now Idle for you.",

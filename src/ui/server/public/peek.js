@@ -103,7 +103,16 @@ export function peekView(r, ctx = {}) {
       label: tr("dlg.close"),
     };
   }
-  if (failed)
+  if (failed && ctx.refused === true && ctx.status === 401)
+    strip = { kind: "bad", text: ctx.why };
+  else if (failed && ctx.refused === true)
+    strip = {
+      kind: "bad",
+      text: ctx.why
+        ? tr("peek.noOpenWhy", { name, why: ctx.why })
+        : tr("peek.noOpen", { name }),
+    };
+  else if (failed)
     strip = {
       kind: "bad",
       text: tr("peek.noConnect", { name }),
@@ -293,6 +302,9 @@ export async function openPeek(target, { opener = null, bell = null } = {}) {
     row: null,
     rows: [],
     conn: "connecting",
+    refused: false,
+    why: "",
+    status: 0,
     wasNeeding: false,
     term: null,
     fit: null,
@@ -329,6 +341,9 @@ function view(st) {
   const r = st.row;
   return peekView(r, {
     conn: st.conn,
+    refused: st.refused,
+    why: st.why,
+    status: st.status,
     projectName: r?.workspace ?? st.target.workspace,
     agent: st.target.agent,
     wasNeeding: st.wasNeeding,
@@ -413,6 +428,7 @@ function wire(st, d) {
     } else if (what === "close") st.handle.close("close");
     else if (what === "retry") {
       st.conn = "connecting";
+      st.refused = false;
       paint(st);
       if (st.pane) st.pane.retry();
       else void load(st, false).then(() => attach(st));
@@ -447,6 +463,7 @@ async function restart(st, button) {
   if (!ok || st.closed) return;
   detachTerm(st);
   st.conn = "connecting";
+  st.refused = false;
   st.wasNeeding = false;
   await load(st, false);
   void attach(st);
@@ -458,6 +475,7 @@ async function switchTo(st, target) {
   st.target = target;
   st.row = null;
   st.conn = "connecting";
+  st.refused = false;
   st.wasNeeding = false;
   paint(st);
   await load(st, true);
@@ -558,6 +576,9 @@ async function attach(st) {
     paint: (s) => {
       if (s.kind === "tripped" || s.kind === "refused") {
         st.conn = "failed";
+        st.refused = s.kind === "refused";
+        st.why = s.why ?? "";
+        st.status = s.status ?? 0;
         paint(st);
       }
     },
@@ -576,6 +597,7 @@ async function attach(st) {
       st.sock = null;
       if (st.closed || st.conn !== "live") return;
       st.conn = "connecting";
+      st.refused = false;
       paint(st);
     },
   });
