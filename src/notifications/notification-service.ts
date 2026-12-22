@@ -34,6 +34,7 @@ import {
   leadCandidates,
   pickLead,
   tellLead,
+  leadStuckText,
 } from "../ui/server/lead-routing.js";
 import { seenMarks } from "../shared/seen-mark.js";
 import {
@@ -101,14 +102,15 @@ async function endedAsking(agent: string): Promise<string | null> {
 }
 
 export function agentEnded(
-  rec: Pick<AgentRecord, "stoppedAt" | "session"> | null,
+  rec: Pick<AgentRecord, "stoppedAt" | "session" | "swapping"> | null,
   live: ReadonlyMap<string, string> | null,
 ): "stopped" | "exited" | null {
   if (!rec) return "stopped";
-  if (live === null) return rec.stoppedAt ? "stopped" : null;
+  const ended = rec.swapping ? undefined : rec.stoppedAt;
+  if (live === null) return ended ? "stopped" : null;
   const started = live.get(rec.session.id);
-  if (started === undefined) return rec.stoppedAt ? "stopped" : "exited";
-  return rec.stoppedAt && rec.stoppedAt >= started ? "stopped" : null;
+  if (started === undefined) return ended ? "stopped" : "exited";
+  return ended && ended >= started ? "stopped" : null;
 }
 
 async function endedAgents(
@@ -380,6 +382,10 @@ export function notificationDeps(): {
       now: Date.now,
       minutes: () => dialogMinutes(readUserConfig()),
       screens: stuckScreens,
+      tellLead: async (agent, workspace, name, words) => {
+        const lead = pickLead(await leadCandidates(), workspace, agent);
+        return lead ? tellLead(lead, leadStuckText(agent, name, words)) : false;
+      },
     });
     timer = setInterval(() => {
       if (busy) return;

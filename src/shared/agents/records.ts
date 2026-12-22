@@ -36,6 +36,7 @@ export interface AgentRecord {
   sessionName: string;
   startedAt: string;
   stoppedAt?: string;
+  swapping?: boolean;
   endedFor?: string[];
   keptFor?: string[];
   endedBy?: { stoppedAt: string; why: "pr_done"; prs: string[] };

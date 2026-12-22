@@ -4314,6 +4314,8 @@
     "bell.m.rsFailed": "{id} was not restarted",
     "bell.m.rsUnknown":
       "{id} was not restarted: Den can't tell when its turn ends",
+    "bell.m.agentsRefreshedAsking":
+      "Restarted for Den {v}'s tools: {ids}. Needs an answer: {waiting}",
     "bell.m.agentsRefreshed": "Restarted for Den {v}'s tools: {ids}",
     "bell.m.noHub": "{n} agents started without Hub",
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
@@ -6193,7 +6195,7 @@
     "bell.coach.today": "Today, {time}",
     "bell.m.coachWorth":
       "The Coach found {count} worth doing, the biggest on {agent}.",
-    "bell.m.stuckDialog": "{name} needs you: {line}",
+    "bell.m.stuckDialog": "{name} needs your answer and is stopped: {line}",
     "bell.m.stuckDialogs": "{n} agents need you",
     "err.signin.whereAway":
       "On {host}, or over ssh to it, run this. Then open the link it prints here, in this browser.",

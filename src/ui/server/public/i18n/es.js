@@ -3750,6 +3750,8 @@
     "bell.m.rsFailed": "{id} no se reinició",
     "bell.m.rsUnknown":
       "{id} no se reinició: Den no sabe cuándo termina su turno",
+    "bell.m.agentsRefreshedAsking":
+      "Reiniciados para las herramientas de Den {v}: {ids}. Necesitan respuesta: {waiting}",
     "bell.m.agentsRefreshed":
       "Reiniciados para las herramientas de Den {v}: {ids}",
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
@@ -3854,7 +3856,8 @@
     "bell.coach.today": "Hoy, {time}",
     "bell.m.coachWorth":
       "El Coach encontró {count} cosas que conviene hacer; la mayor, en {agent}.",
-    "bell.m.stuckDialog": "{name} te necesita: {line}",
+    "bell.m.stuckDialog":
+      "{name} está detenido y necesita tu respuesta: {line}",
     "bell.m.stuckDialogs": "{n} agentes te necesitan",
     "bell.m.capHeld":
       "{name} no se inició: hay {n} de {limit} agentes funcionando ({key}). Detén uno, o sube {key}.",
