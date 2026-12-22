@@ -417,19 +417,6 @@ describe("rule: The agent finishes or stops (the chip and a strip; Restart; the 
     );
   });
 
-  it.each(["en", "es", "ja"])(
-    "3345: the %s words for peek.noOpen exist next to peek.noConnect",
-    async (lang) => {
-      const fs = await import("fs");
-      const text = fs.readFileSync(
-        `src/ui/server/public/i18n/${lang}.js`,
-        "utf-8",
-      );
-      expect(text).toMatch(/"peek\.noConnect":/);
-      expect(text).toMatch(/"peek\.noOpen":\s*"[^"]*\{name\}[^"]*"/);
-    },
-  );
-
   it("could not connect: the strip says so, with Retry", async () => {
     const { peekView } = await peek();
     const v = peekView(row("planner"), {

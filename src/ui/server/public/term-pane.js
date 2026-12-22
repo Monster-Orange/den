@@ -85,7 +85,7 @@ export async function refusalOf(id, words, timeoutMs = 10_000) {
       return { refused, status: r.status, why: b.error };
     return { refused, status: r.status, why: words.refusedStatus(r.status) };
   } catch {
-    return { refused: false, why: words.notAnswering() };
+    return { refused: false, status: 0, why: words.notAnswering() };
   }
 }
 
@@ -224,19 +224,13 @@ function socketPane(o) {
       sock = null;
       clearTimeout(timer);
       if (stopped || suspended) return;
-      let why = e.reason || String(e.code);
-      let refused = false;
-      let status = 0;
+      let out = { why: e.reason || String(e.code), refused: false, status: 0 };
       if (!opened) {
-        ({
-          why,
-          refused,
-          status = 0,
-        } = await refusalOf(o.id, o.words, connectMs));
+        out = await refusalOf(o.id, o.words, connectMs);
         if (stopped || sock) return;
       }
-      o.onClose?.({ opened, refused, why });
-      if (!ended) rc.closed({ opened, refused, why, status });
+      o.onClose?.({ opened, ...out });
+      if (!ended) rc.closed({ opened, ...out });
     };
   }
   const c = {

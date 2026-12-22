@@ -576,9 +576,7 @@ async function attach(st) {
     paint: (s) => {
       if (s.kind === "tripped" || s.kind === "refused") {
         st.conn = "failed";
-        st.refused = s.kind === "refused";
-        st.why = s.why ?? "";
-        st.status = s.status ?? 0;
+        noteRefusal(st, s);
         paint(st);
       }
     },
@@ -603,6 +601,12 @@ async function attach(st) {
   });
   void st.pane.connect();
   term.focus();
+}
+
+function noteRefusal(st, s) {
+  st.refused = s.kind === "refused";
+  st.why = s.why ?? "";
+  st.status = s.status ?? 0;
 }
 
 function fitBox(st) {
