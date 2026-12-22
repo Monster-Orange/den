@@ -80,6 +80,8 @@ import {
   AgentLockBusy,
 } from "../shared/agents/agent-lock.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
+import { openAsksNote } from "../notifications/open-asks.js";
+import { agentPagePath } from "../shared/agent-links.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { sessionName } from "../sessions/names.js";
@@ -1078,7 +1080,10 @@ function rehomeAsks(
   to: string,
 ): void {
   try {
-    new NotificationStore(d.stateDir()).rehome(id, from, to);
+    new NotificationStore(d.stateDir()).rehome(id, from, to, {
+      from: agentPagePath(from, id),
+      to: agentPagePath(to, id),
+    });
   } catch {
     return;
   }
@@ -1264,9 +1269,10 @@ export async function startFresh(
   d: AgentsResolved,
   id: string,
   ws?: string,
-  more: { firstPrompt?: string } = {},
+  o: { withAsks?: boolean } = {},
 ): Promise<Started> {
   const rec = agentRecord(d, id, ws);
+  const note = o.withAsks ? openAsksNote(d.stateDir(), rec.id).trim() : "";
   return startAgent(
     d,
     {
@@ -1276,7 +1282,7 @@ export async function startFresh(
       ...keptChoices(rec),
       id: rec.id,
     },
-    more,
+    note ? { firstPrompt: note } : {},
   );
 }
 

@@ -84,7 +84,7 @@ async function folded(r: Rig) {
   const d = resolveAgentsDeps(r.deps);
   const c = checkAgentFolder(d, { agent: ID, repo: "notes" });
   if (!c.ok) throw new Error(c.error);
-  return runAgentFolder(d, c.args);
+  return runAgentFolder(d, { ...c.args });
 }
 
 describe("issue 3338: a kept question and a changed folder or project", () => {
