@@ -229,8 +229,9 @@ function socketPane(o) {
         out = await refusalOf(o.id, o.words, connectMs);
         if (stopped || sock) return;
       }
-      o.onClose?.({ opened, ...out });
-      if (!ended) rc.closed({ opened, ...out });
+      const { status, ...closed } = out;
+      o.onClose?.({ opened, ...closed });
+      if (!ended) rc.closed({ opened, ...closed, status });
     };
   }
   const c = {
