@@ -1,6 +1,3 @@
-import * as fs from "fs";
-import * as os from "os";
-import * as path from "path";
 import { describe, expect, it } from "@jest/globals";
 import {
   NO_SOURCE,
@@ -13,6 +10,9 @@ import {
 } from "../../../src/coach/steps.js";
 import { checkStuck } from "../../../src/coach/stuck.js";
 import type { GhGraphql } from "../../../src/github/watch/gh-http.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-04T12:00:00Z");
@@ -50,7 +50,7 @@ function bell() {
   };
 }
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "steps-2264-"));
+const tmp = () => makeTemp("steps-2264-");
 
 describe("issue 2264: the collector turns each source's facts into steps", () => {
   it("every step code is read, with the backup attached", async () => {
