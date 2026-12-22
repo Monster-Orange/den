@@ -13,7 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- The Account pop-up's focus-return test waits for focus to come back to the entry instead of reading it at the close event (issue 3290).
+- A pop-up now returns focus to the control that opened it even when the page drew a new copy of that control while the pop-up was open (found through the Account pop-up's focus-return test, issue 3290).
 - A line typed through `den sessions attach` now ends that agent's open question in the bell, like one typed in the web terminal (issue 3266).
 - A kept question now follows its agent: a folder change tells the new conversation the question, and a project move points the question's bell entry at the new project (issue 3338).
 - An unreadable file in `came-with-den` no longer lets its agent move to the Hub version of that persona: the agent stays put, the log names the file (`came_with_den_unreadable`), and the next run copies it once it can be read (issue 3278).
