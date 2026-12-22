@@ -214,7 +214,7 @@ describe("2350: a person's changes in came-with-den are kept", () => {
 
   describe("3278: a file there that cannot be read", () => {
     const said = (spy: ReturnType<typeof jest.spyOn>) =>
-      spy.mock.calls.map((c) => String(c[0])).join("");
+      spy.mock.calls.map((c: unknown[]) => String(c[0])).join("");
 
     it("holds the agent on that persona, names the file, and the next run copies it", async () => {
       const r = await setup();
