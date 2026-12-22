@@ -23,6 +23,7 @@ import {
 } from "../server/helpers/agents-page-server.js";
 import { enText } from "../server/helpers/en-catalog.js";
 import { until } from "../helpers/find.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import {
   dockerOk,
@@ -164,12 +165,13 @@ async function routeToThisServer(): Promise<void> {
 }
 
 function bridgeOnlyDocker(): Record<string, string> | undefined {
-  if (process.platform !== "linux") return undefined;
+  if (!RUNS) return undefined;
   const real = execFileSync("sh", ["-c", "command -v docker"], {
     encoding: "utf8",
+    timeout: 30_000,
   }).trim();
   return {
-    docker: `[ "$1 $2 $3" = "network inspect bridge" ] && exec ${real} "$@"\nexit 1`,
+    docker: `[ "$1 $2 $3" = "network inspect bridge" ] && exec ${real} "$@"\necho "Error: No such object: $*" >&2\nexit 1`,
   };
 }
 
@@ -229,7 +231,7 @@ beforeAll(async () => {
 }, 300_000);
 
 afterAll(async () => {
-  await browser?.close();
+  await closeBrowserSuite({ browsers: [browser] });
   if (started)
     execFileSync("docker", ["rm", "-f", CONTAINER], {
       stdio: "ignore",
