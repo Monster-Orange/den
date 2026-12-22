@@ -4,6 +4,7 @@ import {
   improveDialogBody,
   previewAdd,
   willItems,
+  boxText,
 } from "../../../src/coach/ui/coach-tab.js";
 
 const g = globalThis as unknown as { window?: unknown };
@@ -165,23 +166,54 @@ describe("issue 3379: the dialog says what Apply will do", () => {
   });
 
   it("lists each separate change once; the files line is its own bullet", () => {
-    const will = (text: string, allowed: string[] = []) =>
-      willItems(F, text, allowed).map((x: string) => x.split(/[:\]]/)[0]);
-    const files = "- No setting can open these files, so stop asking: `/x/y`.";
-    expect(will(`- a\n${files}`)).toEqual([
+    const will = (files: boolean, text?: string, allowed: string[] = []) =>
+      willItems(
+        { ...(F as object), apply: { add: text, files } } as never,
+        text,
+        allowed,
+      ).map((x: string) => x.split(/[:\]]/)[0]);
+    expect(will(true, "- a")).toEqual([
       "[co.ap.will.line",
       "[co.ap.will.files",
     ]);
-    expect(will(files)).toEqual(["[co.ap.will.files"]);
-    expect(will("- a\n- b", ["gh pr"])).toEqual([
+    expect(will(true)).toEqual(["[co.ap.will.files"]);
+    expect(will(false, "- a\n- b", ["gh pr"])).toEqual([
       "[co.ap.will.lines",
       "[co.ap.will.allow",
     ]);
+  });
+
+  it("only files refused: no box", () => {
+    const html = improveDialogBody({
+      ...(F as object),
+      apply: { files: true },
+    } as never);
+    expect(html).not.toContain("<textarea");
   });
 
   it("says under each path why nothing can be ticked", () => {
     const html = improveDialogBody(F);
     expect(html.match(/co\.im\.path\.later/g)).toHaveLength(1);
     expect(html.match(/co\.im\.hidden/g)).toHaveLength(1);
+  });
+});
+
+describe("issue 3379: ticking Allow keeps what the person typed", () => {
+  const refused = [{ label: "gh pr", rule: "gh pr", n: 4 }];
+  const f = { refused, apply: { add: "- a" } } as never;
+  const typed = [
+    "- These are refused here, so stop asking for them: `gh pr`, `rm`.",
+    "- Keep `gh pr` output short.",
+  ].join("\n");
+
+  it("edited box: only the stop-asking line loses the allowed command", () => {
+    expect(boxText(f, typed, true, ["gh pr"]).split("\n")).toEqual([
+      "- These are refused here, so stop asking for them: `rm`.",
+      "- Keep `gh pr` output short.",
+    ]);
+  });
+
+  it("untouched box: built from Den's own text", () => {
+    expect(boxText(f, "ignored", false, ["gh pr"])).toBe("- a");
   });
 });

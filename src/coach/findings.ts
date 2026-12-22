@@ -55,6 +55,7 @@ export interface CoachApply {
   change: string;
   reversible: string;
   add?: string;
+  files?: true;
   copy?: boolean;
 }
 
@@ -105,6 +106,8 @@ function withoutAllowed(text: string, rules: readonly string[]): string {
     .join("\n");
 }
 
+const FILES_LINE = "- No setting can open these files";
+
 const BARE_TOOL = /^(?:[A-Z]|mcp__)/;
 
 const named = (s: string) => `\`${s.replace(/`/g, "")}\``;
@@ -143,11 +146,13 @@ function deniedChange(
     lines.push(
       `- These are refused here, so stop asking for them: ${stop.join(", ")}. Find another way, or ask your person.`,
     );
-  if (files.length)
-    lines.push(
-      `- No setting can open these files, so stop asking for them: ${[...new Set(files)].join(", ")}.`,
-    );
-  return { rules, text: lines.join("\n") };
+  return {
+    rules,
+    text: lines.join("\n"),
+    files: files.length
+      ? `${FILES_LINE}, so stop asking for them: ${[...new Set(files)].join(", ")}.`
+      : "",
+  };
 }
 
 export function coachApplyFor(
@@ -195,16 +200,24 @@ export function coachApplyFor(
   const marker = `<!-- coach:${kind} -->`;
   const fresh =
     text && (denied || !now.instructions.includes(marker)) ? text : "";
+  const files = denied?.files ?? "";
   const add =
-    fresh && edit !== undefined ? withoutAllowed(edit, rules).trim() : fresh;
-  if (!add && !rules.length) return undefined;
+    edit !== undefined && (fresh || files)
+      ? withoutAllowed(edit, rules)
+          .split("\n")
+          .filter((l) => !l.startsWith(FILES_LINE))
+          .join("\n")
+          .trim()
+      : fresh;
+  const said = [add, files].filter(Boolean).join("\n");
+  if (!said && !rules.length) return undefined;
   return {
     action: "persona_update",
     args: {
       ...who,
-      ...(add
+      ...(said
         ? {
-            instructions: `${now.instructions.trimEnd()}\n\n${marker}\n${add}`,
+            instructions: `${now.instructions.trimEnd()}\n\n${marker}\n${said}`,
           }
         : {}),
       ...(rules.length
@@ -217,6 +230,7 @@ export function coachApplyFor(
     change: `Add the Coach's change to ${persona}'s persona.`,
     reversible,
     ...(add ? { add } : {}),
+    ...(files ? { files: true as const } : {}),
     ...copy,
   };
 }
@@ -231,7 +245,12 @@ export function coachCovered(
   if (!COVERABLE.includes(f.kind)) return false;
   if (f.kind === "denials") {
     const fresh = { instructions: "", allowedCommands: [], shipped: false };
-    if (!f.refused?.length || !deniedChange(f.refused, [], fresh).text)
+    if (
+      !f.refused?.length ||
+      !Object.values(deniedChange(f.refused, [], fresh)).some(
+        (x) => typeof x === "string" && x,
+      )
+    )
       return false;
   }
   if (typeof f.persona !== "string" || typeof f.workspace !== "string")

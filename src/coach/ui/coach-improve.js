@@ -66,24 +66,20 @@ function filesHtml(f, days) {
   );
 }
 
-const FILES_LINE = "- No setting can open these files";
-
 export function willItems(f, text, allowed) {
   if (f.kind === "subagent_opus")
     return [
       t("co.ap.change.subagent_opus", applyVars(f)),
       t("co.im.next", applyVars(f)),
     ];
-  const lines = String(text ?? "")
+  const n = String(text ?? "")
     .split("\n")
-    .filter((l) => l.trim());
-  const files = lines.filter((l) => l.startsWith(FILES_LINE)).length;
-  const n = lines.length - files;
+    .filter((l) => l.trim()).length;
   const vars = { ...applyVars(f), n };
   return [
     ...(n ? [t(n === 1 ? "co.ap.will.line" : "co.ap.will.lines", vars)] : []),
     ...allowed.map((rule) => t("co.ap.will.allow", { ...vars, rule })),
-    ...(files ? [t("co.ap.will.files", vars)] : []),
+    ...(f.apply?.files ? [t("co.ap.will.files", vars)] : []),
   ];
 }
 
@@ -115,7 +111,7 @@ export function improveDialogBody(f) {
   );
 }
 
-export function previewAdd(add, refused, allowed) {
+export function previewAdd(add, refused, allowed, typed = false) {
   const off = new Set(
     refused
       .filter((r) => r.rule && allowed.includes(r.rule))
@@ -124,12 +120,18 @@ export function previewAdd(add, refused, allowed) {
   return add
     .split("\n")
     .flatMap((line) => {
-      const list = line.match(/`[^`]*`(?:, `[^`]*`)*/)?.[0];
+      const theirs = typed && !line.includes("stop asking");
+      const list = theirs ? null : line.match(/`[^`]*`(?:, `[^`]*`)*/)?.[0];
       if (!list) return [line];
       const left = list.split(", ").filter((x) => !off.has(x));
       return left.length ? [line.replace(list, () => left.join(", "))] : [];
     })
     .join("\n");
+}
+
+export function boxText(f, current, edited, allowed) {
+  const from = edited ? current : f.apply.add;
+  return previewAdd(from, f.refused, allowed, edited);
 }
 
 const ticked = (d) =>
@@ -307,8 +309,7 @@ export function improveActions(c) {
     dialog.dialog.addEventListener("change", () => {
       const box = dialog.dialog.querySelector("[data-add]");
       if (box && f.refused) {
-        const from = edited ? box.value : f.apply.add;
-        const text = previewAdd(from, f.refused, ticked(dialog.dialog));
+        const text = boxText(f, box.value, edited, ticked(dialog.dialog));
         box.value = text;
         box.hidden = !text;
       }

@@ -283,9 +283,10 @@ describe("issue 3379: a bare tool is never named in the persona", () => {
       { path: "/state/audit.jsonl", hidden: true },
     ]);
     const a = apply(f, persona())!;
-    expect(a.add).toContain("`/state/audit.jsonl`");
-    expect(a.add).not.toContain("src/a.ts");
-    expect(a.add).not.toContain("`Read`");
+    const said = String(a.args.instructions);
+    expect(said).toContain("`/state/audit.jsonl`");
+    expect(said).not.toContain("src/a.ts");
+    expect(said).not.toContain("`Read`");
     expect(coachCovered(f as never, () => true, of(after(a)))).toBe(true);
   });
 
@@ -318,5 +319,47 @@ describe("issue 3379: an allowed command is never also told to stop", () => {
     expect(a.args.allowedCommands).toEqual(["gh pr"]);
     expect(text).toContain("`rm`");
     expect(text.match(/`gh pr`/g)).toHaveLength(1);
+  });
+});
+
+describe("issue 3379: the files line is added on Apply, not typed in the box", () => {
+  const read = {
+    label: "Read",
+    n: 9,
+    paths: [{ path: "/state/audit.jsonl", hidden: true as const }],
+  };
+  const both = finding("denials", { refused: [{ label: "cd", n: 2 }, read] });
+  const lines = (a: ReturnType<typeof apply>) =>
+    String(a!.args.instructions).match(/audit\.jsonl/g)?.length ?? 0;
+  const build = (f: object, edit?: string, p = persona()) =>
+    coachApplyFor(f as never, () => true, of(p), [], edit);
+
+  it.each([
+    ["untouched", undefined],
+    ["edited", "- my own line"],
+    ["emptied", ""],
+    ["typed again", "- No setting can open these files: `/state/audit.jsonl`."],
+  ])("%s box: added once", (_name, edit) => {
+    const a = build(both, edit)!;
+    expect(a.files).toBe(true);
+    expect(a.add ?? "").not.toContain("audit.jsonl");
+    expect(lines(a)).toBe(1);
+  });
+
+  it("already in the persona: no bullet and nothing added", () => {
+    const once = after(build(both));
+    expect(build(both, undefined, once)).toBeUndefined();
+    const more = finding("denials", {
+      refused: [read, { label: "rm", n: 1 }],
+    });
+    const a = build(more, undefined, once)!;
+    expect(a.files).toBeUndefined();
+  });
+
+  it("only files refused: no box text, and there is still a change", () => {
+    const a = build(finding("denials", { refused: [read] }))!;
+    expect(a.add).toBeUndefined();
+    expect(a.files).toBe(true);
+    expect(lines(a)).toBe(1);
   });
 });

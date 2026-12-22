@@ -5,7 +5,7 @@ export { findingWords };
 import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 
 export { improveDialogBody, previewAdd } from "./coach-improve.js";
-export { willItems } from "./coach-improve.js";
+export { boxText, willItems } from "./coach-improve.js";
 export { when };
 
 const doc = () => globalThis.document;
