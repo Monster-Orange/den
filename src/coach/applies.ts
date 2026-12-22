@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { writePrivate } from "../shared/agents/records.js";
+import { writePrivate, type AgentRecord } from "../shared/agents/records.js";
 import type { ApplyUndo } from "./undo.js";
 import { redactSecrets } from "../secrets/redact.js";
 
@@ -137,4 +137,22 @@ export function applyViewOf(
   if (state === "failed" && typeof err === "string" && err.trim())
     v.reason = redactSecrets(err.trim()).slice(0, MAX_REASON);
   return v;
+}
+
+export function subagentModelChangedAt(
+  stateDir: string,
+  rec: Pick<AgentRecord, "persona" | "workspace" | "subagents">,
+): number | undefined {
+  const { model, from } = rec.subagents ?? {};
+  if (from !== "persona" || !model || model.includes("opus")) return undefined;
+  const times = Object.entries(readApplyLinks(stateDir))
+    .filter(
+      ([id, l]) =>
+        id.startsWith("subagent_opus:") &&
+        l.undo?.persona === rec.persona &&
+        l.undo?.workspace === rec.workspace,
+    )
+    .map(([, l]) => Date.parse(l.at))
+    .filter(Number.isFinite);
+  return times.length ? Math.max(...times) : undefined;
 }

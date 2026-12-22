@@ -4403,10 +4403,14 @@
     "co.ap.rev.denials": "Sí: edita la persona {persona}.",
     "co.ap.apply": "Aplicar",
     "co.ap.proposed": "Cambio propuesto: {change}",
+    "co.ap.change.subagent_fork":
+      "Indicar al perfil de {agent} ({persona}) que use un subagente de propósito general, no un fork, para buscar y comprobar.",
     "co.ap.change.subagent_opus":
       "Poner el modelo de subagentes de {persona} en Sonnet.",
+    "co.ap.rev.subagent_fork": "Sí: edita el perfil {persona}.",
     "co.ap.rev.subagent_opus":
       "Sí: vuelve a cambiarlo en la persona de {persona}.",
+    "co.ap.now.subagent_fork": "{persona} tiene las nuevas instrucciones.",
     "co.ap.now.subagent_opus":
       "El modelo de subagentes de {persona} ahora es Sonnet.",
     "co.ap.none": "Coach no tiene un cambio que proponer para este.",
@@ -4486,6 +4490,7 @@
     "co.pg.down.count": "bajó de {was} a {now}",
     "co.pg.up.count": "subió de {was} a {now}",
     "co.pg.earlier.line": "{what}: {change} desde que lo mejoraste el {when}.",
+    "co.pg.did.subagent_fork": "hace menos llamadas en forks con Opus",
     "co.pg.did.subagent_opus": "usa menos el modelo caro",
     "co.pg.did.polling": "consulta menos",
     "co.pg.did.no_rotation": "recorta menos su memoria",
@@ -4502,6 +4507,7 @@
       "porque el archivo se estaba escribiendo",
     "co.pg.reason.record_missing": "porque falta el registro",
     "co.pg.reason.read_failed": "por un motivo que Den no pudo determinar",
+    "co.pg.title.subagent_fork": "{agent} usa Opus en subagentes fork",
     "co.pg.title.subagent_opus":
       "{agent} usa el modelo más caro para tareas pequeñas",
     "co.pg.title.polling": "{agent} consulta demasiado",
@@ -4551,6 +4557,8 @@
       "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
     "co.pg.cost.compactions.one":
       "Su memoria se ha recortado {n} vez en esta conversación (límite {limit}), y vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
+    "co.pg.cost.fork_calls": "{n} llamadas en forks por semana usaron Opus. Un subagente de propósito general usaría el modelo del perfil.",
+    "co.pg.cost.fork_calls.one": "{n} llamada en fork por semana usó Opus. Un subagente de propósito general usaría el modelo del perfil.",
     "co.pg.cost.dear_calls":
       "{n} llamadas por semana a un modelo más caro de lo necesario.",
     "co.pg.cost.dear_calls.one":
@@ -4564,6 +4572,9 @@
     "co.f.show": "Mostrar",
     "co.f.hide": "Ocultar",
     "co.f.dismissedAt": "Descartado el {when}",
+    "co.f.subagent_fork.t": "{agent} usa Opus en subagentes fork",
+    "co.f.subagent_fork.why":
+      "{forks} llamadas de subagentes se hicieron con Opus en forks, contadas aparte de las {calls} que el ajuste de modelo puede cambiar. Un fork siempre usa el modelo de su agente principal.",
     "co.f.subagent_opus.t": "{agent} usa Opus en sus subagentes",
     "co.f.subagent_opus.why":
       "El {n}% de {calls} llamadas de subagentes usó Opus, por encima del límite del {line}%. Poner Sonnet como modelo de subagentes en su persona hace que explorar y comprobar usen el modelo más barato.",

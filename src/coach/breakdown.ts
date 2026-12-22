@@ -2,7 +2,12 @@ import * as fs from "fs";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { agentFilesDir, readConversations } from "../shared/agents/records.js";
 import { readRotation } from "../shared/agents/rotation.js";
-import { weeklyMetrics, type UsageMetrics } from "../shared/usage/report.js";
+import {
+  subagentShare,
+  weeklyMetrics,
+  type UsageMetrics,
+} from "../shared/usage/report.js";
+import { subagentModelChangedAt } from "./applies.js";
 import { sourceFor, type UsageSource } from "../shared/usage/sources.js";
 import type { TranscriptStats } from "../shared/usage/transcript.js";
 import type { CoachFinding } from "./findings.js";
@@ -111,6 +116,7 @@ function modelsOf(stats: readonly TranscriptStats[]) {
   const main: Record<string, number> = {};
   const subagent: Record<string, number> = {};
   for (const s of stats) {
+    if (s.fork) continue;
     const to = s.subagent ? subagent : main;
     for (const [m, n] of Object.entries(s.models)) to[m] = (to[m] ?? 0) + n;
   }
@@ -138,6 +144,8 @@ export interface CoachConversation {
 const MAX_LISTED = 50;
 
 const MINE_AT_ONCE = 8;
+
+const SUBAGENT_FILE = /[\\/]subagents[\\/]/;
 
 export { mapLimited };
 
@@ -216,13 +224,25 @@ export async function coachBreakdown(
     const rot = readRotation(agentFilesDir(o.stateDir, rec.id));
     if (rot && rot.conversation && rot.conversation === rec.resumeToken)
       row.current = { compactions: rot.compactions, after: rot.after };
-    row.metrics = metrics;
+    const changed = subagentModelChangedAt(o.stateDir, rec);
+    const moved =
+      changed === undefined || changed <= since
+        ? stats
+        : await mapLimited(
+            files.filter((f) => SUBAGENT_FILE.test(f)),
+            MINE_AT_ONCE,
+            (f) => src.mine(f, { since: changed }),
+          );
+    row.metrics = { ...metrics, ...subagentShare(moved) };
     row.perDay = perDayOf(metrics, o.days);
-    row.models = modelsOf(stats);
+    row.models = {
+      main: modelsOf(stats).main,
+      subagent: modelsOf(moved).subagent,
+    };
     if (src.asks) {
       const read = src.asks;
       const asks = await mapLimited(
-        files.filter((f) => !/[\\/]subagents[\\/]/.test(f)),
+        files.filter((f) => !SUBAGENT_FILE.test(f)),
         MINE_AT_ONCE,
         (f) => read(f, { since, maxWords: o.sentenceWords }),
       );

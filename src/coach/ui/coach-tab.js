@@ -1,4 +1,12 @@
-import { esc, fmtDate, numbersHead, sh, t, turnOn, when } from "./coach-base.js";
+import {
+  esc,
+  fmtDate,
+  numbersHead,
+  sh,
+  t,
+  turnOn,
+  when,
+} from "./coach-base.js";
 import { markCoachSeen } from "./coach-count.js";
 import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 
@@ -355,6 +363,7 @@ export function findingWords(f, th = {}) {
       calls: e.subagent_calls,
       line: th.subagent_opus_pct,
     }),
+    subagent_fork: () => ({ forks: e.fork_calls, calls: e.subagent_calls }),
     polling: () => ({ n: e.polls_per_day, line: th.polls_per_day }),
     no_rotation: () => ({ n: e.compactions, line: e.after }),
     denials: () => ({ n: e.denials_per_day, line: th.denials_per_day }),

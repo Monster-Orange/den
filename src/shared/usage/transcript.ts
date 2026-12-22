@@ -11,6 +11,7 @@ export interface TokenCounts {
 export interface TranscriptStats {
   file: string;
   subagent: boolean;
+  fork?: boolean;
   title?: string;
   first?: number;
   last?: number;
@@ -121,6 +122,19 @@ function headType(line: string): string | null {
   return m ? m[1] : null;
 }
 
+function isFork(file: string): boolean {
+  if (!/[\\/]subagents[\\/]/.test(file)) return false;
+  try {
+    const meta = fs.readFileSync(
+      file.replace(/\.jsonl$/, ".meta.json"),
+      "utf-8",
+    );
+    return (JSON.parse(meta) as { agentType?: unknown }).agentType === "fork";
+  } catch {
+    return false;
+  }
+}
+
 export async function mineTranscript(
   file: string,
   opts: { since?: number } = {},
@@ -128,6 +142,7 @@ export async function mineTranscript(
   const r: TranscriptStats = {
     file,
     subagent: /[\\/]subagents[\\/]/.test(file),
+    ...(isFork(file) ? { fork: true } : {}),
     calls: 0,
     tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     models: {},
