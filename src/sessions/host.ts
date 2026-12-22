@@ -1,4 +1,5 @@
 import { randomBytes } from "crypto";
+import { sendsLine } from "./sends-line.js";
 import { BellScanner } from "./bell.js";
 import * as fs from "fs";
 import * as net from "net";
@@ -507,7 +508,10 @@ export class SessionHost {
         if (s.pty && !s.info.exited && typeof req.data === "string") {
           const bytes = Buffer.from(req.data, "base64");
           s.pty.write(bytes);
-          if (!terminalReply(bytes)) s.info.inputAt = new Date().toISOString();
+          if (!terminalReply(bytes)) {
+            s.info.inputAt = new Date().toISOString();
+            if (sendsLine(bytes)) s.info.sentAt = s.info.inputAt;
+          }
           if (
             !s.info.prompted &&
             (bytes.includes(0x0d) || bytes.includes(0x0a))
