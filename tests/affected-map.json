@@ -36,6 +36,9 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-phone-list-height-3376.browser.test.ts": [
+      "src/ui/server/public/agents.html"
+    ],
     "tests/unit/server/coach-gaps-3137.integration.test.ts": [
       "src/coach/web.ts",
       "src/notifications/notification-routes.ts",
@@ -1668,6 +1671,7 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
@@ -2362,6 +2366,7 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
@@ -2566,6 +2571,7 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
@@ -2772,6 +2778,7 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
@@ -3035,6 +3042,7 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
@@ -3394,6 +3402,7 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
@@ -4002,6 +4011,7 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
@@ -5950,6 +5960,13 @@
     {
       "when": ["src/updates/asset-stamp.ts"],
       "run": ["tests/unit/server/agents-pane-retry.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/agents.html"],
+      "run": [
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts"
+      ],
       "why": "starts Den as a process: its subject"
     },
     {

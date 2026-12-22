@@ -1,6 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import {
   assertCaUsable,
@@ -10,6 +9,9 @@ import {
   syncIncluded,
 } from "../../../src/edge/runtime.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const base: EdgeConfig = {
   org: "acme",
@@ -31,7 +33,7 @@ const base: EdgeConfig = {
 };
 
 function tmp(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "edge-ca-"));
+  return makeTemp("edge-ca-");
 }
 
 describe("org CA", () => {

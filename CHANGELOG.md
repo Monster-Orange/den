@@ -14,6 +14,10 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - Peek no longer says "Could not connect" when the server refuses the terminal: it says the person may not open it, with the server's reason, and offers no Retry. Signed out (401) shows the sign-in words, and a dropped connection keeps "Could not connect" with Retry (issue 3345).
+- On a phone the Agents list reaches down to the Runs bar instead of stopping at 60% of the screen, and each row's line now runs under its more (⋯) button (issue 3376).
+- Den's tests remove the temp folders they make, and a test run that leaves one behind now fails (issue 3274)
+- A gate run started with no `--label` no longer borrows the program name's machine-wide time, so long runs stop showing a false overrun in the bell (issue 3354)
+- The Account pop-up's focus watcher stops when the pop-up never opened (issue 3290)
 - The Account pop-up returns focus to the account entry in the rail even when the rail drew that entry again while the pop-up was open (issue 3290).
 - The browser request guard no longer fails a test with "Route is already handled" when a page route is added while requests are in flight; a refused request is still blocked and reported (issue 3342).
 - The page-load test cases that start a Den server now say how long they may take, so a slow start no longer fails them at the 10 s default (issue 3333).

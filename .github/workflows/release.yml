@@ -164,6 +164,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.14.0
+      - name: This release's gates are main's (issue 3326)
+        run: node .release-main/scripts/release-gates-same.mjs .release-main/.github/workflows/release-gates.yml .github/workflows/release-gates.yml
       - name: This tree was tested (its pull request's CI and the bed)
         env:
           GH_TOKEN: ${{ github.token }}
