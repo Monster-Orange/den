@@ -131,3 +131,28 @@ export async function agentReadiness(
     return "ready";
   }
 }
+
+export async function agentOnPrompt(
+  d: ScreenDeps,
+  id: string,
+): Promise<boolean> {
+  const rec = readRecord(d.stateDir(), id);
+  if (!rec || rec.stoppedAt) return false;
+  try {
+    const c = await d.connectExisting();
+    if (!c) return false;
+    try {
+      const s = sessionOf(await c.list(), rec);
+      if (!s || s.exited) return false;
+      const out = (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8");
+      const rt = getRuntime(rec.runtime);
+      return (
+        dialogKindOnScreen(out, rt) !== null || dialogLine(out, rt) !== null
+      );
+    } finally {
+      c.close();
+    }
+  } catch {
+    return false;
+  }
+}
