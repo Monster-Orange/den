@@ -133,6 +133,7 @@ export function assertStackFree(
   shared = false,
 ): void {
   const me = thisDen().id;
+  if (shared && adoptedMark(edge.stateDir)) return;
   const claim = readClaim(edge.stateDir, stack);
   if (claim && claim.id !== me)
     throw new StackClaimError("stack_claim.stack_taken", stack, claim);

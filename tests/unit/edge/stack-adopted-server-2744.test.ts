@@ -11,6 +11,7 @@ import * as os from "os";
 import * as path from "path";
 import { ADOPTED_FILE } from "../../../src/edge/adopted-guard.js";
 import type { StackServer } from "../../../src/edge/server-routes.js";
+import { restoreAfterUndo } from "../../../src/ui/server/edge-proof-start.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import {
   claimStack,
@@ -205,12 +206,25 @@ describe("a second Den behind the shared edge's API (#2744)", () => {
     expect(() => stackDown(context(server()), stack)).not.toThrow();
   });
 
-  it("still refuses a stack name another Den claimed", () => {
+  const claimedElsewhere = () => {
     theirs();
     put(
       "claims/webapp.json",
       JSON.stringify({ id: "other", name: "den2", root: "/other" }),
     );
+  };
+
+  it("frees a name claimed before the takeover once that Den's containers are gone", () => {
+    claimedElsewhere();
+    const before = tree(edge.stateDir);
+    expect(() => assertStackStartable(context(server()), stack)).not.toThrow();
+    expect(() => stackDown(context(server()), stack)).not.toThrow();
+    expect(tree(edge.stateDir)).toEqual(before);
+  });
+
+  it("refuses another Den's claimed name while the folder is not adopted", () => {
+    claimedElsewhere();
+    fs.rmSync(path.join(edge.stateDir, ADOPTED_FILE));
     expect(() => assertStackStartable(context(server()), stack)).toThrow(
       expect.objectContaining({ code: "stack_claim.stack_taken" }),
     );
@@ -233,5 +247,23 @@ describe("a second Den behind the shared edge's API (#2744)", () => {
     expect(() => assertStackStartable(context(), stack)).toThrow(
       expect.objectContaining({ code: "stack_claim.host_taken" }),
     );
+  });
+});
+
+describe("going back to files when the proof sync fails (#2744)", () => {
+  it("still rejoins the running stacks, and fails so it runs again", () => {
+    const rejoin = jest.fn();
+    const log = jest.fn();
+    expect(() =>
+      restoreAfterUndo(
+        () => {
+          throw new Error("disk");
+        },
+        rejoin,
+        log,
+      ),
+    ).toThrow();
+    expect(rejoin).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(expect.any(String), "warn");
   });
 });

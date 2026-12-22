@@ -157,6 +157,32 @@ describe("going back to files after the marker is removed (item 12)", () => {
     expect(restored).toBe(1);
     expect(await retry()).toBe("none");
   });
+
+  it("runs a restore that threw again on the next tick, and copies only once", async () => {
+    const runs: string[] = [];
+    let tries = 0;
+    const sig = path.join(tmp, "live-sync.sig");
+    const retry = createCopyRetry(
+      cfg,
+      async (c) => {
+        runs.push(c);
+        fs.writeFileSync(sig, routeSignature(tmp) + "\n");
+      },
+      async () => true,
+      Date.now,
+      () => {
+        if (++tries === 1) throw new Error("once");
+      },
+    );
+    mark("{}");
+    await retry();
+    fs.rmSync(path.join(tmp, ADOPTED_FILE));
+    expect(await retry()).toBe("started");
+    await retry();
+    await retry();
+    expect(tries).toBe(2);
+    expect(runs).toHaveLength(1);
+  });
 });
 
 describe("adopt and undo while a Den's web server keeps retrying (test C)", () => {

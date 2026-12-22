@@ -2,7 +2,7 @@ import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js"
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
-import { edgeProofAtStart } from "./edge-proof-start.js";
+import { edgeProofAtStart, restoreAfterUndo } from "./edge-proof-start.js";
 import { markOwnFiles } from "../../projects/stacks/claims.js";
 import { rejoinRunningStacks } from "../../projects/stacks/status.js";
 import {
@@ -10480,10 +10480,13 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.held = (e as Error).message;
     });
     startAgentWatches(product().cli, serverLog);
-    startCopyRetry(readEdgeConfig, () => {
-      syncEdgeProofAtStart();
-      rejoinRunningStacks();
-    });
+    startCopyRetry(readEdgeConfig, () =>
+      restoreAfterUndo(
+        syncEdgeProofAtStart,
+        rejoinRunningStacks,
+        serverLog,
+      ),
+    );
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
         installed: installedServiceMode,

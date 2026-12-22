@@ -63,6 +63,7 @@ export function createCopyRetry(
 ): () => Promise<"started" | "none" | "busy"> {
   let busy = false;
   let wasAdopted = false;
+  let restoreDue = false;
   let lastPending = -Infinity;
   return async () => {
     if (busy) return "busy";
@@ -78,9 +79,16 @@ export function createCopyRetry(
     }
     if (wasAdopted) {
       wasAdopted = false;
+      restoreDue = true;
       forgetCopied(cfg.stateDir);
-      restore();
     }
+    if (restoreDue)
+      try {
+        restore();
+        restoreDue = false;
+      } catch {
+        /* due again on the next tick */
+      }
     if (!fs.existsSync(path.join(cfg.stateDir, "dynamic"))) return "none";
     const container = edgeNames(cfg.org).container;
     const label = cfg.managed === false;

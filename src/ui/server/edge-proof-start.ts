@@ -31,3 +31,18 @@ export function edgeProofAtStart(
       "lifecycle",
     );
 }
+
+export function restoreAfterUndo(
+  syncProof: () => void,
+  rejoin: () => void,
+  serverLog: (line: string, kind: "warn") => void,
+): void {
+  try {
+    syncProof();
+  } catch (e) {
+    serverLog(`  ⚠ Edge: ${(e as Error).message}`, "warn");
+    throw e;
+  } finally {
+    rejoin();
+  }
+}
