@@ -4,7 +4,131 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.123] - unreleased
+## [0.4.129] - unreleased
+
+### Added
+
+- "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use `agents personas copy-to-hub` (add `--dry-run` to only list), or the MCP tool `persona_copy_all`. An agent can ask for it; only your Allow runs it.
+- A project's lead agent can restart its own project's agents and keep their conversations (issue 3156): `agent_restart`, a held write that follows the approval policy. One Allow covers the whole list and shows each agent, the reason and whether it is mid-turn. An agent that is mid-turn restarts when its turn ends.
+
+### Fixed
+
+- Coach counts a persona's subagent calls only from when its subagent model was changed, and counts fork subagents apart, since a fork always runs on its parent's model; when forks make up the Opus share it offers a line telling the persona to use a general-purpose subagent for searches and checks (issue 3380)
+- 0.4.128 did not fix the pauses that come about every 15 seconds (issue 2064). 0.4.129 removes one cause: the check that asks whether a project's lead agent is running (the Den-to-Den ask heartbeat) built every agent's full row, which reads each agent's conversation and helper files; it now only looks at the running sessions. Other causes may remain, and the issue stays open until a busy Den shows no calls over 200 ms.
+- Peek no longer says "Could not connect" when the server refuses the terminal: it says the person may not open it, with the server's reason, and offers no Retry. Signed out (401) shows the sign-in words, and a dropped connection keeps "Could not connect" with Retry (issue 3345).
+- On a phone the Agents list reaches down to the Runs bar instead of stopping at 60% of the screen, and each row's line now runs under its more (⋯) button (issue 3376).
+- Den's tests remove the temp folders they make, and a test run that leaves one behind now fails (issue 3274)
+- A gate run started with no `--label` no longer borrows the program name's machine-wide time, so long runs stop showing a false overrun in the bell (issue 3354)
+- The Account pop-up's focus watcher stops when the pop-up never opened (issue 3290)
+- The Account pop-up returns focus to the account entry in the rail even when the rail drew that entry again while the pop-up was open (issue 3290).
+- The browser request guard no longer fails a test with "Route is already handled" when a page route is added while requests are in flight; a refused request is still blocked and reported (issue 3342).
+- The page-load test cases that start a Den server now say how long they may take, so a slow start no longer fails them at the 10 s default (issue 3333).
+- A line typed through `den sessions attach` now ends that agent's open question in the bell, like one typed in the web terminal (issue 3266).
+- A kept question now follows its agent: a folder change tells the new conversation the question, and a project move points the question's bell entry at the new project (issue 3338).
+- An unreadable file in `came-with-den` no longer lets its agent move to the Hub version of that persona: the agent stays put, the log names the file (`came_with_den_unreadable`), and the next run copies it once it can be read (issue 3278).
+- Settings search also finds a field in a section of another level, and opening it lands on the field (issue 3375) (den-ui)
+- Settings and Account wait for the files a style sheet already in the page imports, not only for the sheet itself, so the Save button no longer moves when Settings opens while the persona form is still loading its styles (issue 3307).
+- Stopping an agent that is waiting on a permission prompt or a dialog now stops it at once, and it stays resumable (issue 3335).
+- A scratch Den (one that keeps its state in a temporary folder) can no longer change the test-gate settings the whole machine shares (issue 3323). The write is refused with `gate_shared_folder`, on the web, the command line and the agent tools. Give the scratch Den `DEN_GATE_DIR` or its own `HOME`.
+- An agent stopped on a dialog now shows the dialog's question and choices in the bell and says it needs an answer; its project's lead is told once (issue 3334).
+- The line after Den restarts agents for an update names an agent that stopped on a dialog as needing an answer, instead of counting it as restarted (issue 3334).
+- When Den itself resumes an agent, it sets the CLI's two resume-question thresholds out of reach, so a long session isn't held on that question (issue 3334).
+- In a settings pane, a list row's "see all" link no longer puts its row under "N more" (issue 2672). Only a row marked `more: true` goes under More now, and the row types let a list row carry its link again. Ships in den-ui 0.40.1.
+- An agent started just as Hub stopped answering is no longer restarted when Hub comes back, if it had already used Hub's tools.
+- Deleting a project now stops its stacks first and keeps their data; a stack that cannot be stopped keeps the project, with Try again (issue 3127).
+- A test run given an estimate is no longer called overdue against the usual time of other commands: only past runs under the same label can shorten what was asked (issue 1537).
+- A refused `stack down` keeps the stack's routes, so a stack that is still running stays reachable (issue 3314).
+- The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
+- A test now holds the bell's 99+ count inside its 44 px tap area on a phone's top bar (issue 3279).
+
+## [0.4.128] - 2026-12-21
+
+### Fixed
+
+- The npm package carries the built page scripts again, so the Coach page, its menu count and the React parts of Settings load on an install from npm (issue 3318). Releases from 0.4.122 to 0.4.127 shipped without them.
+- Saving gate settings no longer overwrites what was saved while it waited for the gate lock (issue 3303).
+- A question an agent asked you no longer disappears when its session rotates, when it restarts, or when the web server starts in between; a rotated agent is told its open questions (issue 3319).
+- Settings: text you select in a field while the pane finishes loading stays selected, so typing replaces the old value instead of adding to it (issue 2947).
+- Den no longer pauses for a moment every 15 seconds on an install with many agents: one look at the agents reads each project's services once, not twice per agent (issue 2064).
+
+## [0.4.127] - 2026-12-21
+
+### Migrations
+
+- `review_ok` now signs the pull request's base branch too: `<owner/repo>#<pr> <base branch> <head sha>` and a newline. For a repo that already lists reviewer keys: take the new `scripts/review-ok.mjs`, keep the same keys, and have the OKs on open pull requests signed again.
+- After the update, restart agents that are already running, or their heavy commands don't go through the test gate.
+- `agents.default_pack` is now ignored. `agents.persona_packs` is deprecated (it still loads). The `came-with-den` folder and `came-with-den.json` are renamed to `came-with-den.bak-<date>` on the first run; files you changed or added there are copied into your own personas first.
+
+### Added
+
+- On a phone, the Agents list shows one bar (issue 302): the menu button, the title with its view menu, the needs count and a + menu for Start agent and Import. The first agent row sits right under it. The menu button on every page on a phone now also holds Search, Report, Light or dark and Den's health.
+- A linked Den tells Hub which Hub personas it uses (issue 2364): each one's slug and version, and how many agents use it, sent at start and on each change. Hub needs its matching update to show it; until then Den tries again, at most hourly.
+- An agent can ask to install or remove a repo's macOS login agent (issue 3077): `host_login_agent_install` and `host_login_agent_uninstall` run the script the repo's manifest names under `login_agent`, only after your own Allow, and only for the entry, files and commit the card shows.
+- Agents that stopped because this computer's Claude login moved to another account can now carry on by themselves (issue 2592). The bell asks once per pair of logins, with one Allow for every waiting agent; Settings › Agents has the choice for each pair. Only a signed-in person can allow a pair, and Den never answers the account question for you.
+- An agent can ask the lead of a project in another Den on this machine to act, with `den_ask` (issue 2978), when that project has no Hub group. The lead acts under its own Den's approval policy, and the ask approves nothing. It answers with `den_ask_reply`, and the answer comes back to the asking agent; after 30 minutes with no answer the asker is told. Refusals name a code (no_such_project, no_lead, lead_not_running and others). A Den can refuse all such asks with the setting `agents.accept_den_asks` (on by default). Dens on other machines are not covered.
+- With a shared edge server on the machine, `stack up`, `stack down` and `edge status` go through the server's API instead of Den's own edge files (issue 2744). A route the server refuses to remove no longer blocks `stack down`, and a server that does not answer is reported, not replaced by Den's own edge.
+- A new Den now starts its own agent. The first time you open a Den that never started it, the home page is that agent's page and the agent starts, with or without projects. Opening Den agent from the menu or Agents never starts anything by itself; a Den agent that was never started shows a Start button, and one you removed is never called "never started". A start that fails says why, with Sign in and Try again, and never stays on "Starting the agent…". A Den with no agents says so and offers New agent on Agents, a project's page and the top bar. (issue 2753)
+
+### Changed
+
+- A reviewer's signed OK names the base branch it approves the change into.
+- The pre-push hook refuses a dev tag (`v<version>-dev.<n>`) whose annotation has no items line, with a one-line reason (issue 3140). The line is `items: 2886, 2307`: lowercase, at the start of the line, issue numbers only, the form the cut and the promotion read. A line `scope: full` says a full release bed run is on purpose. Other tags and branch pushes are left alone.
+- The gate now takes `node --test`, `eslint`, `npm run typecheck` and `npm run lint*` runs too, by default. A list you set stays as you set it.
+- After a project was renamed or deleted, `stack up` frees its stack by itself and keeps the data (issue 3127). It does so only when Den's start record names a project that is gone and exactly one listed project has the stack; otherwise it refuses and says what to run.
+- Den no longer ships personas of its own (issue 2350). Personas come from Den Hub, your own folder and a project's `.den/personas`; with no Hub link the list says to connect one and shows none. An agent on one of Den's old built-in personas moves to the Hub version (`hub.<slug>`) when Hub has that id, and its record is updated; an agent on a pack, project or local persona never moves by itself. A persona missing on two checks in a row is flagged in the log (`persona_gone_everywhere`, with a bell note; for a project persona only the log code `persona_not_in_project`), and the agent keeps running. Agents on the Hub version run with Den's hooks and shared instructions on, as for any Hub persona. A starter id (be-dev, devops, fe-dev, orchestrator, planner, reviewer, tester, ux-designer) maps to `hub.<id>`, and a built-in agent's record that still says the plain id resolves to it until it moves. The carried `came-with-den` folder (and its done-file) is renamed aside to `came-with-den.bak-<date>` on the first run, never deleted. Every file you changed or added there is first copied into your own personas folder (under a free id when the name is taken), and the agents that ran on it follow the copy. An agent's own tools read (`persona`, `personaOrigin`) now say which persona it runs. Copy to Hub now finds a persona only a project has. `agents.persona_packs` still loads a listed pack, rules text and all, ahead of Hub's personas; it is deprecated, with no removal date, and `doctor` and the health page say so (`persona_packs_deprecated`). Den no longer ships a default pack, and `agents.default_pack` is read and ignored.
+- One click from every page to the Den agent and the Coach (issue 3137). The menu has both, the Coach with a count of new findings worth doing. The Den agent comes first in Agents under "This Den", and is never in Pinned or My order. The Coach page leads with what is worth doing, and the Coach now runs by itself every day at 6:00 (`agents.coach.run_at`), with at most one bell note a day.
+- On a phone the top bar is one row, with the company over the project; the theme switch is in the ☰ menu, and the logo has no ring (issue 3091) (den-ui 0.40.0).
+- With a shared edge, `stack up` and `stack restart` first ask the edge server who holds the stack's routes. If another project or another Den holds them, or the server can't say, nothing is started or created, and the message names `stack down <stack> -w <old project>` (issue 3127, part of 2744).
+- `stack up` and `stack restart` now check every named stack for a question about old project data before any of them starts, so `stack up one two` no longer starts `one` and then stops at `two` (issue 3258). Deleting a project retires its saved stack choices, so a new project with the same name is asked which data to use instead of starting on the old project's data; a project deleted and re-created by hand can't be told apart, so its saved choice stays. When no project is left, the command Den prints names the stack namespace after `-w`.
+- Test gate (issue 3246): while a release-priority browser run waits for this machine, no new unit test run starts here, however early it asked, and browser runs on test boxes no longer count against it. `den gate status` names the runs it waits for and when. Such a run still starts alone, so it can wait longer than a plain one. `release_pass_other_kind_minutes` now only orders the queue.
+
+### Fixed
+
+- Settings and Account open only once their styles have loaded (issue 3305). Before, a style file that came late moved the Save button, and a press on it at that moment was lost without a word. A style file that fails doesn't hold them closed, and one that never answers holds them for 5 seconds at most.
+- An open question from an agent stays put in more cases (issue 3267): a full bell no longer pushes it out, a different second question gets its own row, the Enter that answers a dialog isn't counted for the next one, and one dialog reported twice alerts once. A question you dismissed by hand, followed by the turn ending, now shows "finished".
+- Tests: the live checks for issues 415 and 746 close the "old default project: keep or rename?" question with Keep before they click, so they no longer time out behind it on a test install (issue 2474).
+- In dark, the highlighted row in Den's menus now stands out from the menu, so it can be seen (issue 3228).
+- When Den can't read the owner's public name from GitHub at start, the log now says why (issue 1555): the cause's code and message, never headers or tokens. A connection that was refused or reset, or a name lookup that failed for now, is tried once more before giving up.
+- Den no longer brings an agent back after you answer No to the folder trust question; it waits until you start it.
+- Settings no longer draw a pane twice after Save, which could close a list you had just opened.
+- Agents page: removing an agent or closing a terminal while its pane is still connecting no longer asks for the session that was just removed, so the page logs no 404 (issue 2224).
+- Tests: the shared helpers that open a signed-in page or a settings pane open it once more when the browser itself failed to load it (issue 2273).
+- Den no longer reroutes a command that a deny or ask rule could match.
+- A slot-overdue notice now names both figures when a run was given a longer estimate than it usually takes (issue 2789): a `gate run --estimate 20m` that usually takes 2 min reads "past the 2 min it usually takes (you asked for 20 min)", in the notice to the agent and in the bell, and no longer shows a bare 2 min estimate.
+- A menu on a Codex, Gemini or Grok screen with many lines of help under it now holds the message too (issue 3210).
+- Your own message to a Claude agent now shows delivered once the agent has read it, instead of "sent, not confirmed", including one that arrives while it is busy. One the agent has queued stays waiting until the agent takes it, however long that is (issue 3203).
+- A message waiting in a Claude agent's queue is let go once the agent is idle, so it can't hold up your later messages, and a queued message is still found however much the agent has written since (issue 3203).
+- A busy agent no longer gets its messages one at a time (issue 2886). Over the session socket, Den now hands over every waiting message in order without waiting for the earlier one to be read; each stays its own message. Your own words still wait until nothing ahead of them is unread, and typed delivery still goes one at a time.
+- Settings: when one Save covers two changes and one is refused, the one that saved is no longer marked "Not saved", and Cancel keeps it (den-ui 0.39.3).
+- A file watch no longer ends with the same "file watch ended" line many times (issue 2944). Asking again for a file you already watch now keeps the one open watch, instead of starting a new watch for each ask.
+- On the tests page, a service's dot no longer stays on "running" after its start stream drops (issue 3218).
+- Den no longer asks about, or offers, a deleted project's volume that was removed by hand (issue 3258).
+- Den names the configuration it can't read instead of blaming the projects file, a failed docker call no longer says "Nothing was changed", and `--use-volumes-of` works for a released old project whose name later reads two ways (issue 3127).
+- On a Mac, Den no longer crashes on start when the shared edge's socket path is too long for a unix socket (over 103 bytes); it carries on without it. (issue 3275)
+- A browser an agent gets from the gate on a test box can now open a page on the Hub Den is linked to (issue 2623). Before, it failed at once with net::ERR_BLOCKED_BY_CLIENT, because the gate's request guard refused every address on port 443. The gate now adds the linked Hub's exact https address to the run's allowed addresses (`DEN_GATE_ALLOW`), and nothing else: another https host, a look-alike name, a subdomain, plain http, an address with a user name or another port stay blocked. Signing in to a Hub page is not part of this change.
+- Tests: live check 2451 (the core journey on a shared edge) logs each step's time, gives each step its own limit, and clears what an earlier cut-off run left behind before it starts; live check 1668 finds an agent's home when the test install masks part of its resume token (issue 3217).
+- Tests: a live check for issue 3127 renames a project whose stack has a database on real Docker, and checks that `stack up` under the new name refuses or asks first, changes nothing until told, and then reads the same rows back.
+- Tests: the takeover's tests fail when a docker failure says nothing was changed again, and when a released record of another project skips the check that a name reads one way only (issue 3127).
+
+## [0.4.126] - 2026-12-19
+
+### Fixed
+
+- An agent's question to you no longer disappears from Needs you before you answer it (issue 1813). Another agent's message, a Hub notice, a later permission request or a restart of Den used to clear it. It now leaves only when you answer, approve or dismiss it, when the agent withdraws it, or when the agent stops. An answer typed through `den sessions attach` is not seen by Den yet: dismiss the question yourself then (issue 3266).
+
+## [0.4.125] - 2026-12-19
+
+### Fixed
+
+- A deleted project's stack data is no longer handed to another project without asking (issue 3258). When a project Den no longer has left data for a stack, `stack up` in another project refuses once, before it changes anything, and prints both choices: use the old project's data, or start with this project's own. Neither deletes anything, and Den remembers the choice. This also applies after a project was renamed by hand in the projects file: Den can't tell that from a delete. A stack that already took its data over on 0.4.124 is not asked. A project that already has its own data is asked once too, and its running stack keeps running.
+
+## [0.4.124] - 2026-12-19
+
+### Fixed
+
+- A stack blocked by a renamed or deleted project can be freed: `stack up` now refuses before it changes anything and says to run `stack down <stack> -w <old project>`, which works for a project Den no longer has and keeps its data. The next start uses that data. If both projects have data, or more than one project has the stack, Den changes nothing until you choose with `--use-volumes-of <project>` (issue 3127).
+
+## [0.4.123] - 2026-12-19
 
 ### Added
 
@@ -18,16 +142,22 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- On a phone, the terminal keys appear once the terminal is ready, so an early tap is no longer lost (issue 3096).
+- A test that starts a child process and waits for it can no longer hold a CI shard for 30 minutes (issue 3032). Every `spawnSync`, `execSync` and `execFileSync` call in `tests/` now sets a timeout (90 seconds, 5 minutes for a build or install) with SIGKILL, and a new check fails any test file that adds one without it.
 - With the setting `agents.account_pairs` (empty, so off, by default; changing it needs a person's Allow, and no page has a control for it), Den restarts an idle agent held on the account notice after the Claude login moves between a listed pair of accounts, then sends it one carry-on message (issue 2592). Restarts wait their turn in the restart queue, Den types nothing into the notice, and the audit log names a pair that is not yet allowed. It is not proven that a restart frees a held agent: this has been seen once.
 - Tests: a folder a running server deletes while a test lists it no longer fails the test.
-
+- A message reaches an agent whose Claude config folder differs from Den's own (issue 2886). Den now looks for the agent's messaging socket and transcript in the folder the agent was started with.
 - On a phone, an agent's ⋯ menu now always offers the terminal keys. Opened before the terminal had loaded, the menu used to leave them out.
 - The delivery journal now says which route carried a Hub delivery (issue 2886): a `typed` event carries `route` `socket` or `typing`, and `delivery_journal` shows it. Before, `typed` was written whenever the handover succeeded, so a delivery that went over the agent's session socket looked like keystrokes.
 - Text typed at a Claude agent's input prompt while its terminal reconnects is no longer lost: it is sent once it is back, only as plain text with at most one Enter, to the same prompt. Otherwise nothing is sent, including keys typed just after it reconnects while Claude is away from its prompt. Plain shell terminals and other agents do not keep keys typed while disconnected.
+- Tests: the kept-keys rules (issue 3168) are now checked after a second drop, for a half-drawn input box and for another runtime's screen.
 - The failure notice the outbox sends back to an agent whose message could not be delivered (issue 3111) now goes through the outbox like every other notice, so it is no longer typed into the sender's input while the sender is busy.
+- Tests: a read-only view that WebKit failed to load is opened once more, with a new link.
+- Tests: a WebKit page that never finished loading is loaded once more, and the failure says the page did not load.
 - CI: after a re-run, the summary check reads each test shard's newest results, not its first.
 - In Settings, pressing Clear while a save is still finishing no longer shows "Saved." over the new change: the footer counts it, so you can save it (issue 3151).
 - A screen reader now reads the help note of a settings field: text fields in a form, number, textarea and select fields name it in their description, before any error (issue 3183).
+- Den no longer takes a question on an agent's screen (a yes/no, a password or a choice marked with `❯`) for its input prompt, so it holds the message instead of typing it and Enter at the question (issue 3182).
 
 ## [0.4.122] - 2026-12-18
 

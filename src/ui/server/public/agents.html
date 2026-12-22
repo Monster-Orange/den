@@ -627,6 +627,7 @@
         /* The row's inset already puts it under the name. */
         padding: 0 12px 8px 0;
       }
+      .agband .agnote .den-dot.hollow,
       .agst1 .den-dot.hollow {
         background: transparent;
         box-shadow: inset 0 0 0 1.5px var(--faint);
@@ -800,6 +801,34 @@
       .agband .wsh {
         gap: 8px;
       }
+      .agband .agnote {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 2px 10px;
+        padding: 9px 12px;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        font-size: 13px;
+        background: var(--sunken);
+        box-shadow: inset 3px 0 var(--accent);
+      }
+      .agband .agnote > b,
+      .agband .agnote > small {
+        grid-column: 1 / -1;
+      }
+      .agband .agnote > small {
+        color: var(--muted);
+      }
+      .agband .agcoach {
+        display: flex;
+        align-items: center;
+        margin-left: 34px;
+        padding: 2px 12px 10px 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
       .agband .wsh .n {
         font: 11px var(--mono);
       }
@@ -826,6 +855,14 @@
         /* Mock v3's phone card: the chip says just "Needs you", line 2 is
            the tag and the detail (no runtime, no Needs you time), a › at
            the right. */
+        .agband .agnote .den-btn {
+          min-height: 44px;
+          min-width: 44px;
+        }
+        .agband .agcoach {
+          min-height: 44px;
+          margin-left: 46px;
+        }
         .agband .cp .cpw,
         .agband .meta .mrt,
         .agband .meta .mtm {
@@ -1674,6 +1711,10 @@
       .pane .bar2 .phst {
         display: none;
       }
+      .den-phone-title,
+      .den-phone-add {
+        display: none;
+      }
       @media (pointer: coarse) and (max-width: 480px) {
         html body.den-has-shell[data-phone-agent] {
           --den-top-h: 0px;
@@ -1790,8 +1831,110 @@
         body[data-phone-list] #agr {
           display: none;
         }
+        body[data-phone-bar] .den-phone-hidden,
+        body[data-phone-bar] #den-content > .ph,
+        body[data-phone-bar] #agl [data-by-switch] {
+          display: none !important;
+        }
+        body[data-phone-bar] #den-shell .den-phone-left {
+          display: flex !important;
+          align-items: center;
+          flex: 1;
+          min-width: 0;
+        }
+        html body.den-has-shell[data-phone-bar] {
+          --den-top-h: 56px !important;
+        }
+        body[data-phone-bar] #den-shell .den-phone-bar {
+          flex-wrap: nowrap !important;
+          padding: 0 4px !important;
+        }
+        html body.den-has-shell[data-phone-bar] > #den-content {
+          padding: 0;
+        }
+        body[data-phone-bar] .aglc {
+          border: 0;
+          border-radius: 0;
+        }
+        body[data-phone-bar] .agl .wsh {
+          padding: 4px 12px 0;
+        }
+        body[data-phone-bar] .den-phone-title {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          align-items: flex-start;
+          justify-content: center;
+          min-width: 0;
+          min-height: 44px;
+          padding: 0 8px;
+          background: none;
+          border: 0;
+          color: var(--text);
+          font: inherit;
+          text-align: left;
+        }
+        body[data-phone-bar] .den-phone-title b {
+          font: 600 17px/1.2 var(--sans);
+        }
+        body[data-phone-bar] .den-phone-title span {
+          max-width: 100%;
+          overflow: hidden;
+          color: var(--muted);
+          font: 400 12.5px/1.3 var(--sans);
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        body[data-phone-bar] .den-phone-add,
+        body[data-phone-bar] .den-phone-title {
+          -webkit-tap-highlight-color: transparent;
+        }
+        body[data-phone-bar] .den-phone-add[aria-expanded="true"] {
+          background: var(--sunken);
+          color: var(--text);
+        }
+        body[data-phone-bar] .den-phone-add {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 26px;
+          line-height: 1;
+        }
+        body[data-phone-bar] .den-phone-kitbtn,
+        body[data-phone-bar] .den-phone-add {
+          position: relative;
+          box-sizing: border-box;
+          width: 32px;
+          height: 32px;
+          min-width: 32px;
+          min-height: 32px;
+          margin: 0 6px;
+          padding: 0;
+          justify-content: center;
+        }
+        body[data-phone-bar] .den-phone-kitbtn::after,
+        body[data-phone-bar] .den-phone-add::after {
+          content: "";
+          position: absolute;
+          inset: -6px;
+        }
         body[data-phone-list] .agl {
           max-height: none;
+        }
+        body[data-phone-list] #aglc {
+          grid-row: 1 / -1;
+          max-height: none;
+        }
+        body[data-phone-list] .agband .agrm {
+          border-top: 1px solid
+            color-mix(in srgb, var(--border) 60%, transparent);
+        }
+        body[data-phone-list] .agband .agrm .agr {
+          border-top: 0;
+        }
+        body[data-phone-list] .agband .agrm > .agmore {
+          border-color: transparent;
+          background: transparent;
         }
       }
       :root[data-kbd-up] body[data-phone-agent] .pane:focus-within {

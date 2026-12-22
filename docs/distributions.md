@@ -344,7 +344,8 @@ or **strict** (a company's install or a shared machine): `install_mode`.
   `HELD_WRITE_RISK`: `agent_sandbox_set`, `approval_policy`,
   `project_mcp_add`, `project_mcp_update`, `hub_connect`,
   `verify_run`, `embed_key_create`, `embed_key_revoke`, `web_url_set`,
-  `test_person_setup`, `report` and `setting_change`'s widening keys. A
+  `test_person_setup`, `report`, `host_login_agent_install`,
+  `host_login_agent_uninstall` and `setting_change`'s widening keys. A
   write touching secrets, deletes or money asks on both. A write no one
   placed still asks. A write's name counts too (`delete`, `token`,
   `pay`, …); a placed write leaves its name's area only by declaring it
@@ -386,6 +387,7 @@ agent's held write into one of two groups.
   | `repo_add`                                                   | always: the project's agents get a repo they couldn't reach            |
   | `verify_run`                                                 | always: it runs checks against a shared environment                    |
   | `approval_policy`                                            | always: only a person changes the policy without an Allow (0.4.65)     |
+  | `host_login_agent_install`, `host_login_agent_uninstall`     | always: a repo's script runs on the Mac, outside any agent             |
   | any write that touches secrets, deletes data or spends money | always (0.4.65), whatever its placement                                |
   | any write not on the list                                    | always, until someone places it                                        |
 
@@ -540,6 +542,39 @@ hub:
 Den fills that address in wherever it connects to a Hub: Settings › Hub, `<cli> hub connect` and the
 `hub_connect` tool. Unset, Den fills in its built-in address. `config/local/user.yml` can
 override it. It only fills the address in: nothing connects until a person presses Connect.
+
+## A repo's login agent (issue 3077)
+
+A service that has to come back after a restart of the Mac may need a
+LaunchAgent. The repo names it in its manifest (the override layer may
+change it, as any entry):
+
+```yaml
+login_agent:
+  label: com.example.web
+  script: scripts/web-agent
+  plist: launchd/com.example.web.plist
+```
+
+An agent asks with `host_login_agent_install` or
+`host_login_agent_uninstall` (project and repo, nothing else). It is
+always the person's own Allow: no approval policy and no setting lets it
+run by itself. The card shows the repo, the command, the label, the plist,
+the checkout folder and the commit, and says when the commit is not on the
+remote's main branch. For an install it also shows what the plist starts,
+each variable with its value (secrets masked), where its output goes and
+when it runs. A plist with a key or a type the card can't show is refused.
+On Allow Den runs `<script> --install` (or
+`--uninstall`) in the repo, with only `HOME`,
+`USER`, `LOGNAME`, `PATH`, `SHELL`, `TMPDIR`, `LANG` and `LC_ALL` in its
+environment, and answers the agent with the exit code and the last 30
+lines, secrets masked. It refuses, with a code that says why, unless the
+script and the plist are committed with no local changes, the plist
+carries the named label, and the entry, both files, the commit and
+the checkout are still what the card showed.
+
+The script runs from the checkout. Only the script and the plist are
+checked, so keep it from reading other files of the repo.
 
 ## Overriding a manifest
 
@@ -2276,12 +2311,12 @@ compose:
   run in a one-off container with no dependencies and the entrypoint replaced
   by `run`, so a migrating entrypoint can't run.
 
-| Den finds | It does |
-|---|---|
-| a stamp the checkout doesn't know | does not start, on any branch |
-| a stamp or a revision list it can't read | does not start |
-| a non-default branch with new migrations | warns, then starts |
-| a fresh database | starts |
+| Den finds                                | It does                       |
+| ---------------------------------------- | ----------------------------- |
+| a stamp the checkout doesn't know        | does not start, on any branch |
+| a stamp or a revision list it can't read | does not start                |
+| a non-default branch with new migrations | warns, then starts            |
+| a fresh database                         | starts                        |
 
 A warned branch can still change the database. To get back from a refused
 start: check out the branch that has the revision, repair the database with
@@ -2385,6 +2420,10 @@ service started by hand from its own checkout. Den acts only on its own:
   in `b-c` are both `a-b-c`), and on a project already running
   containers Den didn't start. Projects sharing a namespace on one
   checkout are one stack, not a clash.
+
+### A renamed or deleted project
+
+`stack up` takes the old stack down by itself, keeping its volumes, when an old project's route file holds the stack's routes, Den recorded which project started it, that project is gone, and only one listed project has the stack. It asks first when that project left data. Deleting a project stops its stacks first and keeps their data; if one can't be stopped, the project is not deleted. Otherwise it refuses. Run `stack down <stack> -w <old project>` for the old name: it removes that stack's route file, containers and network, and keeps its volumes. The next `stack up` then asks once which data to use, and changes nothing until you run it with `--use-volumes-of <project>`. Den saves the choice. To switch later, run it with that option again; it applies to the named stack only, not the stacks it uses.
 
 ## Verify and Releases switches
 
@@ -4044,6 +4083,14 @@ Resume after a restart, rotation and Den's hooks), with Den's persona
 `server` and the plain-writing rule, in a reserved scope, `den-server`: no
 project may take that name.
 
+- **How you reach it** (issue 2753). Its page is `/server-agent`. The first time a person opens a Den that has never
+  started it, the home page is its page and it starts, with or without
+  projects, as long as a runtime that can use Den's tools is installed. Once
+  started, Den never starts it by itself again, even after you remove it, and
+  an upgraded Den whose agent ran before starts nothing. A
+  Den that has no projects with services also opens on its page, as before. A
+  start that fails says why, with Try again (and Sign in when the runtime
+  asks for a login).
 - **It acts only through Den's MCP.** Its MCP server
   (`<cli> mcp --workspace den-server --actor agent:server`) serves the whole
   Den, not one project, so it may use the onboarding tools a project's
@@ -4125,7 +4172,7 @@ runtime?, mode?, repo?, folder? }`, the held action `agent_create`).
   its repos (`.den/personas/<id>.md`, the first repo unless it names
   one) for the person to commit. Den's own agent or a person writes this
   machine's own personas, or a project's when they name `project`. A
-  built-in persona, or one the distribution ships, is refused before
+  Hub persona, or an old built-in or distribution one, is refused before
   anything waits (add a copy instead).
 - **It clones repos** (0.4.48, `repo_clone { source, name?, branch? }`,
   the held action `repo_clone`). `source` is `owner/name` (GitHub) or a
@@ -4625,8 +4672,8 @@ started. The project header counts them ("2 agents").
   `stopping…` until the session has gone. **Resume** shows only when
   `agents resume` would run: the runtime declares resume and the agent is
   not running.
-- **+ Start agent** picks a persona (Den's pack, then
-  `agents.persona_packs`) and a runtime (the persona's own unless you pick
+- **+ Start agent** picks a persona (Hub's, yours and the
+  project's) and a runtime (the persona's own unless you pick
   one; one that can't run here is listed, disabled), then Start. Under the
   runtime a line says what Start will run, with its version and path
   ("Starts Claude Code 2.1.0 from ~/.local/bin/claude"). When that runtime
@@ -5794,22 +5841,35 @@ records the version it started with, and while its persona's file differs,
 the agent's row says so (`personaNewer` in `/api/agents`: the new version's
 name, else its hash's first 7 characters).
 
-Den ships no personas (issue 2153): bring your own. Make one with New
-persona, keep them in a repo, or share them through Den Hub, where Den lists
-what its Hub link offers (issue 2152). An install from before keeps the eight
-Den used to ship: the first run copies them once to
-`<stateDir>/came-with-den/`, marked **came with Den**, never over a file
-already there, and a copy you delete stays deleted.
+Den ships no personas (issues 2153 and 2350): they come from Den Hub. Den
+lists what its Hub link offers (issue 2152), your own on this machine, and a
+project's own in `.den/personas` in its repos. A linked Den also tells Hub
+which Hub personas it uses (issue 2364): each one's slug and version, and how
+many agents use it. It sends nothing else about those agents. With no Hub link the list says
+"Connect a Hub to get personas" and offers none. `agents.persona_packs` is
+deprecated, with no removal date: a listed pack still loads, ahead of Hub's
+personas, with its files read as they are (a pack's own rules text stays in
+the file), and `doctor` and the health page say so. It stays until the issue
+2978 route exists and the installs that use it have moved. Den no longer
+ships a default pack, so `agents.default_pack` is read and ignored; base
+personas move to Hub starters. Only a running agent on one of Den's old
+built-in personas moves by itself: when Hub has a persona with its id as the
+slug, it moves to `hub.<slug>` and its record is updated. An agent on a pack,
+project or local persona never moves, so a file that is missing for a moment
+changes nothing. A persona missing on two checks in a row is flagged in the
+log and the bell (a project persona in the log only,
+`persona_not_in_project`), and its agent keeps running.
+The starter ids map one to one: `be-dev`, `devops`, `fe-dev`, `orchestrator`,
+`planner`, `reviewer`, `tester` and `ux-designer` become `hub.<id>`. The
+`came-with-den` folder an older Den kept is no longer read: the first run
+first copies every file you changed or added there into your own personas
+(under a free id when the name is taken), points the agents that ran on it at
+that copy, and then renames the folder (and `came-with-den.json`) to
+`came-with-den.bak-<date>`, never deleting it. If a copy fails, nothing is
+renamed and Den tries again. An agent's own tools (`whoami`) say its `persona` and
+`personaOrigin`.
 
-Add your own packs, read in order; a persona with the same id replaces the
-earlier one:
-
-```yaml
-agents:
-  persona_packs: [personas, ../some-plugin] # relative to the distribution root
-```
-
-A pack is a directory of persona files. A pack with an `agents/` directory
+A folder of personas is a directory of persona files. A pack with an `agents/` directory
 inside (a Claude Code plugin) is read from there, so a plugin's agents are
 used without converting them. Files without front matter (a README) are
 skipped; two files with one id in a pack, or a pack that isn't a directory,
@@ -5826,7 +5886,7 @@ With two repos naming one id, the project's first repo wins.
 **Your own personas** live in `<stateDir>/personas/<id>.md` (0600), in the
 same format, read last: one wins over a pack's persona of the same id. Per
 id the order is yours, then the project's, then the distribution's, then
-the ones that came with an earlier Den, then Den Hub's.
+Den Hub's.
 
 Each agent's record keeps the persona it started with: its id, where it
 came from, and a hash of its file (`personaOrigin`, `personaHash`), so a
@@ -5878,7 +5938,7 @@ agents:
 
 ### Guardrails: hooks, shared instructions, hand-backs
 
-Your own, a project's and a came-with-Den persona get two things with no setup: Den's
+Your own and a project's persona get two things with no setup: Den's
 **shared persona instructions** and, on den-claude, Den's **hooks**. Both
 are Den's own files, in `src/shared/agents/guardrails/` of the package.
 
@@ -6056,21 +6116,10 @@ change` is fine). `Decisions: none` is allowed.
   (`1.` or `1)`), end in `?`, not start with what, which, how, why, when,
   where or who, and not offer a choice (`or`).
 
-**Turning them off or on.** They are on for came-with-Den personas and off for
-your packs. A pack's setting applies to each of its personas; a
-persona's front matter (`den_hooks`, `den_instructions`) wins over it:
-
-```yaml
-agents:
-  default_pack: { hooks: false } # Den's pack: no hooks, instructions kept
-  persona_packs:
-    - personas # your pack: neither
-    - { path: more-personas, hooks: true, instructions: true } # both
-```
-
-A persona of yours that replaces a default one (same id) takes your
-pack's setting, not Den's pack's. Anything but `true` or `false`, or an
-unknown key, is an error naming the key.
+**Turning them off or on.** They are on for every persona Den reads: Hub's,
+yours and a project's. A persona's front matter (`den_hooks`,
+`den_instructions`) turns them off for that persona; anything but `true` or
+`false`, or an unknown key, is an error naming the key.
 
 ### Session rotation: one session per objective
 

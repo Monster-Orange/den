@@ -7,6 +7,7 @@ import { replied, sendKey } from "./asks.js";
 
 export type FindingKind =
   | "subagent_opus"
+  | "subagent_fork"
   | "polling"
   | "no_rotation"
   | "denials"
@@ -66,6 +67,8 @@ export type PersonaOf = (id: string, ws: string) => CoachPersona | null;
 const APPLY_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 const INSTRUCTIONS: Partial<Record<FindingKind, string>> = {
+  subagent_fork:
+    "- Use a general-purpose subagent, not a fork, for searches and checks; fork only when the full context is truly needed.",
   ask_r12:
     "- When you ask your person something, use short sentences.\n- Explain every ID you name.\n- Ask each decision as a numbered yes/no question, one question per number.",
   polling:
@@ -232,6 +235,14 @@ function findingsOf(
       `${who} ran ${opus}% of its subagent calls on Opus.`,
       { subagent_opus_pct: opus, subagent_calls: subCalls },
       "Set its persona's subagent_model to Sonnet, so exploring and checking run on the cheaper model.",
+    );
+  const forks = a.metrics.fork_opus_calls ?? 0;
+  if (forks >= t.min_subagent_calls && forks > (subCalls * opus) / 100)
+    add(
+      "subagent_fork",
+      `${who} made ${forks} calls on Opus in fork subagents.`,
+      { fork_calls: forks, subagent_calls: subCalls },
+      "Tell its persona to use a general-purpose subagent, not a fork, for searches and checks.",
     );
   const polls = a.perDay?.polls_per_day ?? 0;
   if (polls > 0 && polls >= t.polls_per_day)

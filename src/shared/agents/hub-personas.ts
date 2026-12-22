@@ -27,6 +27,7 @@ export interface HubPersonaMeta {
   owner?: string;
   shared?: string[];
   you?: boolean;
+  draft?: boolean;
 }
 
 export interface HubPersonaText extends HubPersonaMeta {
@@ -295,7 +296,7 @@ export function writeHubOffers(
   const next = `${JSON.stringify({
     hub: key,
     personas: personas.map(
-      ({ slug, version, id, visibility, owner, shared, you }) => ({
+      ({ slug, version, id, visibility, owner, shared, you, draft }) => ({
         slug,
         version,
         id,
@@ -303,6 +304,7 @@ export function writeHubOffers(
         owner,
         shared,
         you,
+        draft,
       }),
     ),
     ...(retired.length ? { retired } : {}),
@@ -353,8 +355,31 @@ export function offeredHubPersonas(stateDir: string): OfferedHubPersona[] {
   });
 }
 
+export const isHubDraft = (stateDir: string, personaId: string): boolean =>
+  offeredHubPersonas(stateDir).some(
+    (o) => o.persona.id === personaId && o.offer.draft === true,
+  );
+
 export function loadHubPersonas(stateDir: string): Persona[] {
   return offeredHubPersonas(stateDir).map((o) => o.persona);
+}
+
+export function keptHubSlug(
+  stateDir: string,
+  hub: { url: string; company?: string },
+  rec: { persona: string; personaPin?: number; personaHash?: string },
+): string | null {
+  const slug = rec.persona.replace(/^hub\./, "");
+  if (slug === rec.persona || !HUB_SLUG_RE.test(slug)) return null;
+  if (!rec.personaPin || !rec.personaHash) return null;
+  const key = hubKey(`${hub.url.replace(/\/+$/, "")} ${hub.company ?? ""}`);
+  const offer = { slug, version: rec.personaPin };
+  const dir = path.join(dirOf(stateDir), key);
+  const kept = keptTags(dir, slug, offer.version).some(
+    (tag) =>
+      readKept(path.join(dir, textName(offer, tag)))?.hash === rec.personaHash,
+  );
+  return kept ? slug : null;
 }
 
 export function offeredByTheSameHub(
@@ -408,3 +433,6 @@ export function pinnedHubPersona(
   }
   return null;
 }
+
+export const followsToHub = (origin: string | undefined) =>
+  !origin || origin === "builtin";

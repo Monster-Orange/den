@@ -50,6 +50,8 @@ function judge(runs: [number, number, "passed" | "failed"][]) {
   }
   const ok = { result: "success", outputs: {} };
   const p = spawnSync(process.execPath, [SCRIPT], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf8",
     env: {
       ...process.env,

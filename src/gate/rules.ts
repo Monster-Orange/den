@@ -18,6 +18,7 @@ export const queueMinOf = (e: GateEntry): number =>
   e.expectedMin ?? e.estimateMin;
 
 export interface GateEntry {
+  labelled?: false;
   id: string;
   kind: GateKind;
   who: string;
@@ -172,6 +173,10 @@ export const GATE_DEFAULTS: GateSettings = {
     "playwright",
     "npm test",
     "npm run test*",
+    "node --test",
+    "eslint",
+    "npm run typecheck",
+    "npm run lint*",
   ],
 };
 
@@ -210,7 +215,7 @@ function besideReleaseOf(s: Partial<QueueSettings>): number {
 }
 
 type RoomRun = Pick<GateEntry, "kind" | "priority"> &
-  Partial<Pick<GateEntry, "estimateMin" | "boxTimeScale">>;
+  Partial<Pick<GateEntry, "id" | "estimateMin" | "boxTimeScale" | "mcp">>;
 
 function localBrowserOf(s: Partial<QueueSettings>): number {
   const n = s.localBrowserSlots ?? GATE_DEFAULTS.localBrowserSlots;
@@ -222,25 +227,49 @@ function mayRunHere(e: GateEntry): boolean {
   return w === "local" || (w === "any" && !e.boxesOnly);
 }
 
-export function releaseStarved(
+const releaseWaitsHere = (e: GateEntry): boolean =>
+  !e.grantedAt &&
+  e.kind === "browser" &&
+  keepsPriority(e) &&
+  mayRunHere(e);
+
+function releaseWaiting(
   entries: GateEntry[],
   s: Partial<PrioritySettings>,
   now: number,
-): boolean {
-  const ms =
-    (s.releasePassOtherKindMinutes ??
-      GATE_DEFAULTS.releasePassOtherKindMinutes) * 60_000;
-  return (
-    ms > 0 &&
-    entries.some(
-      (e) =>
-        !e.grantedAt &&
-        e.kind === "browser" &&
-        !!e.priority &&
-        mayRunHere(e) &&
-        now - t(e.askedAt) >= ms,
-    )
+): Map<string, string[]> {
+  const held = windowHeld(entries, s.classes, now);
+  return new Map(
+    entries
+      .filter((e) => releaseWaitsHere(e) && !held.has(e.id))
+      .map((e) => [e.id, yieldedTo(e, entries)]),
   );
+}
+
+export function releaseWaitsFor(
+  entries: GateEntry[],
+  id: string,
+  s: Partial<QueueSettings> = GATE_DEFAULTS,
+  now: number = Date.now(),
+): { ids: string[]; at: number } | undefined {
+  const me = entries.find((e) => e.id === id);
+  if (!me || !releaseWaitsHere(me)) return undefined;
+  const byEnd = (kind: GateKind) =>
+    entries
+      .filter((e) => e.grantedAt && e.kind === kind && !e.box)
+      .sort((a, b) => queueEnd(a) - queueEnd(b));
+  const over = (list: GateEntry[], room: number) =>
+    list.slice(0, Math.max(0, list.length - room));
+  const blockers = [
+    ...over(byEnd("browser"), localBrowserOf(s) - 1),
+    ...over(byEnd("cpu"), besideReleaseOf(s)),
+  ];
+  return blockers.length
+    ? {
+        ids: blockers.map((e) => e.id),
+        at: Math.max(now, ...blockers.map(queueEnd)),
+      }
+    : undefined;
 }
 
 export function localRoom(
@@ -253,46 +282,65 @@ export function localRoom(
   let cpu = holders.filter(
     (e) => e.kind === "cpu" || (e.kind === "browser" && !!e.box),
   ).length;
+  let cpuRuns = holders.filter((e) => e.kind === "cpu").length;
   const local = holders.filter((e) => e.kind === "browser" && !e.box);
   let release = local.some((e) => !!e.priority);
   let draining: number | undefined;
+  let drainingAlone: number | undefined;
   const beside = besideOf(s);
   const besideRelease = besideReleaseOf(s);
   const browserSlots = localBrowserOf(s);
   const slots = Math.max(1, Math.floor(s.cpuSlots));
-  const besideFor = (r: RoomRun) => (r.priority ? besideRelease : beside);
-  const starved = releaseStarved(entries, s, now);
+  const waiting = releaseWaiting(entries, s, now);
   const browserEnds = local.map(expectedEnd);
   const runEnd = (r: RoomRun) =>
     now + (r.estimateMin ?? 0) * (r.boxTimeScale ?? 1) * 60_000;
   const browserFreeAt = (): number =>
     browser < browserSlots ? now : Math.min(...browserEnds);
   const overlapsFree = (r: RoomRun) => runEnd(r) >= browserFreeAt();
-  const cap = (r: RoomRun): number => {
-    let n = slots;
-    if (browser > 0) n = Math.min(n, release ? besideRelease : beside);
-    if (overlapsFree(r)) {
-      if (starved) n = Math.min(n, besideRelease);
-      if (draining !== undefined) n = Math.min(n, draining);
+  const cpuFits = (r: RoomRun): boolean => {
+    let any = slots;
+    let alone = Infinity;
+    if (browser > 0) {
+      if (release) alone = besideRelease;
+      else any = Math.min(any, beside);
     }
-    return n;
+    if (overlapsFree(r)) {
+      const heldBack =
+        !keepsPriority(r) &&
+        [...waiting.values()].some((to) => !to.includes(r.id!));
+      if (heldBack) alone = Math.min(alone, besideRelease);
+      if (draining !== undefined) any = Math.min(any, draining);
+      if (drainingAlone !== undefined) alone = Math.min(alone, drainingAlone);
+    }
+    return cpu < any && cpuRuns < alone;
   };
   return {
     fits(r: RoomRun): boolean {
-      if (r.kind === "browser")
-        return browser < browserSlots && cpu <= besideFor(r);
-      return cpu < cap(r);
+      if (r.kind === "cpu") return cpuFits(r);
+      if (browser >= browserSlots) return false;
+      return r.priority ? cpuRuns <= besideRelease : cpu <= beside;
     },
-    take(r: RoomRun): void {
+    take(r: RoomRun, place = "local"): void {
+      if (place !== "local") {
+        waiting.delete(r.id!);
+        return;
+      }
       if (r.kind === "browser") {
         browser++;
         browserEnds.push(runEnd(r));
         if (r.priority) release = true;
-      } else cpu++;
+      } else {
+        cpu++;
+        cpuRuns++;
+      }
     },
     wait(r: RoomRun): void {
-      if (r.kind === "browser" && (browser < browserSlots || r.priority))
-        draining = Math.min(draining ?? Infinity, besideFor(r));
+      if (r.kind !== "browser") return;
+      if (r.priority)
+        drainingAlone = Math.min(drainingAlone ?? Infinity, besideRelease);
+      else if (browser < browserSlots)
+        draining = Math.min(draining ?? Infinity, beside);
     },
   };
 }
@@ -707,6 +755,8 @@ export function expectedStart(
     );
     for (const w of ahead) free += queueMinOf(w) * 60_000;
   }
+  const waits = releaseWaitsFor(entries, id, s, now);
+  if (waits && !ahead.some((w) => w.kind === "browser")) free = waits.at;
   const win = windowHeld(entries, s.classes, now).get(id);
   return win ? Math.max(free, windowOpens(win, now)) : free;
 }

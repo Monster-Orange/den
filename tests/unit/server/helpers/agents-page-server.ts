@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { pathToFileURL } from "url";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { SessionHost } from "../../../../src/sessions/host.js";
 import type { PtyLoad } from "../../../../src/sessions/pty.js";
@@ -41,6 +42,7 @@ export interface AgentsPageServer {
   settings(body: Record<string, unknown>): Promise<number>;
   settingsGet(): Promise<Record<string, unknown>>;
   log(): string;
+  requests(): string[];
   webDown(): Promise<void>;
   webUp(): Promise<void>;
   hostClosed(): boolean;
@@ -73,7 +75,10 @@ export async function startAgentsPageServer(
     hostPty?: { path: string; version: string | null; id: string | null };
     testInstall?: boolean;
     edgeProof?: boolean;
+    serverAgent?: "never" | "started";
     realPty?: boolean;
+    gateDir?: string;
+    requestLog?: boolean;
   } = {},
 ): Promise<AgentsPageServer> {
   const tmp = fs.realpathSync(
@@ -82,6 +87,7 @@ export async function startAgentsPageServer(
       : fs.mkdtempSync(path.join(os.tmpdir(), "den-wag-")),
   );
   const root = path.join(tmp, "dist");
+  const requestLog = path.join(tmp, "requests.log");
   const repos = path.join(tmp, "repos");
   fs.cpSync(path.join(ENGINE, "examples", "distribution"), root, {
     recursive: true,
@@ -293,6 +299,13 @@ export async function startAgentsPageServer(
       ? {}
       : { DEN_OUTBOX_SOCKET_ROUTE: process.env.DEN_OUTBOX_SOCKET_ROUTE }),
     ...(opts.testInstall ? { ACME_TEST_INSTALL: "1" } : {}),
+    ...(opts.gateDir ? { DEN_GATE_DIR: opts.gateDir } : {}),
+    ...(opts.requestLog
+      ? {
+          DEN_TEST_REQUEST_LOG: requestLog,
+          NODE_OPTIONS: `--import ${pathToFileURL(path.join(__dirname, "request-log-preload.mjs")).href}`,
+        }
+      : {}),
   };
   const startWeb = (pickPort?: () => Promise<number>) =>
     startDenServer(
@@ -302,7 +315,11 @@ export async function startAgentsPageServer(
         path.join(ENGINE, "src", "ui", "server", "index.ts"),
       ],
       { cwd: root, env },
-      { timeoutMs: 30_000, ...(pickPort ? { pickPort, tries: 1 } : {}) },
+      {
+        timeoutMs: 30_000,
+        serverAgent: opts.serverAgent ?? (opts.fresh ? "never" : "started"),
+        ...(pickPort ? { pickPort, tries: 1 } : {}),
+      },
     );
   let started: StartedServer;
   try {
@@ -357,6 +374,10 @@ export async function startAgentsPageServer(
       return (await r.json()) as Record<string, unknown>;
     },
     log: started.out,
+    requests: () =>
+      fs.existsSync(requestLog)
+        ? fs.readFileSync(requestLog, "utf8").split("\n").filter(Boolean)
+        : [],
     async webDown() {
       if (server) await stopServer(server);
       server = null;

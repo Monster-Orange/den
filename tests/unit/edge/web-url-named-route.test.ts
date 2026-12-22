@@ -7,7 +7,6 @@ import {
   it,
 } from "@jest/globals";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import { readEdgeConfig } from "../../../src/edge/config.js";
 import {
@@ -21,13 +20,16 @@ import {
 } from "../../../src/logs-audit/config-audit.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 import { addressLines } from "../../../src/doctor/doctor-command.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const BRAND = "https://acme.local.example.com";
 const NAMED = "https://den.local.example.com";
 const FROM = "the edge route to this install";
 
 function root(team: string, user?: string): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "web-url-named-"));
+  const dir = makeTemp("web-url-named-");
   fs.mkdirSync(path.join(dir, "config", "local"), { recursive: true });
   fs.writeFileSync(path.join(dir, "config", "den.yml"), team);
   if (user)

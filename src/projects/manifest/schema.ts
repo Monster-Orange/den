@@ -303,6 +303,10 @@ const composeConfig = z.object({
   database: databaseConfig.optional(),
 });
 
+export const loginAgentSchema = z
+  .object({ label: z.string(), script: z.string(), plist: z.string() })
+  .strict();
+
 export const v1ManifestSchema = z.object({
   version: z.number().int().positive().optional(),
   name: z.string({
@@ -333,6 +337,7 @@ export const v1ManifestSchema = z.object({
   data_paths: z.array(z.string().min(1)).optional(),
   machine: z.string().min(1).optional(),
   tools: z.array(repoToolSchema).optional(),
+  login_agent: loginAgentSchema.optional(),
 });
 
 export type V1Manifest = z.infer<typeof v1ManifestSchema>;

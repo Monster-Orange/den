@@ -5,7 +5,7 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { brandSlug } from "../../shared/brand.js";
 import { getDistRoot, getStateDir } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
-import { adoptedMark } from "../../edge/adopted-guard.js";
+import { adoptedMark, assertNotAdopted } from "../../edge/adopted-guard.js";
 import { edgeDomains, routeHost } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import { hostsIn, routerHosts } from "./edge-names.js";
@@ -165,6 +165,7 @@ export function claimStack(
   routes: readonly string[],
 ): boolean {
   assertStackFree(edge, stack, routes);
+  if (adoptedMark(edge.stateDir)) return false;
   const had = readClaim(edge.stateDir, stack);
   if (had) {
     if (had.id === thisDen().id && had.edgeMarker !== 1)
@@ -189,6 +190,7 @@ export function claimStack(
 }
 
 export function releaseClaim(edge: EdgeConfig, stack: string): void {
+  if (adoptedMark(edge.stateDir)) return;
   const me = thisDen().id;
   if (readClaim(edge.stateDir, stack)?.id !== me) return;
   const stillRouted = routeFiles(edge.stateDir).some(
@@ -198,6 +200,7 @@ export function releaseClaim(edge: EdgeConfig, stack: string): void {
 }
 
 export function releaseStackByName(stateDir: string, stack: string): boolean {
+  assertNotAdopted(stateDir);
   const claim = readClaim(stateDir, stack);
   if (!claim) return false;
   if (claim.id !== thisDen().id) {

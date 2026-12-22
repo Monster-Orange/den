@@ -1,6 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
 import { createOutbox, type OutboxState } from "../../../src/outbox/outbox.js";
-import { typingRoute, type TypingDeps } from "../../../src/outbox/typing-route.js";
+import {
+  typingRoute,
+  type TypingDeps,
+} from "../../../src/outbox/typing-route.js";
 
 const DEN = { kind: "den" } as const;
 const AGENT = "den-worker-1";
@@ -76,7 +79,10 @@ describe("typing route: the first plug-in of the outbox (issue 2886)", () => {
     const { d, typed } = deps();
     let data: OutboxState = {};
     const outbox = createOutbox({
-      store: { load: () => structuredClone(data), save: (s) => void (data = structuredClone(s)) },
+      store: {
+        load: () => structuredClone(data),
+        save: (s) => void (data = structuredClone(s)),
+      },
       routes: [typingRoute(d)],
       newId: () => "m1",
     });
@@ -94,7 +100,10 @@ describe("typing route: the first plug-in of the outbox (issue 2886)", () => {
     const clock = { t: 0 };
     let n = 0;
     const outbox = createOutbox({
-      store: { load: () => structuredClone(data), save: (s) => void (data = structuredClone(s)) },
+      store: {
+        load: () => structuredClone(data),
+        save: (s) => void (data = structuredClone(s)),
+      },
       routes: [typingRoute(d)],
       newId: () => `m${++n}`,
       now: () => clock.t,
@@ -107,27 +116,41 @@ describe("typing route: the first plug-in of the outbox (issue 2886)", () => {
       await outbox.tick(AGENT);
     }
     expect(typed).toEqual([]);
-    expect(outbox.status(AGENT).map((m) => m.state)).toEqual(["waiting", "waiting"]);
+    expect(outbox.status(AGENT).map((m) => m.state)).toEqual([
+      "waiting",
+      "waiting",
+    ]);
     state = "idle";
     await outbox.tick(AGENT);
     await outbox.tick(AGENT);
     await outbox.tick(AGENT);
     expect(typed).toEqual(["[den:m1] one", "[den:m2] two"]);
-    expect(outbox.status(AGENT).find((m) => m.id === a)?.state).toBe("sent-not-confirmed");
-    expect(outbox.status(AGENT).find((m) => m.id === b)?.state).toBe("sent-not-confirmed");
+    expect(outbox.status(AGENT).find((m) => m.id === a)?.state).toBe(
+      "sent-not-confirmed",
+    );
+    expect(outbox.status(AGENT).find((m) => m.id === b)?.state).toBe(
+      "sent-not-confirmed",
+    );
   });
 
   it("through the outbox: an agent that was removed fails its messages with the reason", async () => {
     const { d, typed } = deps({ state: async () => "missing" });
     let data: OutboxState = {};
     const outbox = createOutbox({
-      store: { load: () => structuredClone(data), save: (s) => void (data = structuredClone(s)) },
+      store: {
+        load: () => structuredClone(data),
+        save: (s) => void (data = structuredClone(s)),
+      },
       routes: [typingRoute(d)],
       newId: () => "m1",
     });
     outbox.send(AGENT, "one", DEN);
     await outbox.tick(AGENT);
     expect(typed).toEqual([]);
-    expect(outbox.status(AGENT)[0]).toMatchObject({ state: "failed", reason: "no-route", detail: "agent-removed" });
+    expect(outbox.status(AGENT)[0]).toMatchObject({
+      state: "failed",
+      reason: "no-route",
+      detail: "agent-removed",
+    });
   });
 });

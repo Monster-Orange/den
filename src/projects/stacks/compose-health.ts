@@ -3,7 +3,7 @@ import type { RawManifest } from "../../shared/types/index.js";
 import { manifestStackName } from "./config.js";
 import { composeHealthCmd } from "./manifest-commands.js";
 import { projectName } from "./render.js";
-import { judgeStackRows, type ComposeRow } from "./runtime.js";
+import { judgeStackRows, type ComposeRow } from "./stack-rows.js";
 import { resolveStackWorkspaces } from "./status.js";
 import { stacksOf, upServiceNames } from "./targets.js";
 

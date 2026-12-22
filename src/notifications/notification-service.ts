@@ -1,3 +1,4 @@
+import { onSaid } from "./said.js";
 import { projectDisplayName } from "../projects/workspace-name.js";
 import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import crypto from "node:crypto";
@@ -33,6 +34,7 @@ import {
   leadCandidates,
   pickLead,
   tellLead,
+  leadStuckText,
 } from "../ui/server/lead-routing.js";
 import { seenMarks } from "../shared/seen-mark.js";
 import {
@@ -100,14 +102,15 @@ async function endedAsking(agent: string): Promise<string | null> {
 }
 
 export function agentEnded(
-  rec: Pick<AgentRecord, "stoppedAt" | "session"> | null,
+  rec: Pick<AgentRecord, "stoppedAt" | "session" | "swapping"> | null,
   live: ReadonlyMap<string, string> | null,
 ): "stopped" | "exited" | null {
   if (!rec) return "stopped";
-  if (live === null) return rec.stoppedAt ? "stopped" : null;
+  const ended = rec.swapping ? undefined : rec.stoppedAt;
+  if (live === null) return ended ? "stopped" : null;
   const started = live.get(rec.session.id);
-  if (started === undefined) return rec.stoppedAt ? "stopped" : "exited";
-  return rec.stoppedAt && rec.stoppedAt >= started ? "stopped" : null;
+  if (started === undefined) return ended ? "stopped" : "exited";
+  return ended && ended >= started ? "stopped" : null;
 }
 
 async function endedAgents(
@@ -235,6 +238,7 @@ async function sessionSignals(): Promise<{
     if (!c) return none;
     try {
       const sessions = await c.list();
+      for (const id of sentLinesOf(sessions)) personTyped(id, true, false);
       if (!sessions.some((x) => x.bellAt || x.status)) return none;
       const records = listRecords(getStateDir());
       return {
@@ -370,6 +374,7 @@ export function notificationDeps(): {
       ),
     tell: tellLead,
   });
+  onSaid((agent) => attention?.answered(agent));
   if (!timer) {
     let busy = false;
     let stuckAt = 0;
@@ -378,6 +383,10 @@ export function notificationDeps(): {
       now: Date.now,
       minutes: () => dialogMinutes(readUserConfig()),
       screens: stuckScreens,
+      tellLead: async (agent, workspace, name, words) => {
+        const lead = pickLead(await leadCandidates(), workspace, agent);
+        return lead ? tellLead(lead, leadStuckText(agent, name, words)) : false;
+      },
     });
     timer = setInterval(() => {
       if (busy) return;
@@ -459,13 +468,38 @@ export function agentStateDeps(): AgentStateDeps {
   };
 }
 
-export function personTyped(sessionId: string): void {
+const sentSeen = new Map<string, string>();
+
+export function sentLinesOf(
+  sessions: readonly SessionInfo[],
+  seen: Map<string, string> = sentSeen,
+): string[] {
+  const out: string[] = [];
+  const live = new Set<string>();
+  for (const s of sessions) {
+    if (s.exited) continue;
+    const id = s.ref.id;
+    live.add(id);
+    const at = s.sentAt ?? "";
+    const prev = seen.get(id);
+    seen.set(id, at);
+    if (prev !== undefined && prev !== at && at) out.push(id);
+  }
+  for (const id of [...seen.keys()]) if (!live.has(id)) seen.delete(id);
+  return out;
+}
+
+export function personTyped(
+  sessionId: string,
+  sent = true,
+  moved = false,
+): void {
   if (!attention?.waitingNow().size && !attention?.hasSettled()) return;
   try {
     const rec = listRecords(getStateDir()).find(
       (r) => r.session.id === sessionId,
     );
-    if (rec) attention.typed(rec.id);
+    if (rec) attention.typed(rec.id, sent, moved);
   } catch {
     /* empty */
   }

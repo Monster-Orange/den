@@ -1,3 +1,4 @@
+import type { StackServer } from "../../edge/server-routes.js";
 import { composeServiceNames } from "./targets.js";
 import { product } from "../../shared/product.js";
 import { spawnSync } from "child_process";
@@ -140,8 +141,9 @@ export function allStackContexts(): StackContext[] {
 
 export function rejoinRunningStacks(
   onLine: (line: string) => void = console.log,
+  server?: StackServer,
 ): string[] {
-  return rejoinEdgeNetworks(allStackContexts(), onLine);
+  return rejoinEdgeNetworks(allStackContexts(), onLine, server);
 }
 
 export function emptyStacksReason(o: {

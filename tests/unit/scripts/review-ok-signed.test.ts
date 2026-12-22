@@ -9,6 +9,7 @@ const REPO = "Monster-Orange/den";
 const PR = 2307;
 const HEAD = "a".repeat(40);
 const OTHER_HEAD = "b".repeat(40);
+const BASE = "next/queue";
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "review-ok-signed-"));
 
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -20,13 +21,14 @@ interface Key {
 
 function key(name: string): Key {
   const file = path.join(dir, name);
-  const r = spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", file]);
+  const r = spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", file], { timeout: 90_000, killSignal: "SIGKILL" });
   if (r.status !== 0) throw new Error(String(r.stderr));
   return { file, pub: fs.readFileSync(`${file}.pub`, "utf-8").trim().split(" ").slice(0, 2).join(" ") };
 }
 
 function sign(k: Key, namespace: string, text: string): string {
   const r = spawnSync("ssh-keygen", ["-Y", "sign", "-q", "-f", k.file, "-n", namespace], {
+    timeout: 90_000, killSignal: "SIGKILL",
     input: text,
     encoding: "utf-8",
   });
@@ -34,7 +36,7 @@ function sign(k: Key, namespace: string, text: string): string {
   return r.stdout.trim();
 }
 
-const text = (head = HEAD, pr = PR, repo = REPO): string => `${repo}#${pr} ${head}\n`;
+const text = (head = HEAD, pr = PR, repo = REPO, base = BASE): string => `${repo}#${pr} ${base} ${head}\n`;
 
 function ok(k: Key, over = text(), head = HEAD, namespace = "den-review-ok"): string {
   return `Reviewer OK: ${head}\n\n${sign(k, namespace, over)}`;
@@ -48,7 +50,7 @@ function call(fn: string, args: unknown): any {
       "-e",
       `const m = await import(${JSON.stringify(SCRIPT)}); process.stdout.write(JSON.stringify(m[process.env.FN](...JSON.parse(process.env.ARGS))));`,
     ],
-    { encoding: "utf-8", env: { ...process.env, FN: fn, ARGS: JSON.stringify(args) } },
+    { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8", env: { ...process.env, FN: fn, ARGS: JSON.stringify(args) } },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout);
@@ -66,12 +68,12 @@ const SIGNERS = allowed(["den-reviewer-a", alice], ["den-reviewer-b", bob]);
 
 const verify = (body: string, over: Record<string, unknown> = {}): any =>
   call("verifyOk", [
-    { body, repo: REPO, pr: PR, head: HEAD, signers: SIGNERS, commitSignatures: [], ...over },
+    { body, repo: REPO, pr: PR, base: BASE, head: HEAD, signers: SIGNERS, commitSignatures: [], ...over },
   ]);
 
 describe("review-ok: the signed text and the comment", () => {
-  it("signs exactly <owner/repo>#<pr> <head sha> and a newline", () => {
-    expect(call("signedText", [REPO, PR, HEAD])).toBe(`${REPO}#${PR} ${HEAD}\n`);
+  it("signs exactly <owner/repo>#<pr> <base branch> <head sha> and a newline", () => {
+    expect(call("signedText", [REPO, PR, BASE, HEAD])).toBe(`${REPO}#${PR} ${BASE} ${HEAD}\n`);
   });
 
   it("reads the sha from line one and the armored signature after it", () => {
@@ -104,6 +106,20 @@ describe("review-ok: a signed OK", () => {
     expect(verify(ok(alice, text(OTHER_HEAD), HEAD))).toMatchObject({ ok: false, code: "not_listed" });
   });
 
+  it("issue 3206: a signature made for one base branch does not verify for another", () => {
+    const body = ok(alice);
+    expect(verify(body)).toMatchObject({ ok: true });
+    expect(verify(body, { base: "main" })).toMatchObject({ ok: false, code: "not_listed" });
+  });
+
+  it("issue 3206: sets nothing for a signature over the text without the base branch", () => {
+    expect(verify(ok(alice, `${REPO}#${PR} ${HEAD}\n`))).toMatchObject({ ok: false, code: "not_listed" });
+  });
+
+  it.each([undefined, "", "a b", "main\n"])("issue 3206: sets nothing when the base branch is %j", (base) => {
+    expect(verify(ok(alice), { base })).toMatchObject({ ok: false, code: "no_base" });
+  });
+
   it("sets nothing for a valid signature over another repository", () => {
     expect(verify(ok(alice, text(HEAD, PR, "Monster-Orange/other")))).toMatchObject({
       ok: false,
@@ -134,7 +150,7 @@ describe("review-ok: a signed OK", () => {
     const r = spawnSync(
       "ssh-keygen",
       ["-Y", "verify", "-f", signers, "-I", "den-reviewer-b", "-n", "den-review-ok", "-s", sig],
-      { input: text(), encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", input: text(), encoding: "utf-8" },
     );
     expect(r.status).toBe(0);
   });
@@ -219,7 +235,7 @@ describe("review-ok: the signers file fails closed", () => {
 describe("review-ok: counting reviewers", () => {
   const count = (bodies: string[], over: Record<string, unknown> = {}): any =>
     call("countedReviewers", [
-      { comments: bodies, repo: REPO, pr: PR, head: HEAD, signers: SIGNERS, commitSignatures: [], ...over },
+      { comments: bodies, repo: REPO, pr: PR, base: BASE, head: HEAD, signers: SIGNERS, commitSignatures: [], ...over },
     ]);
 
   it("reads every comment, so a later unrelated one cannot hide a valid OK", () => {
@@ -248,7 +264,7 @@ describe("review-ok: counting reviewers", () => {
 describe("review-ok: the merge step checks the signed comment itself", () => {
   const merge = (bodies: string[], required: number): any =>
     call("mergeCheck", [
-      { comments: bodies, repo: REPO, pr: PR, head: HEAD, signers: SIGNERS, commitSignatures: [] },
+      { comments: bodies, repo: REPO, pr: PR, base: BASE, head: HEAD, signers: SIGNERS, commitSignatures: [] },
       required,
     ]);
 
@@ -270,7 +286,7 @@ describe("review-ok: the merge step checks the signed comment itself", () => {
 });
 
 describe("review-ok: where the signers file is read", () => {
-  const BASE = "c".repeat(40);
+  const BASE_SHA = "c".repeat(40);
   const asked: string[] = [];
 
   function collected(baseFile: string, headFile: string): any {
@@ -287,19 +303,20 @@ describe("review-ok: where the signers file is read", () => {
         }
         if (last.includes("/pulls/") && last.endsWith("/commits")) return "[[]]";
         if (last.includes("/issues/")) return "[[]]";
-        return JSON.stringify({ base: { sha: process.env.BASE, repo: { full_name: process.env.REPO } }, head: { sha: process.env.HEAD } });
+        return JSON.stringify({ base: { sha: process.env.BASE_SHA, ref: "next/queue", repo: { full_name: process.env.REPO } }, head: { sha: process.env.HEAD } });
       };
       const got = m.collect(process.env.REPO, 7, api);
       process.stdout.write(JSON.stringify({ got, asked }));
     `;
     const r = spawnSync("node", ["--input-type=module", "-e", script], {
+      timeout: 90_000, killSignal: "SIGKILL",
       encoding: "utf-8",
       env: {
         ...process.env,
         REPO,
-        BASE,
+        BASE_SHA,
         HEAD,
-        FILES: JSON.stringify({ [BASE]: baseFile, [HEAD]: headFile }),
+        FILES: JSON.stringify({ [BASE_SHA]: baseFile, [HEAD]: headFile }),
       },
     });
     if (r.status !== 0) throw new Error(r.stderr);
@@ -312,8 +329,12 @@ describe("review-ok: where the signers file is read", () => {
     collected(SIGNERS, "");
     const reads = asked.filter((a) => a.includes("/contents/"));
     expect(reads).toHaveLength(1);
-    expect(reads[0]).toContain(`ref=${BASE}`);
+    expect(reads[0]).toContain(`ref=${BASE_SHA}`);
     expect(reads[0]).not.toContain(`ref=${HEAD}`);
+  });
+
+  it("issue 3206: takes the base branch from the pull request", () => {
+    expect(collected(SIGNERS, "").base).toBe("next/queue");
   });
 
   it("does not list a key that only the head's signers file adds", () => {

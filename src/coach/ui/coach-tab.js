@@ -1,4 +1,7 @@
-import { esc, fmtDate, sh, t, when } from "./coach-base.js";
+import { esc, fmtDate, numbersHead, sh, t, turnOn, when } from "./coach-base.js";
+import { markCoachSeen } from "./coach-count.js";
+import { agentOf, findingWords, words } from "./coach-words.js";
+export { findingWords };
 import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 
 export { improveDialogBody, previewAdd } from "./coach-improve.js";
@@ -346,48 +349,6 @@ function detail(row, r, findings = []) {
   );
 }
 
-export function findingWords(f, th = {}) {
-  const e = f?.evidence ?? {};
-  const v = {
-    subagent_opus: () => ({
-      n: e.subagent_opus_pct,
-      calls: e.subagent_calls,
-      line: th.subagent_opus_pct,
-    }),
-    polling: () => ({ n: e.polls_per_day, line: th.polls_per_day }),
-    no_rotation: () => ({ n: e.compactions, line: e.after }),
-    denials: () => ({ n: e.denials_per_day, line: th.denials_per_day }),
-    transcript_size: () => ({ n: e.transcript_mb, line: th.transcript_mb }),
-    ask_r12: () => ({
-      n: e.asks,
-      pct: e.ask_r12_pass_pct,
-      line: th.ask_r12_pass_pct,
-    }),
-    ask_wait: () => ({ n: e.ask_wait_min, line: th.ask_wait_min }),
-    msg_repeat: () => ({ n: e.sends_repeated, line: th.sends_repeated }),
-    msg_no_reply: () => ({
-      n: e.sends,
-      pct: e.sends ? Math.round((e.sends_no_reply / e.sends) * 100) : 0,
-      line: th.sends_no_reply_pct,
-    }),
-    repeat_ask: () => ({ n: e.judged_yes }),
-    trivial_ask: () => ({ n: e.judged_yes }),
-    relay: () => ({ n: e.judged_yes }),
-  }[f?.kind];
-  if (!v) return null;
-  return {
-    title: `co.f.${f.kind}.t`,
-    why: `co.f.${f.kind}.why`,
-    vars: { agent: f.agent ?? agentOf(f.id), ...v() },
-  };
-}
-
-function words(f, th) {
-  const w = findingWords(f, th);
-  if (!w) return { title: f.title ?? f.id, why: f.proposal ?? "" };
-  return { title: t(w.title, w.vars), why: t(w.why, w.vars) };
-}
-
 export function applyLiveText(before = [], after = [], th = {}) {
   const was = new Map(
     (before ?? []).map((f) => [f.id, f.applied?.state ?? null]),
@@ -402,7 +363,6 @@ export function applyLiveText(before = [], after = [], th = {}) {
 }
 
 const kindOf = (id) => String(id).split(":")[0];
-const agentOf = (id) => String(id).slice(String(id).indexOf(":") + 1);
 
 function findingsSection(data, rows, o) {
   const th = data.settings?.findings ?? {};
@@ -471,6 +431,15 @@ function findingsSection(data, rows, o) {
         })
         .join("") +
       `</ul>`;
+  html += findingsFoot(data, o);
+  return html + `</section>`;
+}
+
+export function findingsFoot(data, o = {}) {
+  const list = data?.findings ?? [];
+  const dismissed = data?.dismissed ?? [];
+  const th = data?.settings?.findings ?? {};
+  let html = "";
   if (o.applyFailed) {
     const f = list.find((x) => x.id === o.applyFailed) ?? {
       id: o.applyFailed,
@@ -505,7 +474,7 @@ function findingsSection(data, rows, o) {
           .join("") +
         `</ul>`;
   }
-  return html + `</section>`;
+  return html;
 }
 
 export function coachTabView(data, o = {}) {
@@ -562,6 +531,19 @@ const { improve, tellAgent, unapply } = improveActions({
   title: (f) => words(f, data?.settings?.findings ?? {}).title,
 });
 
+const listeners = new Set();
+let rev = 0;
+
+function applyExtra(id) {
+  const f = (data?.findings ?? []).find((x) => x.id === id);
+  if (!f?.applied?.state) return null;
+  const p = applyParts({ ...f, improved: undefined }, false);
+  return { state: f.applied.state, html: p.chip + p.line };
+}
+
+const rowFocus = (id) =>
+  `[data-finding="${CSS.escape(id)}"] [data-act="dismiss"]`;
+
 const anyWaiting = (d) =>
   (d?.findings ?? []).some((f) => f.applied?.state === "waiting");
 
@@ -573,7 +555,9 @@ async function load() {
     sh()?.errorToast?.(e);
     return;
   }
+  await globalThis.window?.denQuery?.invalidate(PAGE_KEY);
   paint();
+  void markCoachSeen();
   const said = applyLiveText(
     before,
     data?.findings ?? [],
@@ -587,9 +571,13 @@ async function load() {
 
 function paint(focus) {
   if (!el || !data) return;
-  body.innerHTML = coachTabView(data, view);
+  paintNumbers();
+  rev++;
+  for (const fn of listeners) fn();
   el.setAttribute("aria-busy", "false");
   if (focus === "detail") el.querySelector(".co-det")?.focus();
+  else if (focus?.startsWith("[data-finding"))
+    requestAnimationFrame(() => el.querySelector(focus)?.focus());
   else if (focus) el.querySelector(focus)?.focus();
 }
 
@@ -645,15 +633,13 @@ async function dismiss(button) {
     return;
   }
   view.dismissFailed = id;
-  paint(`[data-act="coach-dismiss"][data-id="${CSS.escape(id)}"]`);
+  paint(rowFocus(id));
 }
 
 async function undo(id, button) {
   if (await write("coach-undismiss", "/api/coach/undismiss", { id }, button)) {
     await load();
-    el.querySelector(
-      `[data-act="coach-dismiss"][data-id="${CSS.escape(id)}"]`,
-    )?.focus();
+    paint(rowFocus(id));
     return;
   }
   sh()?.errorToast?.(t("co.undo.fail"));
@@ -710,6 +696,27 @@ function onKey(e) {
   row.click();
 }
 
+export function numbersView(d, o = {}) {
+  const r = d?.report;
+  if (!r) return "";
+  const rows = sortRows(r.agents ?? [], view.sort, view.perDay);
+  const open = o.open && rows.find((x) => x.agent === o.open);
+  return (
+    tiles(r) +
+    toolbar(r, view.perDay) +
+    table(rows, view) +
+    cards(rows, view) +
+    (open ? detail(open, r, d.findings ?? []) : "")
+  );
+}
+
+const PAGE_KEY = ["coach", "page"];
+
+function paintNumbers() {
+  const slot = el?.querySelector("[data-part=numbers] > div");
+  if (slot && data) slot.innerHTML = numbersView(data, view);
+}
+
 export async function mountCoachTab(root) {
   if (el) return load();
   el = root;
@@ -726,12 +733,34 @@ export async function mountCoachTab(root) {
   });
   el.addEventListener("click", onClick);
   el.addEventListener("keydown", onKey);
-  try {
-    const s = await sh().api("GET", "/api/settings");
-    view.perDay = s?.coach_counts === "per_day";
-  } catch {
-    /* empty */
-  }
+  const saved = await sh()
+    .api("GET", "/api/settings")
+    .catch(() => null);
+  view.perDay = saved?.coach_counts === "per_day";
+  await import("/islands/query.js");
+  const { mountCoach } = await import("/islands/coach.js");
+  mountCoach(body, {
+    t,
+    lang: lang() ?? "en",
+    when,
+    day,
+    clock: (iso) => fmtDate(iso, "time"),
+    load: () => sh().api("GET", "/api/coach/page"),
+    refresh: load,
+    run: () => runNow(null),
+    turnOn,
+    dismiss: (button) => dismiss(button),
+    tell: (button) => tellAgent(button),
+    improve: (button) => void improve(button),
+    extra: applyExtra,
+    foot: () => findingsFoot(data, view),
+    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
+    version: () => rev,
+    numbersHead: () => numbersHead(data?.report),
+    numbers: (slot) => {
+      slot.innerHTML = numbersView(data, view);
+    },
+  });
   return load();
 }
 
@@ -749,6 +778,8 @@ export function mountTabs(doc = document) {
       b.tabIndex = on ? 0 : -1;
     }
     coach.hidden = !isCoach;
+    const head = doc.querySelector("#den-content > .ph");
+    if (head) head.style.display = isCoach ? "none" : "";
     for (const x of termEls) if (x) x.hidden = isCoach;
     if (push) {
       const u = new URL(location.href);
@@ -756,6 +787,7 @@ export function mountTabs(doc = document) {
       else u.searchParams.delete("tab");
       history.replaceState(null, "", u);
     }
+    sh()?.setRailLit?.(isCoach ? "coach" : "server-agent");
     if (isCoach) void mountCoachTab(coach);
   };
   bar.addEventListener("click", (e) => {

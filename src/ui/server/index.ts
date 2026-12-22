@@ -10,13 +10,13 @@ import {
   takeTestResolveLaunch,
   testInstallRestartEnv,
 } from "../../test-installs/test-install-launch.js";
-import { patchSkillPacksBody, skillPacksData } from "../../projects/skill-pack-settings.js";
+import {
+  patchSkillPacksBody,
+  skillPacksData,
+} from "../../projects/skill-pack-settings.js";
 import { maskSecretLine } from "../../secrets/secret-values.js";
 import { createLogRing } from "../../logs-audit/log-ring.js";
-import {
-  COACH_ROUTES,
-  handleCoachRoute,
-} from "../../coach/coach-routes.js";
+import { COACH_ROUTES, handleCoachRoute } from "../../coach/coach-routes.js";
 import {
   COACH_APPLY_ROUTES,
   handleCoachApplyRoute,
@@ -36,7 +36,10 @@ import {
   handleNotificationRoutes,
   isNotificationPath,
 } from "../../notifications/notification-routes.js";
-import { handleAppFeedRoutes, isAppFeedPath } from "../../apps/app-feed-routes.js";
+import {
+  handleAppFeedRoutes,
+  isAppFeedPath,
+} from "../../apps/app-feed-routes.js";
 import { githubWatchConfigView } from "../../github/watch/settings.js";
 import {
   handleGithubWatchRoutes,
@@ -63,7 +66,7 @@ import {
 } from "../../updates/update-check.js";
 import { applyKeepAlive } from "../../shared/http/keep-alive.js";
 import { deliveryHeld, typingHeld } from "../../notifications/attention.js";
-import { pausedAgents, startContextWatch } from "./context-watch-service.js";
+import { pausedAgents, startAgentWatches } from "./context-watch-service.js";
 import { contextWatchSettings } from "../../shared/agents/context-watch.js";
 import {
   crashLoopSettings,
@@ -80,7 +83,10 @@ import {
   type ComposeHealthTarget,
   type ContainerHealthTarget,
 } from "../../projects/stacks/compose-health.js";
-import { healthCheckFields, type HealthCheckType } from "../../projects/health-row.js";
+import {
+  healthCheckFields,
+  type HealthCheckType,
+} from "../../projects/health-row.js";
 import { notCheckedReason } from "../../doctor/not-checked.js";
 import { repoHasRuntime } from "../../projects/repo-kind.js";
 import * as http from "http";
@@ -375,7 +381,6 @@ import {
 } from "../../secrets/stores/index.js";
 import { DEN_BANNER_LINES, DEN_SUBTITLE } from "../../shared/banner.js";
 import {
-  GateLockBusy,
   GateStore,
   gateLocked,
   checkGatePatch,
@@ -595,10 +600,7 @@ import {
   handleWebUrlRoutes,
   offeredAlias,
 } from "../../edge/web-url-routes.js";
-import {
-  aliasCandidates,
-  isLoopbackUrl,
-} from "../../edge/web-url-check.js";
+import { aliasCandidates, isLoopbackUrl } from "../../edge/web-url-check.js";
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
@@ -661,7 +663,10 @@ import {
   type ReportRouteDeps,
 } from "../../reports/report-routes.js";
 import { reportHeld } from "../../reports/report-held.js";
-import { publicRepoVisibility, repoVisibilities } from "../../reports/report-visibility.js";
+import {
+  publicRepoVisibility,
+  repoVisibilities,
+} from "../../reports/report-visibility.js";
 import { orgMask, orgPatterns } from "../../shared/org-names.js";
 import {
   filedTextHits,
@@ -702,7 +707,10 @@ import { readWebOwner } from "../../sign-in/web-owner.js";
 import { FirstRun } from "../../sign-in/first-run.js";
 import { signinMethods } from "../../sign-in/signin-methods.js";
 import { ownerNameFromGithub } from "../../github/owner-github.js";
-import { noRuleMessage, unclaimedSigninReason } from "../../github/github-routes.js";
+import {
+  noRuleMessage,
+  unclaimedSigninReason,
+} from "../../github/github-routes.js";
 import { DeviceFlows, type Decide } from "../../sign-in/device-flows.js";
 import {
   decideFlow,
@@ -740,10 +748,9 @@ import {
   patchCoachPrefs,
   type AgentPrefsBody,
 } from "./agents-layout-pref.js";
-import {
-  bellSettings,
-  patchBell,
-} from "../../notifications/bell-prefs.js";
+import { mergeChanges } from "../../shared/merge-changes.js";
+import { saveGateSettings } from "./settings-gate-save.js";
+import { bellSettings, patchBell } from "../../notifications/bell-prefs.js";
 import {
   forgetHubToken,
   hubTokenProblem,
@@ -764,7 +771,10 @@ import {
 } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
-import { editorOpen, patchEditorOpen } from "../../projects/editor-open-pref.js";
+import {
+  editorOpen,
+  patchEditorOpen,
+} from "../../projects/editor-open-pref.js";
 import {
   contextUrlProblem,
   embedSettings,
@@ -779,7 +789,10 @@ import {
 import { ServerKeys } from "../../apps/embed-server-keys.js";
 import { handleAgentLink } from "./agent-link-routes.js";
 import { graphPageHtml } from "../../projects/graph-page.js";
-import { terminalLinkRedirect, terminalsPageHtml } from "../../sessions/terminals-page.js";
+import {
+  terminalLinkRedirect,
+  terminalsPageHtml,
+} from "../../sessions/terminals-page.js";
 import {
   fixtureSave,
   mergeShellPrefs,
@@ -814,7 +827,10 @@ import { terminalOnly } from "./terminal-only.js";
 import { singleFlight } from "../../shared/http/single-flight.js";
 import { graphOrder } from "../../projects/graph-order.js";
 import { clearReadCache, enableReadCache } from "../../shared/read-cache.js";
-import { buildServicesList, type ServicesList } from "../../projects/services-list.js";
+import {
+  buildServicesList,
+  type ServicesList,
+} from "../../projects/services-list.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1363,7 +1379,10 @@ import {
 import { parseChangelog } from "../../updates/changelog-parser.js";
 
 import { GitHubService } from "../../github/github-service.js";
-import { EditorManager, SUPPORTED_LANGUAGES } from "../../projects/editor-manager.js";
+import {
+  EditorManager,
+  SUPPORTED_LANGUAGES,
+} from "../../projects/editor-manager.js";
 import {
   handleWorkspaceRoutes,
   workspaceCreateRefusal,
@@ -1512,16 +1531,14 @@ import {
 } from "../../shared/agents/hub-mcp-connect.js";
 import {
   handleAgentRoutes,
-  refreshTerminalHost,
   startAgentUpkeep,
-  terminalHostRefreshing,
   startLogoutWatch,
   webDeps as agentWebDeps,
 } from "../../agents/agent-routes.js";
 import { handleStandingRoutes } from "../../agents/standing-routes.js";
 import { SUBAGENT_START_PATH, handleSubagentStart } from "./subagent-routes.js";
 import { SubagentGate } from "../../shared/agents/subagent-gate.js";
-import { hostRestartOp } from "../../updates/host-restart-held.js";
+import { hostHeldOps } from "../../updates/host-held-ops.js";
 import {
   agentInputState,
   checkAgentCreate,
@@ -1552,14 +1569,12 @@ import {
   policyResolver,
   restartResolver,
   modeResolver,
-  busyAgentHolds,
-  runningAgentIds,
   runningSubagents,
 } from "../../agents/agent-ops.js";
 import { personaHeldOps } from "../../agents/persona-held-ops.js";
 import { hubPersonaRoute } from "../../agents/hub-persona-routes.js";
 import { handleServerAgentRoutes } from "./server-agent-routes.js";
-import { freshDen } from "../cli/server-agent-ops.js";
+import { freshDen, homePage } from "../cli/server-agent-ops.js";
 import { loggedPath } from "../../logs-audit/logged-path.js";
 import {
   lastRunsByRepo,
@@ -1618,15 +1633,12 @@ import {
 } from "../../edge/exposure.js";
 import { netData, netPatch } from "./net-settings.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
-import {
-  watchEdgeContainer,
-  writeEdgeWatchState,
-} from "../../edge/watch.js";
+import { watchEdgeContainer, writeEdgeWatchState } from "../../edge/watch.js";
 import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
 import { commandEnv } from "../../shared/process/login-env.js";
 import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
-import { patchDefaultMode } from "./default-mode-setting.js";
+import { agentData, patchDefaultMode } from "./default-mode-setting.js";
 import { inPersonRequest, readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
@@ -1671,8 +1683,6 @@ const subagentGate = new SubagentGate({
   load1: () => os.loadavg()[0] ?? 0,
   running: () => [],
 });
-
-
 
 interface TestSource {
   repoName: string;
@@ -1726,7 +1736,6 @@ function formatSourceLine(src: TestSource): string {
   return `${src.repoName}${wsTag} · ${branch}${sha} — ${src.repoPath}`;
 }
 
-
 function formatDuration(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
   const s = ms / 1000;
@@ -1736,12 +1745,10 @@ function formatDuration(ms: number): string {
   return `${m}m${rs}s`;
 }
 
-
 function mirrorLine(runId: string, text: string): void {
   if (!VERBOSE) return;
   process.stdout.write(`  ${dim(`[${runId}]`)} ${stripAnsi(text)}\n`);
 }
-
 
 function denEdgeHosts(): string[] {
   let cfg: ReturnType<typeof readEdgeConfig>;
@@ -3364,14 +3371,16 @@ function testInstallNow(except?: string): boolean {
       realOrResolved(stateDir) === realOrResolved(getProfile().stateDir),
     owned:
       !!readWebOwner(stateDir) ||
-      webSessions.list().some(
-        (s) =>
-          s.via === "github" ||
-          s.via === "claim" ||
-          ((s.via === "link" || s.via === "code" || s.via === undefined) &&
-            !s.testOperator &&
-            s.key !== except),
-      ),
+      webSessions
+        .list()
+        .some(
+          (s) =>
+            s.via === "github" ||
+            s.via === "claim" ||
+            ((s.via === "link" || s.via === "code" || s.via === undefined) &&
+              !s.testOperator &&
+              s.key !== except),
+        ),
   }).ok;
 }
 setFixtureTestInstall(() => testInstallNow());
@@ -3576,7 +3585,6 @@ function handleFixtureAuth(
   });
   res.end();
 }
-
 
 const AGENT_VIEW_CODES = new AgentViewCodes();
 
@@ -4510,7 +4518,13 @@ function approvalDeps(): ApprovalDeps {
         restartEnv: testInstallRestartEnv(),
         run: (argv, cwd) => u.runCommand(argv, cwd, env),
         syncPin: (to) =>
-          syncPin(root, ENGINE_PACKAGE, to, u.runCommand, readServerAgentConfig),
+          syncPin(
+            root,
+            ENGINE_PACKAGE,
+            to,
+            u.runCommand,
+            readServerAgentConfig,
+          ),
         watch: (script, plan) =>
           u.spawnWatch(
             script,
@@ -4725,27 +4739,9 @@ function approvalDeps(): ApprovalDeps {
     })(),
     webUrlSet: webUrlSetAction(webUrlSetDeps()),
     gateRunnerEntry: gateRunnerEntryOp({ store: () => gates() }),
-    terminalHostRestart: hostRestartOp({
-      refreshing: terminalHostRefreshing,
+    ...hostHeldOps({
+      web: agentWebDeps,
       personal: isPersonalInstall,
-      turnsRunning: async () => {
-        const d = agentWebDeps();
-        return (await busyAgentHolds(d, await runningAgentIds(d))).length > 0;
-      },
-      waitSeconds: () => {
-        try {
-          return readSessionsConfig().hostRestartWaitSeconds;
-        } catch {
-          return 900;
-        }
-      },
-      start: (o) =>
-        refreshTerminalHost(
-          agentWebDeps(),
-          (line) => serverLog(line, "lifecycle"),
-          "held",
-          o ?? {},
-        ),
       log: (line) => serverLog(line, "lifecycle"),
       hold: (card, agent) =>
         holdForPerson("host_restart", card as HeldCheck, agent),
@@ -4755,7 +4751,9 @@ function approvalDeps(): ApprovalDeps {
       run: (a) =>
         runAgentMode(agentWebDeps(), a, {
           apply: () =>
-            import("../../agents/agent-routes.js").then((m) => m.applyModesNow()),
+            import("../../agents/agent-routes.js").then((m) =>
+              m.applyModesNow(),
+            ),
         }),
     },
     agentSandbox: agentSandboxHeldOp(),
@@ -4774,12 +4772,14 @@ function approvalDeps(): ApprovalDeps {
   });
   approvals = {
     actions,
-    queue: heldEnds.watch(createApprovalQueue(actions, () => getStateDir(), {
-      ttlMs: () => heldWriteWaitMinutes() * 60_000,
-      file: path.join(getStateDir(), HELD_WRITES_FILE),
-      onExpire: (a) => void heldEnds.expired(a),
-      onLost: (a, why) => void heldEnds.lost(a, why),
-    })),
+    queue: heldEnds.watch(
+      createApprovalQueue(actions, () => getStateDir(), {
+        ttlMs: () => heldWriteWaitMinutes() * 60_000,
+        file: path.join(getStateDir(), HELD_WRITES_FILE),
+        onExpire: (a) => void heldEnds.expired(a),
+        onLost: (a, why) => void heldEnds.lost(a, why),
+      }),
+    ),
     enabled: () => readMcpConfig().approvals,
     autoAllow: (action, agent, workspace) =>
       selfUpdateAutoAllow(action, agent, workspace, selfUpdateAuto),
@@ -5053,7 +5053,8 @@ async function runPinCommit(
   const mode = readServerAgentConfig().pinCommit;
   if (mode === "off")
     return { did: "skipped", version, why: "server_agent.pin_commit: off" };
-  const { agentsCommitter } = await import("../../shared/agents/agents-committer.js");
+  const { agentsCommitter } =
+    await import("../../shared/agents/agents-committer.js");
   const who = agentsCommitter();
   return pc.commitPin(version, {
     root: getDistRoot(),
@@ -5235,9 +5236,13 @@ async function pinBellNotice(
   step: import("../../updates/pin-commit.js").PinStep,
 ): Promise<void> {
   try {
-    const { pinBellMessage, pinAgentLine } = await import("../../updates/pin-commit.js");
+    const { pinBellMessage, pinAgentLine } =
+      await import("../../updates/pin-commit.js");
     const line = pinAgentLine(step, product().title);
-    if (line) void tellHeldAsker(SERVER_AGENT_ID, line, typingHeldIds).catch(() => undefined);
+    if (line)
+      void tellHeldAsker(SERVER_AGENT_ID, line, typingHeldIds).catch(
+        () => undefined,
+      );
     const m = pinBellMessage(step, product().title);
     if (!m) return;
     const store = notificationDeps().store;
@@ -5346,7 +5351,6 @@ function embedWaitingOf(agent: string): EmbedWaiting | null {
 }
 
 const SAFE_MODULE_RE = /^[A-Za-z0-9_@][A-Za-z0-9._@/-]{0,127}$/;
-
 
 let gateStore: GateStore | undefined;
 const gates = (): GateStore => {
@@ -5543,15 +5547,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
-    coach: (() => {
-      try {
-        return {
-          enabled: readAgentsConfig(undefined, user).coach?.enabled !== false,
-        };
-      } catch {
-        return null;
-      }
-    })(),
+    coach: coachWeb.row(user),
     agent_issue_writes: (() => {
       try {
         const c = issueWriteSettings(() => user, readDenConfig);
@@ -5972,9 +5968,8 @@ async function handleRequest(
     return;
   }
   if (guard.ok && isGithubWatchPath(pathname)) {
-    const { githubWatcher, watchFollowUps } = await import(
-      "../../github/github-watch-service.js"
-    );
+    const { githubWatcher, watchFollowUps } =
+      await import("../../github/github-watch-service.js");
     const { projectRepos } = await import("../../projects/project-repos.js");
     await handleGithubWatchRoutes(req, res, pathname, {
       watcher: githubWatcher,
@@ -6152,9 +6147,8 @@ async function handleRequest(
       res.end();
       return;
     }
-    if (pathname === "/" && (await freshDen()))
-      return serveFile(res, path.join(PUBLIC_DIR, "server-agent.html"));
-    return serveFile(res, path.join(PUBLIC_DIR, "local-dev.html"));
+    const page = pathname === "/" ? await homePage(agentWebDeps()) : null;
+    return serveFile(res, path.join(PUBLIC_DIR, page ?? "local-dev.html"));
   }
 
   if (pathname === "/server-agent" || pathname === "/server-agent.html") {
@@ -6217,7 +6211,9 @@ async function handleRequest(
       inputState: (id) => agentInputState(agentWebDeps(), id),
       waitingOf: (id) => embedWaitingOf(id),
       relay: async (dv) =>
-        (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
+        (await import("../../hub-link/hub-delivery-service.js")).relayMessage(
+          dv,
+        ),
     })
   )
     return;
@@ -6472,7 +6468,6 @@ async function handleRequest(
     return;
 
   if (serveUiAsset(res, pathname, PUBLIC_DIR)) return;
-
 
   if (
     pathname === "/favicon.ico" ||
@@ -7241,7 +7236,9 @@ async function handleRequest(
       }
       if (env === "local" && isLifecycleExecCmd(cmdName)) {
         if (cmdDef && isInteractiveServiceCommand(cmdDef))
-          return fail(terminalOnly(agentPrincipalOf(req), cmdName, resolved.address));
+          return fail(
+            terminalOnly(agentPrincipalOf(req), cmdName, resolved.address),
+          );
         const execId = shortRunId();
         const execDesc = `${repoName}/${svcName} ${cmdName} (${env})`;
         const execActor = auditActorOf(req);
@@ -9098,7 +9095,7 @@ async function handleRequest(
         language: uiLanguage(user.language),
         ui_languages: UI_LANGUAGES,
         time_zone: timeZonePref(user.time_zone),
-        agents_default_mode: user.agents?.default_mode ?? null,
+        ...agentData(user),
         health_poll: healthPollSeconds(() => user),
         git_reads: { at_once: gitReadsAtOnce(() => user) },
         hub_groups: (() => {
@@ -9241,7 +9238,8 @@ async function handleRequest(
             },
             403,
           );
-        const user = readUserConfig();
+        let user = readUserConfig();
+        const read = structuredClone(user);
         const fixture = fixturePersonOf(req);
         const personOnly = personOnlyFields(body, fixture);
         if (personOnly.length && notAPersonOf(req))
@@ -9306,7 +9304,11 @@ async function handleRequest(
           if (!g.ok) return send400(res, g.error);
           gatePatch = g.patch;
         }
-        const mode = patchDefaultMode(user, body.agents_default_mode);
+        const mode = patchDefaultMode(
+          user,
+          body.agents_default_mode,
+          body.agents_account_pairs,
+        );
         if (!mode.ok) return send400(res, mode.error);
         const modesChanged = mode.changed;
         const own = patchUpdatePrefs(
@@ -9415,7 +9417,11 @@ async function handleRequest(
           const e = patchEmbed(user, body.embed);
           if (!e.ok) return send400(res, e.error);
         }
-        const net = netPatch(user, body.machine_name, body.edge_publish_addresses);
+        const net = netPatch(
+          user,
+          body.machine_name,
+          body.edge_publish_addresses,
+        );
         if (!net.ok) return send400(res, net.error);
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);
@@ -9516,33 +9522,14 @@ async function handleRequest(
             delete user.editor_overrides;
           }
         }
-        if (gatePatch) {
-          const a = auditActorOf(req);
-          const patch = gatePatch;
-          try {
-            await gateLocked(() =>
-              gates().writeSettings(
-                patch,
-                a
-                  ? actorLabel(a)
-                  : `${product().title} · Settings page · a person`,
-              ),
-            );
-          } catch (e) {
-            if (!(e instanceof GateLockBusy)) throw e;
-            return sendJson(
-              res,
-              {
-                ok: false,
-                error:
-                  "the gate's lock stayed busy (a slot decision was being made), so nothing was saved: save again",
-              },
-              503,
-            );
-          }
-        }
+        const gateNo =
+          gatePatch &&
+          (await saveGateSettings(gates, gatePatch, auditActorOf(req)));
+        if (gateNo) return sendJson(res, gateNo, gateNo.status);
+        user = mergeChanges(read, user, readUserConfig());
         personSetCaps(readUserConfig(), user, denForCaps());
         writeUserConfig(user, auditActorOf(req)?.agent);
+        mode.audit();
         if (hubSaved) {
           const saved = hubSaved;
           const m = await import("../../hub-link/hub-change.js");
@@ -9560,7 +9547,9 @@ async function handleRequest(
             );
         }
         if (modesChanged || body.skill_packs !== undefined)
-          void import("../../agents/agent-routes.js").then((m) => m.applyModesNow());
+          void import("../../agents/agent-routes.js").then((m) =>
+            m.applyModesNow(),
+          );
         return sendJson(res, {
           ok: true,
           ...cliRowSettings(user),
@@ -9572,7 +9561,7 @@ async function handleRequest(
             }
           })(),
           gate_slots: gates().settings(),
-          agents_default_mode: user.agents?.default_mode ?? null,
+          ...agentData(user),
           ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
@@ -10119,8 +10108,10 @@ startupPrune = pruneDeadDaemonsAsync((a, why) => prunedAtStart.set(a, why))
 
 void (async () => {
   await startupPrune;
-  const m = await import("../../projects/environment-manager/restore-on-boot.js");
-  const c = await import("../../projects/environment-manager/restore-checks.js");
+  const m =
+    await import("../../projects/environment-manager/restore-on-boot.js");
+  const c =
+    await import("../../projects/environment-manager/restore-checks.js");
   let wait: number;
   try {
     if (!m.servicesRestoreOnBoot() || daemonsAtStart.length === 0) return;
@@ -10553,7 +10544,7 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.starting = false;
       EDGE_TRUST.held = (e as Error).message;
     });
-    startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
+    startAgentWatches(product().cli, serverLog);
     startCopyRetry(readEdgeConfig, () => {
       syncEdgeProofAtStart();
       rejoinRunningStacks();
@@ -10703,12 +10694,17 @@ void CRASH_GATE.then(() => {
         }),
       );
     let landedRelay: ((id: string) => boolean) | undefined;
-    void import("../../hub-link/hub-delivery-service.js").then((h) => (landedRelay = h.relayLanded));
-    void hubChecked.then(() => import("../../github/github-watch-service.js"))
+    void import("../../hub-link/hub-delivery-service.js").then(
+      (h) => (landedRelay = h.relayLanded),
+    );
+    void hubChecked
+      .then(() => import("../../github/github-watch-service.js"))
       .then((m) =>
         m.startGithubWatch({
           relay: async (dv) =>
-            (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
+            (
+              await import("../../hub-link/hub-delivery-service.js")
+            ).relayMessage(dv),
           landed: (id) => landedRelay?.(id) ?? false,
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
@@ -10728,7 +10724,13 @@ void CRASH_GATE.then(() => {
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
         });
-        (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
+        coachWeb.startDaily(() => notificationDeps().store);
+        (
+          await import("../../projects/managed-files/managed-run.js")
+        ).startManagedFilesFor(
+          watch.githubWatcher(),
+          () => notificationDeps().store,
+        );
       });
     void hubChecked
       .then(() => import("../../hub-link/hub-agent-tokens.js"))
@@ -10753,7 +10755,9 @@ async function serverBack(): Promise<void> {
   const version = engineVersion() ?? "?";
   let update: import("../../updates/den-update.js").LastUpdate | null = null;
   try {
-    update = (await import("../../updates/den-update.js")).lastUpdate(getStateDir());
+    update = (await import("../../updates/den-update.js")).lastUpdate(
+      getStateDir(),
+    );
   } catch {
     /* empty */
   }
@@ -10782,7 +10786,12 @@ async function serverBack(): Promise<void> {
     waitMs: restartWaitSeconds() * 1000,
   };
   const told = await tellEveryoneBack(m, version, process.pid, update, (a, t) =>
-    tellHeldAsker(a, t, typingHeldIds, a === SERVER_AGENT_ID ? serverHooks : {}),
+    tellHeldAsker(
+      a,
+      t,
+      typingHeldIds,
+      a === SERVER_AGENT_ID ? serverHooks : {},
+    ),
   );
   recordAction(
     null,
@@ -10830,7 +10839,9 @@ function startUpdateCheck(): void {
   const startedAt = Date.now();
   const before = readCheckStateSync(getStateDir());
   const firstMs = firstCheckDelay(before, every, startedAt);
-  const noteState = (last?: import("../../updates/update-check.js").CheckState["last"]) =>
+  const noteState = (
+    last?: import("../../updates/update-check.js").CheckState["last"],
+  ) =>
     void import("../../updates/update-check.js")
       .then((m) => {
         const was = last ?? m.readCheckState(getStateDir())?.last;
@@ -11253,7 +11264,6 @@ async function printBanner(address: { url: string } | null): Promise<void> {
   checkEdgeExposure();
   readEdgeNetworks();
 }
-
 
 async function stopDaemons(): Promise<void> {
   const daemons = listDaemons();

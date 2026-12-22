@@ -16,7 +16,8 @@ export async function setup() {
 }
 
 export async function run(ctx) {
-  const l = ctx.cli(["agents", "list", "--json"]);
+  const ws = process.env.BG_WS || "default";
+  const l = ctx.cli(["agents", "list", "-w", ws, "--json"]);
   const rows = readJson(l, "agents list");
   const labels = (Array.isArray(rows) ? rows : [])
     .filter((a) => a && "signIn" in a)

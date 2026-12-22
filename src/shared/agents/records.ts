@@ -36,6 +36,7 @@ export interface AgentRecord {
   sessionName: string;
   startedAt: string;
   stoppedAt?: string;
+  swapping?: boolean;
   endedFor?: string[];
   keptFor?: string[];
   endedBy?: { stoppedAt: string; why: "pr_done"; prs: string[] };
@@ -44,6 +45,7 @@ export interface AgentRecord {
   resumedAt?: string;
   denVersion?: string;
   resumeToken?: string;
+  claudeConfigDir?: string;
   recordId?: string;
   broughtInAt?: string;
   outside?: boolean;

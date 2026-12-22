@@ -436,6 +436,23 @@ export function notificationsSaved(stateDir: string): Promise<void> {
   return p ? new Promise((r) => p.waiters.push(r)) : Promise.resolve();
 }
 
+export function isOpenAsk(
+  n: Pick<Notification, "kind" | "msg" | "settled">,
+): boolean {
+  return (
+    n.kind === "waiting" &&
+    !n.settled &&
+    n.msg?.key === "bell.m.asked" &&
+    !n.msg.vars.turn &&
+    !n.msg.vars.dialog
+  );
+}
+
+function trimmed(items: Notification[]): Notification[] {
+  let spare = items.length - MAX_NOTIFICATIONS;
+  return items.filter((x) => isOpenAsk(x) || spare-- <= 0);
+}
+
 export class NotificationStore {
   private readonly file: string;
 
@@ -517,8 +534,16 @@ export class NotificationStore {
     return this.change((f) => {
       const same = f.items.find(
         (x) =>
-          !x.read && !x.posted && x.subject === n.subject && x.kind === n.kind,
+          !x.read &&
+          !x.posted &&
+          x.subject === n.subject &&
+          x.kind === n.kind &&
+          (!isOpenAsk(x) ||
+            (isOpenAsk({ kind: n.kind, msg }) &&
+              x.msg?.vars.text === msg?.vars.text)),
       );
+      if (n.subject === COACH_NOTE_SUBJECT)
+        f.items = f.items.filter((x) => x === same || x.subject !== n.subject);
       let out: Notification;
       if (same) {
         same.text = text;
@@ -544,8 +569,7 @@ export class NotificationStore {
         f.items.push(out);
       }
       f.items.sort((a, b) => a.at.localeCompare(b.at));
-      if (f.items.length > MAX_NOTIFICATIONS)
-        f.items = f.items.slice(-MAX_NOTIFICATIONS);
+      if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       return { out: { ...out } as Notification | null, changed: true };
     });
   }
@@ -585,8 +609,7 @@ export class NotificationStore {
         at,
         read: false,
       });
-      if (f.items.length > MAX_NOTIFICATIONS)
-        f.items = f.items.slice(-MAX_NOTIFICATIONS);
+      if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       return { out: { id, duplicate: false }, changed: true };
     });
   }
@@ -667,8 +690,7 @@ export class NotificationStore {
       if (f.items.length !== before) changed = true;
       if (changed) {
         f.items.sort((a, b) => a.at.localeCompare(b.at));
-        if (f.items.length > MAX_NOTIFICATIONS)
-          f.items = f.items.slice(-MAX_NOTIFICATIONS);
+        if (f.items.length > MAX_NOTIFICATIONS) f.items = trimmed(f.items);
       }
       return { out: push, changed };
     });
@@ -728,6 +750,27 @@ export class NotificationStore {
       const msg = cleanMsg(say.msg);
       if (msg) x.msg = msg;
       return { out: true, changed: true };
+    });
+  }
+
+  rehome(
+    agent: string,
+    from: string,
+    to: string,
+    link: { from: string; to: string },
+  ): number {
+    return this.change((f) => {
+      let n = 0;
+      for (const x of f.items) {
+        if (x.subject !== `agent:${agent}` || x.scope !== `workspace/${from}`)
+          continue;
+        x.scope = `workspace/${to}`;
+        if (x.link === link.from) x.link = link.to;
+        for (const l of x.links ?? [])
+          if (l.href === link.from) l.href = link.to;
+        n++;
+      }
+      return { out: n, changed: n > 0 };
     });
   }
 
@@ -815,49 +858,10 @@ export class NotificationStore {
   }
 }
 
-export function groupNotifications(
-  items: Notification[],
-): { scope: string; subjects: { subject: string; items: Notification[] }[] }[] {
-  const by = new Map<string, Map<string, Notification[]>>();
-  for (const n of [...items].sort((a, b) => b.at.localeCompare(a.at))) {
-    const s = by.get(n.scope) ?? new Map<string, Notification[]>();
-    const l = s.get(n.subject) ?? [];
-    l.push(n);
-    s.set(n.subject, l);
-    by.set(n.scope, s);
-  }
-  const waiting = (l: Notification[]) =>
-    l.some((n) => n.kind === "waiting" && !n.read) ? 0 : 1;
-  return [...by.entries()].map(([scope, s]) => ({
-    scope,
-    subjects: [...s.entries()]
-      .map(([subject, l]) => ({ subject, items: l }))
-      .sort(
-        (a, b) =>
-          waiting(a.items) - waiting(b.items) ||
-          b.items[0].at.localeCompare(a.items[0].at),
-      ),
-  }));
-}
+export { groupNotifications } from "./group.js";
+export { AskLimit } from "./ask-limit.js";
 
-export class AskLimit {
-  private readonly asked = new Map<string, number[]>();
-  constructor(private readonly now: () => number = Date.now) {}
-
-  take(agent: string, perHour: number): boolean {
-    const t = this.now();
-    const recent = (this.asked.get(agent) ?? []).filter(
-      (at) => t - at < 3_600_000,
-    );
-    if (recent.length >= perHour) {
-      this.asked.set(agent, recent);
-      return false;
-    }
-    recent.push(t);
-    this.asked.set(agent, recent);
-    return true;
-  }
-}
+export const COACH_NOTE_SUBJECT = "record:coach:worth";
 
 export const BELL_SWITCHES = [
   "waiting",
@@ -920,6 +924,7 @@ export function needsYou(kind: NotificationKind): boolean {
 export interface BellView {
   unread: number;
   recent: Notification[];
+  coach: Notification[];
   updates: Notification[];
   older: Notification[];
   off: BellSwitch[];
@@ -932,16 +937,21 @@ export function bellView(
   now = Date.now(),
 ): BellView {
   const off = new Set(prefs.off);
-  const shown = items.filter((n) => !off.has(switchOf(n.kind)));
+  const isCoach = (n: Notification) => n.subject === COACH_NOTE_SUBJECT;
+  const shown = items.filter((n) =>
+    isCoach(n) ? !prefs.finishedChosenOff : !off.has(switchOf(n.kind)),
+  );
   const from = now - prefs.foldDays * 86_400_000;
   const old = (n: Notification) => Date.parse(n.at) < from;
   const fresh = shown.filter((n) => !old(n));
   const needs = (n: Notification) => needsYou(n.kind) && !n.settled;
   const recent = fresh.filter(needs);
+  const coach = fresh.filter(isCoach);
   return {
     unread: recent.filter((n) => !n.read).length,
     recent,
-    updates: fresh.filter((n) => !needs(n)),
+    coach,
+    updates: fresh.filter((n) => !needs(n) && !isCoach(n)),
     older: shown.filter(old),
     off: prefs.off,
     foldDays: prefs.foldDays,

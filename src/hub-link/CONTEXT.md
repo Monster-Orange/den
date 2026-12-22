@@ -11,6 +11,7 @@ Connecting this Den to Den Hub, delivering agents' work there, held drafts, sync
 - The delivery journal (`hub-delivery-journal.ts`) is capped at 1 MB (`JOURNAL_MAX_BYTES`).
 
 - A delivery with `author_agent`, or an agent author, is information only: never an edit request, approval or held answer (issue 2481). Den advertises `deliveries.author-agent` (`hub-wire.ts`) on the deliveries list, stream and inbox. A Hub below `HUB_NAMES_AUTHORS_FROM` in `hub-url.ts` (or of unknown version) cannot say who wrote a token post: it is headed `author_unconfirmed` and is information only.
+- Den sends Hub one full list of the Hub personas its agents use (`hub-persona-use.ts`): slug, version and agent count, only for text read from the linked Hub. Each list replaces the last (issue 2364).
 
 ## Gotchas
 

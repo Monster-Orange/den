@@ -1,8 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const SCRIPT = path.join(process.cwd(), "scripts", "no-close-keywords.mjs");
 
@@ -14,7 +16,12 @@ function closingRefs(text: string): string[] {
       "-e",
       `const m = await import(${JSON.stringify(SCRIPT)}); process.stdout.write(JSON.stringify(m.closingRefs(process.env.T)));`,
     ],
-    { encoding: "utf-8", env: { ...process.env, T: text } },
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      encoding: "utf-8",
+      env: { ...process.env, T: text },
+    },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout) as string[];
@@ -55,6 +62,8 @@ describe("closing keywords (Vision 11-22, issue 897)", () => {
 describe("the CI check", () => {
   const run = (env: Record<string, string>) =>
     spawnSync("node", [SCRIPT], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       env: { ...process.env, PR_TITLE: "", PR_BODY: "", ...env },
     });
@@ -77,12 +86,18 @@ describe("the CI check", () => {
       GIT_AUTHOR_DATE: iso,
     });
     function repo() {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "noclose-hist-"));
+      const dir = makeTemp("noclose-hist-");
       const git = (env: Record<string, string>, ...a: string[]) =>
         spawnSync(
           "git",
           ["-c", "user.email=t@example.com", "-c", "user.name=t", ...a],
-          { cwd: dir, encoding: "utf-8", env: { ...process.env, ...env } },
+          {
+            timeout: 90_000,
+            killSignal: "SIGKILL",
+            cwd: dir,
+            encoding: "utf-8",
+            env: { ...process.env, ...env },
+          },
         ).stdout.trim();
       git({}, "init", "-q");
       git(
@@ -109,6 +124,8 @@ describe("the CI check", () => {
       git({}, "update-ref", "refs/remotes/origin/next/queue", "HEAD");
       const run = (range: string, head: string) =>
         spawnSync("node", [SCRIPT, range], {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           cwd: dir,
           encoding: "utf-8",
           env: { ...process.env, PR_TITLE: "", PR_BODY: "", PR_HEAD_REF: head },
@@ -166,9 +183,14 @@ describe("the CI check", () => {
   });
 
   it("fails on a commit in the range", () => {
-    const repo = fs.mkdtempSync(path.join(os.tmpdir(), "noclose-"));
+    const repo = makeTemp("noclose-");
     const git = (...a: string[]) =>
-      spawnSync("git", a, { cwd: repo, encoding: "utf-8" }).stdout.trim();
+      spawnSync("git", a, {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd: repo,
+        encoding: "utf-8",
+      }).stdout.trim();
     git("init", "-q");
     git(
       "-c",
@@ -194,6 +216,8 @@ describe("the CI check", () => {
       "Bell\n\nCloses #564",
     );
     const r = spawnSync("node", [SCRIPT, `${base}..HEAD`], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: repo,
       encoding: "utf-8",
       env: { ...process.env, PR_TITLE: "", PR_BODY: "" },

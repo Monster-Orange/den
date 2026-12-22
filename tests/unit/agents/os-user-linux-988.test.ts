@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import {
   launcherScript,
@@ -52,13 +53,20 @@ function as(who: string, argv: string[]) {
     "su",
     ["-s", "/bin/sh", who, "-c", real(argv).map(q).join(" ")],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       env: SYSTEM_ENV,
     },
   );
 }
 const root = (argv: string[]) =>
-  spawnSync(argv[0]!, argv.slice(1), { encoding: "utf-8", env: SYSTEM_ENV });
+  spawnSync(argv[0]!, argv.slice(1), {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    encoding: "utf-8",
+    env: SYSTEM_ENV,
+  });
 
 function facts() {
   const m = machineReadDeps();
@@ -84,6 +92,8 @@ const TEXT = {
 };
 const rootRun: PlanRunner = (argv, stdin) => {
   const r = spawnSync(argv[0]!, argv.slice(1), {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
     env: SYSTEM_ENV,
     input: stdin ?? "",
@@ -101,7 +111,10 @@ d("issue 988 on a real Linux machine (root, a throwaway container)", () => {
   });
 
   it("setup runs, and doctor (reading as the person) finds it all as it should be", () => {
-    expect(root(["useradd", "--create-home", PERSON]).status).toBe(0);
+    const skel = fs.mkdtempSync(path.join(os.tmpdir(), "den-empty-skel-"));
+    const added = root(["useradd", "--create-home", "--skel", skel, PERSON]);
+    fs.rmdirSync(skel);
+    expect(added.status).toBe(0);
     fs.mkdirSync(STATE, { mode: 0o700 });
     fs.writeFileSync(path.join(STATE, "settings.yml"), "secret: yes\n", {
       mode: 0o600,

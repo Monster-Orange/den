@@ -1655,6 +1655,18 @@
       "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
     "dlg.autoFail": "Couldn't change auto-start for {repo}.",
     "dlg.delete": "Delete",
+    "dlg.delStacks": "Its stacks stop and their data stays.",
+    "dlg.stkMayN":
+      "“{ws}” is not deleted yet. {n} stacks may still be running.",
+    "dlg.stkMay1": "“{ws}” is not deleted yet. One stack may still be running.",
+    "dlg.stkRunN": "“{ws}” is not deleted yet. {n} stacks are still running.",
+    "dlg.stkRun1": "“{ws}” is not deleted yet. One stack is still running.",
+    "dlg.stkLineN": "These stacks could not be stopped: {names}.",
+    "dlg.stkLine1": "The stack {names} could not be stopped.",
+    "dlg.stkDocker": "Docker did not answer.",
+    "dlg.stkDataN": "Their data is untouched.",
+    "dlg.stkData1": "Its data is untouched.",
+    "dlg.stkRetry": "Try again",
     "dlg.delProjT": "Delete “{ws}”?",
     "dlg.delEmpty": "It has no repos or agents.",
     "dlg.delRest":
@@ -2545,7 +2557,7 @@
       "On, Den removes throwaway test containers whose gate run has ended, and stops idle kept ones. Off, Den never runs docker for them: they stay until you remove them, and Doctor says the sweep is off. __DEN_CLI__ gate settings --throwaway-sweep 1",
     "set.server.gate_route_commands": "Programs sent through the gate",
     "set.server.gate_route_commands.d":
-      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*. __DEN_CLI__ gate settings --route-commands "jest, vitest"',
+      'Comma-separated program names, or npm test and npm run test* (* matches any end). Empty: jest, vitest, tsc, playwright, npm test, npm run test*, eslint, npm run typecheck, npm run lint*, and node --test (Node’s own test runner). __DEN_CLI__ gate settings --route-commands "jest, vitest"',
     "set.server.gate_outside": "Runs outside the gate today",
     "set.server.gate_outside.d":
       "Agents' test, typecheck and browser runs that didn't take a gate slot today: a command with more than one part, or routing off. The program and the agent are recorded, never the arguments.",
@@ -2826,6 +2838,9 @@
     "set.agents.default_mode.o.all": "Auto-approve all",
     "set.agents.layout": "Agents tab layout",
     "set.agents.coach": "Coach",
+    "set.agents.coach_run_at": "Coach: daily run time",
+    "set.agents.coach_run_at.d":
+      "The local time, as HH:MM, when the Coach runs by itself once a day, with no one on the Coach page. If this __DEN_TITLE__ was off then, it runs when it next starts. Run now stays on the Coach page. 06:00 unless changed.",
     "set.agents.coach_counts": "Coach tab: show counts as",
     "set.agents.keep_running": "Keep agents running after logout",
     "set.cli.local_dev": "Local environment",
@@ -3330,6 +3345,7 @@
     "ap.do.project_mode": "Set project {project}'s mode: {from} → {to}",
     "ap.do.agent_folder": "Move agent {agent} to {where}",
     "ap.do.agent_stop": "Stop {count} agents in {project}",
+    "ap.do.agent_restart": "Restart {count} agents in {project}",
     "ap.do.embed_key_create":
       "Let {origin} message {agent} in {project} and read its state",
     "ap.do.embed_key_revoke": "Revoke {origin}'s key for {agent} in {project}",
@@ -3401,6 +3417,32 @@
       "Box runners start only for a private repo: if {repo} is public, none starts unless a person allows public repos for this project.",
     "ap.det.gate_runner_entry_set.remove":
       "You can remove it any time in Settings, under CI runner entries.",
+    "ap.do.host_login_agent_install":
+      "Install the login agent {label} from {repo}",
+    "ap.do.host_login_agent_uninstall":
+      "Remove the login agent {label} from {repo}",
+    "ap.det.login_agent.repo": "Repo: {repo}",
+    "ap.det.login_agent.command": "Command: {command}",
+    "ap.det.login_agent.label": "LaunchAgent: {label}",
+    "ap.det.login_agent.plist": "Plist: {plist}",
+    "ap.det.login_agent.starts": "The plist starts: {program}",
+    "ap.det.login_agent.folder": "In the folder {folder}",
+    "ap.det.login_agent.env": "With the variables {variables}",
+    "ap.det.login_agent.login": "At every login.",
+    "ap.det.login_agent.every": "Every {seconds} seconds.",
+    "ap.det.login_agent.calendar": "On the calendar times the plist sets.",
+    "ap.det.login_agent.kept": "macOS starts it again if it stops.",
+    "ap.det.login_agent.other": "Also when {keys} says so.",
+    "ap.det.login_agent.later":
+      "Later changes to what it runs take effect without asking you again.",
+    "ap.det.login_agent.checkout": "Checkout: {path}",
+    "ap.det.login_agent.stdout": "Appends its output to {file}",
+    "ap.det.login_agent.stderr": "Appends its errors to {file}",
+    "ap.det.login_agent.session":
+      "Loads only for these macOS login types: {types}.",
+    "ap.det.login_agent.unmerged":
+      "This commit is not on the remote's main branch, so nobody may have reviewed it.",
+    "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart": "Restart the terminal host when agents are idle",
     "ap.det.host_restart.wait":
       "Waits until no agent is mid-turn (at most {min} min), then restarts the terminal host on the installed Den.",
@@ -3536,12 +3578,20 @@
     "ap.det.agent_stop.stopped": "It is already stopped.",
     "ap.det.agent_stop.midturn":
       "It is mid-turn: Den stops it when its turn ends.",
+    "ap.det.agent_stop.prompt": "It is waiting on a prompt: Den stops it now.",
     "ap.det.agent_stop.idle": "It is idle: Den stops it now.",
     "ap.det.agent_stop.remove":
       "Each is removed after it stops: its history stays in the audit.",
     "ap.det.agent_stop.resumable": "Each stays resumable: this is not remove.",
     "ap.det.agent_stop.self":
       "This list includes the agent that asked: it stops too, and its answer to you ends there.",
+    "ap.det.agent_restart.reason": "Why: {v}",
+    "ap.det.agent_restart.stopped":
+      "It is stopped: a restart does not start it.",
+    "ap.det.agent_restart.midturn":
+      "It is mid-turn: Den restarts it when its turn ends.",
+    "ap.det.agent_restart.idle": "It is idle: Den restarts it now.",
+    "ap.det.agent_restart.conversation": "Each keeps its conversation.",
     "ap.det.agent_mode.loosens": "This lets {agent} act without asking you.",
     "ap.det.agent_mode.now": "Now: its own mode, {mode}",
     "ap.det.agent_mode.then": "Then: it follows the project, {mode}",
@@ -3907,6 +3957,7 @@
     "crit.k.agent_mode": "Change an agent's mode",
     "crit.k.agent_folder": "Change an agent's folder",
     "crit.k.agent_stop": "Stop agents",
+    "crit.k.agent_restart": "Restart agents",
     "crit.k.agent_sandbox_set": "Change an agent's sandbox",
     "crit.k.agent_import": "Bring in an agent from elsewhere",
     "crit.k.persona_create": "Create a persona",
@@ -3915,6 +3966,8 @@
     "crit.k.approval_policy": "Change what needs your Allow",
     "crit.k.den_update": "Update Den",
     "crit.k.den_restart": "Restart Den",
+    "crit.k.host_login_agent_install": "Install a login agent",
+    "crit.k.host_login_agent_uninstall": "Remove a login agent",
     "crit.k.host_restart": "Restart the terminal host",
     "crit.k.den_pin_commit": "Pin Den to a version",
     "crit.k.den_sandbox_on": "Turn on Den's sandbox",
@@ -3997,6 +4050,7 @@
       "Ships with your distribution. Read-only here; duplicate it to customize.",
     "pe.src.local.p": "Yours, on this machine.",
     "pe.noHub": "No personas from Den Hub.",
+    "pe.connectHub": "Connect a Hub to get personas.",
     "pe.noneYet": "You have no personas yet.",
     "pe.src.hub.p": "Shared through Den Hub. Read-only here.",
     "pe.src.project.p":
@@ -4073,6 +4127,8 @@
     "set.agents.rotation": "Rotation",
     "set.agents.hub": "Hub",
     "n.agents": "Agents",
+    "n.denAgent": "__DEN_TITLE__ agent",
+    "n.coach": "Coach",
     "n.terminal": "Terminals",
     "n.terminalTip": "Your terminals in one list, each in a project's folder",
     "ag.term.started": "Terminal opened in {w}",
@@ -4105,6 +4161,7 @@
     "ag.sub.agent": "{n} agent",
     "ag.sub.shells": "{n} shells",
     "ag.sub.shell": "{n} shell",
+    "ag.sub.noneInProjects": "0 agents in your projects",
     "ag.all": "all projects",
     "ag.waiting": "waiting",
     "ag.waiting.approval": "needs your Allow",
@@ -4117,6 +4174,16 @@
     "ag.band.done": "Done, not seen",
     "ag.band.working": "Working",
     "ag.band.idle": "Idle",
+    "ag.band.thisDen": "This Den",
+    "ag.thisDen.coach": "Coach: {n} worth doing ›",
+    "ag.thisDen.neverState": "Never started",
+    "ag.thisDen.what":
+      "Answers questions about this __DEN_TITLE__, and makes changes you allow.",
+    "ag.thisDen.start": "Start",
+    "ag.thisDen.startW": "Starting {name}…",
+    "ag.thisDen.startS": "{name} started",
+    "ag.thisDen.startF": "{name} didn't start",
+    "sa.never": "{name} hasn't been started. Coach works without it.",
     "ag.chip.needs": "Needs you",
     "ag.chip.needsWhy": "Needs you · {why}",
     "ag.chip.done": "Done",
@@ -4173,6 +4240,8 @@
     "peek.chipRunning": "Running",
     "peek.connecting": "Connecting to {name}…",
     "peek.noConnect": "Could not connect to {name}’s terminal.",
+    "peek.noOpen": "You may not open {name}’s terminal.",
+    "peek.noOpenWhy": "You may not open {name}’s terminal: {why}",
     "peek.retry": "Retry",
     "peek.finished":
       "{name} finished while you were looking. It is now Idle for you.",
@@ -4240,6 +4309,8 @@
     "bell.m.rsFailed": "{id} was not restarted",
     "bell.m.rsUnknown":
       "{id} was not restarted: Den can't tell when its turn ends",
+    "bell.m.agentsRefreshedAsking":
+      "Restarted for Den {v}'s tools: {ids}. Needs an answer: {waiting}",
     "bell.m.agentsRefreshed": "Restarted for Den {v}'s tools: {ids}",
     "bell.m.noHub": "{n} agents started without Hub",
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
@@ -4254,6 +4325,27 @@
     "bell.m.turnWaitExpired":
       "{name}'s queued request expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",
     "bell.m.trust": "{name}: Waiting: trust this folder?",
+    "set.agents.account_pairs": "Logins agents may continue on",
+    "set.agents.account_pairs.d":
+      "When this computer’s login moves to another one, an agent whose conversation began on the first one stops and waits. Choose, for each pair Den has seen, whether Den may restart each waiting agent in its own conversation and tell it to carry on. Den never answers the login question for you. It restarts only an agent showing the login notice, not mid-work, at most once per login move. Pairs appear here after Den first sees them.",
+    "set.agents.account_pairs.none": "No pair seen yet.",
+    "set.agents.account_pairs.login": "Login {n}",
+    "set.agents.account_pairs.o.allow": "Allow",
+    "set.agents.account_pairs.o.ask": "Ask me",
+    "set.agents.account_pairs.o.deny": "Don’t allow",
+    "bell.m.accountPair":
+      "{n} agents stopped: their conversations began on Login {from}, and this computer is now on Login {to}.",
+    "bell.m.accountPair.one":
+      "{n} agent stopped: its conversation began on Login {from}, and this computer is now on Login {to}.",
+    "bell.m.accountStill":
+      "{n} agents are still stopped after Den restarted them.",
+    "bell.m.accountStill.one":
+      "{n} agent is still stopped after Den restarted it.",
+    "bell.accountPairBody":
+      "Allow: Den restarts each waiting agent in its own conversation and tells it to carry on. Den never answers the login question for you. It restarts only agents showing the login notice, not mid-work, at most once per login move. Don’t allow leaves them stopped. Change it later in Settings.",
+    "bell.accountStillBody":
+      "Restarting did not free it, and Den will not restart it again for this login move. Answer the login question in the agent.",
+    "bell.accountPairSettings": "Settings › Agents",
     "bell.m.accountWaiting":
       "{n} agents stopped on another login's conversation",
     "bell.m.accountWaiting.one":
@@ -4315,6 +4407,8 @@
     "bell.go.h": "Test slots past their estimate",
     "bell.go.row": "{who} holds the {kind} test slot: {label}",
     "bell.go.sub": "Since {time} · estimate {est} min · {over} min over",
+    "bell.go.subUsual":
+      "Since {time} · asked for {est} min, usually {usual} min · {over} min over",
     "bell.go.end": "End",
     "bell.go.ended": "Ended the test slot. The next in line starts.",
     "bell.ap.h": "Waiting for your Allow",
@@ -4340,8 +4434,7 @@
     "rs.barJob": "Restarting {done} of {total} ({n} waiting on a job)…",
     "rs.load":
       "Den is waiting for this computer to be less busy. Queued to restart: {n}.",
-    "rs.idle":
-      "{id}: waiting its turn to restart, in the same conversation.",
+    "rs.idle": "{id}: waiting its turn to restart, in the same conversation.",
     "rs.allName": "the agents",
     "rs.done": "{id}: restarted, in the same conversation.",
     "rs.timedOut":
@@ -4578,6 +4671,7 @@
     "ag.empty":
       "Pick an agent on the left to open its terminal. Open more to tile them (up to 4).",
     "ag.none.scope": "No agents in {scope} yet",
+    "ag.none.projects": "No agents in your projects yet",
     "ag.detach": "Close pane",
     "ag.to": "To {name} · {ws}",
     "ag.toName": "To {name}",
@@ -4657,7 +4751,7 @@
     "sa.fresh.w": "Starting a new {name}…",
     "sa.fresh.done": "Done: a new {name} is running.",
     "sa.fresh.fail": "Couldn't start a new {name}.",
-    "sa.failed": "It didn't start: {why}. {cli} agents doctor says more.",
+    "sa.failed": "It didn't start: {why}.",
     "sa.unread": "Couldn't read the agent's status. Is the web server running?",
     "sa.none.h": "No runtime can run the agent yet",
     "sa.none":
@@ -4767,6 +4861,9 @@
     "co.counts.w": "Saving…",
     "co.counts.done": "Saved.",
     "co.counts.fail": "Couldn't save how counts show.",
+    "co.on.w": "Turning the Coach on…",
+    "co.on.done": "The Coach is on",
+    "co.on.fail": "The Coach wasn't turned on",
     "co.off.status": "Off",
     "co.f.h": "Findings",
     "co.f.count":
@@ -4817,8 +4914,12 @@
     "co.ap.rev.denials": "Yes: edit {persona}'s persona.",
     "co.ap.apply": "Apply",
     "co.ap.proposed": "Proposed change: {change}",
+    "co.ap.change.subagent_fork":
+      "Tell {agent}’s persona ({persona}) to use a general-purpose subagent, not a fork, for searches and checks.",
     "co.ap.change.subagent_opus": "Set {persona}’s subagent model to Sonnet.",
+    "co.ap.rev.subagent_fork": "Yes: edit {persona}’s persona.",
     "co.ap.rev.subagent_opus": "Yes: set it back in {persona}’s persona.",
+    "co.ap.now.subagent_fork": "{persona} has the new instructions.",
     "co.ap.now.subagent_opus": "{persona}’s subagent model is now Sonnet.",
     "co.ap.none": "Coach has no change to propose for this one.",
     "co.ap.waiting": "Waiting for Allow",
@@ -4850,6 +4951,120 @@
     "bell.coach.why": "Why",
     "bell.coach.rev": "Reversible",
     "co.f.dismiss": "Dismiss",
+    "co.pg.h": "Coach",
+    "co.pg.sub":
+      "Watches how this __DEN_TITLE__’s agents work, and suggests changes. It changes nothing by itself.",
+    "co.pg.today": "today at {time}",
+    "co.pg.tomorrow": "tomorrow at {time}",
+    "co.pg.run.line": "Ran {last}. Next run {next}.",
+    "co.pg.run.never": "Next run {next}.",
+    "co.pg.first":
+      "Coach hasn't run yet. It reads how this __DEN_TITLE__’s agents worked over the last 7 days: your questions, refusals, polling and tokens. Then it lists what's worth changing, and changes nothing by itself. After this it runs every morning at {time}.",
+    "co.pg.running":
+      "Reading this __DEN_TITLE__’s agents: {done} of {total}. You can leave this page.",
+    "co.pg.failed":
+      "The run at {when} failed: {agent}’s record couldn’t be read, {reason}.",
+    "co.pg.failed.retry": "Run again usually works.",
+    "co.pg.failed.noretry": "Running again won’t help until that is fixed.",
+    "co.pg.failed.general": "The run at {when} didn’t finish.",
+    "co.pg.failed.shown": "Showing the last good list.",
+    "co.pg.off":
+      "Coach is off. Turn it on for a short list of changes worth making, each morning.",
+    "co.pg.turnOn": "Turn on",
+    "co.pg.worth": "Worth doing",
+    "co.pg.also": "Also seen",
+    "co.pg.also.sub":
+      "Coach has no change to suggest for these. Tell sends the agent the finding.",
+    "co.pg.earlier": "What your earlier changes did",
+    "co.pg.numbers": "All numbers, {from} – {to} · {n} agents",
+    "co.pg.numbers.one": "All numbers, {from} – {to} · {n} agent",
+    "co.pg.noworth": "Nothing worth changing this week.",
+    "co.pg.tell": "Tell",
+    "co.pg.where": "{agent} · {project}",
+    "co.pg.improved": "Improved {when}: {change}.",
+    "co.pg.worse": "Worse since your change on {when}: {change}.",
+    "co.pg.same": "No change since {when}: still {now}.",
+    "co.pg.pending": "Improved {when}. Not measured again yet.",
+    "co.pg.cleared": "Improved {when}. It is now below the line.",
+    "co.pg.down.per_day": "down from {was} to {now} a day",
+    "co.pg.up.per_day": "up from {was} to {now} a day",
+    "co.pg.down.percent": "down from {was}% to {now}%",
+    "co.pg.up.percent": "up from {was}% to {now}%",
+    "co.pg.down.minutes": "down from {was} to {now} minutes",
+    "co.pg.up.minutes": "up from {was} to {now} minutes",
+    "co.pg.down.mb": "down from {was} to {now} MB",
+    "co.pg.up.mb": "up from {was} to {now} MB",
+    "co.pg.down.count": "down from {was} to {now}",
+    "co.pg.up.count": "up from {was} to {now}",
+    "co.pg.earlier.line": "{what}: {change} since you improved it on {when}.",
+    "co.pg.did.subagent_fork": "makes fewer fork calls on Opus",
+    "co.pg.did.subagent_opus": "uses the dearer model less",
+    "co.pg.did.polling": "polls less",
+    "co.pg.did.no_rotation": "has its memory cut down less",
+    "co.pg.did.denials": "is refused less",
+    "co.pg.did.transcript_size": "has a smaller conversation file",
+    "co.pg.did.ask_r12": "asks you clearer questions",
+    "co.pg.did.ask_wait": "keeps you waiting less",
+    "co.pg.did.msg_repeat": "repeats fewer messages",
+    "co.pg.did.msg_no_reply": "leaves fewer messages unanswered",
+    "co.pg.did.repeat_ask": "asks you fewer things twice",
+    "co.pg.did.trivial_ask": "asks you fewer small things",
+    "co.pg.did.relay": "passes fewer things through you",
+    "co.pg.reason.file_being_written": "because the file was being written",
+    "co.pg.reason.record_missing": "because the record is missing",
+    "co.pg.reason.read_failed": "for a reason Den could not tell",
+    "co.pg.title.subagent_fork": "{agent} uses Opus in fork subagents",
+    "co.pg.title.subagent_opus":
+      "{agent} uses the dearest model for small jobs",
+    "co.pg.title.polling": "{agent} polls a lot",
+    "co.pg.title.no_rotation": "{agent} has run too long",
+    "co.pg.title.denials": "{agent} is refused {n} times a day",
+    "co.pg.title.denials.any": "{agent} is refused often",
+    "co.pg.title.transcript_size": "{agent}’s conversation file is very big",
+    "co.pg.title.ask_r12": "{agent} asks you unclear questions",
+    "co.pg.title.ask_wait": "{agent} waits long for your answers",
+    "co.pg.title.msg_repeat": "{agent} sends the same message again",
+    "co.pg.title.msg_no_reply": "{agent}’s messages go unanswered",
+    "co.pg.title.repeat_ask": "{agent} asks you the same thing again",
+    "co.pg.title.trivial_ask": "{agent} asks you things it could decide itself",
+    "co.pg.title.relay": "{agent} passes on what it could answer itself",
+    "co.pg.cost.stops":
+      "Each refusal stops it until you answer: about {n} stops a week.",
+    "co.pg.cost.stops.one":
+      "Each refusal stops it until you answer: about {n} stop a week.",
+    "co.pg.cost.extra_calls":
+      "About {n} extra calls a week, spent checking whether a long job has ended.",
+    "co.pg.cost.extra_calls.one":
+      "About {n} extra call a week, spent checking whether a long job has ended.",
+    "co.pg.cost.unclear_asks":
+      "{n} of its {of} questions to you this week weren’t clear.",
+    "co.pg.cost.unclear_asks.one":
+      "{n} of its {of} questions to you this week wasn’t clear.",
+    "co.pg.cost.slow_answers": "{n} answers waited a long time this week.",
+    "co.pg.cost.slow_answers.one": "{n} answer waited a long time this week.",
+    "co.pg.cost.repeated_messages":
+      "{n} messages sent twice this week. The other agent reads each one again.",
+    "co.pg.cost.repeated_messages.one":
+      "{n} message sent twice this week. The other agent reads it again.",
+    "co.pg.cost.unanswered_messages": "{n} messages got no reply this week.",
+    "co.pg.cost.unanswered_messages.one": "{n} message got no reply this week.",
+    "co.pg.cost.megabytes":
+      "Its conversation file is {n} MB, and reading it again costs more each time.",
+    "co.pg.cost.megabytes.one":
+      "Its conversation file is {n} MB, and reading it again costs more each time.",
+    "co.pg.cost.wasted_asks":
+      "{n} questions to you this week it could have settled itself.",
+    "co.pg.cost.wasted_asks.one":
+      "{n} question to you this week it could have settled itself.",
+    "co.pg.cost.compactions":
+      "Its memory was cut down {n} times in this conversation (limit {limit}), and each time it reads its files again. Relaunching it from its handoff starts it fresh.",
+    "co.pg.cost.compactions.one":
+      "Its memory was cut down {n} time in this conversation (limit {limit}), and it reads its files again. Relaunching it from its handoff starts it fresh.",
+    "co.pg.cost.fork_calls": "{n} fork calls a week ran on Opus. A general-purpose subagent would use the persona’s model.",
+    "co.pg.cost.fork_calls.one": "{n} fork call a week ran on Opus. A general-purpose subagent would use the persona’s model.",
+    "co.pg.cost.dear_calls": "{n} calls a week on a dearer model than needed.",
+    "co.pg.cost.dear_calls.one":
+      "{n} call a week on a dearer model than needed.",
     "co.f.undo": "Undo",
     "co.f.toast": "Dismissed “{title}”.",
     "co.f.fail": "Could not dismiss “{title}”. Try again.",
@@ -4859,6 +5074,9 @@
     "co.f.show": "Show",
     "co.f.hide": "Hide",
     "co.f.dismissedAt": "Dismissed {when}",
+    "co.f.subagent_fork.t": "{agent} uses Opus in fork subagents",
+    "co.f.subagent_fork.why":
+      "{forks} subagent calls ran on Opus in forks, counted apart from the {calls} the model setting can move. A fork always runs on its parent’s model.",
     "co.f.subagent_opus.t": "{agent} runs its subagents on Opus",
     "co.f.subagent_opus.why":
       "{n}% of {calls} subagent calls ran on Opus, past the line of {line}%. Setting its persona's subagent model to Sonnet runs exploring and checking on the cheaper model.",
@@ -5028,6 +5246,9 @@
     "gate.removed.one": "{n} container of {label} ({images})",
     "gate.removedBare": "{n} containers of {label}",
     "gate.removedBare.one": "{n} container of {label}",
+    "busy.pairW": "Saving your answer…",
+    "busy.pairS": "Your answer is saved.",
+    "busy.pairF": "Couldn't save your answer.",
     "busy.setUndoW": "Putting the setting back…",
     "busy.setUndoS": "The setting is back as it was.",
     "busy.setUndoF": "Couldn't put the setting back.",
@@ -5656,18 +5877,14 @@
       "The email on commits Den makes itself and on agents' commits. Empty: they keep the git email of the repo or the person, and the agents' key still signs them.",
     "ap.do.persona_hub_allow":
       "Let the Hub persona {name} (v{version}) use its own mode and commands",
-    "ap.do.persona_hub_allow.text":
-      "{name} v{version} has new instructions",
-    "ap.det.persona_text_allow.added":
-      "“{text}”",
+    "ap.do.persona_hub_allow.text": "{name} v{version} has new instructions",
+    "ap.det.persona_text_allow.added": "“{text}”",
     "ap.det.persona_text_allow.only":
       "Only the text changes. It asks for no new permission.",
     "ap.det.persona_text_allow.until":
       "Until you allow it, {agents} start on v{on}.",
-    "ap.det.persona_text_allow.here":
-      "Asked on this Den only",
-    "pe.hub.what.text":
-      "new instructions in v{version}",
+    "ap.det.persona_text_allow.here": "Asked on this Den only",
+    "pe.hub.what.text": "new instructions in v{version}",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
     "ap.det.persona_hub_allow.persona":
       "Persona: {name}, version {version}, from Hub",
@@ -5739,6 +5956,8 @@
       "Hub couldn't be reached, so nothing was copied. Try again.",
     "bell.m.personaUnapproved":
       "{name} has no approved version in your company right now. Agents using it keep the version they have.",
+    "bell.m.personaGone":
+      "{name} is not in Den Hub or on this machine any more. Agents using it keep running with the text they have.",
     "bell.m.trainStopped": "The release train stopped at {step} ({code}).",
     "bell.m.trainStoppedAgent":
       "{name}: The release train stopped at {step} ({code}).",
@@ -5783,6 +6002,15 @@
     "pj.poc.reach":
       "Messages sent to this name reach whichever conversation is running.",
     "pj.poc.send": "Send",
+    "ag.new": "New agent",
+    "ag.none.yet": "No agents yet",
+    "ag.none.den":
+      "This __DEN_TITLE__ has no agents yet. Start one to ask it to set up {ws}.",
+    "sa.why.login": "Claude needs a login.",
+    "sa.why.stopped": "It stopped: {why}",
+    "sa.why.silent": "It stopped without saying why.",
+    "sa.signIn": "Sign in",
+    "sa.retry": "Try again",
   };
 })((window.denMessages = window.denMessages || {}));
 
@@ -5871,6 +6099,19 @@
     "ag.fullExit": "Exit full window",
     "ag.fullExitTip": "Exit full window (Esc)",
     "ag.startMore": "More ways to start an agent",
+    "ag.bar.by.need": "by need",
+    "ag.bar.by.project": "by project",
+    "ag.bar.by.mine": "my order",
+    "ag.bar.by.group": "by group",
+    "ag.bar.addLabel": "Start agent or import",
+    "ag.bar.start": "Start agent",
+    "phm.search": "Search",
+    "phm.appearance": "Light or dark",
+    "phm.health": "Den’s health",
+    "phm.menu": "Menu",
+    "phm.menuBad": "Menu. Den has a problem",
+    "phm.healthBadOne": "Den’s health · 1 problem",
+    "phm.healthBadMany": "Den’s health · {n} problems",
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
       "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
@@ -5886,6 +6127,15 @@
       "Reading from this machine needs sign-in",
     "set.access.local_reads_need_proof.d":
       "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
+    "ap.do.persona_copy_all": "Copy {count} personas to Hub",
+    "crit.k.persona_copy_all": "Copy all personas to Hub",
+    "ap.det.persona_copy_all.copy": "{id}: copy as {name}",
+    "ap.det.persona_copy_all.skip_match": "{id}: already in Hub, left alone",
+    "ap.det.persona_copy_all.rename":
+      "{id}: a different persona has this name, copy as {name}",
+    "ap.det.persona_copy_all.hub": "Copies to the Hub at {hub}.",
+    "ap.det.persona_copy_all.then":
+      "Each copy is private to you in Hub. Nothing in Hub is overwritten.",
     "keep.gap.store":
       "The always-on service can't open {store}'s token in the login keychain. Keep that token in a file, or turn this off.",
     "keep.gap.gh":
@@ -5944,7 +6194,14 @@
     "set.notifications.dialog_minutes.d":
       "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
     "bell.screen": "Screen",
-    "bell.m.stuckDialog": "{name} needs you: {line}",
+    "bell.coach.title": "Coach: {count} things worth doing",
+    "bell.coach.title.one": "Coach: {count} thing worth doing",
+    "bell.coach.biggest": "The biggest: {what}.",
+    "bell.coach.open": "Open Coach",
+    "bell.coach.today": "Today, {time}",
+    "bell.m.coachWorth":
+      "The Coach found {count} worth doing, the biggest on {agent}.",
+    "bell.m.stuckDialog": "{name} needs your answer and is stopped: {line}",
     "bell.m.stuckDialogs": "{n} agents need you",
     "err.signin.whereAway":
       "On {host}, or over ssh to it, run this. Then open the link it prints here, in this browser.",

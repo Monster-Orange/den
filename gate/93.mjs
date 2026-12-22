@@ -16,6 +16,21 @@ const LONG_Q =
   "Approve the direction for the tests? They run the checks each project already has, by layer and by environment, and nothing new.";
 const SHORT_Q = "Ship it today?";
 const OPEN_WORDS = /^(open|abrir|開く)$/i;
+const AGENTS_LINK = {
+  en: "Open in Agents",
+  es: "Abrir en Agentes",
+  ja: "エージェントで開く",
+};
+
+export function openHits(lang, rows) {
+  return rows
+    .map((r) =>
+      r.peek && r.link === AGENTS_LINK[lang]
+        ? r.text.replace(r.link, "")
+        : r.text,
+    )
+    .filter((t) => /\b(Open|Abrir)\b|開く/.test(t));
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function json(ctx, path, init) {
@@ -94,6 +109,15 @@ export async function setup(ctx) {
     finishedWasOn: settings?.bell_kinds?.finished === true,
     language: settings?.language ?? null,
   };
+  try {
+    return await prepare(ctx, state);
+  } catch (e) {
+    await teardown(ctx, state).catch((left) => ctx.log?.(left.message));
+    throw e;
+  }
+}
+
+async function prepare(ctx, state) {
   if (!state.finishedWasOn)
     await post(ctx, "/api/settings", { bell_kinds: { finished: true } });
   const long = await stub(ctx, state, "long");
@@ -203,6 +227,24 @@ const rowOf = (p, link) =>
   p.locator("#den-bell-pop .den-bell-row", {
     has: p.locator(`a[href="${link}"]`),
   });
+const agentOf = (link) =>
+  new URL(link, "http://den.invalid").searchParams.get("agent");
+
+export async function shownPeek(p, link, ms = 5000) {
+  const title = p
+    .getByRole("dialog")
+    .getByRole("heading", { name: agentOf(link), exact: true });
+  try {
+    await title.waitFor({ timeout: ms });
+    return !left(p);
+  } catch {
+    return false;
+  }
+}
+export async function stayedPut(p, ms = 1500) {
+  if (await leftWithin(p, ms)) return false;
+  return !(await p.locator("#den-peek").count());
+}
 const left = (p) => new URL(p.url()).pathname !== START;
 async function leftWithin(p, ms = 5000) {
   const end = Date.now() + ms;
@@ -215,12 +257,13 @@ async function leftWithin(p, ms = 5000) {
 
 const BOX_WAIT_MS = 10000;
 
-async function boxOf(ctx, row, el, tag) {
+export async function boxOf(ctx, row, el, tag) {
   try {
     await el.waitFor({ state: "visible", timeout: BOX_WAIT_MS });
   } catch {
     /* empty */
   }
+  await el.scrollIntoViewIfNeeded?.({ timeout: BOX_WAIT_MS }).catch(() => {});
   let box = await el.boundingBox().catch(() => null);
   if (!box) {
     try {
@@ -272,6 +315,7 @@ export async function run(ctx, state) {
     const n = await r.count();
     let opened = false;
     let noBox;
+    let under;
     if (n === 1) {
       const cur = await r
         .evaluate((row) => {
@@ -290,11 +334,35 @@ export async function run(ctx, state) {
       const m = await boxOf(ctx, r, r.locator(".den-bell-t, a").first(), k);
       if (m.box) {
         const { box } = m;
+        const at = await p.evaluate(
+          ([x, y]) => {
+            const e = document.elementFromPoint(x, y);
+            return `${x},${y} of ${innerWidth}x${innerHeight}: ${e ? e.outerHTML.slice(0, 120) : "nothing"}`;
+          },
+          [
+            Math.round(box.x + box.width / 2),
+            Math.round(box.y + box.height / 2),
+          ],
+        );
         await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-        opened = (await leftWithin(p)) && p.url().includes(link);
+        opened = await shownPeek(p, link);
+        if (!opened) under = `${at}; url ${p.url()}`;
       } else noBox = m.detail;
     }
-    seen.click[k] = { link, rows: n, opened, ...(noBox ? { noBox } : {}) };
+    let page = false;
+    if (opened) {
+      await openBell(ctx);
+      await rowOf(p, link).locator('a[data-bell="page"]').click();
+      page = (await leftWithin(p)) && p.url().includes(link);
+    }
+    seen.click[k] = {
+      link,
+      rows: n,
+      opened,
+      page,
+      ...(noBox ? { noBox } : {}),
+      ...(under ? { under } : {}),
+    };
   }
   await ctx.shot?.(`bell-${browserName(ctx)}-${ctx.width}`);
 
@@ -314,13 +382,17 @@ export async function run(ctx, state) {
           ),
       );
       const texts = await p.$$eval("#den-bell-pop .den-bell-row", (els) =>
-        els.map((e) => e.textContent ?? ""),
+        els.map((e) => ({
+          text: e.textContent ?? "",
+          peek: !!e.querySelector("[data-peek]"),
+          link: e.querySelector('[data-bell="page"]')?.textContent?.trim(),
+        })),
       );
       seen.names[lang] = {
         rows: texts.length,
         open: [
           ...names.filter((n) => OPEN_WORDS.test(n)),
-          ...texts.filter((t) => /\b(Open|Abrir)\b|開く/.test(t)),
+          ...openHits(lang, texts),
         ],
       };
     }
@@ -338,7 +410,10 @@ export async function run(ctx, state) {
       await p.keyboard.press("Enter");
       await p.locator("#den-bell-pop .den-bell-row").first().waitFor();
       const r = rowOf(p, link);
-      seen.keys.links = await r.getByRole("link").count();
+      const agents = await r
+        .getByRole("link", { name: AGENTS_LINK.en, exact: true })
+        .count();
+      seen.keys.links = (await r.getByRole("link").count()) - agents;
       seen.keys.name = await r
         .locator("a")
         .first()
@@ -348,8 +423,10 @@ export async function run(ctx, state) {
       let at = "";
       for (let i = 0; i < 40 && at !== link; i++) {
         await p.keyboard.press("Tab");
-        at = await p.evaluate(
-          () => document.activeElement?.getAttribute("href") ?? "",
+        at = await p.evaluate(() =>
+          document.activeElement?.dataset.bell === "open"
+            ? (document.activeElement.getAttribute("href") ?? "")
+            : "",
         );
       }
       seen.keys.reached = at === link;
@@ -364,7 +441,7 @@ export async function run(ctx, state) {
       });
       if (seen.keys.reached) {
         await p.keyboard.press("Enter");
-        seen.keys.opened = (await leftWithin(p)) && p.url().includes(link);
+        seen.keys.opened = await shownPeek(p, link);
       }
     }
   }
@@ -400,7 +477,7 @@ export async function run(ctx, state) {
             await p.keyboard.press("Enter");
           }
           const no = p.locator('#den-bell-pop [data-bell="ask-no"]');
-          const stayed = !(await leftWithin(p, 1500));
+          const stayed = await stayedPut(p);
           if (await no.count()) await no.click();
           seen.controls.tried.push({ what, how, stayed });
         }
@@ -426,6 +503,7 @@ export async function teardown(ctx, state) {
     }
   }
   if (!state) return;
+  const left = state.made.filter((a) => a.ctl.state?.()).map((a) => a.name);
   await post(ctx, "/api/settings", { language: state.language }).catch(
     () => {},
   );
@@ -433,6 +511,7 @@ export async function teardown(ctx, state) {
     await post(ctx, "/api/settings", { bell_kinds: { finished: null } }).catch(
       () => {},
     );
+  if (left.length) throw new Error(`teardown: still there: ${left.join(", ")}`);
 }
 
 function rows(s, cell) {
@@ -445,7 +524,7 @@ function rows(s, cell) {
   return [
     {
       clause: clauses[0],
-      ok: !!c.long?.opened && !!c.short?.opened,
+      ok: [c.long, c.short].every((x) => !!x?.opened && !!x?.page),
       detail: `${tag} ${JSON.stringify(c)}`,
     },
     {
