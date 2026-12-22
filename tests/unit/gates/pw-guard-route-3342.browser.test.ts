@@ -56,7 +56,7 @@ describe("issue 3342: a request is answered by one route", () => {
       }
       await fire;
       await p.unrouteAll({ behavior: "wait" });
-      await new Promise((r) => setTimeout(r, 500));
+      await p.evaluate(() => fetch("/api/last").then((r) => r.text()));
       await ctx.close();
     } finally {
       process.off("unhandledRejection", take);
