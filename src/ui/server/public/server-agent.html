@@ -651,6 +651,8 @@
         border: 1px solid var(--border);
         border-radius: var(--radius);
         padding: 8px 10px;
+        flex-shrink: 0;
+        min-height: 7.5em;
       }
       .co-rules {
         padding: 0;
@@ -686,6 +688,11 @@
       .co-noallow {
         grid-column: 1;
         grid-row: 2;
+        font-size: 12.5px;
+      }
+      .co-path {
+        grid-column: 1 / -1;
+        overflow-wrap: anywhere;
         font-size: 12.5px;
       }
       .co-fpair {
