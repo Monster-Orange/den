@@ -238,6 +238,48 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     await ctx.close();
   }, 60_000);
 
+  it("an open that ends with no pop-up leaves no focus watcher on the page", async () => {
+    if (skip()) return;
+    const { ctx, p } = await open(b, 1280, "/", true);
+    const left = await p.evaluate(`(async () => {
+      const m = await import("/settings/ui/account-popup.js");
+      m.accountNav();
+      const realShow = HTMLDialogElement.prototype.showModal;
+      const Real = window.MutationObserver;
+      const made = [];
+      HTMLDialogElement.prototype.showModal = function () {
+        throw new Error("refused");
+      };
+      window.MutationObserver = class extends Real {
+        constructor(fn) {
+          super(fn);
+          this.live = false;
+          made.push(this);
+        }
+        observe(...a) {
+          this.live = true;
+          super.observe(...a);
+        }
+        disconnect() {
+          this.live = false;
+          super.disconnect();
+        }
+      };
+      const opening = m.openAccount("profile", document.getElementById("den-ident"));
+      const watcher = made[0];
+      window.MutationObserver = Real;
+      await opening.catch(() => {});
+      await new Promise((r) => setTimeout(r, 0));
+      HTMLDialogElement.prototype.showModal = realShow;
+      return {
+        open: !!document.querySelector("dialog#dn-account[open]"),
+        watching: watcher?.live ?? null,
+      };
+    })()`);
+    expect(left).toEqual({ open: false, watching: false });
+    await ctx.close();
+  }, 60_000);
+
   it("Esc puts focus back on the entry even when the rail drew a new entry while the pop-up was open", async () => {
     if (skip()) return;
     const { ctx, p } = await open(b, 1280, "/", true);
