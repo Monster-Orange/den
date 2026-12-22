@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import * as fs from "node:fs";
 import { parse as parseYaml } from "yaml";
-import * as os from "node:os";
-import * as path from "node:path";
 import {
   createOutbox,
   type OutboxState,
@@ -13,6 +10,9 @@ import { throughOutbox } from "../../../src/outbox/send.js";
 import { readSwitch } from "../../../src/outbox/socket-switch.js";
 import { sharedOutbox, startOutbox } from "../../../src/outbox/shared.js";
 import type { AgentsResolved } from "../../../src/agents/deps-cli.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const D = {} as AgentsResolved;
 const mem = () => {
@@ -161,7 +161,7 @@ describe("the server starts the one shared outbox (issue 2886)", () => {
   });
   it("startOutbox builds the shared instance for the state folder and one timer ticks it", () => {
     jest.useFakeTimers();
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "outbox-start-"));
+    const dir = makeTemp("outbox-start-");
     const d = { stateDir: () => dir } as unknown as AgentsResolved;
     const before = jest.getTimerCount();
     startOutbox(() => d);

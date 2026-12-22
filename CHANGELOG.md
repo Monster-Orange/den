@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Den's tests remove the temp folders they make, and a test run that leaves one behind now fails (issue 3274)
 - A gate run started with no `--label` no longer borrows the program name's machine-wide time, so long runs stop showing a false overrun in the bell (issue 3354)
 - The Account pop-up's focus watcher stops when the pop-up never opened (issue 3290)
 - The Account pop-up returns focus to the account entry in the rail even when the rail drew that entry again while the pop-up was open (issue 3290).

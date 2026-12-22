@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
+import { tempDirs } from "../../temp-dirs";
 import type { Browser, Page } from "playwright";
 import type {
   CoachPage,
@@ -11,12 +11,13 @@ import type {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
+const makeTemp = tempDirs();
 const ISLANDS = path.resolve(
   __dirname,
   "../../../src/ui/server/public/islands",
 );
 const KIT = path.resolve(__dirname, "../../../packages/den-ui/src");
-const SHOTS = fs.mkdtempSync(path.join(os.tmpdir(), "coach-3137-shots-"));
+const SHOTS = makeTemp("coach-3137-shots-");
 let browser: Browser | null = null;
 
 beforeAll(async () => {
