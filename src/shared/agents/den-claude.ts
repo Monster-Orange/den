@@ -39,6 +39,7 @@ import {
   withEnvMask,
   withoutEnvGuard,
   sandboxRefusalHooks,
+  worktreeReadHooks,
   type GateRouteArgs,
 } from "./guardrails.js";
 import { ENV_HOLD_FILE, envHoldScript } from "./env-hold.js";
@@ -645,12 +646,15 @@ function common(input: LaunchInput): {
         })
       : null,
   );
-  const allHooks = input.attention
+  const watched = input.attention
     ? mergeHooks(
         hooks,
         subagentHooks(input.attention.base, input.attention.call),
       )
     : hooks;
+  const allHooks = input.worktreeRepos?.length
+    ? mergeHooks(watched, worktreeReadHooks(input.worktreeRepos))
+    : watched;
   const den = input.denToolsAllowed ? denToolRules(input.mcp.name) : null;
   const hubAllow =
     input.mcp.hub?.allowTools === true

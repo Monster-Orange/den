@@ -275,6 +275,33 @@ export function mergeHooks(
   return out;
 }
 
+export function worktreeReadHooks(
+  repos: readonly string[],
+  dir: string = GUARDRAILS_DIR,
+  node: string = stableNode(),
+): Record<string, unknown[]> {
+  return {
+    PreToolUse: [
+      {
+        matcher: "Read|Grep|Glob",
+        hooks: [
+          {
+            type: "command",
+            command: commandLine({
+              command: node,
+              args: [
+                path.join(dir, "worktree-read.mjs"),
+                ...repos.flatMap((r) => ["--repo", r]),
+              ],
+            }),
+            timeout: 10,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export function envGuardHooks(
   dir: string = GUARDRAILS_DIR,
   node: string = stableNode(),

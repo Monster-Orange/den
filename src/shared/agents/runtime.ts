@@ -64,6 +64,7 @@ export interface LaunchInput {
   edgeKeyDirs?: string[];
   otherStateDirs?: string[];
   repoDirs?: string[];
+  worktreeRepos?: string[];
   playwrightAuthDir?: string;
   trailReadable?: boolean;
   testAnnounceDir?: string;
