@@ -761,8 +761,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
         })`,
       );
   }
-  const label =
-    typeof f["--label"] === "string" ? f["--label"] : path.basename(pos[0]!);
+  const label = String(f["--label"] ?? path.basename(pos[0]!));
   const anyByDefault =
     where === undefined &&
     kind === "browser" &&
