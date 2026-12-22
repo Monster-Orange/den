@@ -3660,6 +3660,8 @@
     "peek.chipRunning": "En marcha",
     "peek.connecting": "Conectando con {name}…",
     "peek.noConnect": "No se pudo conectar con la terminal de {name}.",
+    "peek.noOpen": "No puedes abrir la terminal de {name}.",
+    "peek.noOpenWhy": "No puedes abrir la terminal de {name}: {why}",
     "peek.retry": "Reintentar",
     "peek.finished":
       "{name} terminó mientras mirabas. Ahora está inactivo para ti.",

@@ -3566,6 +3566,8 @@
     "peek.chipRunning": "実行中",
     "peek.connecting": "{name} に接続中…",
     "peek.noConnect": "{name} のターミナルに接続できませんでした。",
+    "peek.noOpen": "{name} のターミナルを開くことはできません。",
+    "peek.noOpenWhy": "{name} のターミナルを開くことはできません: {why}",
     "peek.retry": "再試行",
     "peek.finished":
       "{name} は見ている間に完了しました。今はあなたにとってアイドルです。",

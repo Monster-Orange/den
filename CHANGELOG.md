@@ -14,6 +14,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - The Coach tab offers Improve only when pressing it would change something; a stopped agent's row links to starting it, refused files are listed by path, a told or applied row says when instead of offering Tell again, and "Also seen" is now "Nothing to change" (issue 3379)
+- Peek no longer says "Could not connect" when the server refuses the terminal: it says the person may not open it, with the server's reason, and offers no Retry. Signed out (401) shows the sign-in words, and a dropped connection keeps "Could not connect" with Retry (issue 3345).
 - On a phone the Agents list reaches down to the Runs bar instead of stopping at 60% of the screen, and each row's line now runs under its more (⋯) button (issue 3376).
 - Den's tests remove the temp folders they make, and a test run that leaves one behind now fails (issue 3274)
 - A gate run started with no `--label` no longer borrows the program name's machine-wide time, so long runs stop showing a false overrun in the bell (issue 3354)
