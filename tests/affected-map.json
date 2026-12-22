@@ -3691,7 +3691,6 @@
         "tests/unit/server/issue-868-signin-methods.test.ts",
         "tests/unit/server/lead-routing.test.ts",
         "tests/unit/server/page-load-2273.test.ts",
-        "tests/unit/server/peek.test.ts",
         "tests/unit/server/picker-no-cli-tag-897.test.ts",
         "tests/unit/server/project-wording.test.ts",
         "tests/unit/server/pty-refusal.test.ts",
