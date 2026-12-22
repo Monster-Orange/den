@@ -9484,19 +9484,10 @@ async function handleRequest(
             delete user.editor_overrides;
           }
         }
-        if (
+        const gateNo =
           gatePatch &&
-          !(await saveGateSettings(gates, gatePatch, auditActorOf(req)))
-        )
-          return sendJson(
-            res,
-            {
-              ok: false,
-              error:
-                "the gate's lock stayed busy (a slot decision was being made), so nothing was saved: save again",
-            },
-            503,
-          );
+          (await saveGateSettings(gates, gatePatch, auditActorOf(req)));
+        if (gateNo) return sendJson(res, gateNo, gateNo.status);
         user = mergeChanges(read, user, readUserConfig());
         personSetCaps(readUserConfig(), user, denForCaps());
         writeUserConfig(user, auditActorOf(req)?.agent); mode.audit();
