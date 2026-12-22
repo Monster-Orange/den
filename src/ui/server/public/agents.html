@@ -1921,6 +1921,21 @@
         body[data-phone-list] .agl {
           max-height: none;
         }
+        body[data-phone-list] #aglc {
+          grid-row: 1 / -1;
+          max-height: none;
+        }
+        body[data-phone-list] .agband .agrm {
+          border-top: 1px solid
+            color-mix(in srgb, var(--border) 60%, transparent);
+        }
+        body[data-phone-list] .agband .agrm .agr {
+          border-top: 0;
+        }
+        body[data-phone-list] .agband .agrm > .agmore {
+          border-color: transparent;
+          background: transparent;
+        }
       }
       :root[data-kbd-up] body[data-phone-agent] .pane:focus-within {
         position: fixed;

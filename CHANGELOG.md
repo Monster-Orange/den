@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- On a phone the Agents list reaches down to the Runs bar instead of stopping at 60% of the screen, and each row's line now runs under its more (⋯) button (issue 3376).
 - Den's tests remove the temp folders they make, and a test run that leaves one behind now fails (issue 3274)
 - A gate run started with no `--label` no longer borrows the program name's machine-wide time, so long runs stop showing a false overrun in the bell (issue 3354)
 - The Account pop-up's focus watcher stops when the pop-up never opened (issue 3290)
