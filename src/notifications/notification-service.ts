@@ -34,6 +34,7 @@ import {
   leadCandidates,
   pickLead,
   tellLead,
+  leadStuckText,
 } from "../ui/server/lead-routing.js";
 import { seenMarks } from "../shared/seen-mark.js";
 import {
@@ -381,6 +382,10 @@ export function notificationDeps(): {
       now: Date.now,
       minutes: () => dialogMinutes(readUserConfig()),
       screens: stuckScreens,
+      tellLead: async (agent, workspace, name, words) => {
+        const lead = pickLead(await leadCandidates(), workspace, agent);
+        return lead ? tellLead(lead, leadStuckText(agent, name, words)) : false;
+      },
     });
     timer = setInterval(() => {
       if (busy) return;

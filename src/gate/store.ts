@@ -1524,7 +1524,7 @@ export class GateStore {
       return m
         ? { estimateMin: m.minutes, estimateFrom: m.from }
         : { estimateMin: DEFAULT_ESTIMATE_MIN, estimateFrom: "default" };
-    if (m && o.estimateMin > 2 * m.minutes)
+    if (m?.from === "label" && o.estimateMin > 2 * m.minutes)
       return {
         estimateMin: o.estimateMin,
         estimateFrom: "given",
