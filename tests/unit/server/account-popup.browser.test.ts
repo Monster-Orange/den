@@ -230,8 +230,10 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     await p.keyboard.press("Escape");
     await p.waitForSelector("html[data-t-closed]", { state: "attached" });
     expect(param(p)).toBeNull();
-    expect(await p.evaluate(() => document.activeElement?.id)).toBe(
-      "den-ident",
+    await p.waitForFunction(
+      () => document.activeElement?.id === "den-ident",
+      undefined,
+      { timeout: 5_000 },
     );
     await ctx.close();
   }, 60_000);
