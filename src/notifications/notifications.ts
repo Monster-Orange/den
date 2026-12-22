@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { noteActs, type NoteActs } from "./note-acts.js";
+import { agentPagePath } from "../shared/agent-links.js";
 import fs from "node:fs";
 import path from "node:path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
@@ -750,6 +751,23 @@ export class NotificationStore {
       const msg = cleanMsg(say.msg);
       if (msg) x.msg = msg;
       return { out: true, changed: true };
+    });
+  }
+
+  rehome(agent: string, from: string, to: string): number {
+    const oldLink = agentPagePath(from, agent);
+    const newLink = agentPagePath(to, agent);
+    return this.change((f) => {
+      let n = 0;
+      for (const x of f.items) {
+        if (x.subject !== `agent:${agent}` || x.scope !== `workspace/${from}`)
+          continue;
+        x.scope = `workspace/${to}`;
+        if (x.link === oldLink) x.link = newLink;
+        for (const l of x.links ?? []) if (l.href === oldLink) l.href = newLink;
+        n++;
+      }
+      return { out: n, changed: n > 0 };
     });
   }
 

@@ -57,6 +57,7 @@ import { edgeDomains } from "../edge/render.js";
 import { readEdgeConfig } from "../edge/config.js";
 import * as path from "path";
 import { swapStop, startFresh } from "./lifecycle-cli.js";
+import { openAsksNote } from "../notifications/open-asks.js";
 
 export type HeldOpCheck<A> =
   | {
@@ -1084,7 +1085,10 @@ export async function runAgentFolder(
     ...(a.repo !== undefined ? { repo: a.repo } : {}),
     ...(a.folder !== undefined ? { folder: a.folder } : {}),
   });
-  if (running) await startFresh(d, a.agent, a.project);
+  if (running) {
+    const note = openAsksNote(d.stateDir(), a.agent).trim();
+    await startFresh(d, a.agent, a.project, note ? { firstPrompt: note } : {});
+  }
   return {
     ok: true,
     id: a.agent,
