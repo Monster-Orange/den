@@ -238,6 +238,27 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     await ctx.close();
   }, 60_000);
 
+  it("Esc puts focus back on the entry even when the rail drew a new entry while the pop-up was open", async () => {
+    if (skip()) return;
+    const { ctx, p } = await open(b, 1280, "/", true);
+    await p.click("#den-ident");
+    await p.waitForSelector("dialog#dn-account[open]");
+    await p.evaluate(() => {
+      const old = document.querySelector("#den-ident")!;
+      old.replaceWith(old.cloneNode(true));
+    });
+    await p.keyboard.press("Escape");
+    await p.waitForFunction(
+      () => !document.querySelector("dialog#dn-account[open]"),
+    );
+    await p.waitForFunction(
+      () => document.activeElement?.id === "den-ident",
+      undefined,
+      { timeout: 5_000 },
+    );
+    await ctx.close();
+  }, 60_000);
+
   it("an old /settings link to one of your own rows opens Account at its pane", async () => {
     if (skip()) return;
     const { ctx, p } = await open(b, 1280, "/settings#appearance");

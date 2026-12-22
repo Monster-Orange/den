@@ -632,6 +632,7 @@ export function mountDialog(target, o = {}) {
   }
   const remove = o.remove ?? fromHtml;
   let opener = null;
+  let openerId = "";
   let settle = null;
   let gone = false;
   let shown = false;
@@ -670,6 +671,7 @@ export function mountDialog(target, o = {}) {
     else addReport(d, o.report === "frame");
     if (!d.open) {
       opener = openerOf(from ?? o.opener);
+      openerId = opener?.id || "";
       d.returnValue = "";
       handle.closed = new Promise((r) => (settle = r));
       shown = true;
@@ -758,8 +760,12 @@ export function mountDialog(target, o = {}) {
     s?.(value);
     const w = wanted;
     wanted = null;
-    if (!(w && focusBack(w))) focusBack(opener);
+    if (!(w && focusBack(w))) {
+      const again = openerId ? document.getElementById(openerId) : null;
+      focusBack(opener?.isConnected || !again ? opener : again);
+    }
     opener = null;
+    openerId = "";
     if (remove) {
       teardown();
       d.remove();
