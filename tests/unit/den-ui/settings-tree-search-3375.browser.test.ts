@@ -73,7 +73,11 @@ const spec = (pane) => {
 window.shell = mountSettingsShell({ kind: "settings", src: async (pane) => spec(pane) });
 </script></body></html>`;
 
-async function openPage(browser: Browser, width: number, entries = true): Promise<Page> {
+async function openPage(
+  browser: Browser,
+  width: number,
+  entries = true,
+): Promise<Page> {
   const ctx = await browser.newContext({
     viewport: { width, height: 860 },
     reducedMotion: "reduce",
@@ -91,31 +95,46 @@ async function openPage(browser: Browser, width: number, entries = true): Promis
   await p.goto(`${ORIGIN}/`);
   await p.waitForFunction("window.shell");
   await p.evaluate("window.shell.open('server')");
-  await p.locator("dialog[data-dn-wired][open] .dn-tree").waitFor({ timeout: 10_000 });
+  await p
+    .locator("dialog[data-dn-wired][open] nav[data-dn-level]")
+    .waitFor({ timeout: 10_000 });
   return p;
 }
 
 const sections = (p: Page) =>
-  p.$$eval('.dn-lv[data-lv="co"] .dn-lv-kids > *', (els) =>
+  p.$$eval('dialog[open] [id$="-lv-co"] > *', (els) =>
     els
       .filter((e) => !(e as HTMLElement).hidden)
       .map((e) =>
-        e.matches(".dn-hit")
+        e.hasAttribute("data-entry")
           ? `hit:${e.getAttribute("data-entry")}`
           : `section:${e.getAttribute("href")}`,
       ),
   );
-const type = (p: Page, q: string) => p.fill("dialog[open] .dn-q", q);
-const focused = (p: Page) =>
-  p.waitForFunction(
-    () =>
-      document.querySelector("dialog[open]")?.getAttribute("data-dn-current") ===
-        "company" &&
-      document.activeElement?.closest("[data-entry]")?.getAttribute("data-entry") ===
-        "co.website",
-    undefined,
-    { timeout: 5_000 },
-  );
+const box = (p: Page) => p.getByRole("searchbox");
+const type = (p: Page, q: string) => box(p).fill(q);
+const hit = (p: Page, id: string) =>
+  p.locator(`dialog[open] nav a[data-entry="${id}"]`);
+const landed = async (p: Page, pane: string, entry: string) => {
+  const at = () =>
+    p.evaluate(() => [
+      document.querySelector("dialog[open]")?.getAttribute("data-dn-current"),
+      document.activeElement
+        ?.closest("[data-entry]:not(a)")
+        ?.getAttribute("data-entry"),
+    ]);
+  await p
+    .waitForFunction(
+      (id) =>
+        document.activeElement
+          ?.closest("[data-entry]:not(a)")
+          ?.getAttribute("data-entry") === id,
+      entry,
+      { timeout: 5_000 },
+    )
+    .catch(() => {});
+  expect(await at()).toEqual([pane, entry]);
+};
 
 describe.each(["chromium", "webkit"])(
   "issue 3375: Settings search finds a field in a section of another level, in %s",
@@ -132,9 +151,12 @@ describe.each(["chromium", "webkit"])(
         "section:/?settings=company",
         "hit:co.website",
       ]);
-      expect(await p.textContent('.dn-hit[data-entry="co.website"] .dn-hit-in')).toContain("Company");
+      expect(await hit(p, "co.website").textContent()).toContain("Company");
       await type(p, "name");
-      expect(await sections(p)).toEqual(["section:/?settings=company", "hit:co.name"]);
+      expect(await sections(p)).toEqual([
+        "section:/?settings=company",
+        "hit:co.name",
+      ]);
       await p.context().close();
     }, 60_000);
 
@@ -142,8 +164,8 @@ describe.each(["chromium", "webkit"])(
       if (skip()) return;
       const p = await openPage(browsers[name]!, 1100);
       await type(p, "website");
-      await p.click('.dn-hit[data-entry="co.website"]');
-      await focused(p);
+      await hit(p, "co.website").click();
+      await landed(p, "company", "co.website");
       await p.context().close();
     }, 60_000);
 
@@ -151,13 +173,8 @@ describe.each(["chromium", "webkit"])(
       if (skip()) return;
       const p = await openPage(browsers[name]!, 1100);
       await type(p, "name");
-      await p.press('.dn-hit[data-entry="co.name"]', "Enter");
-      await p.waitForFunction(
-        () =>
-          document.activeElement?.closest("[data-entry]")?.getAttribute("data-entry") === "co.name",
-        undefined,
-        { timeout: 5_000 },
-      );
+      await hit(p, "co.name").press("Enter");
+      await landed(p, "company", "co.name");
       await p.context().close();
     }, 60_000);
 
@@ -167,11 +184,13 @@ describe.each(["chromium", "webkit"])(
       const before = await sections(p);
       await type(p, "website");
       await type(p, "zzz");
-      expect(await p.isVisible("dialog[open] .dn-tree .dn-empty")).toBe(true);
+      expect(await p.locator("dialog[open] nav[data-dn-level] p").count()).toBe(
+        1,
+      );
       await type(p, "website");
       await type(p, "");
       expect(await sections(p)).toEqual(before);
-      expect(await p.locator("dialog[open] .dn-hit").count()).toBe(0);
+      expect(await p.locator("dialog[open] nav a[data-entry]").count()).toBe(0);
       await p.context().close();
     }, 60_000);
 
