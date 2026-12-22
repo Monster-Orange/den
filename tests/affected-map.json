@@ -4645,6 +4645,11 @@
       "why": "tests that run scripts/release-dry-run.mjs"
     },
     {
+      "when": ["scripts/release-gates-same.mjs"],
+      "run": ["tests/unit/test-infra/release-gates-same.test.ts"],
+      "why": "tests that run scripts/release-gates-same.mjs"
+    },
+    {
       "when": ["scripts/release-pages-check.mjs"],
       "run": ["tests/unit/test-infra/release-pages-check.test.ts"],
       "why": "tests that run scripts/release-pages-check.mjs"
@@ -4661,6 +4666,7 @@
       "when": ["scripts/release-quarantine.mjs"],
       "run": [
         "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
+        "tests/unit/test-infra/release-gates-same.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts"
       ],
       "why": "tests that run scripts/release-quarantine.mjs"
