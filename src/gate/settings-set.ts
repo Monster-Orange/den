@@ -11,6 +11,7 @@ import {
 } from "../approvals/review-lines.js";
 import { plainText } from "../shared/agents/sandbox-set.js";
 import {
+  gateRefusal,
   checkGatePatch,
   gateSettingValue,
   type GateSettingsPatch,
@@ -183,7 +184,8 @@ export async function runGateSettingsSet(
   raw: Record<string, unknown>,
   asked?: { agent?: string; decidedBy?: string },
 ): Promise<
-  { ok: true; changed: string[]; note?: string } | { ok: false; error: string }
+  | { ok: true; changed: string[]; note?: string }
+  | { ok: false; code?: string; error: string }
 > {
   const c = checkGateSettingsSet(d, raw);
   if (!c.ok && c.inEffect)
@@ -201,7 +203,8 @@ export async function runGateSettingsSet(
       asked?.agent ?? "a person (gate_settings_set)",
     );
   } catch (e) {
-    return { ok: false, error: `nothing was changed: ${(e as Error).message}` };
+    const r = gateRefusal(e);
+    return { ...r, error: `nothing was changed: ${r.error}` };
   }
   return {
     ok: true,
