@@ -2803,6 +2803,7 @@
     "ap.det.agent_stop.stopped": "すでに停止しています。",
     "ap.det.agent_stop.midturn":
       "ターンの途中です: ターンが終わると Den が停止します。",
+    "ap.det.agent_stop.prompt": "プロンプトの応答待ちです: Den はいますぐ停止します。",
     "ap.det.agent_stop.idle": "待機中です: Den が今すぐ停止します。",
     "ap.det.agent_stop.remove":
       "停止後にそれぞれ削除されます: 履歴は監査に残ります。",

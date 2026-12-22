@@ -2883,6 +2883,7 @@
     "ap.det.agent_stop.stopped": "Ya está detenido.",
     "ap.det.agent_stop.midturn":
       "Está en medio de un turno: Den lo detiene cuando termine.",
+    "ap.det.agent_stop.prompt": "Está esperando una respuesta: Den lo detiene ahora.",
     "ap.det.agent_stop.idle": "Está libre: Den lo detiene ahora.",
     "ap.det.agent_stop.remove":
       "Cada uno se elimina tras detenerse: su historial queda en la auditoría.",
