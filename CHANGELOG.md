@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.130] - unreleased
+
+### Fixed
+
+- Settings search also finds a field in a section of another level, and opening it lands on the field (issue 3375) (den-ui)
+
 ## [0.4.129] - unreleased
 
 ### Added
