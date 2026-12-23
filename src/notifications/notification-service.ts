@@ -521,6 +521,19 @@ export async function reconcileKeptWaits(): Promise<void> {
   }
 }
 
+export async function refilledAfter(
+  gate: Promise<void>,
+  ms = 1500,
+): Promise<void> {
+  await gate;
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([
+    reconcileKeptWaits(),
+    new Promise<void>((done) => (timer = setTimeout(done, ms))),
+  ]);
+  clearTimeout(timer);
+}
+
 export function attentionWaiting(): Map<string, string> {
   return attention ? attention.waitingNow() : new Map();
 }

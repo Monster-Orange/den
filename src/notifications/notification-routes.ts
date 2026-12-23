@@ -485,7 +485,7 @@ export async function handleNotificationRoutes(
           };
         }),
       ],
-      coach: v.coach, groups: groupNotifications(v.recent),
+      coach: v.coach, groups: groupNotifications(v.recent), waitingPartial: deps.attention.refilled() ? undefined : true,
       updates: {
         count: v.updates.length,
         unread: v.updates.filter((n) => !n.read).length,
