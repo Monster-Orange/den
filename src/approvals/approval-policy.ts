@@ -74,6 +74,11 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "widens",
     why: "an agent out of the sandbox can write Den's own files (issue 1328); back in only narrows",
   },
+  agent_read_allow: {
+    personal: "keep",
+    risk: "widens",
+    why: "an agent reads a folder or file outside its project (issue 3379)",
+  },
   project_mcp_add: {
     personal: "keep",
     risk: "critical",

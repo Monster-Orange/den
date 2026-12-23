@@ -1550,3 +1550,108 @@ export function hubUncoveredHtml(list, t) {
     `</div>`
   );
 }
+
+export function renderAgentReads(host) {
+  host.innerHTML = "";
+  return Promise.resolve();
+}
+
+const readsAdding = new Set();
+
+const readsUrl = (ws) =>
+  `/api/workspaces/${encodeURIComponent(ws)}/agent-reads`;
+
+renderAgentReads.shell = async (ctx, row) => {
+  const ws = ctx.workspace;
+  if (!ws) return [];
+  const t = (k, v) => ctx.shell.t(k, v);
+  const v = await ctx.shell.api("GET", readsUrl(ws));
+  const day = (at) => formatTime(at, { style: "date" });
+  const when = (at) =>
+    day(at) === day(Date.now())
+      ? t("co.pg.today", { time: formatTime(at, { style: "time" }) })
+      : day(at);
+  const agents = Array.isArray(v?.agents) ? v.agents : [];
+  return [
+    {
+      kind: "note",
+      id: row.id,
+      html: `<span class="dn-k-l">${escR(row.label)}</span><p class="dn-k-h">${escR(row.description)}</p>`,
+    },
+    ...agents.flatMap((a) => {
+      const adding = readsAdding.has(`${ws}|${a.id}`);
+      const remove = (r) => ({
+        label: t("reads.remove"),
+        action: `${row.id}|remove|${a.id}|${r.path}`,
+        attrs: {
+          "data-dn-queue": true,
+          "aria-label": t("reads.removeL", { path: r.shown, agent: a.name }),
+        },
+      });
+      const open = {
+        label: t("reads.add"),
+        action: `${row.id}|open|${a.id}`,
+        attrs: { "aria-label": t("reads.addL", { agent: a.name }) },
+      };
+      const card = {
+        kind: "list",
+        id: `${row.id}|${a.id}`,
+        label: `${a.name} · ${a.reads.length ? t("reads.count", { n: a.reads.length }) : t("reads.none")}`,
+        rows: [
+          ...a.reads.map((r) => ({
+            title: r.shown,
+            reason: escR(
+              t(r.by === "coach" ? "reads.coach" : "reads.person", {
+                when: when(r.at),
+              }),
+            ),
+            actions: [remove(r)],
+          })),
+          ...(adding ? [] : [{ title: " ", actions: [open] }]),
+        ],
+      };
+      if (!adding) return [card];
+      return [
+        card,
+        {
+          kind: "text",
+          id: `${row.id}|add|${a.id}`,
+          type: "text",
+          label: t("reads.path"),
+          placeholder: "~/folder",
+        },
+      ];
+    }),
+  ];
+};
+
+renderAgentReads.act = async (action, ctx, el, value) => {
+  const ws = ctx.workspace;
+  if (!ws) return false;
+  const [, verb, agent, ...rest] = String(action).split("|");
+  const send = (body) => busySend(ctx, "save", "POST", readsUrl(ws), body, el);
+  if (verb === "reload") return true;
+  if (verb === "open") {
+    readsAdding.add(`${ws}|${agent}`);
+    return true;
+  }
+  if (verb === "remove")
+    return send({ agent, path: rest.join("|"), remove: true });
+  const path = String(value ?? "").trim();
+  if (verb !== "add" || !path) return false;
+  const sent = await send({ agent, path });
+  if (sent) readsAdding.delete(`${ws}|${agent}`);
+  return sent;
+};
+
+export const AGENT_READS_ROW = {
+  id: "workspace.agent_reads",
+  category: "project-agents",
+  label: "What each agent may also read",
+  description:
+    "Agents in the sandbox read this project's main folders. Add a folder here to let one agent read it too. Den's own files, keys and secrets can't be added. Agents can read every worktree of this project.",
+  keywords: ["read", "folder", "file", "sandbox", "agent", "coach"],
+  scope: "workspace",
+  control: { type: "custom", render: renderAgentReads },
+  read: () => null,
+};

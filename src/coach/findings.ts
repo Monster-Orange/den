@@ -68,6 +68,8 @@ export interface CoachPersona {
 
 export type PersonaOf = (id: string, ws: string) => CoachPersona | null;
 
+const times = (n: number): string => `${n} ${n === 1 ? "time" : "times"}`;
+
 const APPLY_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 const INSTRUCTIONS: Partial<Record<FindingKind, string>> = {
@@ -347,7 +349,7 @@ function findingsOf(
   if (polls > 0 && polls >= t.polls_per_day)
     add(
       "polling",
-      `${who} polls ${polls} times a day.`,
+      `${who} polls ${times(polls)} a day.`,
       { polls_per_day: polls },
       "Point it to running long work in the background and waiting to be told, instead of polling.",
       a.asks?.stats?.polls?.map((p) => sample(p.at, p.text)),
@@ -367,7 +369,7 @@ function findingsOf(
   if (denials > 0 && denials >= t.denials_per_day)
     add(
       "denials",
-      `${who} is refused ${denials} times a day.`,
+      `${who} is refused ${times(denials)} a day.`,
       { denials_per_day: denials },
       "Check what it keeps asking for: an allow rule for the person to approve, or a change to how it works.",
     );

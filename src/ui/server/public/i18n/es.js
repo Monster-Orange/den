@@ -2968,6 +2968,13 @@
       "Está en marcha: Den lo reinicia tras su turno, en la misma conversación, con el cambio.",
     "ap.det.agent_sandbox_set.stopped":
       "Está detenido: su próximo inicio tiene el cambio.",
+    "ap.det.agent_read_allow.what":
+      "Esto permite que {agent} (proyecto {project}) lea {path}.",
+    "ap.det.agent_read_allow.then":
+      "Se reinicia al terminar su turno, en la misma conversación, para poder leerlo. Puedes quitarlo en Ajustes cuando quieras.",
+    "ap.det.agent_read_allow.stopped":
+      "Está detenido: su próximo inicio tiene el cambio. Puedes quitarlo en Ajustes cuando quieras.",
+    "ap.do.agent_read_allow": "{agent}: leer {path}",
     "ap.do.agent_sandbox_set": "{agent}: de vuelta en el sandbox",
     "ap.do.agent_sandbox_set.loosens": "Esto saca a {agent} del sandbox",
     "ap.det.setting_change.widens":
@@ -3142,6 +3149,17 @@
       "Modo de los agentes: este proyecto (reemplaza el valor por defecto de todo Den)",
     "set.workspace.agents_mode.d":
       "El modo en que funcionan los agentes de este proyecto, por encima del valor por defecto de todo Den. Cuál gana: el propio ajuste de un agente, luego el proyecto, luego el valor por defecto de todo Den, luego su persona. Cada agente dice abajo su modo y de dónde viene. Un cambio llega a los agentes en marcha después de su turno, solo.",
+    "set.workspace.agent_reads": "Qué más puede leer cada agente",
+    "set.workspace.agent_reads.d": "Los agentes aislados leen las carpetas principales de este proyecto. Añade aquí una carpeta para que un agente también la lea. No se pueden añadir los archivos, claves ni secretos de Den. Los agentes pueden leer todos los árboles de trabajo de este proyecto.",
+    "reads.none": "ninguna",
+    "reads.count": "{n} permitidas",
+    "reads.coach": "Permitido por ti, {when}, desde Coach",
+    "reads.person": "Añadido por ti, {when}",
+    "reads.remove": "Quitar",
+    "reads.removeL": "Quitar {path} de {agent}",
+    "reads.addL": "Añadir una carpeta para {agent}",
+    "reads.path": "Carpeta o archivo",
+    "reads.add": "Añadir una carpeta…",
     "set.workspace.mcp_servers":
       "MCP adicionales de los agentes: este proyecto",
     "set.workspace.mcp_servers.d":
@@ -3318,6 +3336,7 @@
     "crit.k.agent_stop": "Detener agentes",
     "crit.k.agent_restart": "Reiniciar agentes",
     "crit.k.agent_sandbox_set": "Cambiar el aislamiento de un agente",
+    "crit.k.agent_read_allow": "Permitir que un agente lea más archivos",
     "crit.k.agent_import": "Traer un agente de otro sitio",
     "crit.k.persona_create": "Crear una persona",
     "crit.k.persona_update": "Cambiar una persona",
@@ -4439,6 +4458,13 @@
       "Read rechazado {n} veces en los últimos {days} días. Den no guardó qué archivos.",
     "co.im.hidden":
       "Ningún ajuste puede abrir este archivo, así que no hay nada que permitir.",
+    "co.im.read": "Permitir que {agent} lea {path}",
+    "co.im.read.file": "Permitir que {agent} lea {path} (solo este archivo)",
+    "co.im.read.link": "Ajuste de aislamiento de {agent}",
+    "co.im.worktrees": "Los agentes pueden leer todos los árboles de trabajo de este proyecto.",
+    "co.ap.will.read": "Permitir que {agent} lea {path}. Primero te pide permiso en la campana, porque amplía lo que {agent} puede leer.",
+    "co.ap.waiting.reads": "La lectura de {paths} espera tu permiso.",
+    "co.ap.waiting.reads.lines": "Las líneas de la persona ya están. La lectura de {paths} espera tu permiso.",
     "co.ap.will": "Aplicar hará esto:",
     "co.ap.will.line":
       "Añadir la línea de arriba a la persona {persona}. {agent} la sigue desde su próximo inicio.",
@@ -4447,7 +4473,6 @@
     "co.ap.will.files":
       "Pedir a {agent} que deje de pedir archivos que ningún ajuste puede abrir.",
     "co.ap.will.allow": "Dejar que {agent} ejecute {rule} sin preguntar.",
-    "co.im.path.later": "Den todavía no puede permitir un archivo desde aquí.",
     "co.im.noAllow": "No se puede permitir aquí: solo un comando se puede.",
     "co.im.editLabel": "El texto que se añade",
     "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
@@ -4550,6 +4575,9 @@
     "co.pg.numbers": "Todas las cifras, {from} – {to} · {n} agentes",
     "co.pg.numbers.one": "Todas las cifras, {from} – {to} · {n} agente",
     "co.pg.noworth": "Nada que valga la pena cambiar esta semana.",
+    "co.pg.notrunning": "no está en marcha",
+    "co.pg.start": "Iniciar {agent}",
+    "co.pg.told.waits": "Enviado el {when} · espera a que {agent} se inicie",
     "co.pg.tell": "Avisar",
     "co.pg.where": "{agent} · {project}",
     "co.pg.improved": "Mejorado {when}: {change}.",
@@ -4591,6 +4619,7 @@
     "co.pg.title.polling": "{agent} consulta demasiado",
     "co.pg.title.no_rotation": "{agent} lleva demasiado tiempo en marcha",
     "co.pg.title.denials": "A {agent} se le deniega {n} veces al día",
+    "co.pg.title.denialsOnce": "A {agent} se le deniega {n} vez al día",
     "co.pg.title.denials.any": "A {agent} se le deniega a menudo",
     "co.pg.title.transcript_size":
       "El archivo de conversación de {agent} es muy grande",

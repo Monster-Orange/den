@@ -1,0 +1,181 @@
+import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import { execFileSync } from "child_process";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+
+const HOOK = path.resolve("src/shared/agents/guardrails/worktree-read.mjs");
+
+let dir = "";
+let repo = "";
+let tree = "";
+
+const env = {
+  PATH: process.env.PATH,
+  HOME: "",
+  GIT_CONFIG_NOSYSTEM: "1",
+  GIT_CONFIG_GLOBAL: "/dev/null",
+};
+const git = (...args: string[]) =>
+  execFileSync("git", ["-C", repo, ...args], {
+    env,
+    stdio: "pipe",
+    timeout: 20_000,
+  });
+
+const file = (at: string) => {
+  fs.mkdirSync(path.dirname(at), { recursive: true });
+  fs.writeFileSync(at, "x\n");
+  return at;
+};
+
+function decide(tool_name: string, tool_input: Record<string, unknown>) {
+  const out = execFileSync(process.execPath, [HOOK, "--repo", repo], {
+    env,
+    input: JSON.stringify({ tool_name, tool_input, cwd: repo }),
+    encoding: "utf8",
+    timeout: 20_000,
+  });
+  return out
+    ? (JSON.parse(out).hookSpecificOutput.permissionDecision as string)
+    : null;
+}
+
+beforeEach(() => {
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "wtr-")));
+  env.HOME = path.join(dir, "home");
+  repo = path.join(dir, "app");
+  tree = path.join(dir, "app-feature");
+  fs.mkdirSync(repo);
+  git("init", "-q", "-b", "main");
+  file(path.join(repo, "a.txt"));
+  git("add", "a.txt");
+  git(
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@t",
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+    "-qm",
+    "a",
+  );
+  git("worktree", "add", "-q", tree, "-b", "feature");
+});
+afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+describe("an agent reads its project's git worktrees (#3379)", () => {
+  it("allows Read, Grep and Glob in a registered worktree", () => {
+    expect(decide("Read", { file_path: path.join(tree, "a.txt") })).toBe(
+      "allow",
+    );
+    expect(decide("Grep", { pattern: "x", path: tree })).toBe("allow");
+    expect(decide("Glob", { pattern: "**/*.txt", path: tree })).toBe("allow");
+  });
+
+  it("says nothing about an unregistered folder with a similar name", () => {
+    const other = file(path.join(dir, "app-feature2", "a.txt"));
+    expect(decide("Read", { file_path: other })).toBeNull();
+  });
+
+  it("never allows a write to a worktree", () => {
+    const at = path.join(tree, "a.txt");
+    for (const tool of ["Write", "Edit", "Bash"])
+      expect(decide(tool, { file_path: at, command: "rm a" })).toBeNull();
+  });
+
+  it("stops allowing once git no longer lists the worktree", () => {
+    const at = path.join(tree, "a.txt");
+    git("worktree", "remove", "--force", tree);
+    file(at);
+    expect(decide("Read", { file_path: at })).toBeNull();
+  });
+
+  it("does not believe a registry entry the folder does not point back to", () => {
+    const private_ = file(path.join(dir, "private", "key.txt"));
+    fs.writeFileSync(
+      path.join(repo, ".git", "worktrees", "app-feature", "gitdir"),
+      path.join(dir, "private", ".git") + "\n",
+    );
+    expect(decide("Read", { file_path: private_ })).toBeNull();
+  });
+
+  it("does not follow a link or a pattern out of a worktree", () => {
+    const outside = file(path.join(dir, "outside", "o.txt"));
+    fs.symlinkSync(outside, path.join(tree, "link.txt"));
+    expect(
+      decide("Read", { file_path: path.join(tree, "link.txt") }),
+    ).toBeNull();
+    expect(decide("Glob", { pattern: "../outside/*", path: tree })).toBeNull();
+    expect(
+      decide("Glob", { pattern: `${dir}/outside/*`, path: tree }),
+    ).toBeNull();
+  });
+});
+
+describe("a folder or file the person allowed (issue 3379)", () => {
+  const ask = (args: string[], tool: string, at: Record<string, unknown>) =>
+    execFileSync(process.execPath, [HOOK, ...args], {
+      env,
+      input: JSON.stringify({ tool_name: tool, tool_input: at, cwd: repo }),
+      encoding: "utf8",
+      timeout: 20_000,
+    });
+  const read = (args: string[], at: string) =>
+    ask(args, "Read", { file_path: at });
+
+  it("reads inside an allowed folder, and that one allowed file only", () => {
+    const log = file(path.join(dir, "logs", "a.log"));
+    const one = file(path.join(dir, "down", "one.md"));
+    const two = file(path.join(dir, "down", "two.md"));
+    const args = ["--allow", path.dirname(log), "--allow", one];
+    expect(read(args, log)).toContain('"allow"');
+    expect(read(args, one)).toContain('"allow"');
+    expect(read(args, two)).toBe("");
+    expect(ask(args, "Write", { file_path: log })).toBe("");
+  });
+
+  it("never a secret file, or a link that leaves the folder", () => {
+    const env_ = file(path.join(dir, "logs", ".env"));
+    const out = file(path.join(dir, "secret", "x.txt"));
+    fs.symlinkSync(out, path.join(dir, "logs", "link.txt"));
+    const args = ["--allow", path.join(dir, "logs")];
+    expect(read(args, env_)).toBe("");
+    expect(read(args, path.join(dir, "logs", "link.txt"))).toBe("");
+  });
+
+  const grep = (args: string[], at: Record<string, unknown>) => {
+    const out = ask(args, "Grep", { pattern: "x", ...at });
+    return out
+      ? (JSON.parse(out).hookSpecificOutput.permissionDecision as string)
+      : null;
+  };
+
+  it.each([{}, { glob: ".env" }, { output_mode: "content" }])(
+    "denies a Grep of a folder that holds a secret file anywhere below: %j",
+    (more) => {
+      const logs = path.join(dir, "logs");
+      file(path.join(logs, "a.log"));
+      file(path.join(logs, "deep", "er", ".env"));
+      const args = ["--allow", logs];
+      expect(grep(args, { path: logs, ...more })).toBe("deny");
+    },
+  );
+
+  it("still greps a file, and a folder with no secret file in it", () => {
+    const logs = path.join(dir, "logs");
+    const log = file(path.join(logs, "ok", "a.log"));
+    file(path.join(logs, "id_rsa"));
+    const args = ["--allow", logs];
+    expect(grep(args, { path: log })).toBe("allow");
+    expect(grep(args, { path: path.dirname(log) })).toBe("allow");
+  });
+
+  const anyCase = fs.existsSync(__filename.toUpperCase()) ? it : it.skip;
+
+  anyCase("matches an allowed folder typed in another letter case", () => {
+    const log = file(path.join(dir, "logs", "a.log"));
+    expect(read(["--allow", path.join(dir, "LOGS")], log)).toContain('"allow"');
+  });
+});

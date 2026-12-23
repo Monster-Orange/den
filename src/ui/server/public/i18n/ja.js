@@ -2887,6 +2887,13 @@
       "実行中です: Den はターンの後、同じ会話のまま、変更を入れて再起動します。",
     "ap.det.agent_sandbox_set.stopped":
       "停止中です: 次の起動で変更が入ります。",
+    "ap.det.agent_read_allow.what":
+      "{agent}（プロジェクト {project}）が {path} を読めるようになります。",
+    "ap.det.agent_read_allow.then":
+      "読めるように、ターンの後で同じ会話のまま再起動します。設定からいつでも削除できます。",
+    "ap.det.agent_read_allow.stopped":
+      "停止中です: 次の起動で変更が入ります。設定からいつでも削除できます。",
+    "ap.do.agent_read_allow": "{agent}: {path} を読む",
     "ap.do.agent_sandbox_set": "{agent}: サンドボックスに戻す",
     "ap.do.agent_sandbox_set.loosens": "{agent} をサンドボックスの外に出す",
     "ap.det.setting_change.widens":
@@ -3054,6 +3061,17 @@
       "エージェントのモード: このプロジェクト (Den 全体の既定を上書き)",
     "set.workspace.agents_mode.d":
       "このプロジェクトのエージェントが動くモードで、Den 全体の既定より優先されます。優先順位: エージェント独自の設定、次にプロジェクト、次に Den 全体の既定、最後にペルソナ。下に各エージェントのモードとその出どころを示します。変更は実行中のエージェントにもターンの後で自動的に届きます。",
+    "set.workspace.agent_reads": "各エージェントがほかに読めるもの",
+    "set.workspace.agent_reads.d": "サンドボックス内のエージェントは、このプロジェクトの主なフォルダーを読みます。ここにフォルダーを追加すると、そのエージェントも読めるようになります。Den 自身のファイル、鍵、シークレットは追加できません。エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
+    "reads.none": "なし",
+    "reads.count": "{n} 件を許可",
+    "reads.coach": "{when} にあなたが許可（Coach から）",
+    "reads.person": "{when} にあなたが追加",
+    "reads.remove": "削除",
+    "reads.removeL": "{agent} から {path} を削除",
+    "reads.addL": "{agent} のフォルダーを追加",
+    "reads.path": "フォルダーまたはファイル",
+    "reads.add": "フォルダーを追加…",
     "set.workspace.mcp_servers": "エージェントの追加 MCP: このプロジェクト",
     "set.workspace.mcp_servers.d":
       "このプロジェクトのエージェントが Den と Hub のものに加えて使う HTTP の MCP(名前とアドレス)。bearer は呼び出しのたびにインストールのシークレットストアから読まれ、表示されることはありません。ここで変更や削除もできます。エージェントは追加、変更、削除を求めることができ、あなたが許可します。",
@@ -3230,6 +3248,7 @@
     "crit.k.agent_stop": "エージェントを停止",
     "crit.k.agent_restart": "エージェントを再起動",
     "crit.k.agent_sandbox_set": "エージェントのサンドボックスを変更",
+    "crit.k.agent_read_allow": "エージェントが読めるファイルを増やす",
     "crit.k.agent_import": "他の場所からエージェントを取り込む",
     "crit.k.persona_create": "ペルソナを作成",
     "crit.k.persona_update": "ペルソナを変更",
@@ -4289,7 +4308,13 @@
       "どの設定でも開けないファイルを要求しないよう {agent} に伝えます。",
     "co.ap.will.allow":
       "{agent} が {rule} を確認なしで実行できるようにします。",
-    "co.im.path.later": "ここからファイルを許可することは、まだできません。",
+    "co.im.read": "{agent} に {path} の読み取りを許可する",
+    "co.im.read.file": "{agent} に {path} の読み取りを許可する（このファイルのみ）",
+    "co.im.read.link": "{agent} のサンドボックス設定",
+    "co.im.worktrees": "エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
+    "co.ap.will.read": "{agent} に {path} の読み取りを許可します。{agent} が読める範囲が広がるため、先にベルで許可を求めます。",
+    "co.ap.waiting.reads": "{paths} の読み取りはあなたの許可待ちです。",
+    "co.ap.waiting.reads.lines": "ペルソナの行は追加されました。{paths} の読み取りはあなたの許可待ちです。",
     "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
     "co.im.editLabel": "追加する文章",
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
@@ -4395,6 +4420,9 @@
     "co.pg.earlier": "これまでの変更の結果",
     "co.pg.numbers": "すべての数字、{from} – {to}・{n} 件のエージェント",
     "co.pg.noworth": "今週は変える価値のあることはありません。",
+    "co.pg.notrunning": "停止中",
+    "co.pg.start": "{agent} を起動",
+    "co.pg.told.waits": "{when} に送信 · {agent} の起動を待っています",
     "co.pg.tell": "伝える",
     "co.pg.where": "{agent} · {project}",
     "co.pg.improved": "{when} に改善：{change}。",
@@ -4436,6 +4464,7 @@
     "co.pg.title.polling": "{agent} は何度も確認しています",
     "co.pg.title.no_rotation": "{agent} は長く動き続けています",
     "co.pg.title.denials": "{agent} は1日に{n}回拒否されています",
+    "co.pg.title.denialsOnce": "{agent} は1日に{n}回拒否されています",
     "co.pg.title.denials.any": "{agent} はよく拒否されています",
     "co.pg.title.transcript_size": "{agent} の会話ファイルが大きすぎます",
     "co.pg.title.ask_r12": "{agent} の質問が分かりにくいです",
