@@ -85,11 +85,46 @@ describe("asking to let an agent read one more place (issue 3379)", () => {
     expect(restarted).toEqual(["builder"]);
   });
 
+  it("names and keeps the real place behind a link, and only that (3424)", async () => {
+    const link = path.join(home, "shortcut");
+    fs.symlinkSync(path.join(home, "logs"), link);
+    const c = checkReadAllow(deps(), ask({ path: link }));
+    expect(c.ok && c.args.path).toBe(path.join(home, "logs"));
+  });
+
+  it("is not kept when the place became a link elsewhere after the card (3424)", async () => {
+    fs.mkdirSync(path.join(home, "elsewhere"));
+    fs.rmSync(path.join(home, "logs"), { recursive: true });
+    fs.symlinkSync(path.join(home, "elsewhere"), path.join(home, "logs"));
+    expect(await runReadAllow(deps(), ask())).toMatchObject({ ok: false });
+    expect(
+      readGrants(stateDir, { workspace: "den", agent: "builder" }),
+    ).toEqual([]);
+  });
+
   it("checks again when it runs: a path that became closed is not kept", async () => {
     fs.rmSync(path.join(home, "logs"), { recursive: true });
     fs.symlinkSync(path.join(home, ".ssh"), path.join(home, "logs"));
     expect(await runReadAllow(deps(), ask())).toMatchObject({ ok: false });
     expect(restarted).toEqual([]);
+  });
+});
+
+describe("the card's Settings link (3424)", () => {
+  it.each([
+    ["running", undefined],
+    ["stopped", "2026-12-23"],
+  ])("names the agent and project for a %s agent", (_n, stoppedAt) => {
+    const d: ReadAllowDeps = {
+      ...deps(),
+      record: (id) => ({ id, workspace: "den", stoppedAt }),
+    };
+    const c = checkReadAllow(d, ask());
+    expect(c.ok && c.detailKeys?.[1]?.vars).toEqual({
+      id: "builder",
+      project: "den",
+      settings: "Settings",
+    });
   });
 });
 

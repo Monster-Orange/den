@@ -47,14 +47,34 @@
     });
   }
 
-  function apDetailLines(a) {
+  function apDetailParts(a) {
     var dk = (a && a.detailKeys) || [];
     return ((a && a.details) || []).map(function (l, i) {
       var k = dk[i];
-      return k && k.key ? t(k.key, k.vars || {}) : String(l);
+      if (!(k && k.key)) return [String(l)];
+      var v = k.vars || {};
+      var s = t(k.key, v.settings ? Object.assign({}, v, { settings: "\u0000" }) : v).split("\u0000");
+      if (s.length < 2) return s;
+      var href = "/?settings=project-agents.reads." + encodeURIComponent(v.id) + "&project=" + encodeURIComponent(v.project);
+      return [s[0], { href: href, text: t("n.settings") }, s[1]];
+    });
+  }
+  function apDetailLines(a) {
+    return apDetailParts(a).map(function (p) {
+      return p.map(function (x) { return x.text || x; }).join("");
+    });
+  }
+  function apDetailFill(el, a) {
+    el.textContent = "";
+    apDetailParts(a).forEach(function (p, i) {
+      if (i) el.append("\n");
+      p.forEach(function (x) {
+        el.append(x.href ? Object.assign(document.createElement("a"), { href: x.href, textContent: x.text }) : x);
+      });
     });
   }
   window.denApDetailLines = apDetailLines;
+  window.denApDetailParts = apDetailParts;
 
   function tr(key, en, own) {
     if (en == null || en === "") return en;
@@ -3906,7 +3926,7 @@
     var note = $("den-ap-note");
     note.hidden = !a.note;
     note.textContent = a.note ? t("ap.says") + " “" + a.note + "”" : "";
-    $("den-ap-det").textContent = apDetailLines(a).join("\n");
+    apDetailFill($("den-ap-det"), a);
     var own = a.ownMode || [];
     $("den-ap-own").hidden = !own.length;
     $("den-ap-own-h").textContent = own.length ? t("ap.own.h") : "";
@@ -5009,7 +5029,7 @@
     "  color: var(--text); font-size: 12.5px; }",
     ".den-bell-det[hidden] { display: none; }",
     ".den-bell-row.den-bell-allow { align-items: flex-start; }",
-    ".den-bell-detl { overflow-wrap: anywhere; }",
+    ".den-bell-detl { overflow-wrap: anywhere; } .den-bell-detl a, .den-ap-det a { color: var(--accent-text); }",
     ".den-bell-cdl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0 0; font-size: 12.5px; }",
     ".den-bell-cr { display: contents; }",
     ".den-bell-cdl dt { color: var(--muted); }",

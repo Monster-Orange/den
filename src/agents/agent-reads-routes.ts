@@ -6,6 +6,7 @@ import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import {
   addReadGrant,
   readGrantRefused,
+  realPath,
   readGrants,
   removeReadGrant,
 } from "./read-grants.js";
@@ -80,7 +81,7 @@ export async function agentReadsRoute(
     const stat = fs.statSync(target, { throwIfNoEntry: false });
     if (!stat) return fail(400, "bad_path", "Nothing is at that path.");
     addReadGrant(d.stateDir, who, {
-      path: target,
+      path: realPath(target),
       ...(stat.isFile() ? { file: true as const } : {}),
       by: "person",
       at: (d.now ?? (() => new Date().toISOString()))(),
