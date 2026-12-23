@@ -4,6 +4,14 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.130] - unreleased
+
+### Fixed
+
+- When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback (issue 3405).
+- After you press Disconnect in Settings › Hub, Personas shows the unlinked state with "Link to Hub", and new agents are no longer offered the personas read from that Hub (issue 3396). Agents already running keep their text. A token that can't be read for a moment clears nothing.
+- A skill turned off for an agent stays off when its pack is renamed (issue 3394)
+
 ## [0.4.129] - unreleased
 
 ### Added
@@ -21,6 +29,7 @@ config and manifest changes a distribution must make to move to it under
 - Den's tests remove the temp folders they make, and a test run that leaves one behind now fails (issue 3274)
 - A gate run started with no `--label` no longer borrows the program name's machine-wide time, so long runs stop showing a false overrun in the bell (issue 3354)
 - The Account pop-up's focus watcher stops when the pop-up never opened (issue 3290)
+- An Agents page pane that opened while the list could not be read now still follows its agent to the new session after a restart (issue 3389)
 - The Coach tab offers Improve only when pressing it would change something; the dialog says what Apply will do and lists refused files by path, a stopped agent's row says it isn't running, a told or applied row says when instead of offering Tell again, and "Also seen" is now "Nothing to change" (issue 3379)
 - The Account pop-up returns focus to the account entry in the rail even when the rail drew that entry again while the pop-up was open (issue 3290).
 - The browser request guard no longer fails a test with "Route is already handled" when a page route is added while requests are in flight; a refused request is still blocked and reported (issue 3342).
