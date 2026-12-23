@@ -69,7 +69,6 @@ export function contextTokensFor(
     : fallback;
 }
 
-
 export interface InstructionFile {
   path: string;
   bytes: number;
@@ -215,6 +214,7 @@ export function writeInstructionCheck(
     writePrivate(
       path.join(filesDir, INSTRUCTIONS_FILE),
       JSON.stringify(c) + "\n",
+      { rebuildable: true },
     );
   } catch {
     /* empty */
@@ -235,7 +235,6 @@ export function readInstructionCheck(
     return null;
   }
 }
-
 
 export interface CompactingState {
   token: string | null;
