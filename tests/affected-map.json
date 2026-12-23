@@ -36,6 +36,9 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/session-carry-3425.integration.test.ts": [
+      "src/ui/server/web-restart.ts"
+    ],
     "tests/unit/server/restart-moved-port-3408.browser.test.ts": [
       "src/updates/ui/restart-den.js",
       "src/ui/server/web-restart.ts"
@@ -7295,6 +7298,11 @@
         "src/projects/workspace-routes.ts"
       ],
       "run": ["tests/unit/server/services-workspace-exec.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/web-restart.ts"],
+      "run": ["tests/unit/server/session-carry-3425.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
