@@ -279,6 +279,9 @@ describe("issue 3379: one Tell per finding", () => {
         mark: (id, at) => void (said[id] = at),
         unmark: (id) => void delete said[id],
         keep: () => undefined,
+        wait: () => undefined,
+        waiting: () => ({}),
+        arrived: () => undefined,
       },
     });
     const tell = () =>
@@ -313,6 +316,9 @@ describe("issue 3379: a Tell that never arrives isn't kept as sent", () => {
         mark: (id, at) => void (said[id] = at),
         unmark: (id) => void delete said[id],
         keep: () => undefined,
+        wait: () => undefined,
+        waiting: () => ({}),
+        arrived: () => undefined,
       },
     });
     const tell = () =>
