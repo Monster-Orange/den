@@ -1290,6 +1290,7 @@ import {
   watchSudo,
 } from "../../secrets/sudo-store.js";
 sweepStaleSudoDirs();
+import { restartFromPage } from "./web-restart.js";
 import {
   guardStdio,
   isLostOutputError,
@@ -8403,14 +8404,7 @@ async function handleRequest(
     }
     recordPageRestart(body, auditActorOf(req), principalOf(req));
     serverLog("↻ web restart requested from the UI", "lifecycle");
-    sendJson(res, { restarting: true, pid: process.pid });
-    setImmediate(() => {
-      try {
-        spawnDetachedWebRestart(PORT);
-      } catch (e) {
-        serverLog(`  ⚠ web restart failed to spawn: ${(e as Error).message}`);
-      }
-    });
+    await restartFromPage(res, PORT, serverLog);
     return;
   }
 
