@@ -4,6 +4,8 @@ import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { readPinRecord, type PinRecord } from "./pin-record.js";
+import { serverLease } from "../edge/server-lease.js";
+import { getDistRoot } from "../shared/paths.js";
 
 export interface Ran {
   code: number | null;
@@ -25,6 +27,7 @@ export interface UpdateDeps {
   restart: () => void;
   restartEnv?: Record<string, string>;
   port: number;
+  leasedPort?: () => number | null;
   pid: number;
   waitMs: number;
   now?: () => number;
@@ -363,7 +366,10 @@ export async function updateDen(
       });
 
   const plan = path.join(dir, "plan.json");
+  const leasedPort =
+    d.leasedPort ?? (() => serverLease(getDistRoot())?.port ?? null);
   try {
+    const followsLease = leasedPort() === d.port;
     writeJson(plan, {
       port: d.port,
       from,
@@ -378,10 +384,9 @@ export async function updateDen(
         "web",
         "restart",
         "--no-open",
-        "--port",
-        String(d.port),
+        ...(followsLease ? [] : ["--port", String(d.port)]),
       ],
-      restartEnv: d.restartEnv ?? {},
+      restartEnv: { ...d.restartEnv, ...(followsLease ? { PORT: "" } : {}) },
       webState: path.join(d.stateDir, "web.json"),
       stateFile: updateStateFile(d.stateDir),
       restartMarker: d.note(`update Den ${from} → ${to}`),
