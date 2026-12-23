@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A restart that moves Den to a new port no longer asks you to sign in again in the browser that asked for it.
 - A restart or update allowed in the bell, and a second restart during a move, also follow Den to a new port.
 - The page's restart Den now finds Den again when the shared edge moves its port.
 - `logs_search` and `logs_tail` now read the Den server's own log, including the rotated file (issue 3382). An agent sees only the lines of its own project and the fixed lines about Den itself, with a count of the lines withheld; lines written before this update are withheld from agents. The server now logs the first input that arrives on each terminal connection, so you can tell whether typing got through. When there is no log, the answer says where Den looked.
