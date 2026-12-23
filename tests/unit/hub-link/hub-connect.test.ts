@@ -413,6 +413,18 @@ describe("disconnect", () => {
     allowTools: true,
   } as unknown as HubConfig;
 
+  it("still finishes when the kept personas can't be cleared (3396)", async () => {
+    const h = harness({
+      config: () => cfg,
+      clearPersonas: () => {
+        throw new Error("EIO");
+      },
+    });
+    h.setUser({ hub: { url: HUB, token: "file:/state/hub/token" } });
+    expect(await h.hc.disconnect()).toMatchObject({ ok: true });
+    expect(h.user()).toEqual({ hub: { url: HUB } });
+  });
+
   it("revokes on Hub, forgets it here, and clears hub.token and hub.mcp_url (hub.url stays)", async () => {
     const h = harness({ config: () => cfg });
     h.setUser({

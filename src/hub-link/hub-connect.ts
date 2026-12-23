@@ -959,7 +959,7 @@ export class HubConnect {
       }
     }
     await this.deps.forget(cfg).catch(() => undefined);
-    this.deps.clearPersonas?.();
+    bestEffort(() => this.deps.clearPersonas?.());
     keepHubCompanyName(undefined);
     forgetHubToken(undefined, Date.now(), { now: true });
     const user = this.deps.readUser();
