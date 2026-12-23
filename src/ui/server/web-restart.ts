@@ -1,6 +1,8 @@
 import type * as http from "http";
 import { portHolder } from "../../edge/port-holder.js";
 import { restartPort } from "../../edge/server-web-up.js";
+import { carrySession } from "../../sign-in/carry-session.js";
+import type { GuardResult } from "../../sign-in/request-guard.js";
 import { spawnDetachedWebRestart } from "../../edge/web-command.js";
 import { sendJson } from "./http-helpers.js";
 
@@ -34,7 +36,10 @@ export async function restartFromPage(
   res: http.ServerResponse,
   current: number,
   log: (line: string) => void,
+  guard: GuardResult,
 ): Promise<void> {
   const moved = await restartSoon(current, log, 0);
-  sendJson(res, { restarting: true, pid: process.pid, ...moved });
+  const answer = { restarting: true, pid: process.pid, ...moved };
+  carrySession(res.req, res, guard, answer);
+  sendJson(res, answer);
 }

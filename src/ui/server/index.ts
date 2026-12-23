@@ -553,10 +553,6 @@ import {
 } from "../../logs-audit/slow-log.js";
 import { envName, readEnv } from "../../shared/profile.js";
 import {
-  readSessionCookie,
-  sessionSetCookie as sessionCookieLine,
-} from "../../sign-in/session-cookie.js";
-import {
   browserSession,
   logoutCookies,
   sessionCookieFor,
@@ -1293,6 +1289,7 @@ import {
   restartFromPage,
   restartSoon,
 } from "./web-restart.js";
+import { renewSessionCookie } from "../../sign-in/carry-session.js";
 import {
   guardStdio,
   isLostOutputError,
@@ -2731,10 +2728,6 @@ function checkEdgeExposure(): void {
       if (!outputLost()) process.stderr.write(line + "\n");
     })
     .catch(() => undefined);
-}
-
-function sessionSetCookie(id: string, secure: boolean): string {
-  return sessionCookieLine(PORT, id, secure);
 }
 
 const SIGNIN_PAGES = new Set(["/auth", "/signin"]);
@@ -5729,19 +5722,7 @@ async function handleRequest(
       );
     }
   }
-  if (
-    guard.ok &&
-    guard.principal?.kind === "person-browser" &&
-    guard.principal.session &&
-    !guard.principal.view &&
-    req.method === "GET" &&
-    req.headers["sec-fetch-dest"] === "document" &&
-    !res.headersSent
-  ) {
-    const https = httpsOf(req, guard.via);
-    const id = readSessionCookie(req.headers.cookie, PORT, https);
-    if (id) res.setHeader("Set-Cookie", sessionSetCookie(id, https));
-  }
+  renewSessionCookie(req, res, guard, PORT, httpsOf(req, guard.via ?? null));
   if (guard.ok && guard.via === "edge" && httpsOf(req, "edge")) {
     NAMED.saw(hostNameOf(req));
     LOCAL_NAMED.saw(hostNameOf(req));
@@ -8365,7 +8346,7 @@ async function handleRequest(
     }
     recordPageRestart(body, auditActorOf(req), principalOf(req));
     serverLog("↻ web restart requested from the UI", "lifecycle");
-    await restartFromPage(res, PORT, serverLog);
+    await restartFromPage(res, PORT, serverLog, guard);
     return;
   }
 
