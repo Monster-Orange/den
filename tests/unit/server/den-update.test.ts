@@ -128,6 +128,7 @@ describe("updateDen (SRV-1b)", () => {
       root,
       npm: ["npm", "install", "--no-audit", "--no-fund"],
       restart: ["den", "web", "restart", "--no-open", "--port", "7000"],
+      webState: path.join(stateDir, "web.json"),
     });
     expect(
       plan.backups.map((b: { path: string }) => path.basename(b.path)),

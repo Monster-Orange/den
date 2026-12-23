@@ -382,6 +382,7 @@ export async function updateDen(
         String(d.port),
       ],
       restartEnv: d.restartEnv ?? {},
+      webState: path.join(d.stateDir, "web.json"),
       stateFile: updateStateFile(d.stateDir),
       restartMarker: d.note(`update Den ${from} → ${to}`),
     });
