@@ -4,6 +4,8 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.130] - unreleased
+
 ## [0.4.129] - unreleased
 
 ### Added
@@ -13,6 +15,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- `den_ask` reaches an agent in a project with no lead role (issue 3388). A project with one running agent gets the ask; with several, the refusal lists them. A new `agent` field names a running agent, for example the one that asked. Both Dens need this version to name an agent.
 - Coach counts a persona's subagent calls only from when its subagent model was changed, and counts fork subagents apart, since a fork always runs on its parent's model; when forks make up the Opus share it offers a line telling the persona to use a general-purpose subagent for searches and checks (issue 3380)
 - 0.4.128 did not fix the pauses that come about every 15 seconds (issue 2064). 0.4.129 removes one cause: the check that asks whether a project's lead agent is running (the Den-to-Den ask heartbeat) built every agent's full row, which reads each agent's conversation and helper files; it now only looks at the running sessions. Other causes may remain, and the issue stays open until a busy Den shows no calls over 200 ms.
 - Peek no longer says "Could not connect" when the server refuses the terminal: it says the person may not open it, with the server's reason, and offers no Retry. Signed out (401) shows the sign-in words, and a dropped connection keeps "Could not connect" with Retry (issue 3345).
@@ -20,6 +23,7 @@ config and manifest changes a distribution must make to move to it under
 - Den's tests remove the temp folders they make, and a test run that leaves one behind now fails (issue 3274)
 - A gate run started with no `--label` no longer borrows the program name's machine-wide time, so long runs stop showing a false overrun in the bell (issue 3354)
 - The Account pop-up's focus watcher stops when the pop-up never opened (issue 3290)
+- An Agents page pane that opened while the list could not be read now still follows its agent to the new session after a restart (issue 3389)
 - The Coach tab offers Improve only when pressing it would change something; the dialog says what Apply will do and lists refused files by path, a stopped agent's row says it isn't running, a told or applied row says when instead of offering Tell again, and "Also seen" is now "Nothing to change" (issue 3379)
 - The Account pop-up returns focus to the account entry in the rail even when the rail drew that entry again while the pop-up was open (issue 3290).
 - The browser request guard no longer fails a test with "Route is already handled" when a page route is added while requests are in flight; a refused request is still blocked and reported (issue 3342).

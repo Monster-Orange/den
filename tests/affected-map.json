@@ -36,6 +36,10 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/edge/edge-terminal-key.browser.test.ts": [
+      "src/edge/render.ts",
+      "src/ui/server/public/term-pane.js"
+    ],
     "tests/unit/server/agents-phone-list-height-3376.browser.test.ts": [
       "src/ui/server/public/agents.html"
     ],
@@ -1637,6 +1641,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-pairs-2592.browser.test.ts",
@@ -1959,6 +1964,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
@@ -2334,6 +2340,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-pairs-2592.browser.test.ts",
@@ -2529,6 +2536,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/gates/hub-origin-2623.browser.test.ts",
@@ -2746,6 +2754,7 @@
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -3001,6 +3010,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/gates/hub-origin-2623.browser.test.ts",
@@ -3362,6 +3372,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/gates/hub-origin-2623.browser.test.ts",
@@ -3815,6 +3826,7 @@
         "tests/unit/cli/repo-add-no-run.integration.test.ts",
         "tests/unit/cli/repo-add.integration.test.ts",
         "tests/unit/cli/up-multi-service-dep.integration.test.ts",
+        "tests/unit/den-ask/den-ask-named-agent-3388.test.ts",
         "tests/unit/den-ui/attention-kit.test.ts",
         "tests/unit/den-ui/mock-template-2996.test.ts",
         "tests/unit/den-ui/site-head-kit.test.ts",
@@ -3971,6 +3983,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/gates/hub-origin-2623.browser.test.ts",
@@ -5450,6 +5463,11 @@
     {
       "when": ["src/edge/proof.ts", "src/edge/render.ts"],
       "run": ["tests/unit/edge/edge-proof-traefik.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/edge/render.ts", "src/ui/server/public/term-pane.js"],
+      "run": ["tests/unit/edge/edge-terminal-key.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

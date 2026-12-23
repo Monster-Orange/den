@@ -12,6 +12,7 @@ export interface ProjectFact {
   project: string;
   lead?: string;
   running: boolean;
+  agents?: string[];
 }
 
 export interface DenEntry {
@@ -27,7 +28,7 @@ export interface OpenAsk extends AskRecord {
 export interface AskRecord {
   id: string;
   from: { den: string; agent: string; project: string };
-  to: { den: string; project: string; lead: string };
+  to: { den: string; project: string; lead: string; named?: boolean };
   text: string;
   why: string;
   ref?: string;
@@ -47,7 +48,7 @@ export interface AnswerRecord {
 }
 
 export type Resolved =
-  | { ok: true; den: string; lead: string }
+  | { ok: true; den: string; lead: string; named?: boolean }
   | {
       ok: false;
       code:
@@ -55,7 +56,10 @@ export type Resolved =
         | "own_den"
         | "ambiguous_project"
         | "no_lead"
-        | "lead_not_running";
+        | "lead_not_running"
+        | "agent_not_running"
+        | "cannot_name_agent";
+      agents?: string[];
     };
 
 const TOKEN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
@@ -130,6 +134,13 @@ function asEntry(v: unknown): DenEntry | null {
         project: p.project,
         ...(typeof p.lead === "string" ? { lead: p.lead } : {}),
         running: p.running === true,
+        ...(Array.isArray(p.agents)
+          ? {
+              agents: p.agents.filter(
+                (a) => typeof a === "string" && TOKEN.test(a),
+              ),
+            }
+          : {}),
       })),
     at: e.at,
   };
@@ -161,6 +172,7 @@ export function resolveLead(
   dens: readonly DenEntry[],
   project: string,
   self: string,
+  agent?: string,
 ): Resolved {
   const has = dens.filter((d) => d.projects.some((p) => p.project === project));
   if (has.length === 0) return { ok: false, code: "no_such_project" };
@@ -169,7 +181,19 @@ export function resolveLead(
   if (others.length > 1) return { ok: false, code: "ambiguous_project" };
   const den = others[0]!;
   const p = den.projects.find((x) => x.project === project)!;
-  if (!p.lead) return { ok: false, code: "no_lead" };
+  if (agent) {
+    if (p.agents?.includes(agent))
+      return { ok: true, den: den.den, lead: agent, named: true };
+    if (p.agents)
+      return { ok: false, code: "agent_not_running", agents: p.agents };
+    if (agent !== p.lead) return { ok: false, code: "cannot_name_agent" };
+  }
+  if (!p.lead)
+    return {
+      ok: false,
+      code: "no_lead",
+      ...(p.agents?.length ? { agents: p.agents } : {}),
+    };
   if (!p.running) return { ok: false, code: "lead_not_running" };
   return { ok: true, den: den.den, lead: p.lead };
 }
