@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import * as vm from "vm";
 import type * as http from "http";
 import {
   afterAll,
@@ -159,16 +160,18 @@ describe("the page", () => {
   });
 
   it.each(["en", "es", "ja"])("has the words in %s, with no command", (l) => {
-    const text = fs.readFileSync(
-      path.join(process.cwd(), "src/ui/server/public/i18n", `${l}.js`),
-      "utf8",
+    const window: { denMessages?: Record<string, Record<string, string>> } = {};
+    vm.runInContext(
+      fs.readFileSync(
+        path.join(process.cwd(), "src/ui/server/public/i18n", `${l}.js`),
+        "utf8",
+      ),
+      vm.createContext({ window }),
     );
     for (const key of ["title", "line", "docs"]) {
-      const found = new RegExp(`"edge\\.adopted\\.${key}":\\s*"([^"]+)"`).exec(
-        text,
-      );
-      expect(found?.[1]).toBeTruthy();
-      expect(found?.[1]).not.toMatch(COMMAND);
+      const words = window.denMessages?.[l]?.[`edge.adopted.${key}`];
+      expect(words).toBeTruthy();
+      expect(words).not.toMatch(COMMAND);
     }
   });
 });
