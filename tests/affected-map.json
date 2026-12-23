@@ -36,6 +36,10 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/restart-moved-port-3408.browser.test.ts": [
+      "src/updates/ui/restart-den.js",
+      "src/ui/server/web-restart.ts"
+    ],
     "tests/unit/server/den-own-log-3382.integration.test.ts": [
       "src/logs-audit/den-own-log.ts",
       "src/sessions/input.ts",
