@@ -279,6 +279,9 @@ describe("issue 3379: one Tell per finding", () => {
         mark: (id, at) => void (said[id] = at),
         unmark: (id) => void delete said[id],
         keep: () => undefined,
+        wait: () => undefined,
+        waiting: () => ({}),
+        arrived: () => undefined,
       },
     });
     const tell = () =>
@@ -313,6 +316,9 @@ describe("issue 3379: a Tell that never arrives isn't kept as sent", () => {
         mark: (id, at) => void (said[id] = at),
         unmark: (id) => void delete said[id],
         keep: () => undefined,
+        wait: () => undefined,
+        waiting: () => ({}),
+        arrived: () => undefined,
       },
     });
     const tell = () =>
@@ -326,5 +332,128 @@ describe("issue 3379: a Tell that never arrives isn't kept as sent", () => {
     await new Promise((r) => setImmediate(r));
     await tell();
     expect(h.sent.map((s) => s.status)).toEqual([202, 202]);
+  });
+});
+
+describe("POST /api/coach/apply with places to read (issue 3379)", () => {
+  const offers = [
+    { path: "/srv/logs", shown: "/srv/logs", for: ["/srv/logs/a.log"] },
+    { path: "/srv/n.md", shown: "/srv/n.md", file: true as const, for: [] },
+  ];
+  const rig = (over: Partial<CoachApplyDeps> = {}) => {
+    const kept: unknown[] = [];
+    const decided: string[] = [];
+    const h = harness({
+      readOffers: () => offers,
+      decide: (_req, approval) => {
+        decided.push(approval);
+        return Promise.resolve({ ok: true });
+      },
+      link: (_id, approval, _at, _was, _undo, reads) =>
+        void kept.push({ approval, reads }),
+      ...over,
+    });
+    return { h, kept, decided };
+  };
+
+  it("one ask per ticked place, left for the person's Allow", async () => {
+    const { h, kept, decided } = rig();
+    await h.call("POST", {
+      id: "subagent_opus:builder",
+      reads: ["/srv/logs"],
+    });
+    expect(h.asked.map((a) => [a.action, a.args])).toEqual([
+      ["persona_update", expect.anything()],
+      [
+        "agent_read_allow",
+        { agent: "builder", project: "shop", path: "/srv/logs" },
+      ],
+    ]);
+    expect(decided).toEqual(["a1"]);
+    expect(kept).toEqual([
+      { approval: "a1", reads: [{ approval: "a2", path: "/srv/logs" }] },
+    ]);
+  });
+
+  it("a place the finding never offered is not asked for", async () => {
+    const { h } = rig();
+    const { last } = await h.call("POST", {
+      id: "subagent_opus:builder",
+      reads: ["/etc"],
+    });
+    expect([last.status, last.body.code]).toEqual([400, "bad_body"]);
+    expect(h.asked).toEqual([]);
+  });
+
+  it("with no persona change, only the places are asked", async () => {
+    const { h, kept, decided } = rig();
+    await h.call("POST", { id: "polling:builder", reads: ["/srv/n.md"] });
+    expect(h.asked.map((a) => [a.action, a.args])).toEqual([
+      [
+        "agent_read_allow",
+        { agent: "builder", project: "shop", path: "/srv/n.md", file: true },
+      ],
+    ]);
+    expect(decided).toEqual([]);
+    expect(kept).toEqual([
+      { approval: "a1", reads: [{ approval: "a1", path: "/srv/n.md" }] },
+    ]);
+  });
+});
+
+describe("issue 3379: a Tell for an agent that isn't running", () => {
+  const rig = (line: string | null) => {
+    const said: Record<string, string> = {};
+    const held: Record<string, string> = {};
+    const h = harness({
+      running: () => Promise.resolve(false),
+      readBody: () => Promise.resolve('{"id":"polling:builder"}'),
+      hold: () => Promise.resolve(line),
+      told: {
+        read: () => said,
+        mark: (id, at) => void (said[id] = at),
+        unmark: (id) => void delete said[id],
+        keep: () => undefined,
+        wait: (id, l) => void (held[id] = l),
+        waiting: () => held,
+        arrived: (id) => void delete held[id],
+      },
+    });
+    const tell = () =>
+      handleCoachApplyRoute(
+        { method: "POST" } as http.IncomingMessage,
+        { setHeader: () => undefined } as unknown as http.ServerResponse,
+        "/api/coach/tell",
+        h.d,
+      );
+    return { h, said, held, tell };
+  };
+
+  it("is kept for its next start, once", async () => {
+    const { h, said, held, tell } = rig("line-1");
+    await tell();
+    await tell();
+    expect(h.sent.map((s) => [s.status, s.body.code ?? s.body.held])).toEqual([
+      [202, true],
+      [409, "already_told"],
+    ]);
+    expect(held).toEqual({ "polling:builder": "line-1" });
+    expect(Object.keys(said)).toEqual(["polling:builder"]);
+  });
+
+  it("that can't be kept isn't marked sent", async () => {
+    const { h, said, tell } = rig(null);
+    await tell();
+    expect([h.sent[0]!.status, h.sent[0]!.body.code]).toEqual([
+      409,
+      "not_running",
+    ]);
+    expect(said).toEqual({});
+  });
+
+  it("asked twice at once, is kept once", async () => {
+    const { h, tell } = rig("line-1");
+    await Promise.all([tell(), tell()]);
+    expect(h.sent.map((s) => s.status).sort()).toEqual([202, 409]);
   });
 });

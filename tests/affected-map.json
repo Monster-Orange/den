@@ -36,6 +36,10 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agent-reads-row-3379.browser.test.ts": [
+      "src/agents/agent-reads-routes.ts",
+      "src/settings/ui/settings-ui-projects.js"
+    ],
     "tests/unit/server/session-carry-3425.integration.test.ts": [
       "src/sign-in/carry-session.ts",
       "src/approvals/approval-routes.ts"
@@ -1997,6 +2001,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -2574,6 +2579,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -3050,6 +3056,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -3413,6 +3420,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -3708,6 +3716,7 @@
         "tests/unit/agents/trust-prompt-wait.test.ts",
         "tests/unit/cli/config-keys-in-settings.test.ts",
         "tests/unit/coach/coach-on-by-default-801.test.ts",
+        "tests/unit/coach/denials-once-3379.test.ts",
         "tests/unit/gates/box-default-1033.test.ts",
         "tests/unit/gates/classes-803.test.ts",
         "tests/unit/gates/gate-cpu-hold-load-1009.test.ts",
@@ -4027,6 +4036,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -5757,6 +5767,14 @@
     {
       "when": ["src/sessions/session-routes.ts", "src/shared/agents/pins.ts"],
       "run": ["tests/unit/server/agent-pins.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/agent-reads-routes.ts",
+        "src/settings/ui/settings-ui-projects.js"
+      ],
+      "run": ["tests/unit/server/agent-reads-row-3379.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

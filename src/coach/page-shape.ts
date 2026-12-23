@@ -40,6 +40,7 @@ export interface CoachPageFinding {
   improved: CoachImprovedShape | null;
   canImprove: boolean;
   stopped?: true;
+  waits?: true;
   told?: string;
   applied?: { at: string; undo: boolean };
 }

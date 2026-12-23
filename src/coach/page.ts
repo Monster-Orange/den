@@ -18,6 +18,7 @@ export interface PageInput {
   settings: CoachSettings;
   report: CoachReport | null;
   open: readonly (CoachFinding & {
+    reads?: unknown[];
     applied?: {
       state: string;
       at?: string;
@@ -30,6 +31,7 @@ export interface PageInput {
   seen: readonly string[];
   nextAt: number | null;
   stopped?: ReadonlySet<string>;
+  waiting?: ReadonlySet<string>;
   told?: Readonly<Record<string, string>>;
 }
 
@@ -202,7 +204,8 @@ export function buildCoachPage(i: PageInput): CoachPage {
     cost: costOf(f, days),
     ...(detailOf(f) ? { detail: detailOf(f) } : {}),
     improved: improvedOf(i.improved[f.id]),
-    canImprove: !!f.apply && f.applied?.state !== "applied",
+    canImprove:
+      !!(f.apply || f.reads?.length) && f.applied?.state !== "applied",
     ...(f.applied?.state === "applied"
       ? {
           applied: {
@@ -212,6 +215,7 @@ export function buildCoachPage(i: PageInput): CoachPage {
         }
       : {}),
     ...(i.told?.[f.id] ? { told: i.told[f.id] } : {}),
+    ...(i.told?.[f.id] && i.waiting?.has(f.id) ? { waits: true as const } : {}),
     ...(i.stopped?.has(f.agent) ? { stopped: true as const } : {}),
   }));
   const order = (a: CoachPageFinding, b: CoachPageFinding) =>

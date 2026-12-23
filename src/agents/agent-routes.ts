@@ -117,6 +117,7 @@ const AGENTS_PATH =
   /^\/api\/workspaces\/([^/]+)\/agents(?:\/([^/]+)\/(stop|resume|fresh|relaunch|remove|name|paths|persona|keep|settings|mode|handoff|clear-helpers|compacting-clear|restart|link|move|folder|file|say|order))?$/;
 
 const MODES_PATH = /^\/api\/workspaces\/([^/]+)\/agent-modes$/;
+const READS_PATH = /^\/api\/workspaces\/([^/]+)\/agent-reads$/;
 const MCP_SERVERS_PATH = /^\/api\/workspaces\/([^/]+)\/mcp-servers$/;
 const EVENT_FEEDS_PATH = /^\/api\/workspaces\/([^/]+)\/event-feeds$/;
 const EVENT_FEED_PATH = /^\/api\/workspaces\/([^/]+)\/event-feeds\/([^/]+)$/;
@@ -153,6 +154,11 @@ export async function handleAgentRoutes(
     return rotationRoute(req, res, webDeps(deps.agents));
   const mp = MODES_PATH.exec(pathname);
   if (mp) return modesRoute(req, res, mp[1], webDeps(deps.agents));
+  const reads = READS_PATH.exec(pathname);
+  if (reads) {
+    const { handleAgentReads } = await import("./agent-reads-web.js");
+    return handleAgentReads(req, res, reads[1]!, webDeps(deps.agents));
+  }
   const mcpp = MCP_SERVERS_PATH.exec(pathname);
   if (mcpp) return mcpServersRoute(req, res, mcpp[1], webDeps(deps.agents));
   const efp = EVENT_FEEDS_PATH.exec(pathname);
