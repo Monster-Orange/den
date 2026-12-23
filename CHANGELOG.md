@@ -12,6 +12,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A Den that gets its first lease during an update now rolls back to its new port, not the old one (issue 3405).
 - When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.130 on: an update into 0.4.130 still uses the older watcher (issue 3405).
 - After you press Disconnect in Settings › Hub, Personas shows the unlinked state with "Link to Hub", and new agents are no longer offered the personas read from that Hub (issue 3396). Agents already running keep their text. A token that can't be read for a moment clears nothing.
 - A skill turned off for an agent stays off when its pack is renamed (issue 3394)
