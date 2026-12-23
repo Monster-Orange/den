@@ -62,10 +62,27 @@ export async function leasePort(
   await stopOtherPort(options.port, deps);
 }
 
-export async function restartPort(
+const leaving = new Map<string, Promise<number>>();
+
+export function restartPort(
   port: number,
   holder: (port: number) => ReturnType<typeof portHolder>,
   root = getDistRoot(),
+): Promise<number> {
+  const key = `${port} ${root}`;
+  const known = leaving.get(key);
+  if (known) return known;
+  const asked = leasedPort(port, holder, root);
+  leaving.set(key, asked);
+  const forget = () => leaving.delete(key);
+  void asked.then((got) => got === port && forget(), forget);
+  return asked;
+}
+
+async function leasedPort(
+  port: number,
+  holder: (port: number) => ReturnType<typeof portHolder>,
+  root: string,
 ): Promise<number> {
   try {
     if (port !== readWebPort(root)) return port;
