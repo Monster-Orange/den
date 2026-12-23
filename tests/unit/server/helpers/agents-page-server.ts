@@ -30,6 +30,7 @@ import {
 const ENGINE = path.resolve(__dirname, "../../../..");
 
 export interface AgentsPageServer {
+  webAlso(): Promise<{ base: string; close(): Promise<void> }>;
   port: number;
   base: string;
   tmp: string;
@@ -387,6 +388,13 @@ export async function startAgentsPageServer(
     async webUp() {
       if (server) return;
       server = (await startWeb(async () => port)).server;
+    },
+    async webAlso() {
+      const other = await startWeb();
+      return {
+        base: `http://localhost:${other.port}`,
+        close: () => stopServer(other.server),
+      };
     },
     async stop() {
       if (server) await stopServer(server);
