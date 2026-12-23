@@ -33,6 +33,7 @@ import { readUserConfig, writeUserConfig } from "../shared/den-config.js";
 import { readEdgeConfig, readWebPort } from "../edge/config.js";
 import { webRouteHosts } from "../edge/render.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
+import { clearHubOffers } from "../shared/agents/hub-personas.js";
 import { readWebAuthConfig } from "../sign-in/web-session.js";
 import { stateDirShared } from "../secrets/state-folder.js";
 import { listOtherInstalls, registryDir } from "../shared/install-registry.js";
@@ -124,6 +125,7 @@ export interface HubConnectDeps {
     force: boolean,
   ) => Promise<{ revoked: number; failed: number }>;
   agentGrantSettled?: () => void;
+  clearPersonas?: () => void;
   repos?: () => string[];
   reviewProjects?: () => ReviewProject[];
   linkProject?: (ws: string, link: HubProjectLink, by: string) => void;
@@ -509,6 +511,7 @@ export function defaultHubConnectDeps(): HubConnectDeps {
       });
     },
     unrevoked: (u) => void recordUnrevoked(getStateDir(), u),
+    clearPersonas: () => clearHubOffers(getStateDir()),
     agentGrantSettled: () => {
       bestEffort(() => clearAgentsNotCovered(getStateDir()));
       void import("../notifications/notification-service.js")
@@ -956,6 +959,7 @@ export class HubConnect {
       }
     }
     await this.deps.forget(cfg).catch(() => undefined);
+    bestEffort(() => this.deps.clearPersonas?.());
     keepHubCompanyName(undefined);
     forgetHubToken(undefined, Date.now(), { now: true });
     const user = this.deps.readUser();
