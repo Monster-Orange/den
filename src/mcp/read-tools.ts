@@ -249,7 +249,7 @@ export const READ_TOOLS: DenTool[] = [
   read(
     "notifications_list",
     "Your person's bell",
-    "NT: what is in your person's bell now: `unread`, `waiting` (the agents waiting for them, and why), `groups` (by project, then agent, newest first: text, link, at, read) and `mutes`. Reads only: an agent can't mark or clear these.",
+    "NT: what is in your person's bell now: `unread`, `waiting` (the agents waiting for them, and why; with `waitingPartial: true` it may not be all of them yet), `groups` (by project, then agent, newest first: text, link, at, read) and `mutes`. Reads only: an agent can't mark or clear these.",
     {},
     async (_a, { api }) => api.get("/api/notifications"),
   ),
