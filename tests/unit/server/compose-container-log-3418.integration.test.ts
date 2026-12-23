@@ -100,7 +100,7 @@ beforeAll(async () => {
     );
     write(
       path.join(tmp, "home", "logs", r, `${r}.log`),
-      "old startup marker end-of-shim\n",
+      "startup-marker-2b8e end-of-shim\n",
     );
   }
 
@@ -121,8 +121,8 @@ beforeAll(async () => {
       'case "$*" in',
       `  *com.docker.compose.project.working_dir*) printf '${rows}\\n' ;;`,
       "  \"ps --format {{.Names}}\") printf 'shop-hub-db\\nshop-hub\\nlone-app\\n' ;;",
-      '  logs*" shop-hub") echo "live marker from the web container end-of-shim" ;;',
-      '  logs*) echo "marker of another container end-of-shim" ;;',
+      '  logs*" shop-hub") echo "web-marker-7f3a end-of-shim" ;;',
+      '  logs*) echo "other-marker-9c1d end-of-shim" ;;',
       "esac",
       "exit 0",
       "",
@@ -156,14 +156,14 @@ afterAll(async () => {
 describe("a running compose container whose name Den does not guess (issue 3418)", () => {
   it("logs_tail returns its last lines", async () => {
     const body = await tailOf("shop-hub");
-    expect(body).toContain("live marker from the web container");
-    expect(body).not.toContain("old startup marker");
+    expect(body).toContain("web-marker-7f3a");
+    expect(body).not.toContain("startup-marker-2b8e");
   }, 20_000);
 
   it("logs_search finds a line in it", async () => {
     const [hit] = (await search("shop-hub")).results;
     expect(hit.matches.map((m) => m.line).join("\n")).toContain(
-      "live marker from the web container",
+      "web-marker-7f3a",
     );
   }, 20_000);
 
@@ -173,7 +173,7 @@ describe("a running compose container whose name Den does not guess (issue 3418)
     expect(miss.looked?.dirs).toEqual([path.join(tmp, "repos", "lone-app")]);
     expect(miss.looked?.names).toContain("lone-app");
     const body = await tailOf("lone-app");
-    expect(body).not.toContain("marker of another container");
+    expect(body).not.toContain("other-marker-9c1d");
     expect(body).toContain(path.join(tmp, "repos", "lone-app"));
   }, 20_000);
 });
