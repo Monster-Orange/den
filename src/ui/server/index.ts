@@ -349,7 +349,6 @@ import { deploySessions } from "../../updates/release-deploy-session.js";
 import {
   denCliCommand,
   hasDenHostsEntry,
-  spawnDetachedWebRestart,
   webServerEnv,
 } from "../../edge/web-command.js";
 import { recordInvocation } from "../../logs-audit/dev-metrics/emit.js";
@@ -1290,7 +1289,11 @@ import {
   watchSudo,
 } from "../../secrets/sudo-store.js";
 sweepStaleSudoDirs();
-import { restartFromPage } from "./web-restart.js";
+import {
+  movedTo,
+  restartFromPage,
+  restartSoon,
+} from "./web-restart.js";
 import {
   guardStdio,
   isLostOutputError,
@@ -4443,14 +4446,8 @@ function approvalDeps(): ApprovalDeps {
         asked?.agent ? `agent:${asked.agent}` : undefined,
       );
       serverLog(`↻ web restart asked by ${by}: ${reason}`, "lifecycle");
-      setTimeout(() => {
-        try {
-          spawnDetachedWebRestart(PORT);
-        } catch (e) {
-          serverLog(`  ⚠ web restart failed to spawn: ${(e as Error).message}`);
-        }
-      }, 250);
-      return { ok: true, restarting: true, pid: process.pid };
+      const moved = await restartSoon(PORT, serverLog);
+      return { ok: true, restarting: true, pid: process.pid, ...moved };
     },
     installPersonal: isPersonalInstall,
     denVersion: () => engineVersion() ?? null,
@@ -4522,15 +4519,7 @@ function approvalDeps(): ApprovalDeps {
         ...(auto && autoRestartHold ? { beforeRestart: autoRestartHold } : {}),
         restart: () => {
           serverLog(`↻ update restart asked by ${by}: ${reason}`, "lifecycle");
-          setTimeout(() => {
-            try {
-              spawnDetachedWebRestart(PORT);
-            } catch (e) {
-              serverLog(
-                `  ⚠ web restart failed to spawn: ${(e as Error).message}`,
-              );
-            }
-          }, 250);
+          void restartSoon(PORT, serverLog);
         },
         port: PORT,
         pid: process.pid,
@@ -4541,7 +4530,7 @@ function approvalDeps(): ApprovalDeps {
           ? `Den ${res.from} → ${res.to}: installed, doctor ran, restarting (the watch rolls back if ${res.to} isn't up in ${Math.round(waitMs / 1000)} s)`
           : `not updated: ${res.error}`,
       );
-      return res;
+      return res.ok ? { ...res, ...(await movedTo(PORT)) } : res;
     },
     report: reportHeld(reportRouteDeps()),
     testPersonSetup: testPersonSetupAction(testPersonSetupDeps()),

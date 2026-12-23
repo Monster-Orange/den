@@ -4,24 +4,37 @@ import { restartPort } from "../../edge/server-web-up.js";
 import { spawnDetachedWebRestart } from "../../edge/web-command.js";
 import { sendJson } from "./http-helpers.js";
 
+const leased = (current: number) =>
+  restartPort(current, async (p) =>
+    p === current ? { kind: "ours" } : portHolder(p, () => false),
+  );
+
+export async function movedTo(current: number): Promise<{ port?: number }> {
+  const port = await leased(current);
+  return port === current ? {} : { port };
+}
+
+export async function restartSoon(
+  current: number,
+  log: (line: string) => void,
+  delayMs = 250,
+): Promise<{ port?: number }> {
+  const moved = await movedTo(current);
+  setTimeout(() => {
+    try {
+      spawnDetachedWebRestart(moved.port ?? current);
+    } catch (e) {
+      log(`  ⚠ web restart failed to spawn: ${(e as Error).message}`);
+    }
+  }, delayMs);
+  return moved;
+}
+
 export async function restartFromPage(
   res: http.ServerResponse,
   current: number,
   log: (line: string) => void,
 ): Promise<void> {
-  const port = await restartPort(current, async (p) =>
-    p === current ? { kind: "ours" } : portHolder(p, () => false),
-  );
-  sendJson(res, {
-    restarting: true,
-    pid: process.pid,
-    ...(port === current ? {} : { port }),
-  });
-  setImmediate(() => {
-    try {
-      spawnDetachedWebRestart(port);
-    } catch (e) {
-      log(`  ⚠ web restart failed to spawn: ${(e as Error).message}`);
-    }
-  });
+  const moved = await restartSoon(current, log, 0);
+  sendJson(res, { restarting: true, pid: process.pid, ...moved });
 }

@@ -1,3 +1,5 @@
+import * as net from "net";
+import * as http from "http";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -299,6 +301,35 @@ describe("the approval dialog (ON-3)", () => {
       timeout: 15_000,
     });
     await p.context().close();
+  }, 90_000);
+
+  it("issue 3426: a restart allowed in the dialog opens the page on the port Den moved to", async () => {
+    if (skip()) return;
+    const id = await ask("den_restart", { reason: "onto a new port" });
+    const moved = http.createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end("<!doctype html><title>moved</title>");
+    });
+    await new Promise<void>((done) => moved.listen(0, "127.0.0.1", done));
+    const to = (moved.address() as net.AddressInfo).port;
+    const p = await page(true);
+    await p.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
+    await p.click("#den-ap-review");
+    await p.route("**/api/approvals/*/decide", (r) =>
+      r.fulfill({
+        json: {
+          ok: true,
+          id,
+          action: "den_restart",
+          state: "done",
+          result: { ok: true, restarting: true, pid: 1, port: to },
+        },
+      }),
+    );
+    await p.click("#den-ap-allow");
+    await p.waitForURL((u) => u.port === String(to), { timeout: 20_000 });
+    await p.context().close();
+    moved.close();
   }, 90_000);
 
   it("issue 199: a project's mode names the agents with their own; Allow keeps theirs unless the person makes them follow", async () => {

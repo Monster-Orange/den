@@ -42,6 +42,7 @@ export function restartDen({
   post = true,
   from = undefined,
   button = undefined,
+  port = undefined,
 } = {}) {
   if (running) return running;
   running = (async () => {
@@ -50,7 +51,10 @@ export function restartDen({
     return busyAction(
       "restart-den",
       async (headers) => {
-        if (!post) return Promise.resolve({});
+        if (!post) {
+          await openOnPort(port, was);
+          return {};
+        }
         const api = window.denShell?.api;
         const body = from ? { from } : {};
         if (!api) throw new Error("restart needs the page's shell");
