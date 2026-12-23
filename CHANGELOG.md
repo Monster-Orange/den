@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.130] - unreleased
 
+### Changed
+
+- When the shared edge has taken over a Den's edge folder, Den leaves it alone (issue 2744): no route copy, no `edge up` or `edge down`, no new claim files. If you undo the takeover in the shared edge, Den goes back to its own files without a restart. Den marks its own claim files and route files so the shared edge can tell it is current. Restart Den's web server after upgrading.
+
 ## [0.4.129] - unreleased
 
 ### Added
