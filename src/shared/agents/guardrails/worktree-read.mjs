@@ -54,13 +54,18 @@ function namedBack(top) {
   return real(path.resolve(entry, back)) === real(dot);
 }
 
+function ownRegistry(common) {
+  const at = path.join(common, "worktrees");
+  return real(at) === at ? at : null;
+}
+
 function ownsCommon(repo, common) {
   const top = checkoutOf(repo);
   if (!top) return false;
   const dot = path.join(top, ".git");
   const st = fs.lstatSync(dot);
   if (st.isDirectory()) return common === real(dot);
-  const registry = real(path.join(common, "worktrees"));
+  const registry = ownRegistry(common);
   return st.isFile() && pointsBack(top, registry) && namedBack(top);
 }
 
@@ -69,7 +74,7 @@ export function worktreesOf(repo, home = process.env.HOME) {
     const common = git(repo, ["rev-parse", "--git-common-dir"]).trim();
     const shared = real(path.resolve(repo, common));
     if (!shared || !ownsCommon(repo, shared)) return [];
-    const registry = real(path.join(shared, "worktrees"));
+    const registry = ownRegistry(shared);
     if (!registry) return [];
     const mine = home && real(home);
     return git(repo, ["worktree", "list", "--porcelain"])

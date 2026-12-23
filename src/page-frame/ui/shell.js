@@ -51,7 +51,7 @@
     var dk = (a && a.detailKeys) || [];
     return ((a && a.details) || []).map(function (l, i) {
       var k = dk[i];
-      return k && k.key ? t(k.key, k.vars || {}) : String(l);
+      var v = (k && k.vars) || {}; return k && k.key ? t(k.key, v.settings === "Settings" ? Object.assign({}, v, { settings: t("n.settings") }) : v) : String(l);
     });
   }
   window.denApDetailLines = apDetailLines;
@@ -3906,7 +3906,7 @@
     var note = $("den-ap-note");
     note.hidden = !a.note;
     note.textContent = a.note ? t("ap.says") + " “" + a.note + "”" : "";
-    import("/card-lines.js").then(function (m) { m.fillCardLines($("den-ap-det"), a, apDetailLines); });
+    $("den-ap-det").textContent = apDetailLines(a).join("\n"); import("/card-lines.js").then(function (m) { if (ap.shown === a) m.fillCardLines($("den-ap-det"), a, apDetailLines); }).catch(function () {});
     var own = a.ownMode || [];
     $("den-ap-own").hidden = !own.length;
     $("den-ap-own-h").textContent = own.length ? t("ap.own.h") : "";

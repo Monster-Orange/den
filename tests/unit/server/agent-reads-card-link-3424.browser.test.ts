@@ -102,4 +102,36 @@ describe("issue 3424: Settings on the Allow card is a link", () => {
     await landed(p);
     await p.context().close();
   }, 90_000);
+
+  it("shows each request its own lines when the link module can't load", async () => {
+    if (!browser) return;
+    const r = await fetch(`${s!.base}/api/approvals`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...denAuth(s!.stateDir) },
+      body: JSON.stringify({
+        action: "agent_read_allow",
+        args: { agent: "ana", project: "north", path: "/var/tmp" },
+      }),
+    });
+    expect(r.status).toBe(202);
+    const p = await page(390);
+    await p.route("**/card-lines.js*", (x) => x.abort());
+    await p.reload();
+    const det = p.locator("#den-ap-det");
+    const seen: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      await p.locator("#den-ap-review").click({ timeout: 20_000 });
+      const text = (await det.textContent()) ?? "";
+      seen.push(/\/private\/var\/(log|tmp)/.exec(text)?.[1] ?? "none");
+      await p.locator("#den-ap-later").click();
+      if (i === 0)
+        await until(
+          "the next request",
+          async () => !((await det.textContent()) ?? "").includes(seen[0]),
+          { timeout: 15_000 },
+        );
+    }
+    expect([...seen].sort()).toEqual(["log", "tmp"]);
+    await p.context().close();
+  }, 90_000);
 });

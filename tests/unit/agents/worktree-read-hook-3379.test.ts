@@ -239,6 +239,14 @@ describe("a grant or a repo pointed somewhere else (issue 3424)", () => {
     expect(decide("Read", { file_path: at })).toBeNull();
   });
 
+  it("does not open them through a worktrees folder linked to theirs", () => {
+    const { common, at } = otherProject();
+    const own = path.join(repo, ".git", "worktrees");
+    fs.rmSync(own, { recursive: true });
+    fs.symlinkSync(path.join(common, "worktrees"), own);
+    expect(decide("Read", { file_path: at })).toBeNull();
+  });
+
   it("still reads the worktrees when the project's repo is itself one", () => {
     const second = path.join(dir, "app-second");
     git("worktree", "add", "-q", second, "-b", "second");
