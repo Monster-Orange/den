@@ -191,9 +191,9 @@ describe("issue 3379: the dialog says what Apply will do", () => {
     expect(html).not.toContain("<textarea");
   });
 
-  it("says under each path why nothing can be ticked", () => {
+  it("says under a closed path why, and offers no box without an offer", () => {
     const html = improveDialogBody(F);
-    expect(html.match(/co\.im\.path\.later/g)).toHaveLength(1);
+    expect(html).not.toContain("data-grant");
     expect(html.match(/co\.im\.hidden/g)).toHaveLength(1);
   });
 });

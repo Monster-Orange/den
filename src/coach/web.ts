@@ -21,6 +21,7 @@ import {
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import {
   applyLinkOf,
+  type ApplyLink,
   applyStateOf,
   applyViewOf,
   linkApply,
@@ -207,6 +208,21 @@ function lookups(host: CoachWebHost) {
 
 type Lookups = ReturnType<typeof lookups>;
 
+function readsView(look: Lookups, link: ApplyLink) {
+  if (!link.reads) return {};
+  const reads = link.reads.map((r) => ({
+    path: r.path,
+    state: look.coachHeldState(r.approval),
+  }));
+  return {
+    reads,
+    lines: !link.reads.some((r) => r.approval === link.approval),
+    ...(reads.some((r) => r.state === "waiting")
+      ? { state: "waiting" as const }
+      : {}),
+  };
+}
+
 function offersOf(
   look: Lookups,
   f: {
@@ -267,15 +283,8 @@ function withApplyState<
       ? {
           ...f,
           applied: {
-            ...(links[f.id].reads
-              ? {
-                  reads: links[f.id].reads!.map((r) => ({
-                    path: r.path,
-                    state: look.coachHeldState(r.approval),
-                  })),
-                }
-              : {}),
             ...look.coachHeldView(links[f.id].approval),
+            ...readsView(look, links[f.id]),
             approval: links[f.id].approval,
             at: links[f.id].at,
             ...(links[f.id].undo &&

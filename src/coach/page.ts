@@ -18,6 +18,7 @@ export interface PageInput {
   settings: CoachSettings;
   report: CoachReport | null;
   open: readonly (CoachFinding & {
+    reads?: unknown[];
     applied?: {
       state: string;
       at?: string;
@@ -202,7 +203,8 @@ export function buildCoachPage(i: PageInput): CoachPage {
     cost: costOf(f, days),
     ...(detailOf(f) ? { detail: detailOf(f) } : {}),
     improved: improvedOf(i.improved[f.id]),
-    canImprove: !!f.apply && f.applied?.state !== "applied",
+    canImprove:
+      !!(f.apply || f.reads?.length) && f.applied?.state !== "applied",
     ...(f.applied?.state === "applied"
       ? {
           applied: {
