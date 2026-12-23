@@ -34,6 +34,7 @@ const OWN = [
 const OWN_SKIPPED = "Release notes";
 const kept = new Map<string, { name: string; body: string }>();
 const failing = new Set<string>();
+let held: Promise<void> = Promise.resolve();
 const posted: string[] = [];
 
 function fakeHub(req: http.IncomingMessage, res: http.ServerResponse): void {
@@ -46,17 +47,21 @@ function fakeHub(req: http.IncomingMessage, res: http.ServerResponse): void {
   if (req.method === "POST") {
     let text = "";
     req.on("data", (d) => (text += String(d)));
-    req.on("end", () => {
-      const p = JSON.parse(text) as {
-        slug: string;
-        name: string;
-        body: string;
-      };
-      if (failing.has(p.slug)) return send(503, {});
-      posted.push(p.slug);
-      kept.set(p.slug, p);
-      send(201, { id: `rec_${p.slug}` });
-    });
+    req.on(
+      "end",
+      () =>
+        void held.then(() => {
+          const p = JSON.parse(text) as {
+            slug: string;
+            name: string;
+            body: string;
+          };
+          if (failing.has(p.slug)) return send(503, {});
+          posted.push(p.slug);
+          kept.set(p.slug, p);
+          send(201, { id: `rec_${p.slug}` });
+        }),
+    );
     return;
   }
   const row = (slug: string) => ({
@@ -362,6 +367,31 @@ describe("2474: Copy all to Hub on the Personas page", () => {
     },
     120_000,
   );
+
+  it("two quick presses run once, with the button off while it runs", async () => {
+    if (!browser) return;
+    start();
+    const p = await pane(VIEWS[0]);
+    const asked: string[] = [];
+    p.on("request", (r) => {
+      if (r.url().includes("/personas/copy-all")) asked.push(r.method());
+    });
+    let release = () => {};
+    held = new Promise((r) => (release = r));
+    await p.$eval(at("copyall"), (b) => {
+      (b as HTMLButtonElement).click();
+      (b as HTMLButtonElement).click();
+    });
+    await p.waitForSelector(`${DLG}[data-cpa="list"]`);
+    await press(p, "ok");
+    await p.waitForSelector(`${at("copyall")}:disabled`);
+    release();
+    await toast(p, "ok");
+    await p.waitForSelector(`${at("copyall")}:not(:disabled)`);
+    expect(asked).toEqual(["GET", "POST"]);
+    expect(posted).toHaveLength(2);
+    await p.context().close();
+  }, 120_000);
 
   it("Cancel writes nothing", async () => {
     if (!browser) return;

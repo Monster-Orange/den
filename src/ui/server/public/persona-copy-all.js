@@ -105,15 +105,21 @@ async function partFailure(ctx, sent, outcomes) {
   });
 }
 
-async function call(ctx, run) {
+async function call(ctx, request) {
   let out = null;
-  await busy(async (headers) => {
-    try {
-      out = await run(headers);
-    } catch (e) {
-      say("error", t(ctx.why(e?.data?.code ?? e?.code), { field: "" }));
-    }
-  }, ctx.anchor);
+  const button = ctx.anchor;
+  if (button) button.disabled = true;
+  try {
+    await busy(async (headers) => {
+      try {
+        out = await request(headers);
+      } catch (e) {
+        say("error", t(ctx.why(e?.data?.code ?? e?.code), { field: "" }));
+      }
+    }, button);
+  } finally {
+    if (button) button.disabled = false;
+  }
   return out;
 }
 
@@ -162,7 +168,19 @@ async function retry(ctx, seen, ids) {
   await send(ctx, items);
 }
 
+let running = false;
+
 export async function copyAll(ctx) {
+  if (running) return;
+  running = true;
+  try {
+    await run(ctx);
+  } finally {
+    running = false;
+  }
+}
+
+async function run(ctx) {
   const plan = await readPlan(ctx);
   if (!plan) return;
   if (!writes(plan.items).length) return say("ok", t("pe.copyAll.nothing"));

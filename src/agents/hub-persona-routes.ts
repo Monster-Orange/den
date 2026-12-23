@@ -98,18 +98,36 @@ async function copy(
   sendJson(res, r, r.ok ? 201 : STATUS[r.code]);
 }
 
+const ACTIONS = ["copy", "rename", "skip_match"];
+
+const isEntry = (v: unknown) => {
+  const e = (v ?? {}) as Record<string, unknown>;
+  return (
+    ["id", "slug", "name", "hash"].every((k) => typeof e[k] === "string") &&
+    ACTIONS.includes(e.action as string)
+  );
+};
+
+function planFrom(body: string): unknown[] | null {
+  try {
+    const { plan } = JSON.parse(body) as { plan?: unknown };
+    return Array.isArray(plan) && plan.every(isEntry) ? plan : null;
+  } catch {
+    return null;
+  }
+}
+
 async function copyAll(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   d: AgentsResolved,
 ): Promise<void> {
-  const { plan } = JSON.parse((await readBody(req)) || "{}") as {
-    plan?: unknown;
-  };
+  const plan = planFrom(await readBody(req));
+  if (!plan) return sendJson(res, { ok: false, code: "bad_request" }, 400);
   const by = principalOf(req);
   const r = await runPersonaCopyAll(
     d,
-    { plan: Array.isArray(plan) ? plan : [] },
+    { plan },
     by ? { id: "", decidedBy: by } : undefined,
   );
   if ("outcomes" in r) sendJson(res, { ok: true, outcomes: r.outcomes });

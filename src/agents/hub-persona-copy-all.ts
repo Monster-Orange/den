@@ -203,7 +203,8 @@ export async function runPersonaCopyAll(
   const outcomes: { id: string; outcome: CopyOutcome }[] = [];
   let failed = 0;
   let wrote = false;
-  for (const was of args.plan as Agreed[]) {
+  const listed = new Map((args.plan as Agreed[]).map((i) => [i.id, i]));
+  for (const was of listed.values()) {
     const is = fresh.get(was.id);
     const p = now.own.get(was.id);
     let outcome: CopyOutcome;

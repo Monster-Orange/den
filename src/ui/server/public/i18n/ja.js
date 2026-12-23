@@ -838,10 +838,12 @@
     "busy.edgeW": "エッジを起動しています…",
     "busy.edgeS": "エッジを起動しました",
     "busy.edgeF": "エッジを起動できませんでした。",
-    "edge.adopted.title": "この edge は den-edge が管理しています",
+    "edge.adopted.title":
+      "この edge は den-edge が管理しています",
     "edge.adopted.line":
       "この edge は den-edge が管理しているため、Den は変更しません。戻すには、den-edge で引き継ぎを取り消してください。Den のサインイン用 Cookie は Web ポートごとの名前で、そのポートが変わることがあるため、もう一度サインインが必要になる場合があります。",
-    "edge.adopted.docs": "取り消し方",
+    "edge.adopted.docs":
+      "取り消し方",
     "busy.testPersonW": "テスト用の人物を設定しています…",
     "busy.testPersonS": "テスト用の人物を設定しました",
     "busy.testPersonF": "テスト用の人物を設定できませんでした。",
