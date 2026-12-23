@@ -4293,7 +4293,6 @@
       "どの設定でも開けないファイルを要求しないよう {agent} に伝えます。",
     "co.ap.will.allow":
       "{agent} が {rule} を確認なしで実行できるようにします。",
-    "co.im.path.later": "ここからファイルを許可することは、まだできません。",
     "co.im.read": "{agent} に {path} の読み取りを許可する",
     "co.im.read.file": "{agent} に {path} の読み取りを許可する（このファイルのみ）",
     "co.im.read.link": "{agent} のサンドボックス設定",

@@ -75,6 +75,7 @@ describe("issue 3379: Settings › Project › What each agent may also read", (
     expect(sent).toHaveLength(0);
     await pressFooterSave(p);
     await until("the add", async () => sent.length === 1, { timeout: 15_000 });
+    await field.waitFor({ state: "detached", timeout: 15_000 });
     expect(
       await row.locator("button[data-dn-queue]").getAttribute("class"),
     ).not.toContain("danger");
