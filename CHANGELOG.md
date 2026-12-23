@@ -6,6 +6,11 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.130] - unreleased
 
+### Added
+
+- An agent can rehearse a database rollback before a deploy (issue 3401): `db_rollback_rehearse`, a held write that always asks. It builds the service's new image, fills a throwaway Postgres from a dump, runs the apply SQL files and then the undo SQL files, checks the schema is as before, and starts the image the service runs now against that copy. The running stack is not touched, and everything made is removed, at the next start of Den too.
+- `image_rollback_keep`, a held write that always asks, tags the image a service runs now so a bad deploy can go back to it. Den keeps the newest 3 per service; the card names any older tag it would remove.
+
 ### Changed
 
 - When the shared edge has taken over a Den's edge folder, Den leaves it alone (issue 2744): no route copy, no `edge up` or `edge down`, no new claim files. To undo the takeover, follow "Undo a takeover" in den-edge's README (https://github.com/Monster-Orange/den-edge#undo-a-takeover): a Den that registered with the shared edge also needs `edge.server: off` and a web server restart. Den marks its own claim files and route files so the shared edge can tell it is current. Restart Den's web server after upgrading.
@@ -13,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - Coach's Improve dialog now shows the files an agent couldn't read and lets you allow the folders, each after your Allow in the bell; agents can read every worktree of their project; Settings lists what each agent may also read; and a Tell for an agent that isn't running waits for its next start, with a Start button on the row (issue 3379).
+- Just after a restart, Den no longer says nobody is waiting while the bell still holds an agent's question (issue 3377): the waiting list is read back from the store before the server answers. When Den can't yet tell, the notifications answer says `waitingPartial`
 - A Den that gets its first lease during an update now rolls back to its new port, not the old one (issue 3405).
 - When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.130 on: an update into 0.4.130 still uses the older watcher (issue 3405).
 - After you press Disconnect in Settings › Hub, Personas shows the unlinked state with "Link to Hub", and new agents are no longer offered the personas read from that Hub (issue 3396). Agents already running keep their text. A token that can't be read for a moment clears nothing.

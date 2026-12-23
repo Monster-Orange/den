@@ -46,6 +46,8 @@ export const WRITE_KINDS = [
   ["tests", "gate_runner_token_create"],
   ["tests", "gate_runner_entry_set"],
   ["tests", "test_person_setup"],
+  ["tests", "db_rollback_rehearse"],
+  ["tests", "image_rollback_keep"],
   ["keys", "embed_key_create"],
   ["keys", "embed_key_revoke"],
 ];

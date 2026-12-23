@@ -180,6 +180,16 @@ export const HELD_WRITE_RISK: Readonly<
     why: "puts agents from before the agent sandbox into it: it narrows what they may do",
   },
   service_try: { risk: "routine", why: "starts a service locally" },
+  db_rollback_rehearse: {
+    personal: "keep",
+    risk: "critical",
+    why: "builds and runs a project's images against a copy of its data",
+  },
+  image_rollback_keep: {
+    personal: "keep",
+    risk: "critical",
+    why: "tags an image and may remove an older rollback tag",
+  },
   verify_run: {
     personal: "keep",
     risk: "critical",

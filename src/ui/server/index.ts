@@ -48,6 +48,7 @@ import {
   attentionDetail,
   attentionActivity,
   attentionWaiting,
+  refilledAfter,
   notificationDeps,
 } from "../../notifications/notification-service.js";
 import type { UpdateWait } from "../../updates/update-check.js";
@@ -62,7 +63,11 @@ import {
   updateWaitNotes,
 } from "../../updates/update-check.js";
 import { applyKeepAlive } from "../../shared/http/keep-alive.js";
-import { deliveryHeld, typingHeld } from "../../notifications/attention.js";
+import {
+  deliveryHeld,
+  typingHeld,
+  withApprovals,
+} from "../../notifications/attention.js";
 import { pausedAgents, startAgentWatches } from "./context-watch-service.js";
 import { contextWatchSettings } from "../../shared/agents/context-watch.js";
 import {
@@ -5240,11 +5245,7 @@ function scheduleDeps(): ScheduleServerDeps {
   };
 }
 function waitingAgentIds(): Set<string> {
-  const out = new Set<string>(attentionWaiting().keys());
-  if (!approvals) return out;
-  for (const actor of approvals.queue.waitingActors())
-    if (actor.startsWith("agent:")) out.add(actor.slice("agent:".length));
-  return out;
+  return new Set(waitingReasons().keys());
 }
 
 function needsYouCount(): Promise<number> {
@@ -5276,12 +5277,8 @@ function deliveryHeldIds(): Set<string> {
 }
 
 function waitingReasons(): Map<string, string> {
-  const out = new Map<string, string>(attentionWaiting());
-  if (approvals)
-    for (const actor of approvals.queue.waitingActors())
-      if (actor.startsWith("agent:"))
-        out.set(actor.slice("agent:".length), "approval");
-  return out;
+  const actors = approvals?.queue.waitingActors() ?? [];
+  return withApprovals(attentionWaiting(), actors);
 }
 
 function embedWaitingOf(agent: string): EmbedWaiting | null {
@@ -10417,7 +10414,7 @@ try {
 } catch (e) {
   serverLog(`gate store: ${(e as Error).message}`, "lifecycle");
 }
-void CRASH_GATE.then(() => {
+void refilledAfter(CRASH_GATE).then(() => {
   server.listen(PORT, BIND_HOST, () => {
     startLagWatch();
     void printBanner(ADDRESS ?? readWebUrl());
