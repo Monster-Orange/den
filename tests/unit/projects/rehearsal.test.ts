@@ -258,6 +258,11 @@ describe("rehearsal", () => {
       { appEnv: ["DB=postgres://u:p@host.docker.internal/app"] },
       "names_host",
     ],
+    [
+      "a setting that names the host as colima does",
+      { appEnv: ["DB=postgres://u:p@host.lima.internal/app"] },
+      "names_host",
+    ],
   ])("%s is refused before the card", async (_n, options, code) => {
     const docker = fakeDocker(options);
     const p = await planRehearsal(target(), input(), docker.run);

@@ -13,7 +13,7 @@ const MAX_SQL_FILES = 20;
 const ISOLATED_SINCE = 28;
 const ROLE = /^[A-Za-z_][A-Za-z0-9_$]{0,62}$/;
 const HOST_NAMES =
-  /host\.docker\.internal|gateway\.docker\.internal|host\.orb\.internal|host\.containers\.internal|docker\.for\.(mac|win)\./i;
+  /host\.docker\.internal|gateway\.docker\.internal|host\.orb\.internal|host\.lima\.internal|host\.containers\.internal|docker\.for\.(mac|win)\./i;
 
 export interface RehearsalInput {
   dump: string;
