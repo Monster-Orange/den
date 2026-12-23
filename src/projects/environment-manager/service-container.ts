@@ -4,9 +4,14 @@ import { resolveStackWorkspaces } from "../stacks/status.js";
 import {
   findConventionalContainer,
   pickConventionalContainer,
+  runningComposeRows,
+  runningComposeRowsAsync,
   runningDockerNames,
   runningDockerNamesAsync,
 } from "./opctl.js";
+import { pickComposeContainer } from "./compose-container.js";
+
+export { containerMissLine } from "./compose-container.js";
 
 export function findStackServiceContainer(
   repoName: string,
@@ -52,7 +57,8 @@ export function findServiceContainer(
 ): string | null {
   return (
     findStackServiceContainer(repoName, repoPath, subsystem) ??
-    findConventionalContainer(repoName, repoPath, subsystem)
+    findConventionalContainer(repoName, repoPath, subsystem) ??
+    findComposeContainer(repoName, repoPath, subsystem)
   );
 }
 
@@ -66,6 +72,37 @@ export async function findServiceContainerAsync(
   const stack = stackCandidates(repoName, repoPath, subsystem);
   return (
     stack?.find((c) => running.includes(c)) ??
-    pickConventionalContainer(running, repoName, repoPath, subsystem)
+    pickConventionalContainer(running, repoName, repoPath, subsystem) ??
+    (await findComposeContainerAsync(repoName, repoPath, subsystem))
   );
+}
+
+function findComposeContainer(
+  repoName: string,
+  repoPath: string | undefined,
+  subsystem: string | undefined,
+): string | null {
+  if (!repoPath || !subsystem) return null;
+  try {
+    const rows = runningComposeRows();
+    return pickComposeContainer(rows, repoName, repoPath, subsystem);
+  } catch {
+    return null;
+  }
+}
+
+async function findComposeContainerAsync(
+  repoName: string,
+  repoPath: string | undefined,
+  subsystem: string | undefined,
+): Promise<string | null> {
+  if (!repoPath || !subsystem) return null;
+  try {
+    const rows = await runningComposeRowsAsync();
+    return rows
+      ? pickComposeContainer(rows, repoName, repoPath, subsystem)
+      : null;
+  } catch {
+    return null;
+  }
 }

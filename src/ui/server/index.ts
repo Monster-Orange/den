@@ -223,7 +223,7 @@ import {
   scopeView,
   storedView,
 } from "../../projects/environment-manager/scope.js";
-import { findServiceContainerAsync } from "../../projects/environment-manager/service-container.js";
+import { containerMissLine, findServiceContainerAsync } from "../../projects/environment-manager/service-container.js";
 import { gitReadsAtOnce } from "../../shared/git-reads.js";
 import { readRepoHeads } from "../../gate/test-sources.js";
 import {
@@ -7799,10 +7799,9 @@ async function handleRequest(
     };
 
     const startDaemonFileFallback = (): void => {
-      emit({
-        type: "line",
-        text: "── container log unavailable — watching startup log ──",
-      });
+      const p = tailResolved?.repoPath;
+      const text = containerMissLine(repoName, p, svcName);
+      emit({ type: "line", text });
       currentProc = spawnStreaming(
         tailCmd,
         tailArgs,
@@ -7850,9 +7849,8 @@ async function handleRequest(
             quickTimer = null;
             lineBuffer.length = 0;
             void startDockerFallback().then(async (streaming) => {
-              if (streaming) {
-                /* empty */
-              } else if (fs.existsSync(daemonLogPath)) {
+              if (streaming) return;
+              if (fs.existsSync(daemonLogPath)) {
                 startDaemonFileFallback();
               } else if (retryCount < MAX_RETRIES) {
                 retryCount++;

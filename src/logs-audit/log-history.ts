@@ -8,6 +8,10 @@ import { resolveServiceInProjects } from "../projects/environment-manager/servic
 import { checkServiceHealth } from "../projects/environment-manager/health.js";
 import { getServiceLogPath } from "../shared/process/spawn-streaming.js";
 import { readManifest } from "../projects/manifest/read-manifest.js";
+import {
+  containerLook,
+  type ContainerLook,
+} from "../projects/environment-manager/compose-container.js";
 import type { Environment, LogSource } from "../shared/types/index.js";
 import { getStateDir } from "../shared/paths.js";
 
@@ -447,6 +451,7 @@ export interface SystemSearchResult {
   error?: string;
   t?: ReasonWords;
   skipped?: boolean;
+  looked?: ContainerLook;
 }
 
 const TS_PREFIX = /^(\d{4}-\d{2}-\d{2}T\S+Z)\s?/;
@@ -506,8 +511,16 @@ export async function searchSystemHistory(
     env,
     workspace,
   );
+  const lookedFor = (): ContainerLook => {
+    const found = resolveServiceInProjects(
+      [`${system.repo}/${system.service}`, system.repo],
+      workspace,
+    );
+    return containerLook(system.repo, found.resolved?.repoPath, system.service);
+  };
   if (source.kind === "unsupported") {
     return {
+      ...(source.t?.key === "lg.why.noSource" ? { looked: lookedFor() } : {}),
       system: label,
       matches: [],
       truncated: false,
@@ -527,7 +540,13 @@ export async function searchSystemHistory(
         (await checkServiceHealth(resolved, env as Environment)).health ===
           "ok");
     if (!running) {
-      return { system: label, matches: [], truncated: false, skipped: true };
+      return {
+        system: label,
+        matches: [],
+        truncated: false,
+        skipped: true,
+        looked: lookedFor(),
+      };
     }
   }
 
@@ -570,7 +589,8 @@ export async function searchSystemHistory(
           stdout ?? "",
           MAX_MATCHES_PER_SYSTEM,
         );
-        resolve({ system: label, matches, truncated });
+        const looked = source.kind === "file" ? { looked: lookedFor() } : {};
+        resolve({ system: label, matches, truncated, ...looked });
       },
     );
   });

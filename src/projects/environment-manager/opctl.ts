@@ -66,6 +66,17 @@ export function isOpctlContainerFor(name: string, base: string): boolean {
   return suffix.length > 0 && !suffix.includes("_");
 }
 
+const COMPOSE_ROWS = [
+  "ps",
+  "--format",
+  [
+    "{{.Names}}",
+    '{{.Label "com.docker.compose.project.working_dir"}}',
+    '{{.Label "com.docker.compose.service"}}',
+    '{{.Label "com.docker.compose.oneoff"}}',
+  ].join("\t"),
+];
+
 export function runningDockerNames(): string[] {
   return execSync('docker ps --format "{{.Names}}"', {
     encoding: "utf-8",
@@ -336,3 +347,16 @@ export const listRunningOpctlContainersAsync = shared(
     return [...byBase.values()];
   },
 );
+
+export const runningComposeRowsAsync = shared(
+  async (): Promise<string[] | null> =>
+    (await execOut("docker", COMPOSE_ROWS))?.split("\n") ?? null,
+);
+
+export function runningComposeRows(): string[] {
+  return execFileSync("docker", COMPOSE_ROWS, {
+    encoding: "utf-8",
+    stdio: ["ignore", "pipe", "ignore"],
+    timeout: 5_000,
+  }).split("\n");
+}
