@@ -61,6 +61,18 @@ describe("what no setting can open (issue 3379)", () => {
     expect(refused(at("Projects/notes/keys/config"))).toBe(true);
   });
 
+  it.each(["library/Keychains", "LIBRARY/application support/x"])(
+    "whatever the letter case: ~/%s",
+    (p) => expect(refused(at(p))).toBe(true),
+  );
+
+  const anyCase = fs.existsSync(__filename.toUpperCase()) ? it : it.skip;
+
+  anyCase.each([".ssh/config", "den-state/agents.json", ".aws/x"])(
+    "when a folder of the home path is typed in another case: ~/%s",
+    (p) => expect(refused(path.join(tmp, "HOME", p))).toBe(true),
+  );
+
   it.each(["Library/Logs/probe", "Projects/notes", "Downloads/plan.md"])(
     "an ordinary place can be opened: ~/%s",
     (p) => expect(refused(at(p))).toBe(false),

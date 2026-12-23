@@ -144,4 +144,38 @@ describe("a folder or file the person allowed (issue 3379)", () => {
     expect(read(args, env_)).toBe("");
     expect(read(args, path.join(dir, "logs", "link.txt"))).toBe("");
   });
+
+  const grep = (args: string[], at: Record<string, unknown>) => {
+    const out = ask(args, "Grep", { pattern: "x", ...at });
+    return out
+      ? (JSON.parse(out).hookSpecificOutput.permissionDecision as string)
+      : null;
+  };
+
+  it.each([{}, { glob: ".env" }, { output_mode: "content" }])(
+    "denies a Grep of a folder that holds a secret file anywhere below: %j",
+    (more) => {
+      const logs = path.join(dir, "logs");
+      file(path.join(logs, "a.log"));
+      file(path.join(logs, "deep", "er", ".env"));
+      const args = ["--allow", logs];
+      expect(grep(args, { path: logs, ...more })).toBe("deny");
+    },
+  );
+
+  it("still greps a file, and a folder with no secret file in it", () => {
+    const logs = path.join(dir, "logs");
+    const log = file(path.join(logs, "ok", "a.log"));
+    file(path.join(logs, "id_rsa"));
+    const args = ["--allow", logs];
+    expect(grep(args, { path: log })).toBe("allow");
+    expect(grep(args, { path: path.dirname(log) })).toBe("allow");
+  });
+
+  const anyCase = fs.existsSync(__filename.toUpperCase()) ? it : it.skip;
+
+  anyCase("matches an allowed folder typed in another letter case", () => {
+    const log = file(path.join(dir, "logs", "a.log"));
+    expect(read(["--allow", path.join(dir, "LOGS")], log)).toContain('"allow"');
+  });
 });

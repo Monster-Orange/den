@@ -8,7 +8,7 @@ const PATH_OF = { Read: "file_path", Grep: "path", Glob: "path" };
 
 const real = (p) => {
   try {
-    return fs.realpathSync(p);
+    return fs.realpathSync.native(p);
   } catch {
     return null;
   }
@@ -82,23 +82,51 @@ export function readsAllowed(input, allowed) {
   });
 }
 
+const MOST_ENTRIES = 50_000;
+
+function holdsSecret(dir) {
+  const waiting = [dir];
+  let seen = 0;
+  while (waiting.length) {
+    const at = waiting.pop();
+    let entries;
+    try {
+      entries = fs.readdirSync(at, { withFileTypes: true });
+    } catch (e) {
+      if (e.code === "ENOTDIR") continue;
+      return true;
+    }
+    for (const e of entries) {
+      if (SECRET_NAME.test(e.name) || ++seen > MOST_ENTRIES) return true;
+      if (e.isDirectory()) waiting.push(path.join(at, e.name));
+    }
+  }
+  return false;
+}
+
+function decision(input, allowed, repos) {
+  if (readsWorktree(input, repos)) return { permissionDecision: "allow" };
+  if (!readsAllowed(input, allowed)) return null;
+  if (input.tool_name !== "Grep" || !holdsSecret(askedPath(input)))
+    return { permissionDecision: "allow" };
+  return {
+    permissionDecision: "deny",
+    permissionDecisionReason:
+      "This folder holds a key or secret file, or is too large to check. Grep one file, or a subfolder without secrets.",
+  };
+}
+
 function main() {
   const valuesOf = (flag) =>
     process.argv.flatMap((a, i, all) =>
       a === flag && all[i + 1] ? [all[i + 1]] : [],
     );
   const input = JSON.parse(fs.readFileSync(0, "utf8"));
-  if (
-    !readsAllowed(input, valuesOf("--allow")) &&
-    !readsWorktree(input, valuesOf("--repo"))
-  )
-    return;
+  const made = decision(input, valuesOf("--allow"), valuesOf("--repo"));
+  if (!made) return;
   process.stdout.write(
     JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "allow",
-      },
+      hookSpecificOutput: { hookEventName: "PreToolUse", ...made },
     }),
   );
 }

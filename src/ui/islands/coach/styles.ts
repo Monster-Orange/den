@@ -29,8 +29,9 @@ export const COACH_CSS = `
 .cp-n summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:20px}
 @media (max-width:640px){
 .cp-f{flex-direction:column;align-items:stretch}
-.cp-fb{justify-content:flex-end;flex-wrap:wrap}
-.cp-fb .den-btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.cp-fb{justify-content:flex-end}
+.cp-fb:has([data-act=start]){flex-wrap:wrap}
+.cp-fb:has([data-act=start]) .den-btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .cp-said[data-told]{white-space:normal}
 .cp-fb .den-btn{min-height:44px;min-width:44px}
 .cp-run .den-btn{min-height:44px}

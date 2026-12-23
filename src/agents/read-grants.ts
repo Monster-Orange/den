@@ -27,7 +27,7 @@ const PERSONAL = ["Downloads", "Documents", "Desktop"];
 
 const real = (p: string): string => {
   try {
-    return fs.realpathSync(p);
+    return fs.realpathSync.native(p);
   } catch {
     const up = path.dirname(p);
     return up === p ? p : path.join(real(up), path.basename(p));
@@ -46,7 +46,7 @@ export function readGrantRefused(target: string, at: GrantPlaces): boolean {
   if (!under(p, home)) return false;
   const [top, second] = path.relative(home, p).split(path.sep);
   if (top!.startsWith(".")) return true;
-  return top === "Library" && second !== "Logs";
+  return top!.toLowerCase() === "library" && second?.toLowerCase() !== "logs";
 }
 
 export function grantFor(
