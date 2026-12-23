@@ -31,6 +31,8 @@ const deps = (over: Partial<ReadsRouteDeps> = {}): ReadsRouteDeps => ({
   agentsOf: () => [{ id: "builder", name: "Builder" }],
   isAgent: () => false,
   restart: async (id) => void restarted.push(id),
+  stopped: () => false,
+  log: () => undefined,
   now: () => "2026-12-23T00:00:00.000Z",
   ...over,
 });
@@ -132,5 +134,37 @@ describe("a project's extra places to read (issue 3379)", () => {
     ["an unknown agent", "den", { agent: "who", path: "~/logs" }],
   ])("%s", async (_n, ws, body) => {
     expect((await call("POST", body, {}, ws)).status).toBe(404);
+  });
+});
+
+describe("the restart after a change in Settings (issue 3379)", () => {
+  const add = (over: Partial<ReadsRouteDeps>) =>
+    call("POST", { agent: "builder", path: "~/logs" }, over);
+
+  it("is not waited for: the save answers while the agent is busy", async () => {
+    const out = await add({ restart: () => new Promise(() => undefined) });
+    expect([out.status, out.body.ok]).toEqual([200, true]);
+  }, 2_000);
+
+  it("is logged, naming the agent, when it fails", async () => {
+    const logged: string[] = [];
+    await add({
+      restart: () => Promise.reject(new Error("no_pty")),
+      log: (l) => void logged.push(l),
+    });
+    await new Promise((ok) => setImmediate(ok));
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toContain("builder");
+    expect(logged[0]).toContain("no_pty");
+  });
+
+  it("does not start a stopped agent", async () => {
+    await add({ stopped: () => true });
+    await call(
+      "POST",
+      { agent: "builder", path: "~/logs", remove: true },
+      { stopped: () => true },
+    );
+    expect(restarted).toEqual([]);
   });
 });

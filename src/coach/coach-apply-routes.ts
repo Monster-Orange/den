@@ -390,9 +390,12 @@ async function tellAgent(
   const at = d.told?.read()[f.id];
   if (at) return refuse("already_told", `${f.agent} already has this.`, { at });
   if (!running) {
-    const line = await d.hold?.(f.agent, tellText(f));
-    if (!line) return refuse("not_running", `${f.agent} isn't running.`);
     d.told?.mark(f.id, new Date(d.now?.() ?? Date.now()).toISOString());
+    const line = await d.hold?.(f.agent, tellText(f))?.catch(() => null);
+    if (!line) {
+      d.told?.unmark(f.id);
+      return refuse("not_running", `${f.agent} isn't running.`);
+    }
     d.told?.wait(f.id, line);
     d.audit(req, {
       verb: "coach-tell",

@@ -450,4 +450,10 @@ describe("issue 3379: a Tell for an agent that isn't running", () => {
     ]);
     expect(said).toEqual({});
   });
+
+  it("asked twice at once, is kept once", async () => {
+    const { h, tell } = rig("line-1");
+    await Promise.all([tell(), tell()]);
+    expect(h.sent.map((s) => s.status).sort()).toEqual([202, 409]);
+  });
 });

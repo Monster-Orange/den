@@ -2891,6 +2891,8 @@
       "{agent}（プロジェクト {project}）が {path} を読めるようになります。",
     "ap.det.agent_read_allow.then":
       "読めるように、ターンの後で同じ会話のまま再起動します。設定からいつでも削除できます。",
+    "ap.det.agent_read_allow.stopped":
+      "停止中です: 次の起動で変更が入ります。設定からいつでも削除できます。",
     "ap.do.agent_read_allow": "{agent}: {path} を読む",
     "ap.do.agent_sandbox_set": "{agent}: サンドボックスに戻す",
     "ap.do.agent_sandbox_set.loosens": "{agent} をサンドボックスの外に出す",

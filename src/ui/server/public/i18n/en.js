@@ -3665,6 +3665,8 @@
       "This lets {agent} (project {project}) read {path}.",
     "ap.det.agent_read_allow.then":
       "It restarts after its turn, on the same conversation, to read it. Remove it in Settings at any time.",
+    "ap.det.agent_read_allow.stopped":
+      "It is stopped: its next start has the change. Remove it in Settings at any time.",
     "ap.do.agent_read_allow": "{agent}: read {path}",
     "ap.do.agent_sandbox_set": "{agent}: back in the sandbox",
     "ap.do.agent_sandbox_set.loosens": "This takes {agent} out of the sandbox",

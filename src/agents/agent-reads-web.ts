@@ -1,5 +1,5 @@
 import type * as http from "http";
-import { listRecords } from "../shared/agents/records.js";
+import { listRecords, readRecord } from "../shared/agents/records.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { agentPrincipalOf, auditActorOf } from "../sign-in/request-guard.js";
 import { sendJson } from "../ui/server/http-helpers.js";
@@ -28,7 +28,8 @@ export function handleAgentReads(
         .filter((a) => a.workspace === w)
         .map((a) => ({ id: a.id, name: a.displayName ?? a.id })),
     isAgent: (r) => !!(agentPrincipalOf(r) || auditActorOf(r)),
-    restart: (id, w) =>
-      restartAgent(d, id, w, "after-turn").catch(() => undefined),
+    restart: (id, w) => restartAgent(d, id, w, "after-turn"),
+    stopped: (id) => !!readRecord(d.stateDir(), id)?.stoppedAt,
+    log: (line) => console.warn(line),
   });
 }

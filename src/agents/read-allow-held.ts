@@ -11,7 +11,12 @@ export interface ReadAllowDeps {
   record: (
     id: string,
     project?: string,
-  ) => { id: string; workspace: string; displayName?: string };
+  ) => {
+    id: string;
+    workspace: string;
+    displayName?: string;
+    stoppedAt?: string;
+  };
   restart: (id: string, project: string) => Promise<unknown>;
   now: () => string;
 }
@@ -62,10 +67,15 @@ export function checkReadAllow(
         "ap.det.agent_read_allow.what",
         { agent, path: shown, project: rec.workspace },
       ),
-      line(
-        "It restarts after its turn, on the same conversation, to read it. Remove it in Settings at any time.",
-        "ap.det.agent_read_allow.then",
-      ),
+      rec.stoppedAt
+        ? line(
+            "It is stopped: its next start has the change. Remove it in Settings at any time.",
+            "ap.det.agent_read_allow.stopped",
+          )
+        : line(
+            "It restarts after its turn, on the same conversation, to read it. Remove it in Settings at any time.",
+            "ap.det.agent_read_allow.then",
+          ),
     ]);
     return {
       ok: true as const,
@@ -97,7 +107,8 @@ export async function runReadAllow(
         at: d.now(),
       },
     );
-    await d.restart(args.agent, args.project);
+    if (!d.record(args.agent, args.project).stoppedAt)
+      void d.restart(args.agent, args.project).catch(() => undefined);
     return { ok: true as const, agent: args.agent, path: args.path };
   } catch (e) {
     return { ok: false as const, error: (e as Error).message };

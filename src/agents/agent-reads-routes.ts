@@ -17,6 +17,8 @@ export interface ReadsRouteDeps {
   agentsOf: (ws: string) => { id: string; name: string }[];
   isAgent: (req: http.IncomingMessage) => boolean;
   restart: (id: string, ws: string) => Promise<unknown>;
+  stopped: (id: string) => boolean;
+  log: (line: string) => void;
   now?: () => string;
 }
 
@@ -84,7 +86,14 @@ export async function agentReadsRoute(
       at: (d.now ?? (() => new Date().toISOString()))(),
     });
   }
-  await d.restart(agent, ws);
+  if (!d.stopped(agent))
+    void d
+      .restart(agent, ws)
+      .catch((e) =>
+        d.log(
+          `  ⚠ what ${agent} may read changed, but it didn't restart: ${(e as Error).message}. Restart it from the Agents page`,
+        ),
+      );
   sendJson(res, { ok: true });
   return true;
 }

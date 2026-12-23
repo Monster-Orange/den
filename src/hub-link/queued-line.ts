@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { readRecord } from "../shared/agents/records.js";
-import { embedDelivery, type Delivery } from "./hub-delivery.js";
+import { embedDelivery, EMBED_PREFIX, type Delivery } from "./hub-delivery.js";
 
 type Relay = (dv: Delivery) => Promise<boolean>;
 
@@ -37,4 +37,16 @@ export async function queueLine(
       at: Date.now(),
     }),
   );
+}
+
+export async function holdLine(
+  stateDir: string,
+  agent: string,
+  text: string,
+  relay: Relay = lineRelay,
+): Promise<string | null> {
+  const id = `line-coach-${randomUUID()}`;
+  return (await queueLine(stateDir, agent, text, relay, id))
+    ? `${EMBED_PREFIX}${id}`
+    : null;
 }

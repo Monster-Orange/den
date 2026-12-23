@@ -92,3 +92,28 @@ describe("asking to let an agent read one more place (issue 3379)", () => {
     expect(restarted).toEqual([]);
   });
 });
+
+describe("an Allow and the agent's restart (issue 3379)", () => {
+  const stopped = (): ReadAllowDeps => ({
+    ...deps(),
+    record: (id) => ({ id, workspace: "den", stoppedAt: "2026-12-23" }),
+  });
+
+  it("is not waited for", async () => {
+    const d = { ...deps(), restart: () => new Promise<never>(() => undefined) };
+    expect((await runReadAllow(d, ask())).ok).toBe(true);
+  }, 2_000);
+
+  it("does not start a stopped agent, and says its next start has it", async () => {
+    const c = checkReadAllow(stopped(), ask());
+    expect(c.ok && c.detailKeys?.map((k) => k?.key)).toEqual([
+      "ap.det.agent_read_allow.what",
+      "ap.det.agent_read_allow.stopped",
+    ]);
+    await runReadAllow(stopped(), ask());
+    expect(restarted).toEqual([]);
+    expect(
+      readGrants(stateDir, { workspace: "den", agent: "builder" }),
+    ).toHaveLength(1);
+  });
+});

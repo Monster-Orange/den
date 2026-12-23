@@ -57,8 +57,7 @@ import { coachUndo } from "./undo.js";
 import { markHidden, offerReads } from "./hidden-paths.js";
 import { readGrants } from "../agents/read-grants.js";
 import { coachToldLog } from "./told.js";
-import { lineLanded, queueLine } from "../hub-link/queued-line.js";
-import { randomUUID } from "crypto";
+import { holdLine, lineLanded } from "../hub-link/queued-line.js";
 import type { RefusedAction } from "./findings.js";
 
 export interface CoachWebHost {
@@ -400,12 +399,7 @@ function applyDeps(
     personaOf: look.coachPersonaOf,
     told: coachToldLog(getStateDir),
     running: look.coachAgentRunning,
-    hold: async (agent, text) => {
-      const id = `line-coach-${randomUUID()}`;
-      return (await queueLine(getStateDir(), agent, text, undefined, id))
-        ? id
-        : null;
-    },
+    hold: (agent, text) => holdLine(getStateDir(), agent, text),
     tell: (agent, text) =>
       host.tell(agent, text).catch((e) => {
         host.log(`  ⚠ Coach couldn't tell ${agent}: ${(e as Error).message}`);
