@@ -2536,6 +2536,10 @@
     "ap.do.repo_add": "{path} のリポジトリをプロジェクト「{workspace}」に追加",
     "ap.do.repo_add.new":
       "{path} のリポジトリを新しいプロジェクト「{workspace}」に追加",
+    "ap.do.db_rollback_rehearse":
+      "{service}（{stack}、{project}）のデータベースのロールバックを使い捨てのコピーで試しますか？",
+    "ap.do.image_rollback_keep":
+      "{service}（{stack}、{project}）の現在のイメージをロールバック用に残しますか？",
     "ap.do.service_try": "{service} を起動",
     "ap.do.den_restart": "Den を再起動 ({reason})",
     "ap.do.den_update": "Den を {version} に更新 ({reason})",
@@ -2698,6 +2702,32 @@
       "まずプロジェクト「{project}」をアクティブにして、動かせるようにします。",
     "ap.det.service_try.up":
       "サービスのローカルの「up」を、サービスのページの「開始」と同じように実行します。",
+    "ap.det.db_rollback_rehearse.service":
+      "サービス: {service}、スタック {stack}、プロジェクト {project}",
+    "ap.det.db_rollback_rehearse.database":
+      "データベース: ダンプから作る新しい {image} のコピー",
+    "ap.det.db_rollback_rehearse.dump": "ダンプ: {path}、{size}、sha256 {sha}",
+    "ap.det.db_rollback_rehearse.applies": "適用: {path}、sha256 {sha}",
+    "ap.det.db_rollback_rehearse.undoes": "取り消し: {path}、sha256 {sha}",
+    "ap.det.db_rollback_rehearse.builds":
+      "ビルド: {folder} から {service}（ビルドはダウンロードすることがあります。実行するコピーは外部に接続できません）",
+    "ap.det.db_rollback_rehearse.starts":
+      "次に起動: {service} の現在のイメージ {image}（パスワードを含む設定のまま）",
+    "ap.det.db_rollback_rehearse.health":
+      "ヘルスチェック: サービス自身のチェックです。パスワードの一部を含むことがあるため、コマンドは表示しません。",
+    "ap.det.db_rollback_rehearse.role":
+      "変更とその取り消しはデータベースロール {role} で実行します",
+    "ap.det.db_rollback_rehearse.apart":
+      "実行中は隔離: 外に出られない専用のプライベートネットワーク、公開ポートなし、スタックのボリュームは使いません",
+    "ap.det.db_rollback_rehearse.after":
+      "終了後: この試行が作ったものだけを削除します。制限時間は {minutes} 分です。",
+    "ap.det.image_rollback_keep.service":
+      "サービス: {service}、スタック {stack}、プロジェクト {project}",
+    "ap.det.image_rollback_keep.image": "実行中のイメージ: {image}",
+    "ap.det.image_rollback_keep.tag": "新しいタグ: {tag}",
+    "ap.det.image_rollback_keep.keeps":
+      "再起動はしません。Den は {service} のロールバック用イメージを新しい順に {count} 個残します。",
+    "ap.det.image_rollback_keep.removes": "削除: {tag}",
     "ap.det.service_try.command": "コマンド: {command}",
     "ap.det.service_try.reports":
       "Den は終了コードと出力の最後の数行を伝えます。",
@@ -3189,6 +3219,8 @@
     "crit.k.project_event_feed_remove": "アプリのイベントフィードを削除",
     "crit.k.hub_project_create": "Hub にプロジェクトを作成",
     "crit.k.hub_link": "プロジェクトを Hub にリンク",
+    "crit.k.db_rollback_rehearse": "データベースのロールバックを試す",
+    "crit.k.image_rollback_keep": "ロールバック用イメージを残す",
     "crit.k.service_try": "サービスを試す",
     "crit.k.verify_run": "環境に対してチェックを実行",
     "crit.k.pr_close": "プルリクエストを閉じる",
@@ -4229,14 +4261,21 @@
     "co.im.noCommands": "過去 {days} 日間に拒否されたコマンドはありません。",
     "co.im.lines": "{persona} ペルソナに追加する行",
     "co.im.files": "読めなかったファイル",
-    "co.im.files.lead": "過去 {days} 日間に Read が {n} 回拒否されました。パスは最大 3 件です:",
-    "co.im.files.none": "過去 {days} 日間に Read が {n} 回拒否されました。Den はどのファイルかを保存していません。",
-    "co.im.hidden": "このファイルはどの設定でも開けないため、許可するものはありません。",
+    "co.im.files.lead":
+      "過去 {days} 日間に Read が {n} 回拒否されました。パスは最大 3 件です:",
+    "co.im.files.none":
+      "過去 {days} 日間に Read が {n} 回拒否されました。Den はどのファイルかを保存していません。",
+    "co.im.hidden":
+      "このファイルはどの設定でも開けないため、許可するものはありません。",
     "co.ap.will": "適用すると:",
-    "co.ap.will.line": "上の行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
-    "co.ap.will.lines": "上の {n} 行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
-    "co.ap.will.files": "どの設定でも開けないファイルを要求しないよう {agent} に伝えます。",
-    "co.ap.will.allow": "{agent} が {rule} を確認なしで実行できるようにします。",
+    "co.ap.will.line":
+      "上の行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
+    "co.ap.will.lines":
+      "上の {n} 行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
+    "co.ap.will.files":
+      "どの設定でも開けないファイルを要求しないよう {agent} に伝えます。",
+    "co.ap.will.allow":
+      "{agent} が {rule} を確認なしで実行できるようにします。",
     "co.im.path.later": "ここからファイルを許可することは、まだできません。",
     "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
     "co.im.editLabel": "追加する文章",
@@ -4377,7 +4416,8 @@
     "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
     "co.pg.reason.record_missing": "記録が見つからないためです",
     "co.pg.reason.read_failed": "Den には原因が分かりませんでした",
-    "co.pg.title.subagent_fork": "{agent} は fork サブエージェントで Opus を使っています",
+    "co.pg.title.subagent_fork":
+      "{agent} は fork サブエージェントで Opus を使っています",
     "co.pg.title.subagent_opus":
       "{agent} は小さな作業に一番高いモデルを使っています",
     "co.pg.title.polling": "{agent} は何度も確認しています",
@@ -4409,7 +4449,8 @@
       "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
     "co.pg.cost.compactions":
       "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
-    "co.pg.cost.fork_calls": "週に {n} 件の fork 呼び出しが Opus を使いました。汎用サブエージェントならペルソナのモデルを使います。",
+    "co.pg.cost.fork_calls":
+      "週に {n} 件の fork 呼び出しが Opus を使いました。汎用サブエージェントならペルソナのモデルを使います。",
     "co.pg.cost.dear_calls":
       "必要以上に高いモデルへの呼び出しが週に {n} 回あります。",
     "co.f.undo": "元に戻す",
@@ -4421,7 +4462,8 @@
     "co.f.show": "表示",
     "co.f.hide": "隠す",
     "co.f.dismissedAt": "{when} に閉じました",
-    "co.f.subagent_fork.t": "{agent} は fork サブエージェントで Opus を使っています",
+    "co.f.subagent_fork.t":
+      "{agent} は fork サブエージェントで Opus を使っています",
     "co.f.subagent_fork.why":
       "サブエージェント呼び出し {forks} 件が fork で Opus を使いました。モデル設定で変えられる {calls} 件とは別に数えています。fork は常に親のモデルで動きます。",
     "co.f.subagent_opus.t":

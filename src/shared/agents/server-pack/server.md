@@ -173,6 +173,8 @@ Direct writes (they run at once, audited, as you):
 Held (each waits for the person's Allow):
 
 - `workspace_create`: create a project.
+- `db_rollback_rehearse`: rehearse a database rollback on a throwaway copy.
+- `image_rollback_keep`: keep the image a service runs now as a rollback image.
 - `repo_clone`: clone a repo into the repos folder.
 - `repo_add`: add a repo to a project.
 - `service_try`: start one service and say how it went.
