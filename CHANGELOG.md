@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.130] - unreleased
 
+### Changed
+
+- When the shared edge has taken over a Den's edge folder, Den leaves it alone (issue 2744): no route copy, no `edge up` or `edge down`, no new claim files. To undo the takeover, follow "Undo a takeover" in den-edge's README (https://github.com/Monster-Orange/den-edge#undo-a-takeover): a Den that registered with the shared edge also needs `edge.server: off` and a web server restart. Den marks its own claim files and route files so the shared edge can tell it is current. Restart Den's web server after upgrading.
+
 ### Fixed
 
 - When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.130 on: an update into 0.4.130 still uses the older watcher (issue 3405).

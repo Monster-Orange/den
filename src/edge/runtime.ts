@@ -1,3 +1,4 @@
+import { adoptedMark, assertNotAdopted } from "./adopted-guard.js";
 import { prepareAccessRaw } from "./access-sweep.js";
 import * as fs from "fs";
 import * as path from "path";
@@ -115,6 +116,7 @@ export function syncEdgeProof(
   copy: (cfg: EdgeConfig) => unknown = (c) =>
     syncEdgeRoutes(c, { lockWaitMs: 3000 }),
 ): "written" | "rotated" | "current" | "no-edge" {
+  if (adoptedMark(cfg.stateDir)) return "no-edge";
   if (readEdgeDynamic(cfg.stateDir) === null) return "no-edge";
   const have = readEdgeProof(cfg.stateDir);
   const proof = ensureEdgeProof(cfg.stateDir);
@@ -552,6 +554,7 @@ export async function edgeUp(
     check?: EdgePortCheck;
   } = {},
 ) {
+  assertNotAdopted(cfg.stateDir);
   if (cfg.managed === false)
     throw new StackEdgeError(
       "stack_edge.unmanaged",
@@ -624,6 +627,7 @@ export async function edgeUp(
 }
 
 export function edgeDown(cfg: EdgeConfig): void {
+  assertNotAdopted(cfg.stateDir, { allowImported: true });
   assertEdgeOwnedHere(cfg, { verb: "stopping" });
   const compose = path.join(cfg.stateDir, "compose.yml");
   if (fs.existsSync(compose))
