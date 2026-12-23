@@ -620,7 +620,7 @@ import {
   statedAddress,
 } from "../../edge/address-check.js";
 import { containerState } from "../../edge/runtime.js";
-import { sh as edgeSh } from "../../edge/exec.js";
+import { takeOverOldEdge } from "../../edge/old-edge.js";
 import { runEdgeUp } from "../../edge/up.js";
 import {
   agentTokenStatus,
@@ -6316,12 +6316,8 @@ async function handleRequest(
             : {};
         mergeUserConfig({ edge: { ...edge, publish: false } } as never);
       },
-      takeOver: async (container) => {
-        const r = edgeSh("docker", ["stop", container]);
-        if (r.code !== 0)
-          throw new Error(r.err || `docker stop ${container} failed`);
-        await runEdgeUp({ log: (l) => serverLog(`  ${l}`, "lifecycle") });
-      },
+      takeOver: (container) =>
+        takeOverOldEdge(container, (l) => serverLog(`  ${l}`, "lifecycle")),
       isAgent: (r) => !!(agentPrincipalOf(r) || auditActorOf(r)),
       log: (l) => serverLog(`  ${l}`, "lifecycle"),
       sendJson: (r, body, status) => sendJson(r, body, status),

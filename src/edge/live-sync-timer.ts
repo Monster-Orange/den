@@ -73,6 +73,7 @@ export function createCopyRetry(
   let busy = false;
   let wasAdopted = false;
   let restoreDue = false;
+  let lastRestore = -Infinity;
   let lastPending = -Infinity;
   return async () => {
     if (busy) return "busy";
@@ -89,9 +90,13 @@ export function createCopyRetry(
     if (wasAdopted) {
       wasAdopted = false;
       restoreDue = true;
+      lastRestore = -Infinity;
       forgetCopied(cfg.stateDir);
     }
-    if (restoreDue) restoreDue = !succeeded(restore);
+    if (restoreDue && now() - lastRestore >= PENDING_EVERY_MS) {
+      lastRestore = now();
+      restoreDue = !succeeded(restore);
+    }
     if (!fs.existsSync(path.join(cfg.stateDir, "dynamic"))) return "none";
     const container = edgeNames(cfg.org).container;
     const label = cfg.managed === false;

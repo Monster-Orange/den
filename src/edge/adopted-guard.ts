@@ -8,13 +8,23 @@ export interface AdoptedMark {
   importedInto?: string;
 }
 
+export const UNDO_DOCS =
+  "https://github.com/Monster-Orange/den-edge#undo-a-takeover";
+
 export class EdgeAdoptedError extends Error {
   constructor(readonly code = "edge_adopted.stopped") {
     super(
       "den-edge runs this edge now, so Den won't change it. " +
-        "To give it back to Den, run: den-edge adopt --undo",
+        "To give it back to Den, follow " +
+        UNDO_DOCS,
     );
   }
+}
+
+export function adoptedAnswer(e: unknown) {
+  return e instanceof EdgeAdoptedError
+    ? { ok: false, code: e.code, error: e.code }
+    : null;
 }
 
 export function adoptedMark(stateDir: string): AdoptedMark | null {

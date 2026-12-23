@@ -8,7 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- When the shared edge has taken over a Den's edge folder, Den leaves it alone (issue 2744): no route copy, no `edge up` or `edge down`, no new claim files. If you undo the takeover in the shared edge, Den goes back to its own files without a restart. Den marks its own claim files and route files so the shared edge can tell it is current. Restart Den's web server after upgrading.
+- When the shared edge has taken over a Den's edge folder, Den leaves it alone (issue 2744): no route copy, no `edge up` or `edge down`, no new claim files. To undo the takeover, follow "Undo a takeover" in den-edge's README (https://github.com/Monster-Orange/den-edge#undo-a-takeover): a Den that registered with the shared edge also needs `edge.server: off` and a web server restart. Den marks its own claim files and route files so the shared edge can tell it is current. Restart Den's web server after upgrading.
 
 ## [0.4.129] - unreleased
 

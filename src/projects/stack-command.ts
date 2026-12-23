@@ -109,10 +109,10 @@ function stackHealthCommand(args: string[], service?: string): void {
   process.exitCode = failed ? 1 : unknown ? STACK_HEALTH_UNKNOWN_EXIT : 0;
 }
 
-async function ensureEdge(ctx: StackContext): Promise<void> {
+export async function ensureEdge(ctx: StackContext): Promise<void> {
   if (!ctx.server && sharedEdgeSilent())
     throw new Error(
-      "the shared edge holds a lease for this Den but is not answering, so no stack is started (this Den's own edge would not serve it). Start the shared edge, or turn it off in Settings",
+      "the shared edge holds a lease for this Den but is not answering, so no stack is started (this Den's own edge would not serve it). Start the shared edge, or set edge.server: off in config/local/user.yml and restart the web server",
     );
   if (!ctx.server && ctx.edge.managed !== false) await edgeUp(ctx.edge);
 }

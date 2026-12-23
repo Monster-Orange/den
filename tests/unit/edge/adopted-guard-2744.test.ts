@@ -86,7 +86,7 @@ describe("the shared edge's marker file (#2744, items 1 and 15)", () => {
     expect(err).toBeInstanceOf(EdgeAdoptedError);
     expect((err as EdgeAdoptedError).code).toBe("edge_adopted.stopped");
     expect((err as EdgeAdoptedError).message).toContain(
-      "den-edge adopt --undo",
+      "https://github.com/Monster-Orange/den-edge#undo-a-takeover",
     );
   });
 
@@ -158,9 +158,10 @@ describe("going back to files after the marker is removed (item 12)", () => {
     expect(await retry()).toBe("none");
   });
 
-  it("runs a restore that threw again on the next tick, and copies only once", async () => {
+  it("runs a restore that threw again 30 s later, not every tick, and copies only once", async () => {
     const runs: string[] = [];
     let tries = 0;
+    let clock = 1_000_000;
     const sig = path.join(tmp, "live-sync.sig");
     const retry = createCopyRetry(
       cfg,
@@ -169,7 +170,7 @@ describe("going back to files after the marker is removed (item 12)", () => {
         fs.writeFileSync(sig, routeSignature(tmp) + "\n");
       },
       async () => true,
-      Date.now,
+      () => clock,
       () => {
         if (++tries === 1) throw new Error("once");
       },
@@ -178,6 +179,10 @@ describe("going back to files after the marker is removed (item 12)", () => {
     await retry();
     fs.rmSync(path.join(tmp, ADOPTED_FILE));
     expect(await retry()).toBe("started");
+    clock += 29_000;
+    await retry();
+    expect(tries).toBe(1);
+    clock += 1_000;
     await retry();
     await retry();
     expect(tries).toBe(2);
