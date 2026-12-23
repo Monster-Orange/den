@@ -578,9 +578,39 @@ export function setUpBusy() {
   });
 }
 
+const UNDO_DOCS = "https://github.com/Monster-Orange/den-edge#undo-a-takeover";
+
+function explainAdopted(err) {
+  if (err?.code !== "edge_adopted.stopped") throw err;
+  const line = t("edge.adopted.line");
+  err.message = line;
+  err.data = {
+    ...err.data,
+    help: {
+      kind: "setup",
+      title: t("edge.adopted.title"),
+      line,
+      actions: [
+        { label: t("edge.adopted.docs"), href: UNDO_DOCS, primary: true },
+      ],
+    },
+  };
+  throw err;
+}
+
 export function busyAction(name, run, opts = {}) {
   setUpBusy();
-  return kitBusy(name, run, opts);
+  return kitBusy(
+    name,
+    async (headers) => {
+      try {
+        return await run(headers);
+      } catch (err) {
+        return explainAdopted(err);
+      }
+    },
+    opts,
+  );
 }
 
 export { holdDots, holdRow } from "/kit/busy.js";
