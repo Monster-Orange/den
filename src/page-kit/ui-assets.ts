@@ -497,9 +497,13 @@ export function kitHeadSnippet(): string {
   return headSnippet;
 }
 
+const SITE_HEAD_SLOT = "<!--den-site-head-->";
+
 export function sitePage(html: string): string {
   const snip = kitHeadSnippet();
   if (!snip || html.includes(snip)) return html;
+  if (html.includes(SITE_HEAD_SLOT))
+    return html.replace(SITE_HEAD_SLOT, () => snip);
   const head = /<head(\s[^>]*)?>/i.exec(html);
   if (!head) return html;
   const at = head.index + head[0].length;

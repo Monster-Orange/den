@@ -13,7 +13,7 @@ import {
   type ConversationEntry,
 } from "./conversation-history.js";
 import type { PermissionIntent } from "./permissions.js";
-import { writeFileAtomic } from "../atomic-write.js";
+import { writeFileAtomic, type AtomicWriteOptions } from "../atomic-write.js";
 
 export interface AgentRecord {
   id: string;
@@ -160,9 +160,13 @@ function ensureDir(dir: string): void {
   fs.chmodSync(dir, 0o700);
 }
 
-export function writePrivate(file: string, content: string): void {
+export function writePrivate(
+  file: string,
+  content: string,
+  opts: Pick<AtomicWriteOptions, "rebuildable"> = {},
+): void {
   ensureDir(path.dirname(file));
-  writeFileAtomic(file, content, { mode: 0o600 });
+  writeFileAtomic(file, content, { ...opts, mode: 0o600 });
 }
 
 function recordFile(stateDir: string, id: string): string {
@@ -369,6 +373,6 @@ export function writeRuntimeFiles(
     const abs = path.resolve(file);
     if (!abs.startsWith(path.resolve(dir) + path.sep))
       throw new Error(`a runtime file must be inside ${dir}: ${file}`);
-    writePrivate(abs, content);
+    writePrivate(abs, content, { rebuildable: true });
   }
 }
