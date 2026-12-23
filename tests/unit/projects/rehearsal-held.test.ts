@@ -8,7 +8,14 @@ import * as path from "node:path";
 jest.mock("../../../src/projects/stacks/status", () => ({
   loadStackContext: () => ({
     workspace: "main",
+    denWorkspace: "mine",
     stacks: {
+      away: {
+        name: "away",
+        dir: "../other",
+        database: { service: "db" },
+        files: ["compose.yml"],
+      },
       shop: {
         name: "shop",
         database: { service: "db" },
@@ -22,7 +29,8 @@ jest.mock("../../../src/projects/stacks/targets", () => ({
   stackRepoPath: () => "/repos/shop",
 }));
 jest.mock("../../../src/projects/stacks/config", () => ({
-  readManifestStacks: (ws: string) => (ws === "mine" ? { shop: {} } : {}),
+  readManifestStacks: (ws: string) =>
+    ws === "mine" ? { shop: {}, away: {} } : {},
 }));
 jest.mock("../../../src/projects/environment-manager/workspaces", () => ({
   getWorkspaceByName: () => null,
@@ -79,7 +87,7 @@ describe("the rehearsal's held writes", () => {
     }
   });
 
-  test("ownership that can't be checked, or a compose file outside, is refused", () => {
+  test("ownership that can't be checked is refused", () => {
     process.env.REHEARSAL_UNKNOWN = "1";
     try {
       expect(findTarget("shop/api", undefined, "mine", true)).toMatchObject({
@@ -88,6 +96,20 @@ describe("the rehearsal's held writes", () => {
     } finally {
       delete process.env.REHEARSAL_UNKNOWN;
     }
+  });
+
+  test("a stack whose compose files are outside its repo is refused", () => {
+    expect(findTarget("away/api", undefined, "mine", true)).toMatchObject({
+      ok: false,
+      code: "outside_project",
+    });
+  });
+
+  test("the card names the project, not the stack's namespace", async () => {
+    const found = findTarget("shop/api", undefined, "mine", true);
+    expect(found).toMatchObject({
+      plan: { workspace: "mine", target: { composeProject: "shop-main" } },
+    });
   });
 
   test("a project's agent can't name another project", async () => {

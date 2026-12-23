@@ -80,7 +80,7 @@ function find(
   return {
     ok: true,
     plan: {
-      workspace: ctx.workspace,
+      workspace: ctx.denWorkspace ?? ctx.workspace,
       target: {
         stack,
         service,
