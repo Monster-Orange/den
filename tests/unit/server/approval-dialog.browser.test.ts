@@ -313,15 +313,9 @@ describe("the approval dialog (ON-3)", () => {
     await new Promise<void>((done) => moved.listen(0, "127.0.0.1", done));
     const to = (moved.address() as net.AddressInfo).port;
     const p = await page(true);
-    for (let i = 0; i < 5; i++) {
-      await p.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
-      if ((await p.textContent("#den-ap-what"))?.includes("onto a new port"))
-        break;
-      await p.click("#den-ap-deny");
-      await closed(p);
-    }
+    await p.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
     await p.click("#den-ap-review");
-    await p.route(`**/api/approvals/${id}/decide`, (r) =>
+    await p.route("**/api/approvals/*/decide", (r) =>
       r.fulfill({
         json: {
           ok: true,

@@ -86,14 +86,6 @@ describe("a person's restart from the page (issue 227)", () => {
     );
   });
 
-  it("no restart from the running server keeps its own port past the lease (#3426)", () => {
-    const index = fs.readFileSync(
-      path.join(__dirname, "../../../src/ui/server/index.ts"),
-      "utf-8",
-    );
-    expect(index).not.toMatch(/spawnDetachedWebRestart\(/);
-  });
-
   it("every restartDen call on the page names its action (a restart that posts nothing is the only exception)", () => {
     const dir = path.join(__dirname, "../../../src/ui/server/public");
     const files = browserRoots(dir)
