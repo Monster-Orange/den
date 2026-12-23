@@ -14,10 +14,7 @@ import {
   planRehearsal,
   type RehearsalTarget,
 } from "../../../src/projects/rehearsal/plan.js";
-import {
-  runRehearsal,
-  sweepRehearsals,
-} from "../../../src/projects/rehearsal/run.js";
+import { runRehearsal } from "../../../src/projects/rehearsal/run.js";
 import {
   dockerOk,
   dockerPull,
@@ -29,7 +26,7 @@ const PROJECT = `t3401-${tag}`;
 const IMAGE = `${PROJECT}-api`;
 const POSTGRES = "postgres:16";
 const maybe = dockerOk() ? it : it.skip;
-const BOUND = { timeout: 120_000, killSignal: "SIGKILL" } as const;
+const BOUND_MS = 120_000;
 let dir = "";
 let repo = "";
 let stateDir = "";
@@ -183,19 +180,17 @@ describe("a rollback rehearsal against a real Docker", () => {
 
   afterAll(() => {
     if (!dockerOk()) return;
-    spawnSync(
-      "docker",
-      ["rm", "-f", "-v", `${PROJECT}-api`, `${PROJECT}-db`],
-      BOUND,
-    );
-    spawnSync("docker", ["network", "rm", PROJECT], BOUND);
+    spawnSync("docker", ["rm", "-f", "-v", `${PROJECT}-api`, `${PROJECT}-db`], {
+      timeout: BOUND_MS,
+    });
+    spawnSync("docker", ["network", "rm", PROJECT], { timeout: BOUND_MS });
     const tags = spawnSync(
       "docker",
       ["image", "ls", "--format", "{{.Repository}}:{{.Tag}}", IMAGE],
-      { ...BOUND, encoding: "utf-8" },
+      { timeout: BOUND_MS, encoding: "utf-8" },
     ).stdout;
     for (const t of (tags ?? "").split("\n").filter(Boolean))
-      spawnSync("docker", ["rmi", t], BOUND);
+      spawnSync("docker", ["rmi", t], { timeout: BOUND_MS });
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
@@ -281,7 +276,11 @@ describe("a rollback rehearsal against a real Docker", () => {
       POSTGRES,
     );
     try {
-      await sweepRehearsals({ docker: dockerCli, stateDir });
+      let fresh: typeof import("../../../src/projects/rehearsal/run");
+      jest.isolateModules(() => {
+        fresh = jest.requireActual("../../../src/projects/rehearsal/run");
+      });
+      await fresh!.sweepRehearsals({ docker: dockerCli, stateDir });
       expect(docker("ps", "-a", "--format", "{{.Names}}")).toContain(other);
     } finally {
       docker("rm", "-f", "-v", other);
