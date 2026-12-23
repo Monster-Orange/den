@@ -37,6 +37,7 @@ import {
 import {
   OPERATOR_HELD_ACTIONS,
   OPERATOR_PRINCIPAL,
+  OPERATOR_REFUSALS,
 } from "../test-installs/test-operator.js";
 
 export type HeldCheck =
@@ -647,16 +648,7 @@ export async function handleApprovalRoutes(
           },
           principalOf(req),
         );
-        refuse(
-          res,
-          403,
-          refusal,
-          refusal === "operator_allow_only"
-            ? "The test operator may only Allow."
-            : refusal === "operator_action_not_allowed"
-              ? "The test operator may Allow only a routine setting change: this one is the person's."
-              : "The test operator may Allow only what a test bed's own agent asked for.",
-        );
+        refuse(res, 403, refusal, OPERATOR_REFUSALS[refusal]!);
         return true;
       }
     }
