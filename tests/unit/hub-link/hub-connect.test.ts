@@ -35,6 +35,7 @@ function harness(over: Partial<HubConnectDeps> = {}) {
   }[] = [];
   const revoked: string[] = [];
   const forgot: HubConfig[] = [];
+  const cleared: string[] = [];
   const deps: HubConnectDeps = {
     now: () => now,
     config: () => null,
@@ -59,6 +60,7 @@ function harness(over: Partial<HubConnectDeps> = {}) {
       where: "/state/hub/token",
     }),
     forget: async (c) => void forgot.push(c),
+    clearPersonas: () => void cleared.push("personas"),
     readToken: async () => TOKEN,
     readUser: () => structuredClone(user),
     writeUser: (u) => void (user = structuredClone(u)),
@@ -67,6 +69,7 @@ function harness(over: Partial<HubConnectDeps> = {}) {
   };
   return {
     hc: new HubConnect(deps),
+    cleared,
     exchanged,
     revoked,
     forgot,
@@ -423,6 +426,7 @@ describe("disconnect", () => {
     expect(h.revoked).toEqual([`${HUB} TOKEN`]);
     expect(h.forgot).toEqual([cfg]);
     expect(h.user()).toEqual({ hub: { url: HUB } });
+    expect(h.cleared).toEqual(["personas"]);
   });
 
   it("Hub unreachable: nothing removed unless forced, and then it says Hub still has it", async () => {
@@ -438,6 +442,7 @@ describe("disconnect", () => {
       error: /Nothing was removed/,
     });
     expect(h.forgot).toEqual([]);
+    expect(h.cleared).toEqual([]);
     expect(h.user()).toEqual({
       hub: { url: HUB, token: "file:/state/hub/token" },
     });
