@@ -54,6 +54,15 @@ export function edgeIsRunning(container: string): Promise<boolean> {
   );
 }
 
+function succeeded(step: () => void): boolean {
+  try {
+    step();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function createCopyRetry(
   readConfig: () => EdgeConfig,
   run: RetryRun = runCopyInChild,
@@ -82,13 +91,7 @@ export function createCopyRetry(
       restoreDue = true;
       forgetCopied(cfg.stateDir);
     }
-    if (restoreDue)
-      try {
-        restore();
-        restoreDue = false;
-      } catch {
-        /* due again on the next tick */
-      }
+    if (restoreDue) restoreDue = !succeeded(restore);
     if (!fs.existsSync(path.join(cfg.stateDir, "dynamic"))) return "none";
     const container = edgeNames(cfg.org).container;
     const label = cfg.managed === false;
