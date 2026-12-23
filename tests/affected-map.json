@@ -3831,6 +3831,7 @@
         "tests/unit/den-ui/mock-template-2996.test.ts",
         "tests/unit/den-ui/site-head-kit.test.ts",
         "tests/unit/den-ui/sketch-theme-788.test.ts",
+        "tests/unit/edge/adopted-web-2744.test.ts",
         "tests/unit/edge/ca.test.ts",
         "tests/unit/gates/pw-guard-export-1010.test.ts",
         "tests/unit/hub-link/hub-binding.test.ts",
