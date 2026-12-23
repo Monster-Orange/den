@@ -175,7 +175,7 @@ export async function readDenLog(o: {
 }
 
 function missingText(missing: readonly string[]): string {
-  return `no Den server log found; looked at ${missing.join(", ")}`;
+  return `no log of Den's own found; looked at ${missing.join(", ")}`;
 }
 
 function searchLines(lines: readonly string[], q: string): SearchMatch[] {

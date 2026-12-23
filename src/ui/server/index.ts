@@ -10460,7 +10460,7 @@ try {
 void refilledAfter(CRASH_GATE).then(() => {
   server.listen(PORT, BIND_HOST, () => {
     startLagWatch();
-    serverLog(`  Server: started on port ${PORT}`, "lifecycle", undefined, null);
+    serverLog(`  Web: started on port ${PORT}`, "lifecycle", undefined, null);
     void printBanner(ADDRESS ?? readWebUrl());
     syncTestAnnouncement();
     void serverBack();
@@ -11326,7 +11326,7 @@ function shutdownOn(signal: string): void {
 }
 
 function beginShutdown(signal: string): void {
-  serverLog(`  Server: stopping (${signal})`, "lifecycle", undefined, null);
+  serverLog(`  Web: stopping (${signal})`, "lifecycle", undefined, null);
   requestShutdown(signal, shutdownOn, {
     interactive: Boolean(process.stdin.isTTY) && signal !== "SIGPIPE",
   });
