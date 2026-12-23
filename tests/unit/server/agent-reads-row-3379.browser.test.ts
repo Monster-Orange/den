@@ -60,6 +60,12 @@ describe("issue 3379: Settings › Project › What each agent may also read", (
       'dialog[open] [data-entry="workspace.agent_reads|ana"]',
     );
     await row.waitFor({ timeout: 20_000 });
+    expect(await p.locator("dialog[open] .dn-k-err").count()).toBe(0);
+    expect(
+      await p
+        .locator('dialog[open] [data-entry="workspace.agent_reads"] .dn-k-h')
+        .count(),
+    ).toBe(1);
     expect(await row.textContent()).toMatch(/Ana\D*1\b/);
     expect(await row.textContent()).toMatch(/\d{1,2}:\d{2}/);
     await p

@@ -638,4 +638,27 @@ describe("3379: an agent that isn't running", () => {
       expect(await p.$(`${told} [data-act=tell]`)).toBeNull();
       await p.context().close();
     });
+  it("at 390 px a long name's Start stays whole and inside the card", async () => {
+    if (!browser) return;
+    const agent = "hub-worker-group-search-archives";
+    STATES.sleepingLong = {
+      ...base,
+      worth: [f(`polling:${agent}`, agent, true, { stopped: true })],
+      also: [],
+    };
+    const p = await open(STATES.sleepingLong, 390);
+    const bad = await p.$$eval("[data-part=worth] [data-act]", (els) =>
+      els.filter((el) => {
+        const b = el.getBoundingClientRect();
+        const card = el.closest("li")!.getBoundingClientRect();
+        return (
+          el.scrollWidth > el.clientWidth ||
+          b.left < card.left + 8 ||
+          b.right > card.right - 8
+        );
+      }).length,
+    );
+    expect(bad).toBe(0);
+    await p.context().close();
+  });
 });

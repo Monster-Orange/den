@@ -1571,7 +1571,11 @@ renderAgentReads.shell = async (ctx, row) => {
       : day(at);
   const agents = Array.isArray(v?.agents) ? v.agents : [];
   return [
-    { kind: "group", id: row.id, label: row.label, help: row.description },
+    {
+      kind: "note",
+      id: row.id,
+      html: `<span class="dn-k-l">${escR(row.label)}</span><p class="dn-k-h">${escR(row.description)}</p>`,
+    },
     ...agents.flatMap((a) => [
       {
         kind: "list",

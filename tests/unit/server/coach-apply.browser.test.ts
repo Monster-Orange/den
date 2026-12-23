@@ -137,6 +137,23 @@ describe("Coach Apply", () => {
       const file = path.join(s!.stateDir, "personas", `${persona}.md`);
       const before = fs.readFileSync(file, "utf-8");
       await apply.click();
+      await p.waitForSelector("#co-improve .co-will li");
+      expect(
+        await p.evaluate(() => {
+          const band = document.querySelector("#co-improve .co-will")!;
+          const list = band.querySelector("ul")!;
+          const was = list.innerHTML;
+          list.innerHTML = "";
+          const empty = getComputedStyle(band).display;
+          list.innerHTML = was;
+          const rules = document.createElement("ul");
+          rules.className = "co-rules";
+          band.parentElement!.append(rules);
+          const border = getComputedStyle(rules).borderTopStyle;
+          rules.remove();
+          return [empty, border];
+        }),
+      ).toEqual(["none", "solid"]);
       await p.locator('#co-improve [value="ok"]').click();
       await expect(apply.getAttribute("aria-busy")).resolves.toBe("true");
       expect(await apply.isDisabled()).toBe(true);
