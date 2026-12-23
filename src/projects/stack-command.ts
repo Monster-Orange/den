@@ -37,6 +37,7 @@ import { assertNoQuestions } from "./stacks/questions-first.js";
 import { assertSharedRoutesFree } from "./stacks/shared-routes.js";
 import { getWorkspaceByName } from "./environment-manager/workspaces.js";
 import type { StackConfig } from "./stacks/types.js";
+import { product } from "../shared/product.js";
 import { sharedEdgeSilent, stackServer } from "../edge/server-routes.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
 
@@ -112,7 +113,7 @@ function stackHealthCommand(args: string[], service?: string): void {
 export async function ensureEdge(ctx: StackContext): Promise<void> {
   if (!ctx.server && sharedEdgeSilent())
     throw new Error(
-      "the shared edge holds a lease for this Den but is not answering, so no stack is started (this Den's own edge would not serve it). Start the shared edge, or set edge.server: off in config/local/user.yml and restart the web server",
+      `the shared edge holds a lease for this Den but is not answering, so no stack is started (this Den's own edge would not serve it). Start the shared edge, or set edge.server: off in config/local/user.yml and run ${product().cli} web restart`,
     );
   if (!ctx.server && ctx.edge.managed !== false) await edgeUp(ctx.edge);
 }

@@ -870,7 +870,7 @@
     "edge.adopted.title":
       "den-edge gestiona ahora este edge",
     "edge.adopted.line":
-      "den-edge gestiona ahora este edge, así que Den no lo cambia. Para devolverlo, deshaz el traspaso en den-edge. Puede que haya que volver a iniciar sesión, porque la cookie de sesión de Den lleva el nombre de su puerto web y ese puerto puede cambiar.",
+      "den-edge gestiona ahora este edge, así que Den no lo cambia. Para devolverlo, deshaz el traspaso en den-edge. Puede que haya que volver a iniciar sesión, porque la cookie de inicio de sesión de Den lleva el nombre de su puerto web y ese puerto puede cambiar.",
     "edge.adopted.docs":
       "Cómo deshacerlo",
     "busy.testPersonW": "Configurando la persona de prueba…",
