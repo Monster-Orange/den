@@ -46,9 +46,11 @@ describe("the page's restart Den when the port moves (#3408)", () => {
     const p = await ctx.newPage();
     await signInPage(p, s.stateDir, s.base);
     const port = await freePort();
-    let posted = 0;
+    let asked = 0;
+    p.on("requestfailed", (r) => {
+      if (new URL(r.url()).port === String(port)) asked++;
+    });
     await p.route("**/api/web/restart", (r) => {
-      posted++;
       return r.fulfill({ json: { restarting: true, pid: 1, port } });
     });
     await p.goto(`${s.base}/agents?project=north`);
@@ -58,8 +60,7 @@ describe("the page's restart Den when the port moves (#3408)", () => {
     await p.evaluate(
       `void window.denRestart({ from: "menu" }).catch(() => {})`,
     );
-    await until("the restart was asked for", async () => posted === 1);
-    await p.waitForTimeout(2_000);
+    await until("two tries on the new port", async () => asked >= 2);
     expect(new URL(p.url()).port).toBe(new URL(s.base).port);
     next = http.createServer((_req, res) => {
       res.writeHead(200, { "content-type": "text/html" });

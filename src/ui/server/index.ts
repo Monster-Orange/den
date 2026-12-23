@@ -1290,8 +1290,7 @@ import {
   watchSudo,
 } from "../../secrets/sudo-store.js";
 sweepStaleSudoDirs();
-import { restartPort } from "../../edge/server-web-up.js";
-import { portHolder } from "../../edge/port-holder.js";
+import { restartFromPage } from "./web-restart.js";
 import {
   guardStdio,
   isLostOutputError,
@@ -8405,21 +8404,7 @@ async function handleRequest(
     }
     recordPageRestart(body, auditActorOf(req), principalOf(req));
     serverLog("↻ web restart requested from the UI", "lifecycle");
-    const port = await restartPort(PORT, async (p) =>
-      p === PORT ? { kind: "ours" } : portHolder(p, () => false),
-    );
-    sendJson(res, {
-      restarting: true,
-      pid: process.pid,
-      ...(port === PORT ? {} : { port }),
-    });
-    setImmediate(() => {
-      try {
-        spawnDetachedWebRestart(port);
-      } catch (e) {
-        serverLog(`  ⚠ web restart failed to spawn: ${(e as Error).message}`);
-      }
-    });
+    await restartFromPage(res, PORT, serverLog);
     return;
   }
 
