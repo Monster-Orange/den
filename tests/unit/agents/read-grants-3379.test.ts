@@ -37,7 +37,7 @@ describe("what no setting can open (issue 3379)", () => {
   it.each([
     "den-state/agents.json",
     ".ssh/config",
-    ".lair/state/agents.json",
+    ".den/state/agents.json",
     ".aws/credentials",
     "Library/Keychains/login.keychain-db",
     "Library/Application Support/x/Cookies",

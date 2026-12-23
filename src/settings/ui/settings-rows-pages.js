@@ -29,7 +29,7 @@ import {
   renderHubProject,
   renderProjectColour,
   renderProjectMcp,
-  renderAgentReads,
+  AGENT_READS_ROW,
   renderProjectMode,
   renderProjectName,
   renderProjectOrder,
@@ -744,17 +744,7 @@ export const PAGE_ROWS = [
         approvals_critical: String(v ?? "").trim() || null,
       }),
   },
-  {
-    id: "workspace.agent_reads",
-    category: "project-agents",
-    label: "What each agent may also read",
-    description:
-      "Agents in the sandbox read this project's main folders. Add a folder here to let one agent read it too. Den's own files, keys and secrets can't be added. Agents can read every worktree of this project.",
-    keywords: ["read", "folder", "file", "sandbox", "agent", "coach"],
-    scope: "workspace",
-    control: { type: "custom", render: renderAgentReads },
-    read: () => null,
-  },
+  AGENT_READS_ROW,
   {
     id: "workspace.mcp_servers",
     category: "project-agents",

@@ -1643,3 +1643,15 @@ renderAgentReads.act = async (action, ctx, el, value) => {
   if (sent) readsAdding.delete(`${ws}|${agent}`);
   return sent;
 };
+
+export const AGENT_READS_ROW = {
+  id: "workspace.agent_reads",
+  category: "project-agents",
+  label: "What each agent may also read",
+  description:
+    "Agents in the sandbox read this project's main folders. Add a folder here to let one agent read it too. Den's own files, keys and secrets can't be added. Agents can read every worktree of this project.",
+  keywords: ["read", "folder", "file", "sandbox", "agent", "coach"],
+  scope: "workspace",
+  control: { type: "custom", render: renderAgentReads },
+  read: () => null,
+};

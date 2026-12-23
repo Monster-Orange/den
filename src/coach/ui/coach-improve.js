@@ -115,7 +115,7 @@ export function readWill(f, chosen) {
 }
 
 export function improveWillHtml(f) {
-  return `<div class="co-will" aria-live="polite"><b>${esc(t("co.ap.will"))}</b><ul>${willList(willItems(f, f.apply?.add, []))}</ul></div>`;
+  return `<div class="co-will" data-will aria-live="polite"><b>${esc(t("co.ap.will"))}</b><ul>${willList(willItems(f, f.apply?.add, []))}</ul></div>`;
 }
 
 const addRows = (text) =>

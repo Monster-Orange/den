@@ -37,7 +37,12 @@ describe("issue 3379: Settings › Project › What each agent may also read", (
     const p = await ctx.newPage();
     const sent: unknown[] = [];
     const reads = [
-      { path: "/h/logs", shown: "~/logs", by: "coach", at: new Date().toISOString() },
+      {
+        path: "/h/logs",
+        shown: "~/logs",
+        by: "coach",
+        at: new Date().toISOString(),
+      },
     ];
     await p.route("**/api/workspaces/*/agent-reads", (r) => {
       if (r.request().method() === "POST")
@@ -60,10 +65,12 @@ describe("issue 3379: Settings › Project › What each agent may also read", (
       'dialog[open] [data-entry="workspace.agent_reads|ana"]',
     );
     await row.waitFor({ timeout: 20_000 });
-    expect(await p.locator("dialog[open] .dn-k-err").count()).toBe(0);
+    expect(
+      await p.locator("dialog[open] [role=alert]:not([hidden])").count(),
+    ).toBe(0);
     expect(
       await p
-        .locator('dialog[open] [data-entry="workspace.agent_reads"] .dn-k-h')
+        .locator('dialog[open] [data-entry="workspace.agent_reads"] p')
         .count(),
     ).toBe(1);
     expect(await row.textContent()).toMatch(/Ana\D*1\b/);

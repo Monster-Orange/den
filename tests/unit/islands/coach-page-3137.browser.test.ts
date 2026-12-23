@@ -617,10 +617,10 @@ describe("3379: an agent that isn't running", () => {
       STATES.sleeping = page;
       const p = await open(page, width);
       const row = "[data-part=worth] [data-finding]";
-      expect(await p.textContent(`${row} .cp-ft [data-stopped]`)).toContain(
+      expect(await p.textContent(`${row} small [data-stopped]`)).toContain(
         "co.pg.notrunning",
       );
-      expect(await p.$(`${row} .cp-fb [data-stopped]`)).toBeNull();
+      expect(await p.$$(`${row} [data-stopped]`)).toHaveLength(1);
       expect(
         await p.$$eval(`${row} [data-act]`, (els) =>
           els.map((e) => (e as HTMLElement).dataset.act),
@@ -647,16 +647,18 @@ describe("3379: an agent that isn't running", () => {
       also: [],
     };
     const p = await open(STATES.sleepingLong, 390);
-    const bad = await p.$$eval("[data-part=worth] [data-act]", (els) =>
-      els.filter((el) => {
-        const b = el.getBoundingClientRect();
-        const card = el.closest("li")!.getBoundingClientRect();
-        return (
-          el.scrollWidth > el.clientWidth ||
-          b.left < card.left + 8 ||
-          b.right > card.right - 8
-        );
-      }).length,
+    const bad = await p.$$eval(
+      "[data-part=worth] [data-act]",
+      (els) =>
+        els.filter((el) => {
+          const b = el.getBoundingClientRect();
+          const card = el.closest("li")!.getBoundingClientRect();
+          return (
+            el.scrollWidth > el.clientWidth ||
+            b.left < card.left + 8 ||
+            b.right > card.right - 8
+          );
+        }).length,
     );
     expect(bad).toBe(0);
     await p.context().close();

@@ -17,7 +17,11 @@ const env = {
   GIT_CONFIG_GLOBAL: "/dev/null",
 };
 const git = (...args: string[]) =>
-  execFileSync("git", ["-C", repo, ...args], { env, stdio: "pipe" });
+  execFileSync("git", ["-C", repo, ...args], {
+    env,
+    stdio: "pipe",
+    timeout: 20_000,
+  });
 
 const file = (at: string) => {
   fs.mkdirSync(path.dirname(at), { recursive: true });
@@ -30,6 +34,7 @@ function decide(tool_name: string, tool_input: Record<string, unknown>) {
     env,
     input: JSON.stringify({ tool_name, tool_input, cwd: repo }),
     encoding: "utf8",
+    timeout: 20_000,
   });
   return out
     ? (JSON.parse(out).hookSpecificOutput.permissionDecision as string)
@@ -115,6 +120,7 @@ describe("a folder or file the person allowed (issue 3379)", () => {
       env,
       input: JSON.stringify({ tool_name: tool, tool_input: at, cwd: repo }),
       encoding: "utf8",
+      timeout: 20_000,
     });
   const read = (args: string[], at: string) =>
     ask(args, "Read", { file_path: at });

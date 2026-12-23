@@ -56,12 +56,11 @@ export function checkReadAllow(
     const shown = args.path.startsWith(d.home + path.sep)
       ? `~/${args.path.slice(d.home.length + 1)}`
       : args.path;
-    const vars = { agent, path: shown, project: rec.workspace };
     const r = reviewLines([
       line(
         `This lets ${agent} (project ${rec.workspace}) read ${shown}.`,
         "ap.det.agent_read_allow.what",
-        vars,
+        { agent, path: shown, project: rec.workspace },
       ),
       line(
         "It restarts after its turn, on the same conversation, to read it. Remove it in Settings at any time.",

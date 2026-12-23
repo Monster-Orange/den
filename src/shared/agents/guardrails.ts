@@ -275,6 +275,18 @@ export function mergeHooks(
   return out;
 }
 
+export function withReadHooks(
+  hooks: Record<string, unknown> | null,
+  repos: readonly string[] = [],
+  grants: readonly string[] = [],
+): Record<string, unknown> | null {
+  if (!repos.length && !grants.length) return hooks;
+  return mergeHooks(
+    hooks,
+    worktreeReadHooks(repos, undefined, undefined, grants),
+  );
+}
+
 export function worktreeReadHooks(
   repos: readonly string[],
   dir: string = GUARDRAILS_DIR,

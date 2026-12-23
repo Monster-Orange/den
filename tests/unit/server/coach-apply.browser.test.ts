@@ -137,10 +137,10 @@ describe("Coach Apply", () => {
       const file = path.join(s!.stateDir, "personas", `${persona}.md`);
       const before = fs.readFileSync(file, "utf-8");
       await apply.click();
-      await p.waitForSelector("#co-improve .co-will li");
+      await p.waitForSelector("#co-improve [data-will] li");
       expect(
         await p.evaluate(() => {
-          const band = document.querySelector("#co-improve .co-will")!;
+          const band = document.querySelector("#co-improve [data-will]")!;
           const list = band.querySelector("ul")!;
           const was = list.innerHTML;
           list.innerHTML = "";

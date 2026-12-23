@@ -616,10 +616,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     d.agentSandbox,
     "this Den can't change an agent's sandbox here",
   );
-  const agentRead = op(
-    d.agentRead,
-    "this Den can't let an agent read more here",
-  );
+  const agentRead = op(d.agentRead, "this Den can't widen agent reads");
   const settingChange = op(
     d.settingChange,
     "this Den can't change its settings here",

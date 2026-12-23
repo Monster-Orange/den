@@ -36,6 +36,10 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agent-reads-row-3379.browser.test.ts": [
+      "src/agents/agent-reads-routes.ts",
+      "src/settings/ui/settings-ui-projects.js"
+    ],
     "tests/unit/edge/edge-terminal-key.browser.test.ts": [
       "src/edge/render.ts",
       "src/ui/server/public/term-pane.js"
@@ -5742,6 +5746,14 @@
     {
       "when": ["src/sessions/session-routes.ts", "src/shared/agents/pins.ts"],
       "run": ["tests/unit/server/agent-pins.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/agent-reads-routes.ts",
+        "src/settings/ui/settings-ui-projects.js"
+      ],
+      "run": ["tests/unit/server/agent-reads-row-3379.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
