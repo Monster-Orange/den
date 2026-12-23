@@ -1120,7 +1120,8 @@
       "src/agents/agent-route-helpers.ts",
       "src/agents/agent-upkeep.ts",
       "src/agents/agent-config-routes.ts",
-      "src/shared/agents/runtime-search.ts"
+      "src/shared/agents/runtime-search.ts",
+      "src/hub-link/hub-persona-pane.ts"
     ],
     "tests/unit/server/start-prefill.browser.test.ts": [
       "src/ui/server/public/agents-page.js",
