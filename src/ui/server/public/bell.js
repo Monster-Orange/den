@@ -1,3 +1,4 @@
+import { cardLines } from "./card-lines.js";
 import { formatTime, formatTitle } from "/kit/time.js";
 import { bellPanelHtml } from "/kit/shell-html.js";
 import { clickLike, hydrateBell } from "/kit/shell-client.js";
@@ -212,7 +213,9 @@ function allowRowHtml(w, open) {
           time: formatTime(w.expiresAt),
         })
       : "";
-  const lines = window.denApDetailParts?.(w) ?? [];
+  const lines = window.denApDetailLines
+    ? cardLines(w, window.denApDetailLines)
+    : [];
   const det = `den-bell-det-${w.id}`;
   const review = lines.length
     ? `<button type="button" class="den-bell-rv" data-bell="review" data-ap="${esc(w.id)}" aria-expanded="${open ? "true" : "false"}" aria-controls="${esc(det)}">${esc(tr(open ? "ap.hide" : "ap.review"))}</button>` +
@@ -220,7 +223,7 @@ function allowRowHtml(w, open) {
       lines
         .map(
           (l) =>
-            `<div class="den-bell-detl" data-ap-line>${l.map((x) => (x.href ? `<a href="${esc(x.href)}">${esc(x.text)}</a>` : esc(x))).join("")}</div>`,
+            `<div class="den-bell-detl" data-ap-line>${l.map((x) => (x.href ? `<a data-bell="settings" data-ap="${esc(w.id)}" href="${esc(x.href)}">${esc(x.text)}</a>` : esc(x))).join("")}</div>`,
         )
         .join("") +
       `</div>`

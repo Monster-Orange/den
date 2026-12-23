@@ -47,34 +47,14 @@
     });
   }
 
-  function apDetailParts(a) {
+  function apDetailLines(a) {
     var dk = (a && a.detailKeys) || [];
     return ((a && a.details) || []).map(function (l, i) {
       var k = dk[i];
-      if (!(k && k.key)) return [String(l)];
-      var v = k.vars || {};
-      var s = t(k.key, v.settings ? Object.assign({}, v, { settings: "\u0000" }) : v).split("\u0000");
-      if (s.length < 2) return s;
-      var href = "/?settings=project-agents.reads." + encodeURIComponent(v.id) + "&project=" + encodeURIComponent(v.project);
-      return [s[0], { href: href, text: t("n.settings") }, s[1]];
-    });
-  }
-  function apDetailLines(a) {
-    return apDetailParts(a).map(function (p) {
-      return p.map(function (x) { return x.text || x; }).join("");
-    });
-  }
-  function apDetailFill(el, a) {
-    el.textContent = "";
-    apDetailParts(a).forEach(function (p, i) {
-      if (i) el.append("\n");
-      p.forEach(function (x) {
-        el.append(x.href ? Object.assign(document.createElement("a"), { href: x.href, textContent: x.text }) : x);
-      });
+      return k && k.key ? t(k.key, k.vars || {}) : String(l);
     });
   }
   window.denApDetailLines = apDetailLines;
-  window.denApDetailParts = apDetailParts;
 
   function tr(key, en, own) {
     if (en == null || en === "") return en;
@@ -3926,7 +3906,7 @@
     var note = $("den-ap-note");
     note.hidden = !a.note;
     note.textContent = a.note ? t("ap.says") + " “" + a.note + "”" : "";
-    apDetailFill($("den-ap-det"), a);
+    import("/card-lines.js").then(function (m) { m.fillCardLines($("den-ap-det"), a, apDetailLines); });
     var own = a.ownMode || [];
     $("den-ap-own").hidden = !own.length;
     $("den-ap-own-h").textContent = own.length ? t("ap.own.h") : "";

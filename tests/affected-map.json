@@ -38,6 +38,7 @@
   "subjects": {
     "tests/unit/server/agent-reads-card-link-3424.browser.test.ts": [
       "src/agents/read-allow-held.ts",
+      "src/ui/server/public/card-lines.js",
       "src/ui/server/public/bell.js",
       "src/page-frame/ui/shell.js"
     ],
@@ -2966,6 +2967,7 @@
         "src/ui/server/public/bell-links.js",
         "src/ui/server/public/bell-row-acts.js",
         "src/ui/server/public/bell.js",
+        "src/ui/server/public/card-lines.js",
         "src/ui/server/public/health-fit.js",
         "src/ui/server/public/health-rollup.js",
         "src/ui/server/public/log-source.js",
@@ -5783,7 +5785,8 @@
       "when": [
         "src/agents/read-allow-held.ts",
         "src/page-frame/ui/shell.js",
-        "src/ui/server/public/bell.js"
+        "src/ui/server/public/bell.js",
+        "src/ui/server/public/card-lines.js"
       ],
       "run": ["tests/unit/server/agent-reads-card-link-3424.browser.test.ts"],
       "why": "starts Den as a process: its subject"

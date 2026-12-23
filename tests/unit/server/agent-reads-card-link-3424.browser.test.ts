@@ -8,6 +8,8 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
+import { seeWhatsNew } from "./helpers/whats-new-seen.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -45,6 +47,7 @@ async function page(width: number) {
     viewport: { width, height: 900 },
     reducedMotion: "reduce",
   });
+  await seeWhatsNew(ctx, s!.base);
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base, "/");
   return p;
@@ -58,12 +61,12 @@ describe("issue 3424: Settings on the Allow card is a link", () => {
   it("in the Allow dialog it opens that agent's card", async () => {
     if (!browser) return;
     const p = await page(390);
-    await p.locator("#den-ap-review").press("Enter", { timeout: 20_000 });
+    await p.locator("#den-ap-review").click({ timeout: 20_000 });
     const link = p.locator("#den-ap-det a");
     await link.waitFor({ timeout: 20_000 });
     expect(await link.getAttribute("href")).toBe(CARD);
     expect(await p.locator("#den-ap-det").textContent()).not.toContain("{");
-    await link.press("Enter");
+    await link.click();
     await landed(p);
     await p.context().close();
   }, 90_000);
@@ -71,13 +74,31 @@ describe("issue 3424: Settings on the Allow card is a link", () => {
   it("in the bell it opens that agent's card", async () => {
     if (!browser) return;
     const p = await page(1440);
-    await p.locator("#den-ap-later").press("Enter");
-    await p.locator("#den-bell").press("Enter");
+    await p.locator("#den-ap-later").click({ timeout: 20_000 });
+    await p.locator("#den-bell").click({ timeout: 20_000 });
     const row = p.locator(`[data-ap-row="${held}"]`);
     await row.locator('[data-bell="review"]').press("Enter");
     const link = row.locator("[data-ap-line] a");
     expect(await link.getAttribute("href")).toBe(CARD);
-    await link.press("Enter");
+    await link.focus();
+    await p.route("**/api/notifications", async (r) => {
+      if (r.request().method() !== "GET") return r.continue();
+      const res = await r.fetch();
+      const b = (await res.json()) as { waiting: { since?: string }[] };
+      for (const w of b.waiting)
+        w.since = new Date(Date.now() - 3_600_000).toISOString();
+      await r.fulfill({ response: res, json: b });
+    });
+    const sub = row.locator(".den-bell-sub");
+    const was = await sub.textContent();
+    await p.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await until("the redraw", async () => (await sub.textContent()) !== was, {
+      timeout: 15_000,
+    });
+    expect(
+      await p.evaluate(() => document.activeElement?.getAttribute("href")),
+    ).toBe(CARD);
+    await p.keyboard.press("Enter");
     await landed(p);
     await p.context().close();
   }, 90_000);
