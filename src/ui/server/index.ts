@@ -230,7 +230,6 @@ import {
   resolveHistorySource,
   ensureSnapshot,
   readPageBefore,
-  searchSystemHistory,
   pruneDeadSnapshotsAtStart,
   isSafeServiceName,
   tailArgv,
@@ -550,8 +549,7 @@ import {
 import { routeClass, routePattern } from "../../sign-in/route-classes.js";
 import {
   callerKind,
-  lagLine,
-  lagWatch,
+  serverLagWatch,
   rateLimit,
   slowRequestLine,
 } from "../../logs-audit/slow-log.js";
@@ -1032,25 +1030,9 @@ function readUserConfigSafe(): unknown {
   }
 }
 
-function startLagWatch(): void {
-  const lagOnce = rateLimit({ windowMs: 60_000, now: Date.now });
-  lagWatch({
-    everyMs: 250,
-    now: () => performance.now(),
-    setInterval,
-    clearInterval: (t) => clearInterval(t as NodeJS.Timeout),
-    onLag: (late) => {
-      if (late < SERVER_LOG_LIMITS.event_loop_lag_ms.min) return;
-      if (late < serverLogSetting(readUserConfigSafe(), "event_loop_lag_ms"))
-        return;
-      const more = lagOnce("lag");
-      if (more !== null) serverLog(lagLine(late, more), "warn");
-    },
-  });
-}
-
-function serverLog(line: string, kind: string = "info", actor?: string): void {
+function serverLog(line: string, kind = "info", actor?: string, stamp?: Stamp) {
   const msg = maskSecretLine(line);
+  if (stamp !== undefined) stampLine(msg, stamp);
   pushLog(kind, msg, actor);
   const onStdout = !SILENT && !outputLost();
   if (onStdout) process.stdout.write(stdoutLine(msg));
@@ -1482,6 +1464,7 @@ import {
   serverLogSetting,
   serverLogWriter,
 } from "../../logs-audit/server-log-file.js";
+import { logReader, searchLog, stampLine, tailDenLog, taillogAsk, terminalLine, type Stamp } from "../../logs-audit/den-own-log.js";
 import { registerDenProcess } from "../../sign-in/den-procs.js";
 
 import { hookCallSettings } from "../../shared/agents/guardrails/hook-call.js";
@@ -7716,7 +7699,7 @@ async function handleRequest(
     }
     const project = url.searchParams.get("workspace");
     void Promise.all(
-      targets.map((t) => searchSystemHistory(t, q, env, project)),
+      targets.map((t) => searchLog(t, q, env, project, logReader(req, url))),
     ).then((results) => sendJson(res, { q, results }));
     return;
   }
@@ -7738,6 +7721,7 @@ async function handleRequest(
     }
     if (!isSafeServiceName(repoName) || !isSafeServiceName(svcName))
       return send400(res, "invalid repo/service name");
+    if (await tailDenLog(res, taillogAsk(req, url, LIVE_TAIL_LINES))) return;
 
     const tailFound = resolveServiceInProjects(
       [repoName, `${repoName}/${svcName}`],
@@ -10019,7 +10003,9 @@ function handleUpgrade(
   if (!isSessionIoPath(pathname))
     return refuse(404, "No WebSocket route here", "not_found");
   if (guard.session) trackSessionSocket(guard.session.key, socket);
-  handleSessionUpgrade(req, socket, head, pathname, requestId).catch(
+  handleSessionUpgrade(req, socket, head, pathname, requestId, {
+    inputSeen: (name, ws) => serverLog(terminalLine(name, peerIsEdge(req)), "lifecycle", undefined, ws),
+  }).catch(
     (err: unknown) => {
       serverLog(
         `  ✗ WS ${routeTemplate(pathname)} failed (req ${requestId}): ${
@@ -10428,10 +10414,7 @@ async function edgeAtStart(): Promise<void> {
   );
   EDGE_TRUST.starting = false;
   if (out === "recreated")
-    serverLog(
-      "  Edge: recreated without Traefik's API, with a new proof",
-      "lifecycle",
-    );
+    serverLog("  Edge: recreated without Traefik's API, with a new proof", "lifecycle", undefined, null);
 }
 
 void CRASH_GATE.then(() =>
@@ -10444,7 +10427,8 @@ try {
 }
 void refilledAfter(CRASH_GATE).then(() => {
   server.listen(PORT, BIND_HOST, () => {
-    startLagWatch();
+    serverLagWatch(serverLog, readUserConfigSafe);
+    serverLog(`  Web: started on port ${PORT}`, "lifecycle", undefined, null);
     void printBanner(ADDRESS ?? readWebUrl());
     syncTestAnnouncement();
     void serverBack();
@@ -11310,6 +11294,7 @@ function shutdownOn(signal: string): void {
 }
 
 function beginShutdown(signal: string): void {
+  serverLog(`  Web: stopping (${signal})`, "lifecycle", undefined, null);
   requestShutdown(signal, shutdownOn, {
     interactive: Boolean(process.stdin.isTTY) && signal !== "SIGPIPE",
   });
