@@ -107,22 +107,27 @@ function keepPackNames(stateDir: string, skills: HubSkill[]): void {
     );
 }
 
-export function hubSkillsOff(
+export function hubSkillsOffIn(
   stateDir: string,
-  off: readonly string[],
-  offered: HubSkill[] = offeredHubSkills(stateDir),
-): string[] {
-  const names = readPackNames(stateDir);
-  const now = off.flatMap((id) => {
-    const [pack, name] = id.split(":");
-    const ids = names.get(pack);
-    if (!ids && offered.some((s) => hubSkillId(s) === id)) return [id];
-    const same = offered.filter(
-      (s) => s.name === name && (!ids || !s.packId || ids.includes(s.packId)),
-    );
-    return same.length ? same.map(hubSkillId) : [id];
-  });
-  return [...new Set(now)];
+  offered?: HubSkill[],
+): (off: readonly string[]) => string[] {
+  let read: { names: Map<string, string[]>; skills: HubSkill[] } | undefined;
+  return (off) => {
+    const { names, skills } = (read ??= {
+      names: readPackNames(stateDir),
+      skills: offered ?? offeredHubSkills(stateDir),
+    });
+    const now = off.flatMap((id) => {
+      const [pack, name] = id.split(":");
+      const ids = names.get(pack);
+      if (!ids && skills.some((s) => hubSkillId(s) === id)) return [id];
+      const same = skills.filter(
+        (s) => s.name === name && (!ids || !s.packId || ids.includes(s.packId)),
+      );
+      return same.length ? same.map(hubSkillId) : [id];
+    });
+    return [...new Set(now)];
+  };
 }
 
 export function writeHubSkills(stateDir: string, kept: HubSkills): void {

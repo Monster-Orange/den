@@ -1,5 +1,5 @@
 import { apiOnlyNames } from "../shared/agents/api-only.js";
-import { hubSkillsOff } from "../shared/agents/hub-skills-store.js";
+import { hubSkillsOffIn } from "../shared/agents/hub-skills-store.js";
 import { typedAs } from "./sends-line.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
@@ -593,6 +593,7 @@ export function listedSessions(
   };
   const ownPacks = ownAgentsConfig();
   const marked = marksOf(d.stateDir());
+  const offNow = hubSkillsOffIn(d.stateDir());
   const policyOf = d.rotationPolicy?.();
   for (const r of agentRows(mine, records, d.stateDir(), policyOf)) {
     const rec = records.find((x) => x.id === r.agent)!;
@@ -646,9 +647,7 @@ export function listedSessions(
           : {};
       })(),
       ...skillPacksOf(ownPacks[rec.id]?.skillPacks),
-      ...(rec.skillsOff?.length
-        ? { skillsOff: hubSkillsOff(d.stateDir(), rec.skillsOff) }
-        : {}),
+      ...(rec.skillsOff?.length ? { skillsOff: offNow(rec.skillsOff) } : {}),
       ...(rec.allow?.length ? { allow: [...rec.allow] } : {}),
       ...(rec.overrides?.length ? { overrides: [...rec.overrides] } : {}),
       ...(rec.resumeOnRestart !== undefined
