@@ -89,10 +89,10 @@ describe("issue 3424: Settings on the Allow card is a link", () => {
         w.since = new Date(Date.now() - 3_600_000).toISOString();
       await r.fulfill({ response: res, json: b });
     });
-    const sub = row.locator(".den-bell-sub");
-    const was = await sub.textContent();
+    const rowText = () => row.textContent();
+    const was = await rowText();
     await p.evaluate(() => window.dispatchEvent(new Event("focus")));
-    await until("the redraw", async () => (await sub.textContent()) !== was, {
+    await until("the redraw", async () => (await rowText()) !== was, {
       timeout: 15_000,
     });
     expect(
