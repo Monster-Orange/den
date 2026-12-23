@@ -2531,9 +2531,9 @@
     "ap.do.repo_add.new":
       "{path} のリポジトリを新しいプロジェクト「{workspace}」に追加",
     "ap.do.db_rollback_rehearse":
-      "{service}（{stack}、{workspace}）のデータベースのロールバックを使い捨てのコピーで試しますか？",
+      "{service}（{stack}、{project}）のデータベースのロールバックを使い捨てのコピーで試しますか？",
     "ap.do.image_rollback_keep":
-      "{service}（{stack}、{workspace}）の現在のイメージをロールバック用に残しますか？",
+      "{service}（{stack}、{project}）の現在のイメージをロールバック用に残しますか？",
     "ap.do.service_try": "{service} を起動",
     "ap.do.den_restart": "Den を再起動 ({reason})",
     "ap.do.den_update": "Den を {version} に更新 ({reason})",
@@ -2697,7 +2697,7 @@
     "ap.det.service_try.up":
       "サービスのローカルの「up」を、サービスのページの「開始」と同じように実行します。",
     "ap.det.db_rollback_rehearse.service":
-      "サービス: {service}、スタック {stack}、プロジェクト {workspace}",
+      "サービス: {service}、スタック {stack}、プロジェクト {project}",
     "ap.det.db_rollback_rehearse.database":
       "データベース: ダンプから作る新しい {image} のコピー",
     "ap.det.db_rollback_rehearse.dump": "ダンプ: {path}、{size}、sha256 {sha}",
@@ -2716,7 +2716,7 @@
     "ap.det.db_rollback_rehearse.after":
       "終了後: この試行が作ったものだけを削除します。制限時間は {minutes} 分です。",
     "ap.det.image_rollback_keep.service":
-      "サービス: {service}、スタック {stack}、プロジェクト {workspace}",
+      "サービス: {service}、スタック {stack}、プロジェクト {project}",
     "ap.det.image_rollback_keep.image": "実行中のイメージ: {image}",
     "ap.det.image_rollback_keep.tag": "新しいタグ: {tag}",
     "ap.det.image_rollback_keep.keeps":

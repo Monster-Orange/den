@@ -29,6 +29,7 @@ const PROJECT = `t3401-${tag}`;
 const IMAGE = `${PROJECT}-api`;
 const POSTGRES = "postgres:16";
 const maybe = dockerOk() ? it : it.skip;
+const BOUND = { timeout: 120_000, killSignal: "SIGKILL" } as const;
 let dir = "";
 let repo = "";
 let stateDir = "";
@@ -182,15 +183,19 @@ describe("a rollback rehearsal against a real Docker", () => {
 
   afterAll(() => {
     if (!dockerOk()) return;
-    spawnSync("docker", ["rm", "-f", "-v", `${PROJECT}-api`, `${PROJECT}-db`]);
-    spawnSync("docker", ["network", "rm", PROJECT]);
+    spawnSync(
+      "docker",
+      ["rm", "-f", "-v", `${PROJECT}-api`, `${PROJECT}-db`],
+      BOUND,
+    );
+    spawnSync("docker", ["network", "rm", PROJECT], BOUND);
     const tags = spawnSync(
       "docker",
       ["image", "ls", "--format", "{{.Repository}}:{{.Tag}}", IMAGE],
-      { encoding: "utf-8" },
+      { ...BOUND, encoding: "utf-8" },
     ).stdout;
     for (const t of (tags ?? "").split("\n").filter(Boolean))
-      spawnSync("docker", ["rmi", t]);
+      spawnSync("docker", ["rmi", t], BOUND);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 

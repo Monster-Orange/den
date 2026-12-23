@@ -2614,9 +2614,9 @@
     "ap.do.repo_add.new":
       'Añadir el repositorio de {path} a un proyecto nuevo "{workspace}"',
     "ap.do.db_rollback_rehearse":
-      "¿Ensayar una reversión de base de datos de {service} ({stack}, {workspace}) en una copia desechable?",
+      "¿Ensayar una reversión de base de datos de {service} ({stack}, {project}) en una copia desechable?",
     "ap.do.image_rollback_keep":
-      "¿Guardar la imagen actual de {service} ({stack}, {workspace}) como imagen de reversión?",
+      "¿Guardar la imagen actual de {service} ({stack}, {project}) como imagen de reversión?",
     "ap.do.service_try": "Iniciar {service}",
     "ap.do.den_restart": "Reiniciar Den ({reason})",
     "ap.do.den_update": "Actualizar Den a {version} ({reason})",
@@ -2780,7 +2780,7 @@
     "ap.det.service_try.up":
       'Ejecuta el "up" local del servicio, como hace Iniciar en la página Servicios.',
     "ap.det.db_rollback_rehearse.service":
-      "Servicio: {service}, stack {stack}, workspace {workspace}",
+      "Servicio: {service}, stack {stack}, proyecto {project}",
     "ap.det.db_rollback_rehearse.database":
       "Base de datos: una copia {image} nueva, cargada desde el volcado",
     "ap.det.db_rollback_rehearse.dump": "Volcado: {path}, {size}, sha256 {sha}",
@@ -2799,7 +2799,7 @@
     "ap.det.db_rollback_rehearse.after":
       "Después: borra solo lo que creó este ensayo. Límite de {minutes} minutos.",
     "ap.det.image_rollback_keep.service":
-      "Servicio: {service}, stack {stack}, workspace {workspace}",
+      "Servicio: {service}, stack {stack}, proyecto {project}",
     "ap.det.image_rollback_keep.image": "Imagen que ejecuta: {image}",
     "ap.det.image_rollback_keep.tag": "Etiqueta nueva: {tag}",
     "ap.det.image_rollback_keep.keeps":

@@ -241,6 +241,20 @@ describe("rehearsal", () => {
     expect(JSON.stringify([r, p.plan, argv])).not.toContain("s3cret");
   });
 
+  test("the dump is never read into memory whole", async () => {
+    const { docker, plan } = await planned();
+    const read = jest.spyOn(
+      jest.requireActual<typeof fs>("node:fs"),
+      "readFileSync",
+    );
+    await runRehearsal(plan, { docker: docker.run, stateDir });
+    const whole = read.mock.calls.filter(
+      (c) => c.length === 1 && String(c[0]).endsWith("dump.sql"),
+    );
+    read.mockRestore();
+    expect(whole).toEqual([]);
+  });
+
   test("a role name that isn't one is refused", async () => {
     const docker = fakeDocker();
     const p = await planRehearsal(

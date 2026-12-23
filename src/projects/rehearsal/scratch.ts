@@ -40,14 +40,21 @@ export interface ScratchOptions {
   pollMs?: number;
 }
 
+function isArchive(file: string): boolean {
+  const head = Buffer.alloc(5);
+  const fd = fs.openSync(file, "r");
+  try {
+    fs.readSync(fd, head, 0, head.length, 0);
+  } finally {
+    fs.closeSync(fd);
+  }
+  return head.toString() === "PGDMP";
+}
+
 function scratchDatabase(call: Docker, must: Docker, container: string) {
   const user = { name: "postgres", database: "postgres" };
   const sql = async (file: string, role?: string) => {
-    const head = Buffer.alloc(5);
-    const fd = fs.openSync(file, "r");
-    fs.readSync(fd, head, 0, 5, 0);
-    fs.closeSync(fd);
-    const archive = head.toString() === "PGDMP";
+    const archive = isArchive(file);
     const r = await call(
       [
         "exec",
@@ -103,7 +110,7 @@ function scratchDatabase(call: Docker, must: Docker, container: string) {
     env: Record<string, string>,
   ) => {
     const text = path.join(work, "dump-owners.sql");
-    const archive = fs.readFileSync(dump).subarray(0, 5).toString() === "PGDMP";
+    const archive = isArchive(dump);
     if (archive)
       writeFileAtomic(
         text,

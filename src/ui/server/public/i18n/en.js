@@ -3319,9 +3319,9 @@
     "ap.do.repo_add.new":
       'Add the repo at {path} to a new project "{workspace}"',
     "ap.do.db_rollback_rehearse":
-      "Rehearse a database rollback of {service} ({stack}, {workspace}) on a throwaway copy?",
+      "Rehearse a database rollback of {service} ({stack}, {project}) on a throwaway copy?",
     "ap.do.image_rollback_keep":
-      "Keep {service}'s current image ({stack}, {workspace}) as a rollback image?",
+      "Keep {service}'s current image ({stack}, {project}) as a rollback image?",
     "ap.do.service_try": "Start {service}",
     "ap.do.den_restart": "Restart Den ({reason})",
     "ap.do.den_update": "Update Den to {version} ({reason})",
@@ -3479,7 +3479,7 @@
     "ap.det.service_try.up":
       "Runs the service's local \"up\", as the Services page's Start does.",
     "ap.det.db_rollback_rehearse.service":
-      "Service: {service}, stack {stack}, workspace {workspace}",
+      "Service: {service}, stack {stack}, project {project}",
     "ap.det.db_rollback_rehearse.database":
       "Database: a new {image} copy, filled from the dump",
     "ap.det.db_rollback_rehearse.dump": "Dump: {path}, {size}, sha256 {sha}",
@@ -3498,7 +3498,7 @@
     "ap.det.db_rollback_rehearse.after":
       "Afterwards: removes only what this rehearsal made. Time limit {minutes} minutes.",
     "ap.det.image_rollback_keep.service":
-      "Service: {service}, stack {stack}, workspace {workspace}",
+      "Service: {service}, stack {stack}, project {project}",
     "ap.det.image_rollback_keep.image": "Image it runs: {image}",
     "ap.det.image_rollback_keep.tag": "New tag: {tag}",
     "ap.det.image_rollback_keep.keeps":

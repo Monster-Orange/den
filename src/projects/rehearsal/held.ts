@@ -69,17 +69,17 @@ function located(
 
 const serviceLine = (
   id: "db_rollback_rehearse" | "image_rollback_keep",
-  v: { service: string; stack: string; workspace: string },
+  v: { service: string; stack: string; project: string },
 ) =>
   line(
-    `Service: ${v.service}, stack ${v.stack}, workspace ${v.workspace}`,
+    `Service: ${v.service}, stack ${v.stack}, project ${v.project}`,
     `ap.det.${id}.service`,
     v,
   );
 
 function rehearsalCard(plan: RehearsalPlan, workspace: string) {
   const { service, stack } = plan.target;
-  const vars = { service, stack, workspace };
+  const vars = { service, stack, project: workspace };
   const id = "db_rollback_rehearse";
   const file = (kind: "applies" | "undoes", f: PlannedFile): ReviewLine =>
     line(
@@ -261,7 +261,7 @@ function keepAction(d: RehearsalDeps): HeldAction {
           detail: "the image or the tags changed since the card; ask again",
         });
       const { service, stack } = plan.target;
-      const vars = { service, stack, workspace };
+      const vars = { service, stack, project: workspace };
       const id = "image_rollback_keep";
       return {
         ok: true,
