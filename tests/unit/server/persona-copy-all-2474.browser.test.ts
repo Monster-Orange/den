@@ -31,6 +31,7 @@ const OWN = [
   ["reviewer", "Reviewer", "Review in this Den."],
 ] as const;
 
+const OWN_SKIPPED = "Release notes";
 const kept = new Map<string, { name: string; body: string }>();
 const failing = new Set<string>();
 const posted: string[] = [];
@@ -226,7 +227,12 @@ describe("2474: Copy all to Hub on the Personas page", () => {
         'dialog#dn-settings [data-dn-action^="agents.personas|"]',
         (els) =>
           els
-            .map((e) => (e as HTMLElement).dataset.dnAction!.split("|")[1])
+            .map((e) =>
+              (e as HTMLElement).dataset.dnAction!.replace(
+                "agents.personas|",
+                "",
+              ),
+            )
             .filter((v) => ["copyall", "hubnew", "new"].includes(v)),
       );
       expect(order).toEqual(["copyall", "hubnew", "new"]);
@@ -278,8 +284,9 @@ describe("2474: Copy all to Hub on the Personas page", () => {
       await shotAs("4-copied-one");
 
       await p.click(at("copyall"));
-      await p.waitForSelector('[data-toast="ok"] [data-toast-msg]');
-      await p.waitForTimeout(500);
+      await p.waitForSelector(
+        '[data-toast="ok"]:not(:has([data-toast-btn="persona-see"]))',
+      );
       expect(await p.locator(DLG).count()).toBe(0);
       await shotAs("6-nothing");
       await p.context().close();
@@ -346,7 +353,7 @@ describe("2474: Copy all to Hub on the Personas page", () => {
       await card.waitFor({ timeout: 15_000 });
       const review = card.locator('[data-bell="review"]');
       if (await review.count()) await review.click();
-      await card.getByText("Release notes").first().waitFor();
+      await card.filter({ hasText: OWN_SKIPPED }).waitFor();
       expect(posted).toEqual([]);
       await shot(p, `3-bell-${view[0]}`);
       await card.locator('[data-bell="deny"]').click();
