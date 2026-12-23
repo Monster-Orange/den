@@ -349,6 +349,7 @@ export function notificationDeps(): {
   seen: ReturnType<typeof seenMarks>;
   doneAgents: (person: string) => DoneAgent[];
   seenDone: (person: string) => DoneAgent[];
+  waitingPartial: () => boolean;
 } {
   store ??= new NotificationStore(getStateDir());
   attention ??= new Attention({
@@ -426,6 +427,7 @@ export function notificationDeps(): {
       }
     },
     seen: seenMarks(getStateDir()),
+    waitingPartial: () => !attention!.refilled(),
     doneAgents: (person) =>
       doneAgents(
         listRecords(getStateDir()),
