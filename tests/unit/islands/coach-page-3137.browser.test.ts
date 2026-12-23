@@ -173,7 +173,7 @@ const STATES: Record<string, CoachPage> = {
 };
 
 async function open(
-  page: CoachPage,
+  pageFor: CoachPage | ((p: Page) => Promise<CoachPage>),
   width = 1280,
   scheme: "light" | "dark" = "light",
 ): Promise<Page> {
@@ -183,6 +183,7 @@ async function open(
     reducedMotion: "reduce",
   });
   const p = await ctx.newPage();
+  const page = typeof pageFor === "function" ? await pageFor(p) : pageFor;
   await p.route("http://den.test/**", async (route) => {
     const u = new URL(route.request().url());
     if (u.pathname === "/")
@@ -533,15 +534,16 @@ describe("3137: a finding's buttons", () => {
 
   it("a run today and the next tomorrow are said by their day", async () => {
     if (!browser) return;
-    const day = (add: number) => {
-      const d = new Date();
-      d.setDate(d.getDate() + add);
-      d.setHours(6, 0, 0, 0);
-      return d.toISOString();
-    };
-    const p = await open({
-      ...base,
-      run: { ...base.run, lastAt: day(0), nextAt: day(1) },
+    const p = await open(async (tab) => {
+      const [lastAt, nextAt] = await tab.evaluate(() =>
+        [0, 1].map((add) => {
+          const d = new Date();
+          d.setDate(d.getDate() + add);
+          d.setHours(6, 0, 0, 0);
+          return d.toISOString();
+        }),
+      );
+      return { ...base, run: { ...base.run, lastAt, nextAt } };
     });
     const line = (await p.textContent("[data-part=run]"))!;
     expect(line).toContain("co.pg.today");

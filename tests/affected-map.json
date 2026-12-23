@@ -36,9 +36,9 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
-    "tests/unit/server/agent-reads-row-3379.browser.test.ts": [
-      "src/agents/agent-reads-routes.ts",
-      "src/settings/ui/settings-ui-projects.js"
+    "tests/unit/server/restart-moved-port-3408.browser.test.ts": [
+      "src/updates/ui/restart-den.js",
+      "src/ui/server/web-restart.ts"
     ],
     "tests/unit/server/den-own-log-3382.integration.test.ts": [
       "src/logs-audit/den-own-log.ts",
@@ -1751,6 +1751,7 @@
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
@@ -2451,6 +2452,7 @@
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
@@ -2688,6 +2690,7 @@
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runtime-link-focus.browser.test.ts",
@@ -2874,6 +2877,7 @@
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
@@ -3175,6 +3179,7 @@
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
@@ -3540,6 +3545,7 @@
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
@@ -4155,6 +4161,7 @@
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
@@ -5756,14 +5763,6 @@
     },
     {
       "when": [
-        "src/agents/agent-reads-routes.ts",
-        "src/settings/ui/settings-ui-projects.js"
-      ],
-      "run": ["tests/unit/server/agent-reads-row-3379.browser.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
         "src/shared/agents/catalog.ts",
         "src/shared/agents/runtime-search.ts"
       ],
@@ -7083,6 +7082,11 @@
         "src/updates/ui/restart-result.js"
       ],
       "run": ["tests/unit/server/restart-all-real-2878.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/web-restart.ts", "src/updates/ui/restart-den.js"],
+      "run": ["tests/unit/server/restart-moved-port-3408.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
