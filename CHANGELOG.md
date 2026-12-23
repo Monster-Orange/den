@@ -43,6 +43,7 @@ config and manifest changes a distribution must make to move to it under
 - A refused `stack down` keeps the stack's routes, so a stack that is still running stays reachable (issue 3314).
 - The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
 - A test now holds the bell's 99+ count inside its 44 px tap area on a phone's top bar (issue 3279).
+- Opening `/settings` no longer crashes the network process of Playwright's Linux WebKit, which left the page loading for good (issue 2450). The page redirects at once, and now asks for its icons and web app manifest only after the redirect
 
 ## [0.4.128] - 2026-12-21
 
