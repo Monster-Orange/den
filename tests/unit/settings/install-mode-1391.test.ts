@@ -286,6 +286,8 @@ describe("held writes on a personal install (issue 1391)", () => {
         "agent_mode",
         "persona_hub_allow",
         "persona_copy_all",
+        "db_rollback_rehearse",
+        "image_rollback_keep",
         "agent_sandbox_set",
         "approval_policy",
         "embed_key_create",

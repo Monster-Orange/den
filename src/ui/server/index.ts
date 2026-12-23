@@ -255,6 +255,7 @@ import {
   shouldDetachServiceCommand,
 } from "../../projects/environment-manager/service-runner.js";
 import { reapDeadDaemons } from "../../projects/daemon-reaper.js";
+import { sweepAtStart } from "../../projects/rehearsal/run.js";
 import { runningDockerNamesAsync } from "../../projects/environment-manager/opctl.js";
 import { restoreNote } from "../../updates/restore-note.js";
 import { roleDeps, syncPin } from "../../updates/distribution-pin.js";
@@ -10176,6 +10177,8 @@ function upInProcess(workspace: string, addresses: string[]): Promise<number> {
     );
   });
 }
+
+void sweepAtStart();
 
 void (async () => {
   await new Promise<void>((resolve) =>

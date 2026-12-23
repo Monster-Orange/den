@@ -3318,6 +3318,10 @@
     "ap.do.repo_add": 'Add the repo at {path} to project "{workspace}"',
     "ap.do.repo_add.new":
       'Add the repo at {path} to a new project "{workspace}"',
+    "ap.do.db_rollback_rehearse":
+      "Rehearse a database rollback of {service} ({stack}, {workspace}) on a throwaway copy?",
+    "ap.do.image_rollback_keep":
+      "Keep {service}'s current image ({stack}, {workspace}) as a rollback image?",
     "ap.do.service_try": "Start {service}",
     "ap.do.den_restart": "Restart Den ({reason})",
     "ap.do.den_update": "Update Den to {version} ({reason})",
@@ -3474,6 +3478,29 @@
       'Activates the project "{project}" first, so it can run.',
     "ap.det.service_try.up":
       "Runs the service's local \"up\", as the Services page's Start does.",
+    "ap.det.db_rollback_rehearse.service":
+      "Service: {service}, stack {stack}, workspace {workspace}",
+    "ap.det.db_rollback_rehearse.database":
+      "Database: a new {image} copy, filled from the dump",
+    "ap.det.db_rollback_rehearse.dump": "Dump: {path}, {size}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.applies": "Applies: {path}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.undoes": "Undoes: {path}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.builds":
+      "Builds: {service} from {folder} (the build may download; the running copy can't reach out)",
+    "ap.det.db_rollback_rehearse.starts":
+      "Then starts: {service}'s current image, {image}, with its settings, passwords included",
+    "ap.det.db_rollback_rehearse.health": "Health check: {check}",
+    "ap.det.db_rollback_rehearse.apart":
+      "Kept apart while it runs: own private network with no way out, no published port, none of the stack's volumes",
+    "ap.det.db_rollback_rehearse.after":
+      "Afterwards: removes only what this rehearsal made. Time limit {minutes} minutes.",
+    "ap.det.image_rollback_keep.service":
+      "Service: {service}, stack {stack}, workspace {workspace}",
+    "ap.det.image_rollback_keep.image": "Image it runs: {image}",
+    "ap.det.image_rollback_keep.tag": "New tag: {tag}",
+    "ap.det.image_rollback_keep.keeps":
+      "Nothing restarts. Den keeps the newest {count} rollback images of {service}.",
+    "ap.det.image_rollback_keep.removes": "Removes: {tag}",
     "ap.det.service_try.command": "Command: {command}",
     "ap.det.service_try.reports":
       "Den reports the exit code and the last lines of its output.",
@@ -3950,6 +3977,8 @@
     "crit.k.project_event_feed_remove": "Remove an app event feed",
     "crit.k.hub_project_create": "Create a project in Hub",
     "crit.k.hub_link": "Link a project to Hub",
+    "crit.k.db_rollback_rehearse": "Rehearse a database rollback",
+    "crit.k.image_rollback_keep": "Keep a rollback image",
     "crit.k.service_try": "Try a service",
     "crit.k.verify_run": "Run checks against an environment",
     "crit.k.pr_close": "Close a pull request",
@@ -4888,13 +4917,19 @@
     "co.im.noCommands": "No commands were refused in the last {days} days.",
     "co.im.lines": "Lines added to the {persona} persona",
     "co.im.files": "Files it couldn’t read",
-    "co.im.files.lead": "Read refused {n} times in the last {days} days. Up to 3 of the paths:",
-    "co.im.files.none": "Read refused {n} times in the last {days} days. Den didn’t keep which files.",
-    "co.im.hidden": "No setting can open this file, so there is nothing to allow.",
+    "co.im.files.lead":
+      "Read refused {n} times in the last {days} days. Up to 3 of the paths:",
+    "co.im.files.none":
+      "Read refused {n} times in the last {days} days. Den didn’t keep which files.",
+    "co.im.hidden":
+      "No setting can open this file, so there is nothing to allow.",
     "co.ap.will": "Apply will:",
-    "co.ap.will.line": "Add the line above to the {persona} persona. {agent} follows it from its next start.",
-    "co.ap.will.lines": "Add the {n} lines above to the {persona} persona. {agent} follows them from its next start.",
-    "co.ap.will.files": "Tell {agent} to stop asking for files no setting can open.",
+    "co.ap.will.line":
+      "Add the line above to the {persona} persona. {agent} follows it from its next start.",
+    "co.ap.will.lines":
+      "Add the {n} lines above to the {persona} persona. {agent} follows them from its next start.",
+    "co.ap.will.files":
+      "Tell {agent} to stop asking for files no setting can open.",
     "co.ap.will.allow": "Let {agent} run {rule} without asking.",
     "co.im.path.later": "Den can’t allow a file from here yet.",
     "co.im.noAllow": "Can't be allowed here: only a command can be.",
@@ -5075,8 +5110,10 @@
       "Its memory was cut down {n} times in this conversation (limit {limit}), and each time it reads its files again. Relaunching it from its handoff starts it fresh.",
     "co.pg.cost.compactions.one":
       "Its memory was cut down {n} time in this conversation (limit {limit}), and it reads its files again. Relaunching it from its handoff starts it fresh.",
-    "co.pg.cost.fork_calls": "{n} fork calls a week ran on Opus. A general-purpose subagent would use the persona’s model.",
-    "co.pg.cost.fork_calls.one": "{n} fork call a week ran on Opus. A general-purpose subagent would use the persona’s model.",
+    "co.pg.cost.fork_calls":
+      "{n} fork calls a week ran on Opus. A general-purpose subagent would use the persona’s model.",
+    "co.pg.cost.fork_calls.one":
+      "{n} fork call a week ran on Opus. A general-purpose subagent would use the persona’s model.",
     "co.pg.cost.dear_calls": "{n} calls a week on a dearer model than needed.",
     "co.pg.cost.dear_calls.one":
       "{n} call a week on a dearer model than needed.",

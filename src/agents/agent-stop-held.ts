@@ -4,6 +4,7 @@ import { heldActions, type HeldActionDeps } from "../approvals/held-actions.js";
 import type { ApprovalQueue } from "../approvals/approvals.js";
 import type { HeldAction, HeldActions } from "../approvals/approval-routes.js";
 import { webDeps } from "./agent-route-base.js";
+import { rehearsalActions } from "../projects/rehearsal/held.js";
 import { setRemoveBlockers } from "./remove-blockers.js";
 import { liveAgentRestartAction } from "./agent-restart-held.js";
 import type { AgentsResolved } from "./deps-cli.js";
@@ -60,6 +61,7 @@ export function heldActionsPlus(
   setRemoveBlockers(stopBlockers(queue));
   return {
     ...heldActions(d),
+    ...rehearsalActions(),
     agent_stop: agentStopAction(queue),
     agent_restart: liveAgentRestartAction(),
   };

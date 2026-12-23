@@ -228,6 +228,27 @@ with "If you didn't ask an agent to do this, Deny." under it.
 | `repo_add`         | `repo add <path> --json`, a local folder inside home                                                                                           |
 | `service_try`      | `up` for one service, as the Services page's Start does; an inactive project is activated first ("Start <service> (this activates <project>)") |
 
+### Rollback rehearsal and rollback images
+
+`db_rollback_rehearse` and `image_rollback_keep` are held writes that always
+ask. Both name a stack's service as `<stack>/<service>`.
+
+- The rehearsal needs a service that is built from a folder in the stack's
+  repo, is running, and has a health check (the compose file's, or the
+  stack's `healthchecks`). The database is `compose.database.service`, or the
+  `database` argument.
+- `dump`, `apply` and `undo` are files inside the repo. The SQL files run
+  through `psql`: a migrator that does more than run SQL is not rehearsed
+  exactly.
+- The build gets no build arguments and none of the service's settings.
+- The copy runs on an internal network with no published port and none of the
+  stack's volumes. It gets the running containers' settings, passwords
+  included.
+- Everything it makes is labelled with the rehearsal and this Den's state
+  folder, and only that is removed.
+- `image_rollback_keep` records each tag it makes in `rollback-images.json`
+  in the state folder, and removes only tags listed there.
+
 - **Den writes the dialog.** Its line and its Review come from the action
   and its arguments, never from the agent. `repo_add`'s Review is its dry
   run: the folder, the project (new or not) and the side-car Den would

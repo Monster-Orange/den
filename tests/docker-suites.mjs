@@ -11,6 +11,7 @@ export const DOCKER_SUITES = [
   "tests/unit/edge/upstream-idle.integration.test.ts",
   "tests/unit/edge/proxy-route.integration.test.ts",
   "tests/unit/edge/stack-takeover-3127.integration.test.ts",
+  "tests/unit/projects/rehearsal.integration.test.ts",
 ];
 
 export const dockerSuiteRegex = () =>
