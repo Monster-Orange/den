@@ -31,6 +31,7 @@ export interface PageInput {
   seen: readonly string[];
   nextAt: number | null;
   stopped?: ReadonlySet<string>;
+  waiting?: ReadonlySet<string>;
   told?: Readonly<Record<string, string>>;
 }
 
@@ -214,6 +215,7 @@ export function buildCoachPage(i: PageInput): CoachPage {
         }
       : {}),
     ...(i.told?.[f.id] ? { told: i.told[f.id] } : {}),
+    ...(i.told?.[f.id] && i.waiting?.has(f.id) ? { waits: true as const } : {}),
     ...(i.stopped?.has(f.agent) ? { stopped: true as const } : {}),
   }));
   const order = (a: CoachPageFinding, b: CoachPageFinding) =>

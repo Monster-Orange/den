@@ -111,6 +111,7 @@ export interface CoachApplyDeps {
   personaOf?: PersonaOf;
   running: (agent: string) => Promise<boolean>;
   tell: (agent: string, text: string) => unknown;
+  hold?: (agent: string, text: string) => Promise<string | null>;
   told?: CoachToldLog;
   projectExists?: (ws: string) => boolean;
   now?: () => number;
@@ -381,26 +382,23 @@ async function tellAgent(
   f: CoachFinding,
   d: CoachApplyDeps,
 ): Promise<boolean> {
-  if (!(await d.running(f.agent))) {
-    d.sendJson(
-      res,
-      { ok: false, code: "not_running", error: `${f.agent} isn't running.` },
-      409,
-    );
+  const running = await d.running(f.agent);
+  const refuse = (code: string, error: string, more: object = {}) => {
+    d.sendJson(res, { ok: false, code, error, ...more }, 409);
     return true;
-  }
+  };
   const at = d.told?.read()[f.id];
-  if (at) {
-    d.sendJson(
-      res,
-      {
-        ok: false,
-        code: "already_told",
-        at,
-        error: `${f.agent} already has this.`,
-      },
-      409,
-    );
+  if (at) return refuse("already_told", `${f.agent} already has this.`, { at });
+  if (!running) {
+    const line = await d.hold?.(f.agent, tellText(f));
+    if (!line) return refuse("not_running", `${f.agent} isn't running.`);
+    d.told?.mark(f.id, new Date(d.now?.() ?? Date.now()).toISOString());
+    d.told?.wait(f.id, line);
+    d.audit(req, {
+      verb: "coach-tell",
+      detail: `Coach finding ${f.id}: kept for ${f.agent}'s next start`,
+    });
+    d.sendJson(res, { ok: true, held: true }, 202);
     return true;
   }
   d.told?.mark(f.id, new Date(d.now?.() ?? Date.now()).toISOString());

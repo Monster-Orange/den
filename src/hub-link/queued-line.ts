@@ -10,17 +10,26 @@ export function setLineRelay(relay: Relay): void {
   lineRelay = relay;
 }
 
+let landed: (id: string) => boolean = () => false;
+
+export function setLineLanded(seen: (id: string) => boolean): void {
+  landed = seen;
+}
+
+export const lineLanded = (id: string): boolean => landed(id);
+
 export async function queueLine(
   stateDir: string,
   agent: string,
   text: string,
   relay: Relay = lineRelay,
+  id = `line-${randomUUID()}`,
 ): Promise<boolean> {
   const rec = readRecord(stateDir, agent);
   if (!rec) return false;
   return relay(
     embedDelivery({
-      id: `line-${randomUUID()}`,
+      id,
       agent,
       project: rec.workspace,
       origin: "Den",

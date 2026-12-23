@@ -394,3 +394,54 @@ describe("POST /api/coach/apply with places to read (issue 3379)", () => {
     ]);
   });
 });
+
+describe("issue 3379: a Tell for an agent that isn't running", () => {
+  const rig = (line: string | null) => {
+    const said: Record<string, string> = {};
+    const held: Record<string, string> = {};
+    const h = harness({
+      running: () => Promise.resolve(false),
+      readBody: () => Promise.resolve('{"id":"polling:builder"}'),
+      hold: () => Promise.resolve(line),
+      told: {
+        read: () => said,
+        mark: (id, at) => void (said[id] = at),
+        unmark: (id) => void delete said[id],
+        keep: () => undefined,
+        wait: (id, l) => void (held[id] = l),
+        waiting: () => held,
+        arrived: (id) => void delete held[id],
+      },
+    });
+    const tell = () =>
+      handleCoachApplyRoute(
+        { method: "POST" } as http.IncomingMessage,
+        { setHeader: () => undefined } as unknown as http.ServerResponse,
+        "/api/coach/tell",
+        h.d,
+      );
+    return { h, said, held, tell };
+  };
+
+  it("is kept for its next start, once", async () => {
+    const { h, said, held, tell } = rig("line-1");
+    await tell();
+    await tell();
+    expect(h.sent.map((s) => [s.status, s.body.code ?? s.body.held])).toEqual([
+      [202, true],
+      [409, "already_told"],
+    ]);
+    expect(held).toEqual({ "polling:builder": "line-1" });
+    expect(Object.keys(said)).toEqual(["polling:builder"]);
+  });
+
+  it("that can't be kept isn't marked sent", async () => {
+    const { h, said, tell } = rig(null);
+    await tell();
+    expect([h.sent[0]!.status, h.sent[0]!.body.code]).toEqual([
+      409,
+      "not_running",
+    ]);
+    expect(said).toEqual({});
+  });
+});

@@ -53,6 +53,7 @@ window.mountOk = mountCoach(document.getElementById("root"), {
   turnOn: async () => { window.calls.push(["turnOn"]); },
   dismiss: async (b) => { window.calls.push(["dismiss", b.dataset.id]); },
   tell: async (b) => { window.calls.push(["tell", b.dataset.id]); },
+  start: async (b, agent, project) => { window.calls.push(["start", b.dataset.id, agent, project]); },
   improve: (b) => { window.calls.push(["improve", b.dataset.id]); },
   extra: (id) => window.__extra?.[id] ?? null,
   foot: () => "",
@@ -595,4 +596,46 @@ describe("3379: a told row and an applied row", () => {
     expect(await p.$(`${told} [data-act=dismiss]`)).not.toBeNull();
     await p.context().close();
   });
+});
+
+describe("3379: an agent that isn't running", () => {
+  const page: CoachPage = {
+    ...base,
+    worth: [f("polling:sleeper", "sleeper", true, { stopped: true })],
+    also: [
+      f("msg_repeat:planner", "planner", false, {
+        stopped: true,
+        waits: true,
+        told: "2026-12-22T11:30:00Z",
+      }),
+    ],
+  };
+
+  for (const width of [1280, 390])
+    it(`at ${width} px: the row says so under its title and offers Start before Tell`, async () => {
+      if (!browser) return;
+      STATES.sleeping = page;
+      const p = await open(page, width);
+      const row = "[data-part=worth] [data-finding]";
+      expect(await p.textContent(`${row} .cp-ft [data-stopped]`)).toContain(
+        "co.pg.notrunning",
+      );
+      expect(await p.$(`${row} .cp-fb [data-stopped]`)).toBeNull();
+      expect(
+        await p.$$eval(`${row} [data-act]`, (els) =>
+          els.map((e) => (e as HTMLElement).dataset.act),
+        ),
+      ).toEqual(["dismiss", "start", "tell", "improve"]);
+      await p.click(`${row} [data-act=start]`);
+      expect(await p.evaluate(() => (window as any).calls)).toEqual([
+        ["start", "polling:sleeper", "sleeper", "warehouse"],
+      ]);
+      const told = "[data-part=also] [data-finding]";
+      expect(await p.textContent(`${told} [data-told]`)).toContain(
+        "co.pg.told.waits",
+      );
+      expect(await p.$(`${told} [data-act=start]`)).not.toBeNull();
+      expect(await p.$(`${told} [data-act=tell]`)).toBeNull();
+      await p.context().close();
+    });
 });

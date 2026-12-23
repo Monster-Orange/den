@@ -1564,6 +1564,11 @@ renderAgentReads.shell = async (ctx, row) => {
   if (!ws) return [];
   const t = (k, v) => ctx.shell.t(k, v);
   const v = await ctx.shell.api("GET", readsUrl(ws));
+  const day = (at) => formatTime(at, { style: "date" });
+  const when = (at) =>
+    day(at) === day(Date.now())
+      ? t("co.pg.today", { time: formatTime(at, { style: "time" }) })
+      : day(at);
   const agents = Array.isArray(v?.agents) ? v.agents : [];
   return [
     { kind: "group", id: row.id, label: row.label, help: row.description },
@@ -1571,13 +1576,17 @@ renderAgentReads.shell = async (ctx, row) => {
       {
         kind: "list",
         id: `${row.id}|${a.id}`,
-        label: a.name,
+        label: a.reads.length
+          ? `${a.name} · ${t("reads.count", { n: a.reads.length })}`
+          : a.name,
         empty: t("reads.none"),
         rows: a.reads.map((r) => ({
           title: r.shown,
-          meta: t(r.by === "coach" ? "reads.coach" : "reads.person", {
-            when: new Date(r.at).toLocaleDateString(),
-          }),
+          reason: escR(
+            t(r.by === "coach" ? "reads.coach" : "reads.person", {
+              when: when(r.at),
+            }),
+          ),
           actions: [
             {
               label: t("reads.remove"),
