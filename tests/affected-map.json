@@ -3687,6 +3687,7 @@
         "tests/unit/agents/trust-prompt-wait.test.ts",
         "tests/unit/cli/config-keys-in-settings.test.ts",
         "tests/unit/coach/coach-on-by-default-801.test.ts",
+        "tests/unit/coach/denials-once-3379.test.ts",
         "tests/unit/gates/box-default-1033.test.ts",
         "tests/unit/gates/classes-803.test.ts",
         "tests/unit/gates/gate-cpu-hold-load-1009.test.ts",

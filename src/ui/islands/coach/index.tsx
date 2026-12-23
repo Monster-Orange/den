@@ -178,7 +178,7 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
               ? t("co.pg.title.denials.any", { agent: f.agent })
               : t(
                   f.detail.perDay === 1
-                    ? "co.pg.title.denials.one"
+                    ? "co.pg.title.denialsOnce"
                     : "co.pg.title.denials",
                   {
                     agent: f.agent,

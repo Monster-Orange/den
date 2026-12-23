@@ -2851,6 +2851,11 @@
       "実行中です: Den はターンの後、同じ会話のまま、変更を入れて再起動します。",
     "ap.det.agent_sandbox_set.stopped":
       "停止中です: 次の起動で変更が入ります。",
+    "ap.det.agent_read_allow.what":
+      "{agent}（プロジェクト {project}）が {path} を読めるようになります。",
+    "ap.det.agent_read_allow.then":
+      "読めるように、ターンの後で同じ会話のまま再起動します。設定からいつでも削除できます。",
+    "ap.do.agent_read_allow": "{agent}: {path} を読む",
     "ap.do.agent_sandbox_set": "{agent}: サンドボックスに戻す",
     "ap.do.agent_sandbox_set.loosens": "{agent} をサンドボックスの外に出す",
     "ap.det.setting_change.widens":
@@ -3192,6 +3197,7 @@
     "crit.k.agent_stop": "エージェントを停止",
     "crit.k.agent_restart": "エージェントを再起動",
     "crit.k.agent_sandbox_set": "エージェントのサンドボックスを変更",
+    "crit.k.agent_read_allow": "エージェントが読めるファイルを増やす",
     "crit.k.agent_import": "他の場所からエージェントを取り込む",
     "crit.k.persona_create": "ペルソナを作成",
     "crit.k.persona_update": "ペルソナを変更",
@@ -4377,7 +4383,7 @@
     "co.pg.title.polling": "{agent} は何度も確認しています",
     "co.pg.title.no_rotation": "{agent} は長く動き続けています",
     "co.pg.title.denials": "{agent} は1日に{n}回拒否されています",
-    "co.pg.title.denials.one": "{agent} は1日に{n}回拒否されています",
+    "co.pg.title.denialsOnce": "{agent} は1日に{n}回拒否されています",
     "co.pg.title.denials.any": "{agent} はよく拒否されています",
     "co.pg.title.transcript_size": "{agent} の会話ファイルが大きすぎます",
     "co.pg.title.ask_r12": "{agent} の質問が分かりにくいです",

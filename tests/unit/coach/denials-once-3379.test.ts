@@ -13,7 +13,7 @@ afterAll(() => {
 
 describe("a finding refused once a day (#3379)", () => {
   it("takes the singular title", () => {
-    expect(denialsTitleKey(1)).toBe("co.pg.title.denials.one");
+    expect(denialsTitleKey(1)).toBe("co.pg.title.denialsOnce");
     expect(denialsTitleKey(2)).toBe("co.pg.title.denials");
   });
 
@@ -21,6 +21,6 @@ describe("a finding refused once a day (#3379)", () => {
     for (const lang of ["en", "es", "ja"])
       expect(
         fs.readFileSync(`src/ui/server/public/i18n/${lang}.js`, "utf8"),
-      ).toContain('"co.pg.title.denials.one":');
+      ).toContain('"co.pg.title.denialsOnce":');
   });
 });

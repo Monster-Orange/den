@@ -53,7 +53,8 @@ import { markSeen, readSeen, runThenForget } from "./seen.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
 import { readCoachReport } from "./store.js";
 import { coachUndo } from "./undo.js";
-import { markHidden } from "./hidden-paths.js";
+import { markHidden, offerReads } from "./hidden-paths.js";
+import { readGrants } from "../agents/read-grants.js";
 import { coachToldLog } from "./told.js";
 import type { RefusedAction } from "./findings.js";
 
@@ -206,6 +207,24 @@ function lookups(host: CoachWebHost) {
 
 type Lookups = ReturnType<typeof lookups>;
 
+function offersOf(
+  look: Lookups,
+  f: {
+    agent?: string;
+    workspace?: string;
+    refused?: RefusedAction[];
+  },
+) {
+  const { agent, workspace, refused } = f;
+  if (!agent || !workspace || !refused) return [];
+  return offerReads(
+    refused,
+    getStateDir(),
+    look.coachProjectDir(workspace),
+    readGrants(getStateDir(), { workspace, agent }),
+  );
+}
+
 function withApplyState<
   T extends {
     id: string;
@@ -228,8 +247,10 @@ function withApplyState<
     const apply = coachApplyFor(raw, look.coachProjectExists, personaOf);
     const covered =
       !apply && coachCovered(raw, look.coachProjectExists, personaOf);
+    const reads = offersOf(look, raw);
     const f = {
       ...rest,
+      ...(reads.length ? { reads } : {}),
       ...(apply ? { apply } : {}),
       ...(covered ? { covered: raw.persona } : {}),
       ...(raw.refused
@@ -246,6 +267,14 @@ function withApplyState<
       ? {
           ...f,
           applied: {
+            ...(links[f.id].reads
+              ? {
+                  reads: links[f.id].reads!.map((r) => ({
+                    path: r.path,
+                    state: look.coachHeldState(r.approval),
+                  })),
+                }
+              : {}),
             ...look.coachHeldView(links[f.id].approval),
             approval: links[f.id].approval,
             at: links[f.id].at,
@@ -353,8 +382,9 @@ function applyDeps(
     linkOf: (id) => applyLinkOf(getStateDir(), id),
     stateOf: look.coachHeldState,
     ask: (req, body, o) => host.ask(req, body, o),
-    link: (id, approval, at, was, undo) =>
-      linkApply(getStateDir(), id, approval, at, was, undo),
+    link: (id, approval, at, was, undo, reads) =>
+      linkApply(getStateDir(), id, approval, at, was, undo, reads),
+    readOffers: (f) => offersOf(look, f),
     personaOf: look.coachPersonaOf,
     told: coachToldLog(getStateDir),
     running: look.coachAgentRunning,

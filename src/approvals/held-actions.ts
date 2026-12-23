@@ -99,6 +99,7 @@ export interface HeldActionDeps extends host.HostHeldDeps {
   hubPersonaAllow?: HeldOp;
   personaCopyAll?: HeldOp;
   agentSandbox?: HeldOp;
+  agentRead?: HeldOp;
   settingChange?: HeldOp;
   gateSettings?: HeldOp;
   appKeys?: { create: HeldOp; revoke: HeldOp };
@@ -615,6 +616,10 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     d.agentSandbox,
     "this Den can't change an agent's sandbox here",
   );
+  const agentRead = op(
+    d.agentRead,
+    "this Den can't let an agent read more here",
+  );
   const settingChange = op(
     d.settingChange,
     "this Den can't change its settings here",
@@ -1076,6 +1081,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     persona_hub_allow: hubAllow,
     persona_copy_all: hubBound(copyAll),
     agent_sandbox_set: agentSandbox,
+    agent_read_allow: agentRead,
     setting_change: settingChange,
     verify_run: verifyRun,
     agent_import: agentImport,

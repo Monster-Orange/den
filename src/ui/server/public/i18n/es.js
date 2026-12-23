@@ -2932,6 +2932,11 @@
       "Está en marcha: Den lo reinicia tras su turno, en la misma conversación, con el cambio.",
     "ap.det.agent_sandbox_set.stopped":
       "Está detenido: su próximo inicio tiene el cambio.",
+    "ap.det.agent_read_allow.what":
+      "Esto permite que {agent} (proyecto {project}) lea {path}.",
+    "ap.det.agent_read_allow.then":
+      "Se reinicia al terminar su turno, en la misma conversación, para poder leerlo. Puedes quitarlo en Ajustes cuando quieras.",
+    "ap.do.agent_read_allow": "{agent}: leer {path}",
     "ap.do.agent_sandbox_set": "{agent}: de vuelta en el sandbox",
     "ap.do.agent_sandbox_set.loosens": "Esto saca a {agent} del sandbox",
     "ap.det.setting_change.widens":
@@ -3280,6 +3285,7 @@
     "crit.k.agent_stop": "Detener agentes",
     "crit.k.agent_restart": "Reiniciar agentes",
     "crit.k.agent_sandbox_set": "Cambiar el aislamiento de un agente",
+    "crit.k.agent_read_allow": "Permitir que un agente lea más archivos",
     "crit.k.agent_import": "Traer un agente de otro sitio",
     "crit.k.persona_create": "Crear una persona",
     "crit.k.persona_update": "Cambiar una persona",
@@ -4533,7 +4539,7 @@
     "co.pg.title.polling": "{agent} consulta demasiado",
     "co.pg.title.no_rotation": "{agent} lleva demasiado tiempo en marcha",
     "co.pg.title.denials": "A {agent} se le deniega {n} veces al día",
-    "co.pg.title.denials.one": "A {agent} se le deniega {n} vez al día",
+    "co.pg.title.denialsOnce": "A {agent} se le deniega {n} vez al día",
     "co.pg.title.denials.any": "A {agent} se le deniega a menudo",
     "co.pg.title.transcript_size":
       "El archivo de conversación de {agent} es muy grande",

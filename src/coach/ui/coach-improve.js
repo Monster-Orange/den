@@ -236,7 +236,7 @@ export function applyParts(f, wide) {
 }
 
 export const denialsTitleKey = (n) =>
-  n === 1 ? "co.pg.title.denials.one" : "co.pg.title.denials";
+  n === 1 ? "co.pg.title.denialsOnce" : "co.pg.title.denials";
 
 const improveTitle = (f) =>
   f.kind === "denials" && f.evidence?.denials_per_day !== undefined

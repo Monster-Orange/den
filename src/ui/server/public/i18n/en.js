@@ -3625,6 +3625,11 @@
       "It is running: Den restarts it after its turn, on the same conversation, with the change.",
     "ap.det.agent_sandbox_set.stopped":
       "It is stopped: its next start has the change.",
+    "ap.det.agent_read_allow.what":
+      "This lets {agent} (project {project}) read {path}.",
+    "ap.det.agent_read_allow.then":
+      "It restarts after its turn, on the same conversation, to read it. Remove it in Settings at any time.",
+    "ap.do.agent_read_allow": "{agent}: read {path}",
     "ap.do.agent_sandbox_set": "{agent}: back in the sandbox",
     "ap.do.agent_sandbox_set.loosens": "This takes {agent} out of the sandbox",
     "ap.det.setting_change.widens":
@@ -3959,6 +3964,7 @@
     "crit.k.agent_stop": "Stop agents",
     "crit.k.agent_restart": "Restart agents",
     "crit.k.agent_sandbox_set": "Change an agent's sandbox",
+    "crit.k.agent_read_allow": "Let an agent read more files",
     "crit.k.agent_import": "Bring in an agent from elsewhere",
     "crit.k.persona_create": "Create a persona",
     "crit.k.persona_update": "Change a persona",
@@ -5034,7 +5040,7 @@
     "co.pg.title.polling": "{agent} polls a lot",
     "co.pg.title.no_rotation": "{agent} has run too long",
     "co.pg.title.denials": "{agent} is refused {n} times a day",
-    "co.pg.title.denials.one": "{agent} is refused {n} time a day",
+    "co.pg.title.denialsOnce": "{agent} is refused {n} time a day",
     "co.pg.title.denials.any": "{agent} is refused often",
     "co.pg.title.transcript_size": "{agent}’s conversation file is very big",
     "co.pg.title.ask_r12": "{agent} asks you unclear questions",
