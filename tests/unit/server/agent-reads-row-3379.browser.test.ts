@@ -68,13 +68,16 @@ describe("issue 3379: Settings › Project › What each agent may also read", (
     ).toBe(1);
     expect(await row.textContent()).toMatch(/Ana\D*1\b/);
     expect(await row.textContent()).toMatch(/\d{1,2}:\d{2}/);
-    await p
-      .locator('dialog[open] form[data-entry$=".add.ana"] input[name="path"]')
-      .fill("~/notes");
-    await p
-      .locator('dialog[open] form[data-entry$=".add.ana"] [type="submit"]')
-      .click();
+    const field = p.locator('dialog[open] [data-entry$="|add|ana"] input');
+    expect(await field.count()).toBe(0);
+    await p.locator('dialog[open] [data-dn-action$="|open|ana"]').click();
+    await field.fill("~/notes");
+    expect(sent).toHaveLength(0);
+    await pressFooterSave(p);
     await until("the add", async () => sent.length === 1, { timeout: 15_000 });
+    expect(
+      await row.locator("button[data-dn-queue]").getAttribute("class"),
+    ).not.toContain("danger");
     await row.locator("button[data-dn-queue]").click();
     expect(sent).toHaveLength(1);
     await pressFooterSave(p);

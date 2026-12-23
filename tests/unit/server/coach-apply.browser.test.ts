@@ -151,9 +151,16 @@ describe("Coach Apply", () => {
           band.parentElement!.append(rules);
           const border = getComputedStyle(rules).borderTopStyle;
           rules.remove();
-          return [empty, border];
+          const box = document.createElement("label");
+          box.className = "co-grant";
+          box.innerHTML = '<input type="checkbox">';
+          band.parentElement!.append(box);
+          const drawn = getComputedStyle(box.querySelector("input")!);
+          const own = `${drawn.appearance} ${drawn.borderTopStyle}`;
+          box.remove();
+          return [empty, border, own];
         }),
-      ).toEqual(["none", "solid"]);
+      ).toEqual(["none", "solid", "none solid"]);
       await p.locator('#co-improve [value="ok"]').click();
       await expect(apply.getAttribute("aria-busy")).resolves.toBe("true");
       expect(await apply.isDisabled()).toBe(true);

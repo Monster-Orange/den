@@ -141,7 +141,7 @@ function FindingButtons({
           })}
         </span>
       )}
-      {!f.told && !applied && state !== "applied" && (
+      {!f.told && !applied && state !== "applied" && state !== "waiting" && (
         <>
           <button
             type="button"

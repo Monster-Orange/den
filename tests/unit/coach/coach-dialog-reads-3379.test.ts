@@ -71,6 +71,14 @@ describe("issue 3379: the dialog's places to read", () => {
   });
 
   it("a place waiting for Allow says so, with a way to the bell", () => {
+    Object.assign(globalThis, {
+      window: {
+        denShell: {
+          t: (k: string, v?: object) =>
+            v ? `${k} ${Object.values(v).join(" ")}` : k,
+        },
+      },
+    });
     const p = applyParts(
       finding({
         applied: {
@@ -84,6 +92,19 @@ describe("issue 3379: the dialog's places to read", () => {
     );
     expect(p.line).toContain("co.ap.waiting.reads.lines");
     expect(p.line).toContain('data-act="coach-bell"');
+    expect(p.line).toContain("<code>~/logs</code>");
+    expect(p.buttons).toBe("");
+    delete (globalThis as { window?: unknown }).window;
     expect(p.chip).toContain("co.ap.waiting");
+  });
+
+  it("a command row points below only when there are persona lines", () => {
+    const refused = [{ label: "cd", n: 2 }];
+    const bare = improveDialogBody(finding({ refused, reads: [] }));
+    expect(bare).not.toContain('data-note="coach-persona-line"');
+    const lined = improveDialogBody(
+      finding({ refused, reads: [], apply: { add: "one line" } }),
+    );
+    expect(lined).toContain('data-note="coach-persona-line"');
   });
 });

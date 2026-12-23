@@ -15,20 +15,21 @@ const OWN_WAY = ["cd", "sleep"];
 
 const lock = `<svg class="co-lock" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 7V5a3 3 0 0 1 6 0v2h1v7H4V7h1Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z"/></svg>`;
 
-function allowCell(r) {
+function allowCell(r, lines) {
   if (r.rule)
     return `<label class="co-allow"><input type="checkbox" data-rule="${esc(r.rule)}"> ${esc(t("co.im.allow"))}</label>`;
+  if (OWN_WAY.includes(r.label) && !lines) return "";
   const [note, key] = OWN_WAY.includes(r.label)
     ? ["coach-persona-line", "co.im.line"]
     : ["coach-no-allow", "co.im.noAllow"];
   return `<span class="co-muted co-noallow" data-note="${note}">${esc(t(key))}</span>`;
 }
 
-const ruleRows = (list) =>
+const ruleRows = (list, lines) =>
   list
     .map(
       (r) =>
-        `<li class="co-rule"><span class="co-rule-name"><code>${esc(r.label)}</code> <span class="co-muted">${esc(t("co.im.times", { n: r.n }))}</span></span>${allowCell(r)}</li>`,
+        `<li class="co-rule"><span class="co-rule-name"><code>${esc(r.label)}</code> <span class="co-muted">${esc(t("co.im.times", { n: r.n }))}</span></span>${allowCell(r, lines)}</li>`,
     )
     .join("");
 
@@ -67,7 +68,7 @@ function commandsHtml(f, days) {
   return (
     sec("co.im.commands") +
     muted(t("co.im.days", { days })) +
-    `<ul class="co-rules">${ruleRows(list)}</ul>`
+    `<ul class="co-rules">${ruleRows(list, f.apply?.add)}</ul>`
   );
 }
 
@@ -174,12 +175,11 @@ export function improvedLine(i) {
 function waitingLine(a) {
   const paths = (a.reads ?? [])
     .filter((r) => r.state === "waiting")
-    .map((r) => r.path)
-    .join(", ");
-  if (!paths) return t("co.ap.waiting.line");
-  return t(a.lines ? "co.ap.waiting.reads.lines" : "co.ap.waiting.reads", {
-    paths,
-  });
+    .map((r) => r.path);
+  if (!paths.length) return esc(t("co.ap.waiting.line"));
+  const key = a.lines ? "co.ap.waiting.reads.lines" : "co.ap.waiting.reads";
+  const chips = paths.map((p) => `<code>${esc(p)}</code>`).join(", ");
+  return esc(t(key, { paths: "\u0000" })).replace("\u0000", () => chips);
 }
 
 export function applyParts(f, wide) {
@@ -212,10 +212,10 @@ export function applyParts(f, wide) {
         line:
           proposed +
           note(
-            `${esc(waitingLine(a))} <button type="button" class="co-link" data-act="coach-bell">${esc(t("co.ap.openBell"))}</button>`,
+            `${waitingLine(a)} <button type="button" class="co-link" data-act="coach-bell">${esc(t("co.ap.openBell"))}</button>`,
           ),
         chip: chip("wait", "co.ap.waiting"),
-        buttons: tell,
+        buttons: "",
       };
     case "applied":
       if (a.undo)

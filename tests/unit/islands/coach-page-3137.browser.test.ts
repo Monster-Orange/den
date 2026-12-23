@@ -508,7 +508,7 @@ describe("3137: a finding's buttons", () => {
         els.map((e) => (e as HTMLElement).dataset.act),
       );
     for (const [state, want] of [
-      ["waiting", ["tell"]],
+      ["waiting", []],
       ["applied", ["dismiss"]],
       ["denied", ["dismiss", "tell", "improve"]],
       ["failed", ["dismiss", "tell", "improve"]],
