@@ -3111,6 +3111,16 @@
       "Modo de los agentes: este proyecto (reemplaza el valor por defecto de todo Den)",
     "set.workspace.agents_mode.d":
       "El modo en que funcionan los agentes de este proyecto, por encima del valor por defecto de todo Den. Cuál gana: el propio ajuste de un agente, luego el proyecto, luego el valor por defecto de todo Den, luego su persona. Cada agente dice abajo su modo y de dónde viene. Un cambio llega a los agentes en marcha después de su turno, solo.",
+    "set.workspace.agent_reads": "Qué más puede leer cada agente",
+    "set.workspace.agent_reads.d": "Los agentes aislados leen las carpetas principales de este proyecto. Añade aquí una carpeta para que un agente también la lea. No se pueden añadir los archivos, claves ni secretos de Den. Los agentes pueden leer todos los árboles de trabajo de este proyecto.",
+    "reads.none": "ninguna",
+    "reads.coach": "Permitido por ti, {when}, desde Coach",
+    "reads.person": "Añadido por ti, {when}",
+    "reads.remove": "Quitar",
+    "reads.removeL": "Quitar {path} de {agent}",
+    "reads.addL": "Añadir una carpeta para {agent}",
+    "reads.path": "Carpeta o archivo",
+    "reads.add": "Añadir una carpeta…",
     "set.workspace.mcp_servers":
       "MCP adicionales de los agentes: este proyecto",
     "set.workspace.mcp_servers.d":

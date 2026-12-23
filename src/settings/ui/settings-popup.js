@@ -745,7 +745,10 @@ function paneFor(pane, level) {
 export async function openSettings(pane, opener, o = {}) {
   const { ctx } = await ready();
   let project = o.project !== undefined ? o.project : here().project;
-  const [head, tail] = String(pane ?? "").split("|");
+  const reads = /^project-agents\.reads\.(.+)$/.exec(String(pane ?? ""));
+  const [head, tail] = reads
+    ? ["workspace.agent_reads", reads[1]]
+    : String(pane ?? "").split("|");
   const row = shell()
     .settings()
     .find((r) => r.id === head);

@@ -3796,6 +3796,16 @@
       "Agents' mode: this project (overrides the Den-wide default)",
     "set.workspace.agents_mode.d":
       "The mode this project's agents run in, over the Den-wide default. Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona. Each agent below says its mode and where it comes from. A change reaches running agents after their turn, on its own.",
+    "set.workspace.agent_reads": "What each agent may also read",
+    "set.workspace.agent_reads.d": "Agents in the sandbox read this project's main folders. Add a folder here to let one agent read it too. Den's own files, keys and secrets can't be added. Agents can read every worktree of this project.",
+    "reads.none": "none",
+    "reads.coach": "Allowed by you, {when}, from Coach",
+    "reads.person": "Added by you, {when}",
+    "reads.remove": "Remove",
+    "reads.removeL": "Remove {path} from {agent}",
+    "reads.addL": "Add a folder for {agent}",
+    "reads.path": "Folder or file",
+    "reads.add": "Add a folder…",
     "set.workspace.mcp_servers": "Agents' extra MCP servers: this project",
     "set.workspace.mcp_servers.d":
       "HTTP MCP servers this project's agents get, besides Den's and Hub's, by name and address. A bearer is read from the install's secrets store at each call and is never shown. Change or remove one here. An agent can ask to add, change or remove one, and you Allow it.",

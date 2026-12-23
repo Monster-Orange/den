@@ -1550,3 +1550,80 @@ export function hubUncoveredHtml(list, t) {
     `</div>`
   );
 }
+
+export function renderAgentReads(host) {
+  host.innerHTML = "";
+  return Promise.resolve();
+}
+
+const readsUrl = (ws) =>
+  `/api/workspaces/${encodeURIComponent(ws)}/agent-reads`;
+
+renderAgentReads.shell = async (ctx, row) => {
+  const ws = ctx.workspace;
+  if (!ws) return [];
+  const t = (k, v) => ctx.shell.t(k, v);
+  const v = await ctx.shell.api("GET", readsUrl(ws));
+  const agents = Array.isArray(v?.agents) ? v.agents : [];
+  return [
+    { kind: "group", id: row.id, label: row.label, help: row.description },
+    ...agents.flatMap((a) => [
+      {
+        kind: "list",
+        id: `${row.id}|${a.id}`,
+        label: a.name,
+        empty: t("reads.none"),
+        rows: a.reads.map((r) => ({
+          title: r.shown,
+          meta: t(r.by === "coach" ? "reads.coach" : "reads.person", {
+            when: new Date(r.at).toLocaleDateString(),
+          }),
+          actions: [
+            {
+              label: t("reads.remove"),
+              danger: true,
+              action: `${row.id}|remove|${a.id}|${r.path}`,
+              attrs: {
+                "data-dn-queue": true,
+                "aria-label": t("reads.removeL", {
+                  path: r.shown,
+                  agent: a.name,
+                }),
+              },
+            },
+          ],
+        })),
+      },
+      {
+        kind: "form",
+        id: `${row.id}.add.${a.id}`,
+        action: "",
+        label: t("reads.addL", { agent: a.name }),
+        attrs: { "data-den-act": `${row.id}|${a.id}` },
+        rows: [
+          {
+            kind: "text",
+            id: `${row.id}.add.${a.id}.path`,
+            name: "path",
+            type: "text",
+            label: t("reads.path"),
+            placeholder: "~/folder",
+          },
+        ],
+        submit: t("reads.add"),
+      },
+    ]),
+  ];
+};
+
+renderAgentReads.act = async (action, ctx, el) => {
+  const ws = ctx.workspace;
+  if (!ws) return false;
+  const [, a, b, ...rest] = String(action).split("|");
+  const send = (body) => busySend(ctx, "save", "POST", readsUrl(ws), body, el);
+  if (a === "remove")
+    return send({ agent: b, path: rest.join("|"), remove: true });
+  const f = formOf(el);
+  const path = String((f && new FormData(f).get("path")) ?? "").trim();
+  return path ? send({ agent: a, path }) : false;
+};
