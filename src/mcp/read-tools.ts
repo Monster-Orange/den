@@ -661,6 +661,7 @@ export const READ_TOOLS: DenTool[] = [
         env,
         targets: (a.targets as string[]).join(","),
         workspace: logsProject(a, scope),
+        only: scope?.workspace,
       });
     },
   ),
@@ -693,6 +694,7 @@ export const READ_TOOLS: DenTool[] = [
         repo: String(a.repo),
         service: String(a.service),
         workspace: logsProject(a, scope),
+        only: scope?.workspace,
       };
       const r =
         env === "local"

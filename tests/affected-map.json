@@ -40,6 +40,12 @@
       "src/agents/agent-reads-routes.ts",
       "src/settings/ui/settings-ui-projects.js"
     ],
+    "tests/unit/server/den-own-log-3382.integration.test.ts": [
+      "src/logs-audit/den-own-log.ts",
+      "src/sessions/input.ts",
+      "src/mcp/read-tools.ts",
+      "src/ui/server/edge-proof-start.ts"
+    ],
     "tests/unit/edge/edge-terminal-key.browser.test.ts": [
       "src/edge/render.ts",
       "src/ui/server/public/term-pane.js"
@@ -6446,6 +6452,16 @@
     {
       "when": ["src/projects/workspace-routes.ts"],
       "run": ["tests/unit/server/delete-default-2729.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/logs-audit/den-own-log.ts",
+        "src/mcp/read-tools.ts",
+        "src/sessions/input.ts",
+        "src/ui/server/edge-proof-start.ts"
+      ],
+      "run": ["tests/unit/server/den-own-log-3382.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
