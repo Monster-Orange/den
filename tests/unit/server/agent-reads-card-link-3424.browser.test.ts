@@ -122,12 +122,15 @@ describe("issue 3424: Settings on the Allow card is a link", () => {
     for (let i = 0; i < 2; i++) {
       await p.locator("#den-ap-review").click({ timeout: 20_000 });
       const text = (await det.textContent()) ?? "";
-      seen.push(/\/private\/var\/(log|tmp)/.exec(text)?.[1] ?? "none");
+      const asked = /\/var\/(log|tmp)\b/.exec(text)?.[1] ?? "none";
+      expect(asked).not.toBe("none");
+      seen.push(asked);
       await p.locator("#den-ap-later").click();
       if (i === 0)
         await until(
           "the next request",
-          async () => !((await det.textContent()) ?? "").includes(seen[0]),
+          async () =>
+            !((await det.textContent()) ?? "").includes(`/var/${seen[0]}`),
           { timeout: 15_000 },
         );
     }
