@@ -85,7 +85,7 @@ export async function sweepRehearsals(d: RunDeps): Promise<void> {
   for (const id of ids) await removeAll(d.docker, d.stateDir, id);
 }
 
-export const sweepAtStart = () =>
+export const sweepAtStart = async () =>
   sweepRehearsals({ docker: dockerCli, stateDir: getStateDir() });
 
 type Step = (label: string, task: () => Promise<void>) => Promise<void>;
