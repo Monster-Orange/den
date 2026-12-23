@@ -36,6 +36,9 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/web-restart-3429.test.ts": [
+      "src/ui/server/web-restart.ts"
+    ],
     "tests/unit/server/session-carry-3425.integration.test.ts": [
       "src/sign-in/carry-session.ts",
       "src/approvals/approval-routes.ts"
@@ -7975,6 +7978,11 @@
       "when": ["src/test-installs/test-resolve.ts"],
       "run": ["tests/unit/test-installs/test-resolve.integration.test.ts"],
       "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/web-restart.ts"],
+      "run": ["tests/unit/server/web-restart-3429.test.ts"],
+      "why": "runs Den as a process (declared): its subject"
     },
     {
       "when": [

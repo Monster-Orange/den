@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- After a restart that failed, the next one asks the shared edge for Den's port again instead of using the port it remembered.
 - A restart that moves Den to a new port no longer asks you to sign in again in the browser that asked for it.
 - A restart or update allowed in the bell, and a second restart during a move, also follow Den to a new port.
 - The page's restart Den now finds Den again when the shared edge moves its port.
