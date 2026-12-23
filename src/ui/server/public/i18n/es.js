@@ -2619,6 +2619,10 @@
       'Añadir el repositorio de {path} al proyecto "{workspace}"',
     "ap.do.repo_add.new":
       'Añadir el repositorio de {path} a un proyecto nuevo "{workspace}"',
+    "ap.do.db_rollback_rehearse":
+      "¿Ensayar una reversión de base de datos de {service} ({stack}, {project}) en una copia desechable?",
+    "ap.do.image_rollback_keep":
+      "¿Guardar la imagen actual de {service} ({stack}, {project}) como imagen de reversión?",
     "ap.do.service_try": "Iniciar {service}",
     "ap.do.den_restart": "Reiniciar Den ({reason})",
     "ap.do.den_update": "Actualizar Den a {version} ({reason})",
@@ -2781,6 +2785,32 @@
       'Primero activa el proyecto "{project}", para que pueda funcionar.',
     "ap.det.service_try.up":
       'Ejecuta el "up" local del servicio, como hace Iniciar en la página Servicios.',
+    "ap.det.db_rollback_rehearse.service":
+      "Servicio: {service}, stack {stack}, proyecto {project}",
+    "ap.det.db_rollback_rehearse.database":
+      "Base de datos: una copia {image} nueva, cargada desde el volcado",
+    "ap.det.db_rollback_rehearse.dump": "Volcado: {path}, {size}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.applies": "Aplica: {path}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.undoes": "Deshace: {path}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.builds":
+      "Construye: {service} desde {folder} (la construcción puede descargar; la copia en marcha no puede salir a la red)",
+    "ap.det.db_rollback_rehearse.starts":
+      "Luego arranca: la imagen actual de {service}, {image}, con su configuración, contraseñas incluidas",
+    "ap.det.db_rollback_rehearse.health":
+      "Comprobación de salud: la del propio servicio. No se muestra el comando porque puede contener parte de una contraseña.",
+    "ap.det.db_rollback_rehearse.role":
+      "El cambio y su reversión se ejecutan con el rol de base de datos {role}",
+    "ap.det.db_rollback_rehearse.apart":
+      "Aislada mientras corre: red privada propia sin salida, sin puertos publicados, ningún volumen del stack",
+    "ap.det.db_rollback_rehearse.after":
+      "Después: borra solo lo que creó este ensayo. Límite de {minutes} minutos.",
+    "ap.det.image_rollback_keep.service":
+      "Servicio: {service}, stack {stack}, proyecto {project}",
+    "ap.det.image_rollback_keep.image": "Imagen que ejecuta: {image}",
+    "ap.det.image_rollback_keep.tag": "Etiqueta nueva: {tag}",
+    "ap.det.image_rollback_keep.keeps":
+      "Nada se reinicia. Den guarda las {count} imágenes de reversión más recientes de {service}.",
+    "ap.det.image_rollback_keep.removes": "Borra: {tag}",
     "ap.det.service_try.command": "Comando: {command}",
     "ap.det.service_try.reports":
       "Den informa del código de salida y de las últimas líneas de su salida.",
@@ -3277,6 +3307,8 @@
     "crit.k.project_event_feed_remove": "Quitar un canal de eventos de una app",
     "crit.k.hub_project_create": "Crear un proyecto en Hub",
     "crit.k.hub_link": "Vincular un proyecto con Hub",
+    "crit.k.db_rollback_rehearse": "Ensayar una reversión de base de datos",
+    "crit.k.image_rollback_keep": "Guardar una imagen de reversión",
     "crit.k.service_try": "Probar un servicio",
     "crit.k.verify_run": "Ejecutar comprobaciones en un entorno",
     "crit.k.pr_close": "Cerrar una pull request",
@@ -4384,16 +4416,23 @@
     "co.im.line": "Una línea en la persona, abajo",
     "co.im.commands": "Comandos",
     "co.im.days": "En los últimos {days} días.",
-    "co.im.noCommands": "No se rechazó ningún comando en los últimos {days} días.",
+    "co.im.noCommands":
+      "No se rechazó ningún comando en los últimos {days} días.",
     "co.im.lines": "Líneas que se añaden a la persona {persona}",
     "co.im.files": "Archivos que no pudo leer",
-    "co.im.files.lead": "Read rechazado {n} veces en los últimos {days} días. Hasta 3 de las rutas:",
-    "co.im.files.none": "Read rechazado {n} veces en los últimos {days} días. Den no guardó qué archivos.",
-    "co.im.hidden": "Ningún ajuste puede abrir este archivo, así que no hay nada que permitir.",
+    "co.im.files.lead":
+      "Read rechazado {n} veces en los últimos {days} días. Hasta 3 de las rutas:",
+    "co.im.files.none":
+      "Read rechazado {n} veces en los últimos {days} días. Den no guardó qué archivos.",
+    "co.im.hidden":
+      "Ningún ajuste puede abrir este archivo, así que no hay nada que permitir.",
     "co.ap.will": "Aplicar hará esto:",
-    "co.ap.will.line": "Añadir la línea de arriba a la persona {persona}. {agent} la sigue desde su próximo inicio.",
-    "co.ap.will.lines": "Añadir las {n} líneas de arriba a la persona {persona}. {agent} las sigue desde su próximo inicio.",
-    "co.ap.will.files": "Pedir a {agent} que deje de pedir archivos que ningún ajuste puede abrir.",
+    "co.ap.will.line":
+      "Añadir la línea de arriba a la persona {persona}. {agent} la sigue desde su próximo inicio.",
+    "co.ap.will.lines":
+      "Añadir las {n} líneas de arriba a la persona {persona}. {agent} las sigue desde su próximo inicio.",
+    "co.ap.will.files":
+      "Pedir a {agent} que deje de pedir archivos que ningún ajuste puede abrir.",
     "co.ap.will.allow": "Dejar que {agent} ejecute {rule} sin preguntar.",
     "co.im.path.later": "Den todavía no puede permitir un archivo desde aquí.",
     "co.im.noAllow": "No se puede permitir aquí: solo un comando se puede.",
@@ -4583,8 +4622,10 @@
       "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
     "co.pg.cost.compactions.one":
       "Su memoria se ha recortado {n} vez en esta conversación (límite {limit}), y vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
-    "co.pg.cost.fork_calls": "{n} llamadas en forks por semana usaron Opus. Un subagente de propósito general usaría el modelo del perfil.",
-    "co.pg.cost.fork_calls.one": "{n} llamada en fork por semana usó Opus. Un subagente de propósito general usaría el modelo del perfil.",
+    "co.pg.cost.fork_calls":
+      "{n} llamadas en forks por semana usaron Opus. Un subagente de propósito general usaría el modelo del perfil.",
+    "co.pg.cost.fork_calls.one":
+      "{n} llamada en fork por semana usó Opus. Un subagente de propósito general usaría el modelo del perfil.",
     "co.pg.cost.dear_calls":
       "{n} llamadas por semana a un modelo más caro de lo necesario.",
     "co.pg.cost.dear_calls.one":
