@@ -652,9 +652,14 @@ function common(input: LaunchInput): {
         subagentHooks(input.attention.base, input.attention.call),
       )
     : hooks;
-  const allHooks = input.worktreeRepos?.length
-    ? mergeHooks(watched, worktreeReadHooks(input.worktreeRepos))
-    : watched;
+  const { worktreeRepos = [], readGrants = [] } = input;
+  const allHooks =
+    worktreeRepos.length || readGrants.length
+      ? mergeHooks(
+          watched,
+          worktreeReadHooks(worktreeRepos, undefined, undefined, readGrants),
+        )
+      : watched;
   const den = input.denToolsAllowed ? denToolRules(input.mcp.name) : null;
   const hubAllow =
     input.mcp.hub?.allowTools === true

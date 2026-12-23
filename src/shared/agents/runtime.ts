@@ -65,6 +65,7 @@ export interface LaunchInput {
   otherStateDirs?: string[];
   repoDirs?: string[];
   worktreeRepos?: string[];
+  readGrants?: string[];
   playwrightAuthDir?: string;
   trailReadable?: boolean;
   testAnnounceDir?: string;

@@ -53,24 +53,46 @@ export function worktreesOf(repo, home = process.env.HOME) {
   }
 }
 
-export function readsWorktree(input, repos) {
+function askedPath(input) {
   const key = PATH_OF[input?.tool_name];
   const asked = key && input.tool_input?.[key];
-  if (typeof asked !== "string" || !asked) return false;
+  if (typeof asked !== "string" || !asked) return null;
   if (input.tool_name === "Glob") {
     const pattern = String(input.tool_input.pattern ?? "");
-    if (path.isAbsolute(pattern) || pattern.includes("..")) return false;
+    if (path.isAbsolute(pattern) || pattern.includes("..")) return null;
   }
-  const at = real(path.resolve(input.cwd ?? process.cwd(), asked));
+  return real(path.resolve(input.cwd ?? process.cwd(), asked));
+}
+
+export function readsWorktree(input, repos) {
+  const at = askedPath(input);
   return !!at && repos.some((r) => worktreesOf(r).some((t) => under(at, t)));
 }
 
+const SECRET_NAME =
+  /^(\.env(\..*)?|\.netrc|\.npmrc|id_(rsa|ed25519|ecdsa)|.*\.(pem|key|p12|keychain-db))$/i;
+
+export function readsAllowed(input, allowed) {
+  const at = askedPath(input);
+  if (!at || at.split(path.sep).some((part) => SECRET_NAME.test(part)))
+    return false;
+  return allowed.some((a) => {
+    const to = real(a);
+    return !!to && under(at, to);
+  });
+}
+
 function main() {
-  const repos = process.argv.flatMap((a, i, all) =>
-    a === "--repo" && all[i + 1] ? [all[i + 1]] : [],
-  );
+  const valuesOf = (flag) =>
+    process.argv.flatMap((a, i, all) =>
+      a === flag && all[i + 1] ? [all[i + 1]] : [],
+    );
   const input = JSON.parse(fs.readFileSync(0, "utf8"));
-  if (!readsWorktree(input, repos)) return;
+  if (
+    !readsAllowed(input, valuesOf("--allow")) &&
+    !readsWorktree(input, valuesOf("--repo"))
+  )
+    return;
   process.stdout.write(
     JSON.stringify({
       hookSpecificOutput: {

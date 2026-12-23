@@ -145,6 +145,7 @@ import { inScope } from "../shared/agents/conversations.js";
 import { ownFolder } from "../projects/environment-manager/local-checkout.js";
 import { lockAgent } from "./lifecycle-cli.js";
 import { defaultAgentFolder, linkFields } from "./import-create-cli.js";
+import { readGrants } from "./read-grants.js";
 import { peerSessionName } from "../shared/agents/session-name.js";
 import {
   handoffFile,
@@ -652,6 +653,9 @@ export function launchInput(
       ]),
     ],
     worktreeRepos: repoPathsOf(d, [ws]),
+    readGrants: readGrants(d.stateDir(), { workspace: ws, agent: id }).map(
+      (g) => g.path,
+    ),
     repoDirs: repoPathsOf(d, [ws, ...grants]),
     playwrightAuthDir: path.join(d.distRoot(), PLAYWRIGHT_AUTH_DIR),
     testAnnounceDir: announceDir(),

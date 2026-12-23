@@ -279,6 +279,7 @@ export function worktreeReadHooks(
   repos: readonly string[],
   dir: string = GUARDRAILS_DIR,
   node: string = stableNode(),
+  allowed: readonly string[] = [],
 ): Record<string, unknown[]> {
   return {
     PreToolUse: [
@@ -292,6 +293,7 @@ export function worktreeReadHooks(
               args: [
                 path.join(dir, "worktree-read.mjs"),
                 ...repos.flatMap((r) => ["--repo", r]),
+                ...allowed.flatMap((a) => ["--allow", a]),
               ],
             }),
             timeout: 10,

@@ -108,3 +108,34 @@ describe("an agent reads its project's git worktrees (#3379)", () => {
     ).toBeNull();
   });
 });
+
+describe("a folder or file the person allowed (issue 3379)", () => {
+  const ask = (args: string[], tool: string, at: Record<string, unknown>) =>
+    execFileSync(process.execPath, [HOOK, ...args], {
+      env,
+      input: JSON.stringify({ tool_name: tool, tool_input: at, cwd: repo }),
+      encoding: "utf8",
+    });
+  const read = (args: string[], at: string) =>
+    ask(args, "Read", { file_path: at });
+
+  it("reads inside an allowed folder, and that one allowed file only", () => {
+    const log = file(path.join(dir, "logs", "a.log"));
+    const one = file(path.join(dir, "down", "one.md"));
+    const two = file(path.join(dir, "down", "two.md"));
+    const args = ["--allow", path.dirname(log), "--allow", one];
+    expect(read(args, log)).toContain('"allow"');
+    expect(read(args, one)).toContain('"allow"');
+    expect(read(args, two)).toBe("");
+    expect(ask(args, "Write", { file_path: log })).toBe("");
+  });
+
+  it("never a secret file, or a link that leaves the folder", () => {
+    const env_ = file(path.join(dir, "logs", ".env"));
+    const out = file(path.join(dir, "secret", "x.txt"));
+    fs.symlinkSync(out, path.join(dir, "logs", "link.txt"));
+    const args = ["--allow", path.join(dir, "logs")];
+    expect(read(args, env_)).toBe("");
+    expect(read(args, path.join(dir, "logs", "link.txt"))).toBe("");
+  });
+});
