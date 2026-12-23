@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Starting an agent waits for a slow disk about half as often (issue 3397): Den still forces the agent's record, session, conversations and token list to disk, but no longer the files it makes again at every start.
 - `den_ask` reaches an agent in a project with no lead role (issue 3388). A project with one running agent gets the ask; with several, the refusal lists them. A new `agent` field names a running agent, for example the one that asked. Both Dens need this version to name an agent.
 - Coach counts a persona's subagent calls only from when its subagent model was changed, and counts fork subagents apart, since a fork always runs on its parent's model; when forks make up the Opus share it offers a line telling the persona to use a general-purpose subagent for searches and checks (issue 3380)
 - 0.4.128 did not fix the pauses that come about every 15 seconds (issue 2064). 0.4.129 removes one cause: the check that asks whether a project's lead agent is running (the Den-to-Den ask heartbeat) built every agent's full row, which reads each agent's conversation and helper files; it now only looks at the running sessions. Other causes may remain, and the issue stays open until a busy Den shows no calls over 200 ms.
