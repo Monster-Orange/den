@@ -9,6 +9,7 @@ import {
 import type { ScriptedPty } from "../sessions/helpers/fake-pty.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { nameResizeLoops } from "./helpers/resize-loop.js";
 
 const errors: string[] = [];
 
@@ -81,6 +82,7 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
         /* empty */
       }
     }, latest);
+    await nameResizeLoops(ctx, (line) => console.warn(line));
     const p = await ctx.newPage();
     p.on("pageerror", (e) => {
       if (leaving.has(p) && refusedOwnFetch(e.message)) return;
