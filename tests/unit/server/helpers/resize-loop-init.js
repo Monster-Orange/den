@@ -2,6 +2,7 @@
   const Real = window.ResizeObserver;
   const watched = new Set();
   const ran = [];
+  let inside = null;
   const tag = (el) =>
     `${el.tagName.toLowerCase()}#${el.id}.${el.getAttribute("class") ?? ""}`;
   const size = (el) => {
@@ -17,7 +18,10 @@
         .join(" | ");
       super((entries, o) => {
         const before = [...watched].map((el) => [el, size(el)]);
+        inside = [];
         cb(entries, o);
+        const added = inside;
+        inside = null;
         const changed = before
           .filter(([el, was]) => size(el) !== was)
           .map(([el, was]) => `changed ${tag(el)} ${was}->${size(el)}`);
@@ -26,12 +30,14 @@
             `observer ${made}`,
             `saw ${entries.map((e) => tag(e.target)).join(",")}`,
             ...changed,
+            ...added,
           ].join("; "),
         );
         if (ran.length > 20) ran.shift();
       });
     }
     observe(el, opts) {
+      if (inside && !watched.has(el)) inside.push(`observed ${tag(el)}`);
       watched.add(el);
       super.observe(el, opts);
     }

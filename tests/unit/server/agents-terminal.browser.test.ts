@@ -12,6 +12,7 @@ import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { nameResizeLoops } from "./helpers/resize-loop.js";
 
 let s: AgentsPageServer | null = null;
 let host: HostClient | null = null;
@@ -228,6 +229,7 @@ async function page(url: string, stub = true, trace = false): Promise<Page> {
     [latest, stub] as const,
   );
   if (trace) await ctx.addInitScript(focusTrace);
+  await nameResizeLoops(ctx, (line) => console.warn(line));
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(`${url}: ${e.message}`));
   p.on("console", (m) => {
