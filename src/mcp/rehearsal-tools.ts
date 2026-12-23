@@ -25,7 +25,9 @@ export const dbRollbackRehearseTool: DenTool = {
       .string()
       .optional()
       .describe("The database's service name (default: compose.database)"),
-    dump: z.string().describe("A plain SQL file, or a custom-format Postgres dump"),
+    dump: z
+      .string()
+      .describe("A plain SQL file, or a custom-format Postgres dump"),
     apply: sqlFiles("apply the migration"),
     undo: sqlFiles("undo it"),
     timeout_minutes: z
@@ -59,7 +61,7 @@ export const imageRollbackKeepTool: DenTool = {
   name: "image_rollback_keep",
   title: "Keep the running image as a rollback image",
   description:
-    "Tag the image a stack's service runs now, so a bad deploy can go back to it. Nothing restarts. Den keeps the newest 3 rollback images per service and workspace; the approval card names any older tag it would remove. The answer names the tag and the image." +
+    "Tag the image a stack's service runs now, so a bad deploy can go back to it. Nothing restarts. Den keeps the newest 3 rollback images per service; the approval card names any older tag it would remove. The answer names the tag and the image." +
     HELD,
   action: true,
   shape: { service, project, note: noteArg, ask: askArg },

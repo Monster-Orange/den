@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { writeFileAtomic } from "../../shared/atomic-write.js";
 import type { Docker } from "./docker.js";
 import { runningService, type RehearsalTarget } from "./inspect.js";
 import { refuse, type Planned } from "./plan.js";
@@ -46,11 +47,9 @@ function readJournal(stateDir: string): KeptImage[] {
 }
 
 function writeJournal(stateDir: string, list: KeptImage[]): void {
-  const file = journalFile(stateDir);
-  fs.writeFileSync(`${file}.tmp`, JSON.stringify(list, null, 2), {
+  writeFileAtomic(journalFile(stateDir), JSON.stringify(list, null, 2), {
     mode: 0o600,
   });
-  fs.renameSync(`${file}.tmp`, file);
 }
 
 const keyOf = (t: RehearsalTarget) => `${t.composeProject}/${t.service}`;
