@@ -349,7 +349,6 @@ import { deploySessions } from "../../updates/release-deploy-session.js";
 import {
   denCliCommand,
   hasDenHostsEntry,
-  spawnDetachedWebRestart,
   webServerEnv,
 } from "../../edge/web-command.js";
 import { recordInvocation } from "../../logs-audit/dev-metrics/emit.js";
@@ -554,10 +553,6 @@ import {
   slowRequestLine,
 } from "../../logs-audit/slow-log.js";
 import { envName, readEnv } from "../../shared/profile.js";
-import {
-  readSessionCookie,
-  sessionSetCookie as sessionCookieLine,
-} from "../../sign-in/session-cookie.js";
 import {
   browserSession,
   logoutCookies,
@@ -1290,6 +1285,12 @@ import {
   watchSudo,
 } from "../../secrets/sudo-store.js";
 sweepStaleSudoDirs();
+import {
+  movedTo,
+  restartFromPage,
+  restartSoon,
+} from "./web-restart.js";
+import { renewSessionCookie } from "../../sign-in/carry-session.js";
 import {
   guardStdio,
   isLostOutputError,
@@ -2735,10 +2736,6 @@ function checkEdgeExposure(): void {
       if (!outputLost()) process.stderr.write(line + "\n");
     })
     .catch(() => undefined);
-}
-
-function sessionSetCookie(id: string, secure: boolean): string {
-  return sessionCookieLine(PORT, id, secure);
 }
 
 const SIGNIN_PAGES = new Set(["/auth", "/signin"]);
@@ -4442,14 +4439,8 @@ function approvalDeps(): ApprovalDeps {
         asked?.agent ? `agent:${asked.agent}` : undefined,
       );
       serverLog(`↻ web restart asked by ${by}: ${reason}`, "lifecycle");
-      setTimeout(() => {
-        try {
-          spawnDetachedWebRestart(PORT);
-        } catch (e) {
-          serverLog(`  ⚠ web restart failed to spawn: ${(e as Error).message}`);
-        }
-      }, 250);
-      return { ok: true, restarting: true, pid: process.pid };
+      const moved = await restartSoon(PORT, serverLog);
+      return { ok: true, restarting: true, pid: process.pid, ...moved };
     },
     installPersonal: isPersonalInstall,
     denVersion: () => engineVersion() ?? null,
@@ -4521,15 +4512,7 @@ function approvalDeps(): ApprovalDeps {
         ...(auto && autoRestartHold ? { beforeRestart: autoRestartHold } : {}),
         restart: () => {
           serverLog(`↻ update restart asked by ${by}: ${reason}`, "lifecycle");
-          setTimeout(() => {
-            try {
-              spawnDetachedWebRestart(PORT);
-            } catch (e) {
-              serverLog(
-                `  ⚠ web restart failed to spawn: ${(e as Error).message}`,
-              );
-            }
-          }, 250);
+          void restartSoon(PORT, serverLog);
         },
         port: PORT,
         pid: process.pid,
@@ -4540,7 +4523,7 @@ function approvalDeps(): ApprovalDeps {
           ? `Den ${res.from} → ${res.to}: installed, doctor ran, restarting (the watch rolls back if ${res.to} isn't up in ${Math.round(waitMs / 1000)} s)`
           : `not updated: ${res.error}`,
       );
-      return res;
+      return res.ok ? { ...res, ...(await movedTo(PORT)) } : res;
     },
     report: reportHeld(reportRouteDeps()),
     testPersonSetup: testPersonSetupAction(testPersonSetupDeps()),
@@ -5767,19 +5750,7 @@ async function handleRequest(
       );
     }
   }
-  if (
-    guard.ok &&
-    guard.principal?.kind === "person-browser" &&
-    guard.principal.session &&
-    !guard.principal.view &&
-    req.method === "GET" &&
-    req.headers["sec-fetch-dest"] === "document" &&
-    !res.headersSent
-  ) {
-    const https = httpsOf(req, guard.via);
-    const id = readSessionCookie(req.headers.cookie, PORT, https);
-    if (id) res.setHeader("Set-Cookie", sessionSetCookie(id, https));
-  }
+  renewSessionCookie(req, res, guard, PORT, httpsOf(req, guard.via ?? null));
   if (guard.ok && guard.via === "edge" && httpsOf(req, "edge")) {
     NAMED.saw(hostNameOf(req));
     LOCAL_NAMED.saw(hostNameOf(req));
@@ -8401,14 +8372,7 @@ async function handleRequest(
     }
     recordPageRestart(body, auditActorOf(req), principalOf(req));
     serverLog("↻ web restart requested from the UI", "lifecycle");
-    sendJson(res, { restarting: true, pid: process.pid });
-    setImmediate(() => {
-      try {
-        spawnDetachedWebRestart(PORT);
-      } catch (e) {
-        serverLog(`  ⚠ web restart failed to spawn: ${(e as Error).message}`);
-      }
-    });
+    await restartFromPage(res, PORT, serverLog, guard);
     return;
   }
 

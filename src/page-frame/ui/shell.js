@@ -3992,13 +3992,8 @@
             toast(t("ap.failed", { error: res.error || "?" }));
           else if (decision === "allow" && res && res.restarting) {
             apClose();
-            (window.denRestart
-              ? Promise.resolve(window.denRestart)
-              : import("/updates/ui/restart-den.js").then(function (m) {
-                  return m.restartDen;
-                })
-            ).then(function (f) {
-              f({ post: false });
+            import("/updates/ui/restart-den.js").then(function (m) {
+              m.restartDen({ post: false, port: res.port });
             });
             return;
           } else if (
