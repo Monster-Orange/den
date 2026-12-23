@@ -11,6 +11,10 @@ export interface FakeOptions {
   schemaDrifts?: boolean;
   noHealth?: boolean;
   failRmi?: boolean;
+  timeOutAt?: string;
+  engine?: string;
+  appEnv?: string[];
+  labels?: Record<string, string>;
 }
 
 const WRITE = new Set(["run", "build", "tag", "rm", "rmi"]);
@@ -28,6 +32,8 @@ export function fakeDocker(o: FakeOptions = {}) {
   const tags = new Map<string, string>();
   const stopped: string[] = [];
   const envs: { args: string[]; env: Record<string, string> }[] = [];
+  const envFiles: string[] = [];
+  const stdins: string[] = [];
   let onHung: () => void = () => {};
   const hung = new Promise<void>((r) => (onHung = r));
 
@@ -58,9 +64,13 @@ export function fakeDocker(o: FakeOptions = {}) {
         Config: {
           Env: db
             ? ["POSTGRES_USER=app", "POSTGRES_PASSWORD=s3cret"]
-            : ["DATABASE_URL=postgres://app:s3cret@db/app"],
+            : (o.appEnv ?? ["DATABASE_URL=postgres://app:s3cret@db/app"]),
           Image: db ? "postgres:16" : "shop-main-api",
           Cmd: ["serve"],
+          Labels: o.labels ?? {
+            "den.stack.owner": "ours",
+            "com.docker.compose.project.config_files": "/r/compose.yml",
+          },
           Entrypoint: null,
           User: "",
           WorkingDir: "",
@@ -80,6 +90,9 @@ export function fakeDocker(o: FakeOptions = {}) {
     envs.push({ args, env: opts.env ?? {} });
     const ok = (out = "") => ({ code: 0, out, err: "" });
     const [cmd, sub] = args;
+    if (cmd === "version") return ok(o.engine ?? "29.5.2");
+    if (o.timeOutAt && cmd === o.timeOutAt)
+      return { code: 124, out: "", err: "" };
     if (cmd === "ps" && args.join(" ") === "ps -a -q")
       return ok(["c-api", "c-db", ...stopped].join("\n"));
     if (cmd === "ps") {
@@ -131,6 +144,7 @@ export function fakeDocker(o: FakeOptions = {}) {
       return ok();
     }
     if (cmd === "run") {
+      envFiles.push(fs.readFileSync(after(args, "--env-file"), "utf8"));
       containers.set(after(args, "--name"), { labels: labelsIn(args) });
       return ok();
     }
@@ -144,6 +158,7 @@ export function fakeDocker(o: FakeOptions = {}) {
       );
     if (cmd === "exec" && opts.stdinFile) {
       const sql = fs.readFileSync(opts.stdinFile, "utf8");
+      stdins.push(sql);
       if (o.hangAt && opts.stdinFile.endsWith(o.hangAt)) {
         onHung();
         return new Promise(() => {});
@@ -172,6 +187,8 @@ export function fakeDocker(o: FakeOptions = {}) {
     retag: (tag: string, image: string) => tags.set(tag, image),
     stoppedContainer: (image: string) => stopped.push(image),
     envs: () => envs,
+    envFiles: () => envFiles,
+    stdins: () => stdins,
     snapshot: () => [inspect("c-api"), inspect("c-db")],
     rehearsalLeftovers: () =>
       [...containers, ...networks, ...images]

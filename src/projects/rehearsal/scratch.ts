@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isClientEnv, TIMED_OUT, type Docker } from "./docker.js";
+import { TIMED_OUT, type Docker } from "./docker.js";
 import type { Running } from "./inspect.js";
 import { sha256Of, type PlannedFile } from "./plan.js";
+import { asRole, createRoles, loginsOf, rolesOfDump } from "./roles.js";
 
 export const REHEARSAL_LABEL = "den.rehearsal";
 export const HOME_LABEL = "den.rehearsal.home";
@@ -40,7 +41,7 @@ export interface ScratchOptions {
 
 function scratchDatabase(call: Docker, must: Docker, container: string) {
   const user = { name: "postgres", database: "postgres" };
-  const sql = async (file: string) => {
+  const sql = async (file: string, role?: string) => {
     const head = Buffer.alloc(5);
     const fd = fs.openSync(file, "r");
     fs.readSync(fd, head, 0, 5, 0);
@@ -52,7 +53,7 @@ function scratchDatabase(call: Docker, must: Docker, container: string) {
         "-i",
         container,
         ...(archive
-          ? ["pg_restore", "--exit-on-error", "--no-owner", "--no-privileges"]
+          ? ["pg_restore", "--exit-on-error"]
           : [
               "psql",
               "-q",
@@ -65,6 +66,7 @@ function scratchDatabase(call: Docker, must: Docker, container: string) {
         user.name,
         "-d",
         user.database,
+        ...(role && !archive ? ["-c", asRole(role), "-f", "-"] : []),
       ],
       { stdinFile: file },
     );
@@ -93,7 +95,38 @@ function scratchDatabase(call: Docker, must: Docker, container: string) {
       .filter((l) => !/^\\(un)?restrict /.test(l) && !l.startsWith("--"))
       .join("\n");
 
-  return { sql, schema, user };
+  const roles = async (
+    dump: string,
+    work: string,
+    named: string | undefined,
+    env: Record<string, string>,
+  ) => {
+    const text = path.join(work, "dump-owners.sql");
+    const archive = fs.readFileSync(dump).subarray(0, 5).toString() === "PGDMP";
+    if (archive)
+      fs.writeFileSync(
+        text,
+        (
+          await must(
+            ["exec", "-i", container, "pg_restore", "--schema-only", "-f", "-"],
+            { stdinFile: dump },
+          )
+        ).out,
+        { mode: 0o600 },
+      );
+    const names = await rolesOfDump(archive ? text : dump);
+    const script = createRoles(
+      named ? [...names, named] : names,
+      loginsOf(env),
+      user.name,
+    );
+    if (!script) return;
+    const file = path.join(work, "roles.sql");
+    fs.writeFileSync(file, script, { mode: 0o600 });
+    await sql(file);
+    fs.rmSync(file, { force: true });
+  };
+  return { sql, schema, user, roles };
 }
 
 export function scratchCopy(o: ScratchOptions) {
@@ -110,11 +143,18 @@ export function scratchCopy(o: ScratchOptions) {
   ].flatMap((l) => ["--label", l]);
   const deadline = Date.now() + o.minutes * 60_000;
 
+  const state = { cut: false };
   const call: Docker = async (args, o = {}) => {
     const left = deadline - Date.now();
-    if (left <= 0) throw new StepFailed({ code: "time_limit" });
+    if (left <= 0) {
+      state.cut = true;
+      throw new StepFailed({ code: "time_limit" });
+    }
     const r = await d.docker(args, { ...o, timeoutMs: left });
-    if (r.code === TIMED_OUT) throw new StepFailed({ code: "time_limit" });
+    if (r.code === TIMED_OUT) {
+      state.cut = true;
+      throw new StepFailed({ code: "time_limit" });
+    }
     return r;
   };
   const must: Docker = async (args, o) => {
@@ -139,38 +179,36 @@ export function scratchCopy(o: ScratchOptions) {
     c: Running,
     extra: string[],
   ) => {
-    const env: Record<string, string> = {};
-    const flags: string[] = [];
-    for (const [k, v] of Object.entries(c.env)) {
-      if (isClientEnv(k)) flags.push("-e", `${k}=${v}`);
-      else {
-        flags.push("-e", k);
-        env[k] = v;
-      }
-    }
-    const [entry, ...rest] = c.entrypoint;
-    await must(
-      [
-        "run",
-        "-d",
-        "--name",
-        name(part),
-        "--network",
-        name("net"),
-        ...c.aliases.flatMap((a) => ["--network-alias", a]),
-        ...labels,
-        ...c.volumes.flatMap((v) => ["--tmpfs", v]),
-        ...(c.user ? ["--user", c.user] : []),
-        ...(c.workdir ? ["--workdir", c.workdir] : []),
-        ...(entry ? ["--entrypoint", entry] : []),
-        ...extra,
-        ...flags,
-        from,
-        ...rest,
-        ...c.cmd,
-      ],
-      { env },
+    const envFile = path.join(work, `${part}.env`);
+    fs.writeFileSync(
+      envFile,
+      Object.entries(c.env)
+        .map(([k, v]) => `${k}=${v}\n`)
+        .join(""),
+      { mode: 0o600, flag: "wx" },
     );
+    const [entry, ...rest] = c.entrypoint;
+    await must([
+      "run",
+      "-d",
+      "--name",
+      name(part),
+      "--network",
+      name("net"),
+      ...c.aliases.flatMap((a) => ["--network-alias", a]),
+      ...labels,
+      ...c.volumes.flatMap((v) => ["--tmpfs", v]),
+      ...(c.user ? ["--user", c.user] : []),
+      ...(c.workdir ? ["--workdir", c.workdir] : []),
+      ...(entry ? ["--entrypoint", entry] : []),
+      ...extra,
+      "--env-file",
+      envFile,
+      from,
+      ...rest,
+      ...c.cmd,
+    ]);
+    fs.rmSync(envFile, { force: true });
   };
 
   const copy = async (file: PlannedFile, at: number): Promise<string> => {
@@ -183,5 +221,16 @@ export function scratchCopy(o: ScratchOptions) {
 
   const database = scratchDatabase(call, must, name("db"));
 
-  return { id, name, labels, call, must, wait, start, copy, ...database };
+  return {
+    id,
+    name,
+    labels,
+    call,
+    must,
+    wait,
+    start,
+    copy,
+    state,
+    ...database,
+  };
 }

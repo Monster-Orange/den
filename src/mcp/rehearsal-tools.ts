@@ -30,6 +30,10 @@ export const dbRollbackRehearseTool: DenTool = {
       .describe("A plain SQL file, or a custom-format Postgres dump"),
     apply: sqlFiles("apply the migration"),
     undo: sqlFiles("undo it"),
+    role: z
+      .string()
+      .optional()
+      .describe("The database role the apply and undo files run as"),
     timeout_minutes: z
       .number()
       .optional()
@@ -48,6 +52,7 @@ export const dbRollbackRehearseTool: DenTool = {
         dump: str(a.dump),
         apply: a.apply,
         undo: a.undo,
+        role: str(a.role),
         timeout_minutes: a.timeout_minutes,
         project: ctx.scope ? ctx.scope.workspace : str(a.project),
       },

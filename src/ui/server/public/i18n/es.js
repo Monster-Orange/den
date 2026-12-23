@@ -2790,7 +2790,10 @@
       "Construye: {service} desde {folder} (la construcción puede descargar; la copia en marcha no puede salir a la red)",
     "ap.det.db_rollback_rehearse.starts":
       "Luego arranca: la imagen actual de {service}, {image}, con su configuración, contraseñas incluidas",
-    "ap.det.db_rollback_rehearse.health": "Comprobación de salud: {check}",
+    "ap.det.db_rollback_rehearse.health":
+      "Comprobación de salud: la del propio servicio. No se muestra el comando porque puede contener parte de una contraseña.",
+    "ap.det.db_rollback_rehearse.role":
+      "El cambio y su reversión se ejecutan con el rol de base de datos {role}",
     "ap.det.db_rollback_rehearse.apart":
       "Aislada mientras corre: red privada propia sin salida, sin puertos publicados, ningún volumen del stack",
     "ap.det.db_rollback_rehearse.after":

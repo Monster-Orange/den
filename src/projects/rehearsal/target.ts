@@ -1,8 +1,13 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { isWithin } from "../manifest/contained-read.js";
 import { readManifestStacks } from "../stacks/config.js";
 import { projectName } from "../stacks/render.js";
-import { resolve as resolveCompose } from "../stacks/runtime.js";
+import {
+  projectOwnership,
+  resolve as resolveCompose,
+  stackOwner,
+} from "../stacks/runtime.js";
 import { loadStackContext } from "../stacks/status.js";
 import { composeServiceNames, stackRepoPath } from "../stacks/targets.js";
 import { readCatalog } from "../environment-manager/catalog.js";
@@ -55,6 +60,17 @@ function find(
   const db = database ?? s.database?.service;
   if (!db || !services.includes(db))
     return refuse("no_database", `name ${stack}'s database service`);
+  const files = (s.files.length ? s.files : ["docker-compose.yml"]).map((f) =>
+    path.resolve(repoPath, s.dir ?? "", f),
+  );
+  if (files.some((f) => !isWithin(realOf(f), realOf(repoPath))))
+    return refuse("outside_project", `${stack}'s compose files`);
+  const owned = projectOwnership(ctx, s);
+  if (!owned.known || owned.foreign.length)
+    return refuse(
+      "not_this_stack",
+      `can't show that every container of ${owned.project} is ${stack}'s`,
+    );
   const declared = (
     resolveCompose(ctx, s).services[service] as {
       build?: { context?: string; dockerfile?: string; target?: string };
@@ -70,6 +86,8 @@ function find(
         service,
         database: db,
         composeProject: projectName(stack, ctx.workspace),
+        owner: stackOwner(ctx, s),
+        composeFile: files[0]!,
         repoPath,
         build: context
           ? {

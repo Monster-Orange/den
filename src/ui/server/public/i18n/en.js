@@ -3489,7 +3489,10 @@
       "Builds: {service} from {folder} (the build may download; the running copy can't reach out)",
     "ap.det.db_rollback_rehearse.starts":
       "Then starts: {service}'s current image, {image}, with its settings, passwords included",
-    "ap.det.db_rollback_rehearse.health": "Health check: {check}",
+    "ap.det.db_rollback_rehearse.health":
+      "Health check: the service's own check. The command isn't shown because it can contain part of a password.",
+    "ap.det.db_rollback_rehearse.role":
+      "The change and its undo run as database role {role}",
     "ap.det.db_rollback_rehearse.apart":
       "Kept apart while it runs: own private network with no way out, no published port, none of the stack's volumes",
     "ap.det.db_rollback_rehearse.after":

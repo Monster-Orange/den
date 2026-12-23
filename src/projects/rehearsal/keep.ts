@@ -52,7 +52,8 @@ function writeJournal(stateDir: string, list: KeptImage[]): void {
   });
 }
 
-const keyOf = (t: RehearsalTarget) => `${t.composeProject}/${t.service}`;
+const keyOf = (t: RehearsalTarget) =>
+  `${t.repoPath}:${t.composeProject}/${t.service}`;
 
 const repositoryOf = (t: RehearsalTarget, imageName: string): string => {
   const name = imageName.replace(/@.*$/, "").replace(/:[^/:]*$/, "");
@@ -83,12 +84,8 @@ export async function planKeep(
   d: KeepDeps,
   now: Date,
 ): Promise<Planned<KeepPlan>> {
-  const app = await runningService(
-    d.docker,
-    target.composeProject,
-    target.service,
-  );
-  if (!app) return refuse("not_running", target.service);
+  const app = await runningService(d.docker, target, target.service);
+  if (typeof app === "string") return refuse(app, target.service);
   const journal = readJournal(d.stateDir);
   const repository = repositoryOf(target, app.imageName);
   const base = `${repository}:den-rollback-${stamp(now)}`;
@@ -99,9 +96,17 @@ export async function planKeep(
   for (const k of journal.filter((k) => k.key === keyOf(target)))
     if ((await idOf(d.docker, k.tag)) === k.image) kept.push(k);
   const used = await imagesInUse(d.docker);
+  const others = [
+    ...new Set(
+      kept
+        .map((k) => k.image)
+        .filter((i) => i !== app.image)
+        .reverse(),
+    ),
+  ];
+  const old = new Set(others.slice(KEEP - 1));
   const removes = kept
-    .slice(0, Math.max(0, kept.length - (KEEP - 1)))
-    .filter((k) => used && !used.has(k.image))
+    .filter((k) => old.has(k.image) && used && !used.has(k.image))
     .map((k) => k.tag);
   return { ok: true, plan: { target, image: app.image, tag, removes } };
 }
@@ -110,12 +115,9 @@ export async function runKeep(
   plan: KeepPlan,
   d: KeepDeps,
 ): Promise<KeepResult> {
-  const app = await runningService(
-    d.docker,
-    plan.target.composeProject,
-    plan.target.service,
-  );
-  if (app?.image !== plan.image) return { ok: false, code: "image_changed" };
+  const app = await runningService(d.docker, plan.target, plan.target.service);
+  if (typeof app === "string") return { ok: false, code: app };
+  if (app.image !== plan.image) return { ok: false, code: "image_changed" };
   const tagged = await d.docker(["tag", plan.image, plan.tag]);
   if (tagged.code !== 0) return { ok: false, code: "tag_failed" };
   let journal = [

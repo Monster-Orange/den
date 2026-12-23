@@ -47,6 +47,8 @@ export const dockerCli: Docker = (args, o = {}) =>
       timedOut = true;
       child.kill("SIGKILL");
     }, o.timeoutMs ?? 60_000);
+    child.stdout!.setEncoding("utf8");
+    child.stderr!.setEncoding("utf8");
     child.stdout!.on("data", (d) => {
       if (out.length < OUTPUT_CAP) out += d;
     });

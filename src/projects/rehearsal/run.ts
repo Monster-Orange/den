@@ -34,7 +34,7 @@ async function removeAll(
   docker: Docker,
   stateDir: string,
   id: string,
-): Promise<boolean> {
+): Promise<{ clean: boolean; found: number }> {
   const filters = [
     "--filter",
     `label=${REHEARSAL_LABEL}=${id}`,
@@ -42,6 +42,7 @@ async function removeAll(
     `label=${HOME_LABEL}=${homeOf(stateDir)}`,
   ];
   let clean = true;
+  let count = 0;
   const kinds: [string[], string[]][] = [
     [
       ["ps", "-a", "--format", "{{.Names}}"],
@@ -62,17 +63,41 @@ async function removeAll(
       continue;
     }
     for (const name of found.out.split("\n").filter(Boolean)) {
+      count++;
       const gone = await docker([...remove, name], { timeoutMs: CLEANUP_MS });
       if (gone.code !== 0) clean = false;
     }
   }
-  if (clean) {
-    fs.rmSync(path.join(journalDir(stateDir), id), {
-      recursive: true,
-      force: true,
-    });
-  }
-  return clean;
+  return { clean, found: count };
+}
+
+export const homeLabel = homeOf;
+
+const active = new Set<string>();
+const SWEEP_AGAIN_MS = 5 * 60_000;
+let again: NodeJS.Timeout | undefined;
+
+const journalOf = (stateDir: string, id: string) =>
+  path.join(journalDir(stateDir), id);
+
+function emptyJournal(stateDir: string, id: string): void {
+  const dir = journalOf(stateDir, id);
+  for (const f of fs.readdirSync(dir))
+    fs.rmSync(path.join(dir, f), { recursive: true, force: true });
+}
+
+const closeJournal = (stateDir: string, id: string) =>
+  fs.rmSync(journalOf(stateDir, id), { recursive: true, force: true });
+
+function sweepLater(d: RunDeps): void {
+  if (again) return;
+  again = setTimeout(() => {
+    again = undefined;
+    sweepRehearsals(d).catch((e: Error) =>
+      console.error(`rehearsal clean-up: ${e.message}`),
+    );
+  }, SWEEP_AGAIN_MS);
+  again.unref();
 }
 
 export async function sweepRehearsals(d: RunDeps): Promise<void> {
@@ -82,7 +107,12 @@ export async function sweepRehearsals(d: RunDeps): Promise<void> {
   } catch {
     return;
   }
-  for (const id of ids) await removeAll(d.docker, d.stateDir, id);
+  for (const id of ids.filter((i) => !active.has(i))) {
+    emptyJournal(d.stateDir, id);
+    const r = await removeAll(d.docker, d.stateDir, id);
+    if (r.clean && !r.found) closeJournal(d.stateDir, id);
+    else sweepLater(d);
+  }
 }
 
 export const sweepAtStart = async () =>
@@ -103,17 +133,10 @@ async function restore(
     applyFiles.push(await copy.copy(f, i + 1));
   for (const [i, f] of plan.undo.entries())
     undoFiles.push(await copy.copy(f, i + 1 + plan.apply.length));
-  const app = await runningService(
-    d.docker,
-    target.composeProject,
-    target.service,
-  );
-  const db = await runningService(
-    d.docker,
-    target.composeProject,
-    target.database,
-  );
-  if (!app || !db) throw new StepFailed({ code: "not_running" });
+  const app = await runningService(d.docker, target, target.service);
+  if (typeof app === "string") throw new StepFailed({ code: app });
+  const db = await runningService(d.docker, target, target.database);
+  if (typeof db === "string") throw new StepFailed({ code: db });
   if (app.image !== plan.appImage || db.image !== plan.dbImage)
     throw new StepFailed({ code: "image_changed" });
   copy.user.name = db.env.POSTGRES_USER || "postgres";
@@ -122,6 +145,10 @@ async function restore(
     "network",
     "create",
     "--internal",
+    "-o",
+    "com.docker.network.bridge.gateway_mode_ipv4=isolated",
+    "-o",
+    "com.docker.network.bridge.gateway_mode_ipv6=isolated",
     ...copy.labels,
     copy.name("net"),
   ]);
@@ -141,6 +168,7 @@ async function restore(
       ).code === 0,
     "database_not_ready",
   );
+  await copy.roles(dump, path.dirname(dump), plan.role, app.env);
   await copy.sql(dump);
   return { app, applyFiles, undoFiles };
 }
@@ -173,10 +201,10 @@ async function runSteps(
   });
   await step("apply", async () => {
     before = await copy.schema();
-    for (const f of restored!.applyFiles) await copy.sql(f);
+    for (const f of restored!.applyFiles) await copy.sql(f, plan.role);
   });
   await step("undo", async () => {
-    for (const f of restored!.undoFiles) await copy.sql(f);
+    for (const f of restored!.undoFiles) await copy.sql(f, plan.role);
   });
   await step("schema_same", async () => {
     if ((await copy.schema()) !== before)
@@ -216,6 +244,7 @@ export async function runRehearsal(
   const id = randomBytes(6).toString("hex");
   const work = path.join(journalDir(d.stateDir), id);
   fs.mkdirSync(work, { recursive: true, mode: 0o700 });
+  active.add(id);
   const copy = scratchCopy({
     ...d,
     id,
@@ -244,7 +273,13 @@ export async function runRehearsal(
   try {
     await runSteps(plan, d, copy, step);
   } finally {
-    const clean = await removeAll(d.docker, d.stateDir, id);
+    const { clean } = await removeAll(d.docker, d.stateDir, id);
+    active.delete(id);
+    if (clean && !copy.state.cut) closeJournal(d.stateDir, id);
+    else {
+      emptyJournal(d.stateDir, id);
+      sweepLater(d);
+    }
     steps.push({
       step: "cleanup",
       ok: clean,

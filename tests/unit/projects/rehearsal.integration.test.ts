@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as crypto from "crypto";
 import * as fs from "fs";
+import * as net from "net";
+import * as os from "os";
 import * as path from "path";
 import { dockerCli } from "../../../src/projects/rehearsal/docker.js";
 import { planKeep, runKeep } from "../../../src/projects/rehearsal/keep.js";
@@ -46,6 +48,10 @@ const labels = (service: string) => [
   `com.docker.compose.project=${PROJECT}`,
   "--label",
   `com.docker.compose.service=${service}`,
+  "--label",
+  `den.stack.owner=${PROJECT}`,
+  "--label",
+  `com.docker.compose.project.config_files=${path.join(repo, "compose.yml")}`,
 ];
 
 const target = (): RehearsalTarget => ({
@@ -53,6 +59,8 @@ const target = (): RehearsalTarget => ({
   service: "api",
   database: "db",
   composeProject: PROJECT,
+  owner: PROJECT,
+  composeFile: path.join(repo, "compose.yml"),
   repoPath: repo,
   build: { context: repo, dockerfile: path.join(repo, "Dockerfile") },
 });
@@ -195,6 +203,33 @@ describe("a rollback rehearsal against a real Docker", () => {
     expect(running()).toEqual(before);
   });
 
+  maybe("files run as a named owner role the dump needs", async () => {
+    fs.writeFileSync(
+      path.join(repo, "owned.sql"),
+      "create table items (id int primary key);\nALTER TABLE public.items OWNER TO items_owner;\n",
+    );
+    fs.writeFileSync(
+      path.join(repo, "down.sql"),
+      "alter table items drop column name;\n",
+    );
+    const planned = await planRehearsal(
+      target(),
+      {
+        dump: "owned.sql",
+        apply: ["up.sql"],
+        undo: ["down.sql"],
+        role: "items_owner",
+      },
+      dockerCli,
+    );
+    if (!planned.ok) throw new Error(planned.code);
+    const r = await runRehearsal(planned.plan, {
+      docker: dockerCli,
+      stateDir,
+    });
+    expect(r.steps.filter((s) => !s.ok && s.step !== "health")).toEqual([]);
+  });
+
   maybe("a broken undo names the step and leaves nothing", async () => {
     const r = await rehearse("alter table items drop column nosuch;\n");
     expect(r.failed).toBe("undo");
@@ -247,6 +282,74 @@ describe("a rollback rehearsal against a real Docker", () => {
       docker("rm", "-f", "-v", other);
     }
     expect(rehearsalLeft()).toBe("");
+  });
+
+  maybe("the copy can't reach the host", async () => {
+    const listener = net.createServer((c) => c.end());
+    await new Promise<void>((r) => listener.listen(0, "0.0.0.0", r));
+    const port = (listener.address() as net.AddressInfo).port;
+    const hosts = [
+      "host.docker.internal",
+      ...docker("network", "ls", "-q")
+        .split("\n")
+        .flatMap((n) =>
+          docker(
+            "network",
+            "inspect",
+            "--format",
+            "{{range .IPAM.Config}}{{.Gateway}} {{end}}",
+            n,
+          ).split(" "),
+        ),
+      ...Object.values(os.networkInterfaces())
+        .flatMap((i) => i ?? [])
+        .filter((i) => i.family === "IPv4" && !i.internal)
+        .map((i) => i.address),
+    ].filter((h) => h && !h.includes("<"));
+    const probe = (container: string) =>
+      hosts.filter(
+        (h) =>
+          spawnSync(
+            "docker",
+            [
+              "exec",
+              container,
+              "timeout",
+              "3",
+              "bash",
+              "-c",
+              `exec 3<>/dev/tcp/${h}/${port}`,
+            ],
+            { timeout: 20_000 },
+          ).status === 0,
+      );
+    let reached: string[] | null = null;
+    try {
+      fs.writeFileSync(
+        path.join(repo, "down.sql"),
+        "alter table items drop column name;\n",
+      );
+      const planned = await planRehearsal(
+        target(),
+        { dump: "dump.sql", apply: ["up.sql"], undo: ["down.sql"] },
+        dockerCli,
+      );
+      if (!planned.ok) throw new Error(planned.code);
+      const r = await runRehearsal(planned.plan, {
+        stateDir,
+        docker: (args, o) => {
+          if (args[0] === "inspect" && args[1] === "--format" && !reached)
+            reached = probe(args[args.length - 1]!);
+          return dockerCli(args, o);
+        },
+      });
+      expect(r.ok).toBe(true);
+      expect(reached).toEqual([]);
+      if (process.platform === "linux")
+        expect(probe(`${PROJECT}-api`).length).toBeGreaterThan(0);
+    } finally {
+      listener.close();
+    }
   });
 
   maybe("keeping the running image tags it", async () => {

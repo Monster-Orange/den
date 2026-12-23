@@ -10,12 +10,17 @@ export type { RehearsalTarget } from "./inspect.js";
 export const DEFAULT_MINUTES = 15;
 export const MAX_MINUTES = 30;
 const MAX_SQL_FILES = 20;
+const ISOLATED_SINCE = 28;
+const ROLE = /^[A-Za-z_][A-Za-z0-9_$]{0,62}$/;
+const HOST_NAMES =
+  /host\.docker\.internal|gateway\.docker\.internal|host\.orb\.internal|host\.containers\.internal|docker\.for\.(mac|win)\./i;
 
 export interface RehearsalInput {
   dump: string;
   apply: string[];
   undo: string[];
   timeoutMinutes?: number;
+  role?: string;
 }
 
 export interface PlannedFile {
@@ -32,7 +37,8 @@ export interface RehearsalPlan {
   appImage: string;
   dbImage: string;
   dbImageName: string;
-  health: string;
+  healthDigest: string;
+  role?: string;
   minutes: number;
 }
 
@@ -65,12 +71,31 @@ function inside(
   return isWithin(real, repo) ? { real } : { code: "outside_project" };
 }
 
+function settingRefusal(env: Record<string, string>) {
+  for (const [key, value] of Object.entries(env)) {
+    if (/[\r\n]/.test(value))
+      return refuse("multiline_setting", `${key} has a line break`);
+    if (HOST_NAMES.test(value))
+      return refuse("names_host", `${key} names this machine`);
+  }
+  return null;
+}
+
 export async function planRehearsal(
   target: RehearsalTarget,
   input: RehearsalInput,
   docker: Docker,
 ): Promise<Planned<RehearsalPlan>> {
   const repo = fs.realpathSync(target.repoPath);
+  if (input.role !== undefined && !ROLE.test(input.role))
+    return refuse("bad_role", "a role is letters, digits, _ and $");
+  const engine = await docker(["version", "--format", "{{.Server.Version}}"]);
+  if (engine.code !== 0) return refuse("docker_unavailable", "no answer");
+  if (!(parseInt(engine.out, 10) >= ISOLATED_SINCE))
+    return refuse(
+      "docker_too_old",
+      `Docker ${ISOLATED_SINCE} or newer keeps the copy off this machine`,
+    );
   if (!target.build)
     return refuse("no_build", `${target.service} is not built from a folder`);
   for (const p of [target.build.context, target.build.dockerfile]) {
@@ -94,21 +119,14 @@ export async function planRehearsal(
       bytes: stat.size,
     });
   }
-  const app = await runningService(
-    docker,
-    target.composeProject,
-    target.service,
-  );
-  if (!app) return refuse("not_running", target.service);
+  const app = await runningService(docker, target, target.service);
+  if (typeof app === "string") return refuse(app, target.service);
   if (!app.health)
     return refuse("no_health_check", `${target.service} has no health check`);
-  const db = await runningService(
-    docker,
-    target.composeProject,
-    target.database,
-  );
-  if (!db) return refuse("not_running", target.database);
-  const settings = [...Object.values(app.env), ...Object.values(db.env)];
+  const db = await runningService(docker, target, target.database);
+  if (typeof db === "string") return refuse(db, target.database);
+  const setting = settingRefusal(app.env) ?? settingRefusal(db.env);
+  if (setting) return setting;
   const [dump, ...sql] = files;
   return {
     ok: true,
@@ -120,9 +138,8 @@ export async function planRehearsal(
       appImage: app.image,
       dbImage: db.image,
       dbImageName: db.imageName,
-      health: settings
-        .filter((v) => v.length >= 6)
-        .reduce((text, v) => text.split(v).join("•••"), app.health),
+      healthDigest: createHash("sha256").update(app.health).digest("hex"),
+      ...(input.role ? { role: input.role } : {}),
       minutes: Math.min(
         MAX_MINUTES,
         Math.max(1, input.timeoutMinutes ?? DEFAULT_MINUTES),

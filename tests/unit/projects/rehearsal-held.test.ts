@@ -8,7 +8,13 @@ import * as path from "node:path";
 jest.mock("../../../src/projects/stacks/status", () => ({
   loadStackContext: () => ({
     workspace: "main",
-    stacks: { shop: { name: "shop", database: { service: "db" } } },
+    stacks: {
+      shop: {
+        name: "shop",
+        database: { service: "db" },
+        files: ["compose.yml"],
+      },
+    },
   }),
 }));
 jest.mock("../../../src/projects/stacks/targets", () => ({
@@ -23,6 +29,12 @@ jest.mock("../../../src/projects/environment-manager/workspaces", () => ({
   listWorkspaceServices: () => [],
 }));
 jest.mock("../../../src/projects/stacks/runtime", () => ({
+  stackOwner: () => "ours",
+  projectOwnership: () => ({
+    project: "shop-main",
+    known: !process.env.REHEARSAL_UNKNOWN,
+    foreign: process.env.REHEARSAL_FOREIGN ? ["x"] : [],
+  }),
   resolve: () => ({ services: { api: { build: { context: "/repos/shop" } } } }),
 }));
 
@@ -55,6 +67,29 @@ describe("the rehearsal's held writes", () => {
     });
   });
 
+  test("a Compose project with containers not this stack's is refused", () => {
+    process.env.REHEARSAL_FOREIGN = "1";
+    try {
+      expect(findTarget("shop/api", undefined, "mine", true)).toMatchObject({
+        ok: false,
+        code: "not_this_stack",
+      });
+    } finally {
+      delete process.env.REHEARSAL_FOREIGN;
+    }
+  });
+
+  test("ownership that can't be checked, or a compose file outside, is refused", () => {
+    process.env.REHEARSAL_UNKNOWN = "1";
+    try {
+      expect(findTarget("shop/api", undefined, "mine", true)).toMatchObject({
+        code: "not_this_stack",
+      });
+    } finally {
+      delete process.env.REHEARSAL_UNKNOWN;
+    }
+  });
+
   test("a project's agent can't name another project", async () => {
     const docker = fakeDocker();
     const actions = rehearsalActions({
@@ -74,7 +109,12 @@ describe("the rehearsal's held writes", () => {
 
   test("the tag is held, then done, and names the tag and the image", async () => {
     const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "keep-"));
-    const docker = fakeDocker();
+    const docker = fakeDocker({
+      labels: {
+        "den.stack.owner": "ours",
+        "com.docker.compose.project.config_files": "/repos/shop/compose.yml",
+      },
+    });
     let now = new Date(2026, 11, 22, 20, 5).getTime();
     const action = rehearsalActions({
       docker: docker.run,

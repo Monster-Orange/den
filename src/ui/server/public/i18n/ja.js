@@ -2707,7 +2707,10 @@
       "ビルド: {folder} から {service}（ビルドはダウンロードすることがあります。実行するコピーは外部に接続できません）",
     "ap.det.db_rollback_rehearse.starts":
       "次に起動: {service} の現在のイメージ {image}（パスワードを含む設定のまま）",
-    "ap.det.db_rollback_rehearse.health": "ヘルスチェック: {check}",
+    "ap.det.db_rollback_rehearse.health":
+      "ヘルスチェック: サービス自身のチェックです。パスワードの一部を含むことがあるため、コマンドは表示しません。",
+    "ap.det.db_rollback_rehearse.role":
+      "変更とその取り消しはデータベースロール {role} で実行します",
     "ap.det.db_rollback_rehearse.apart":
       "実行中は隔離: 外に出られない専用のプライベートネットワーク、公開ポートなし、スタックのボリュームは使いません",
     "ap.det.db_rollback_rehearse.after":

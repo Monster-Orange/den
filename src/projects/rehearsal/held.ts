@@ -100,6 +100,15 @@ function rehearsalCard(plan: RehearsalPlan, workspace: string) {
         `ap.det.${id}.database`,
         { image: plan.dbImageName },
       ),
+      ...(plan.role
+        ? [
+            line(
+              `The change and its undo run as database role ${plan.role}`,
+              `ap.det.${id}.role`,
+              { role: plan.role },
+            ),
+          ]
+        : []),
       line(
         `Dump: ${plan.dump.path}, ${size(plan.dump.bytes)}, sha256 ${plan.dump.sha256.slice(0, 12)}`,
         `ap.det.${id}.dump`,
@@ -121,9 +130,10 @@ function rehearsalCard(plan: RehearsalPlan, workspace: string) {
         `ap.det.${id}.starts`,
         { service, image: short(plan.appImage) },
       ),
-      line(`Health check: ${plan.health}`, `ap.det.${id}.health`, {
-        check: plan.health,
-      }),
+      line(
+        "Health check: the service's own check. The command isn't shown because it can contain part of a password.",
+        `ap.det.${id}.health`,
+      ),
       line(
         "Kept apart while it runs: own private network with no way out, no published port, none of the stack's volumes",
         `ap.det.${id}.apart`,
@@ -150,6 +160,7 @@ function rehearsalAction(d: RehearsalDeps): HeldAction {
         apply: list(a.apply),
         undo: list(a.undo),
         timeoutMinutes: Number(a.timeout_minutes) || undefined,
+        role: str(a.role),
       },
       d.docker,
     );
@@ -182,6 +193,7 @@ function rehearsalAction(d: RehearsalDeps): HeldAction {
           apply: plan.apply.map((f) => f.path),
           undo: plan.undo.map((f) => f.path),
           timeout_minutes: plan.minutes,
+          ...(plan.role ? { role: plan.role } : {}),
           ...(seen.project ? { project: seen.project } : {}),
           fingerprint,
         },
