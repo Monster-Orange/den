@@ -183,6 +183,14 @@ exit \${FAKE_APT_EXIT:-0}
 `,
       { mode: 0o755 },
     );
+    fs.writeFileSync(
+      path.join(tmp, "bin", "sysctl"),
+      `#!/bin/bash
+echo "sysctl $*" >> "$FAKE_DIR/order"
+exit \${FAKE_SYSCTL_EXIT:-0}
+`,
+      { mode: 0o755 },
+    );
     fs.writeFileSync(path.join(tmp, "bin", "fake-apt-leftover"), LEFTOVER, {
       mode: 0o755,
     });
@@ -524,6 +532,43 @@ exec "$@"
       fs.readFileSync(path.join(kept as string, "azure-cli.sources"), "utf-8"),
     ).toBe(MS_SOURCE);
     fs.rmSync(kept as string, { recursive: true, force: true });
+  });
+
+  const order = (name: string) =>
+    fs
+      .readFileSync(path.join(tmp, name, "order"), "utf-8")
+      .trim()
+      .split("\n");
+  const NO_DUMPS = "sysctl -q -w kernel.core_pattern=/dev/null";
+
+  it("issue 3397: on GitHub's own machines a crashed browser's memory is not saved to disk, set before the browsers install", () => {
+    const r = run("dumps-hosted", { RUNNER_ENVIRONMENT: "github-hosted" });
+    expect(r.code).toBe(0);
+    expect(order("dumps-hosted")).toEqual([
+      NO_DUMPS,
+      "npx install-deps",
+      "npx install",
+    ]);
+  });
+
+  it("issue 3397: any other machine keeps its own crash dump setting", () => {
+    for (const [name, env] of [
+      ["dumps-own", { RUNNER_ENVIRONMENT: "self-hosted" }],
+      ["dumps-unset", {}],
+    ] as const) {
+      expect(run(name, env).code).toBe(0);
+      expect(order(name)).toEqual(["npx install-deps", "npx install"]);
+    }
+  });
+
+  it("issue 3397: a refused crash dump setting is a warning, and the browsers still install", () => {
+    const r = run("dumps-refused", {
+      RUNNER_ENVIRONMENT: "github-hosted",
+      FAKE_SYSCTL_EXIT: "1",
+    });
+    expect(r.code).toBe(0);
+    expect([r.deps, r.install]).toEqual([1, 1]);
+    expect(r.out).toMatch(/::warning::.*crash dumps/);
   });
 
   it("the browsers are arguments: chromium and webkit when none are given", () => {
