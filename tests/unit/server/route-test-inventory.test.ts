@@ -25,7 +25,6 @@ const UNTESTED: readonly string[] = [
   "GET/HEAD /local-dev.html",
   "GET/HEAD /server-agent.html",
   "GET/HEAD /services.html",
-  "GET/HEAD /settings.html",
   "POST /api/gate-slots/runners/revoke",
   "POST /api/hub/connect-review",
 ];

@@ -2,6 +2,9 @@ import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js"
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
+import { edgeProofAtStart, restoreAfterUndo } from "./edge-proof-start.js";
+import { markOwnFiles } from "../../projects/stacks/claims.js";
+import { rejoinRunningStacks } from "../../projects/stacks/status.js";
 import {
   takeTestInstallLaunchFlag,
   takeTestResolveLaunch,
@@ -141,8 +144,6 @@ import {
 } from "../../secrets/state-folder-held.js";
 import {
   markEdgeProofRotated,
-  rotateEdgeProofAtStart,
-  syncEdgeProof,
 } from "../../edge/runtime.js";
 import {
   bridgeGateway,
@@ -618,7 +619,7 @@ import {
   statedAddress,
 } from "../../edge/address-check.js";
 import { containerState } from "../../edge/runtime.js";
-import { sh as edgeSh } from "../../edge/exec.js";
+import { takeOverOldEdge } from "../../edge/old-edge.js";
 import { runEdgeUp } from "../../edge/up.js";
 import {
   agentTokenStatus,
@@ -6287,12 +6288,8 @@ async function handleRequest(
             : {};
         mergeUserConfig({ edge: { ...edge, publish: false } } as never);
       },
-      takeOver: async (container) => {
-        const r = edgeSh("docker", ["stop", container]);
-        if (r.code !== 0)
-          throw new Error(r.err || `docker stop ${container} failed`);
-        await runEdgeUp({ log: (l) => serverLog(`  ${l}`, "lifecycle") });
-      },
+      takeOver: (container) =>
+        takeOverOldEdge(container, (l) => serverLog(`  ${l}`, "lifecycle")),
       isAgent: (r) => !!(agentPrincipalOf(r) || auditActorOf(r)),
       log: (l) => serverLog(`  ${l}`, "lifecycle"),
       sendJson: (r, body, status) => sendJson(r, body, status),
@@ -10348,29 +10345,7 @@ try {
   );
 }
 function syncEdgeProofAtStart(): void {
-  const ports = new Set([PORT, readWebPortSafe()]);
-  rotateEdgeProofAtStart({
-    readConfig: readEdgeConfig,
-    ports,
-    onRotated: () => {
-      const line =
-        "Den rotated the edge's proof once, since agents can no longer read the edge's state folder. People stay signed in";
-      serverLog(`  Edge: ${line}`, "lifecycle");
-      recordAction(null, { verb: "edge-proof-rotated", detail: line });
-    },
-    warn: (m) => serverLog(`  ⚠ Edge: ${m}`, "warn"),
-  });
-  const r = syncEdgeProof(readEdgeConfig(), ports);
-  if (r === "written")
-    serverLog(
-      "  Edge: Den's route now carries the edge's proof (its dynamic file)",
-      "lifecycle",
-    );
-  else if (r === "rotated")
-    serverLog(
-      "  Edge: a new edge proof for this version; the edge's dynamic file carries it, the old one no longer works",
-      "lifecycle",
-    );
+  edgeProofAtStart(new Set([PORT, readWebPortSafe()]), serverLog);
 }
 
 async function edgeAtStart(): Promise<void> {
@@ -10382,6 +10357,7 @@ async function edgeAtStart(): Promise<void> {
     return;
   }
   const dir = cfg.stateDir;
+  markOwnFiles(dir);
   const out = await edgeStartRetrying(
     {
       servesApi: () => runningEdgeServesApi(cfg),
@@ -10472,7 +10448,13 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.held = (e as Error).message;
     });
     startAgentWatches(product().cli, serverLog);
-    startCopyRetry(readEdgeConfig);
+    startCopyRetry(readEdgeConfig, () =>
+      restoreAfterUndo(
+        syncEdgeProofAtStart,
+        rejoinRunningStacks,
+        serverLog,
+      ),
+    );
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
         installed: installedServiceMode,

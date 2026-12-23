@@ -1770,6 +1770,12 @@
     "busy.edgeW": "Starting the edge…",
     "busy.edgeS": "Edge started",
     "busy.edgeF": "The edge didn't start.",
+    "edge.adopted.title":
+      "den-edge runs this edge now",
+    "edge.adopted.line":
+      "den-edge runs this edge now, so Den won't change it. To give it back, undo the takeover in den-edge. People may need to sign in again, because Den's sign-in cookie is named after its web port, and that port can change.",
+    "edge.adopted.docs":
+      "How to undo",
     "busy.testPersonW": "Setting up the test person…",
     "busy.testPersonS": "Test person set up",
     "busy.testPersonF": "The test person wasn't set up.",

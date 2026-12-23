@@ -102,6 +102,10 @@ attempt() {
 apt_cache=${CI_PW_APT_CACHE:-$HOME/.cache/den-apt}
 apt_archives=${CI_PW_APT_ARCHIVES:-/var/cache/apt/archives}
 sudo_=${CI_PW_SUDO-sudo}
+if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; then
+  $sudo_ sysctl -q -w kernel.core_pattern=/dev/null ||
+    echo "::warning::could not turn off crash dumps: a browser that crashes may keep the disk busy for up to a minute"
+fi
 mkdir -p "$apt_cache"
 n_cached=$(find "$apt_cache" -maxdepth 1 -name '*.deb' | wc -l | tr -d ' ')
 if [ "$n_cached" -gt 0 ]; then

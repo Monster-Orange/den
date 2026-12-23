@@ -1120,7 +1120,8 @@
       "src/agents/agent-route-helpers.ts",
       "src/agents/agent-upkeep.ts",
       "src/agents/agent-config-routes.ts",
-      "src/shared/agents/runtime-search.ts"
+      "src/shared/agents/runtime-search.ts",
+      "src/hub-link/hub-persona-pane.ts"
     ],
     "tests/unit/server/start-prefill.browser.test.ts": [
       "src/ui/server/public/agents-page.js",
@@ -3836,6 +3837,7 @@
         "tests/unit/den-ui/mock-template-2996.test.ts",
         "tests/unit/den-ui/site-head-kit.test.ts",
         "tests/unit/den-ui/sketch-theme-788.test.ts",
+        "tests/unit/edge/adopted-web-2744.test.ts",
         "tests/unit/edge/ca.test.ts",
         "tests/unit/gates/pw-guard-export-1010.test.ts",
         "tests/unit/hub-link/hub-binding.test.ts",
@@ -7576,6 +7578,7 @@
         "src/agents/agent-route-helpers.ts",
         "src/agents/agent-routes.ts",
         "src/agents/agent-upkeep.ts",
+        "src/hub-link/hub-persona-pane.ts",
         "src/shared/agents/runtime-search.ts"
       ],
       "run": ["tests/unit/server/start-dialog.browser.test.ts"],
