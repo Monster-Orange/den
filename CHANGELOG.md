@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - Just after a restart, Den no longer says nobody is waiting while the bell still holds an agent's question (issue 3377): the waiting list is read back from the store before the server answers. When Den can't yet tell, the notifications answer says `waitingPartial`
+- A Den that gets its first lease during an update now rolls back to its new port, not the old one (issue 3405).
 - When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.130 on: an update into 0.4.130 still uses the older watcher (issue 3405).
 - After you press Disconnect in Settings › Hub, Personas shows the unlinked state with "Link to Hub", and new agents are no longer offered the personas read from that Hub (issue 3396). Agents already running keep their text. A token that can't be read for a moment clears nothing.
 - A skill turned off for an agent stays off when its pack is renamed (issue 3394)
@@ -26,6 +27,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Starting an agent waits for a slow disk about half as often (issue 3397): Den still forces the agent's record, session, conversations and token list to disk, but no longer the files it makes again at every start.
 - `den_ask` reaches an agent in a project with no lead role (issue 3388). A project with one running agent gets the ask; with several, the refusal lists them. A new `agent` field names a running agent, for example the one that asked. Both Dens need this version to name an agent.
 - Coach counts a persona's subagent calls only from when its subagent model was changed, and counts fork subagents apart, since a fork always runs on its parent's model; when forks make up the Opus share it offers a line telling the persona to use a general-purpose subagent for searches and checks (issue 3380)
 - 0.4.128 did not fix the pauses that come about every 15 seconds (issue 2064). 0.4.129 removes one cause: the check that asks whether a project's lead agent is running (the Den-to-Den ask heartbeat) built every agent's full row, which reads each agent's conversation and helper files; it now only looks at the running sessions. Other causes may remain, and the issue stays open until a busy Den shows no calls over 200 ms.
@@ -56,6 +58,7 @@ config and manifest changes a distribution must make to move to it under
 - A refused `stack down` keeps the stack's routes, so a stack that is still running stays reachable (issue 3314).
 - The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
 - A test now holds the bell's 99+ count inside its 44 px tap area on a phone's top bar (issue 3279).
+- Opening `/settings` no longer crashes the network process of Playwright's Linux WebKit, which left the page loading for good (issue 2450). The page redirects at once, and now asks for its icons and web app manifest only after the redirect
 
 ## [0.4.128] - 2026-12-21
 
