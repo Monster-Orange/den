@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { TIMED_OUT, type Docker } from "./docker.js";
 import type { Running } from "./inspect.js";
 import { sha256Of, type PlannedFile } from "./plan.js";
@@ -104,7 +105,7 @@ function scratchDatabase(call: Docker, must: Docker, container: string) {
     const text = path.join(work, "dump-owners.sql");
     const archive = fs.readFileSync(dump).subarray(0, 5).toString() === "PGDMP";
     if (archive)
-      fs.writeFileSync(
+      writeFileAtomic(
         text,
         (
           await must(
@@ -122,7 +123,7 @@ function scratchDatabase(call: Docker, must: Docker, container: string) {
     );
     if (!script) return;
     const file = path.join(work, "roles.sql");
-    fs.writeFileSync(file, script, { mode: 0o600 });
+    writeFileAtomic(file, script, { mode: 0o600 });
     await sql(file);
     fs.rmSync(file, { force: true });
   };
@@ -180,12 +181,12 @@ export function scratchCopy(o: ScratchOptions) {
     extra: string[],
   ) => {
     const envFile = path.join(work, `${part}.env`);
-    fs.writeFileSync(
+    writeFileAtomic(
       envFile,
       Object.entries(c.env)
         .map(([k, v]) => `${k}=${v}\n`)
         .join(""),
-      { mode: 0o600, flag: "wx" },
+      { mode: 0o600 },
     );
     const [entry, ...rest] = c.entrypoint;
     await must([
