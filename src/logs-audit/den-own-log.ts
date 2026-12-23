@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "util";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
@@ -74,20 +75,17 @@ export function stampedLogWriter(o: {
       const record = `${JSON.stringify({
         at: new Date().toISOString(),
         p: project,
-        // eslint-disable-next-line no-control-regex
-        line: redactSecrets(text).replace(/[\x00-\x1f\x7f\u2028\u2029]+/g, " "),
+        line: redactSecrets(stripVTControlCharacters(text)).replace(
+          /[\p{Cc}\u2028\u2029]+/gu,
+          " ",
+        ),
       })}\n`;
-      let size = 0;
-      try {
-        size = fs.statSync(file).size;
-      } catch {
-        /* empty */
-      }
+      const size = fs.statSync(file, { throwIfNoEntry: false })?.size ?? 0;
       if (size > 0 && size + Buffer.byteLength(record) > o.maxBytes())
         fs.renameSync(file, `${file}.1`);
       fs.appendFileSync(file, record, { mode: 0o600 });
     } catch {
-      /* empty */
+      return;
     }
   };
 }
