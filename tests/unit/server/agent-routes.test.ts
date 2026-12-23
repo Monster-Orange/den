@@ -5,13 +5,19 @@ import type { AddressInfo } from "net";
 import * as path from "path";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import { hubPersonaRoute } from "../../../src/agents/hub-persona-routes.js";
-import { resolveAgentsDeps, type typeIntoAgent } from "../../../src/agents/agent-ops.js";
+import {
+  resolveAgentsDeps,
+  type typeIntoAgent,
+} from "../../../src/agents/agent-ops.js";
 import { sendFirstInstruction } from "../../../src/agents/input-cli.js";
 
 const rawFirst = (quietMs: number, maxMs: number) =>
   (async (d, id, text) => {
     const rec = readRecord(d.stateDir(), id)!;
-    return sendFirstInstruction(d, rec.session.id, rec.runtime, text, { quietMs, maxMs });
+    return sendFirstInstruction(d, rec.session.id, rec.runtime, text, {
+      quietMs,
+      maxMs,
+    });
   }) as typeof typeIntoAgent;
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
@@ -235,6 +241,20 @@ describe("2344: the Personas pane's Hub routes", () => {
       (await a.call("GET", "/api/hub/personas/copy-all", undefined, headers))
         .status,
     ).toBe(403);
+  });
+
+  it("running Copy all from the page is a person's, never an agent's", async () => {
+    const a = await api();
+    await start(a, "north", { persona: "planner" });
+    const run = "/api/hub/personas/copy-all/run";
+    expect(await a.call("POST", run, { plan: [] })).toMatchObject({
+      status: 409,
+      json: { ok: false, code: "hub_unlinked" },
+    });
+    const headers = {
+      authorization: `Bearer ${actorTokenOf(a.r.made[0].opts.env) ?? ""}`,
+    };
+    expect((await a.call("POST", run, { plan: [] }, headers)).status).toBe(403);
   });
 
   it("Read now answers the Hub state", async () => {

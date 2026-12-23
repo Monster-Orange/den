@@ -12,10 +12,13 @@ import {
   auditActorOf,
   principalOf,
 } from "../sign-in/request-guard.js";
-import { sendJson } from "../ui/server/http-helpers.js";
+import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentsResolved } from "./agent-ops.js";
-import { planPersonaCopyAll } from "./hub-persona-copy-all.js";
+import {
+  planPersonaCopyAll,
+  runPersonaCopyAll,
+} from "./hub-persona-copy-all.js";
 import { reconcileAgentPersonas } from "./persona-reconcile.js";
 import { personas } from "./personas-cli.js";
 import { agentsConfig } from "./rows-cli.js";
@@ -95,6 +98,24 @@ async function copy(
   sendJson(res, r, r.ok ? 201 : STATUS[r.code]);
 }
 
+async function copyAll(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  d: AgentsResolved,
+): Promise<void> {
+  const { plan } = JSON.parse((await readBody(req)) || "{}") as {
+    plan?: unknown;
+  };
+  const by = principalOf(req);
+  const r = await runPersonaCopyAll(
+    d,
+    { plan: Array.isArray(plan) ? plan : [] },
+    by ? { id: "", decidedBy: by } : undefined,
+  );
+  if ("outcomes" in r) sendJson(res, { ok: true, outcomes: r.outcomes });
+  else sendJson(res, r, STATUS[r.code as CopyCode]);
+}
+
 export async function hubPersonaRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -105,7 +126,9 @@ export async function hubPersonaRoute(
   const planning = pathname === "/api/hub/personas/copy-all";
   const offers = pathname === "/api/hub/skills/offered";
   const reads = planning || offers || pathname === "/api/hub/personas";
-  if (!copied && !reads && pathname !== "/api/hub/personas/read") return false;
+  const copying = pathname === "/api/hub/personas/copy-all/run";
+  if (!copied && !reads && !copying && pathname !== "/api/hub/personas/read")
+    return false;
   const method = req.method ?? "GET";
   if (reads ? method !== "GET" && method !== "HEAD" : method !== "POST") {
     res.setHeader("Allow", reads ? "GET" : "POST");
@@ -122,6 +145,7 @@ export async function hubPersonaRoute(
       const plan = await planPersonaCopyAll(deps());
       sendJson(res, plan, plan.ok ? 200 : STATUS[plan.code as CopyCode]);
     } else if (offers) skillsOffered(req, res, deps());
+    else if (copying) await copyAll(req, res, deps());
     else if (copied)
       await copy(req, res, decodeURIComponent(copied[1]), deps());
     else {

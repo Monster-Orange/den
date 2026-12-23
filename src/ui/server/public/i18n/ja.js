@@ -838,12 +838,10 @@
     "busy.edgeW": "エッジを起動しています…",
     "busy.edgeS": "エッジを起動しました",
     "busy.edgeF": "エッジを起動できませんでした。",
-    "edge.adopted.title":
-      "この edge は den-edge が管理しています",
+    "edge.adopted.title": "この edge は den-edge が管理しています",
     "edge.adopted.line":
       "この edge は den-edge が管理しているため、Den は変更しません。戻すには、den-edge で引き継ぎを取り消してください。Den のサインイン用 Cookie は Web ポートごとの名前で、そのポートが変わることがあるため、もう一度サインインが必要になる場合があります。",
-    "edge.adopted.docs":
-      "取り消し方",
+    "edge.adopted.docs": "取り消し方",
     "busy.testPersonW": "テスト用の人物を設定しています…",
     "busy.testPersonS": "テスト用の人物を設定しました",
     "busy.testPersonF": "テスト用の人物を設定できませんでした。",
@@ -3375,13 +3373,26 @@
       "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
     "pe.whatHub":
       "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
+    "pe.copyAll": "すべて Hub にコピー",
+    "pe.copyAll.ok": "{count} 件を Hub にコピー",
+    "pe.copyAll.nothing": "すべてのペルソナはすでに Hub にあります。",
+    "pe.copyAll.done.one": "1 件のペルソナを Hub にコピーしました。",
+    "pe.copyAll.done.n": "{count} 件のペルソナを Hub にコピーしました。",
+    "pe.copyAll.see": "Hub で見る ↗",
+    "pe.copyAll.partTitle": "{total} 件中 {done} 件を Hub にコピーしました",
+    "pe.copyAll.copied": "{name}: コピーしました。",
+    "pe.copyAll.seeOne": "Hub で見る ↗",
+    "pe.copyAll.failed": "{name}: コピーできませんでした。{why}",
+    "pe.copyAll.why.hub_unreachable": "Hub から応答がありません。",
+    "pe.copyAll.why.persona_changed": "一覧を表示した後に内容が変わりました。",
+    "pe.copyAll.why.persona_gone": "この Den にはもうありません。",
     "ap.do.persona_copy_all": "{count} 件のペルソナを Hub にコピー",
     "crit.k.persona_copy_all": "すべてのペルソナを Hub にコピー",
-    "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",
+    "ap.det.persona_copy_all.copy": "{name}: コピーします",
     "ap.det.persona_copy_all.skip_match":
-      "{id}: すでに Hub にあるため変更しません",
+      "{name}: すでに Hub にあるため変更しません",
     "ap.det.persona_copy_all.rename":
-      "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
+      "{name}: Hub に別の内容があるため {to} としてコピー",
     "ap.det.persona_copy_all.hub": "コピー先の Hub: {hub}",
     "ap.det.persona_copy_all.then":
       "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",

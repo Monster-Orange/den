@@ -1770,12 +1770,10 @@
     "busy.edgeW": "Starting the edge…",
     "busy.edgeS": "Edge started",
     "busy.edgeF": "The edge didn't start.",
-    "edge.adopted.title":
-      "den-edge runs this edge now",
+    "edge.adopted.title": "den-edge runs this edge now",
     "edge.adopted.line":
       "den-edge runs this edge now, so Den won't change it. To give it back, undo the takeover in den-edge. People may need to sign in again, because Den's sign-in cookie is named after its web port, and that port can change.",
-    "edge.adopted.docs":
-      "How to undo",
+    "edge.adopted.docs": "How to undo",
     "busy.testPersonW": "Setting up the test person…",
     "busy.testPersonS": "Test person set up",
     "busy.testPersonF": "The test person wasn't set up.",
@@ -6188,12 +6186,25 @@
       "Reading from this machine needs sign-in",
     "set.access.local_reads_need_proof.d":
       "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
+    "pe.copyAll": "Copy all to Hub",
+    "pe.copyAll.ok": "Copy {count} to Hub",
+    "pe.copyAll.nothing": "Every persona is in Hub already.",
+    "pe.copyAll.done.one": "1 persona copied to Hub.",
+    "pe.copyAll.done.n": "{count} personas copied to Hub.",
+    "pe.copyAll.see": "See them in Hub ↗",
+    "pe.copyAll.partTitle": "{done} of {total} copied to Hub",
+    "pe.copyAll.copied": "{name}: copied.",
+    "pe.copyAll.seeOne": "See it in Hub ↗",
+    "pe.copyAll.failed": "{name}: not copied. {why}",
+    "pe.copyAll.why.hub_unreachable": "Hub didn’t answer.",
+    "pe.copyAll.why.persona_changed": "It changed since you saw the list.",
+    "pe.copyAll.why.persona_gone": "It isn’t in this Den any more.",
     "ap.do.persona_copy_all": "Copy {count} personas to Hub",
     "crit.k.persona_copy_all": "Copy all personas to Hub",
-    "ap.det.persona_copy_all.copy": "{id}: copy as {name}",
-    "ap.det.persona_copy_all.skip_match": "{id}: already in Hub, left alone",
+    "ap.det.persona_copy_all.copy": "{name}: will be copied",
+    "ap.det.persona_copy_all.skip_match": "{name}: already in Hub, left alone",
     "ap.det.persona_copy_all.rename":
-      "{id}: a different persona has this name, copy as {name}",
+      "{name}: Hub has a different one, so this is copied as {to}",
     "ap.det.persona_copy_all.hub": "Copies to the Hub at {hub}.",
     "ap.det.persona_copy_all.then":
       "Each copy is private to you in Hub. Nothing in Hub is overwritten.",
