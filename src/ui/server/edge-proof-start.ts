@@ -5,7 +5,12 @@ import { recordAction } from "../../logs-audit/audit.js";
 
 export function edgeProofAtStart(
   ports: ReadonlySet<number>,
-  serverLog: (line: string, kind: "lifecycle" | "warn") => void,
+  serverLog: (
+    line: string,
+    kind: "lifecycle" | "warn",
+    actor?: string,
+    stamp?: null,
+  ) => void,
 ): void {
   if (adoptedMark(readEdgeConfig().stateDir)) return;
   rotateEdgeProofAtStart({
@@ -14,7 +19,7 @@ export function edgeProofAtStart(
     onRotated: () => {
       const line =
         "Den rotated the edge's proof once, since agents can no longer read the edge's state folder. People stay signed in";
-      serverLog(`  Edge: ${line}`, "lifecycle");
+      serverLog(`  Edge: ${line}`, "lifecycle", undefined, null);
       recordAction(null, { verb: "edge-proof-rotated", detail: line });
     },
     warn: (m) => serverLog(`  ⚠ Edge: ${m}`, "warn"),
@@ -24,11 +29,15 @@ export function edgeProofAtStart(
     serverLog(
       "  Edge: Den's route now carries the edge's proof (its dynamic file)",
       "lifecycle",
+      undefined,
+      null,
     );
   else if (r === "rotated")
     serverLog(
       "  Edge: a new edge proof for this version; the edge's dynamic file carries it, the old one no longer works",
       "lifecycle",
+      undefined,
+      null,
     );
 }
 

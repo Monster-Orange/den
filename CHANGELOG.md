@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- `logs_search` and `logs_tail` now read the Den server's own log, including the rotated file (issue 3382). An agent sees only the lines of its own project and the fixed lines about Den itself, with a count of the lines withheld; lines written before this update are withheld from agents. The server now logs the first input that arrives on each terminal connection, so you can tell whether typing got through. When there is no log, the answer says where Den looked.
 - Just after a restart, Den no longer says nobody is waiting while the bell still holds an agent's question (issue 3377): the waiting list is read back from the store before the server answers. When Den can't yet tell, the notifications answer says `waitingPartial`
 - A Den that gets its first lease during an update now rolls back to its new port, not the old one (issue 3405).
 - When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.130 on: an update into 0.4.130 still uses the older watcher (issue 3405).

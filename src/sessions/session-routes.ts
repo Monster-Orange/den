@@ -95,7 +95,7 @@ import {
 } from "../hub-link/hub-agent-tokens.js";
 import { hubToolsRestarting } from "../hub-link/hub-tools-service.js";
 import { restartingKeys } from "../ui/server/restart-live.js";
-import { terminalReportOnly } from "./terminal-reports.js";
+import { firstInput, terminalReportOnly, type InputSink } from "./input.js";
 import {
   clearDraft,
   draftPending,
@@ -124,7 +124,7 @@ function skillPacksOf(v: unknown): { skillPacks?: "off" | "on" | string[] } {
   return {};
 }
 
-export interface SessionRouteDeps {
+export interface SessionRouteDeps extends InputSink {
   stateDir?: () => string;
   dist?: () => string;
   connectExisting?: () => Promise<HostClient | null>;
@@ -1456,7 +1456,6 @@ export async function handleSessionUpgrade(
     client.close();
     return;
   }
-
   const s = info;
   const actor = auditActorOf(req);
   const principal = principalOf(req);
@@ -1539,6 +1538,7 @@ export async function handleSessionUpgrade(
     },
   });
   answerReplay(att.ready, ws, client, s.ref.id, d.stateDir);
+  firstInput(ws, deps.inputSeen, s.name, p.workspace);
   ws.on("message", (data: Buffer, binary: boolean) => {
     if (binary) {
       if (!exited && data.length) {
