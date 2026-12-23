@@ -1286,12 +1286,11 @@ import {
 } from "../../secrets/sudo-store.js";
 sweepStaleSudoDirs();
 import {
-  carrySession,
   movedTo,
-  renewSessionCookie,
   restartFromPage,
   restartSoon,
 } from "./web-restart.js";
+import { renewSessionCookie } from "../../sign-in/carry-session.js";
 import {
   guardStdio,
   isLostOutputError,
@@ -4234,17 +4233,8 @@ function reportRouteDeps(): ReportRouteDeps {
         by.startsWith("agent:") ? by : undefined,
       ),
     readBody,
-    sendJson: (r, body, status) => {
-      carryTo(r, (body as { result?: { port?: unknown } }).result?.port);
-      sendJson(r, body, status);
-    },
+    sendJson: (r, body, status) => sendJson(r, body, status),
   };
-}
-
-function carryTo(res: http.ServerResponse, port: unknown): void {
-  const guard = checkRequest(res.req, GUARD, product().cli, product().title);
-  const https = guard.ok && httpsOf(res.req, guard.via);
-  carrySession(res.req, res, guard, port, PORT, https);
 }
 
 type ApprovalDeps = {
@@ -8384,7 +8374,7 @@ async function handleRequest(
     }
     recordPageRestart(body, auditActorOf(req), principalOf(req));
     serverLog("↻ web restart requested from the UI", "lifecycle");
-    await restartFromPage(res, PORT, serverLog, carryTo);
+    await restartFromPage(res, PORT, serverLog, guard);
     return;
   }
 

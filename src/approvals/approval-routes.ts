@@ -3,6 +3,7 @@ import { agentsThereAtAsk, startedAnotherWay } from "./held-start.js";
 import { asFiltered } from "../shared/process/login-env.js";
 import type * as http from "http";
 import { agentTokenLive } from "../sign-in/actor-token.js";
+import { carrySession } from "../sign-in/carry-session.js";
 import {
   APPROVAL_TICKET_HEADER,
   ApprovalQueue,
@@ -711,6 +712,7 @@ export async function handleApprovalRoutes(
       );
     changed(deps);
     if (r.ok) {
+      carrySession(req, res, guard, r.approval.result);
       sendJson(res, { ok: true, ...approvalView(r.approval) });
       forgetOnce(r.approval);
     } else
