@@ -272,7 +272,7 @@ Playwright's image `NAV_BROWSER_IMAGE`, its linux/amd64 build (the arm64
 build ships another Chromium; on an arm64 machine add
 `--platform linux/amd64`):
 
-    mcr.microsoft.com/playwright:v1.61.1-noble@sha256:cf0daee9b994042e011bc29f20cdff1a9f682a039b43fcd738f7d8a9d3bcd9d6
+    mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e
 
 (only for this check: Den's other browser tests run on the host's own
 build, `npm run pw:server` in Den's repo) in the theme `NAV_THEME`, Den's default theme "den" 2.0.1 (the kit's
@@ -282,11 +282,11 @@ browser build and one look. Start the image's run-server and connect both
 browsers to it through `DEN_PW_WS`:
 
     docker run -d --init --platform linux/amd64 -p 127.0.0.1:3921:3921 \
-      mcr.microsoft.com/playwright:v1.61.1-noble@sha256:cf0daee9b994042e011bc29f20cdff1a9f682a039b43fcd738f7d8a9d3bcd9d6 \
-      npx -y playwright@1.61.1 run-server --port 3921 --host 0.0.0.0
+      mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e \
+      npx -y playwright@1.66.1 run-server --port 3921 --host 0.0.0.0
     DEN_PW_WS=ws://localhost:3921/
 
-    import { chromium } from "playwright";   // 1.61.1, as the image
+    import { chromium } from "playwright";   // 1.66.1, as the image
     import { collectNav, compareNav, formatNavDiffs, navWarnings,
       NAV_BROWSER_IMAGE, NAV_THEME } from "@monster-orange/den-ui/inventory";
     import { readFileSync } from "node:fs";

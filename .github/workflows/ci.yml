@@ -326,7 +326,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      NAV_IMAGE: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:cf0daee9b994042e011bc29f20cdff1a9f682a039b43fcd738f7d8a9d3bcd9d6
+      NAV_IMAGE: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e
     steps:
       - id: checkout-try-1
         continue-on-error: true
@@ -349,7 +349,7 @@ jobs:
       - name: Start the pinned Playwright server
         run: |
           docker run -d --name pw-nav --init --platform linux/amd64 -p 127.0.0.1:3921:3921 "$NAV_IMAGE" \
-            npx -y playwright@1.61.1 run-server --port 3921 --host 0.0.0.0
+            npx -y playwright@1.66.1 run-server --port 3921 --host 0.0.0.0
           # Docker's port is open at once; the server is up when it says so.
           for i in $(seq 1 150); do
             docker logs pw-nav 2>&1 | grep -q "Listening on" && exit 0

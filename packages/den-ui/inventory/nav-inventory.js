@@ -50,7 +50,7 @@ export const NAV_INVENTORY_VERSION = 2;
 export const NAV_THEME = { id: "den", version: "2.0.1" };
 
 export const NAV_BROWSER_IMAGE =
-  "mcr.microsoft.com/playwright:v1.61.1-noble@sha256:cf0daee9b994042e011bc29f20cdff1a9f682a039b43fcd738f7d8a9d3bcd9d6";
+  "mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e";
 
 export const FINGERPRINT_TEXT =
   "Search pages, services, actions… Report ⌘K ⌘⇧F v9.9.0 0123456789";

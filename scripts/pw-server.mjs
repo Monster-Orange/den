@@ -3,10 +3,10 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { NAV_BROWSER_IMAGE } from "../packages/den-ui/inventory/nav-inventory.js";
 
-export const PW_VERSION = "1.61.1";
+export const PW_VERSION = "1.66.1";
 
 export const BROWSER_SERVER_IMAGE =
-  "mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48";
+  "mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199";
 
 export function serverArgs({
   nav = false,
