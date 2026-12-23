@@ -1,4 +1,5 @@
 import { apiOnlyNames } from "../shared/agents/api-only.js";
+import { hubSkillsOff } from "../shared/agents/hub-skills-store.js";
 import { typedAs } from "./sends-line.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
@@ -645,7 +646,9 @@ export function listedSessions(
           : {};
       })(),
       ...skillPacksOf(ownPacks[rec.id]?.skillPacks),
-      ...(rec.skillsOff?.length ? { skillsOff: [...rec.skillsOff] } : {}),
+      ...(rec.skillsOff?.length
+        ? { skillsOff: hubSkillsOff(d.stateDir(), rec.skillsOff) }
+        : {}),
       ...(rec.allow?.length ? { allow: [...rec.allow] } : {}),
       ...(rec.overrides?.length ? { overrides: [...rec.overrides] } : {}),
       ...(rec.resumeOnRestart !== undefined

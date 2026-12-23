@@ -80,6 +80,9 @@ function parseRow(v: unknown, key: string): HubSkill | null {
   if (!files.some((f) => f.path === "SKILL.md")) return null;
   return {
     pack: id[1],
+    ...(typeof r.packId === "string" && r.packId && r.packId.length <= 200
+      ? { packId: r.packId }
+      : {}),
     name: id[2],
     version: r.version as number,
     draft: r.draft === true,
@@ -216,7 +219,12 @@ async function keepRows(
     if (last)
       skills.push(
         skill
-          ? { ...last, from: skill.from, also: last.also ?? last.from }
+          ? {
+              ...last,
+              ...(skill.packId ? { packId: skill.packId } : {}),
+              from: skill.from,
+              also: last.also ?? last.from,
+            }
           : last,
       );
   });
@@ -253,7 +261,9 @@ export async function syncHubSkills(
         headers: {
           Authorization: `Bearer ${hub.token}`,
           Accept: "application/json",
-          ...(before.etag ? { "If-None-Match": before.etag } : {}),
+          ...(before.etag && before.packIds
+            ? { "If-None-Match": before.etag }
+            : {}),
         },
       },
       { ...opts, fetch: noteTag },
@@ -269,6 +279,7 @@ export async function syncHubSkills(
     writeHubSkills(stateDir, {
       skills,
       onlyPersonas,
+      packIds: true,
       ...(etag && !skipped.length ? { etag } : {}),
     });
     if (failure) throw failure;

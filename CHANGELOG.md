@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.130] - unreleased
 
+### Fixed
+
+- A skill turned off for an agent stays off when its pack is renamed (issue 3394)
+
 ## [0.4.129] - unreleased
 
 ### Added
