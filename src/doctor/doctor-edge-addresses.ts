@@ -36,8 +36,8 @@ export async function edgePublishedRows(): Promise<{
   lines: string[];
   checks: OnboardCheck[];
 }> {
-  if (!hasEdgeBlock()) return { lines: [], checks: [] };
   try {
+    if (!hasEdgeBlock()) return { lines: [], checks: [] };
     const row = await edgeAddressRow(edgeNames(readEdgeConfig().org).container);
     return { lines: row.lines, checks: row.check ? [row.check] : [] };
   } catch {

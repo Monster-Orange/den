@@ -1359,7 +1359,32 @@ edge, and `<cli> edge up` refuses with that reason. It answers to its own
 host names under the edge's domains, and it finds the edge's container by
 `org` and `state_dir`. It never reads the other Den's edge proof, so every
 request through the edge counts as from another machine and needs a
-sign-in. Only the org config may set it.
+sign-in.
+
+Sharing is a fact about one machine, so `config/local/user.yml` (the
+uncommitted per-engineer file) may say it instead, and the committed config
+then says nothing about it, so a Den started on any other machine runs its
+own edge:
+
+```yaml
+# config/local/user.yml
+edge:
+  managed: false
+  org: acme                         # the running edge's org
+  state_dir: ~/.local/share/acme/edge # the running edge's state folder
+```
+
+The user file's `managed: false` needs `org` (it may come from the org
+config) and a `state_dir` that isn't empty there. Without them it is refused,
+and `<cli> doctor` says so in its `tls` row. It wins over the
+org config for these three keys only; every other `edge` key still comes
+from the org config, with the user file's usual overrides. The user file can
+only turn sharing on: `managed: true`, or no `managed` at all, leaves an org
+config's `managed: false` as it is.
+
+If this Den's own edge is running, stop it with `<cli> edge down` before you
+add `managed: false`. Once it is there, `edge down` refuses too, as
+`edge up` does, so this Den can't stop the edge it left running.
 
 It still runs its own stacks. `stack up`, `restart` and `down` write route
 files into the shared edge's watched folder and join the edge to the stack's

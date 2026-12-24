@@ -275,18 +275,18 @@ const SELECTORS: Record<string, Selector> = {
     };
   },
   tls(env) {
-    if (!hasEdgeBlock())
-      return {
-        kind: "tls",
-        selected: "none",
-        implicit: false,
-        available: true,
-        reason: "no edge: block",
-        problem: false,
-        warnings: [],
-        code: "no_edge",
-      };
     try {
+      if (!hasEdgeBlock())
+        return {
+          kind: "tls",
+          selected: "none",
+          implicit: false,
+          available: true,
+          reason: "no edge: block",
+          problem: false,
+          warnings: [],
+          code: "no_edge",
+        };
       const cfg = readEdgeConfig();
       const d = tlsStrategyFor(cfg).detect(env);
       const image = edgeImageCheck(cfg);
