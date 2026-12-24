@@ -546,7 +546,7 @@ export class ApprovalQueue {
         a.state !== "pending" &&
         a.state !== "running" &&
         a.decidedAt !== undefined &&
-        now - a.decidedAt > KEEP_SETTLED_MS
+        now - (a.finishedAt ?? a.decidedAt) > KEEP_SETTLED_MS
       ) {
         this.items.delete(id);
         if (ENDED_STATES.has(a.state)) this.ended.set(id, endedOf(a));
@@ -818,6 +818,7 @@ export class ApprovalQueue {
     void later
       .catch((e: Error) => ({ ok: false, error: String(e?.message ?? e) }))
       .then((result) => {
+        a.finishedAt = this.now();
         this.finish(a, result);
         try {
           this.onFinished?.({ ...a });

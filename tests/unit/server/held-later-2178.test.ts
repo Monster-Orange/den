@@ -33,10 +33,11 @@ const action: HeldAction = {
     ),
 };
 
-function queue() {
+function queue(now?: () => number) {
   return tellingQueue(
     createApprovalQueue({ service_exec: action }, () => tmp, {
       file: path.join(tmp, "held.json"),
+      ...(now ? { now } : {}),
     }),
     {
       decided: async (a) => {
@@ -80,6 +81,22 @@ describe("an Allow answers once the command has started (issue 2178)", () => {
     expect(q.get(id)!.state).toBe("done");
     expect(q.get(id)!.result).toEqual({ ok: true, exitCode: 0 });
     expect(told.map((a) => a.state)).toEqual(["done"]);
+  });
+
+  it("a run longer than an hour keeps its output for an hour after it ends", async () => {
+    let t = Date.now();
+    const q = queue(() => t);
+    const id = ask(q);
+    await q.decide(id, "allow", "person:p");
+    t += 90 * 60_000;
+    finish({ ok: true, stdout: "done" });
+    await settle();
+    t += 30 * 60_000;
+    q.pending();
+    expect(q.get(id)!.result).toEqual({ ok: true, stdout: "done" });
+    t += 31 * 60_000;
+    q.pending();
+    expect(q.get(id)!.ended).toBe(true);
   });
 
   it("a second Allow while it runs runs nothing and tells nobody", async () => {

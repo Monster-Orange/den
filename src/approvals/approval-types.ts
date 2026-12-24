@@ -35,6 +35,7 @@ export interface Approval {
   state: ApprovalState;
   decidedBy?: string;
   decidedAt?: number;
+  finishedAt?: number;
   result?: unknown;
   endedBecause?: "actor_gone";
   ticketHash?: string;
