@@ -72,7 +72,10 @@ export function heldRestart(
   current: number,
   log: (line: string, kind: string) => void,
   deps = real,
-  note = { stateDir: getStateDir, record: recordAction },
+  note: {
+    stateDir: () => string;
+    record: (...entry: Parameters<typeof recordAction>) => unknown;
+  } = { stateDir: getStateDir, record: recordAction },
 ) {
   return async (reason: string, asked?: AskedBy) => {
     const auto = !!asked?.decidedBy?.startsWith("auto:");
