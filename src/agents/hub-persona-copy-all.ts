@@ -112,18 +112,23 @@ async function planned(d: AgentsResolved, opts: CopyAllOptions) {
 export async function planPersonaCopyAll(
   d: AgentsResolved,
   opts: CopyAllOptions = {},
-): Promise<{ ok: true; items: CopyPlanItem[] } | Refused> {
+): Promise<{ ok: true; hub: string; items: Agreed[] } | Refused> {
   const p = await planned(d, opts);
-  return p.ok ? { ok: true, items: p.items } : p;
+  return p.ok
+    ? { ok: true, hub: hubName(p.hub.url), items: agreed(p.items, p.own) }
+    : p;
 }
 
-function itemLine(i: CopyPlanItem): ReviewLine {
-  const vars = { id: i.id, name: i.name };
+const agreed = (items: CopyPlanItem[], own: Map<string, Persona>): Agreed[] =>
+  items.map((i) => ({ ...i, hash: hashOf(own.get(i.id)!) }));
+
+function itemLine(i: CopyPlanItem, p: Persona): ReviewLine {
+  const name = p.displayName || p.id;
   const key = `ap.det.persona_copy_all.${i.action}`;
-  if (i.action === "copy") return rl(`${i.id}: copy as ${i.name}`, key, vars);
+  if (i.action === "copy") return rl(`${name}: will be copied`, key, { name });
   if (i.action === "rename")
-    return rl(`${i.id}: copy renamed to ${i.name}`, key, vars);
-  return rl(`${i.id}: already in Hub, left alone`, key, vars);
+    return rl(`${name}: copied as ${i.name}`, key, { name, to: i.name });
+  return rl(`${name}: already in Hub, left alone`, key, { name });
 }
 
 export async function checkPersonaCopyAll(
@@ -161,6 +166,7 @@ export async function checkPersonaCopyAll(
       plan: p.items.map((i) => `${i.id}:${i.action}`).join(" "),
     },
     ...review([
+      ...p.items.map((i) => itemLine(i, p.own.get(i.id)!)),
       rl(
         `Copies to the Hub at ${hubName(p.hub.url)}.`,
         "ap.det.persona_copy_all.hub",
@@ -168,16 +174,13 @@ export async function checkPersonaCopyAll(
           hub: hubName(p.hub.url),
         },
       ),
-      ...p.items.map(itemLine),
       rl(
         "Each copy is private to you in Hub. Nothing in Hub is overwritten.",
         "ap.det.persona_copy_all.then",
         {},
       ),
     ]),
-    args: {
-      plan: p.items.map((i) => ({ ...i, hash: hashOf(p.own.get(i.id)!) })),
-    },
+    args: { plan: agreed(p.items, p.own) },
   };
 }
 
@@ -200,7 +203,8 @@ export async function runPersonaCopyAll(
   const outcomes: { id: string; outcome: CopyOutcome }[] = [];
   let failed = 0;
   let wrote = false;
-  for (const was of args.plan as Agreed[]) {
+  const listed = new Map((args.plan as Agreed[]).map((i) => [i.id, i]));
+  for (const was of listed.values()) {
     const is = fresh.get(was.id);
     const p = now.own.get(was.id);
     let outcome: CopyOutcome;
