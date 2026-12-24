@@ -499,6 +499,17 @@ describe("agents rotate, keep (CLI)", () => {
       },
     });
     r.out.length = 0;
+    expect(await agents(r, "rotate", "be-dev", "--show")).toBe(0);
+    expect(r.out).toEqual([
+      "agent be-dev:",
+      "  after_compactions     never  (from persona be-dev in north)",
+      "  on_due                ask  (from this install)",
+      "  on_pr_merged          false  (from default)",
+      "  after_context_tokens  never  (from default)",
+      "  daily_hour            off  (from default)",
+      "  relaunch_gap_minutes  30  (from default)",
+    ]);
+    r.out.length = 0;
     expect(await agents(r, "rotate", "be-dev", "--show", "--json")).toBe(0);
     expect(JSON.parse(r.out.join("\n")).settings).toEqual({
       after_compactions: {
