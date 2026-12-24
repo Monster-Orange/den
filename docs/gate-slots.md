@@ -197,6 +197,11 @@ so the slot is held by a claim and a lease, not by a process:
   It is granted when the agent is back at its prompt, or at once when the
   agent asks with its `id` and a slot is free. So a claim window never runs
   out before the agent could hear of the grant.
+- The slot log has a `skipped` row when this starts, and another when the
+  reason changes, with the reason's code in `reason` (`turn`, `draft`,
+  `dialog`, `waiting`, `recent_output`, `not_at_prompt`, `unreadable`,
+  `stopped` or `missing`). A `skip-ended` row says the ask is back. No screen
+  text or typed words are logged.
 - The agent claims it by calling `gate_slot_request` with the id. Not
   claimed within `claim_minutes` (default 3) while someone else waits, it
   goes to the next in line (`passed-unclaimed` in the slot log). The agent

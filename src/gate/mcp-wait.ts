@@ -12,11 +12,23 @@ export const waitsForPrompt = (e: GateEntry, now: number): boolean =>
   !!e.mcp?.awayAt &&
   now - Date.parse(e.mcp.awayAt) <= AWAY_HOLDS_MS;
 
+export function skipChange(
+  e: GateEntry,
+  away: boolean,
+  now: number,
+  code?: string,
+): "skipped" | "skip-ended" | null {
+  if (!e.mcp || e.grantedAt) return null;
+  if (!away) return e.mcp.awayAt ? "skip-ended" : null;
+  return waitsForPrompt(e, now) && e.mcp.awayCode === code ? null : "skipped";
+}
+
 export function markedAway(
   e: GateEntry,
   away: boolean,
   now: number,
   why?: string,
+  code?: string,
 ): boolean {
   if (!e.mcp || e.grantedAt) return false;
   if (!away) {
@@ -24,17 +36,20 @@ export function markedAway(
     delete e.mcp.awayAt;
     delete e.mcp.awaySince;
     delete e.mcp.awayWhy;
+    delete e.mcp.awayCode;
     return true;
   }
   const last = e.mcp.awayAt ? Date.parse(e.mcp.awayAt) : null;
-  if (last !== null && now - last < AWAY_REFRESH_MS && e.mcp.awayWhy === why)
-    return false;
+  const same = e.mcp.awayWhy === why && e.mcp.awayCode === code;
+  if (last !== null && now - last < AWAY_REFRESH_MS && same) return false;
   const at = new Date(now).toISOString();
   if (last === null || now - last > AWAY_HOLDS_MS || !e.mcp.awaySince)
     e.mcp.awaySince = at;
   e.mcp.awayAt = at;
   if (why) e.mcp.awayWhy = why;
   else delete e.mcp.awayWhy;
+  if (code) e.mcp.awayCode = code;
+  else delete e.mcp.awayCode;
   return true;
 }
 

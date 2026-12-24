@@ -2,6 +2,7 @@ import type { GateEvent, GateEventRow } from "./event-row.js";
 import {
   grantedMcp,
   markedAway,
+  skipChange,
   dueSkippedNotice,
   passOn,
   waitsForPrompt,
@@ -1803,11 +1804,17 @@ export class GateStore {
     });
   }
 
-  markAway(id: string, away: boolean, why?: string) {
+  markAway(id: string, away: boolean, why?: string, code?: string) {
     return this.locked(() => {
       const e = this.readAll().find((x) => x.id === id);
       if (!e) return null;
-      const changed = markedAway(e, away, this.now(), why);
+      const event = skipChange(e, away, this.now(), code);
+      const changed = markedAway(e, away, this.now(), why, code);
+      if (event)
+        this.record(e, {
+          event,
+          ...(away && code ? { reason: code } : {}),
+        });
       const skippedMs = dueSkippedNotice(e, this.now());
       if (changed || skippedMs !== null) this.write(e);
       return skippedMs === null ? null : { entry: e, skippedMs };

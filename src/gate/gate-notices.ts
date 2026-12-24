@@ -19,6 +19,7 @@ export interface GateNoticeDeps {
   relay: (dv: Delivery) => Promise<boolean>;
   atPrompt?: (agent: string) => Promise<boolean>;
   awayWhy?: (agent: string) => string | null;
+  awayCode?: (agent: string) => string | null;
   tell?: (agent: string, text: string, id: string) => Promise<boolean>;
   bell: (n: Parameters<NotificationStore["add"]>[0]) => void;
   log?: (line: string) => void;
@@ -212,7 +213,10 @@ export class GateNotices {
       if (!agent || !this.d.projectOf(agent)) continue;
       const at = await this.d.atPrompt(agent).catch(() => true);
       const why = at ? undefined : (this.d.awayWhy?.(agent) ?? undefined);
-      const due = await gateLocked(() => store.markAway(e.id, !at, why));
+      const code = at ? undefined : (this.d.awayCode?.(agent) ?? undefined);
+      const due = await gateLocked(() =>
+        store.markAway(e.id, !at, why, code),
+      );
       if (due) await this.tellSkipped(agent, due.entry, due.skippedMs);
     }
   }
