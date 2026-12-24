@@ -39,6 +39,7 @@ import { hubToolsFailed } from "../shared/agents/hub-mcp-connect.js";
 import {
   feedKinds,
   InboxWatcher,
+  streamHealthy,
   type InboxSettings,
 } from "./hub-inbox-watch.js";
 import { getStateDir } from "../shared/paths.js";
@@ -66,6 +67,7 @@ let ownerAskedAt = 0;
 let ownerWanted: () => void = () => undefined;
 let feedCarries: ReadonlySet<string> = new Set();
 let ackHeldOn = false;
+let installInbox = false;
 interface StartOpts {
   heartbeatSeconds: number;
   pollSeconds: number;
@@ -250,6 +252,7 @@ async function inboxSettings(): Promise<InboxSettings> {
       return {
         on: c.inboxWatch,
         pollSeconds: c.inboxPollSeconds,
+        pollSet: c.inboxPollSet,
         backoffMaxSeconds: c.inboxBackoffMaxSeconds,
         readsPerSecond: c.inboxReadsPerSecond,
       };
@@ -485,6 +488,11 @@ function heldItemsFor(
   });
 }
 
+function journalDelivery(e: Parameters<typeof appendJournal>[1]): void {
+  if (e.outcome === "received") inboxOutdate(e.agent);
+  appendJournal(path.join(getStateDir(), "hub", "deliveries.jsonl"), e);
+}
+
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   if (loop && pumpTimer) return loop;
   const hub = await import("./hub.js");
@@ -610,8 +618,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     heartbeatMs: o.heartbeatSeconds * 1000,
     pollMs: o.pollSeconds * 1000,
     log: o.log,
-    journal: (e) =>
-      appendJournal(path.join(getStateDir(), "hub", "deliveries.jsonl"), e),
+    journal: journalDelivery,
     onHealth: (h) => writeDeliveryHealth(healthFile(), h, streamUrl),
     health0: (() => {
       const h0 = readDeliveryHealth(healthFile());
@@ -654,6 +661,15 @@ export function noteWhoami(
 ): void {
   feedCarries = feedKinds(w?.features);
   ackHeldOn = toolsHeldAck(w?.features).state === "held";
+  installInbox = !!w?.features?.includes("inbox.install");
+}
+
+export function inboxAnswer(agent: string): unknown {
+  return inbox?.answer(agent) ?? null;
+}
+
+export function inboxOutdate(agent: string): void {
+  inbox?.outdate(agent);
 }
 
 export function deliveryAckHeld(): boolean {
@@ -715,6 +731,14 @@ export async function startDeliveries(o: StartOpts): Promise<void> {
     loop: l,
     owner: () => owner,
     feedCarries: () => feedCarries,
+    streamHealthy: () => streamHealthy(l.health(), Date.now()),
+    installRead: () => installInbox,
+    fetchInstall: async (after) => {
+      const a = await hubAndToken();
+      if (!a) throw new Error("not connected");
+      const { hubInboxInstall } = await import("./hub-inbox-install.js");
+      return hubInboxInstall(a.url, a.token, after);
+    },
     settings: () => settings,
     stateFile: path.join(getStateDir(), "hub", "inbox-watch.json"),
     log: o.log,

@@ -57,6 +57,9 @@ export interface HubUpstream {
 }
 
 export interface HubProxyDeps {
+  served?: boolean;
+  known?: (agentId: string) => unknown;
+  outdate?: (agentId: string) => void;
   upstream: (who: {
     agentId: string;
     workspace: string;
@@ -94,6 +97,39 @@ function quietly(note: () => void): void {
   } catch {
     /* empty */
   }
+}
+
+function inboxRead(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  o: { sub: string; rpc: string | null; agentId: string },
+  deps: HubProxyDeps,
+): HubProxyDeps {
+  const method = (req.method ?? "GET").toUpperCase();
+  if (method === "GET" && o.sub === "/api/inbox") {
+    const known = searchWithoutCsrf(req.url ?? "/")
+      ? null
+      : deps.known?.(o.agentId);
+    if (known !== null && known !== undefined) {
+      sendJson(res, known);
+      return { ...deps, served: true };
+    }
+  }
+  const writes =
+    method !== "GET" &&
+    method !== "HEAD" &&
+    (o.sub !== "/mcp" || o.rpc === "tools/call");
+  const outdate = () => {
+    if (writes) quietly(() => deps.outdate?.(o.agentId));
+  };
+  outdate();
+  return {
+    ...deps,
+    onHubAnswer: (agent, answer) => {
+      outdate();
+      deps.onHubAnswer?.(agent, answer);
+    },
+  };
 }
 
 export async function handleHubProxy(
@@ -140,6 +176,8 @@ export async function handleHubProxy(
   const rpc = rpcMethod(sent);
   const init =
     (rpc === "initialize" || rpc === null) && !req.headers["mcp-session-id"];
+  deps = inboxRead(req, res, { sub, rpc, agentId }, deps);
+  if (deps.served) return true;
   const answered = (status: number | null, error?: string) => {
     if (!deps.onHubAnswer) return;
     try {

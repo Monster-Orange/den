@@ -86,6 +86,10 @@ async function den(
   hubUrl: string | null,
   more: { mcpUrl?: string } = {},
   hubProject: (ws: string) => HubProjectLink | null = () => null,
+  reads: {
+    known?: (agentId: string) => unknown;
+    outdate?: (agentId: string) => void;
+  } = {},
 ): Promise<{
   r: Rig;
   agentToken: string;
@@ -134,6 +138,7 @@ async function den(
     }
     void handleHubProxy(req, res, p, {
       upstream: (who) => hubUpstream(d, who),
+      ...reads,
     }).then((handled) => {
       if (!handled) {
         res.writeHead(418);
@@ -784,5 +789,36 @@ describe("D52: hub push, from an agent, through Den", () => {
     );
     expect(err.join("\n")).not.toContain(TOKEN);
     fs.rmSync(p.dir, { recursive: true, force: true });
+  });
+});
+
+describe("issue 3452: Den answers an agent's inbox read from its own", () => {
+  it("answers without asking Hub; a query or the agent's own write asks and outdates", async () => {
+    const hub = await fakeHub();
+    const outdated: string[] = [];
+    const asked: string[] = [];
+    const { base, agentToken, agentId } = await den(
+      hub.url,
+      { mcpUrl: `${hub.url}/mcp` },
+      () => null,
+      {
+        known: (a) => (asked.push(a), { yours: 7 }),
+        outdate: (a) => void outdated.push(a),
+      },
+    );
+    const headers = { authorization: `Bearer ${agentToken}` };
+    const own = await fetch(`${base}/hub/api/inbox`, { headers });
+    expect(await own.json()).toEqual({ yours: 7 });
+    expect(hub.seen).toEqual([]);
+    expect(asked).toEqual([agentId]);
+    expect(outdated).toEqual([]);
+    await fetch(`${base}/hub/api/inbox?since=1`, { headers });
+    expect(hub.seen.map((s) => s.url)).toEqual(["/api/inbox?since=1"]);
+    await fetch(`${base}/hub/mcp`, {
+      method: "POST",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call" }),
+    });
+    expect(outdated).toContain(agentId);
   });
 });
