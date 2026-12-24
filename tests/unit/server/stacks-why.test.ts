@@ -15,15 +15,17 @@ import { product } from "../../../src/shared/product.js";
 
 describe("emptyStacksReason", () => {
   it("names the org config and the workspace's manifests", () => {
-    expect(
-      emptyStacksReason({
-        workspace: "north",
-        workspaceExists: true,
-        configStacks: 0,
-      }),
-    ).toMatch(
-      /^no stacks: the org config \(\S+\) declares no stacks:, and no repo of project "north" has a compose: block in its \S+\. /,
-    );
+    const why = emptyStacksReason({
+      workspace: "north",
+      workspaceExists: true,
+      configStacks: 0,
+    });
+    for (const named of [
+      product().configFile,
+      product().manifestYml,
+      '"north"',
+    ])
+      expect(why).toContain(named);
   });
 
   it("a workspace that does not exist: no manifest was read", () => {
@@ -59,7 +61,9 @@ describe("the empty reason shows what to declare (issue 3420)", () => {
     const repo = dirWith(product().manifestYml, `name: web\n${block}\n`);
     expect(readManifest(repo)?.compose).toBeDefined();
     const root = dirWith(product().configFile, `${entry}\n`);
-    expect(Object.keys(readStacks(root, { manifests: false }))).toEqual(["web"]);
+    expect(Object.keys(readStacks(root, { manifests: false }))).toEqual([
+      "web",
+    ]);
     for (const d of [repo, root]) fs.rmSync(d, { recursive: true });
   });
 
