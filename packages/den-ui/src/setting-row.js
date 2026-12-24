@@ -1,7 +1,7 @@
 import { buttonHtml } from "./button.js";
 import { SAVING_AFTER_MS } from "./savestate.js";
 import { esc, kitT, safeId } from "./strings.js";
-import { timeHtml, upgradeTimes } from "./time.js";
+import { formatTitle, timeHtml, upgradeTimes } from "./time.js";
 
 const STATES = ["idle", "saving", "saved", "error"];
 
@@ -53,7 +53,7 @@ function changedHtml({ last, lang, now, zone }) {
     (now ? new Date(now) : new Date()).getTime() - new Date(last.at).getTime(),
   );
   return age < 45_000
-    ? `<time datetime="${esc(new Date(last.at).toISOString())}">${esc(kitT(lang, "kit.setrow.lastyounow"))}</time>`
+    ? `<time datetime="${esc(new Date(last.at).toISOString())}" title="${esc(formatTitle(last.at, { locale: lang, now, zone }))}">${esc(kitT(lang, "kit.setrow.lastyounow"))}</time>`
     : sentenceHtml(lang, "kit.setrow.lastyou", {}, t);
 }
 

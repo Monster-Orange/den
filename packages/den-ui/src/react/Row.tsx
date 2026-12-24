@@ -89,7 +89,10 @@ function When({ row, lang }: { row: RowData; lang: string }) {
   const now = row.now ? new Date(row.now) : new Date();
   if (you && Math.abs(now.getTime() - new Date(at).getTime()) < 45_000)
     return (
-      <time dateTime={new Date(at).toISOString()}>
+      <time
+        dateTime={new Date(at).toISOString()}
+        title={formatTitle(at, opts)}
+      >
         {kitT(lang, "kit.setrow.lastyounow")}
       </time>
     );
