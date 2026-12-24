@@ -514,7 +514,16 @@ export const READ_TOOLS: DenTool[] = [
         a,
         {
           services,
-          runs: await runFolders(api, scope, String(a.workspace), services),
+          ...(envOf(a) === "local"
+            ? {
+                runs: await runFolders(
+                  api,
+                  scope,
+                  String(a.workspace),
+                  services,
+                ),
+              }
+            : {}),
         },
         { count: services.length, noun: "service" },
       );
