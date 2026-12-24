@@ -223,7 +223,7 @@ import {
   scopeView,
   storedView,
 } from "../../projects/environment-manager/scope.js";
-import { findServiceContainerAsync } from "../../projects/environment-manager/service-container.js";
+import { containerMissLine, findServiceContainerAsync } from "../../projects/environment-manager/service-container.js";
 import { gitReadsAtOnce } from "../../shared/git-reads.js";
 import { readRepoHeads } from "../../gate/test-sources.js";
 import {
@@ -1285,9 +1285,9 @@ import {
 } from "../../secrets/sudo-store.js";
 sweepStaleSudoDirs();
 import {
-  movedTo,
+  heldRestart,
   restartFromPage,
-  restartSoon,
+  updateRestart,
 } from "./web-restart.js";
 import { renewSessionCookie } from "../../sign-in/carry-session.js";
 import {
@@ -4403,37 +4403,7 @@ function approvalDeps(): ApprovalDeps {
         },
       );
     },
-    restartDen: async (reason, asked) => {
-      const auto = !!asked?.decidedBy?.startsWith("auto:");
-      try {
-        writeRestartMarker(getStateDir(), {
-          id: asked?.id ?? "",
-          reason,
-          ...(asked?.agent ? { agent: asked.agent } : {}),
-          allowed: auto ? "auto" : "person",
-          fromVersion: engineVersion() ?? "?",
-          fromPid: process.pid,
-          at: new Date().toISOString(),
-        });
-      } catch (e) {
-        return {
-          ok: false,
-          error: `Den couldn't leave its restart note: ${(e as Error).message}`,
-        };
-      }
-      const by = asked?.agent ? `agent:${asked.agent}` : "the person";
-      recordAction(
-        null,
-        {
-          verb: "server-restart",
-          detail: `asked by ${by}, allowed ${auto ? "by server_agent.self_update: auto" : "by the person"}: ${reason}${asked?.id ? ` [${asked.id}]` : ""}`,
-        },
-        asked?.agent ? `agent:${asked.agent}` : undefined,
-      );
-      serverLog(`↻ web restart asked by ${by}: ${reason}`, "lifecycle");
-      const moved = await restartSoon(PORT, serverLog);
-      return { ok: true, restarting: true, pid: process.pid, ...moved };
-    },
+    restartDen: heldRestart(PORT, serverLog),
     installPersonal: isPersonalInstall,
     denVersion: () => engineVersion() ?? null,
     holdForPerson: (action, card, agent) => holdForPerson(action, card, agent),
@@ -4462,6 +4432,7 @@ function approvalDeps(): ApprovalDeps {
       audit(
         `asked by ${by}, allowed ${auto ? "by server_agent.self_update: auto" : "by the person"}: to ${version}: ${reason}${asked?.id ? ` [${asked.id}]` : ""}`,
       );
+      const going = updateRestart(PORT, serverLog);
       const res = await u.updateDen(version, {
         root,
         engine,
@@ -4504,7 +4475,7 @@ function approvalDeps(): ApprovalDeps {
         ...(auto && autoRestartHold ? { beforeRestart: autoRestartHold } : {}),
         restart: () => {
           serverLog(`↻ update restart asked by ${by}: ${reason}`, "lifecycle");
-          void restartSoon(PORT, serverLog);
+          going.restart();
         },
         port: PORT,
         pid: process.pid,
@@ -4515,7 +4486,7 @@ function approvalDeps(): ApprovalDeps {
           ? `Den ${res.from} → ${res.to}: installed, doctor ran, restarting (the watch rolls back if ${res.to} isn't up in ${Math.round(waitMs / 1000)} s)`
           : `not updated: ${res.error}`,
       );
-      return res.ok ? { ...res, ...(await movedTo(PORT)) } : res;
+      return going.answer(res);
     },
     report: reportHeld(reportRouteDeps()),
     testPersonSetup: testPersonSetupAction(testPersonSetupDeps()),
@@ -7666,9 +7637,10 @@ async function handleRequest(
       return send400(res, "invalid repo/service name");
     if (await tailDenLog(res, taillogAsk(req, url, LIVE_TAIL_LINES))) return;
 
+    const w = url.searchParams.get("workspace");
     const tailFound = resolveServiceInProjects(
       [repoName, `${repoName}/${svcName}`],
-      url.searchParams.get("workspace"),
+      w,
     );
     if (tailFound.error) return send400(res, tailFound.error);
     const tailResolved = tailFound.resolved;
@@ -7715,6 +7687,7 @@ async function handleRequest(
         repoName,
         tailResolved?.repoPath,
         tailSubsystem,
+        w,
       );
       if (!active) return true;
       if (!container) return false;
@@ -7742,10 +7715,8 @@ async function handleRequest(
     };
 
     const startDaemonFileFallback = (): void => {
-      emit({
-        type: "line",
-        text: "── container log unavailable — watching startup log ──",
-      });
+      const text = containerMissLine(repoName, tailResolved, svcName);
+      emit({ type: "line", text });
       currentProc = spawnStreaming(
         tailCmd,
         tailArgs,
@@ -7793,9 +7764,8 @@ async function handleRequest(
             quickTimer = null;
             lineBuffer.length = 0;
             void startDockerFallback().then(async (streaming) => {
-              if (streaming) {
-                /* empty */
-              } else if (fs.existsSync(daemonLogPath)) {
+              if (streaming) return;
+              if (fs.existsSync(daemonLogPath)) {
                 startDaemonFileFallback();
               } else if (retryCount < MAX_RETRIES) {
                 retryCount++;
