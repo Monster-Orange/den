@@ -17,11 +17,22 @@ import type { CoachSettings } from "./settings.js";
 export interface PageInput {
   settings: CoachSettings;
   report: CoachReport | null;
-  open: readonly CoachFinding[];
+  open: readonly (CoachFinding & {
+    reads?: unknown[];
+    applied?: {
+      state: string;
+      at?: string;
+      decidedAt?: string;
+      undo?: boolean;
+    };
+  })[];
   improved: Record<string, Improved>;
   run: RunSnapshot;
   seen: readonly string[];
   nextAt: number | null;
+  stopped?: ReadonlySet<string>;
+  waiting?: ReadonlySet<string>;
+  told?: Readonly<Record<string, string>>;
 }
 
 const WEEK = 7;
@@ -29,6 +40,7 @@ const MB = 1024 * 1024;
 
 const UNIT: Record<FindingKind, CoachCostUnit> = {
   subagent_opus: "dear_calls",
+  subagent_fork: "fork_calls",
   polling: "extra_calls",
   no_rotation: "compactions",
   denials: "stops",
@@ -63,6 +75,8 @@ export function costOf(
         ),
         unit,
       };
+    case "subagent_fork":
+      return { count: week(e.fork_calls ?? 0), unit };
     case "ask_r12":
       return {
         count: week(
@@ -113,6 +127,8 @@ function currentMeasure(
       return row.perDay?.denials_per_day ?? null;
     case "subagent_opus":
       return row.metrics?.subagent_opus_pct ?? null;
+    case "subagent_fork":
+      return row.metrics?.fork_opus_calls ?? null;
     case "ask_r12":
       return row.asks?.metrics.ask_r12_pass_pct ?? null;
     case "ask_wait":
@@ -188,12 +204,25 @@ export function buildCoachPage(i: PageInput): CoachPage {
     cost: costOf(f, days),
     ...(detailOf(f) ? { detail: detailOf(f) } : {}),
     improved: improvedOf(i.improved[f.id]),
-    canImprove: !!f.apply,
+    canImprove:
+      !!(f.apply || f.reads?.length) && f.applied?.state !== "applied",
+    ...(f.applied?.state === "applied"
+      ? {
+          applied: {
+            at: f.applied.decidedAt ?? f.applied.at ?? "",
+            undo: !!f.applied.undo,
+          },
+        }
+      : {}),
+    ...(i.told?.[f.id] ? { told: i.told[f.id] } : {}),
+    ...(i.told?.[f.id] && i.waiting?.has(f.id) ? { waits: true as const } : {}),
+    ...(i.stopped?.has(f.agent) ? { stopped: true as const } : {}),
   }));
   const order = (a: CoachPageFinding, b: CoachPageFinding) =>
     b.cost.count - a.cost.count || a.id.localeCompare(b.id);
-  const worth = shown.filter((f) => f.canImprove).sort(order);
-  const also = shown.filter((f) => !f.canImprove).sort(order);
+  const inWorth = (f: CoachPageFinding) => f.canImprove || !!f.applied;
+  const worth = shown.filter(inWorth).sort(order);
+  const also = shown.filter((f) => !inWorth(f)).sort(order);
   const off = state === "off";
   const f = i.run.failed;
   const seen = new Set(i.seen);

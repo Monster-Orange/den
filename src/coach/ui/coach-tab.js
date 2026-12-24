@@ -1,8 +1,11 @@
 import { esc, fmtDate, numbersHead, sh, t, turnOn, when } from "./coach-base.js";
 import { markCoachSeen } from "./coach-count.js";
+import { agentOf, findingWords, words } from "./coach-words.js";
+export { findingWords };
 import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
 
 export { improveDialogBody, previewAdd } from "./coach-improve.js";
+export { boxText, willItems } from "./coach-improve.js";
 export { when };
 
 const doc = () => globalThis.document;
@@ -347,48 +350,6 @@ function detail(row, r, findings = []) {
   );
 }
 
-export function findingWords(f, th = {}) {
-  const e = f?.evidence ?? {};
-  const v = {
-    subagent_opus: () => ({
-      n: e.subagent_opus_pct,
-      calls: e.subagent_calls,
-      line: th.subagent_opus_pct,
-    }),
-    polling: () => ({ n: e.polls_per_day, line: th.polls_per_day }),
-    no_rotation: () => ({ n: e.compactions, line: e.after }),
-    denials: () => ({ n: e.denials_per_day, line: th.denials_per_day }),
-    transcript_size: () => ({ n: e.transcript_mb, line: th.transcript_mb }),
-    ask_r12: () => ({
-      n: e.asks,
-      pct: e.ask_r12_pass_pct,
-      line: th.ask_r12_pass_pct,
-    }),
-    ask_wait: () => ({ n: e.ask_wait_min, line: th.ask_wait_min }),
-    msg_repeat: () => ({ n: e.sends_repeated, line: th.sends_repeated }),
-    msg_no_reply: () => ({
-      n: e.sends,
-      pct: e.sends ? Math.round((e.sends_no_reply / e.sends) * 100) : 0,
-      line: th.sends_no_reply_pct,
-    }),
-    repeat_ask: () => ({ n: e.judged_yes }),
-    trivial_ask: () => ({ n: e.judged_yes }),
-    relay: () => ({ n: e.judged_yes }),
-  }[f?.kind];
-  if (!v) return null;
-  return {
-    title: `co.f.${f.kind}.t`,
-    why: `co.f.${f.kind}.why`,
-    vars: { agent: f.agent ?? agentOf(f.id), ...v() },
-  };
-}
-
-function words(f, th) {
-  const w = findingWords(f, th);
-  if (!w) return { title: f.title ?? f.id, why: f.proposal ?? "" };
-  return { title: t(w.title, w.vars), why: t(w.why, w.vars) };
-}
-
 export function applyLiveText(before = [], after = [], th = {}) {
   const was = new Map(
     (before ?? []).map((f) => [f.id, f.applied?.state ?? null]),
@@ -403,7 +364,6 @@ export function applyLiveText(before = [], after = [], th = {}) {
 }
 
 const kindOf = (id) => String(id).split(":")[0];
-const agentOf = (id) => String(id).slice(String(id).indexOf(":") + 1);
 
 function findingsSection(data, rows, o) {
   const th = data.settings?.findings ?? {};
@@ -577,9 +537,10 @@ let rev = 0;
 
 function applyExtra(id) {
   const f = (data?.findings ?? []).find((x) => x.id === id);
-  if (!f?.applied?.state) return null;
+  const state = f?.applied?.state ?? (f?.covered ? "applied" : null);
+  if (!state) return null;
   const p = applyParts({ ...f, improved: undefined }, false);
-  return { state: f.applied.state, html: p.chip + p.line };
+  return { state, html: p.chip + p.line };
 }
 
 const rowFocus = (id) =>
@@ -652,6 +613,14 @@ async function write(name, url, body, button) {
   } catch {
     return false;
   }
+}
+
+async function startAgent(button, agent, project) {
+  const url =
+    agent === "server"
+      ? "/api/server-agent/start"
+      : `/api/workspaces/${encodeURIComponent(project)}/agents/${encodeURIComponent(agent)}/resume`;
+  if (await write("coach-start", url, {}, button)) await load();
 }
 
 async function dismiss(button) {
@@ -792,6 +761,7 @@ export async function mountCoachTab(root) {
     turnOn,
     dismiss: (button) => dismiss(button),
     tell: (button) => tellAgent(button),
+    start: (button, agent, project) => startAgent(button, agent, project),
     improve: (button) => void improve(button),
     extra: applyExtra,
     foot: () => findingsFoot(data, view),

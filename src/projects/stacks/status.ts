@@ -163,6 +163,18 @@ export function emptyStacksReason(o: {
   );
 }
 
+const MANIFEST_DOCS =
+  "https://github.com/Monster-Orange/den/blob/main/docs/reference.md#repos-opt-in-with-a-manifest";
+
+export function emptyStacksExamples(): string {
+  return (
+    `Add one of these: \`compose: {}\` in a repo's ${product().manifestYml}, ` +
+    `which runs its docker-compose.yml (a manifest with this block: ` +
+    `${MANIFEST_DOCS} ); or \`stacks: {web: {repo: your-repo}}\` in ` +
+    `${product().configFile}, with your repo's name`
+  );
+}
+
 export function stackStatuses(
   ctx: StackContext,
   opts: { health?: boolean; healthOf?: typeof stackHealth } = {},

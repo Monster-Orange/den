@@ -1,5 +1,4 @@
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
 import { describe, expect, it } from "@jest/globals";
@@ -11,6 +10,9 @@ import {
 import type { DenConfig, UserConfig } from "../../../src/shared/den-config.js";
 import { stuckTick } from "../../../src/coach/stuck-watch.js";
 import type { GhGraphql } from "../../../src/github/watch/gh-http.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-10T20:00:00Z");
@@ -65,7 +67,7 @@ function setup(
   const told: { repo: string; text: string }[] = [];
   const answers = [...(o.told ?? [])];
   const d = {
-    stateDir: fs.mkdtempSync(path.join(os.tmpdir(), "ping-2477-")),
+    stateDir: makeTemp("ping-2477-"),
     settings: () => ({ ...COACH_DEFAULTS }),
     repos: () => ["o/p"],
     query,
@@ -202,7 +204,7 @@ describe("issue 2477: what the backstop watches, with Releases off", () => {
   });
 
   const deps = (): SettingChangeDeps => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "set-2477-"));
+    const dir = makeTemp("set-2477-");
     return {
       userFile: path.join(dir, "user.yml"),
       backupDir: path.join(dir, "backups"),

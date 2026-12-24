@@ -101,3 +101,58 @@ export async function agentScreenShowsDialog(
     return false;
   }
 }
+
+export type ScreenReadiness = "ready" | "dialog" | "starting";
+
+export function screenReadiness(out: string, runtime: string): ScreenReadiness {
+  if (typingCheck(out, getRuntime(runtime)) === "dialog") return "dialog";
+  if (!isClaudeRuntime(runtime)) return "ready";
+  return atInputPrompt(out, runtime) ? "ready" : "starting";
+}
+
+export async function agentReadiness(
+  d: ScreenDeps,
+  id: string,
+): Promise<ScreenReadiness> {
+  const rec = readRecord(d.stateDir(), id);
+  if (!rec || rec.stoppedAt) return "ready";
+  try {
+    const c = await d.connectExisting();
+    if (!c) return "ready";
+    try {
+      const s = sessionOf(await c.list(), rec);
+      if (!s || s.exited) return "ready";
+      const out = (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8");
+      return screenReadiness(out, rec.runtime);
+    } finally {
+      c.close();
+    }
+  } catch {
+    return "ready";
+  }
+}
+
+export async function agentOnPrompt(
+  d: ScreenDeps,
+  id: string,
+): Promise<boolean> {
+  const rec = readRecord(d.stateDir(), id);
+  if (!rec || rec.stoppedAt) return false;
+  try {
+    const c = await d.connectExisting();
+    if (!c) return false;
+    try {
+      const s = sessionOf(await c.list(), rec);
+      if (!s || s.exited) return false;
+      const out = (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8");
+      const rt = getRuntime(rec.runtime);
+      return (
+        dialogKindOnScreen(out, rt) !== null || dialogLine(out, rt) !== null
+      );
+    } finally {
+      c.close();
+    }
+  } catch {
+    return false;
+  }
+}

@@ -9,7 +9,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { traceDump, tracePage } from "./helpers/page-trace.js";
 import {
-  browserLoadFailed,
+  reloadable,
   PageNotLoaded,
   retryUnloaded,
   serverAnswers,
@@ -38,7 +38,7 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer();
+  s = await startAgentsPageServer({ requestLog: true });
   const dir = sessionPaths(s.stateDir).dir;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
@@ -133,7 +133,7 @@ function viewPage(
         await p.goto(await viewLink(next));
         await ready(p);
       } catch (err) {
-        if (!browserLoadFailed(trace)) {
+        if (!reloadable(trace, s!.requests())) {
           await failed?.(p, trace);
           throw err;
         }
@@ -264,17 +264,17 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
 
   it("opens a view the browser failed to load once more, with a new link and page, and nothing else", async () => {
     if (!browsers[e] || !s) return;
-    const unloaded = (p: Page) =>
+    const unloaded = (p: Page, file = "/i18n/en.js") =>
       (p as unknown as { emit(k: string, v: unknown): void }).emit(
         "requestfailed",
         {
-          url: () => `${s!.base}/i18n/en.js`,
+          url: () => `${s!.base}${file}`,
           failure: () => ({
             errorText: "WebKit encountered an internal error",
           }),
         },
       );
-    const tried = async (broke: boolean) => {
+    const tried = async (broke: boolean | "server") => {
       const pages: Page[] = [];
       const opened = await viewPage(e, "/settings", {
         watch: (p) => {
@@ -282,7 +282,10 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
         },
         ready: async (p) => {
           if (pages.length > 1) return;
-          if (broke) unloaded(p);
+          if (broke === "server") {
+            await p.evaluate(() => fetch("/no-such-file-2301.js"));
+            unloaded(p, "/no-such-file-2301.js");
+          } else if (broke) unloaded(p);
           throw new Error("no banner");
         },
       }).then(
@@ -302,6 +305,16 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
     expect(other.pages.length).toBe(1);
     expect(other.opened).toBeNull();
     await other.pages[0]!.context().close();
+
+    const refused = await tried("server");
+    const answered = s!
+      .requests()
+      .filter((r) => r.endsWith(" /no-such-file-2301.js"));
+    expect(answered.length).toBeGreaterThan(0);
+    expect(answered.filter((r) => r.startsWith("200 "))).toEqual([]);
+    expect(refused.pages.length).toBe(1);
+    expect(refused.opened).toBeNull();
+    await refused.pages[0]!.context().close();
   });
 
   it("each write the page could send is refused and logged as the agent", async () => {

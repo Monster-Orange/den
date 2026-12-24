@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import * as yaml from "yaml";
 import {
   edgeDomains,
@@ -32,6 +33,17 @@ export function projectName(stack: string, workspace: string): string {
 
 export function containerName(project: string, service: string): string {
   return `${project}-${service}-1`;
+}
+
+export function ownerId(
+  stateDir: string,
+  stack: string,
+  workspace: string,
+): string {
+  return createHash("sha256")
+    .update([stateDir, projectName(stack, workspace), stack].join("\0"))
+    .digest("hex")
+    .slice(0, 16);
 }
 
 export function linkNetwork(

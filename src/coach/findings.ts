@@ -4,9 +4,11 @@ import { writePrivate } from "../shared/agents/records.js";
 import type { CoachAgentRow, CoachReport, CoachWindow } from "./breakdown.js";
 import type { FindingThresholds } from "./settings.js";
 import { replied, sendKey } from "./asks.js";
+import { flagHidden, homeShort } from "./hidden-paths.js";
 
 export type FindingKind =
   | "subagent_opus"
+  | "subagent_fork"
   | "polling"
   | "no_rotation"
   | "denials"
@@ -44,6 +46,7 @@ export interface RefusedAction {
   label: string;
   rule?: string;
   n: number;
+  paths?: (string | { path: string; hidden?: true })[];
 }
 
 export interface CoachApply {
@@ -52,6 +55,7 @@ export interface CoachApply {
   change: string;
   reversible: string;
   add?: string;
+  files?: true;
   copy?: boolean;
 }
 
@@ -59,13 +63,18 @@ export interface CoachPersona {
   instructions: string;
   allowedCommands: string[];
   shipped: boolean;
+  subagentModel?: string;
 }
 
 export type PersonaOf = (id: string, ws: string) => CoachPersona | null;
 
+const times = (n: number): string => `${n} ${n === 1 ? "time" : "times"}`;
+
 const APPLY_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 const INSTRUCTIONS: Partial<Record<FindingKind, string>> = {
+  subagent_fork:
+    "- Use a general-purpose subagent, not a fork, for searches and checks; fork only when the full context is truly needed.",
   ask_r12:
     "- When you ask your person something, use short sentences.\n- Explain every ID you name.\n- Ask each decision as a numbered yes/no question, one question per number.",
   polling:
@@ -89,17 +98,73 @@ interface Applicable {
   refused?: RefusedAction[];
 }
 
-function deniedChange(refused: RefusedAction[], allow: readonly string[]) {
+const OWN_WAY: Record<string, string> = {
+  cd: "- Use absolute paths; don't cd.",
+  sleep: "- Wait with a background command or Monitor, never sleep.",
+};
+
+function withoutAllowed(text: string, rules: readonly string[]): string {
+  const off = new Set(rules.map(named));
+  return text
+    .split("\n")
+    .flatMap((line) => {
+      const list = line.includes("stop asking")
+        ? line.match(/`[^`]*`(?:, `[^`]*`)*/)?.[0]
+        : undefined;
+      if (!list) return [line];
+      const left = list.split(", ").filter((x) => !off.has(x));
+      return left.length ? [line.replace(list, () => left.join(", "))] : [];
+    })
+    .join("\n");
+}
+
+const FILES_LINE = "- No setting can open these files";
+
+const BARE_TOOL = /^(?:[A-Z]|mcp__)/;
+
+const named = (s: string) => `\`${s.replace(/`/g, "")}\``;
+
+function deniedChange(
+  refused: RefusedAction[],
+  allow: readonly string[],
+  now: CoachPersona,
+) {
   const rules = refused.flatMap((r) =>
-    r.rule && allow.includes(r.rule) ? [r.rule] : [],
+    r.rule && allow.includes(r.rule) && !now.allowedCommands.includes(r.rule)
+      ? [r.rule]
+      : [],
   );
-  const stop = refused
-    .filter((r) => !r.rule || !rules.includes(r.rule))
-    .map((r) => `\`${r.label.replace(/`/g, "")}\``);
-  const text = stop.length
-    ? `- These are refused here, so stop asking for them: ${stop.join(", ")}. Find another way, or ask your person.`
-    : "";
-  return { rules, text };
+  const told = now.instructions.includes("<!-- coach:denials -->");
+  const said = (s: string) => told && now.instructions.includes(named(s));
+  const left = refused.filter((r) => {
+    if (
+      r.rule &&
+      (allow.includes(r.rule) || now.allowedCommands.includes(r.rule))
+    )
+      return false;
+    const own = OWN_WAY[r.label];
+    return own
+      ? !now.instructions.includes(own)
+      : !BARE_TOOL.test(r.label) && !said(r.label);
+  });
+  const stop = left.filter((r) => !OWN_WAY[r.label]).map((r) => named(r.label));
+  const files = refused
+    .flatMap((r) => r.paths ?? [])
+    .flatMap((x) => (typeof x !== "string" && x.hidden ? [x.path] : []))
+    .filter((x) => !said(homeShort(x)))
+    .map((x) => named(homeShort(x)));
+  const lines = left.flatMap((r) => OWN_WAY[r.label] ?? []);
+  if (stop.length)
+    lines.push(
+      `- These are refused here, so stop asking for them: ${stop.join(", ")}. Find another way, or ask your person.`,
+    );
+  return {
+    rules,
+    text: lines.join("\n"),
+    files: files.length
+      ? `${FILES_LINE}, so stop asking for them: ${[...new Set(files)].join(", ")}.`
+      : "",
+  };
 }
 
 export function coachApplyFor(
@@ -125,6 +190,8 @@ export function coachApplyFor(
       : {}),
   };
   const now = personaOf?.(persona, workspace);
+  if (kind === "subagent_opus" && now?.subagentModel === "sonnet")
+    return undefined;
   const copy = now?.shipped ? { copy: true } : {};
   const reversible = `Set it back in ${persona}'s persona.`;
   if (kind === "subagent_opus")
@@ -138,21 +205,31 @@ export function coachApplyFor(
   if (!now) return undefined;
   const denied =
     kind === "denials" && f.refused?.length
-      ? deniedChange(f.refused, allow)
+      ? deniedChange(f.refused, allow, now)
       : undefined;
   const text = denied ? denied.text : INSTRUCTIONS[kind];
   const rules = denied?.rules ?? [];
   const marker = `<!-- coach:${kind} -->`;
-  const fresh = text && !now.instructions.includes(marker) ? text : "";
-  const add = fresh && edit !== undefined ? edit.trim() : fresh;
-  if (!add && !rules.length) return undefined;
+  const fresh =
+    text && (denied || !now.instructions.includes(marker)) ? text : "";
+  const files = denied?.files ?? "";
+  const add =
+    edit !== undefined && (fresh || files)
+      ? withoutAllowed(edit, rules)
+          .split("\n")
+          .filter((l) => !l.startsWith(FILES_LINE))
+          .join("\n")
+          .trim()
+      : fresh;
+  const said = [add, files].filter(Boolean).join("\n");
+  if (!said && !rules.length) return undefined;
   return {
     action: "persona_update",
     args: {
       ...who,
-      ...(add
+      ...(said
         ? {
-            instructions: `${now.instructions.trimEnd()}\n\n${marker}\n${add}`,
+            instructions: `${now.instructions.trimEnd()}\n\n${marker}\n${said}`,
           }
         : {}),
       ...(rules.length
@@ -165,21 +242,48 @@ export function coachApplyFor(
     change: `Add the Coach's change to ${persona}'s persona.`,
     reversible,
     ...(add ? { add } : {}),
+    ...(files ? { files: true as const } : {}),
     ...copy,
   };
+}
+
+const COVERABLE = ["subagent_opus", "ask_r12", "polling", "denials"];
+
+export function coachCovered(
+  f: Applicable,
+  projectExists?: (ws: string) => boolean,
+  personaOf?: PersonaOf,
+): boolean {
+  if (!COVERABLE.includes(f.kind)) return false;
+  if (f.kind === "denials") {
+    const fresh = { instructions: "", allowedCommands: [], shipped: false };
+    if (
+      !f.refused?.length ||
+      !Object.values(deniedChange(f.refused, [], fresh)).some(
+        (x) => typeof x === "string" && x,
+      )
+    )
+      return false;
+  }
+  if (typeof f.persona !== "string" || typeof f.workspace !== "string")
+    return false;
+  if (!personaOf?.(f.persona, f.workspace)) return false;
+  return !coachApplyFor(f, projectExists, personaOf);
 }
 
 function topRefused(a: CoachAgentRow): RefusedAction[] {
   const by = new Map<string, RefusedAction>();
   for (const r of a.asks?.stats?.refused ?? []) {
     const was = by.get(r.label);
-    if (was) was.n++;
-    else
-      by.set(r.label, {
-        label: r.label,
-        ...(r.rule ? { rule: r.rule } : {}),
-        n: 1,
-      });
+    const one = was ?? {
+      label: r.label,
+      ...(r.rule ? { rule: r.rule } : {}),
+      n: 0,
+    };
+    one.n++;
+    if (r.path && (one.paths?.length ?? 0) < MAX_SAMPLES)
+      one.paths = [...new Set([...(one.paths ?? []), r.path])] as string[];
+    by.set(r.label, one);
   }
   return [...by.values()].sort((x, y) => y.n - x.n).slice(0, MAX_SAMPLES);
 }
@@ -243,11 +347,19 @@ function findingsOf(
       { subagent_opus_pct: opus, subagent_calls: subCalls },
       "Set its persona's subagent_model to Sonnet, so exploring and checking run on the cheaper model.",
     );
+  const forks = a.metrics.fork_opus_calls ?? 0;
+  if (forks >= t.min_subagent_calls && forks > (subCalls * opus) / 100)
+    add(
+      "subagent_fork",
+      `${who} made ${forks} calls on Opus in fork subagents.`,
+      { fork_calls: forks, subagent_calls: subCalls },
+      "Tell its persona to use a general-purpose subagent, not a fork, for searches and checks.",
+    );
   const polls = a.perDay?.polls_per_day ?? 0;
   if (polls > 0 && polls >= t.polls_per_day)
     add(
       "polling",
-      `${who} polls ${polls} times a day.`,
+      `${who} polls ${times(polls)} a day.`,
       { polls_per_day: polls },
       "Point it to running long work in the background and waiting to be told, instead of polling.",
       a.asks?.stats?.polls?.map((p) => sample(p.at, p.text)),
@@ -267,7 +379,7 @@ function findingsOf(
   if (denials > 0 && denials >= t.denials_per_day)
     add(
       "denials",
-      `${who} is refused ${denials} times a day.`,
+      `${who} is refused ${times(denials)} a day.`,
       { denials_per_day: denials },
       "Check what it keeps asking for: an allow rule for the person to approve, or a change to how it works.",
     );
@@ -453,5 +565,9 @@ export function openFindings(
   findings: readonly CoachFinding[],
 ): CoachFinding[] {
   const gone = new Set(readDismissals(stateDir).map((d) => d.id));
-  return findings.filter((f) => !gone.has(f.id));
+  return findings
+    .filter((f) => !gone.has(f.id))
+    .map((f) =>
+      f.refused ? { ...f, refused: flagHidden(f.refused, stateDir) } : f,
+    );
 }

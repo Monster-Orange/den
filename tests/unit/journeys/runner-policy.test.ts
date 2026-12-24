@@ -1,6 +1,5 @@
 
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { CursorAgentError } from "@cursor/sdk";
@@ -30,6 +29,9 @@ import {
   type ScopedHttpToolOptions,
 } from "../../../src/gate/pillars/journeys/tools/http-tool.js";
 import { TEST_APP } from "./fixtures/test-app.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 
 function makeSpec(overrides: Partial<JourneySpec> = {}): JourneySpec {
@@ -165,8 +167,8 @@ function makeHarness(
   let createOptions: AgentCreateOptionsLike | undefined;
   const provisionCalls: string[] = [];
   const eventSink = new RecordingEventSink();
-  const reportRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-policy-"));
-  const sandboxBase = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-policy-sb-"));
+  const reportRoot = makeTemp("jrn-policy-");
+  const sandboxBase = makeTemp("jrn-policy-sb-");
   const httpToolMarker = { description: "http", execute: async () => "ok" };
 
   const deps: Partial<RunnerDeps> = {

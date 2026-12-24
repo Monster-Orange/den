@@ -1,4 +1,5 @@
 import chalk from "chalk";
+import { assertNotAdopted } from "../edge/adopted-guard.js";
 import { routeUrl } from "../edge/render.js";
 import { edgeUp } from "../edge/runtime.js";
 import { releaseStackByName } from "./stacks/claims.js";
@@ -36,6 +37,7 @@ import { assertNoQuestions } from "./stacks/questions-first.js";
 import { assertSharedRoutesFree } from "./stacks/shared-routes.js";
 import { getWorkspaceByName } from "./environment-manager/workspaces.js";
 import type { StackConfig } from "./stacks/types.js";
+import { product } from "../shared/product.js";
 import { sharedEdgeSilent, stackServer } from "../edge/server-routes.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
 
@@ -108,10 +110,10 @@ function stackHealthCommand(args: string[], service?: string): void {
   process.exitCode = failed ? 1 : unknown ? STACK_HEALTH_UNKNOWN_EXIT : 0;
 }
 
-async function ensureEdge(ctx: StackContext): Promise<void> {
+export async function ensureEdge(ctx: StackContext): Promise<void> {
   if (!ctx.server && sharedEdgeSilent())
     throw new Error(
-      "the shared edge holds a lease for this Den but is not answering, so no stack is started (this Den's own edge would not serve it). Start the shared edge, or turn it off in Settings",
+      `the shared edge holds a lease for this Den but is not answering, so no stack is started (this Den's own edge would not serve it). Start the shared edge, or set edge.server: off in config/local/user.yml and run ${product().cli} web restart`,
     );
   if (!ctx.server && ctx.edge.managed !== false) await edgeUp(ctx.edge);
 }
@@ -193,6 +195,7 @@ async function downOldProjectStacks(
 ): Promise<boolean> {
   const slug = ctx.denWorkspace;
   if (!slug || getWorkspaceByName(slug)) return false;
+  if (!ctx.server) assertNotAdopted(ctx.edge.stateDir);
   for (const n of names) {
     console.log(chalk.cyan(`▼ ${n} of project ${slug}`));
     const s = ctx.stacks[n] ?? { name: n, routes: {} };

@@ -1,3 +1,4 @@
+import { stillWaiting, type CoachToldLog } from "./told.js";
 import type * as http from "http";
 import type { CoachReport } from "./breakdown.js";
 import type {
@@ -25,13 +26,21 @@ export const COACH_ROUTES = [
 ] as const;
 
 export interface CoachAuditEntry {
-  verb: "coach-run" | "coach-dismiss" | "coach-undismiss" | "coach-turn-on" | "coach-seen";
+  verb:
+    | "coach-run"
+    | "coach-dismiss"
+    | "coach-undismiss"
+    | "coach-turn-on"
+    | "coach-seen";
   detail: string;
   outcome?: "refused";
   reason?: string;
 }
 
 export interface CoachRouteDeps {
+  landed?: (line: string) => boolean;
+  told?: Pick<CoachToldLog, "read" | "waiting" | "arrived">;
+  running?: (agent: string) => Promise<boolean>;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
   notAPerson: (req: http.IncomingMessage) => boolean;
   settings: () => CoachSettings;
@@ -55,7 +64,10 @@ export interface CoachRouteDeps {
   turnOn?: () => void;
 }
 
-export function coachPageOf(d: CoachRouteDeps): CoachPage {
+export function coachPageOf(
+  d: CoachRouteDeps,
+  stopped?: ReadonlySet<string>,
+): CoachPage {
   const report = d.latest();
   const f = d.findings(report);
   return buildCoachPage({
@@ -66,7 +78,25 @@ export function coachPageOf(d: CoachRouteDeps): CoachPage {
     run: (d.tracker ?? coachRunTracker).snapshot(),
     seen: d.seen?.read() ?? [],
     nextAt: d.nextAt?.() ?? null,
+    ...(stopped ? { stopped } : {}),
+    ...(d.told ? { told: d.told.read() } : {}),
+    ...(d.told
+      ? { waiting: stillWaiting(d.told, d.landed ?? (() => false)) }
+      : {}),
   });
+}
+
+async function stoppedAgents(d: CoachRouteDeps): Promise<Set<string>> {
+  const out = new Set<string>();
+  const { running } = d;
+  if (!running) return out;
+  const agents = new Set(d.findings(d.latest()).open.map((f) => f.agent));
+  await Promise.all(
+    [...agents].map(async (a) => {
+      if (!(await running(a).catch(() => true))) out.add(a);
+    }),
+  );
+  return out;
 }
 
 export async function handleCoachRoute(
@@ -130,7 +160,7 @@ export async function handleCoachRoute(
       d.sendJson(res, { ok: false, error: "use GET" }, 405);
       return true;
     }
-    d.sendJson(res, coachPageOf(d));
+    d.sendJson(res, coachPageOf(d, await stoppedAgents(d)));
     return true;
   }
   if (pathname === "/api/coach/seen") return markSeenRoute(req, res, method, d);

@@ -3,6 +3,7 @@ import type { CoachFinding, FindingKind } from "./findings.js";
 
 const MEASURE: Record<FindingKind, string> = {
   subagent_opus: "subagent_opus_pct",
+  subagent_fork: "fork_calls",
   polling: "polls_per_day",
   no_rotation: "compactions",
   denials: "denials_per_day",

@@ -1,6 +1,5 @@
 
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import type { SDKMessage } from "@cursor/sdk";
 import {
@@ -16,9 +15,12 @@ import {
   summarizeArgs,
   summarizeResult,
 } from "../../../src/gate/pillars/journeys/observability/sdk-mapper.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 function tmpFile(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-obs-"));
+  const dir = makeTemp("jrn-obs-");
   return path.join(dir, "events.jsonl");
 }
 
