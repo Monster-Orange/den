@@ -390,4 +390,31 @@ describe("the rest of the follow-ups (issue 3424 gaps 4, 6, 7)", () => {
     run("git", ["-C", root, "worktree", "add", "-q", side, "-b", "side"]);
     expect(reads(root, path.join(side, "a.txt"))).toBeNull();
   });
+
+  const redirected = (common: string) => {
+    fs.rmSync(path.join(repo, ".git"), { recursive: true });
+    fs.writeFileSync(path.join(repo, ".git"), `gitdir: ${common}\n`);
+  };
+
+  it.each([
+    ["its ./.bare", bare, ".bare"],
+    ["its submodule", submodule, "../.git/modules/sub"],
+  ])("never opens a nested project's through %s", (_n, make, gitDir) => {
+    const nested = make(path.join("app", "vendor", "other"));
+    const tree_ = path.join(dir, "nested-outside");
+    run("git", [
+      "-C",
+      nested.root,
+      "worktree",
+      "add",
+      "-q",
+      tree_,
+      "-b",
+      "outside",
+    ]);
+    redirected(
+      path.relative(repo, fs.realpathSync(path.join(nested.root, gitDir))),
+    );
+    expect(reads(repo, path.join(tree_, "a.txt"))).toBeNull();
+  });
 });

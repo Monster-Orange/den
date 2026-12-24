@@ -51,7 +51,7 @@ const gitDirNamedBy = (top) =>
   real(path.resolve(top, readGitFile(top).slice("gitdir:".length).trim()));
 
 const keptInside = (top, common) =>
-  under(common, top) && path.basename(common) !== ".git";
+  path.dirname(common) === top && path.basename(common) !== ".git";
 
 function setToWorkIn(common, top) {
   const tree = git(common, ["config", "-f", "config", "core.worktree"]).trim();
