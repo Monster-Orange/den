@@ -63,7 +63,7 @@ const tailOf = (repo: string) =>
 beforeAll(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-3418-")));
   const root = path.join(tmp, "dist");
-  const repos = ["shop-hub", "lone-app"];
+  const repos = ["shop-hub", "lone-app", "web"];
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
   write(path.join(root, "config", "den.yml"), "environments: [local]\n");
   write(
@@ -110,6 +110,7 @@ beforeAll(async () => {
     ["shop-hub-db", here, "db", "False"],
     ["shop-hub", here, "web", "False"],
     ["lone-app", elsewhere, "lone-app", "False"],
+    ["web-db-1", path.join(tmp, "repos", "web"), "db", "False"],
   ]
     .map((r) => r.join("\\t"))
     .join("\\n");
@@ -120,7 +121,7 @@ beforeAll(async () => {
       "#!/bin/sh",
       'case "$*" in',
       `  *com.docker.compose.project.working_dir*) printf '${rows}\\n' ;;`,
-      "  \"ps --format {{.Names}}\") printf 'shop-hub-db\\nshop-hub\\nlone-app\\n' ;;",
+      "  \"ps --format {{.Names}}\") printf 'shop-hub-db\\nshop-hub\\nlone-app\\nweb-db-1\\n' ;;",
       '  logs*" shop-hub") echo "web-marker-7f3a end-of-shim" ;;',
       '  logs*) echo "other-marker-9c1d end-of-shim" ;;',
       "esac",
@@ -175,5 +176,14 @@ describe("a running compose container whose name Den does not guess (issue 3418)
     const body = await tailOf("lone-app");
     expect(body).not.toContain("other-marker-9c1d");
     expect(body).toContain(path.join(tmp, "repos", "lone-app"));
+  }, 20_000);
+
+  it("never returns a neighbour's log when the service's own container is down", async () => {
+    const [miss] = (await search("web")).results;
+    expect(miss.matches).toEqual([]);
+    expect(miss.looked?.dirs).toEqual([path.join(tmp, "repos", "web")]);
+    const body = await tailOf("web");
+    expect(body).not.toContain("other-marker-9c1d");
+    expect(body).toContain(path.join(tmp, "repos", "web"));
   }, 20_000);
 });

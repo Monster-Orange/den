@@ -58,9 +58,7 @@ export function pickComposeContainer(
     const hits = mine.filter(rule);
     if (hits.length === 1) return hits[0].name;
   }
-  const alone =
-    Object.keys(manifest?.services ?? {}).length <= 1 && mine.length === 1;
-  return alone ? mine[0].name : null;
+  return null;
 }
 
 export function containerLook(
