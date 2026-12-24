@@ -1,0 +1,47 @@
+import type { DenApi } from "../ui/mcp/api.js";
+import { printablePath, type McpScope } from "../ui/mcp/scope.js";
+import { scopeWorkspacesBody, softGet } from "./tool-context.js";
+
+export interface RunFolders {
+  folders: string[];
+  worktrees: false;
+  note: string;
+}
+
+export async function runFolders(
+  api: DenApi,
+  scope: McpScope,
+  workspace: string,
+  services: unknown,
+): Promise<RunFolders> {
+  const rows = Array.isArray(services)
+    ? (services as { repoPath?: unknown }[])
+    : [];
+  let found = rows
+    .map((r) => r?.repoPath)
+    .filter((p): p is string => typeof p === "string" && p !== "");
+  if (!found.length) {
+    const body = (await scopeWorkspacesBody(api, scope)) as {
+      resolvedDirs?: Record<string, string>;
+    };
+    const dir = body?.resolvedDirs?.[workspace];
+    found = dir ? [dir] : [];
+  }
+  return {
+    folders: [...new Set(found)].map((p) => printablePath(p)),
+    worktrees: false,
+    note: "These tools run the folders listed here. They can't run your worktree's branch yet.",
+  };
+}
+
+export async function runFoldersOf(
+  api: DenApi,
+  scope: McpScope,
+  workspace: string,
+): Promise<RunFolders> {
+  const services = await softGet(api, "/api/services", {
+    env: "local",
+    workspace,
+  });
+  return runFolders(api, scope, workspace, services);
+}

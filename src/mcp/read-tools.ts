@@ -37,6 +37,7 @@ import {
 import { DenHttpError, type Query } from "../ui/mcp/api.js";
 import { AGENT_VIEW_LINK_NOTE } from "../shared/agent-view-note.js";
 import { gateView } from "../gate/view.js";
+import { runFolders, runFoldersOf } from "./run-folders.js";
 import {
   browserSlotCheckOn,
   browserSlotRefusal,
@@ -511,7 +512,10 @@ export const READ_TOOLS: DenTool[] = [
         api,
         scope,
         a,
-        { services },
+        {
+          services,
+          runs: await runFolders(api, scope, String(a.workspace), services),
+        },
         { count: services.length, noun: "service" },
       );
     },
@@ -832,7 +836,13 @@ export const READ_TOOLS: DenTool[] = [
         api,
         scope,
         a,
-        { ...body, stacks, ...(why ? { why } : {}) },
+        {
+          ...body,
+          stacks,
+          ...(why
+            ? { why, runs: await runFoldersOf(api, scope, shown) }
+            : {}),
+        },
         { count: stacks.length, noun: "stack" },
         { stacks: hiddenStacks },
       );
