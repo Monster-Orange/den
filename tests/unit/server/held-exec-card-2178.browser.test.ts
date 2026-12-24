@@ -209,4 +209,25 @@ describe("the Allow card for one command in a service (issue 2178)", () => {
     expect(await row.locator('[data-tone="bad"]').count()).toBe(1);
     await p.context().close();
   }, 90_000);
+
+  it("the bell's own row opens with the command in view, and Hide stays when the bell redraws", async () => {
+    if (!browser) return;
+    const p = await page();
+    const id = await ask(["python", "manage.py", "clear_cache"]);
+    await open(p);
+    await p.click("#den-ap-later");
+    await p.click("#den-bell");
+    const row = p.locator(`[data-ap-row="${id}"]`);
+    const det = row.locator("[data-ap-det]");
+    await det.waitFor({ state: "visible" });
+    expect(await det.textContent()).toContain('"clear_cache"');
+    await row.locator('[data-bell="review"]').click();
+    await det.waitFor({ state: "hidden" });
+    const next = await ask(["python", "manage.py", "check"]);
+    await p.locator(`[data-ap-row="${next}"]`).waitFor({ state: "attached" });
+    expect(await det.isHidden()).toBe(true);
+    expect(
+      await p.locator(`[data-ap-row="${next}"] [data-ap-det]`).isHidden(),
+    ).toBe(false);
+  }, 90_000);
 });

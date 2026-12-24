@@ -328,7 +328,7 @@ function allowsHtml(allows, reviews = new Set()) {
   if (!allows.length) return "";
   return (
     `<section data-scope="allow"><div class="den-bell-sc"><span>${esc(tr("bell.ap.h"))}</span></div>` +
-    allows.map((w) => allowRowHtml(w, reviews.has(w.id))).join("") +
+    allows.map((w) => allowRowHtml(w, reviews.has(w.id) !== (w.action === "service_exec"))).join("") +
     `</section>`
   );
 }
