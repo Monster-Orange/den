@@ -281,9 +281,27 @@ describe("pager in a browser", () => {
     if (skip()) return;
     const p = await open();
     const more = p.locator("#mm").getByRole("button", { name: /more/i });
-    const tab = p.context().waitForEvent("page", { timeout: 5_000 });
+    await p.evaluate(`document.addEventListener("click", (e) => {
+      window.clicked = { modified: e.ctrlKey || e.metaKey, prevented: e.defaultPrevented };
+    })`);
+    const from = Date.now();
+    const tab = p
+      .context()
+      .waitForEvent("page", { timeout: 5_000 })
+      .catch(() => null);
     await more.click({ modifiers: ["ControlOrMeta"] });
-    await (await tab).close();
+    const clickMs = Date.now() - from;
+    const opened = await tab;
+    expect({
+      opened: opened !== null,
+      noTabAfterClickMs: opened ? null : clickMs,
+      clicked: await p.evaluate("window.clicked"),
+    }).toEqual({
+      opened: true,
+      noTabAfterClickMs: null,
+      clicked: { modified: true, prevented: false },
+    });
+    await opened?.close();
     expect(await navs(p)).toEqual([]);
     await more.click();
     expect(await navs(p)).toEqual([["mm", "more", '"more"', "/list?page=2"]]);
