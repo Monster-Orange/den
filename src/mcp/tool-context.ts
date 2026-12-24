@@ -362,10 +362,10 @@ async function findStackService(
   service: string | undefined,
   workspace: string | undefined,
 ): Promise<(ServiceEntryLike & { repo: string; service: string }) | null> {
-  const stacks = (await api.get("/api/stacks", {
+  const { stacks } = (await api.get("/api/stacks", {
     workspace,
     health: "0",
-  })) as { name: string; repo: string; services?: string[] }[];
+  })) as { stacks?: { name: string; repo: string; services?: string[] }[] };
   if (!Array.isArray(stacks)) return null;
   const lists = (s: (typeof stacks)[number]) =>
     service === undefined ||

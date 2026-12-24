@@ -204,10 +204,12 @@ describe("lifecycle guards", () => {
 
   const twoStacks = (name: string, other: string[]) => (path: string) =>
     path === "/api/stacks"
-      ? [
-          { name, repo: "shop", services: other },
-          { name: "shop-search", repo: "shop", services: ["search"] },
-        ]
+      ? {
+          stacks: [
+            { name, repo: "shop", services: other },
+            { name: "shop-search", repo: "shop", services: ["search"] },
+          ],
+        }
       : SERVICES;
 
   it.each(["shop", "shop-web"])(
