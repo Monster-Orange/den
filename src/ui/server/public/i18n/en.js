@@ -5111,7 +5111,7 @@
     "co.pg.did.msg_no_reply": "leaves fewer messages unanswered",
     "co.pg.did.repeat_ask": "asks you fewer things twice",
     "co.pg.did.trivial_ask": "asks you fewer small things",
-    "co.pg.did.relay": "passes fewer things through you",
+    "co.pg.did.relay": "passes fewer of your requests on as its own",
     "co.pg.reason.file_being_written": "because the file was being written",
     "co.pg.reason.record_missing": "because the record is missing",
     "co.pg.reason.read_failed": "for a reason Den could not tell",
@@ -5130,7 +5130,7 @@
     "co.pg.title.msg_no_reply": "{agent}’s messages go unanswered",
     "co.pg.title.repeat_ask": "{agent} asks you the same thing again",
     "co.pg.title.trivial_ask": "{agent} asks you things it could decide itself",
-    "co.pg.title.relay": "{agent} passes on what it could answer itself",
+    "co.pg.title.relay": "{agent} passes your requests on as its own",
     "co.pg.cost.stops":
       "Each refusal stops it until you answer: about {n} stops a week.",
     "co.pg.cost.stops.one":
@@ -5155,10 +5155,12 @@
       "Its conversation file is {n} MB, and reading it again costs more each time.",
     "co.pg.cost.megabytes.one":
       "Its conversation file is {n} MB, and reading it again costs more each time.",
-    "co.pg.cost.wasted_asks":
-      "{n} questions to you this week it could have settled itself.",
-    "co.pg.cost.wasted_asks.one":
-      "{n} question to you this week it could have settled itself.",
+    "co.pg.cost.repeated_asks": "{n} times this week you had to ask it again.",
+    "co.pg.cost.repeated_asks.one": "{n} time this week you had to ask it again.",
+    "co.pg.cost.small_asks": "{n} questions to you this week it could have decided itself.",
+    "co.pg.cost.small_asks.one": "{n} question to you this week it could have decided itself.",
+    "co.pg.cost.passed_on": "{n} times this week it passed your request on as its own.",
+    "co.pg.cost.passed_on.one": "{n} time this week it passed your request on as its own.",
     "co.pg.cost.compactions":
       "Its memory was cut down {n} times in this conversation (limit {limit}), and each time it reads its files again. Relaunching it from its handoff starts it fresh.",
     "co.pg.cost.compactions.one":

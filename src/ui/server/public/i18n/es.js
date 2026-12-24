@@ -4628,7 +4628,7 @@
     "co.pg.did.msg_no_reply": "deja menos mensajes sin respuesta",
     "co.pg.did.repeat_ask": "te repite menos preguntas",
     "co.pg.did.trivial_ask": "te pregunta menos cosas menores",
-    "co.pg.did.relay": "pasa menos cosas por ti",
+    "co.pg.did.relay": "reenvía menos peticiones tuyas como suyas",
     "co.pg.reason.file_being_written":
       "porque el archivo se estaba escribiendo",
     "co.pg.reason.record_missing": "porque falta el registro",
@@ -4650,7 +4650,7 @@
     "co.pg.title.repeat_ask": "{agent} te pregunta lo mismo otra vez",
     "co.pg.title.trivial_ask":
       "{agent} te pregunta cosas que podría decidir solo",
-    "co.pg.title.relay": "{agent} reenvía lo que podría responder solo",
+    "co.pg.title.relay": "{agent} reenvía tus peticiones como suyas",
     "co.pg.cost.stops":
       "Cada rechazo lo detiene hasta que respondes: unas {n} paradas por semana.",
     "co.pg.cost.stops.one":
@@ -4676,10 +4676,12 @@
       "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
     "co.pg.cost.megabytes.one":
       "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
-    "co.pg.cost.wasted_asks":
-      "{n} preguntas esta semana que podría haber resuelto solo.",
-    "co.pg.cost.wasted_asks.one":
-      "{n} pregunta esta semana que podría haber resuelto solo.",
+    "co.pg.cost.repeated_asks": "{n} veces esta semana tuviste que volver a pedírselo.",
+    "co.pg.cost.repeated_asks.one": "{n} vez esta semana tuviste que volver a pedírselo.",
+    "co.pg.cost.small_asks": "{n} preguntas esta semana que podría haber decidido solo.",
+    "co.pg.cost.small_asks.one": "{n} pregunta esta semana que podría haber decidido solo.",
+    "co.pg.cost.passed_on": "{n} veces esta semana reenvió una petición tuya como suya.",
+    "co.pg.cost.passed_on.one": "{n} vez esta semana reenvió una petición tuya como suya.",
     "co.pg.cost.compactions":
       "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
     "co.pg.cost.compactions.one":

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { costOf } from "../../../src/coach/page.js";
 import { judgeReport, type ModelRun } from "../../../src/coach/judge.js";
 import { improvedOf } from "../../../src/coach/improved.js";
 import {
@@ -155,4 +156,13 @@ describe("2757: a second agent on the same persona is covered", () => {
       ).toBe(false);
     },
   );
+});
+
+describe("2757: each judged kind says what it counted", () => {
+  it("no two of them share a count sentence", () => {
+    const units = (["repeat_ask", "trivial_ask", "relay"] as const).map(
+      (kind) => costOf({ kind, evidence: { judged_yes: 3 } }, 7).unit,
+    );
+    expect(new Set(units).size).toBe(3);
+  });
 });

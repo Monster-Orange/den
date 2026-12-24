@@ -4473,7 +4473,7 @@
     "co.pg.did.msg_no_reply": "返事のないメッセージが減りました",
     "co.pg.did.repeat_ask": "同じ質問が減りました",
     "co.pg.did.trivial_ask": "小さな質問が減りました",
-    "co.pg.did.relay": "あなたを経由する依頼が減りました",
+    "co.pg.did.relay": "あなたの依頼を自分の依頼として伝えることが減りました",
     "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
     "co.pg.reason.record_missing": "記録が見つからないためです",
     "co.pg.reason.read_failed": "Den には原因が分かりませんでした",
@@ -4493,7 +4493,7 @@
     "co.pg.title.msg_no_reply": "{agent} のメッセージに返事がありません",
     "co.pg.title.repeat_ask": "{agent} は同じことをまた聞いています",
     "co.pg.title.trivial_ask": "{agent} は自分で決められることを聞いています",
-    "co.pg.title.relay": "{agent} は自分で答えられることを回しています",
+    "co.pg.title.relay": "{agent} はあなたの依頼を自分の依頼として伝えています",
     "co.pg.cost.stops":
       "断られるたびに、あなたが答えるまで止まります。週に約 {n} 回の停止です。",
     "co.pg.cost.extra_calls":
@@ -4507,8 +4507,9 @@
       "今週、{n} 件のメッセージに返事がありませんでした。",
     "co.pg.cost.megabytes":
       "会話ファイルは {n} MB で、読み直すたびにコストが増えます。",
-    "co.pg.cost.wasted_asks":
-      "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
+    "co.pg.cost.repeated_asks": "今週、同じことをもう一度頼んだことが {n} 回ありました。",
+    "co.pg.cost.small_asks": "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
+    "co.pg.cost.passed_on": "今週、あなたの依頼を自分の依頼として伝えたことが {n} 回ありました。",
     "co.pg.cost.compactions":
       "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
     "co.pg.cost.fork_calls":
