@@ -52,6 +52,7 @@ export interface GateEntry {
     awayAt?: string;
     awaySince?: string;
     awayWhy?: string;
+    awayCode?: string;
     toldSkipped?: boolean;
     passes?: number;
     firstAskedAt?: string;

@@ -15,6 +15,8 @@ export type GateEvent =
   | "passed-unclaimed"
   | "yielded"
   | "waiter-gone"
+  | "skipped"
+  | "skip-ended"
   | "reattached"
   | "stopped-leftovers"
   | "start-held"

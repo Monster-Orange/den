@@ -42,11 +42,8 @@ async function inputStateNow(
   return ops.agentInputState(webDeps(), agent, waiting());
 }
 
-const awayWords = (agent: string, state: string | undefined): string | null => {
-  const code =
-    state === "stopped" || state === "missing" ? state : busyReasonOf(agent);
-  return code ? (AWAY_WHY[code] ?? code) : null;
-};
+const codeOf = (agent: string, state: string | undefined): string | null =>
+  state === "stopped" || state === "missing" ? state : busyReasonOf(agent);
 
 const promptCheck = (waiting: () => ReadonlySet<string>) => {
   const seen = new Map<string, string>();
@@ -56,7 +53,11 @@ const promptCheck = (waiting: () => ReadonlySet<string>) => {
       seen.set(agent, state);
       return state === "idle";
     },
-    awayWhy: (agent: string) => awayWords(agent, seen.get(agent)),
+    awayCode: (agent: string) => codeOf(agent, seen.get(agent)),
+    awayWhy: (agent: string) => {
+      const code = codeOf(agent, seen.get(agent));
+      return code ? (AWAY_WHY[code] ?? code) : null;
+    },
   };
 };
 
