@@ -247,7 +247,17 @@ export function coachApplyFor(
   };
 }
 
-const COVERABLE = ["subagent_opus", "ask_r12", "polling", "denials"];
+const COVERABLE = [
+  "subagent_opus",
+  "ask_r12",
+  "polling",
+  "denials",
+  "ask_wait",
+  "msg_repeat",
+  "repeat_ask",
+  "trivial_ask",
+  "relay",
+];
 
 export function coachCovered(
   f: Applicable,

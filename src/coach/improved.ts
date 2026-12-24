@@ -32,6 +32,7 @@ export function improvedOf(
   viewOf: (approval: string) => { state: string; decidedAt?: string },
   ranAt: string | undefined,
   findings: readonly CoachFinding[],
+  judged: readonly string[] = [],
 ): Record<string, Improved> {
   const out: Record<string, Improved> = {};
   for (const [id, link] of Object.entries(links)) {
@@ -40,6 +41,11 @@ export function improvedOf(
     const at = v.decidedAt ?? link.at;
     const was = link.was;
     if (!ranAt || Date.parse(ranAt) <= Date.parse(at) || was === undefined) {
+      out[id] = { at };
+      continue;
+    }
+    const kind = id.split(":")[0] as FindingKind;
+    if (MEASURE[kind] === "judged_yes" && !judged.includes(kind)) {
       out[id] = { at };
       continue;
     }

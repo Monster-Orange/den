@@ -305,6 +305,7 @@ function coachImproved(look: Lookups) {
     look.coachHeldView,
     report?.ranAt,
     report?.findings ?? [],
+    report?.judged_kinds,
   );
 }
 

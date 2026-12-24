@@ -186,7 +186,9 @@ export async function judgeReport(
   o: { spentToday?: number } = {},
 ): Promise<{ tokens: number; skipped: number }> {
   if (!s.enabled) return { tokens: 0, skipped: 0 };
-  const items = judgeCandidates(report, s.max_items);
+  const all = judgeCandidates(report, Infinity);
+  const items = all.slice(0, Math.max(0, s.max_items));
+  const finished: JudgeKind[] = [];
   const verdicts: Verdict[] = [];
   const why = new Set<string>();
   const today = Math.max(0, o.spentToday ?? 0);
@@ -195,7 +197,11 @@ export async function judgeReport(
   let calls = 0;
   for (const kind of ["repeat_ask", "relay", "trivial_ask"] as const) {
     const batch = items.filter((i) => i.kind === kind);
-    if (!batch.length) continue;
+    const whole = batch.length === all.filter((i) => i.kind === kind).length;
+    if (!batch.length) {
+      if (whole) finished.push(kind);
+      continue;
+    }
     const prompt = promptFor(kind, batch);
     const need = estimate(prompt);
     if (today + tokens + need > s.budget_tokens_day) {
@@ -216,12 +222,16 @@ export async function judgeReport(
     try {
       const out = await run(prompt, { model: s.model });
       tokens += Math.max(0, out.tokens);
-      verdicts.push(...verdictsOf(out.text, new Set(batch.map((i) => i.id))));
+      const got = verdictsOf(out.text, new Set(batch.map((i) => i.id)));
+      if (whole && new Set(got.map((v) => v.id)).size === batch.length)
+        finished.push(kind);
+      verdicts.push(...got);
     } catch (e) {
       skipped += batch.length;
       why.add(String((e as Error)?.message ?? e).slice(0, 200));
     }
   }
+  report.judged_kinds = finished;
   if (calls) report.cost = { model: s.model, tokens };
   if (items.length)
     report.judge = {
