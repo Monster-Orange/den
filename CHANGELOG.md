@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Coach's Improve dialog now shows the files an agent couldn't read and lets you allow the folders, each after your Allow in the bell; agents can read every worktree of their project; Settings lists what each agent may also read; and a Tell for an agent that isn't running waits for its next start, with a Start button on the row (issue 3379).
 - After a restart that failed, the next one asks the shared edge for Den's port again instead of using the port it remembered.
 - A restart that moves Den to a new port no longer asks you to sign in again in the browser that asked for it.
 - A restart or update allowed in the bell, and a second restart during a move, also follow Den to a new port.

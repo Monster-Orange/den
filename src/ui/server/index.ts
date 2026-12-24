@@ -287,7 +287,6 @@ import {
   readAgentsConfig,
   setUserEnvHoldExisting,
   addUserEnvAllow,
-  setUserAgentSandbox,
   setUserSandboxOn,
   TOKEN_PEER_WAIT_MS_DEFAULT,
   UPDATE_WAIT_SECONDS_DEFAULT,
@@ -1397,12 +1396,6 @@ import {
   sandboxOnHeldOp,
 } from "../../shared/agents/sandbox-rollout.js";
 import {
-  checkAgentSandboxSet,
-  runAgentSandboxSet,
-  writeSandboxNote,
-  type SandboxSetDeps,
-} from "../../shared/agents/sandbox-set.js";
-import {
   checkSettingChange,
   runSettingChange,
   settingChangeDeps,
@@ -1493,6 +1486,7 @@ import {
 import type { Approval, ApprovalQueue } from "../../approvals/approvals.js";
 import { serverHeldEnds } from "../../approvals/decision-notice.js";
 import { processPathRules } from "../../projects/onboard-reads.js";
+import { agentHeldOps } from "./agent-held-ops.js";
 import { handleHubProxy } from "../../hub-link/hub-proxy-routes.js";
 import {
   noteHubMcpCall,
@@ -1512,7 +1506,6 @@ import {
   agentInputState,
   checkAgentCreate,
   checkAgentFolder,
-  agentRecord,
   checkAgentMode,
   checkProjectMode,
   checkProjectMcpAdd,
@@ -1528,7 +1521,6 @@ import {
   runProjectMcpUpdate,
   createAgent,
   runAgentFolder,
-  restartAgent,
   runAgentMode,
   runProjectMode,
   importSandboxOff,
@@ -4677,7 +4669,11 @@ function approvalDeps(): ApprovalDeps {
             import("../../agents/agent-routes.js").then((m) => m.applyModesNow()),
         }),
     },
-    agentSandbox: agentSandboxHeldOp(),
+    ...agentHeldOps({
+      web: agentWebDeps,
+      stateDir: getStateDir,
+      log: serverLog,
+    }),
     settingChange: settingChangeHeldOp(),
     gateSettings: gateSettingsHeldOp(),
     pinCommit: pinCommitHeldOp(),
@@ -4758,30 +4754,6 @@ const heldEnds = serverHeldEnds({
   projectOf: heldProjectOf,
   store: () => notificationDeps().store,
 });
-function agentSandboxHeldOp() {
-  const deps = (): SandboxSetDeps => ({
-    record: (id, project) => agentRecord(agentWebDeps(), id, project),
-    agentsConfig: () => readAgentsConfig(),
-    write: (id, on) => setUserAgentSandbox(id, on),
-    note: (id, n) => writeSandboxNote(getStateDir(), id, n),
-    restart: (id, project) =>
-      restartAgent(agentWebDeps(), id, project, "after-turn").catch((e) => {
-        serverLog(
-          `  ⚠ agent_sandbox_set: ${id} didn't restart: ${(e as Error).message}. Restart it from the Agents page`,
-          "warn",
-        );
-      }),
-    now: () => new Date().toISOString(),
-  });
-  return {
-    check: (
-      a: Record<string, unknown>,
-      who?: { agent?: string; project?: string },
-    ) => checkAgentSandboxSet(deps(), a, who),
-    run: (a: Record<string, unknown>, asked?: { agent?: string }) =>
-      runAgentSandboxSet(deps(), a, asked),
-  };
-}
 
 function settingChangeHeldOp() {
   const deps = () =>

@@ -145,6 +145,7 @@ import { inScope } from "../shared/agents/conversations.js";
 import { ownFolder } from "../projects/environment-manager/local-checkout.js";
 import { lockAgent } from "./lifecycle-cli.js";
 import { defaultAgentFolder, linkFields } from "./import-create-cli.js";
+import { readGrants } from "./read-grants.js";
 import { peerSessionName } from "../shared/agents/session-name.js";
 import {
   handoffFile,
@@ -651,20 +652,11 @@ export function launchInput(
         ...others.map((o) => o.stateDir),
       ]),
     ],
-    repoDirs: [
-      ...new Set(
-        [ws, ...grants].flatMap((w) => {
-          try {
-            return d
-              .workspaceServices(w)
-              .map((s) => s.path)
-              .filter((p) => !!p && path.isAbsolute(p));
-          } catch {
-            return [];
-          }
-        }),
-      ),
-    ],
+    worktreeRepos: repoPathsOf(d, [ws]),
+    readGrants: readGrants(d.stateDir(), { workspace: ws, agent: id }).map(
+      (g) => g.path,
+    ),
+    repoDirs: repoPathsOf(d, [ws, ...grants]),
     playwrightAuthDir: path.join(d.distRoot(), PLAYWRIGHT_AUTH_DIR),
     testAnnounceDir: announceDir(),
     installRegistryDir: reg,
@@ -705,6 +697,26 @@ export function launchInput(
       call: hookCallSettings(readUserConfig),
     },
   };
+}
+
+function repoPathsOf(
+  d: Pick<AgentsResolved, "workspaceServices">,
+  projects: readonly string[],
+): string[] {
+  return [
+    ...new Set(
+      projects.flatMap((w) => {
+        try {
+          return d
+            .workspaceServices(w)
+            .map((s) => s.path)
+            .filter((p) => !!p && path.isAbsolute(p));
+        } catch {
+          return [];
+        }
+      }),
+    ),
+  ];
 }
 
 export function agentEnvHold(
