@@ -4471,7 +4471,7 @@
     "co.pg.did.ask_wait": "待ち時間が減りました",
     "co.pg.did.msg_repeat": "同じメッセージの再送が減りました",
     "co.pg.did.msg_no_reply": "返事のないメッセージが減りました",
-    "co.pg.did.repeat_ask": "同じ質問が減りました",
+    "co.pg.did.repeat_ask": "同じことを繰り返し頼むことが減りました",
     "co.pg.did.trivial_ask": "小さな質問が減りました",
     "co.pg.did.relay": "あなたの依頼を自分の依頼として伝えることが減りました",
     "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
@@ -4491,7 +4491,7 @@
     "co.pg.title.ask_wait": "{agent} はあなたの返事を長く待っています",
     "co.pg.title.msg_repeat": "{agent} は同じメッセージをまた送っています",
     "co.pg.title.msg_no_reply": "{agent} のメッセージに返事がありません",
-    "co.pg.title.repeat_ask": "{agent} は同じことをまた聞いています",
+    "co.pg.title.repeat_ask": "{agent} に同じことをもう一度頼むことになりました",
     "co.pg.title.trivial_ask": "{agent} は自分で決められることを聞いています",
     "co.pg.title.relay": "{agent} はあなたの依頼を自分の依頼として伝えています",
     "co.pg.cost.stops":

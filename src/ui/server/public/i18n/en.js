@@ -5109,7 +5109,7 @@
     "co.pg.did.ask_wait": "keeps you waiting less",
     "co.pg.did.msg_repeat": "repeats fewer messages",
     "co.pg.did.msg_no_reply": "leaves fewer messages unanswered",
-    "co.pg.did.repeat_ask": "asks you fewer things twice",
+    "co.pg.did.repeat_ask": "makes you repeat yourself less",
     "co.pg.did.trivial_ask": "asks you fewer small things",
     "co.pg.did.relay": "passes fewer of your requests on as its own",
     "co.pg.reason.file_being_written": "because the file was being written",
@@ -5128,7 +5128,7 @@
     "co.pg.title.ask_wait": "{agent} waits long for your answers",
     "co.pg.title.msg_repeat": "{agent} sends the same message again",
     "co.pg.title.msg_no_reply": "{agent}’s messages go unanswered",
-    "co.pg.title.repeat_ask": "{agent} asks you the same thing again",
+    "co.pg.title.repeat_ask": "You had to ask {agent} the same thing again",
     "co.pg.title.trivial_ask": "{agent} asks you things it could decide itself",
     "co.pg.title.relay": "{agent} passes your requests on as its own",
     "co.pg.cost.stops":

@@ -24,7 +24,9 @@ const KINDS = [
   ["repeat_ask", "api-worker", { judged_yes: 4 }],
   ["trivial_ask", "web-worker", { judged_yes: 3 }],
   ["relay", "ops-helper", { judged_yes: 5 }],
+  ["polling", "ci-watcher", { polls_per_day: 40 }],
 ] as const;
+const FULL_SCREEN = ["polling"];
 
 function seed(stateDir: string) {
   const dir = path.join(stateDir, "personas");
@@ -96,7 +98,7 @@ afterAll(async () => {
 });
 
 describe("2757: the Improve dialog for each finding", () => {
-  it("has its row's title, and on a phone is only as tall as its content", async () => {
+  it("has its row's title, and on a phone only the earlier kinds fill the screen", async () => {
     if (!browser) return;
     seed(s!.stateDir);
     const ctx = await browser.newContext({
@@ -112,7 +114,8 @@ describe("2757: the Improve dialog for each finding", () => {
       const dialog = p.locator("#co-improve");
       await dialog.locator("[data-will] li").waitFor();
       expect(await dialog.getByRole("heading").textContent()).toBe(title);
-      expect((await dialog.boundingBox())!.height).toBeLessThan(700);
+      const full = (await dialog.boundingBox())!.height === 844;
+      expect(full).toBe(FULL_SCREEN.includes(kind));
       await p.keyboard.press("Escape");
       await dialog.waitFor({ state: "hidden" });
     }

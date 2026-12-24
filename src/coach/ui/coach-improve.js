@@ -278,6 +278,14 @@ export function applyParts(f, wide) {
 export const denialsTitleKey = (n) =>
   n === 1 ? "co.pg.title.denialsOnce" : "co.pg.title.denials";
 
+const FITTED = [
+  "ask_wait",
+  "msg_repeat",
+  "repeat_ask",
+  "trivial_ask",
+  "relay",
+];
+
 const improveTitle = (f) => {
   if (f.kind !== "denials")
     return t(`co.pg.title.${f.kind}`, { agent: f.agent });
@@ -337,6 +345,7 @@ export function improveActions(c) {
         id: "co-improve",
         kind: "panel",
         size: "md",
+        sheet: !FITTED.includes(f.kind),
         title: improveTitle(f),
         body: improveDialogBody(f),
         foot: improveWillHtml(f),

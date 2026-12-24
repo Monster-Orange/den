@@ -4626,7 +4626,7 @@
     "co.pg.did.ask_wait": "te hace esperar menos",
     "co.pg.did.msg_repeat": "repite menos mensajes",
     "co.pg.did.msg_no_reply": "deja menos mensajes sin respuesta",
-    "co.pg.did.repeat_ask": "te repite menos preguntas",
+    "co.pg.did.repeat_ask": "te hace repetirte menos",
     "co.pg.did.trivial_ask": "te pregunta menos cosas menores",
     "co.pg.did.relay": "reenvía menos peticiones tuyas como suyas",
     "co.pg.reason.file_being_written":
@@ -4647,7 +4647,7 @@
     "co.pg.title.ask_wait": "{agent} espera mucho tus respuestas",
     "co.pg.title.msg_repeat": "{agent} envía el mismo mensaje otra vez",
     "co.pg.title.msg_no_reply": "Los mensajes de {agent} quedan sin respuesta",
-    "co.pg.title.repeat_ask": "{agent} te pregunta lo mismo otra vez",
+    "co.pg.title.repeat_ask": "Tuviste que volver a pedirle lo mismo a {agent}",
     "co.pg.title.trivial_ask":
       "{agent} te pregunta cosas que podría decidir solo",
     "co.pg.title.relay": "{agent} reenvía tus peticiones como suyas",
