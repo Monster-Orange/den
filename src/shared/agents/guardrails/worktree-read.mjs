@@ -84,12 +84,19 @@ function ownsCommon(repo, common) {
 
 const isLink = (p) => fs.lstatSync(path.resolve(p)).isSymbolicLink();
 
-export function worktreesOf(repo, home = process.env.HOME) {
+function asAtLaunch(pins, repo, common) {
+  if (!pins) return true;
+  const [top, git_] = pins[repo] ?? [];
+  return !!top && checkoutOf(repo) === top && common === git_;
+}
+
+export function worktreesOf(repo, home = process.env.HOME, pins = null) {
   try {
     if (isLink(repo)) return [];
     const common = git(repo, ["rev-parse", "--git-common-dir"]).trim();
     const shared = real(path.resolve(repo, common));
-    if (!shared || !ownsCommon(repo, shared)) return [];
+    if (!shared || !asAtLaunch(pins, repo, shared)) return [];
+    if (!ownsCommon(repo, shared)) return [];
     const registry = ownRegistry(shared);
     if (!registry) return [];
     const mine = home && real(home);
@@ -114,9 +121,14 @@ function askedPath(input) {
   return real(path.resolve(input.cwd ?? process.cwd(), asked));
 }
 
-export function readsWorktree(input, repos) {
+export function readsWorktree(input, repos, pins = null) {
   const at = askedPath(input);
-  return !!at && repos.some((r) => worktreesOf(r).some((t) => under(at, t)));
+  return (
+    !!at &&
+    repos.some((r) =>
+      worktreesOf(r, process.env.HOME, pins).some((t) => under(at, t)),
+    )
+  );
 }
 
 const SECRET_NAME =
@@ -163,8 +175,8 @@ const inCheckout = (at, repos) =>
     return !!to && under(at, to);
   });
 
-function decision(input, allowed, repos) {
-  if (readsWorktree(input, repos)) return { permissionDecision: "allow" };
+function decision(input, allowed, repos, pins) {
+  if (readsWorktree(input, repos, pins)) return { permissionDecision: "allow" };
   if (!readsAllowed(input, allowed)) return null;
   if (input.tool_name !== "Grep" || !holdsSecret(askedPath(input)))
     return { permissionDecision: "allow" };
@@ -182,7 +194,13 @@ function main() {
       a === flag && all[i + 1] ? [all[i + 1]] : [],
     );
   const input = JSON.parse(fs.readFileSync(0, "utf8"));
-  const made = decision(input, valuesOf("--allow"), valuesOf("--repo"));
+  const [pin] = valuesOf("--pin");
+  const made = decision(
+    input,
+    valuesOf("--allow"),
+    valuesOf("--repo"),
+    pin ? JSON.parse(pin) : null,
+  );
   if (!made) return;
   process.stdout.write(
     JSON.stringify({
