@@ -5,6 +5,7 @@ import { agentPrincipalOf } from "../sign-in/request-guard.js";
 import { searchWithoutCsrf } from "../sign-in/page-token.js";
 import { pathMatches } from "../sign-in/route-classes.js";
 import { sendJson } from "../ui/server/http-helpers.js";
+import { inboxAnswer, inboxOutdate } from "./hub-inbox-answers.js";
 
 export const HUB_PROXY_PREFIX = "/hub";
 const HUB_CALLBACK = "/hub/callback";
@@ -109,7 +110,7 @@ function inboxRead(
   if (method === "GET" && o.sub === "/api/inbox") {
     const known = searchWithoutCsrf(req.url ?? "/")
       ? null
-      : deps.known?.(o.agentId);
+      : (deps.known ?? inboxAnswer)(o.agentId);
     if (known !== null && known !== undefined) {
       sendJson(res, known);
       return { ...deps, served: true };
@@ -120,7 +121,7 @@ function inboxRead(
     method !== "HEAD" &&
     (o.sub !== "/mcp" || o.rpc === "tools/call");
   const outdate = () => {
-    if (writes) quietly(() => deps.outdate?.(o.agentId));
+    if (writes) quietly(() => (deps.outdate ?? inboxOutdate)(o.agentId));
   };
   outdate();
   return {

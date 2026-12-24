@@ -8575,9 +8575,6 @@ async function handleRequest(
     return;
   }
 
-  const deliveries = pathname.startsWith("/hub/")
-    ? await import("../../hub-link/hub-delivery-service.js")
-    : null;
   if (
     await handleHubProxy(req, res, pathname, {
       upstream: (who) =>
@@ -8594,8 +8591,6 @@ async function handleRequest(
           who,
         ),
       ...hubMcpHooks(getStateDir()),
-      known: (a) => deliveries?.inboxAnswer(a) ?? null,
-      outdate: (a) => deliveries?.inboxOutdate(a),
       onHubAnswer: (agentId, o) => {
         if (o.status === 401) {
           forgetHubToken();

@@ -42,6 +42,7 @@ import {
   streamHealthy,
   type InboxSettings,
 } from "./hub-inbox-watch.js";
+import { inboxOutdate, setInboxSource } from "./hub-inbox-answers.js";
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { embedSettings } from "../apps/embed-settings.js";
@@ -215,6 +216,7 @@ export function dropDeliveryState(): void {
   pumpTimer = null;
   loop = null;
   inbox = null;
+  setInboxSource(null);
   streamUrl = null;
   heldSaid.clear();
 }
@@ -664,14 +666,6 @@ export function noteWhoami(
   installInbox = !!w?.features?.includes("inbox.install");
 }
 
-export function inboxAnswer(agent: string): unknown {
-  return inbox?.answer(agent) ?? null;
-}
-
-export function inboxOutdate(agent: string): void {
-  inbox?.outdate(agent);
-}
-
 export function deliveryAckHeld(): boolean {
   return ackHeldOn;
 }
@@ -744,6 +738,7 @@ export async function startDeliveries(o: StartOpts): Promise<void> {
     log: o.log,
   });
   const w = inbox;
+  setInboxSource(w);
   inboxTimer = setInterval(() => {
     void inboxSettings()
       .then((v) => (settings = v))
