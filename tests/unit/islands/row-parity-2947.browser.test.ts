@@ -111,6 +111,29 @@ const CASES: [string, Row][] = [
     },
   ],
   [
+    "toggle changed by the person looking",
+    {
+      ...base,
+      kind: "toggle",
+      id: "a.you",
+      label: "Mine",
+      checked: true,
+      last: { ...LAST, you: true },
+    },
+  ],
+  [
+    "toggle changed by the person looking a moment ago",
+    {
+      ...base,
+      now: "2025-01-02T03:04:15Z",
+      kind: "toggle",
+      id: "a.younow",
+      label: "Mine",
+      checked: true,
+      last: { ...LAST, you: true },
+    },
+  ],
+  [
     "toggle, plain",
     { kind: "toggle", id: "a.plain", label: "Plain", checked: false },
   ],

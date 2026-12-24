@@ -19,7 +19,7 @@ export interface RowData {
   style?: string;
   options?: { value: string; label: string; hint?: string }[];
   who?: unknown[];
-  last?: { at?: string; by?: string } | null;
+  last?: { at?: string; by?: string; you?: boolean } | null;
   now?: Date | string | number;
   zone?: string;
   lang?: string;
@@ -85,10 +85,18 @@ function When({ row, lang }: { row: RowData; lang: string }) {
   };
   const text = at ? formatTime(at, opts) : "";
   if (!at || !text) return <>{kitT(lang, "kit.setrow.never")}</>;
+  const you = Boolean(row.last?.you);
+  const now = row.now ? new Date(row.now) : new Date();
+  if (you && Math.abs(now.getTime() - new Date(at).getTime()) < 45_000)
+    return (
+      <time dateTime={new Date(at).toISOString()}>
+        {kitT(lang, "kit.setrow.lastyounow")}
+      </time>
+    );
   return (
     <Sentence
       lang={lang}
-      keyName="kit.setrow.last"
+      keyName={you ? "kit.setrow.lastyou" : "kit.setrow.last"}
       vars={{ who: row.last?.by ?? "" }}
       time={
         <time
