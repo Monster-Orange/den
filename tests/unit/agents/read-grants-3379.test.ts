@@ -9,6 +9,12 @@ import {
   readGrants,
   removeReadGrant,
 } from "../../../src/agents/read-grants.js";
+import {
+  removeRecord,
+  restoreRecord,
+  writeRecord,
+  type AgentRecord,
+} from "../../../src/shared/agents/records.js";
 
 let tmp: string;
 let home: string;
@@ -109,5 +115,37 @@ describe("the grants kept per agent (issue 3379)", () => {
     expect(readGrants(stateDir, { ...who, agent: "other" })).toEqual([]);
     removeReadGrant(stateDir, who, "/x/logs");
     expect(readGrants(stateDir, who)).toEqual([]);
+  });
+});
+
+describe("grants go with the agent they were given to (issue 3424)", () => {
+  const who = { workspace: "den", agent: "builder" };
+  const born = () =>
+    writeRecord(stateDir, {
+      id: "builder",
+      workspace: "den",
+      resumeToken: "t",
+      startedAt: "2026-12-23T00:00:00.000Z",
+    } as AgentRecord);
+  const grant = (p: string) =>
+    addReadGrant(stateDir, who, { path: p, by: "person", at: "now" });
+  const paths = () => readGrants(stateDir, who).map((g) => g.path);
+
+  it("a new agent with a removed agent's id has none of them", () => {
+    born();
+    grant("/a");
+    removeRecord(stateDir, "builder");
+    born();
+    expect(paths()).toEqual([]);
+    grant("/b");
+    expect(paths()).toEqual(["/b"]);
+  });
+
+  it("an undone removal brings them back", () => {
+    born();
+    grant("/a");
+    removeRecord(stateDir, "builder");
+    restoreRecord(stateDir, "builder");
+    expect(paths()).toEqual(["/a"]);
   });
 });

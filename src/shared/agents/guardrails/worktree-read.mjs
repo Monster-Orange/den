@@ -47,6 +47,17 @@ function checkoutOf(repo) {
   return at;
 }
 
+const gitDirNamedBy = (top) =>
+  real(path.resolve(top, readGitFile(top).slice("gitdir:".length).trim()));
+
+const keptInside = (top, common) =>
+  under(common, top) && path.basename(common) !== ".git";
+
+function setToWorkIn(common, top) {
+  const tree = git(common, ["config", "-f", "config", "core.worktree"]).trim();
+  return real(path.resolve(common, tree)) === top;
+}
+
 function namedBack(top) {
   const dot = path.join(top, ".git");
   const entry = path.resolve(top, readGitFile(top).slice(7).trim());
@@ -65,12 +76,17 @@ function ownsCommon(repo, common) {
   const dot = path.join(top, ".git");
   const st = fs.lstatSync(dot);
   if (st.isDirectory()) return common === real(dot);
-  const registry = ownRegistry(common);
-  return st.isFile() && pointsBack(top, registry) && namedBack(top);
+  if (!st.isFile()) return false;
+  if (gitDirNamedBy(top) === common)
+    return keptInside(top, common) || setToWorkIn(common, top);
+  return pointsBack(top, ownRegistry(common)) && namedBack(top);
 }
+
+const isLink = (p) => fs.lstatSync(path.resolve(p)).isSymbolicLink();
 
 export function worktreesOf(repo, home = process.env.HOME) {
   try {
+    if (isLink(repo)) return [];
     const common = git(repo, ["rev-parse", "--git-common-dir"]).trim();
     const shared = real(path.resolve(repo, common));
     if (!shared || !ownsCommon(repo, shared)) return [];
@@ -141,11 +157,18 @@ function holdsSecret(dir) {
   return false;
 }
 
+const inCheckout = (at, repos) =>
+  repos.some((r) => {
+    const to = real(r);
+    return !!to && under(at, to);
+  });
+
 function decision(input, allowed, repos) {
   if (readsWorktree(input, repos)) return { permissionDecision: "allow" };
   if (!readsAllowed(input, allowed)) return null;
   if (input.tool_name !== "Grep" || !holdsSecret(askedPath(input)))
     return { permissionDecision: "allow" };
+  if (inCheckout(askedPath(input), repos)) return null;
   return {
     permissionDecision: "deny",
     permissionDecisionReason:
