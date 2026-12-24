@@ -629,6 +629,15 @@ export const ROUTES: readonly RouteEntry[] = [
     "issue 352: a person changes one's url or bearer reference, or removes it; a person's only (an agent asks with project_mcp_update or project_mcp_remove)",
   ),
   R(
+    "/api/workspaces/:ws/agent-reads",
+    "issue 3379: what each agent may also read",
+  ),
+  M(
+    ["POST"],
+    "/api/workspaces/:ws/agent-reads",
+    "issue 3379: a person adds or removes a folder an agent may read; a person's only",
+  ),
+  R(
     "/api/workspaces/:ws/agent-modes",
     "issue 225: a project's mode and each agent's actual mode with where it comes from",
   ),

@@ -6,6 +6,7 @@ import {
   type AgentsPageServer,
 } from "../server/helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
+import { seeWhatsNew } from "../server/helpers/whats-new-seen.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const BROWSERS = ["chromium", "webkit"] as const;
@@ -40,6 +41,7 @@ async function open(
     colorScheme: scheme,
     reducedMotion: "reduce",
   });
+  await seeWhatsNew(ctx, s!.base);
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base, "/");
   await p.waitForFunction(() => "denShell" in window, undefined, {
@@ -306,6 +308,8 @@ const row = (p: Page) =>
       clipped,
       countGap: w - (rect("#den-bell .den-bell-n")?.right ?? w),
       countSeen: (rect("#den-bell .den-bell-n")?.width ?? 0) > 0,
+      count: rect("#den-bell .den-bell-n")!.toJSON() as DOMRect,
+      bell: rect("#den-bell")!.toJSON() as DOMRect,
       spoken: q("#ws-pill")!.getAttribute("aria-label") ?? "",
       sideways: document.documentElement.scrollWidth - w,
       envW: rect("#env-btn")?.width ?? 0,
@@ -344,6 +348,13 @@ describe("the phone bar is one row (issue 3091, approved mock version 7)", () =>
         expect(d.envW).toBe(0);
         expect(d.countSeen).toBe(true);
         expect(d.countGap).toBeGreaterThanOrEqual(4);
+        expect([d.bell.width, d.bell.height].map(Math.round)).toEqual([44, 44]);
+        expect({
+          left: d.count.left >= d.bell.left - 0.5,
+          top: d.count.top >= d.bell.top - 0.5,
+          right: d.count.right <= d.bell.right + 0.5,
+          bottom: d.count.bottom <= d.bell.bottom + 0.5,
+        }).toEqual({ left: true, top: true, right: true, bottom: true });
         for (const n of NAMES) expect(d.spoken).toContain(n);
         expect(d.sideways).toBeLessThanOrEqual(0);
         await p.context().close();

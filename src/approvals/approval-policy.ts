@@ -74,6 +74,11 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "widens",
     why: "an agent out of the sandbox can write Den's own files (issue 1328); back in only narrows",
   },
+  agent_read_allow: {
+    personal: "keep",
+    risk: "widens",
+    why: "an agent reads a folder or file outside its project (issue 3379)",
+  },
   project_mcp_add: {
     personal: "keep",
     risk: "critical",
@@ -180,6 +185,16 @@ export const HELD_WRITE_RISK: Readonly<
     why: "puts agents from before the agent sandbox into it: it narrows what they may do",
   },
   service_try: { risk: "routine", why: "starts a service locally" },
+  db_rollback_rehearse: {
+    personal: "keep",
+    risk: "critical",
+    why: "builds and runs a project's images against a copy of its data",
+  },
+  image_rollback_keep: {
+    personal: "keep",
+    risk: "critical",
+    why: "tags an image and may remove an older rollback tag",
+  },
   verify_run: {
     personal: "keep",
     risk: "critical",

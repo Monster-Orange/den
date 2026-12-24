@@ -1,6 +1,3 @@
-import * as fs from "fs";
-import * as os from "os";
-import * as path from "path";
 import { describe, expect, it } from "@jest/globals";
 import { COACH_DEFAULTS } from "../../../src/coach/settings.js";
 import { stuckTick } from "../../../src/coach/stuck-watch.js";
@@ -9,6 +6,9 @@ import {
   type NpmFetch,
 } from "../../../src/coach/release-steps.js";
 import type { GhGraphql } from "../../../src/github/watch/gh-http.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-04T12:00:00Z");
@@ -107,7 +107,7 @@ function deps(
   return {
     b,
     d: {
-      stateDir: fs.mkdtempSync(path.join(os.tmpdir(), "steps-2280-")),
+      stateDir: makeTemp("steps-2280-"),
       settings: () => ({
         ...COACH_DEFAULTS,
         findings: { ...COACH_DEFAULTS.findings },
@@ -305,7 +305,7 @@ describe("issue 2280: sources, calls and the cache", () => {
     expect(n.gets).toHaveLength(1);
     await stuckTick({
       ...d,
-      stateDir: fs.mkdtempSync(path.join(os.tmpdir(), "steps-2280-")),
+      stateDir: makeTemp("steps-2280-"),
     });
     expect(g.calls).toHaveLength(2);
     expect(n.gets).toHaveLength(2);

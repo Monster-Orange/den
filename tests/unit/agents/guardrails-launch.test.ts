@@ -395,3 +395,26 @@ describe("the server agent's launch (ON-6): it talks with the person, it hands n
     expect(o.decision).toBe("block");
   });
 });
+
+describe("reading the project's worktrees (#3379)", () => {
+  it("adds the read hook for the project's repos, with or without guardrails", () => {
+    const planner = loadPersonas(STARTER_PERSONAS).get("planner")!;
+    for (const guardrails of [planner.guardrails, { hooks: false }]) {
+      const inp = {
+        ...input({ ...planner, guardrails } as Persona),
+        worktreeRepos: ["/repos/app", "/repos/lib"],
+      };
+      const out = getRuntime("den-claude")!.launch(inp);
+      const settings = JSON.parse(
+        out.files![path.join(inp.filesDir, "settings.json")],
+      );
+      const entry = settings.hooks.PreToolUse.find(
+        (h: { matcher?: string }) => h.matcher === "Read|Grep|Glob",
+      );
+      const command = entry.hooks[0].command as string;
+      expect(command).toContain(path.join("guardrails", "worktree-read.mjs"));
+      expect(command).toContain("/repos/app");
+      expect(command).toContain("/repos/lib");
+    }
+  });
+});

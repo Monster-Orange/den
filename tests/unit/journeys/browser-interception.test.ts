@@ -1,8 +1,5 @@
 
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import * as fs from "fs";
-import * as os from "os";
-import * as path from "path";
 
 import {
   buildBrowserToolset,
@@ -19,6 +16,9 @@ import { SnapshotStore } from "../../../src/gate/pillars/journeys/tools/snapshot
 import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { TEST_APP, testLedgerRegistry } from "./fixtures/test-app.js";
 import type { JourneysWebApiConfig } from "../../../src/gate/pillars/journeys/app-config.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const WEB_BASE = "http://localhost:3000";
 const API_BASE = "http://localhost:8000";
@@ -68,7 +68,7 @@ async function makeFeed(
 
   const ledger = new RunLedger(testLedgerRegistry());
   const store = new SnapshotStore(
-    fs.mkdtempSync(path.join(os.tmpdir(), "jrn-int-")),
+    makeTemp("jrn-int-"),
   );
   const toolset = buildBrowserToolset({
     env: {

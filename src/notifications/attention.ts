@@ -43,6 +43,16 @@ export function typingHeld(
   return out;
 }
 
+export function withApprovals(
+  why: ReadonlyMap<string, string>,
+  approvalActors: Iterable<string>,
+): Map<string, string> {
+  const out = new Map<string, string>(why);
+  for (const actor of approvalActors)
+    if (actor.startsWith("agent:")) out.set(actor.slice(6), "approval");
+  return out;
+}
+
 export function deliveryHeld(
   why: ReadonlyMap<string, string>,
   paused: Iterable<string> = [],
@@ -128,6 +138,10 @@ export class Attention {
     } catch {
       /* empty */
     }
+  }
+
+  refilled(): boolean {
+    return !this.orphansLeft;
   }
 
   waitingNow(): Map<string, WaitingWhy> {

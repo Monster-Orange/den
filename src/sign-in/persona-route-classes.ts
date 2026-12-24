@@ -46,6 +46,11 @@ export const PERSONA_ROUTES: readonly Entry[] = [
   ),
   M(
     ["POST"],
+    "/api/hub/personas/copy-all/run",
+    "issue 2474: a person copies the list they saw to Hub from the Personas page; never an agent's token",
+  ),
+  M(
+    ["POST"],
     "/api/hub/personas/read",
     "issue 2344: reads Hub's personas again now",
   ),

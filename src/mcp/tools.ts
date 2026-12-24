@@ -53,6 +53,10 @@ export {
   versionBefore,
 } from "./tool-context.js";
 export type { ToolContext, DenTool } from "./tool-context.js";
+import {
+  dbRollbackRehearseTool,
+  imageRollbackKeepTool,
+} from "./rehearsal-tools.js";
 export { READ_TOOL_NAMES } from "./read-tools.js";
 export { ACTION_TOOL_NAMES } from "./action-tools.js";
 export {
@@ -64,6 +68,8 @@ const APPROVAL_TOOLS = [
   ...HELD_BASE,
   agentStopTool,
   agentRestartTool,
+  dbRollbackRehearseTool,
+  imageRollbackKeepTool,
   serviceExecTool,
 ];
 export const APPROVAL_TOOL_NAMES = APPROVAL_TOOLS.map((t) => t.name);
@@ -111,6 +117,8 @@ export function toolsFor(cfg: ResolvedMcpConfig, scope?: McpScope): DenTool[] {
 }
 
 const WORKSPACE_TOOLS = new Set([
+  "db_rollback_rehearse",
+  "image_rollback_keep",
   "status",
   "services",
   "applications",

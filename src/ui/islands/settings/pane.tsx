@@ -41,6 +41,16 @@ const touched = (row: HTMLElement | null): boolean =>
         !c.selectedOptions[0]?.defaultSelected,
     ));
 
+const inUse = (row: HTMLElement): boolean => {
+  const at = document.activeElement;
+  return (
+    row.contains(at) &&
+    !!at?.matches(
+      "textarea, input:not([type=checkbox]):not([type=radio]):not([type=button])",
+    )
+  );
+};
+
 const hostOf = (body: HTMLElement, id: string): HTMLElement | null =>
   body.querySelector<HTMLElement>(`[data-react-row="${CSS.escape(id)}"]`);
 
@@ -89,7 +99,7 @@ function Overlay<Data>({
       const found = slotOf(body, r.id);
       const host =
         hostOf(body, r.id) ??
-        (found && !touched(found) ? hostFor(found) : null);
+        (found && !touched(found) && !inUse(found) ? hostFor(found) : null);
       if (host) seen.set(r.id, host);
     }
     return seen;

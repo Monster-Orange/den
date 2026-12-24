@@ -44,6 +44,8 @@ const NOT_TOOLS: Readonly<Record<string, string>> = {
   ambiguous_project: "a den_ask refusal code",
   no_lead: "a den_ask refusal code",
   lead_not_running: "a den_ask refusal code",
+  agent_not_running: "a den_ask refusal code",
+  cannot_name_agent: "a den_ask refusal code",
   refused_by_setting: "a den_ask refusal code",
   not_your_ask: "a den_ask refusal code",
   unknown_ask: "a den_ask refusal code",

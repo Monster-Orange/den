@@ -39,6 +39,7 @@ import {
   withEnvMask,
   withoutEnvGuard,
   sandboxRefusalHooks,
+  withReadHooks,
   type GateRouteArgs,
 } from "./guardrails.js";
 import { ENV_HOLD_FILE, envHoldScript } from "./env-hold.js";
@@ -645,12 +646,17 @@ function common(input: LaunchInput): {
         })
       : null,
   );
-  const allHooks = input.attention
+  const watched = input.attention
     ? mergeHooks(
         hooks,
         subagentHooks(input.attention.base, input.attention.call),
       )
     : hooks;
+  const allHooks = withReadHooks(
+    watched,
+    input.worktreeRepos,
+    input.readGrants,
+  );
   const den = input.denToolsAllowed ? denToolRules(input.mcp.name) : null;
   const hubAllow =
     input.mcp.hub?.allowTools === true
@@ -781,6 +787,11 @@ export function subagentEnv(input: LaunchInput): Record<string, string> {
       }
     : {};
 }
+
+const NO_RESUME_QUESTION = {
+  CLAUDE_CODE_RESUME_THRESHOLD_MINUTES: "525600",
+  CLAUDE_CODE_RESUME_TOKEN_THRESHOLD: "1000000000",
+};
 
 function binFor(input: LaunchInput): string {
   if (input.bin) return input.bin;
@@ -917,7 +928,11 @@ export const denClaude: Runtime = {
         ...nameArg(input.sessionLabel),
         ...c.argv,
       ],
-      env: { ...subagentEnv(input), ...envHold(input).env },
+      env: {
+        ...subagentEnv(input),
+        ...envHold(input).env,
+        ...NO_RESUME_QUESTION,
+      },
       files: { ...c.files, ...envHold(input).files },
       warnings: [...c.warnings, ...modeWarnings],
     };

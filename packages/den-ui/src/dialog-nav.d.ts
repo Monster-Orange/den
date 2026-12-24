@@ -114,6 +114,7 @@ export interface DialogNavTreePane {
   title: string;
   href: string;
   terms?: string;
+  entries?: { id: string; label: string; terms?: string }[];
 }
 
 export interface DialogNavTree {
@@ -121,7 +122,7 @@ export interface DialogNavTree {
   projects?: {
     label: string;
     items: { id: string; label: string; color?: string; note?: string }[];
-    panes: { id: string; title: string; terms?: string }[];
+    panes: { id: string; title: string; terms?: string; entries?: { id: string; label: string; terms?: string }[] }[];
     href: string;
     recent?: string[];
   };

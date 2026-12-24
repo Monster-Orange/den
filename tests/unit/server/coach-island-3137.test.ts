@@ -27,7 +27,7 @@ describe("3137: the Coach page's words are keys in en, es and ja", () => {
   });
 
   it("every finding kind has a title and every cost unit a sentence", () => {
-    expect(FINDING_KINDS.length).toBe(12);
+    expect(FINDING_KINDS.length).toBe(13);
     expect(COST_UNITS.length).toBeGreaterThan(0);
     const cat = catalogOf("en");
     for (const k of FINDING_KINDS)

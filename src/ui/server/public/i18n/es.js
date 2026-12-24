@@ -867,6 +867,12 @@
     "busy.edgeW": "Iniciando el edge…",
     "busy.edgeS": "Edge iniciado",
     "busy.edgeF": "El edge no se inició.",
+    "edge.adopted.title":
+      "den-edge gestiona ahora este edge",
+    "edge.adopted.line":
+      "den-edge gestiona ahora este edge, así que Den no lo cambia. Para devolverlo, deshaz el traspaso en den-edge. Puede que haya que volver a iniciar sesión, porque la cookie de inicio de sesión de Den lleva el nombre de su puerto web y ese puerto puede cambiar.",
+    "edge.adopted.docs":
+      "Cómo deshacerlo",
     "busy.testPersonW": "Configurando la persona de prueba…",
     "busy.testPersonS": "Persona de prueba configurada",
     "busy.testPersonF": "La persona de prueba no se configuró.",
@@ -2613,6 +2619,10 @@
       'Añadir el repositorio de {path} al proyecto "{workspace}"',
     "ap.do.repo_add.new":
       'Añadir el repositorio de {path} a un proyecto nuevo "{workspace}"',
+    "ap.do.db_rollback_rehearse":
+      "¿Ensayar una reversión de base de datos de {service} ({stack}, {project}) en una copia desechable?",
+    "ap.do.image_rollback_keep":
+      "¿Guardar la imagen actual de {service} ({stack}, {project}) como imagen de reversión?",
     "ap.do.service_try": "Iniciar {service}",
     "ap.do.den_restart": "Reiniciar Den ({reason})",
     "ap.do.den_update": "Actualizar Den a {version} ({reason})",
@@ -2775,6 +2785,32 @@
       'Primero activa el proyecto "{project}", para que pueda funcionar.',
     "ap.det.service_try.up":
       'Ejecuta el "up" local del servicio, como hace Iniciar en la página Servicios.',
+    "ap.det.db_rollback_rehearse.service":
+      "Servicio: {service}, stack {stack}, proyecto {project}",
+    "ap.det.db_rollback_rehearse.database":
+      "Base de datos: una copia {image} nueva, cargada desde el volcado",
+    "ap.det.db_rollback_rehearse.dump": "Volcado: {path}, {size}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.applies": "Aplica: {path}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.undoes": "Deshace: {path}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.builds":
+      "Construye: {service} desde {folder} (la construcción puede descargar; la copia en marcha no puede salir a la red)",
+    "ap.det.db_rollback_rehearse.starts":
+      "Luego arranca: la imagen actual de {service}, {image}, con su configuración, contraseñas incluidas",
+    "ap.det.db_rollback_rehearse.health":
+      "Comprobación de salud: la del propio servicio. No se muestra el comando porque puede contener parte de una contraseña.",
+    "ap.det.db_rollback_rehearse.role":
+      "El cambio y su reversión se ejecutan con el rol de base de datos {role}",
+    "ap.det.db_rollback_rehearse.apart":
+      "Aislada mientras corre: red privada propia sin salida, sin puertos publicados, ningún volumen del stack",
+    "ap.det.db_rollback_rehearse.after":
+      "Después: borra solo lo que creó este ensayo. Límite de {minutes} minutos.",
+    "ap.det.image_rollback_keep.service":
+      "Servicio: {service}, stack {stack}, proyecto {project}",
+    "ap.det.image_rollback_keep.image": "Imagen que ejecuta: {image}",
+    "ap.det.image_rollback_keep.tag": "Etiqueta nueva: {tag}",
+    "ap.det.image_rollback_keep.keeps":
+      "Nada se reinicia. Den guarda las {count} imágenes de reversión más recientes de {service}.",
+    "ap.det.image_rollback_keep.removes": "Borra: {tag}",
     "ap.det.service_try.command": "Comando: {command}",
     "ap.det.service_try.reports":
       "Den informa del código de salida y de las últimas líneas de su salida.",
@@ -2883,6 +2919,8 @@
     "ap.det.agent_stop.stopped": "Ya está detenido.",
     "ap.det.agent_stop.midturn":
       "Está en medio de un turno: Den lo detiene cuando termine.",
+    "ap.det.agent_stop.prompt":
+      "Está esperando una respuesta: Den lo detiene ahora.",
     "ap.det.agent_stop.idle": "Está libre: Den lo detiene ahora.",
     "ap.det.agent_stop.remove":
       "Cada uno se elimina tras detenerse: su historial queda en la auditoría.",
@@ -2930,6 +2968,13 @@
       "Está en marcha: Den lo reinicia tras su turno, en la misma conversación, con el cambio.",
     "ap.det.agent_sandbox_set.stopped":
       "Está detenido: su próximo inicio tiene el cambio.",
+    "ap.det.agent_read_allow.what":
+      "Esto permite que {agent} (proyecto {project}) lea {path}.",
+    "ap.det.agent_read_allow.then":
+      "Se reinicia al terminar su turno, en la misma conversación, para poder leerlo. Puedes quitarlo en {settings} cuando quieras.",
+    "ap.det.agent_read_allow.stopped":
+      "Está detenido: su próximo inicio tiene el cambio. Puedes quitarlo en {settings} cuando quieras.",
+    "ap.do.agent_read_allow": "{agent}: leer {path}",
     "ap.do.agent_sandbox_set": "{agent}: de vuelta en el sandbox",
     "ap.do.agent_sandbox_set.loosens": "Esto saca a {agent} del sandbox",
     "ap.det.setting_change.widens":
@@ -3104,6 +3149,17 @@
       "Modo de los agentes: este proyecto (reemplaza el valor por defecto de todo Den)",
     "set.workspace.agents_mode.d":
       "El modo en que funcionan los agentes de este proyecto, por encima del valor por defecto de todo Den. Cuál gana: el propio ajuste de un agente, luego el proyecto, luego el valor por defecto de todo Den, luego su persona. Cada agente dice abajo su modo y de dónde viene. Un cambio llega a los agentes en marcha después de su turno, solo.",
+    "set.workspace.agent_reads": "Qué más puede leer cada agente",
+    "set.workspace.agent_reads.d": "Los agentes aislados leen las carpetas principales de este proyecto. Añade aquí una carpeta para que un agente también la lea. No se pueden añadir los archivos, claves ni secretos de Den. Los agentes pueden leer todos los árboles de trabajo de este proyecto.",
+    "reads.none": "ninguna",
+    "reads.count": "{n} permitidas",
+    "reads.coach": "Permitido por ti, {when}, desde Coach",
+    "reads.person": "Añadido por ti, {when}",
+    "reads.remove": "Quitar",
+    "reads.removeL": "Quitar {path} de {agent}",
+    "reads.addL": "Añadir una carpeta para {agent}",
+    "reads.path": "Carpeta o archivo",
+    "reads.add": "Añadir una carpeta…",
     "set.workspace.mcp_servers":
       "MCP adicionales de los agentes: este proyecto",
     "set.workspace.mcp_servers.d":
@@ -3269,6 +3325,8 @@
     "crit.k.project_event_feed_remove": "Quitar un canal de eventos de una app",
     "crit.k.hub_project_create": "Crear un proyecto en Hub",
     "crit.k.hub_link": "Vincular un proyecto con Hub",
+    "crit.k.db_rollback_rehearse": "Ensayar una reversión de base de datos",
+    "crit.k.image_rollback_keep": "Guardar una imagen de reversión",
     "crit.k.service_try": "Probar un servicio",
     "crit.k.verify_run": "Ejecutar comprobaciones en un entorno",
     "crit.k.pr_close": "Cerrar una pull request",
@@ -3278,6 +3336,7 @@
     "crit.k.agent_stop": "Detener agentes",
     "crit.k.agent_restart": "Reiniciar agentes",
     "crit.k.agent_sandbox_set": "Cambiar el aislamiento de un agente",
+    "crit.k.agent_read_allow": "Permitir que un agente lea más archivos",
     "crit.k.agent_import": "Traer un agente de otro sitio",
     "crit.k.persona_create": "Crear una persona",
     "crit.k.persona_update": "Cambiar una persona",
@@ -3443,12 +3502,25 @@
       "Los agentes con esta versión los reciben al arrancar o reiniciar. Una versión nueva vuelve a preguntar.",
     "pe.whatHub":
       "Las instrucciones con las que trabaja un agente. Las personas de Hub son de tu empresa. Edítalas en Hub.",
+    "pe.copyAll": "Copiar todas a Hub",
+    "pe.copyAll.ok": "Copiar {count} a Hub",
+    "pe.copyAll.nothing": "Todas las personas ya están en Hub.",
+    "pe.copyAll.done.one": "1 persona copiada a Hub.",
+    "pe.copyAll.done.n": "{count} personas copiadas a Hub.",
+    "pe.copyAll.see": "Verlas en Hub ↗",
+    "pe.copyAll.partTitle": "{done} de {total} copiadas a Hub",
+    "pe.copyAll.copied": "{name}: copiada.",
+    "pe.copyAll.seeOne": "Verla en Hub ↗",
+    "pe.copyAll.failed": "{name}: no se copió. {why}",
+    "pe.copyAll.why.hub_unreachable": "Hub no respondió.",
+    "pe.copyAll.why.persona_changed": "Cambió después de que viste la lista.",
+    "pe.copyAll.why.persona_gone": "Ya no está en este Den.",
     "ap.do.persona_copy_all": "Copiar {count} personas a Hub",
     "crit.k.persona_copy_all": "Copiar todas las personas a Hub",
-    "ap.det.persona_copy_all.copy": "{id}: copiar como {name}",
-    "ap.det.persona_copy_all.skip_match": "{id}: ya está en Hub, no se toca",
+    "ap.det.persona_copy_all.copy": "{name}: se copiará",
+    "ap.det.persona_copy_all.skip_match": "{name}: ya está en Hub, no se toca",
     "ap.det.persona_copy_all.rename":
-      "{id}: otra persona tiene este nombre, copiar como {name}",
+      "{name}: Hub tiene otra distinta, así que se copia como {to}",
     "ap.det.persona_copy_all.hub": "Copia al Hub en {hub}.",
     "ap.det.persona_copy_all.then":
       "Cada copia solo la ves tú en Hub. No se sobrescribe nada en Hub.",
@@ -3667,6 +3739,8 @@
     "peek.chipRunning": "En marcha",
     "peek.connecting": "Conectando con {name}…",
     "peek.noConnect": "No se pudo conectar con la terminal de {name}.",
+    "peek.noOpen": "No puedes abrir la terminal de {name}.",
+    "peek.noOpenWhy": "No puedes abrir la terminal de {name}: {why}",
     "peek.retry": "Reintentar",
     "peek.finished":
       "{name} terminó mientras mirabas. Ahora está inactivo para ti.",
@@ -3753,6 +3827,8 @@
     "bell.m.rsFailed": "{id} no se reinició",
     "bell.m.rsUnknown":
       "{id} no se reinició: Den no sabe cuándo termina su turno",
+    "bell.m.agentsRefreshedAsking":
+      "Reiniciados para las herramientas de Den {v}: {ids}. Necesitan respuesta: {waiting}",
     "bell.m.agentsRefreshed":
       "Reiniciados para las herramientas de Den {v}: {ids}",
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
@@ -3857,7 +3933,8 @@
     "bell.coach.today": "Hoy, {time}",
     "bell.m.coachWorth":
       "El Coach encontró {count} cosas que conviene hacer; la mayor, en {agent}.",
-    "bell.m.stuckDialog": "{name} te necesita: {line}",
+    "bell.m.stuckDialog":
+      "{name} está detenido y necesita tu respuesta: {line}",
     "bell.m.stuckDialogs": "{n} agentes te necesitan",
     "bell.m.capHeld":
       "{name} no se inició: hay {n} de {limit} agentes funcionando ({key}). Detén uno, o sube {key}.",
@@ -4377,8 +4454,34 @@
     "co.im.tellFail": "No se pudo avisar a {agent}. ¿Está en marcha?",
     "co.im.allow": "Permitirlo",
     "co.im.times": "denegado {n} veces",
-    "co.im.refused":
-      "Marca lo que quieras permitir. Al agente se le dirá que deje de pedir lo demás.",
+    "co.im.line": "Una línea en la persona, abajo",
+    "co.im.commands": "Comandos",
+    "co.im.days": "En los últimos {days} días.",
+    "co.im.noCommands":
+      "No se rechazó ningún comando en los últimos {days} días.",
+    "co.im.lines": "Líneas que se añaden a la persona {persona}",
+    "co.im.files": "Archivos que no pudo leer",
+    "co.im.files.lead":
+      "Read rechazado {n} veces en los últimos {days} días. Hasta 3 de las rutas:",
+    "co.im.files.none":
+      "Read rechazado {n} veces en los últimos {days} días. Den no guardó qué archivos.",
+    "co.im.hidden":
+      "Ningún ajuste puede abrir este archivo, así que no hay nada que permitir.",
+    "co.im.read": "Permitir que {agent} lea {path}",
+    "co.im.read.file": "Permitir que {agent} lea {path} (solo este archivo)",
+    "co.im.read.link": "Ajuste de aislamiento de {agent}",
+    "co.im.worktrees": "Los agentes pueden leer todos los árboles de trabajo de este proyecto.",
+    "co.ap.will.read": "Permitir que {agent} lea {path}. Primero te pide permiso en la campana, porque amplía lo que {agent} puede leer.",
+    "co.ap.waiting.reads": "La lectura de {paths} espera tu permiso.",
+    "co.ap.waiting.reads.lines": "Las líneas de la persona ya están. La lectura de {paths} espera tu permiso.",
+    "co.ap.will": "Aplicar hará esto:",
+    "co.ap.will.line":
+      "Añadir la línea de arriba a la persona {persona}. {agent} la sigue desde su próximo inicio.",
+    "co.ap.will.lines":
+      "Añadir las {n} líneas de arriba a la persona {persona}. {agent} las sigue desde su próximo inicio.",
+    "co.ap.will.files":
+      "Pedir a {agent} que deje de pedir archivos que ningún ajuste puede abrir.",
+    "co.ap.will.allow": "Dejar que {agent} ejecute {rule} sin preguntar.",
     "co.im.noAllow": "No se puede permitir aquí: solo un comando se puede.",
     "co.im.editLabel": "El texto que se añade",
     "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
@@ -4410,10 +4513,14 @@
     "co.ap.rev.denials": "Sí: edita la persona {persona}.",
     "co.ap.apply": "Aplicar",
     "co.ap.proposed": "Cambio propuesto: {change}",
+    "co.ap.change.subagent_fork":
+      "Indicar al perfil de {agent} ({persona}) que use un subagente de propósito general, no un fork, para buscar y comprobar.",
     "co.ap.change.subagent_opus":
       "Poner el modelo de subagentes de {persona} en Sonnet.",
+    "co.ap.rev.subagent_fork": "Sí: edita el perfil {persona}.",
     "co.ap.rev.subagent_opus":
       "Sí: vuelve a cambiarlo en la persona de {persona}.",
+    "co.ap.now.subagent_fork": "{persona} tiene las nuevas instrucciones.",
     "co.ap.now.subagent_opus":
       "El modelo de subagentes de {persona} ahora es Sonnet.",
     "co.ap.none": "Coach no tiene un cambio que proponer para este.",
@@ -4468,13 +4575,18 @@
       "Coach está desactivado. Actívalo para tener cada mañana una lista corta de cambios que valen la pena.",
     "co.pg.turnOn": "Activar",
     "co.pg.worth": "Vale la pena",
-    "co.pg.also": "También visto",
+    "co.pg.also": "Nada que cambiar",
     "co.pg.also.sub":
-      "Coach no tiene ningún cambio que sugerir. Avisar envía el hallazgo al agente.",
+      "Coach vio estas cosas, pero ningún ajuste las arregla. Avisar envía al agente una sola nota.",
+    "co.pg.applied": "Aplicado {when}",
+    "co.pg.told": "Enviado a {agent} a las {when}",
     "co.pg.earlier": "Qué hicieron tus cambios anteriores",
     "co.pg.numbers": "Todas las cifras, {from} – {to} · {n} agentes",
     "co.pg.numbers.one": "Todas las cifras, {from} – {to} · {n} agente",
     "co.pg.noworth": "Nada que valga la pena cambiar esta semana.",
+    "co.pg.notrunning": "no está en marcha",
+    "co.pg.start": "Iniciar {agent}",
+    "co.pg.told.waits": "Enviado el {when} · espera a que {agent} se inicie",
     "co.pg.tell": "Avisar",
     "co.pg.where": "{agent} · {project}",
     "co.pg.improved": "Mejorado {when}: {change}.",
@@ -4493,6 +4605,7 @@
     "co.pg.down.count": "bajó de {was} a {now}",
     "co.pg.up.count": "subió de {was} a {now}",
     "co.pg.earlier.line": "{what}: {change} desde que lo mejoraste el {when}.",
+    "co.pg.did.subagent_fork": "hace menos llamadas en forks con Opus",
     "co.pg.did.subagent_opus": "usa menos el modelo caro",
     "co.pg.did.polling": "consulta menos",
     "co.pg.did.no_rotation": "recorta menos su memoria",
@@ -4509,11 +4622,13 @@
       "porque el archivo se estaba escribiendo",
     "co.pg.reason.record_missing": "porque falta el registro",
     "co.pg.reason.read_failed": "por un motivo que Den no pudo determinar",
+    "co.pg.title.subagent_fork": "{agent} usa Opus en subagentes fork",
     "co.pg.title.subagent_opus":
       "{agent} usa el modelo más caro para tareas pequeñas",
     "co.pg.title.polling": "{agent} consulta demasiado",
     "co.pg.title.no_rotation": "{agent} lleva demasiado tiempo en marcha",
     "co.pg.title.denials": "A {agent} se le deniega {n} veces al día",
+    "co.pg.title.denialsOnce": "A {agent} se le deniega {n} vez al día",
     "co.pg.title.denials.any": "A {agent} se le deniega a menudo",
     "co.pg.title.transcript_size":
       "El archivo de conversación de {agent} es muy grande",
@@ -4558,6 +4673,10 @@
       "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
     "co.pg.cost.compactions.one":
       "Su memoria se ha recortado {n} vez en esta conversación (límite {limit}), y vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
+    "co.pg.cost.fork_calls":
+      "{n} llamadas en forks por semana usaron Opus. Un subagente de propósito general usaría el modelo del perfil.",
+    "co.pg.cost.fork_calls.one":
+      "{n} llamada en fork por semana usó Opus. Un subagente de propósito general usaría el modelo del perfil.",
     "co.pg.cost.dear_calls":
       "{n} llamadas por semana a un modelo más caro de lo necesario.",
     "co.pg.cost.dear_calls.one":
@@ -4571,6 +4690,9 @@
     "co.f.show": "Mostrar",
     "co.f.hide": "Ocultar",
     "co.f.dismissedAt": "Descartado el {when}",
+    "co.f.subagent_fork.t": "{agent} usa Opus en subagentes fork",
+    "co.f.subagent_fork.why":
+      "{forks} llamadas de subagentes se hicieron con Opus en forks, contadas aparte de las {calls} que el ajuste de modelo puede cambiar. Un fork siempre usa el modelo de su agente principal.",
     "co.f.subagent_opus.t": "{agent} usa Opus en sus subagentes",
     "co.f.subagent_opus.why":
       "El {n}% de {calls} llamadas de subagentes usó Opus, por encima del límite del {line}%. Poner Sonnet como modelo de subagentes en su persona hace que explorar y comprobar usen el modelo más barato.",

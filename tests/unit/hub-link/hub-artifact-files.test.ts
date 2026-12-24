@@ -3,7 +3,6 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
-import * as os from "os";
 import * as path from "path";
 import { cmdHub } from "../../../src/hub-link/hub-command.js";
 import { ownServer } from "../../../src/edge/server-identity.js";
@@ -17,6 +16,9 @@ import {
 import type { DenApi } from "../../../src/ui/mcp/api.js";
 import { toolsFor } from "../../../src/mcp/tools.js";
 import { HUB_PROMPT_LINE } from "../../../src/hub-link/hub.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const HUB_TOKEN = "hubi_TESTONLY_den49_install_token";
 const AGENT_TOKEN = "den_at_TESTONLY0den49000agent0token000000000000";
@@ -35,7 +37,7 @@ afterEach(async () => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 function tmp(prefix: string): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const d = makeTemp(prefix);
   dirs.push(d);
   return d;
 }

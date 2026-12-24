@@ -18,11 +18,8 @@ function tempRoots(env = process.env) {
   return [...new Set(roots.filter(Boolean).map(real))];
 }
 
-function isTempDen(dir, roots) {
-  const abs = real(dir);
-  return (
-    path.basename(abs).startsWith("den-") && roots.includes(path.dirname(abs))
-  );
+function isInTemp(dir, roots) {
+  return roots.includes(path.dirname(real(dir)));
 }
 
 function listFile(env = process.env, pid = process.pid) {
@@ -75,7 +72,7 @@ function armTmpLeaks(fsObj = fs, env = process.env) {
   const roots = tempRoots(env);
   const file = listFile(env);
   const note = (dir) => {
-    if (typeof dir === "string" && isTempDen(dir, roots))
+    if (typeof dir === "string" && isInTemp(dir, roots))
       record(file, dir, fsObj[CURRENT] || "unknown", fsObj);
   };
   const sync = fsObj.mkdtempSync;
@@ -100,12 +97,9 @@ function armTmpLeaks(fsObj = fs, env = process.env) {
     note(dir);
     return dir;
   };
-  const before = (dir) =>
-    typeof dir === "string" && path.basename(dir).startsWith("den-")
-      ? real(dir)
-      : null;
+  const before = (dir) => (typeof dir === "string" ? real(dir) : null);
   const gone = (abs) => {
-    if (abs && isTempDen(abs, roots))
+    if (abs && isInTemp(abs, roots))
       record(file, abs, fsObj[CURRENT] || "unknown", fsObj, "removed");
   };
   for (const name of ["rmSync", "rmdirSync"]) {
@@ -263,7 +257,7 @@ module.exports = {
   runDir,
   sweepRunDirs,
   tempRoots,
-  isTempDen,
+  isInTemp,
   listFile,
   record,
   setTestFile,

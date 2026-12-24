@@ -121,6 +121,16 @@ interface Guard {
   ownPorts?: { has(port: number): boolean };
 }
 
+export const ROUTE_HANDLED = "Route is already handled";
+
+async function continueIfOpen(route: RouteLike): Promise<void> {
+  try {
+    await route.continue();
+  } catch (e) {
+    if (!(e instanceof Error) || !e.message.includes(ROUTE_HANDLED)) throw e;
+  }
+}
+
 async function routeThrough<C extends ContextLike>(
   ctx: C,
   guards: Guard[],
@@ -131,7 +141,7 @@ async function routeThrough<C extends ContextLike>(
     const url = route.request().url();
     const no = refusedBy(url);
     if (!no.length) {
-      await route.continue();
+      await continueIfOpen(route);
       return;
     }
     for (const g of no) g.onBlock(url);

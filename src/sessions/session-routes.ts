@@ -1,4 +1,5 @@
 import { apiOnlyNames } from "../shared/agents/api-only.js";
+import { hubSkillsOffIn } from "../shared/agents/hub-skills-store.js";
 import { typedAs } from "./sends-line.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
@@ -94,7 +95,7 @@ import {
 } from "../hub-link/hub-agent-tokens.js";
 import { hubToolsRestarting } from "../hub-link/hub-tools-service.js";
 import { restartingKeys } from "../ui/server/restart-live.js";
-import { terminalReportOnly } from "./terminal-reports.js";
+import { firstInput, terminalReportOnly, type InputSink } from "./input.js";
 import {
   clearDraft,
   draftPending,
@@ -123,7 +124,7 @@ function skillPacksOf(v: unknown): { skillPacks?: "off" | "on" | string[] } {
   return {};
 }
 
-export interface SessionRouteDeps {
+export interface SessionRouteDeps extends InputSink {
   stateDir?: () => string;
   dist?: () => string;
   connectExisting?: () => Promise<HostClient | null>;
@@ -592,6 +593,7 @@ export function listedSessions(
   };
   const ownPacks = ownAgentsConfig();
   const marked = marksOf(d.stateDir());
+  const offNow = hubSkillsOffIn(d.stateDir());
   const policyOf = d.rotationPolicy?.();
   for (const r of agentRows(mine, records, d.stateDir(), policyOf)) {
     const rec = records.find((x) => x.id === r.agent)!;
@@ -645,7 +647,7 @@ export function listedSessions(
           : {};
       })(),
       ...skillPacksOf(ownPacks[rec.id]?.skillPacks),
-      ...(rec.skillsOff?.length ? { skillsOff: [...rec.skillsOff] } : {}),
+      ...(rec.skillsOff?.length ? { skillsOff: offNow(rec.skillsOff) } : {}),
       ...(rec.allow?.length ? { allow: [...rec.allow] } : {}),
       ...(rec.overrides?.length ? { overrides: [...rec.overrides] } : {}),
       ...(rec.resumeOnRestart !== undefined
@@ -1454,7 +1456,6 @@ export async function handleSessionUpgrade(
     client.close();
     return;
   }
-
   const s = info;
   const actor = auditActorOf(req);
   const principal = principalOf(req);
@@ -1537,6 +1538,7 @@ export async function handleSessionUpgrade(
     },
   });
   answerReplay(att.ready, ws, client, s.ref.id, d.stateDir);
+  firstInput(ws, deps.inputSeen, s.name, p.workspace);
   ws.on("message", (data: Buffer, binary: boolean) => {
     if (binary) {
       if (!exited && data.length) {

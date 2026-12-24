@@ -5,6 +5,8 @@ import type { ApprovalQueue } from "../approvals/approvals.js";
 import { serviceExecAction } from "../approvals/held-service-exec.js";
 import type { HeldAction, HeldActions } from "../approvals/approval-routes.js";
 import { webDeps } from "./agent-route-base.js";
+import { rehearsalActions } from "../projects/rehearsal/held.js";
+import { sweepAtStart } from "../projects/rehearsal/run.js";
 import { setRemoveBlockers } from "./remove-blockers.js";
 import { liveAgentRestartAction } from "./agent-restart-held.js";
 import type { AgentsResolved } from "./deps-cli.js";
@@ -59,8 +61,12 @@ export function heldActionsPlus(
   d: HeldActionDeps,
 ): HeldActions {
   setRemoveBlockers(stopBlockers(queue));
+  void sweepAtStart().catch((e: Error) =>
+    console.error(`rehearsal clean-up: ${e.message}`),
+  );
   return {
     ...heldActions(d),
+    ...rehearsalActions(),
     agent_stop: agentStopAction(queue),
     agent_restart: liveAgentRestartAction(),
     service_exec: serviceExecAction(),
