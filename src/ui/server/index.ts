@@ -1285,9 +1285,9 @@ import {
 } from "../../secrets/sudo-store.js";
 sweepStaleSudoDirs();
 import {
-  movedTo,
+  heldRestart,
   restartFromPage,
-  restartSoon,
+  updateRestart,
 } from "./web-restart.js";
 import { renewSessionCookie } from "../../sign-in/carry-session.js";
 import {
@@ -4403,37 +4403,7 @@ function approvalDeps(): ApprovalDeps {
         },
       );
     },
-    restartDen: async (reason, asked) => {
-      const auto = !!asked?.decidedBy?.startsWith("auto:");
-      try {
-        writeRestartMarker(getStateDir(), {
-          id: asked?.id ?? "",
-          reason,
-          ...(asked?.agent ? { agent: asked.agent } : {}),
-          allowed: auto ? "auto" : "person",
-          fromVersion: engineVersion() ?? "?",
-          fromPid: process.pid,
-          at: new Date().toISOString(),
-        });
-      } catch (e) {
-        return {
-          ok: false,
-          error: `Den couldn't leave its restart note: ${(e as Error).message}`,
-        };
-      }
-      const by = asked?.agent ? `agent:${asked.agent}` : "the person";
-      recordAction(
-        null,
-        {
-          verb: "server-restart",
-          detail: `asked by ${by}, allowed ${auto ? "by server_agent.self_update: auto" : "by the person"}: ${reason}${asked?.id ? ` [${asked.id}]` : ""}`,
-        },
-        asked?.agent ? `agent:${asked.agent}` : undefined,
-      );
-      serverLog(`↻ web restart asked by ${by}: ${reason}`, "lifecycle");
-      const moved = await restartSoon(PORT, serverLog);
-      return { ok: true, restarting: true, pid: process.pid, ...moved };
-    },
+    restartDen: heldRestart(PORT, serverLog),
     installPersonal: isPersonalInstall,
     denVersion: () => engineVersion() ?? null,
     holdForPerson: (action, card, agent) => holdForPerson(action, card, agent),
@@ -4462,6 +4432,7 @@ function approvalDeps(): ApprovalDeps {
       audit(
         `asked by ${by}, allowed ${auto ? "by server_agent.self_update: auto" : "by the person"}: to ${version}: ${reason}${asked?.id ? ` [${asked.id}]` : ""}`,
       );
+      const going = updateRestart(PORT, serverLog);
       const res = await u.updateDen(version, {
         root,
         engine,
@@ -4504,7 +4475,7 @@ function approvalDeps(): ApprovalDeps {
         ...(auto && autoRestartHold ? { beforeRestart: autoRestartHold } : {}),
         restart: () => {
           serverLog(`↻ update restart asked by ${by}: ${reason}`, "lifecycle");
-          void restartSoon(PORT, serverLog);
+          going.restart();
         },
         port: PORT,
         pid: process.pid,
@@ -4515,7 +4486,7 @@ function approvalDeps(): ApprovalDeps {
           ? `Den ${res.from} → ${res.to}: installed, doctor ran, restarting (the watch rolls back if ${res.to} isn't up in ${Math.round(waitMs / 1000)} s)`
           : `not updated: ${res.error}`,
       );
-      return res.ok ? { ...res, ...(await movedTo(PORT)) } : res;
+      return going.answer(res);
     },
     report: reportHeld(reportRouteDeps()),
     testPersonSetup: testPersonSetupAction(testPersonSetupDeps()),

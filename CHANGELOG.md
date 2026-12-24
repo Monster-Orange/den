@@ -25,6 +25,7 @@ config and manifest changes a distribution must make to move to it under
 - An agent's extra reads can't be widened by swapping an allowed folder for a link, or by pointing its repo at another project's worktrees; "Settings" on the Allow card is now a link to the agent's list (issue 3424).
 - An agent's extra reads go when the agent is removed, a Grep of the project's own checkout is no longer refused because an allowed folder contains it, a checkout swapped for a link opens nothing, and worktrees of a submodule or a `./.bare` project are readable again (issue 3424).
 - While an agent runs, its worktree reads stay with the checkout and git folder its project had when it started: changing either afterwards opens nothing (issue 3424).
+- After a restart that failed, the next one asks the shared edge for Den's port again instead of using the port it remembered.
 - A restart that moves Den to a new port no longer asks you to sign in again in the browser that asked for it.
 - A restart or update allowed in the bell, and a second restart during a move, also follow Den to a new port.
 - The page's restart Den now finds Den again when the shared edge moves its port.

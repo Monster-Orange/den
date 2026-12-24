@@ -263,6 +263,18 @@ describe("Den as a thin client of the edge server (#2744)", () => {
     expect(await restartPort(mine, holder, root)).toBe(7850);
   });
 
+  it("asks again at the next restart, so a port that moved once more is used (#3429)", async () => {
+    fake = await serve(7801);
+    await takeWebPort({ root, holder: free });
+    const mine = readWebPort(root);
+    const holder = async (port: number): Promise<PortHolder> =>
+      port === mine ? { kind: "ours" } : { kind: "free" };
+    fake.port = 7850;
+    expect(await restartPort(mine, holder, root)).toBe(7850);
+    fake.port = 7860;
+    expect(await restartPort(mine, holder, root)).toBe(7860);
+  });
+
   it("keeps a port chosen by hand at a restart (#3408)", async () => {
     fake = await serve(7801);
     await takeWebPort({ root, holder: free });
