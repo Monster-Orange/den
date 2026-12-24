@@ -2053,6 +2053,7 @@
         "tests/unit/server/graph-health-cards.browser.test.ts",
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
+        "tests/unit/server/held-exec-card-2178.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
@@ -2680,6 +2681,7 @@
         "tests/unit/server/graph-health-cards.browser.test.ts",
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
+        "tests/unit/server/held-exec-card-2178.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
@@ -3167,6 +3169,7 @@
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
+        "tests/unit/server/held-exec-card-2178.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -3535,6 +3538,7 @@
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
+        "tests/unit/server/held-exec-card-2178.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -4153,6 +4157,7 @@
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
+        "tests/unit/server/held-exec-card-2178.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -6687,6 +6692,16 @@
     {
       "when": ["src/approvals/decision-notice.ts"],
       "run": ["tests/unit/server/held-allow-delivery-2790.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/approvals/held-service-exec.ts",
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/bell-links.js",
+        "src/ui/server/public/bell.js"
+      ],
+      "run": ["tests/unit/server/held-exec-card-2178.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
