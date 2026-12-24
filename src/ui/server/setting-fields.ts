@@ -1,6 +1,6 @@
 import { gateDir } from "../../gate/store.js";
 import { getStateDir } from "../../shared/paths.js";
-import { readSettingChanges } from "../../shared/setting-changes.js";
+import { readSettingChanges, settingWriter } from "../../shared/setting-changes.js";
 import type { WebAuthConfig } from "../../sign-in/web-session.js";
 
 export function webRowsAndChanges(
@@ -31,3 +31,10 @@ export function webRowsAndChanges(
     },
   };
 }
+
+export const signedInHead = (csrf: string) => ({
+  csrf,
+  actor: "person-browser",
+  signedIn: true,
+  me: settingWriter(),
+});
