@@ -255,3 +255,166 @@ describe("a grant or a repo pointed somewhere else (issue 3424)", () => {
     );
   });
 });
+
+describe("the rest of the follow-ups (issue 3424 gaps 4, 6, 7)", () => {
+  const run = (cmd: string, args: string[]) =>
+    execFileSync(cmd, args, { env, stdio: "pipe", timeout: 20_000 });
+  const commit = (at: string) => {
+    file(path.join(at, "a.txt"));
+    run("git", ["-C", at, "add", "a.txt"]);
+    run("git", [
+      "-C",
+      at,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@t",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-qm",
+      "a",
+    ]);
+  };
+  const ask = (args: string[], tool: string, at: Record<string, unknown>) => {
+    const out = execFileSync(process.execPath, [HOOK, ...args], {
+      env,
+      input: JSON.stringify({ tool_name: tool, tool_input: at, cwd: repo }),
+      encoding: "utf8",
+      timeout: 20_000,
+    });
+    return out
+      ? (JSON.parse(out).hookSpecificOutput.permissionDecision as string)
+      : null;
+  };
+  const reads = (project: string, at: string) =>
+    ask(["--repo", project], "Read", { file_path: at });
+
+  it("leaves a Grep of the project's own checkout alone, granted around it or not", () => {
+    file(path.join(repo, ".env"));
+    const args = ["--repo", repo, "--allow", dir];
+    expect(ask(args, "Grep", { pattern: "x", path: repo })).toBeNull();
+    expect(ask(args, "Grep", { pattern: "x", path: dir })).toBe("deny");
+  });
+
+  it("opens nothing for a checkout that has become a link elsewhere", () => {
+    const other = path.join(dir, "other");
+    const theirs = path.join(dir, "other-feature");
+    run("git", ["clone", "-q", repo, other]);
+    run("git", ["-C", other, "worktree", "add", "-q", theirs, "-b", "theirs"]);
+    fs.renameSync(repo, path.join(dir, "app-moved"));
+    fs.symlinkSync(other, repo);
+    expect(
+      decide("Read", { file_path: path.join(theirs, "a.txt") }),
+    ).toBeNull();
+  });
+
+  const bare = (name: string) => {
+    const root = path.join(dir, name);
+    run("git", ["clone", "-q", "--bare", repo, path.join(root, ".bare")]);
+    fs.writeFileSync(path.join(root, ".git"), "gitdir: ./.bare\n");
+    const work = path.join(root, "work");
+    run("git", ["-C", root, "worktree", "add", "-q", work, "-b", "work"]);
+    return { root, work: path.join(work, "a.txt") };
+  };
+
+  const submodule = (name: string) => {
+    const outer = path.join(dir, name);
+    run("git", ["init", "-q", "-b", "main", outer]);
+    commit(outer);
+    run("git", [
+      "-C",
+      outer,
+      "-c",
+      "protocol.file.allow=always",
+      "submodule",
+      "add",
+      "-q",
+      repo,
+      "sub",
+    ]);
+    const sub = path.join(outer, "sub");
+    const tree_ = path.join(dir, `${name}-sub-tree`);
+    run("git", ["-C", sub, "worktree", "add", "-q", tree_, "-b", "side"]);
+    return { root: sub, work: path.join(tree_, "a.txt") };
+  };
+
+  it.each([
+    ["a root whose .git names ./.bare", bare],
+    ["a submodule", submodule],
+  ])("reads the worktrees of %s", (_n, make) => {
+    const mine = make("mine");
+    expect(reads(mine.root, mine.work)).toBe("allow");
+  });
+
+  it.each([
+    ["a root whose .git names ./.bare", bare],
+    ["a submodule", submodule],
+  ])("never opens another project's through %s", (_n, make) => {
+    const theirs = make("theirs");
+    const common = run("git", [
+      "-C",
+      theirs.root,
+      "rev-parse",
+      "--absolute-git-dir",
+    ])
+      .toString()
+      .trim();
+    fs.rmSync(path.join(repo, ".git"), { recursive: true });
+    fs.writeFileSync(path.join(repo, ".git"), `gitdir: ${common}\n`);
+    expect(reads(repo, theirs.work)).toBeNull();
+  });
+
+  it("never opens another project's through a ./.bare linked to theirs", () => {
+    const mine = bare("mine");
+    const theirs = bare("theirs");
+    const own = path.join(mine.root, ".bare");
+    fs.rmSync(own, { recursive: true });
+    fs.symlinkSync(path.join(theirs.root, ".bare"), own);
+    expect(reads(mine.root, theirs.work)).toBeNull();
+  });
+
+  it("does not read the worktrees of a --separate-git-dir repo", () => {
+    const root = path.join(dir, "apart");
+    const gitDir = path.join(dir, "apart.git");
+    run("git", [
+      "init",
+      "-q",
+      "-b",
+      "main",
+      `--separate-git-dir=${gitDir}`,
+      root,
+    ]);
+    commit(root);
+    const side = path.join(dir, "apart-side");
+    run("git", ["-C", root, "worktree", "add", "-q", side, "-b", "side"]);
+    expect(reads(root, path.join(side, "a.txt"))).toBeNull();
+  });
+
+  const redirected = (common: string) => {
+    fs.rmSync(path.join(repo, ".git"), { recursive: true });
+    fs.writeFileSync(path.join(repo, ".git"), `gitdir: ${common}\n`);
+  };
+
+  it.each([
+    ["its ./.bare", bare, ".bare"],
+    ["its submodule", submodule, "../.git/modules/sub"],
+  ])("never opens a nested project's through %s", (_n, make, gitDir) => {
+    const nested = make(path.join("app", "vendor", "other"));
+    const tree_ = path.join(dir, "nested-outside");
+    run("git", [
+      "-C",
+      nested.root,
+      "worktree",
+      "add",
+      "-q",
+      tree_,
+      "-b",
+      "outside",
+    ]);
+    redirected(
+      path.relative(repo, fs.realpathSync(path.join(nested.root, gitDir))),
+    );
+    expect(reads(repo, path.join(tree_, "a.txt"))).toBeNull();
+  });
+});

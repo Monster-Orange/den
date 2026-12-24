@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { readRecord } from "../shared/agents/records.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 
 export interface ReadGrant {
@@ -67,11 +68,16 @@ const storeFile = (stateDir: string) => path.join(stateDir, "agent-reads.json");
 
 const keyOf = (who: GrantOwner) => `${who.workspace}/${who.agent}`;
 
-function load(stateDir: string): Record<string, ReadGrant[]> {
+type Stored = ReadGrant & { record?: string };
+
+const recordOf = (stateDir: string, who: GrantOwner) =>
+  readRecord(stateDir, who.agent)?.recordId;
+
+function load(stateDir: string): Record<string, Stored[]> {
   try {
     return JSON.parse(fs.readFileSync(storeFile(stateDir), "utf8")) as Record<
       string,
-      ReadGrant[]
+      Stored[]
     >;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return {};
@@ -80,12 +86,20 @@ function load(stateDir: string): Record<string, ReadGrant[]> {
 }
 
 export function readGrants(stateDir: string, who: GrantOwner): ReadGrant[] {
-  return load(stateDir)[keyOf(who)] ?? [];
+  const record = recordOf(stateDir, who);
+  return (load(stateDir)[keyOf(who)] ?? [])
+    .filter((g) => g.record === record)
+    .map(({ record: _, ...grant }) => grant);
 }
 
 function save(stateDir: string, who: GrantOwner, grants: ReadGrant[]): void {
   const all = load(stateDir);
-  if (grants.length) all[keyOf(who)] = grants;
+  const record = recordOf(stateDir, who);
+  if (grants.length)
+    all[keyOf(who)] = grants.map((g) => ({
+      ...g,
+      ...(record ? { record } : {}),
+    }));
   else delete all[keyOf(who)];
   writeFileAtomic(storeFile(stateDir), `${JSON.stringify(all, null, 2)}\n`);
 }
