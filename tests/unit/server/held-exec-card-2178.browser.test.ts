@@ -35,7 +35,9 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-exec-card-")));
+  tmp = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), "den-exec-card-")),
+  );
   const root = path.join(tmp, "den");
   const repos = path.join(tmp, "repos");
   stateDir = path.join(tmp, "home", ".den");
@@ -165,9 +167,6 @@ async function page(): Promise<Page> {
   return p;
 }
 
-const notes = (p: Page) =>
-  p.evaluate(() => fetch("/api/notifications").then((r) => r.text()));
-
 const open = (p: Page) =>
   p.waitForSelector("#den-ap-dlg[open]", { timeout: 20_000 });
 
@@ -197,17 +196,17 @@ describe("the Allow card for one command in a service (issue 2178)", () => {
     await open(p);
     await p.click("#den-ap-allow");
     await p.waitForSelector("#den-ap-dlg[open]", { state: "hidden" });
-    const row = p.locator(".den-bell-row", { hasText: "shop/web" });
-    for (let i = 0; i < 100; i++) {
-      if ((await notes(p)).includes("bell.m.heldRanFailed")) break;
-      await p.waitForTimeout(200);
-    }
-    expect(await notes(p)).toContain("bell.m.heldRanFailed");
+    const row = p.locator('[data-kind="service"]', { hasText: "shop/web" });
+    await p.waitForFunction(async () =>
+      (await (await fetch("/api/notifications")).text()).includes(
+        "bell.m.heldRanFailed",
+      ),
+    );
     await p.reload();
     await p.click("#den-bell");
     await p.click('[data-bell="updates"]', { timeout: 20_000 });
-    await row.first().waitFor();
-    expect(await row.first().locator(".den-dot.bad").count()).toBe(1);
+    await row.waitFor();
+    expect(await row.locator('[data-tone="bad"]').count()).toBe(1);
     await p.context().close();
   }, 90_000);
 });

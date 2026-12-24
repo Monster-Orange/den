@@ -36,6 +36,12 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/held-exec-card-2178.browser.test.ts": [
+      "src/approvals/held-service-exec.ts",
+      "src/ui/server/public/bell.js",
+      "src/ui/server/public/bell-links.js",
+      "src/page-frame/ui/shell.js"
+    ],
     "tests/unit/server/agent-reads-card-link-3424.browser.test.ts": [
       "src/agents/read-allow-held.ts",
       "src/ui/server/public/card-lines.js",

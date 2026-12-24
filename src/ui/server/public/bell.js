@@ -5,7 +5,7 @@ import { clickLike, hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
 import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
 import { agentLinks, focusKey, multiClass, safeLink } from "/bell-links.js";
-import { decidedKey } from "/bell-links.js";
+import { decidedKey, dotTone } from "/bell-links.js";
 import { coachDot, coachNotesHtml } from "/bell-coach.js";
 
 const POLL_MS = 5000;
@@ -134,7 +134,7 @@ function rowHtml(n, fold) {
   const alert = !n.read && n.msg?.key === "bell.m.vschedFail";
   return (
     `<div class="den-bell-row${n.read ? " read" : ""}${fold?.rep ? " rep" : ""}${link ? " opens" : ""}${multiClass(n)}" data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}"${alert ? ' role="alert"' : ""}>` +
-    `<span class="den-dot ${n.read ? "off" : n.msg?.key === "bell.m.heldRanFailed" ? "bad" : n.kind === "waiting" || alert ? "warn" : "ok"}" aria-hidden="true"></span>` +
+    `<span class="den-dot ${dotTone(n)}" data-tone="${dotTone(n)}" aria-hidden="true"></span>` +
     (link
       ? `<a href="${esc(link)}" data-bell="open"${peek ? ` data-peek="${esc(peek.agent)}"` : ""}${long ? ' class="den-bell-tw"' : ""}>${long ? `<span class="den-bell-t long">${esc(text)}</span>` : esc(text)}${sub ? `<span class="den-bell-sub">${esc(sub)}</span>` : ""}</a>`
       : `<span class="den-bell-t${long ? " long" : ""}">${esc(text)}</span>`) +
