@@ -63,8 +63,12 @@ function ctx(opts: {
   };
 }
 
-const run = async (tool: string, c: ToolContext) =>
-  (await callTool(tool, { workspace: "north" }, c)) as unknown;
+const run = async (tool: string, c: ToolContext, env?: string) =>
+  (await callTool(
+    tool,
+    { workspace: "north", ...(env ? { env } : {}) },
+    c,
+  )) as unknown;
 
 const body = (r: unknown): Record<string, unknown> =>
   JSON.parse((r as { text: string }).text) as Record<string, unknown>;
@@ -124,5 +128,37 @@ describe("the folders stacks and services run (issue 3420)", () => {
       ),
     );
     expect(out.runs).toBeUndefined();
+  });
+
+  it("services for another env says nothing of folders", async () => {
+    const out = body(
+      await run(
+        "services",
+        ctx({ services: [row("api", "/repos/shop")] }),
+        "dev",
+      ),
+    );
+    expect(out.services).toHaveLength(1);
+    expect(out.runs).toBeUndefined();
+  });
+
+  it("gives a long or non-ASCII folder whole", async () => {
+    const long = `/repos/${"deep/".repeat(40)}shop`;
+    const accented = "/Users/zoë/プロジェクト/shop";
+    const out = body(
+      await run(
+        "services",
+        ctx({ services: [row("api", long), row("web", accented)] }),
+      ),
+    );
+    expect(out.runs).toMatchObject({ folders: [long, accented] });
+  });
+
+  it("keeps control characters and line breaks out of a folder", async () => {
+    const odd = "/repos/a\nb\rc\u001bd\u2028e\u202ef";
+    const out = body(
+      await run("services", ctx({ services: [row("api", odd)] })),
+    );
+    expect(out.runs).toMatchObject({ folders: ["/repos/a?b?c?d?e?f"] });
   });
 });

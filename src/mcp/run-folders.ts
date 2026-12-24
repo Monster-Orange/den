@@ -1,6 +1,8 @@
 import type { DenApi } from "../ui/mcp/api.js";
-import { printablePath, type McpScope } from "../ui/mcp/scope.js";
+import type { McpScope } from "../ui/mcp/scope.js";
 import { scopeWorkspacesBody, softGet } from "./tool-context.js";
+
+const UNSAFE = /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu;
 
 export interface RunFolders {
   folders: string[];
@@ -28,7 +30,7 @@ export async function runFolders(
     found = dir ? [dir] : [];
   }
   return {
-    folders: [...new Set(found)].map((p) => printablePath(p)),
+    folders: [...new Set(found)].map((p) => p.replace(UNSAFE, "?")),
     worktrees: false,
     note: "These tools run the folders listed here. They can't run your worktree's branch yet.",
   };
