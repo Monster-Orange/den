@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-improve-dialog-2757.browser.test.ts": [
+      "src/coach/ui/coach-improve.js",
+      "src/coach/findings.ts",
+      "src/coach/page.ts"
+    ],
     "tests/unit/server/compose-container-log-3418.integration.test.ts": [
       "src/projects/environment-manager/compose-container.ts",
       "src/projects/environment-manager/service-container.ts",
@@ -1636,6 +1641,9 @@
     "tests/unit/server/project-delete-stacks-3127.browser.test.ts": [
       "src/ui/server/public/project-delete-stacks.js",
       "src/ui/server/public/project-delete.js"
+    ],
+    "tests/unit/server/coach-improve-title-2757.browser.test.ts": [
+      "src/ui/server/public/server-agent.html"
     ]
   },
   "subjectless": [],
@@ -2203,6 +2211,8 @@
         "tests/unit/server/agents-terminal.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
+        "tests/unit/server/coach-improve-title-2757.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
@@ -2867,6 +2877,8 @@
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
+        "tests/unit/server/coach-improve-title-2757.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
@@ -3143,6 +3155,8 @@
         "tests/unit/server/bring-in.browser.test.ts",
         "tests/unit/server/busy-popup.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
+        "tests/unit/server/coach-improve-title-2757.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
@@ -3511,6 +3525,8 @@
         "tests/unit/server/busy-popup.browser.test.ts",
         "tests/unit/server/busy-request-ledger.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
+        "tests/unit/server/coach-improve-title-2757.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
@@ -3708,6 +3724,7 @@
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
+        "tests/unit/server/coach-improve-title-2757.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
@@ -3767,6 +3784,7 @@
         "tests/unit/server/bell-allow-review.test.ts",
         "tests/unit/server/bell-withdraw-1008.test.ts",
         "tests/unit/server/busy-dots-sweep.test.ts",
+        "tests/unit/server/coach-improve-rest-2757.test.ts",
         "tests/unit/server/en-catalog-2136.test.ts",
         "tests/unit/server/gate-box-card-keys.test.ts",
         "tests/unit/server/held-review-keys-205.test.ts",
@@ -4129,6 +4147,8 @@
         "tests/unit/server/busy-popup.browser.test.ts",
         "tests/unit/server/busy-request-ledger.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
+        "tests/unit/server/coach-improve-title-2757.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
@@ -6410,6 +6430,20 @@
         "src/notifications/notifications.ts"
       ],
       "run": ["tests/unit/server/coach-gaps-3137.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/findings.ts",
+        "src/coach/page.ts",
+        "src/coach/ui/coach-improve.js"
+      ],
+      "run": ["tests/unit/server/coach-improve-dialog-2757.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/server-agent.html"],
+      "run": ["tests/unit/server/coach-improve-title-2757.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

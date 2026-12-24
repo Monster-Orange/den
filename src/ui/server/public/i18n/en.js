@@ -4994,6 +4994,21 @@
     "co.ap.rev.ask_r12": "Yes: edit {persona}'s persona.",
     "co.ap.rev.polling": "Yes: edit {persona}'s persona.",
     "co.ap.rev.denials": "Yes: edit {persona}'s persona.",
+    "co.ap.change.msg_repeat": "Tell {agent}'s persona ({persona}) to send a message once and wait to be told.",
+    "co.ap.change.ask_wait": "Tell {agent}'s persona ({persona}) to ask the agent that owns the answer first, and to batch its questions.",
+    "co.ap.change.repeat_ask": "Tell {agent}'s persona ({persona}) to write down each task and turn a repeated correction into a rule.",
+    "co.ap.change.trivial_ask": "Tell {agent}'s persona ({persona}) to decide small calls itself and ask only what is yours to decide.",
+    "co.ap.change.relay": "Tell {agent}'s persona ({persona}) to say whose request it passes on, and to send your decision only after you make it.",
+    "co.ap.now.msg_repeat": "{persona} has the new instructions.",
+    "co.ap.now.ask_wait": "{persona} has the new instructions.",
+    "co.ap.now.repeat_ask": "{persona} has the new instructions.",
+    "co.ap.now.trivial_ask": "{persona} has the new instructions.",
+    "co.ap.now.relay": "{persona} has the new instructions.",
+    "co.ap.rev.msg_repeat": "Yes: edit {persona}'s persona.",
+    "co.ap.rev.ask_wait": "Yes: edit {persona}'s persona.",
+    "co.ap.rev.repeat_ask": "Yes: edit {persona}'s persona.",
+    "co.ap.rev.trivial_ask": "Yes: edit {persona}'s persona.",
+    "co.ap.rev.relay": "Yes: edit {persona}'s persona.",
     "co.ap.apply": "Apply",
     "co.ap.proposed": "Proposed change: {change}",
     "co.ap.change.subagent_fork":
@@ -5094,9 +5109,9 @@
     "co.pg.did.ask_wait": "keeps you waiting less",
     "co.pg.did.msg_repeat": "repeats fewer messages",
     "co.pg.did.msg_no_reply": "leaves fewer messages unanswered",
-    "co.pg.did.repeat_ask": "asks you fewer things twice",
+    "co.pg.did.repeat_ask": "makes you repeat yourself less",
     "co.pg.did.trivial_ask": "asks you fewer small things",
-    "co.pg.did.relay": "passes fewer things through you",
+    "co.pg.did.relay": "passes fewer of your requests on as its own",
     "co.pg.reason.file_being_written": "because the file was being written",
     "co.pg.reason.record_missing": "because the record is missing",
     "co.pg.reason.read_failed": "for a reason Den could not tell",
@@ -5113,9 +5128,9 @@
     "co.pg.title.ask_wait": "{agent} waits long for your answers",
     "co.pg.title.msg_repeat": "{agent} sends the same message again",
     "co.pg.title.msg_no_reply": "{agent}’s messages go unanswered",
-    "co.pg.title.repeat_ask": "{agent} asks you the same thing again",
+    "co.pg.title.repeat_ask": "You had to ask {agent} the same thing again",
     "co.pg.title.trivial_ask": "{agent} asks you things it could decide itself",
-    "co.pg.title.relay": "{agent} passes on what it could answer itself",
+    "co.pg.title.relay": "{agent} passes your requests on as its own",
     "co.pg.cost.stops":
       "Each refusal stops it until you answer: about {n} stops a week.",
     "co.pg.cost.stops.one":
@@ -5140,10 +5155,12 @@
       "Its conversation file is {n} MB, and reading it again costs more each time.",
     "co.pg.cost.megabytes.one":
       "Its conversation file is {n} MB, and reading it again costs more each time.",
-    "co.pg.cost.wasted_asks":
-      "{n} questions to you this week it could have settled itself.",
-    "co.pg.cost.wasted_asks.one":
-      "{n} question to you this week it could have settled itself.",
+    "co.pg.cost.repeated_asks": "{n} times this week you had to ask it again.",
+    "co.pg.cost.repeated_asks.one": "{n} time this week you had to ask it again.",
+    "co.pg.cost.small_asks": "{n} questions to you this week it could have decided itself.",
+    "co.pg.cost.small_asks.one": "{n} question to you this week it could have decided itself.",
+    "co.pg.cost.passed_on": "{n} times this week it passed your request on as its own.",
+    "co.pg.cost.passed_on.one": "{n} time this week it passed your request on as its own.",
     "co.pg.cost.compactions":
       "Its memory was cut down {n} times in this conversation (limit {limit}), and each time it reads its files again. Relaunching it from its handoff starts it fresh.",
     "co.pg.cost.compactions.one":

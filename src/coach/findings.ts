@@ -79,6 +79,16 @@ const INSTRUCTIONS: Partial<Record<FindingKind, string>> = {
     "- When you ask your person something, use short sentences.\n- Explain every ID you name.\n- Ask each decision as a numbered yes/no question, one question per number.",
   polling:
     "- Don't poll with sleep or a loop. Run long jobs in the background and wait to be told they ended.",
+  msg_repeat:
+    "- Send another agent a message once, then wait to be told. Don't resend the same text. If no reply comes, check that the other agent is running, then say something new or ask your person.",
+  ask_wait:
+    "- Before you ask your person, check whether another agent owns the answer, and ask that agent. Put what you must ask into one message, as numbered yes/no questions, so one answer unblocks you.",
+  repeat_ask:
+    "- Write down each task your person gives you, so you can find it again. When your person corrects you, say how you won't repeat the mistake, and turn it into a rule, a test or a hook.",
+  trivial_ask:
+    "- Decide small calls yourself and say what you chose. Ask your person only what is theirs to decide: spending, anything public, anything hard to undo.",
+  relay:
+    "- When you pass a request on, say whose request it is. Send a person's decision to another agent only after the person has made it.",
 };
 
 interface Applicable {
@@ -237,7 +247,17 @@ export function coachApplyFor(
   };
 }
 
-const COVERABLE = ["subagent_opus", "ask_r12", "polling", "denials"];
+const COVERABLE = [
+  "subagent_opus",
+  "ask_r12",
+  "polling",
+  "denials",
+  "ask_wait",
+  "msg_repeat",
+  "repeat_ask",
+  "trivial_ask",
+  "relay",
+];
 
 export function coachCovered(
   f: Applicable,

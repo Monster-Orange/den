@@ -37,6 +37,11 @@ function coachAskFor(
       polling: { n: e.polls_per_day },
       denials: { n: e.denials_per_day },
       ask_r12: { n: e.asks, pct: e.ask_r12_pass_pct },
+      ask_wait: { n: e.ask_wait_min },
+      msg_repeat: { n: e.sends_repeated },
+      repeat_ask: { n: e.judged_yes },
+      trivial_ask: { n: e.judged_yes },
+      relay: { n: e.judged_yes },
     }[f.kind as "subagent_opus"] ?? {};
   const vars: Record<string, string | number> = { agent: f.agent };
   for (const [k, v] of Object.entries({ ...given, line }))

@@ -305,6 +305,7 @@ function coachImproved(look: Lookups) {
     look.coachHeldView,
     report?.ranAt,
     report?.findings ?? [],
+    report?.judged_kinds,
   );
 }
 
@@ -412,6 +413,8 @@ function applyDeps(
         polling: t.polls_per_day,
         denials: t.denials_per_day,
         ask_r12: t.ask_r12_pass_pct,
+        ask_wait: t.ask_wait_min,
+        msg_repeat: t.sends_repeated,
       }[kind as "polling"];
     },
   };

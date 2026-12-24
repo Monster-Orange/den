@@ -10,8 +10,10 @@ finds into findings on the server agent's Coach tab.
   created and allowed at once, with no bell row. An agent can't call it. An agent's own change requests
   still wait in the bell.
 - Undo puts the persona back exactly as it was, and refuses once the persona has changed since.
-- Den builds an Apply's change from the finding itself, never from a stored change. Today one kind has a
-  change: a persona's subagents move to Sonnet.
+- Den builds an Apply's change from the finding itself, never from a stored change. A finding gets a
+  change when it names its agent's persona: subagents to Sonnet, or an instruction added (plain asks,
+  polling, repeated messages, long ask waits, repeated asks, small asks, passed-on requests), or the
+  allow rules the person ticks for refusals. Rotation, transcript size and no-reply findings have none.
 - Most findings come from counts against thresholds (`agents.coach.findings`). The model judge only adds
   judged findings on top (repeated asks, asks an agent could decide, requests passed on as its own).
 - Judging with a model is off by default, and only the person's own `config/local/user.yml` turns it on: a

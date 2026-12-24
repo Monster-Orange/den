@@ -278,13 +278,23 @@ export function applyParts(f, wide) {
 export const denialsTitleKey = (n) =>
   n === 1 ? "co.pg.title.denialsOnce" : "co.pg.title.denials";
 
-const improveTitle = (f) =>
-  f.kind === "denials" && f.evidence?.denials_per_day !== undefined
-    ? t(denialsTitleKey(f.evidence.denials_per_day), {
-        agent: f.agent,
-        n: f.evidence.denials_per_day,
-      })
-    : null;
+const FITTED = [
+  "ask_wait",
+  "msg_repeat",
+  "repeat_ask",
+  "trivial_ask",
+  "relay",
+];
+
+const improveTitle = (f) => {
+  if (f.kind !== "denials")
+    return t(`co.pg.title.${f.kind}`, { agent: f.agent });
+  const n = f.evidence?.denials_per_day;
+  return t(n === undefined ? "co.pg.title.denials.any" : denialsTitleKey(n), {
+    agent: f.agent,
+    n,
+  });
+};
 
 const grants = (d) =>
   [...d.querySelectorAll("[data-grant]:checked")].map((x) => x.dataset.grant);
@@ -335,8 +345,8 @@ export function improveActions(c) {
         id: "co-improve",
         kind: "panel",
         size: "md",
-        sheet: true,
-        title: improveTitle(f) ?? c.title(f),
+        sheet: !FITTED.includes(f.kind),
+        title: improveTitle(f),
         body: improveDialogBody(f),
         foot: improveWillHtml(f),
         actions: [

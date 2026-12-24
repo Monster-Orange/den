@@ -4346,6 +4346,26 @@
     "co.ap.rev.ask_r12": "はい：{persona} のペルソナを編集します。",
     "co.ap.rev.polling": "はい：{persona} のペルソナを編集します。",
     "co.ap.rev.denials": "はい：{persona} のペルソナを編集します。",
+    "co.ap.change.msg_repeat":
+      "{agent} のペルソナ（{persona}）に、メッセージは一度だけ送り、連絡を待つよう伝えます。",
+    "co.ap.change.ask_wait":
+      "{agent} のペルソナ（{persona}）に、まず答えを持つエージェントに聞き、質問をまとめるよう伝えます。",
+    "co.ap.change.repeat_ask":
+      "{agent} のペルソナ（{persona}）に、各タスクを書き留め、繰り返された訂正をルールにするよう伝えます。",
+    "co.ap.change.trivial_ask":
+      "{agent} のペルソナ（{persona}）に、小さな判断は自分で行い、あなたが決めることだけを聞くよう伝えます。",
+    "co.ap.change.relay":
+      "{agent} のペルソナ（{persona}）に、伝える依頼が誰のものかを示し、あなたが決めた後にだけ決定を送るよう伝えます。",
+    "co.ap.now.msg_repeat": "{persona} に新しい指示が入りました。",
+    "co.ap.now.ask_wait": "{persona} に新しい指示が入りました。",
+    "co.ap.now.repeat_ask": "{persona} に新しい指示が入りました。",
+    "co.ap.now.trivial_ask": "{persona} に新しい指示が入りました。",
+    "co.ap.now.relay": "{persona} に新しい指示が入りました。",
+    "co.ap.rev.msg_repeat": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.ask_wait": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.repeat_ask": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.trivial_ask": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.relay": "はい：{persona} のペルソナを編集します。",
     "co.ap.apply": "適用",
     "co.ap.proposed": "提案する変更: {change}",
     "co.ap.change.subagent_fork":
@@ -4451,9 +4471,9 @@
     "co.pg.did.ask_wait": "待ち時間が減りました",
     "co.pg.did.msg_repeat": "同じメッセージの再送が減りました",
     "co.pg.did.msg_no_reply": "返事のないメッセージが減りました",
-    "co.pg.did.repeat_ask": "同じ質問が減りました",
+    "co.pg.did.repeat_ask": "同じことを繰り返し頼むことが減りました",
     "co.pg.did.trivial_ask": "小さな質問が減りました",
-    "co.pg.did.relay": "あなたを経由する依頼が減りました",
+    "co.pg.did.relay": "あなたの依頼を自分の依頼として伝えることが減りました",
     "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
     "co.pg.reason.record_missing": "記録が見つからないためです",
     "co.pg.reason.read_failed": "Den には原因が分かりませんでした",
@@ -4471,9 +4491,9 @@
     "co.pg.title.ask_wait": "{agent} はあなたの返事を長く待っています",
     "co.pg.title.msg_repeat": "{agent} は同じメッセージをまた送っています",
     "co.pg.title.msg_no_reply": "{agent} のメッセージに返事がありません",
-    "co.pg.title.repeat_ask": "{agent} は同じことをまた聞いています",
+    "co.pg.title.repeat_ask": "{agent} に同じことをもう一度頼むことになりました",
     "co.pg.title.trivial_ask": "{agent} は自分で決められることを聞いています",
-    "co.pg.title.relay": "{agent} は自分で答えられることを回しています",
+    "co.pg.title.relay": "{agent} はあなたの依頼を自分の依頼として伝えています",
     "co.pg.cost.stops":
       "断られるたびに、あなたが答えるまで止まります。週に約 {n} 回の停止です。",
     "co.pg.cost.extra_calls":
@@ -4487,8 +4507,9 @@
       "今週、{n} 件のメッセージに返事がありませんでした。",
     "co.pg.cost.megabytes":
       "会話ファイルは {n} MB で、読み直すたびにコストが増えます。",
-    "co.pg.cost.wasted_asks":
-      "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
+    "co.pg.cost.repeated_asks": "今週、同じことをもう一度頼んだことが {n} 回ありました。",
+    "co.pg.cost.small_asks": "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
+    "co.pg.cost.passed_on": "今週、あなたの依頼を自分の依頼として伝えたことが {n} 回ありました。",
     "co.pg.cost.compactions":
       "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
     "co.pg.cost.fork_calls":

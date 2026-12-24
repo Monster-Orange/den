@@ -4502,6 +4502,26 @@
     "co.ap.rev.ask_r12": "Sí: edita la persona {persona}.",
     "co.ap.rev.polling": "Sí: edita la persona {persona}.",
     "co.ap.rev.denials": "Sí: edita la persona {persona}.",
+    "co.ap.change.msg_repeat":
+      "Decir a la persona de {agent} ({persona}) que envíe un mensaje una sola vez y espere a que le avisen.",
+    "co.ap.change.ask_wait":
+      "Decir a la persona de {agent} ({persona}) que pregunte primero al agente que tiene la respuesta y que agrupe sus preguntas.",
+    "co.ap.change.repeat_ask":
+      "Decir a la persona de {agent} ({persona}) que anote cada tarea y convierta una corrección repetida en una regla.",
+    "co.ap.change.trivial_ask":
+      "Decir a la persona de {agent} ({persona}) que decida sola las cuestiones pequeñas y pregunte solo lo que te corresponde decidir.",
+    "co.ap.change.relay":
+      "Decir a la persona de {agent} ({persona}) que indique de quién es la petición que transmite, y que envíe tu decisión solo después de que la tomes.",
+    "co.ap.now.msg_repeat": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.now.ask_wait": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.now.repeat_ask": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.now.trivial_ask": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.now.relay": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.rev.msg_repeat": "Sí: edita la persona {persona}.",
+    "co.ap.rev.ask_wait": "Sí: edita la persona {persona}.",
+    "co.ap.rev.repeat_ask": "Sí: edita la persona {persona}.",
+    "co.ap.rev.trivial_ask": "Sí: edita la persona {persona}.",
+    "co.ap.rev.relay": "Sí: edita la persona {persona}.",
     "co.ap.apply": "Aplicar",
     "co.ap.proposed": "Cambio propuesto: {change}",
     "co.ap.change.subagent_fork":
@@ -4606,9 +4626,9 @@
     "co.pg.did.ask_wait": "te hace esperar menos",
     "co.pg.did.msg_repeat": "repite menos mensajes",
     "co.pg.did.msg_no_reply": "deja menos mensajes sin respuesta",
-    "co.pg.did.repeat_ask": "te repite menos preguntas",
+    "co.pg.did.repeat_ask": "te hace repetirte menos",
     "co.pg.did.trivial_ask": "te pregunta menos cosas menores",
-    "co.pg.did.relay": "pasa menos cosas por ti",
+    "co.pg.did.relay": "reenvía menos peticiones tuyas como suyas",
     "co.pg.reason.file_being_written":
       "porque el archivo se estaba escribiendo",
     "co.pg.reason.record_missing": "porque falta el registro",
@@ -4627,10 +4647,10 @@
     "co.pg.title.ask_wait": "{agent} espera mucho tus respuestas",
     "co.pg.title.msg_repeat": "{agent} envía el mismo mensaje otra vez",
     "co.pg.title.msg_no_reply": "Los mensajes de {agent} quedan sin respuesta",
-    "co.pg.title.repeat_ask": "{agent} te pregunta lo mismo otra vez",
+    "co.pg.title.repeat_ask": "Tuviste que volver a pedirle lo mismo a {agent}",
     "co.pg.title.trivial_ask":
       "{agent} te pregunta cosas que podría decidir solo",
-    "co.pg.title.relay": "{agent} reenvía lo que podría responder solo",
+    "co.pg.title.relay": "{agent} reenvía tus peticiones como suyas",
     "co.pg.cost.stops":
       "Cada rechazo lo detiene hasta que respondes: unas {n} paradas por semana.",
     "co.pg.cost.stops.one":
@@ -4656,10 +4676,12 @@
       "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
     "co.pg.cost.megabytes.one":
       "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
-    "co.pg.cost.wasted_asks":
-      "{n} preguntas esta semana que podría haber resuelto solo.",
-    "co.pg.cost.wasted_asks.one":
-      "{n} pregunta esta semana que podría haber resuelto solo.",
+    "co.pg.cost.repeated_asks": "{n} veces esta semana tuviste que volver a pedírselo.",
+    "co.pg.cost.repeated_asks.one": "{n} vez esta semana tuviste que volver a pedírselo.",
+    "co.pg.cost.small_asks": "{n} preguntas esta semana que podría haber decidido solo.",
+    "co.pg.cost.small_asks.one": "{n} pregunta esta semana que podría haber decidido solo.",
+    "co.pg.cost.passed_on": "{n} veces esta semana reenvió una petición tuya como suya.",
+    "co.pg.cost.passed_on.one": "{n} vez esta semana reenvió una petición tuya como suya.",
     "co.pg.cost.compactions":
       "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
     "co.pg.cost.compactions.one":

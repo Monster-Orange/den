@@ -529,7 +529,6 @@ const { improve, tellAgent, unapply } = improveActions({
   root: () => el,
   data: () => data,
   failed: (id) => (view.applyFailed = id),
-  title: (f) => words(f, data?.settings?.findings ?? {}).title,
 });
 
 const listeners = new Set();
