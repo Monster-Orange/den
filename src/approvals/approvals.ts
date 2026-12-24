@@ -8,7 +8,6 @@ import {
   approveKeyMatches,
 } from "../sign-in/web-session.js";
 import { CSRF_HEADER, type GuardResult } from "../sign-in/request-guard.js";
-import { redactSecrets } from "../secrets/redact.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { coachAskOf, type CoachAsk } from "./coach-ask.js";
 import { markDone } from "./held-start.js";
