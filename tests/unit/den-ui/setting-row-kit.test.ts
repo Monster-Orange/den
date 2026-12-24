@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import { settingRowHtml } from "../../../packages/den-ui/src/setting-row.js";
 import * as strings from "../../../packages/den-ui/src/strings.js";
 import { kitT } from "../../../packages/den-ui/src/strings.js";
+import { formatTitle } from "../../../packages/den-ui/src/time.js";
 
 type Table = Record<string, string>;
 const { en, es, ja } = strings as unknown as Record<string, Table>;
@@ -230,6 +231,14 @@ describe("the history line says who changed it (viewer or someone else)", () => 
         last: { by: "sam", at: "2026-11-18T10:41:50.000Z", you: true },
       });
       expect(text(fresh)).toContain(youNow(lang));
+      expect(attr(fresh, /<time [^>]*title="([^"]*)"/)).toBe(
+        formatTitle("2026-11-18T10:41:50.000Z", {
+          locale: lang,
+          now: NOW,
+          zone: "UTC",
+        }),
+      );
+      expect(fresh).not.toContain("data-den-time");
       const theirs = settingRowHtml({
         ...base,
         lang,
