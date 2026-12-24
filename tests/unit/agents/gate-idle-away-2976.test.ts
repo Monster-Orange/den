@@ -6,6 +6,7 @@ import {
   agentInputState,
   busyReasonOf,
   resolveAgentsDeps,
+  typeIntoAgent,
 } from "../../../src/agents/agent-ops.js";
 import {
   draftPending,
@@ -103,5 +104,35 @@ describe("issue 2976: an idle agent at its prompt reads as idle", () => {
     await new Promise((res) => setTimeout(res, 700));
     expect(await state(r)).toBe("busy");
     expect(busyReasonOf("planner")).toBe("draft");
+  }, 60_000);
+
+  it.each([
+    ["a pasted-text placeholder", "> [Pasted text #1 +12 lines]"],
+    ["typed words before a faint completion", "> ab\x1b[2m and push\x1b[22m"],
+  ])("%s still holds it", async (_name, box) => {
+    const r = await rig();
+    const session = await started(r, () => user("plan") + done());
+    noteInput(session, Buffer.from("ab"));
+    r.made[0].emit(`\x1b[2J\x1b[H${box}`);
+    await new Promise((res) => setTimeout(res, 700));
+    expect(await state(r)).toBe("busy");
+    expect(busyReasonOf("planner")).toBe("draft");
+  }, 60_000);
+
+  it.each([
+    "Do you want to proceed?\r\n❯ 1. Yes\r\n  2. No\r\n",
+    "Which branch?\r\n❯ 1. main\r\n  2. next\r\n",
+  ])("the skipped notice types nothing into an open dialog", async (screen) => {
+    const r = await rig();
+    await started(r, () => user("plan") + done());
+    r.made[0].emit(`\x1b[2J\x1b[H${screen}`);
+    await typeIntoAgent(resolveAgentsDeps(r.deps), "planner", "notice-2976", {
+      onceId: "gate-skipped-cpu-1",
+      onDraft: "refuse",
+    });
+    await settle();
+    expect(Buffer.concat(r.made[0].writes).toString()).not.toContain(
+      "notice-2976",
+    );
   }, 60_000);
 });

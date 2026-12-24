@@ -19,21 +19,49 @@ export async function holderIdle(agent: string): Promise<boolean> {
   return state === "stopped" || state === "missing";
 }
 
-async function atPrompt(
+const AWAY_WHY: Record<string, string> = {
+  stopped: "you are stopped",
+  missing: "Den has no agent by that name (missing)",
+  turn: "your turn is still running",
+  draft: "there is unsent text in your input box",
+  dialog: "a question or permission prompt is open on your screen",
+  waiting: "you are waiting on your person",
+  recent_output: "your screen is still changing",
+  not_at_prompt: "your input prompt isn't on your screen",
+  unreadable: "your screen can't be read",
+};
+
+async function inputStateNow(
   agent: string,
   waiting: () => ReadonlySet<string>,
-): Promise<boolean> {
+) {
   const [{ webDeps }, ops] = await Promise.all([
     import("../../agents/agent-routes.js"),
     import("../../agents/agent-ops.js"),
   ]);
-  const state = await ops.agentInputState(webDeps(), agent, waiting());
-  return state === "idle";
+  return ops.agentInputState(webDeps(), agent, waiting());
 }
 
+const awayWords = (agent: string, state: string | undefined): string | null => {
+  const code =
+    state === "stopped" || state === "missing" ? state : busyReasonOf(agent);
+  return code ? (AWAY_WHY[code] ?? code) : null;
+};
+
+const promptCheck = (waiting: () => ReadonlySet<string>) => {
+  const seen = new Map<string, string>();
+  return {
+    atPrompt: async (agent: string) => {
+      const state = await inputStateNow(agent, waiting);
+      seen.set(agent, state);
+      return state === "idle";
+    },
+    awayWhy: (agent: string) => awayWords(agent, seen.get(agent)),
+  };
+};
+
 export const gateHolderDeps = (waiting: () => ReadonlySet<string>) => ({
-  atPrompt: (agent: string) => atPrompt(agent, waiting),
-  awayWhy: (agent: string) => busyReasonOf(agent),
+  ...promptCheck(waiting),
   tell: async (agent: string, text: string, id: string) => {
     const [{ webDeps }, ops] = await Promise.all([
       import("../../agents/agent-routes.js"),

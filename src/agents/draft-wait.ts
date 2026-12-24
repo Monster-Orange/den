@@ -1,6 +1,6 @@
 import type { HostClient } from "../sessions/client.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
-import { inputLineEmpty } from "../shared/agents/trust-prompt.js";
+import { inputLineBlank } from "../shared/agents/trust-prompt.js";
 import {
   clearDraft,
   clearDraftSeenEmpty,
@@ -28,7 +28,7 @@ export async function draftCleared(
         const readAt = Date.now();
         const out = (await c.scrollback(sid, 64 * 1024)).toString("utf-8");
         if (
-          inputLineEmpty(out, getRuntime(rec.runtime)) &&
+          inputLineBlank(out, getRuntime(rec.runtime)) &&
           clearDraftSeenEmpty(sid, readAt)
         )
           return true;

@@ -493,6 +493,13 @@ export function inputLineEmpty(
   output: string,
   rt: TypingScreen | undefined,
 ): boolean {
+  return inputLineWords(output, rt) === "";
+}
+
+export function inputLineBlank(
+  output: string,
+  rt: TypingScreen | undefined,
+): boolean {
   return inputLineWords(output, rt, true) === "";
 }
 
