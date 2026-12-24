@@ -294,11 +294,11 @@ describe("pager in a browser", () => {
     const opened = await tab;
     expect({
       opened: opened !== null,
-      clickMs,
+      noTabAfterClickMs: opened ? null : clickMs,
       clicked: await p.evaluate("window.clicked"),
     }).toEqual({
       opened: true,
-      clickMs: expect.any(Number),
+      noTabAfterClickMs: null,
       clicked: { modified: true, prevented: false },
     });
     await opened?.close();
