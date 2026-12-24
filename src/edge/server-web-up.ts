@@ -62,30 +62,16 @@ export async function leasePort(
   await stopOtherPort(options.port, deps);
 }
 
-const leaving = new Map<string, Promise<number>>();
+const following = new Set<string>();
 
-export function restartPort(
+export async function restartPort(
   port: number,
   holder: (port: number) => ReturnType<typeof portHolder>,
   root = getDistRoot(),
 ): Promise<number> {
   const key = `${port} ${root}`;
-  const known = leaving.get(key);
-  if (known) return known;
-  const asked = leasedPort(port, holder, root);
-  leaving.set(key, asked);
-  const forget = () => leaving.delete(key);
-  void asked.then((got) => got === port && forget(), forget);
-  return asked;
-}
-
-async function leasedPort(
-  port: number,
-  holder: (port: number) => ReturnType<typeof portHolder>,
-  root: string,
-): Promise<number> {
   try {
-    if (port !== readWebPort(root)) return port;
+    if (!following.has(key) && port !== readWebPort(root)) return port;
   } catch {
     return port;
   }
@@ -94,5 +80,7 @@ async function leasedPort(
     holder,
     refused: (e) => sayRefused(e, (line) => console.log(chalk.yellow(line))),
   });
-  return taken?.port ?? port;
+  if (!taken) return following.has(key) ? readWebPort(root) : port;
+  following.add(key);
+  return taken.port;
 }
