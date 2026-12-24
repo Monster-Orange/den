@@ -23,6 +23,7 @@ export type GateEvent =
   | "containers-removed";
 
 export interface GateEventRow {
+  labelled?: false;
   at: string;
   event: GateEvent;
   id: string;

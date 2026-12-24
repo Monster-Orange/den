@@ -56,7 +56,7 @@ import {
 import { edgeDomains } from "../edge/render.js";
 import { readEdgeConfig } from "../edge/config.js";
 import * as path from "path";
-import { stopAgent, startFresh } from "./lifecycle-cli.js";
+import { swapStop, startFresh } from "./lifecycle-cli.js";
 
 export type HeldOpCheck<A> =
   | {
@@ -1073,7 +1073,7 @@ export async function runAgentFolder(
   const a = c.args;
   const running = !agentRecord(d, a.agent, a.project).stoppedAt;
   if (running) {
-    const stopped = await stopAgent(d, a.agent, a.project, { wait: true });
+    const stopped = await swapStop(d, a.agent, a.project);
     if (stopped.stillStopping)
       return {
         ok: false,
@@ -1084,7 +1084,7 @@ export async function runAgentFolder(
     ...(a.repo !== undefined ? { repo: a.repo } : {}),
     ...(a.folder !== undefined ? { folder: a.folder } : {}),
   });
-  if (running) await startFresh(d, a.agent, a.project);
+  if (running) await startFresh(d, a.agent, a.project, { withAsks: true });
   return {
     ok: true,
     id: a.agent,

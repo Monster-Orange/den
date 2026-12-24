@@ -32,7 +32,9 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer();
+  s = await startAgentsPageServer({
+    userYml: "agents:\n  trust_check_seconds: 3600\n",
+  });
   seeLogins(s.stateDir, "a".repeat(16), "b".repeat(16));
   seeLogins(s.stateDir, "b".repeat(16), "a".repeat(16));
 }, 90_000);

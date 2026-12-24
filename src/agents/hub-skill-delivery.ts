@@ -6,6 +6,7 @@ import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
   hubBlobFile,
   hubSkillId,
+  hubSkillsOffIn,
   readHubSkills,
   type HubSkill,
   type HubSkills,
@@ -157,10 +158,12 @@ export function hubSkillsFor(ask: HubSkillsAsk): HubSkillsGiven {
   const given: HubSkillsGiven = { skills: [], plugins: [], withheld: [] };
   if (!ask.on) return given;
   const kept = readHubSkills(ask.stateDir);
+  const offNow = hubSkillsOffIn(ask.stateDir, kept.skills);
+  const off = new Set(offNow(ask.off ?? []));
   const packs = new Map<string, Map<string, string>>();
   for (const s of offeredTo(kept, ask.workspace, ask.persona)) {
     const id = hubSkillId(s);
-    if (s.key !== ask.key || ask.off?.includes(id)) continue;
+    if (s.key !== ask.key || off.has(id)) continue;
     if (ask.ownPlugins.includes(s.pack)) {
       given.withheld.push({ id, why: "own_plugin" });
       continue;

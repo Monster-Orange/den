@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { execFileSync, spawnSync } from "child_process";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const ROOT = path.resolve(__dirname, "../../..");
 
@@ -103,7 +105,7 @@ const called = (name: string) => fake.calls.filter((c) => c[0] === name);
 const taggedAt = () => fake.calls.find((c) => c.includes("-s"))!;
 
 beforeEach(() => {
-  lock = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "train-")), "lock");
+  lock = path.join(makeTemp("train-"), "lock");
   fake = {
     commits: ["c3", "c2", "c1"],
     hasMain: new Set(["c3", "c2", "c1"]),
@@ -701,7 +703,7 @@ describe("train-cut: main is not in the queue", () => {
 
 describe("train-cut: the main merge, in a real repository", () => {
   it("is signed, has the queue tip first and main second, and keeps the tree", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "train-main-"));
+    const dir = makeTemp("train-main-");
     const sh = (...a: string[]) =>
       execFileSync("git", a, {
         timeout: 90_000,
@@ -752,7 +754,7 @@ describe("train-cut: the version commit, in a real repository", () => {
     }).trim();
 
   it("changes only the three version fields, signed, on top of the base", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "train-repo-"));
+    const dir = makeTemp("train-repo-");
     sh(dir, "init", "-q", "-b", "main");
     sh(dir, "config", "user.email", "t@example.test");
     sh(dir, "config", "user.name", "t");
@@ -835,7 +837,7 @@ describe("train-cut: install takes a clean, ordinary checkout", () => {
     ).trim();
   const repo = () => {
     const dir = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), "train-co-")),
+      makeTemp("train-co-"),
     );
     sh(dir, "init", "-q", "-b", "main");
     sh(dir, "config", "user.email", "t@example.test");
@@ -866,7 +868,7 @@ describe("train-cut: install takes a clean, ordinary checkout", () => {
   });
 
   it("refuses a folder that is no checkout", () => {
-    expect(check(fs.mkdtempSync(path.join(os.tmpdir(), "train-none-")))).toBe(
+    expect(check(makeTemp("train-none-"))).toBe(
       "not-a-checkout",
     );
   });
@@ -951,7 +953,7 @@ describe("train-cut: the job's alert settings", () => {
 
 describe("train-cut: reading gh output", () => {
   it("reads an answer larger than 1 MiB, as the green-runs list now is (issue 2308)", () => {
-    const bin = fs.mkdtempSync(path.join(os.tmpdir(), "train-gh-"));
+    const bin = makeTemp("train-gh-");
     const size = 3 << 20;
     fs.writeFileSync(
       path.join(bin, "gh"),

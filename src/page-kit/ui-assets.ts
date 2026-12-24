@@ -56,6 +56,7 @@ export const UI_MODULES: readonly string[] = [
   "/agent-start.js",
   "/persona-ui.js",
   "/persona-pane.js",
+  "/persona-copy-all.js",
   "/persona-form.js",
   "/persona-model.js",
   "/persona-ui.css",
@@ -78,6 +79,7 @@ export const UI_MODULES: readonly string[] = [
   "/peek.js",
   "/bell-links.js",
   "/bell-coach.js",
+  "/card-lines.js",
   "/peek.css",
   "/shell-pick.js",
   "/terminals-list.js",
@@ -497,9 +499,13 @@ export function kitHeadSnippet(): string {
   return headSnippet;
 }
 
+const SITE_HEAD_SLOT = "<!--den-site-head-->";
+
 export function sitePage(html: string): string {
   const snip = kitHeadSnippet();
   if (!snip || html.includes(snip)) return html;
+  if (html.includes(SITE_HEAD_SLOT))
+    return html.replace(SITE_HEAD_SLOT, () => snip);
   const head = /<head(\s[^>]*)?>/i.exec(html);
   if (!head) return html;
   const at = head.index + head[0].length;

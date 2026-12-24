@@ -7,6 +7,7 @@ import {
 } from "../edge/status.js";
 import { getWorkspaceByName } from "./environment-manager/workspaces.js";
 import {
+  emptyStacksExamples,
   emptyStacksReason,
   loadStackContext,
   resolveStackWorkspaces,
@@ -44,6 +45,17 @@ export interface ReadonlyRouteDeps {
   securityPlan: (args: SecurityPlanArgs) => Promise<SecurityPlanResult>;
 }
 
+function emptyStacksWhy(workspace: string): string {
+  const workspaceExists = !!getWorkspaceByName(workspace);
+  const reason = emptyStacksReason({
+    workspace,
+    workspaceExists,
+    configStacks: Object.keys(readStacks(undefined, { manifests: false }))
+      .length,
+  });
+  return workspaceExists ? `${reason}. ${emptyStacksExamples()}` : reason;
+}
+
 export const defaultReadonlyRouteDeps: ReadonlyRouteDeps = {
   workspaceExists: (name) => !!getWorkspaceByName(name),
   stacks: ({ workspace, health }) => {
@@ -57,13 +69,7 @@ export const defaultReadonlyRouteDeps: ReadonlyRouteDeps = {
       ...(stacks.length
         ? {}
         : {
-            why: emptyStacksReason({
-              workspace: ws.denWorkspace,
-              workspaceExists: !!getWorkspaceByName(ws.denWorkspace),
-              configStacks: Object.keys(
-                readStacks(undefined, { manifests: false }),
-              ).length,
-            }),
+            why: emptyStacksWhy(ws.denWorkspace),
           }),
     };
   },

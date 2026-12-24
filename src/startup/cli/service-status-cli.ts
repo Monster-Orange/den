@@ -69,8 +69,17 @@ import {
   quietStdout,
   ExitRequested,
 } from "../../shared/cli/json-out.js";
+import { readWebPort } from "../../edge/config.js";
 import { cmdWeb } from "../../edge/web-command.js";
 import { readWebUrl, notSetLine } from "../../edge/web-url.js";
+
+function currentWebPort(): number | null {
+  try {
+    return readWebPort();
+  } catch {
+    return null;
+  }
+}
 
 export class DenCliServiceStatus extends DenCliServices {
   protected async cmdServiceStatus(argv: string[] = []): Promise<void> {
@@ -584,7 +593,7 @@ export class DenCliServiceStatus extends DenCliServices {
       });
       return 2;
     }
-    const url = `http://${webProbeTarget(process.env.DEN_BIND_HOST, port).hostHeader}`;
+    const followsLease = port === currentWebPort();
     let error: string | undefined;
     try {
       await quietStdout(() => cmdWeb(args));
@@ -592,6 +601,8 @@ export class DenCliServiceStatus extends DenCliServices {
       if (!(e instanceof ExitRequested) || e.code !== 0)
         error = (e as Error).message;
     }
+    if (followsLease) port = currentWebPort() ?? port;
+    const url = `http://${webProbeTarget(process.env.DEN_BIND_HOST, port).hostHeader}`;
     let probe = await probeWebServer(url);
     const deadline = Date.now() + 30_000;
     while (!error && probe.kind !== "up" && probe.kind !== "foreign") {

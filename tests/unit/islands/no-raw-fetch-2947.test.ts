@@ -1,8 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const ROOT = path.resolve(__dirname, "../../..");
 
@@ -20,7 +22,7 @@ const check = (...dirs: string[]) =>
 
 describe("2947: pages fetch through the one client, never on their own", () => {
   it("finds a planted raw fetch and an XMLHttpRequest, and names the file and line", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "raw-fetch-"));
+    const dir = makeTemp("raw-fetch-");
     fs.writeFileSync(
       path.join(dir, "bad.tsx"),
       'export const a = () => fetch("/api/settings");\n',
@@ -36,7 +38,7 @@ describe("2947: pages fetch through the one client, never on their own", () => {
   });
 
   it("passes code that reads and saves only through the helper it is given", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "raw-fetch-ok-"));
+    const dir = makeTemp("raw-fetch-ok-");
     fs.writeFileSync(
       path.join(dir, "ok.tsx"),
       "export const a = (get: () => Promise<unknown>) => get();\n",

@@ -278,3 +278,84 @@ describe("issue 2340: the check accepts its own output", () => {
       }
   });
 });
+
+const ASKING =
+  "● Running the tests\r\n\r\n Do you want to run npm test?\r\n ❯ 1. Yes\r\n   2. No\r\n";
+const WORKING =
+  "● Running the tests\r\n✻ Working… (12s · esc to interrupt)\r\n";
+
+describe("issue 3335: an agent waiting on a permission prompt", () => {
+  it("stops at once, and stays resumable", async () => {
+    const { r, ids } = await agents(1);
+    const token = readRecord(r.stateDir, ids[0])!.resumeToken!;
+    turn(r, token, false);
+    r.made[0].emit(ASKING);
+    await new Promise((x) => setTimeout(x, 50));
+    const d = resolveAgentsDeps(r.deps);
+    const c = await checkAgentStop(
+      d,
+      { agents: [{ agent: ids[0], reason: "done" }] },
+      { agent: "lead", project: "north" },
+      none,
+    );
+    if (!c.ok) throw new Error(c.error);
+    expect(
+      c.detailKeys?.some((k) => k?.key === "ap.det.agent_stop.prompt"),
+    ).toBe(true);
+    expect(
+      c.detailKeys?.some((k) => k?.key === "ap.det.agent_stop.midturn"),
+    ).toBe(false);
+    const out = await runAgentStop(d, c.args, {
+      pollMs: 20,
+      maxMs: 1_500,
+      wait: true,
+    });
+    expect(out.ok && out.stopped).toEqual([ids[0]]);
+    expect(out.ok && out.afterTurn).toEqual([]);
+    expect(out.ok && out.failed).toEqual([]);
+    const rec = readRecord(r.stateDir, ids[0]);
+    expect(rec?.stoppedAt).toBeTruthy();
+    expect(rec?.resumeToken).toBe(token);
+  });
+
+  it("a prompt that comes up while it waits for the turn stops it then", async () => {
+    const { r, ids } = await agents(1);
+    turn(r, readRecord(r.stateDir, ids[0])!.resumeToken!, false);
+    r.made[0].emit(WORKING);
+    const d = resolveAgentsDeps(r.deps);
+    const pending = runAgentStop(
+      d,
+      {
+        agents: [{ agent: ids[0], project: "north", reason: "done" }],
+        remove: false,
+      },
+      { pollMs: 20, maxMs: 5_000, wait: true },
+    );
+    await new Promise((x) => setTimeout(x, 200));
+    expect(readRecord(r.stateDir, ids[0])?.stoppedAt).toBeUndefined();
+    r.made[0].emit(ASKING);
+    const out = await pending;
+    expect(out.ok && out.stopped).toEqual([ids[0]]);
+  });
+
+  it("one really mid-turn, with no prompt, still finishes its turn first", async () => {
+    const { r, ids } = await agents(1);
+    const token = readRecord(r.stateDir, ids[0])!.resumeToken!;
+    turn(r, token, false);
+    r.made[0].emit(WORKING);
+    const d = resolveAgentsDeps(r.deps);
+    const pending = runAgentStop(
+      d,
+      {
+        agents: [{ agent: ids[0], project: "north", reason: "done" }],
+        remove: false,
+      },
+      { pollMs: 20, maxMs: 5_000, wait: true },
+    );
+    await new Promise((x) => setTimeout(x, 200));
+    expect(readRecord(r.stateDir, ids[0])?.stoppedAt).toBeUndefined();
+    turn(r, token, true);
+    const out = await pending;
+    expect(out.ok && out.stopped).toEqual([ids[0]]);
+  });
+});
