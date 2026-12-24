@@ -32,7 +32,8 @@ type Runner =
   typeof import("../../../src/projects/environment-manager/service-runner.js");
 type Services = typeof import("../../../src/projects/services-list.js");
 type StackCommand = typeof import("../../../src/projects/stack-command.js");
-type Status = typeof import("../../../src/projects/stacks/status.js");
+type Routes =
+  typeof import("../../../src/projects/readonly-routes.js").defaultReadonlyRouteDeps;
 type Tools = typeof import("../../../src/mcp/tools.js");
 type Config = typeof import("../../../src/shared/den-config.js");
 
@@ -115,7 +116,7 @@ const CASES = RUNNABLE_KINDS.flatMap((kind) =>
 let runner: Runner;
 let services: Services;
 let stackCommand: StackCommand;
-let status: Status;
+let routes: Routes;
 let tools: Tools;
 let config: Config;
 let tmp = "";
@@ -185,7 +186,8 @@ beforeAll(async () => {
     await import("../../../src/projects/environment-manager/service-runner.js");
   services = await import("../../../src/projects/services-list.js");
   stackCommand = await import("../../../src/projects/stack-command.js");
-  status = await import("../../../src/projects/stacks/status.js");
+  routes = (await import("../../../src/projects/readonly-routes.js"))
+    .defaultReadonlyRouteDeps;
   tools = await import("../../../src/mcp/tools.js");
   config = await import("../../../src/shared/den-config.js");
 }, 60_000);
@@ -358,7 +360,7 @@ describe("every runnable kind starts, stops and restarts through the CLI, the pa
         if (p === "/api/services")
           return services.buildServicesList("local", ws);
         if (p === "/api/stacks")
-          return status.stackStatuses(status.loadStackContext(ws));
+          return routes.stacks({ workspace: ws, health: q?.health !== "0" });
         return {};
       },
       async stream(p: string, q: Record<string, unknown>) {

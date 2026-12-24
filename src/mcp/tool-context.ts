@@ -362,16 +362,23 @@ async function findStackService(
   service: string | undefined,
   workspace: string | undefined,
 ): Promise<(ServiceEntryLike & { repo: string; service: string }) | null> {
-  const stacks = (await api.get("/api/stacks", {
+  const { stacks } = (await api.get("/api/stacks", {
     workspace,
     health: "0",
-  })) as { name: string; repo: string; services?: string[] }[] | unknown;
+  })) as { stacks?: { name: string; repo: string; services?: string[] }[] };
   if (!Array.isArray(stacks)) return null;
-  const found =
-    stacks.find((s) => s.name === repo) ?? stacks.find((s) => s.repo === repo);
+  const lists = (s: (typeof stacks)[number]) =>
+    service === undefined ||
+    service === s.name ||
+    !!s.services?.includes(service);
+  const named = stacks.find((s) => s.name === repo);
+  const inRepo = stacks.filter((s) => s.repo === repo && lists(s));
+  if (service !== undefined && inRepo.length > 1 && !(named && lists(named)))
+    throw new Refusal(
+      `name the stack: "${service}" is in ${inRepo.map((s) => s.name).join(", ")}.`,
+    );
+  const found = named && lists(named) ? named : inRepo[0];
   if (!found) return null;
-  const whole = service === undefined || service === found.name;
-  if (!whole && !found.services?.includes(service)) return null;
   return {
     repo: found.name,
     service: service ?? found.name,
