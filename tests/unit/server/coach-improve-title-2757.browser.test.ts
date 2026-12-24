@@ -102,9 +102,7 @@ describe("2757: the Improve dialog's Japanese title wraps naturally", () => {
     });
     const p = await ctx.newPage();
     await signInPage(p, s!.stateDir, s!.base, "/server-agent?tab=coach");
-    await p
-      .locator('[data-note="coach-findings-table"] [data-act="coach-improve"]')
-      .click();
+    await p.locator('[data-finding] [data-act="improve"]').click();
     await p.locator("#co-improve h2").waitFor({ timeout: 10_000 });
     const firstLine = await p.evaluate(() => {
       const h = document.querySelector("#co-improve h2")!;
