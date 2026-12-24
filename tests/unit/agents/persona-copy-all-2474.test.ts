@@ -247,6 +247,37 @@ describe("2474: Copy all to Hub, after the Allow", () => {
     expect(hub.kept.has("fresh")).toBe(false);
   });
 
+  it("names each persona, not its id, on the card an agent's request shows", async () => {
+    const { d, hub } = await world();
+    const c = await checkPersonaCopyAll(d, {}, opts(hub));
+    if (!c.ok) throw new Error(c.code);
+    const lines = (c.detailKeys ?? []).filter((l) =>
+      ["copy", "skip_match", "rename"].some((k) => l?.key.endsWith(`.${k}`)),
+    );
+    expect(lines.map((l) => l?.vars)).toEqual(
+      expect.arrayContaining([
+        { name: "Fresh" },
+        { name: "Same" },
+        { name: "Clash", to: "Clash (from studio)" },
+      ]),
+    );
+  });
+
+  it("copies a persona once, however often the list names it", async () => {
+    const { d, hub } = await world();
+    const c = await checkPersonaCopyAll(d, {}, opts(hub));
+    if (!c.ok) throw new Error(c.code);
+    const plan = (c.args as { plan: { id: string }[] }).plan;
+    const done = await runPersonaCopyAll(
+      d,
+      { plan: [...plan, ...plan] },
+      undefined,
+      opts(hub),
+    );
+    if (!("outcomes" in done)) throw new Error("no outcomes");
+    expect(done.outcomes.map((o) => o.id)).toEqual(plan.map((i) => i.id));
+  });
+
   it("has nothing to ask for when every persona is in Hub", async () => {
     const { d, hub } = await allowed();
     expect(await checkPersonaCopyAll(d, {}, opts(hub))).toMatchObject({

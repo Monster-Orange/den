@@ -3664,9 +3664,9 @@
     "ap.det.agent_read_allow.what":
       "This lets {agent} (project {project}) read {path}.",
     "ap.det.agent_read_allow.then":
-      "It restarts after its turn, on the same conversation, to read it. Remove it in Settings at any time.",
+      "It restarts after its turn, on the same conversation, to read it. Remove it in {settings} at any time.",
     "ap.det.agent_read_allow.stopped":
-      "It is stopped: its next start has the change. Remove it in Settings at any time.",
+      "It is stopped: its next start has the change. Remove it in {settings} at any time.",
     "ap.do.agent_read_allow": "{agent}: read {path}",
     "ap.do.agent_sandbox_set": "{agent}: back in the sandbox",
     "ap.do.agent_sandbox_set.loosens": "This takes {agent} out of the sandbox",
@@ -6217,12 +6217,25 @@
       "Reading from this machine needs sign-in",
     "set.access.local_reads_need_proof.d":
       "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
+    "pe.copyAll": "Copy all to Hub",
+    "pe.copyAll.ok": "Copy {count} to Hub",
+    "pe.copyAll.nothing": "Every persona is in Hub already.",
+    "pe.copyAll.done.one": "1 persona copied to Hub.",
+    "pe.copyAll.done.n": "{count} personas copied to Hub.",
+    "pe.copyAll.see": "See them in Hub ↗",
+    "pe.copyAll.partTitle": "{done} of {total} copied to Hub",
+    "pe.copyAll.copied": "{name}: copied.",
+    "pe.copyAll.seeOne": "See it in Hub ↗",
+    "pe.copyAll.failed": "{name}: not copied. {why}",
+    "pe.copyAll.why.hub_unreachable": "Hub didn’t answer.",
+    "pe.copyAll.why.persona_changed": "It changed since you saw the list.",
+    "pe.copyAll.why.persona_gone": "It isn’t in this Den any more.",
     "ap.do.persona_copy_all": "Copy {count} personas to Hub",
     "crit.k.persona_copy_all": "Copy all personas to Hub",
-    "ap.det.persona_copy_all.copy": "{id}: copy as {name}",
-    "ap.det.persona_copy_all.skip_match": "{id}: already in Hub, left alone",
+    "ap.det.persona_copy_all.copy": "{name}: will be copied",
+    "ap.det.persona_copy_all.skip_match": "{name}: already in Hub, left alone",
     "ap.det.persona_copy_all.rename":
-      "{id}: a different persona has this name, copy as {name}",
+      "{name}: Hub has a different one, so this is copied as {to}",
     "ap.det.persona_copy_all.hub": "Copies to the Hub at {hub}.",
     "ap.det.persona_copy_all.then":
       "Each copy is private to you in Hub. Nothing in Hub is overwritten.",

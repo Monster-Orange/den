@@ -2890,9 +2890,9 @@
     "ap.det.agent_read_allow.what":
       "{agent}（プロジェクト {project}）が {path} を読めるようになります。",
     "ap.det.agent_read_allow.then":
-      "読めるように、ターンの後で同じ会話のまま再起動します。設定からいつでも削除できます。",
+      "読めるように、ターンの後で同じ会話のまま再起動します。{settings}からいつでも削除できます。",
     "ap.det.agent_read_allow.stopped":
-      "停止中です: 次の起動で変更が入ります。設定からいつでも削除できます。",
+      "停止中です: 次の起動で変更が入ります。{settings}からいつでも削除できます。",
     "ap.do.agent_read_allow": "{agent}: {path} を読む",
     "ap.do.agent_sandbox_set": "{agent}: サンドボックスに戻す",
     "ap.do.agent_sandbox_set.loosens": "{agent} をサンドボックスの外に出す",
@@ -3394,13 +3394,26 @@
       "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
     "pe.whatHub":
       "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
+    "pe.copyAll": "すべて Hub にコピー",
+    "pe.copyAll.ok": "{count} 件を Hub にコピー",
+    "pe.copyAll.nothing": "すべてのペルソナはすでに Hub にあります。",
+    "pe.copyAll.done.one": "1 件のペルソナを Hub にコピーしました。",
+    "pe.copyAll.done.n": "{count} 件のペルソナを Hub にコピーしました。",
+    "pe.copyAll.see": "Hub で見る ↗",
+    "pe.copyAll.partTitle": "{total} 件中 {done} 件を Hub にコピーしました",
+    "pe.copyAll.copied": "{name}: コピーしました。",
+    "pe.copyAll.seeOne": "Hub で見る ↗",
+    "pe.copyAll.failed": "{name}: コピーできませんでした。{why}",
+    "pe.copyAll.why.hub_unreachable": "Hub から応答がありません。",
+    "pe.copyAll.why.persona_changed": "一覧を表示した後に内容が変わりました。",
+    "pe.copyAll.why.persona_gone": "この Den にはもうありません。",
     "ap.do.persona_copy_all": "{count} 件のペルソナを Hub にコピー",
     "crit.k.persona_copy_all": "すべてのペルソナを Hub にコピー",
-    "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",
+    "ap.det.persona_copy_all.copy": "{name}: コピーします",
     "ap.det.persona_copy_all.skip_match":
-      "{id}: すでに Hub にあるため変更しません",
+      "{name}: すでに Hub にあるため変更しません",
     "ap.det.persona_copy_all.rename":
-      "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
+      "{name}: Hub に別の内容があるため {to} としてコピー",
     "ap.det.persona_copy_all.hub": "コピー先の Hub: {hub}",
     "ap.det.persona_copy_all.then":
       "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",

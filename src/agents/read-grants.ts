@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { readRecord } from "../shared/agents/records.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 
 export interface ReadGrant {
@@ -25,12 +26,12 @@ export const SECRET_NAME =
 
 const PERSONAL = ["Downloads", "Documents", "Desktop"];
 
-const real = (p: string): string => {
+export const realPath = (p: string): string => {
   try {
     return fs.realpathSync.native(p);
   } catch {
     const up = path.dirname(p);
-    return up === p ? p : path.join(real(up), path.basename(p));
+    return up === p ? p : path.join(realPath(up), path.basename(p));
   }
 };
 
@@ -38,10 +39,10 @@ const under = (p: string, dir: string) =>
   p === dir || p.startsWith(dir.endsWith(path.sep) ? dir : dir + path.sep);
 
 export function readGrantRefused(target: string, at: GrantPlaces): boolean {
-  const home = real(at.home ?? os.homedir());
-  const p = real(path.resolve(target));
-  if (under(home, p) || under(real(at.stateDir), p)) return true;
-  if (under(p, real(at.stateDir))) return true;
+  const home = realPath(at.home ?? os.homedir());
+  const p = realPath(path.resolve(target));
+  if (under(home, p) || under(realPath(at.stateDir), p)) return true;
+  if (under(p, realPath(at.stateDir))) return true;
   if (p.split(path.sep).some((part) => SECRET_NAME.test(part))) return true;
   if (!under(p, home)) return false;
   const [top, second] = path.relative(home, p).split(path.sep);
@@ -54,8 +55,8 @@ export function grantFor(
   at: GrantPlaces,
 ): Pick<ReadGrant, "path" | "file"> | null {
   if (readGrantRefused(refusedPath, at)) return null;
-  const home = real(at.home ?? os.homedir());
-  const file = real(path.resolve(refusedPath));
+  const home = realPath(at.home ?? os.homedir());
+  const file = realPath(path.resolve(refusedPath));
   const dir = path.dirname(file);
   const personal =
     dir === home || PERSONAL.some((n) => under(file, path.join(home, n)));
@@ -67,11 +68,16 @@ const storeFile = (stateDir: string) => path.join(stateDir, "agent-reads.json");
 
 const keyOf = (who: GrantOwner) => `${who.workspace}/${who.agent}`;
 
-function load(stateDir: string): Record<string, ReadGrant[]> {
+type Stored = ReadGrant & { record?: string };
+
+const recordOf = (stateDir: string, who: GrantOwner) =>
+  readRecord(stateDir, who.agent)?.recordId;
+
+function load(stateDir: string): Record<string, Stored[]> {
   try {
     return JSON.parse(fs.readFileSync(storeFile(stateDir), "utf8")) as Record<
       string,
-      ReadGrant[]
+      Stored[]
     >;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return {};
@@ -80,12 +86,20 @@ function load(stateDir: string): Record<string, ReadGrant[]> {
 }
 
 export function readGrants(stateDir: string, who: GrantOwner): ReadGrant[] {
-  return load(stateDir)[keyOf(who)] ?? [];
+  const record = recordOf(stateDir, who);
+  return (load(stateDir)[keyOf(who)] ?? [])
+    .filter((g) => g.record === record)
+    .map(({ record: _, ...grant }) => grant);
 }
 
 function save(stateDir: string, who: GrantOwner, grants: ReadGrant[]): void {
   const all = load(stateDir);
-  if (grants.length) all[keyOf(who)] = grants;
+  const record = recordOf(stateDir, who);
+  if (grants.length)
+    all[keyOf(who)] = grants.map((g) => ({
+      ...g,
+      ...(record ? { record } : {}),
+    }));
   else delete all[keyOf(who)];
   writeFileAtomic(storeFile(stateDir), `${JSON.stringify(all, null, 2)}\n`);
 }

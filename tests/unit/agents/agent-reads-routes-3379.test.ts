@@ -114,6 +114,12 @@ describe("a project's extra places to read (issue 3379)", () => {
     expect(restarted).toEqual(["builder", "builder"]);
   });
 
+  it("a link is kept as the place it leads to (3424)", async () => {
+    fs.symlinkSync(logs(), path.join(home, "shortcut"));
+    await call("POST", { agent: "builder", path: "~/shortcut" });
+    expect((await call("GET")).body.agents[0].reads[0].path).toBe(logs());
+  });
+
   it("a place no setting can open is refused", async () => {
     const r = await call("POST", { agent: "builder", path: "~/.ssh" });
     expect([r.status, r.body.code]).toEqual([400, "grant_closed"]);

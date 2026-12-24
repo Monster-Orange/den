@@ -645,3 +645,24 @@
   font-size: var(--fs-xs, 12px);
   overflow-wrap: anywhere;
 }
+.pe-copylist {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+}
+.pe-copylist li {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+.pe-copyfail {
+  color: var(--warn);
+}
+.dn-k-action[data-entry="agents.personas"] > .dn-k-act {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.den-tst:has([data-toast-btn="persona-see"]) .den-tst-msg {
+  flex-basis: 8em;
+}

@@ -36,6 +36,12 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agent-reads-card-link-3424.browser.test.ts": [
+      "src/agents/read-allow-held.ts",
+      "src/ui/server/public/card-lines.js",
+      "src/ui/server/public/bell.js",
+      "src/page-frame/ui/shell.js"
+    ],
     "tests/unit/server/agent-reads-row-3379.browser.test.ts": [
       "src/agents/agent-reads-routes.ts",
       "src/settings/ui/settings-ui-projects.js"
@@ -278,6 +284,13 @@
       "src/shared/setting-changes.ts",
       "src/settings/ui/setting-lines.js",
       "src/settings/ui/settings-popup.js"
+    ],
+    "tests/unit/server/persona-copy-all-2474.browser.test.ts": [
+      "src/ui/server/public/persona-copy-all.js",
+      "src/ui/server/public/persona-pane.js",
+      "src/ui/server/public/persona-ui.css",
+      "src/agents/hub-persona-routes.ts",
+      "src/agents/hub-persona-copy-all.ts"
     ],
     "tests/unit/server/persona-pane-2344.browser.test.ts": [
       "src/ui/server/public/persona-pane.js",
@@ -2004,6 +2017,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -2049,6 +2063,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
+        "tests/unit/server/persona-copy-all-2474.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/poc-link-3117.browser.test.ts",
@@ -2582,6 +2597,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
@@ -2681,6 +2697,7 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-copy-all-2474.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -2962,6 +2979,7 @@
         "src/ui/server/public/bell-links.js",
         "src/ui/server/public/bell-row-acts.js",
         "src/ui/server/public/bell.js",
+        "src/ui/server/public/card-lines.js",
         "src/ui/server/public/health-fit.js",
         "src/ui/server/public/health-rollup.js",
         "src/ui/server/public/log-source.js",
@@ -3059,6 +3077,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
@@ -3167,6 +3186,7 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-copy-all-2474.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
@@ -3322,6 +3342,7 @@
         "src/ui/server/public/alerts.js",
         "src/ui/server/public/appearance.js",
         "src/ui/server/public/den-sw.js",
+        "src/ui/server/public/persona-copy-all.js",
         "src/ui/server/public/persona-form.js",
         "src/ui/server/public/persona-model.js",
         "src/ui/server/public/persona-pane.js",
@@ -3423,6 +3444,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
@@ -3533,6 +3555,7 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-copy-all-2474.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
@@ -4039,6 +4062,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
@@ -4149,6 +4173,7 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-copy-all-2474.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
@@ -5774,6 +5799,16 @@
     },
     {
       "when": [
+        "src/agents/read-allow-held.ts",
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/bell.js",
+        "src/ui/server/public/card-lines.js"
+      ],
+      "run": ["tests/unit/server/agent-reads-card-link-3424.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/agents/agent-reads-routes.ts",
         "src/settings/ui/settings-ui-projects.js"
       ],
@@ -6891,6 +6926,17 @@
         "src/ui/server/public/peek.js"
       ],
       "run": ["tests/unit/server/peek.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/hub-persona-copy-all.ts",
+        "src/agents/hub-persona-routes.ts",
+        "src/ui/server/public/persona-copy-all.js",
+        "src/ui/server/public/persona-pane.js",
+        "src/ui/server/public/persona-ui.css"
+      ],
+      "run": ["tests/unit/server/persona-copy-all-2474.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
