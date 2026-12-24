@@ -1,6 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import {
   createOutbox,
@@ -19,6 +18,9 @@ import {
   locateSessionById,
 } from "../../../src/outbox/session-files.js";
 import { socketRoute } from "../../../src/outbox/socket-route.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const DEN = { kind: "den" } as const;
 const PERSON = { kind: "person" } as const;
@@ -37,7 +39,7 @@ const setup = (o: { typing?: boolean } = {}) => {
   const world = {
     started: 0,
     transcript: path.join(
-      fs.mkdtempSync(path.join(os.tmpdir(), "stuck-")),
+      makeTemp("stuck-"),
       "t.jsonl",
     ),
     sent: [] as { id: string; text: string }[],
@@ -267,7 +269,7 @@ describe("a row handed to a session that ended (issue 2886)", () => {
 
 describe("the session file says when its process started (issue 2886)", () => {
   it("carries startedAt", () => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), "home-"));
+    const home = makeTemp("home-");
     const dir = path.join(home, ".claude", "sessions");
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
@@ -283,7 +285,7 @@ describe("the session file says when its process started (issue 2886)", () => {
   });
 
   it("takes the latest process when two files carry the same session id", () => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), "home-"));
+    const home = makeTemp("home-");
     const dir = path.join(home, ".claude", "sessions");
     fs.mkdirSync(dir, { recursive: true });
     for (const [pid, at] of [

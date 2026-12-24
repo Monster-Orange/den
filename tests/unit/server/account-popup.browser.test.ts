@@ -230,8 +230,73 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     await p.keyboard.press("Escape");
     await p.waitForSelector("html[data-t-closed]", { state: "attached" });
     expect(param(p)).toBeNull();
-    expect(await p.evaluate(() => document.activeElement?.id)).toBe(
-      "den-ident",
+    await p.waitForFunction(
+      () => document.activeElement?.id === "den-ident",
+      undefined,
+      { timeout: 5_000 },
+    );
+    await ctx.close();
+  }, 60_000);
+
+  it("an open that ends with no pop-up leaves no focus watcher on the page", async () => {
+    if (skip()) return;
+    const { ctx, p } = await open(b, 1280, "/", true);
+    const left = await p.evaluate(`(async () => {
+      const m = await import("/settings/ui/account-popup.js");
+      m.accountNav();
+      const realShow = HTMLDialogElement.prototype.showModal;
+      const Real = window.MutationObserver;
+      const made = [];
+      HTMLDialogElement.prototype.showModal = function () {
+        throw new Error("refused");
+      };
+      window.MutationObserver = class extends Real {
+        constructor(fn) {
+          super(fn);
+          this.live = false;
+          made.push(this);
+        }
+        observe(...a) {
+          this.live = true;
+          super.observe(...a);
+        }
+        disconnect() {
+          this.live = false;
+          super.disconnect();
+        }
+      };
+      const opening = m.openAccount("profile", document.getElementById("den-ident"));
+      const watcher = made[0];
+      window.MutationObserver = Real;
+      await opening.catch(() => {});
+      await new Promise((r) => setTimeout(r, 0));
+      HTMLDialogElement.prototype.showModal = realShow;
+      return {
+        open: !!document.querySelector("dialog#dn-account[open]"),
+        watching: watcher?.live ?? null,
+      };
+    })()`);
+    expect(left).toEqual({ open: false, watching: false });
+    await ctx.close();
+  }, 60_000);
+
+  it("Esc puts focus back on the entry even when the rail drew a new entry while the pop-up was open", async () => {
+    if (skip()) return;
+    const { ctx, p } = await open(b, 1280, "/", true);
+    await p.click("#den-ident");
+    await p.waitForSelector("dialog#dn-account[open]");
+    await p.evaluate(() => {
+      const old = document.querySelector("#den-ident")!;
+      old.replaceWith(old.cloneNode(true));
+    });
+    await p.keyboard.press("Escape");
+    await p.waitForFunction(
+      () => !document.querySelector("dialog#dn-account[open]"),
+    );
+    await p.waitForFunction(
+      () => document.activeElement?.id === "den-ident",
+      undefined,
+      { timeout: 5_000 },
     );
     await ctx.close();
   }, 60_000);
@@ -255,6 +320,14 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     await p.click('dialog#dn-account a[data-pane="appearance"]');
     expect(await shownPane(p)).toBe("appearance");
     await p.click('section[data-pane="appearance"] [data-dn-back]');
+    await p.waitForFunction(
+      () =>
+        [...document.querySelectorAll("dialog#dn-account section[data-pane]")].every(
+          (e) => (e as HTMLElement).offsetParent === null,
+        ),
+      undefined,
+      { timeout: 5_000 },
+    );
     expect(await shownPane(p)).toBeNull();
     expect(await dialogOpen(p)).toBe(true);
     const wide = await p.evaluate(

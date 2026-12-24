@@ -1770,6 +1770,12 @@
     "busy.edgeW": "Starting the edge…",
     "busy.edgeS": "Edge started",
     "busy.edgeF": "The edge didn't start.",
+    "edge.adopted.title":
+      "den-edge runs this edge now",
+    "edge.adopted.line":
+      "den-edge runs this edge now, so Den won't change it. To give it back, undo the takeover in den-edge. People may need to sign in again, because Den's sign-in cookie is named after its web port, and that port can change.",
+    "edge.adopted.docs":
+      "How to undo",
     "busy.testPersonW": "Setting up the test person…",
     "busy.testPersonS": "Test person set up",
     "busy.testPersonF": "The test person wasn't set up.",
@@ -3318,6 +3324,10 @@
     "ap.do.repo_add": 'Add the repo at {path} to project "{workspace}"',
     "ap.do.repo_add.new":
       'Add the repo at {path} to a new project "{workspace}"',
+    "ap.do.db_rollback_rehearse":
+      "Rehearse a database rollback of {service} ({stack}, {project}) on a throwaway copy?",
+    "ap.do.image_rollback_keep":
+      "Keep {service}'s current image ({stack}, {project}) as a rollback image?",
     "ap.do.service_try": "Start {service}",
     "ap.do.den_restart": "Restart Den ({reason})",
     "ap.do.den_update": "Update Den to {version} ({reason})",
@@ -3474,6 +3484,32 @@
       'Activates the project "{project}" first, so it can run.',
     "ap.det.service_try.up":
       "Runs the service's local \"up\", as the Services page's Start does.",
+    "ap.det.db_rollback_rehearse.service":
+      "Service: {service}, stack {stack}, project {project}",
+    "ap.det.db_rollback_rehearse.database":
+      "Database: a new {image} copy, filled from the dump",
+    "ap.det.db_rollback_rehearse.dump": "Dump: {path}, {size}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.applies": "Applies: {path}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.undoes": "Undoes: {path}, sha256 {sha}",
+    "ap.det.db_rollback_rehearse.builds":
+      "Builds: {service} from {folder} (the build may download; the running copy can't reach out)",
+    "ap.det.db_rollback_rehearse.starts":
+      "Then starts: {service}'s current image, {image}, with its settings, passwords included",
+    "ap.det.db_rollback_rehearse.health":
+      "Health check: the service's own check. The command isn't shown because it can contain part of a password.",
+    "ap.det.db_rollback_rehearse.role":
+      "The change and its undo run as database role {role}",
+    "ap.det.db_rollback_rehearse.apart":
+      "Kept apart while it runs: own private network with no way out, no published port, none of the stack's volumes",
+    "ap.det.db_rollback_rehearse.after":
+      "Afterwards: removes only what this rehearsal made. Time limit {minutes} minutes.",
+    "ap.det.image_rollback_keep.service":
+      "Service: {service}, stack {stack}, project {project}",
+    "ap.det.image_rollback_keep.image": "Image it runs: {image}",
+    "ap.det.image_rollback_keep.tag": "New tag: {tag}",
+    "ap.det.image_rollback_keep.keeps":
+      "Nothing restarts. Den keeps the newest {count} rollback images of {service}.",
+    "ap.det.image_rollback_keep.removes": "Removes: {tag}",
     "ap.det.service_try.command": "Command: {command}",
     "ap.det.service_try.reports":
       "Den reports the exit code and the last lines of its output.",
@@ -3578,6 +3614,7 @@
     "ap.det.agent_stop.stopped": "It is already stopped.",
     "ap.det.agent_stop.midturn":
       "It is mid-turn: Den stops it when its turn ends.",
+    "ap.det.agent_stop.prompt": "It is waiting on a prompt: Den stops it now.",
     "ap.det.agent_stop.idle": "It is idle: Den stops it now.",
     "ap.det.agent_stop.remove":
       "Each is removed after it stops: its history stays in the audit.",
@@ -3624,6 +3661,13 @@
       "It is running: Den restarts it after its turn, on the same conversation, with the change.",
     "ap.det.agent_sandbox_set.stopped":
       "It is stopped: its next start has the change.",
+    "ap.det.agent_read_allow.what":
+      "This lets {agent} (project {project}) read {path}.",
+    "ap.det.agent_read_allow.then":
+      "It restarts after its turn, on the same conversation, to read it. Remove it in {settings} at any time.",
+    "ap.det.agent_read_allow.stopped":
+      "It is stopped: its next start has the change. Remove it in {settings} at any time.",
+    "ap.do.agent_read_allow": "{agent}: read {path}",
     "ap.do.agent_sandbox_set": "{agent}: back in the sandbox",
     "ap.do.agent_sandbox_set.loosens": "This takes {agent} out of the sandbox",
     "ap.det.setting_change.widens":
@@ -3790,6 +3834,17 @@
       "Agents' mode: this project (overrides the Den-wide default)",
     "set.workspace.agents_mode.d":
       "The mode this project's agents run in, over the Den-wide default. Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona. Each agent below says its mode and where it comes from. A change reaches running agents after their turn, on its own.",
+    "set.workspace.agent_reads": "What each agent may also read",
+    "set.workspace.agent_reads.d": "Agents in the sandbox read this project's main folders. Add a folder here to let one agent read it too. Den's own files, keys and secrets can't be added. Agents can read every worktree of this project.",
+    "reads.none": "none",
+    "reads.count": "{n} allowed",
+    "reads.coach": "Allowed by you, {when}, from Coach",
+    "reads.person": "Added by you, {when}",
+    "reads.remove": "Remove",
+    "reads.removeL": "Remove {path} from {agent}",
+    "reads.addL": "Add a folder for {agent}",
+    "reads.path": "Folder or file",
+    "reads.add": "Add a folder…",
     "set.workspace.mcp_servers": "Agents' extra MCP servers: this project",
     "set.workspace.mcp_servers.d":
       "HTTP MCP servers this project's agents get, besides Den's and Hub's, by name and address. A bearer is read from the install's secrets store at each call and is never shown. Change or remove one here. An agent can ask to add, change or remove one, and you Allow it.",
@@ -3949,6 +4004,8 @@
     "crit.k.project_event_feed_remove": "Remove an app event feed",
     "crit.k.hub_project_create": "Create a project in Hub",
     "crit.k.hub_link": "Link a project to Hub",
+    "crit.k.db_rollback_rehearse": "Rehearse a database rollback",
+    "crit.k.image_rollback_keep": "Keep a rollback image",
     "crit.k.service_try": "Try a service",
     "crit.k.verify_run": "Run checks against an environment",
     "crit.k.pr_close": "Close a pull request",
@@ -3958,6 +4015,7 @@
     "crit.k.agent_stop": "Stop agents",
     "crit.k.agent_restart": "Restart agents",
     "crit.k.agent_sandbox_set": "Change an agent's sandbox",
+    "crit.k.agent_read_allow": "Let an agent read more files",
     "crit.k.agent_import": "Bring in an agent from elsewhere",
     "crit.k.persona_create": "Create a persona",
     "crit.k.persona_update": "Change a persona",
@@ -4239,6 +4297,8 @@
     "peek.chipRunning": "Running",
     "peek.connecting": "Connecting to {name}…",
     "peek.noConnect": "Could not connect to {name}’s terminal.",
+    "peek.noOpen": "You may not open {name}’s terminal.",
+    "peek.noOpenWhy": "You may not open {name}’s terminal: {why}",
     "peek.retry": "Retry",
     "peek.finished":
       "{name} finished while you were looking. It is now Idle for you.",
@@ -4306,6 +4366,8 @@
     "bell.m.rsFailed": "{id} was not restarted",
     "bell.m.rsUnknown":
       "{id} was not restarted: Den can't tell when its turn ends",
+    "bell.m.agentsRefreshedAsking":
+      "Restarted for Den {v}'s tools: {ids}. Needs an answer: {waiting}",
     "bell.m.agentsRefreshed": "Restarted for Den {v}'s tools: {ids}",
     "bell.m.noHub": "{n} agents started without Hub",
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
@@ -4877,8 +4939,33 @@
     "co.im.tellFail": "Couldn't tell {agent}. Is it running?",
     "co.im.allow": "Allow this",
     "co.im.times": "refused {n} times",
-    "co.im.refused":
-      "Tick what to allow. The agent is told to stop asking for the rest.",
+    "co.im.line": "A persona line, below",
+    "co.im.commands": "Commands",
+    "co.im.days": "In the last {days} days.",
+    "co.im.noCommands": "No commands were refused in the last {days} days.",
+    "co.im.lines": "Lines added to the {persona} persona",
+    "co.im.files": "Files it couldn’t read",
+    "co.im.files.lead":
+      "Read refused {n} times in the last {days} days. Up to 3 of the paths:",
+    "co.im.files.none":
+      "Read refused {n} times in the last {days} days. Den didn’t keep which files.",
+    "co.im.hidden":
+      "No setting can open this file, so there is nothing to allow.",
+    "co.im.read": "Let {agent} read {path}",
+    "co.im.read.file": "Let {agent} read {path} (this file only)",
+    "co.im.read.link": "Sandbox setting for {agent}",
+    "co.im.worktrees": "Agents can read every worktree of this project.",
+    "co.ap.will.read": "Let {agent} read {path}. This asks for your Allow in the bell first, because it widens what {agent} may read.",
+    "co.ap.waiting.reads": "Reading {paths} waits for your Allow.",
+    "co.ap.waiting.reads.lines": "The persona lines are in. Reading {paths} waits for your Allow.",
+    "co.ap.will": "Apply will:",
+    "co.ap.will.line":
+      "Add the line above to the {persona} persona. {agent} follows it from its next start.",
+    "co.ap.will.lines":
+      "Add the {n} lines above to the {persona} persona. {agent} follows them from its next start.",
+    "co.ap.will.files":
+      "Tell {agent} to stop asking for files no setting can open.",
+    "co.ap.will.allow": "Let {agent} run {rule} without asking.",
     "co.im.noAllow": "Can't be allowed here: only a command can be.",
     "co.im.editLabel": "The text to add",
     "co.ap.done": "Done. {agent} follows it from its next start.",
@@ -4909,8 +4996,12 @@
     "co.ap.rev.denials": "Yes: edit {persona}'s persona.",
     "co.ap.apply": "Apply",
     "co.ap.proposed": "Proposed change: {change}",
+    "co.ap.change.subagent_fork":
+      "Tell {agent}’s persona ({persona}) to use a general-purpose subagent, not a fork, for searches and checks.",
     "co.ap.change.subagent_opus": "Set {persona}’s subagent model to Sonnet.",
+    "co.ap.rev.subagent_fork": "Yes: edit {persona}’s persona.",
     "co.ap.rev.subagent_opus": "Yes: set it back in {persona}’s persona.",
+    "co.ap.now.subagent_fork": "{persona} has the new instructions.",
     "co.ap.now.subagent_opus": "{persona}’s subagent model is now Sonnet.",
     "co.ap.none": "Coach has no change to propose for this one.",
     "co.ap.waiting": "Waiting for Allow",
@@ -4963,13 +5054,18 @@
       "Coach is off. Turn it on for a short list of changes worth making, each morning.",
     "co.pg.turnOn": "Turn on",
     "co.pg.worth": "Worth doing",
-    "co.pg.also": "Also seen",
+    "co.pg.also": "Nothing to change",
     "co.pg.also.sub":
-      "Coach has no change to suggest for these. Tell sends the agent the finding.",
+      "Coach saw these, but no setting fixes them. Tell sends the agent one note about it.",
+    "co.pg.applied": "Applied {when}",
+    "co.pg.told": "Sent to {agent} at {when}",
     "co.pg.earlier": "What your earlier changes did",
     "co.pg.numbers": "All numbers, {from} – {to} · {n} agents",
     "co.pg.numbers.one": "All numbers, {from} – {to} · {n} agent",
     "co.pg.noworth": "Nothing worth changing this week.",
+    "co.pg.notrunning": "isn't running",
+    "co.pg.start": "Start {agent}",
+    "co.pg.told.waits": "Sent at {when} · waits for {agent} to start",
     "co.pg.tell": "Tell",
     "co.pg.where": "{agent} · {project}",
     "co.pg.improved": "Improved {when}: {change}.",
@@ -4988,6 +5084,7 @@
     "co.pg.down.count": "down from {was} to {now}",
     "co.pg.up.count": "up from {was} to {now}",
     "co.pg.earlier.line": "{what}: {change} since you improved it on {when}.",
+    "co.pg.did.subagent_fork": "makes fewer fork calls on Opus",
     "co.pg.did.subagent_opus": "uses the dearer model less",
     "co.pg.did.polling": "polls less",
     "co.pg.did.no_rotation": "has its memory cut down less",
@@ -5003,11 +5100,13 @@
     "co.pg.reason.file_being_written": "because the file was being written",
     "co.pg.reason.record_missing": "because the record is missing",
     "co.pg.reason.read_failed": "for a reason Den could not tell",
+    "co.pg.title.subagent_fork": "{agent} uses Opus in fork subagents",
     "co.pg.title.subagent_opus":
       "{agent} uses the dearest model for small jobs",
     "co.pg.title.polling": "{agent} polls a lot",
     "co.pg.title.no_rotation": "{agent} has run too long",
     "co.pg.title.denials": "{agent} is refused {n} times a day",
+    "co.pg.title.denialsOnce": "{agent} is refused {n} time a day",
     "co.pg.title.denials.any": "{agent} is refused often",
     "co.pg.title.transcript_size": "{agent}’s conversation file is very big",
     "co.pg.title.ask_r12": "{agent} asks you unclear questions",
@@ -5049,6 +5148,10 @@
       "Its memory was cut down {n} times in this conversation (limit {limit}), and each time it reads its files again. Relaunching it from its handoff starts it fresh.",
     "co.pg.cost.compactions.one":
       "Its memory was cut down {n} time in this conversation (limit {limit}), and it reads its files again. Relaunching it from its handoff starts it fresh.",
+    "co.pg.cost.fork_calls":
+      "{n} fork calls a week ran on Opus. A general-purpose subagent would use the persona’s model.",
+    "co.pg.cost.fork_calls.one":
+      "{n} fork call a week ran on Opus. A general-purpose subagent would use the persona’s model.",
     "co.pg.cost.dear_calls": "{n} calls a week on a dearer model than needed.",
     "co.pg.cost.dear_calls.one":
       "{n} call a week on a dearer model than needed.",
@@ -5061,6 +5164,9 @@
     "co.f.show": "Show",
     "co.f.hide": "Hide",
     "co.f.dismissedAt": "Dismissed {when}",
+    "co.f.subagent_fork.t": "{agent} uses Opus in fork subagents",
+    "co.f.subagent_fork.why":
+      "{forks} subagent calls ran on Opus in forks, counted apart from the {calls} the model setting can move. A fork always runs on its parent’s model.",
     "co.f.subagent_opus.t": "{agent} runs its subagents on Opus",
     "co.f.subagent_opus.why":
       "{n}% of {calls} subagent calls ran on Opus, past the line of {line}%. Setting its persona's subagent model to Sonnet runs exploring and checking on the cheaper model.",
@@ -6111,12 +6217,25 @@
       "Reading from this machine needs sign-in",
     "set.access.local_reads_need_proof.d":
       "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
+    "pe.copyAll": "Copy all to Hub",
+    "pe.copyAll.ok": "Copy {count} to Hub",
+    "pe.copyAll.nothing": "Every persona is in Hub already.",
+    "pe.copyAll.done.one": "1 persona copied to Hub.",
+    "pe.copyAll.done.n": "{count} personas copied to Hub.",
+    "pe.copyAll.see": "See them in Hub ↗",
+    "pe.copyAll.partTitle": "{done} of {total} copied to Hub",
+    "pe.copyAll.copied": "{name}: copied.",
+    "pe.copyAll.seeOne": "See it in Hub ↗",
+    "pe.copyAll.failed": "{name}: not copied. {why}",
+    "pe.copyAll.why.hub_unreachable": "Hub didn’t answer.",
+    "pe.copyAll.why.persona_changed": "It changed since you saw the list.",
+    "pe.copyAll.why.persona_gone": "It isn’t in this Den any more.",
     "ap.do.persona_copy_all": "Copy {count} personas to Hub",
     "crit.k.persona_copy_all": "Copy all personas to Hub",
-    "ap.det.persona_copy_all.copy": "{id}: copy as {name}",
-    "ap.det.persona_copy_all.skip_match": "{id}: already in Hub, left alone",
+    "ap.det.persona_copy_all.copy": "{name}: will be copied",
+    "ap.det.persona_copy_all.skip_match": "{name}: already in Hub, left alone",
     "ap.det.persona_copy_all.rename":
-      "{id}: a different persona has this name, copy as {name}",
+      "{name}: Hub has a different one, so this is copied as {to}",
     "ap.det.persona_copy_all.hub": "Copies to the Hub at {hub}.",
     "ap.det.persona_copy_all.then":
       "Each copy is private to you in Hub. Nothing in Hub is overwritten.",
@@ -6185,7 +6304,7 @@
     "bell.coach.today": "Today, {time}",
     "bell.m.coachWorth":
       "The Coach found {count} worth doing, the biggest on {agent}.",
-    "bell.m.stuckDialog": "{name} needs you: {line}",
+    "bell.m.stuckDialog": "{name} needs your answer and is stopped: {line}",
     "bell.m.stuckDialogs": "{n} agents need you",
     "err.signin.whereAway":
       "On {host}, or over ssh to it, run this. Then open the link it prints here, in this browser.",

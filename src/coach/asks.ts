@@ -27,6 +27,7 @@ export interface RefusedSeen {
   at: number;
   label: string;
   rule?: string;
+  path?: string;
 }
 
 export interface AskStats {

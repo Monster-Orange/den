@@ -753,6 +753,27 @@ export class NotificationStore {
     });
   }
 
+  rehome(
+    agent: string,
+    from: string,
+    to: string,
+    link: { from: string; to: string },
+  ): number {
+    return this.change((f) => {
+      let n = 0;
+      for (const x of f.items) {
+        if (x.subject !== `agent:${agent}` || x.scope !== `workspace/${from}`)
+          continue;
+        x.scope = `workspace/${to}`;
+        if (x.link === link.from) x.link = link.to;
+        for (const l of x.links ?? [])
+          if (l.href === link.from) l.href = link.to;
+        n++;
+      }
+      return { out: n, changed: n > 0 };
+    });
+  }
+
   remove(match: (n: Notification) => boolean): number {
     return this.change((f) => {
       const before = f.items.length;
@@ -837,49 +858,8 @@ export class NotificationStore {
   }
 }
 
-export function groupNotifications(
-  items: Notification[],
-): { scope: string; subjects: { subject: string; items: Notification[] }[] }[] {
-  const by = new Map<string, Map<string, Notification[]>>();
-  for (const n of [...items].sort((a, b) => b.at.localeCompare(a.at))) {
-    const s = by.get(n.scope) ?? new Map<string, Notification[]>();
-    const l = s.get(n.subject) ?? [];
-    l.push(n);
-    s.set(n.subject, l);
-    by.set(n.scope, s);
-  }
-  const waiting = (l: Notification[]) =>
-    l.some((n) => n.kind === "waiting" && !n.read) ? 0 : 1;
-  return [...by.entries()].map(([scope, s]) => ({
-    scope,
-    subjects: [...s.entries()]
-      .map(([subject, l]) => ({ subject, items: l }))
-      .sort(
-        (a, b) =>
-          waiting(a.items) - waiting(b.items) ||
-          b.items[0].at.localeCompare(a.items[0].at),
-      ),
-  }));
-}
-
-export class AskLimit {
-  private readonly asked = new Map<string, number[]>();
-  constructor(private readonly now: () => number = Date.now) {}
-
-  take(agent: string, perHour: number): boolean {
-    const t = this.now();
-    const recent = (this.asked.get(agent) ?? []).filter(
-      (at) => t - at < 3_600_000,
-    );
-    if (recent.length >= perHour) {
-      this.asked.set(agent, recent);
-      return false;
-    }
-    recent.push(t);
-    this.asked.set(agent, recent);
-    return true;
-  }
-}
+export { groupNotifications } from "./group.js";
+export { AskLimit } from "./ask-limit.js";
 
 export const COACH_NOTE_SUBJECT = "record:coach:worth";
 

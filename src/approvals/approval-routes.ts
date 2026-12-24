@@ -3,6 +3,7 @@ import { agentsThereAtAsk, startedAnotherWay } from "./held-start.js";
 import { asFiltered } from "../shared/process/login-env.js";
 import type * as http from "http";
 import { agentTokenLive } from "../sign-in/actor-token.js";
+import { carrySession } from "../sign-in/carry-session.js";
 import {
   APPROVAL_TICKET_HEADER,
   ApprovalQueue,
@@ -36,6 +37,7 @@ import {
 import {
   OPERATOR_HELD_ACTIONS,
   OPERATOR_PRINCIPAL,
+  OPERATOR_REFUSALS,
 } from "../test-installs/test-operator.js";
 
 export type HeldCheck =
@@ -646,16 +648,7 @@ export async function handleApprovalRoutes(
           },
           principalOf(req),
         );
-        refuse(
-          res,
-          403,
-          refusal,
-          refusal === "operator_allow_only"
-            ? "The test operator may only Allow."
-            : refusal === "operator_action_not_allowed"
-              ? "The test operator may Allow only a routine setting change: this one is the person's."
-              : "The test operator may Allow only what a test bed's own agent asked for.",
-        );
+        refuse(res, 403, refusal, OPERATOR_REFUSALS[refusal]!);
         return true;
       }
     }
@@ -711,6 +704,7 @@ export async function handleApprovalRoutes(
       );
     changed(deps);
     if (r.ok) {
+      carrySession(req, res, guard, r.approval.result);
       sendJson(res, { ok: true, ...approvalView(r.approval) });
       forgetOnce(r.approval);
     } else

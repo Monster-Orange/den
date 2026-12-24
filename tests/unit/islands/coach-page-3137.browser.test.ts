@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
+import { tempDirs } from "../../temp-dirs";
 import type { Browser, Page } from "playwright";
 import type {
   CoachPage,
@@ -11,12 +11,13 @@ import type {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
+const makeTemp = tempDirs();
 const ISLANDS = path.resolve(
   __dirname,
   "../../../src/ui/server/public/islands",
 );
 const KIT = path.resolve(__dirname, "../../../packages/den-ui/src");
-const SHOTS = fs.mkdtempSync(path.join(os.tmpdir(), "coach-3137-shots-"));
+const SHOTS = makeTemp("coach-3137-shots-");
 let browser: Browser | null = null;
 
 beforeAll(async () => {
@@ -52,6 +53,7 @@ window.mountOk = mountCoach(document.getElementById("root"), {
   turnOn: async () => { window.calls.push(["turnOn"]); },
   dismiss: async (b) => { window.calls.push(["dismiss", b.dataset.id]); },
   tell: async (b) => { window.calls.push(["tell", b.dataset.id]); },
+  start: async (b, agent, project) => { window.calls.push(["start", b.dataset.id, agent, project]); },
   improve: (b) => { window.calls.push(["improve", b.dataset.id]); },
   extra: (id) => window.__extra?.[id] ?? null,
   foot: () => "",
@@ -171,7 +173,7 @@ const STATES: Record<string, CoachPage> = {
 };
 
 async function open(
-  page: CoachPage,
+  pageFor: CoachPage | ((p: Page) => Promise<CoachPage>),
   width = 1280,
   scheme: "light" | "dark" = "light",
 ): Promise<Page> {
@@ -181,6 +183,7 @@ async function open(
     reducedMotion: "reduce",
   });
   const p = await ctx.newPage();
+  const page = typeof pageFor === "function" ? await pageFor(p) : pageFor;
   await p.route("http://den.test/**", async (route) => {
     const u = new URL(route.request().url());
     if (u.pathname === "/")
@@ -506,8 +509,8 @@ describe("3137: a finding's buttons", () => {
         els.map((e) => (e as HTMLElement).dataset.act),
       );
     for (const [state, want] of [
-      ["waiting", ["tell"]],
-      ["applied", ["dismiss", "tell"]],
+      ["waiting", []],
+      ["applied", ["dismiss"]],
       ["denied", ["dismiss", "tell", "improve"]],
       ["failed", ["dismiss", "tell", "improve"]],
     ] as const) {
@@ -531,15 +534,16 @@ describe("3137: a finding's buttons", () => {
 
   it("a run today and the next tomorrow are said by their day", async () => {
     if (!browser) return;
-    const day = (add: number) => {
-      const d = new Date();
-      d.setDate(d.getDate() + add);
-      d.setHours(6, 0, 0, 0);
-      return d.toISOString();
-    };
-    const p = await open({
-      ...base,
-      run: { ...base.run, lastAt: day(0), nextAt: day(1) },
+    const p = await open(async (tab) => {
+      const [lastAt, nextAt] = await tab.evaluate(() =>
+        [0, 1].map((add) => {
+          const d = new Date();
+          d.setDate(d.getDate() + add);
+          d.setHours(6, 0, 0, 0);
+          return d.toISOString();
+        }),
+      );
+      return { ...base, run: { ...base.run, lastAt, nextAt } };
     });
     const line = (await p.textContent("[data-part=run]"))!;
     expect(line).toContain("co.pg.today");
@@ -561,6 +565,104 @@ describe("3137: a finding's buttons", () => {
       ["dismiss", id],
       ["run"],
     ]);
+    await p.context().close();
+  });
+});
+
+describe("3379: a told row and an applied row", () => {
+  const page: CoachPage = {
+    ...base,
+    worth: [
+      f("denials:night-tests", "night-tests", false, {
+        applied: { at: "2026-12-22T10:42:00Z", undo: true },
+      }),
+    ],
+    also: [
+      f("msg_repeat:planner", "planner", false, {
+        told: "2026-12-22T10:51:00Z",
+      }),
+    ],
+  };
+
+  it("applied shows the time and Undo, with no Tell; told shows when instead of Tell", async () => {
+    if (!browser) return;
+    STATES.told = page;
+    const p = await open(page);
+    const row = "[data-part=worth] [data-finding]";
+    expect(await p.$(`${row} [data-applied]`)).not.toBeNull();
+    expect(await p.$(`${row} [data-act=coach-unapply]`)).not.toBeNull();
+    expect(await p.$(`${row} [data-act=tell]`)).toBeNull();
+    const told = "[data-part=also] [data-finding]";
+    expect(await p.$(`${told} [data-told]`)).not.toBeNull();
+    expect(await p.$(`${told} [data-act=tell]`)).toBeNull();
+    expect(await p.$(`${told} [data-act=dismiss]`)).not.toBeNull();
+    await p.context().close();
+  });
+});
+
+describe("3379: an agent that isn't running", () => {
+  const page: CoachPage = {
+    ...base,
+    worth: [f("polling:sleeper", "sleeper", true, { stopped: true })],
+    also: [
+      f("msg_repeat:planner", "planner", false, {
+        stopped: true,
+        waits: true,
+        told: "2026-12-22T11:30:00Z",
+      }),
+    ],
+  };
+
+  for (const width of [1280, 390])
+    it(`at ${width} px: the row says so under its title and offers Start before Tell`, async () => {
+      if (!browser) return;
+      STATES.sleeping = page;
+      const p = await open(page, width);
+      const row = "[data-part=worth] [data-finding]";
+      expect(await p.textContent(`${row} small [data-stopped]`)).toContain(
+        "co.pg.notrunning",
+      );
+      expect(await p.$$(`${row} [data-stopped]`)).toHaveLength(1);
+      expect(
+        await p.$$eval(`${row} [data-act]`, (els) =>
+          els.map((e) => (e as HTMLElement).dataset.act),
+        ),
+      ).toEqual(["dismiss", "start", "tell", "improve"]);
+      await p.click(`${row} [data-act=start]`);
+      expect(await p.evaluate(() => (window as any).calls)).toEqual([
+        ["start", "polling:sleeper", "sleeper", "warehouse"],
+      ]);
+      const told = "[data-part=also] [data-finding]";
+      expect(await p.textContent(`${told} [data-told]`)).toContain(
+        "co.pg.told.waits",
+      );
+      expect(await p.$(`${told} [data-act=start]`)).not.toBeNull();
+      expect(await p.$(`${told} [data-act=tell]`)).toBeNull();
+      await p.context().close();
+    });
+  it("at 390 px a long name's Start stays whole and inside the card", async () => {
+    if (!browser) return;
+    const agent = "hub-worker-group-search-archives";
+    STATES.sleepingLong = {
+      ...base,
+      worth: [f(`polling:${agent}`, agent, true, { stopped: true })],
+      also: [],
+    };
+    const p = await open(STATES.sleepingLong, 390);
+    const bad = await p.$$eval(
+      "[data-part=worth] [data-act]",
+      (els) =>
+        els.filter((el) => {
+          const b = el.getBoundingClientRect();
+          const card = el.closest("li")!.getBoundingClientRect();
+          return (
+            el.scrollWidth > el.clientWidth ||
+            b.left < card.left + 8 ||
+            b.right > card.right - 8
+          );
+        }).length,
+    );
+    expect(bad).toBe(0);
     await p.context().close();
   });
 });

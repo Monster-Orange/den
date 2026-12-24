@@ -11,49 +11,175 @@ function decidedWhen(a) {
   return a?.decidedAt ? when(a.decidedAt) : "";
 }
 
-const ruleRows = (f) =>
-  (f.refused ?? [])
+const OWN_WAY = ["cd", "sleep"];
+
+const lock = `<svg class="co-lock" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 7V5a3 3 0 0 1 6 0v2h1v7H4V7h1Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z"/></svg>`;
+
+function allowCell(r, lines) {
+  if (r.rule)
+    return `<label class="co-allow"><input type="checkbox" data-rule="${esc(r.rule)}"> ${esc(t("co.im.allow"))}</label>`;
+  if (OWN_WAY.includes(r.label) && !lines) return "";
+  const [note, key] = OWN_WAY.includes(r.label)
+    ? ["coach-persona-line", "co.im.line"]
+    : ["coach-no-allow", "co.im.noAllow"];
+  return `<span class="co-muted co-noallow" data-note="${note}">${esc(t(key))}</span>`;
+}
+
+const ruleRows = (list, lines) =>
+  list
     .map(
       (r) =>
-        `<li class="co-rule"><span class="co-rule-name"><code>${esc(r.label)}</code> <span class="co-muted">${esc(t("co.im.times", { n: r.n }))}</span></span>` +
-        (r.rule
-          ? `<label class="co-allow"><input type="checkbox" data-rule="${esc(r.rule)}"> ${esc(t("co.im.allow"))}</label>`
-          : `<span class="co-muted co-noallow" data-note="coach-no-allow">${esc(t("co.im.noAllow"))}</span>`) +
-        `</li>`,
+        `<li class="co-rule"><span class="co-rule-name"><code>${esc(r.label)}</code> <span class="co-muted">${esc(t("co.im.times", { n: r.n }))}</span></span>${allowCell(r, lines)}</li>`,
     )
     .join("");
 
-export function previewAdd(add, refused, allowed) {
-  const code = (r) => `\`${r.label}\``;
-  const left = refused.filter((r) => !r.rule || !allowed.includes(r.rule));
-  if (!left.length) return "";
-  return add.replace(refused.map(code).join(", "), left.map(code).join(", "));
+const readSetting = (f) =>
+  `/?settings=project-agents.reads.${encodeURIComponent(f.agent)}&project=${encodeURIComponent(f.workspace)}`;
+
+function grantBox(f, o) {
+  const vars = { agent: f.agent, path: o.shown };
+  return `<label class="co-grant"><input type="checkbox" data-grant="${esc(o.path)}"> <span>${esc(t(o.file ? "co.im.read.file" : "co.im.read", vars))}</span></label><a class="co-link co-grant-link" href="${esc(readSetting(f))}">${esc(t("co.im.read.link", vars))}</a>`;
+}
+
+function pathRows(f, paths) {
+  const boxed = new Set();
+  return paths
+    .map((p) => {
+      const o = (f.reads ?? []).find((x) => x.for.includes(p.path));
+      const box = o && !boxed.has(o.path) ? grantBox(f, o) : "";
+      if (o) boxed.add(o.path);
+      return (
+        `<li class="co-path"${p.hidden ? ' data-note="coach-hidden"' : ""}><code>${esc(p.path)}</code>` +
+        (p.hidden
+          ? `<span class="co-muted co-none">${lock}<span>${esc(t("co.im.hidden"))}</span></span>`
+          : box) +
+        `</li>`
+      );
+    })
+    .join("");
+}
+
+const sec = (key) => `<h3 class="co-sec">${esc(t(key))}</h3>`;
+const muted = (text) => `<p class="dk-text co-muted">${esc(text)}</p>`;
+
+function commandsHtml(f, days) {
+  const list = (f.refused ?? []).filter((r) => r.label !== "Read");
+  if (!list.length) return muted(t("co.im.noCommands", { days }));
+  return (
+    sec("co.im.commands") +
+    muted(t("co.im.days", { days })) +
+    `<ul class="co-rules">${ruleRows(list, f.apply?.add)}</ul>`
+  );
+}
+
+function filesHtml(f, days) {
+  const read = (f.refused ?? []).find((r) => r.label === "Read");
+  if (!read) return "";
+  const paths = read.paths ?? [];
+  const lead = paths.length ? "co.im.files.lead" : "co.im.files.none";
+  return (
+    sec("co.im.files") +
+    muted(t(lead, { n: read.n, days })) +
+    (paths.length ? `<ul class="co-rules">${pathRows(f, paths)}</ul>` : "") +
+    muted(t("co.im.worktrees"))
+  );
+}
+
+export function willItems(f, text, allowed) {
+  if (f.kind === "subagent_opus")
+    return [
+      t("co.ap.change.subagent_opus", applyVars(f)),
+      t("co.im.next", applyVars(f)),
+    ];
+  const n = String(text ?? "")
+    .split("\n")
+    .filter((l) => l.trim()).length;
+  const vars = { ...applyVars(f), n };
+  return [
+    ...(n ? [t(n === 1 ? "co.ap.will.line" : "co.ap.will.lines", vars)] : []),
+    ...allowed.map((rule) => t("co.ap.will.allow", { ...vars, rule })),
+    ...(f.apply?.files ? [t("co.ap.will.files", vars)] : []),
+  ];
+}
+
+const willList = (items) => items.map((x) => `<li>${esc(x)}</li>`).join("");
+
+export function readWill(f, chosen) {
+  return (f.reads ?? [])
+    .filter((o) => chosen.includes(o.path))
+    .map(
+      (o) =>
+        `<li class="co-warn">${esc(t("co.ap.will.read", { agent: f.agent, path: o.shown }))}</li>`,
+    )
+    .join("");
+}
+
+export function improveWillHtml(f) {
+  return `<div class="co-will" data-will aria-live="polite"><b>${esc(t("co.ap.will"))}</b><ul>${willList(willItems(f, f.apply?.add, []))}</ul></div>`;
+}
+
+const addRows = (text) =>
+  Math.max(
+    3,
+    text.split("\n").reduce((n, l) => n + Math.ceil(l.length / 34 || 1), 0),
+  );
+
+export function improveDialogBody(f) {
+  const days = f.window?.days ?? 7;
+  const denials = f.kind === "denials";
+  return (
+    `<p class="dk-text">${esc(t(`co.ap.change.${f.kind}`, applyVars(f)))}</p>` +
+    (denials ? commandsHtml(f, days) : "") +
+    (f.apply?.add
+      ? `<p class="dk-text co-muted">${esc(t("co.im.lines", applyVars(f)))}</p><textarea class="co-add" data-add rows="${addRows(f.apply.add)}" maxlength="4000" aria-label="${esc(t("co.im.editLabel"))}">${esc(f.apply.add)}</textarea>`
+      : "") +
+    (denials ? filesHtml(f, days) : "") +
+    (f.apply?.copy
+      ? `<p class="dk-text co-muted">${esc(t("co.im.copy", { persona: f.persona }))}</p>`
+      : "")
+  );
+}
+
+export function previewAdd(add, refused, allowed, typed = false) {
+  const off = new Set(
+    refused
+      .filter((r) => r.rule && allowed.includes(r.rule))
+      .map((r) => `\`${r.label}\``),
+  );
+  return add
+    .split("\n")
+    .flatMap((line) => {
+      const theirs = typed && !line.includes("stop asking");
+      const list = theirs ? null : line.match(/`[^`]*`(?:, `[^`]*`)*/)?.[0];
+      if (!list) return [line];
+      const left = list.split(", ").filter((x) => !off.has(x));
+      return left.length ? [line.replace(list, () => left.join(", "))] : [];
+    })
+    .join("\n");
+}
+
+export function boxText(f, current, edited, allowed) {
+  const from = edited ? current : f.apply.add;
+  return previewAdd(from, f.refused, allowed, edited);
 }
 
 const ticked = (d) =>
   [...d.querySelectorAll("[data-rule]:checked")].map((x) => x.dataset.rule);
 
-export function improveDialogBody(f) {
-  const rows = ruleRows(f);
-  return (
-    `<p class="dk-text">${esc(t(`co.ap.change.${f.kind}`, applyVars(f)))}</p>` +
-    (rows
-      ? `<p class="dk-text co-muted">${esc(t("co.im.refused"))}</p><ul class="co-rules">${rows}</ul>`
-      : "") +
-    (f.apply?.add
-      ? `<textarea class="co-add" data-add rows="6" maxlength="4000" aria-label="${esc(t("co.im.editLabel"))}">${esc(f.apply.add)}</textarea>`
-      : "") +
-    (f.apply?.copy
-      ? `<p class="dk-text" data-note="coach-copy">${esc(t("co.im.copy"))}</p>`
-      : "") +
-    `<p class="dk-text co-muted">${esc(t("co.im.next", applyVars(f)))}</p>`
-  );
-}
-
 export function improvedLine(i) {
   if (!i) return "";
   const vars = { when: when(i.at), was: i.was, now: i.now };
   return `<p class="co-apl" data-improved="${esc(i.moved ?? "pending")}">${esc(t(`co.im.done.${i.moved ?? "pending"}`, vars))}</p>`;
+}
+
+function waitingLine(a) {
+  const paths = (a.reads ?? [])
+    .filter((r) => r.state === "waiting")
+    .map((r) => r.path);
+  if (!paths.length) return esc(t("co.ap.waiting.line"));
+  const key = a.lines ? "co.ap.waiting.reads.lines" : "co.ap.waiting.reads";
+  const chips = paths.map((p) => `<code>${esc(p)}</code>`).join(", ");
+  return esc(t(key, { paths: "\u0000" })).replace("\u0000", () => chips);
 }
 
 export function applyParts(f, wide) {
@@ -64,7 +190,14 @@ export function applyParts(f, wide) {
     `<button type="button" class="den-btn primary ${cls("sm co-fap")}" data-act="coach-improve" data-id="${esc(f.id)}">${esc(t(label))}</button>`;
   const done = improvedLine(f.improved);
   const pair = (html) => (wide ? `<div class="co-fpair">${html}</div>` : html);
-  if (!f.apply && !f.applied)
+  const offers = f.apply || f.reads?.length;
+  if (!offers && !f.applied && f.covered)
+    return {
+      line: `<p class="co-apl">${esc(t(`co.ap.now.${f.kind}`, applyVars({ ...f, persona: f.covered })))}</p>${done}`,
+      chip: `<span class="co-chip ok" data-apply-state="covered">${esc(t("co.ap.applied"))}</span>`,
+      buttons: pair(tell + dismiss),
+    };
+  if (!offers && !f.applied)
     return { line: done, none: true, chip: "", buttons: pair(tell + dismiss) };
   const v = applyVars(f);
   const proposed = `<p class="co-fchg" data-note="coach-change">${esc(t("co.ap.proposed", { change: t(`co.ap.change.${f.kind}`, v) }))}</p>`;
@@ -79,10 +212,10 @@ export function applyParts(f, wide) {
         line:
           proposed +
           note(
-            `${esc(t("co.ap.waiting.line"))} <button type="button" class="co-link" data-act="coach-bell">${esc(t("co.ap.openBell"))}</button>`,
+            `${waitingLine(a)} <button type="button" class="co-link" data-act="coach-bell">${esc(t("co.ap.openBell"))}</button>`,
           ),
         chip: chip("wait", "co.ap.waiting"),
-        buttons: tell,
+        buttons: "",
       };
     case "applied":
       if (a.undo)
@@ -142,12 +275,36 @@ export function applyParts(f, wide) {
   }
 }
 
+export const denialsTitleKey = (n) =>
+  n === 1 ? "co.pg.title.denialsOnce" : "co.pg.title.denials";
+
+const improveTitle = (f) =>
+  f.kind === "denials" && f.evidence?.denials_per_day !== undefined
+    ? t(denialsTitleKey(f.evidence.denials_per_day), {
+        agent: f.agent,
+        n: f.evidence.denials_per_day,
+      })
+    : null;
+
+const grants = (d) =>
+  [...d.querySelectorAll("[data-grant]:checked")].map((x) => x.dataset.grant);
+
+function redoWill(dialog, f) {
+  const box = dialog.querySelector("[data-add]");
+  const list = dialog.querySelector(".co-will ul");
+  if (list)
+    list.innerHTML =
+      willList(willItems(f, box?.value, ticked(dialog))) +
+      readWill(f, grants(dialog));
+}
+
 export function improveActions(c) {
-  async function applyFinding(button, id, allow, add) {
+  async function applyFinding(button, id, allow, add, reads) {
     const body = {
       id,
       ...(allow.length ? { allow } : {}),
       ...(add === undefined ? {} : { add }),
+      ...(reads.length ? { reads } : {}),
     };
     if (await c.write("coach-apply", "/api/coach/apply", body, button)) {
       c.failed(null);
@@ -170,13 +327,18 @@ export function improveActions(c) {
     const { dialogHtml, mountDialog } =
       await import("/page-kit/ui/dialog-den.js");
     let allow = [];
+    let reads = [];
     let add;
     let edited = false;
     const dialog = mountDialog(
       dialogHtml({
         id: "co-improve",
-        title: c.title(f),
+        kind: "panel",
+        size: "md",
+        sheet: true,
+        title: improveTitle(f) ?? c.title(f),
         body: improveDialogBody(f),
+        foot: improveWillHtml(f),
         actions: [
           { label: t("dlg.cancel"), value: "cancel" },
           { label: t("co.ap.apply"), value: "ok", kind: "primary" },
@@ -186,22 +348,27 @@ export function improveActions(c) {
         opener: button,
         onClose: (_v, d) => {
           allow = ticked(d);
+          reads = grants(d);
           add = edited ? d.querySelector("[data-add]")?.value : undefined;
         },
       },
     );
     dialog.dialog.addEventListener("input", (e) => {
-      if (e.target.matches?.("[data-add]")) edited = true;
+      if (!e.target.matches?.("[data-add]")) return;
+      edited = true;
+      redoWill(dialog.dialog, f);
     });
     dialog.dialog.addEventListener("change", () => {
       const box = dialog.dialog.querySelector("[data-add]");
-      if (!box || !f.refused || edited) return;
-      const text = previewAdd(f.apply.add, f.refused, ticked(dialog.dialog));
-      box.value = text;
-      box.hidden = !text;
+      if (box && f.refused) {
+        const text = boxText(f, box.value, edited, ticked(dialog.dialog));
+        box.value = text;
+        box.hidden = !text;
+      }
+      redoWill(dialog.dialog, f);
     });
     if ((await dialog.closed) === "ok")
-      await applyFinding(button, id, allow, add);
+      await applyFinding(button, id, allow, add, reads);
   }
 
   async function unapply(button) {
@@ -224,6 +391,7 @@ export function improveActions(c) {
     if (await c.write("coach-tell", "/api/coach/tell", { id }, button))
       sh().toast?.(t("co.im.told", { agent }));
     else sh()?.errorToast?.(t("co.im.tellFail", { agent }));
+    await c.load?.();
   }
 
   return { improve, tellAgent, unapply };

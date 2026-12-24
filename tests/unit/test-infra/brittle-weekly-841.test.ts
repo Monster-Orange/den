@@ -4,6 +4,9 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const ROOT = path.join(__dirname, "../../..");
 const SCRIPT = path.join(ROOT, "scripts", "brittle-ratchet.mjs");
@@ -57,7 +60,7 @@ const sleeps = (n: number) =>
   `test("x", async ({ page }) => {\n${"  await page.waitForTimeout(500);\n".repeat(n)}});\n`;
 
 function week(): { dir: string; then: string } {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "brittle-week-"));
+  const dir = makeTemp("brittle-week-");
   git(dir, "init", "-q", "-b", "main");
   const then = commit(dir, {
     "tests/a.browser.test.ts": sleeps(3),

@@ -15,3 +15,6 @@ export function typedAs(data: Buffer): [sent: boolean, moved: boolean] {
   const moved = ["\u001b[A", "\u001b[B", "\u001bOA", "\u001bOB", "\t"];
   return [sendsLine(data), moved.some((k) => keys.includes(k))];
 }
+
+export const personSent = (data: Buffer, person: unknown): boolean =>
+  person === true && sendsLine(data);

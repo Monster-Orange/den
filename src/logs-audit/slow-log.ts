@@ -1,3 +1,5 @@
+import { SERVER_LOG_LIMITS, serverLogSetting } from "./server-log-file.js";
+
 export type CallerKind = "person" | "agent" | "cli" | "runner" | "unsigned";
 
 export function callerKind(p: { kind: string } | null | undefined): CallerKind {
@@ -76,4 +78,23 @@ export function lagWatch(o: {
   }, o.everyMs);
   t.unref?.();
   return { stop: () => o.clearInterval(t) };
+}
+
+export function serverLagWatch(
+  log: (line: string, kind: "warn") => void,
+  user: () => unknown,
+): void {
+  const lagOnce = rateLimit({ windowMs: 60_000, now: Date.now });
+  lagWatch({
+    everyMs: 250,
+    now: () => performance.now(),
+    setInterval,
+    clearInterval: (t) => clearInterval(t as NodeJS.Timeout),
+    onLag: (late) => {
+      if (late < SERVER_LOG_LIMITS.event_loop_lag_ms.min) return;
+      if (late < serverLogSetting(user(), "event_loop_lag_ms")) return;
+      const more = lagOnce("lag");
+      if (more !== null) log(lagLine(late, more), "warn");
+    },
+  });
 }

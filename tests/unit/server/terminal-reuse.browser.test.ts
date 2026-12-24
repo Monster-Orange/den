@@ -7,6 +7,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { nameResizeLoops } from "./helpers/resize-loop.js";
 
 const errors: string[] = [];
 
@@ -52,6 +53,7 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
         /* empty */
       }
     }, latest);
+    await nameResizeLoops(ctx, (line) => errors.push(`${name}: ${line}`));
     const p = await ctx.newPage();
     p.on("pageerror", (e) => {
       if (leaving.has(p) && refusedOwnFetch(e.message)) return;

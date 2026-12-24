@@ -5,6 +5,7 @@ import {
   readRecord,
   listRecords,
 } from "../shared/agents/records.js";
+import { hubSkillsOffIn } from "../shared/agents/hub-skills-store.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentsResolved,
@@ -80,6 +81,8 @@ import {
   AgentLockBusy,
 } from "../shared/agents/agent-lock.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
+import { openAsksNote } from "../notifications/open-asks.js";
+import { agentPagePath } from "../shared/agent-links.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { sessionName } from "../sessions/names.js";
@@ -91,6 +94,9 @@ export interface Stopped {
   stillStopping?: boolean;
 }
 
+export const swapStop = (d: AgentsResolved, id: string, ws: string) =>
+  stopAgent(d, id, ws, { wait: true, swap: true });
+
 export async function stopAgent(
   d: AgentsResolved,
   id: string,
@@ -98,6 +104,7 @@ export async function stopAgent(
   opts: {
     wait?: boolean;
     only?: string;
+    swap?: boolean;
   } = {},
 ): Promise<Stopped> {
   return lockAgent(d, id, async () => {
@@ -118,7 +125,12 @@ export async function stopAgent(
           if (!(e instanceof HostError && e.code === "exited")) throw e;
           live = false;
         }
-      const next = { ...rec, stoppedAt: new Date().toISOString() };
+      const { swapping: _was, ...kept } = rec;
+      const next = {
+        ...kept,
+        stoppedAt: new Date().toISOString(),
+        ...(opts.swap ? { swapping: true } : {}),
+      };
       writeRecord(d.stateDir(), next);
       let stillStopping = false;
       if (live && opts.wait !== false && d.stopWaitMs > 0) {
@@ -771,8 +783,13 @@ export function personaChangeRefusal(rec: AgentRecord): string | null {
 const sameSkills = (a: string[] = [], b: string[] = []) =>
   a.length === b.length && a.every((x) => b.includes(x));
 
-const skillsOffChanges = (rec: AgentRecord, req: PersonaRequest) =>
-  req.skillsOff !== undefined && !sameSkills(rec.skillsOff, req.skillsOff);
+const skillsOffChanges = (
+  stateDir: string,
+  rec: AgentRecord,
+  req: PersonaRequest,
+) =>
+  req.skillsOff !== undefined &&
+  !sameSkills(hubSkillsOffIn(stateDir)(rec.skillsOff ?? []), req.skillsOff);
 
 export async function changePersona(
   d: AgentsResolved,
@@ -791,7 +808,7 @@ export async function changePersona(
   if (
     req.persona === rec.persona &&
     req.model === undefined &&
-    !skillsOffChanges(rec, req)
+    !skillsOffChanges(d.stateDir(), rec, req)
   )
     throw usage(`${where}: agent ${rec.id} is already ${rec.persona}`);
   const why = personaChangeRefusal(rec);
@@ -915,12 +932,10 @@ export async function restartAgent(
       await resumable(d, cur);
       let stopped: Stopped;
       try {
-        stopped = await stopAgent(
-          d,
-          rec.id,
-          rec.workspace,
-          seen ? { only: seen.ref.id } : {},
-        );
+        stopped = await stopAgent(d, rec.id, rec.workspace, {
+          swap: true,
+          ...(seen ? { only: seen.ref.id } : {}),
+        });
       } catch (e) {
         if (!(seen && e instanceof HostError && e.code === "not-found"))
           throw e;
@@ -957,7 +972,7 @@ export async function restartAgent(
       } catch (e) {
         if (stopped.session)
           notBackAfterRestart(d, rec.id, rec.workspace, (e as Error).message);
-        else restoreStopped(d, rec.id, rec.workspace, cur.stoppedAt);
+        else restoreStopped(d, rec.id, rec.workspace, cur);
         throw e;
       }
       if (out.early && stopped.session)
@@ -999,7 +1014,7 @@ export function notBackAfterRestart(
 ): void {
   const rec = readRecord(d.stateDir(), id);
   if (!rec) return;
-  const { stoppedAt: _s, ...rest } = rec;
+  const { stoppedAt: _s, swapping: _w, ...rest } = rec;
   writeRecord(d.stateDir(), {
     ...rest,
     restartFailed: {
@@ -1036,12 +1051,15 @@ function restoreStopped(
   d: AgentsResolved,
   id: string,
   ws: string,
-  was: string | undefined,
+  { stoppedAt, swapping }: AgentRecord,
 ): void {
   const rec = readRecord(d.stateDir(), id);
   if (!rec || rec.workspace !== ws) return;
-  const { stoppedAt: _s, ...rest } = rec;
-  writeRecord(d.stateDir(), was ? { ...rest, stoppedAt: was } : rest);
+  const { stoppedAt: _s, swapping: _w, ...rest } = rec;
+  writeRecord(
+    d.stateDir(),
+    stoppedAt ? { ...rest, stoppedAt, ...(swapping && { swapping }) } : rest,
+  );
 }
 
 function alreadyRestarted(rec: AgentRecord, live: SessionInfo): Resumed {
@@ -1059,6 +1077,22 @@ export interface Moved {
   rec: AgentRecord;
   from: string;
   resumed?: Resumed;
+}
+
+function rehomeAsks(
+  d: AgentsResolved,
+  id: string,
+  from: string,
+  to: string,
+): void {
+  try {
+    new NotificationStore(d.stateDir()).rehome(id, from, to, {
+      from: agentPagePath(from, id),
+      to: agentPagePath(to, id),
+    });
+  } catch {
+    return;
+  }
 }
 
 export async function moveAgent(
@@ -1096,7 +1130,11 @@ export async function moveAgent(
     writeRecord(d.stateDir(), next);
     return next;
   };
-  if (!live) return { rec: moveRecord(rec), from: rec.workspace };
+  if (!live) {
+    const moved = moveRecord(rec);
+    rehomeAsks(d, rec.id, rec.workspace, to);
+    return { rec: moved, from: rec.workspace };
+  }
   const why = personaChangeRefusal(rec);
   if (why)
     throw refused(
@@ -1130,12 +1168,13 @@ export async function moveAgent(
   return lockAgent(d, rec.id, async () => {
     const there = { ...agentRecord(d, rec.id, rec.workspace), workspace: to };
     await resumable(d, there);
-    const stopped = await stopAgent(d, rec.id, rec.workspace);
+    const stopped = await stopAgent(d, rec.id, rec.workspace, { swap: true });
     if (stopped.stillStopping)
       throw refused(
         `${where}: agent ${rec.id} is still stopping; try again in a moment`,
       );
     moveRecord(agentRecord(d, rec.id, rec.workspace));
+    rehomeAsks(d, rec.id, rec.workspace, to);
     const resumed = await resumeAgent(d, rec.id, to);
     return { rec: resumed.rec, from: rec.workspace, resumed };
   });
@@ -1178,7 +1217,7 @@ async function switchPersona(
   where: string,
 ): Promise<PersonaChanged> {
   await notQuarantined(d, rec.runtime, rec.workspace);
-  const stopped = await stopAgent(d, rec.id, rec.workspace);
+  const stopped = await stopAgent(d, rec.id, rec.workspace, { swap: true });
   if (stopped.stillStopping)
     throw refused(
       `${where}: agent ${rec.id} is still stopping; try again in a moment`,
@@ -1236,15 +1275,21 @@ export async function startFresh(
   d: AgentsResolved,
   id: string,
   ws?: string,
+  o: { withAsks?: boolean } = {},
 ): Promise<Started> {
   const rec = agentRecord(d, id, ws);
-  return startAgent(d, {
-    workspace: rec.workspace,
-    persona: rec.persona,
-    runtime: rec.runtime,
-    ...keptChoices(rec),
-    id: rec.id,
-  });
+  const note = o.withAsks ? openAsksNote(d.stateDir(), rec.id).trim() : "";
+  return startAgent(
+    d,
+    {
+      workspace: rec.workspace,
+      persona: rec.persona,
+      runtime: rec.runtime,
+      ...keptChoices(rec),
+      id: rec.id,
+    },
+    note ? { firstPrompt: note } : {},
+  );
 }
 
 export function keptChoices(rec: AgentRecord): Partial<StartRequest> {

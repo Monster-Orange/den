@@ -2,7 +2,12 @@ import * as fs from "fs";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { agentFilesDir, readConversations } from "../shared/agents/records.js";
 import { readRotation } from "../shared/agents/rotation.js";
-import { weeklyMetrics, type UsageMetrics } from "../shared/usage/report.js";
+import {
+  subagentShare,
+  weeklyMetrics,
+  type UsageMetrics,
+} from "../shared/usage/report.js";
+import { subagentModelChangedAt } from "./applies.js";
 import { sourceFor, type UsageSource } from "../shared/usage/sources.js";
 import type { TranscriptStats } from "../shared/usage/transcript.js";
 import type { CoachFinding } from "./findings.js";
@@ -111,6 +116,7 @@ function modelsOf(stats: readonly TranscriptStats[]) {
   const main: Record<string, number> = {};
   const subagent: Record<string, number> = {};
   for (const s of stats) {
+    if (s.fork) continue;
     const to = s.subagent ? subagent : main;
     for (const [m, n] of Object.entries(s.models)) to[m] = (to[m] ?? 0) + n;
   }
@@ -139,7 +145,53 @@ const MAX_LISTED = 50;
 
 const MINE_AT_ONCE = 8;
 
+const SUBAGENT_FILE = /[\\/]subagents[\\/]/;
+
 export { mapLimited };
+
+async function statsSinceModelChange(
+  o: CoachOptions,
+  rec: AgentRecord,
+  src: UsageSource,
+  files: readonly string[],
+  stats: readonly TranscriptStats[],
+  since: number,
+): Promise<readonly TranscriptStats[]> {
+  const changed = subagentModelChangedAt(o.stateDir, rec);
+  if (changed === undefined || changed <= since) return stats;
+  return mapLimited(
+    files.filter((f) => SUBAGENT_FILE.test(f)),
+    MINE_AT_ONCE,
+    (f) => src.mine(f, { since: changed }),
+  );
+}
+
+async function asksOf(
+  o: CoachOptions,
+  src: UsageSource,
+  files: readonly string[],
+  since: number,
+): Promise<CoachAgentRow["asks"]> {
+  const read = src.asks;
+  if (!read) return undefined;
+  const asks = await mapLimited(
+    files.filter((f) => !SUBAGENT_FILE.test(f)),
+    MINE_AT_ONCE,
+    (f) => read(f, { since, maxWords: o.sentenceWords }),
+  );
+  const merged: AskStats = {
+    asks: asks.flatMap((a) => a.asks),
+    sends: asks.flatMap((a) => a.sends),
+    received: asks.flatMap((a) => a.received),
+    prompts: keepNewest(
+      asks.flatMap((a) => a.prompts ?? []),
+      MAX_KEPT_PROMPTS,
+    ),
+    refused: asks.flatMap((a) => a.refused ?? []),
+    polls: asks.flatMap((a) => a.polls ?? []),
+  };
+  return { metrics: askMetrics(asks, o.days), stats: merged };
+}
 
 export async function coachBreakdown(
   records: readonly AgentRecord[],
@@ -216,29 +268,15 @@ export async function coachBreakdown(
     const rot = readRotation(agentFilesDir(o.stateDir, rec.id));
     if (rot && rot.conversation && rot.conversation === rec.resumeToken)
       row.current = { compactions: rot.compactions, after: rot.after };
-    row.metrics = metrics;
+    const moved = await statsSinceModelChange(o, rec, src, files, stats, since);
+    row.metrics = { ...metrics, ...subagentShare(moved) };
     row.perDay = perDayOf(metrics, o.days);
-    row.models = modelsOf(stats);
-    if (src.asks) {
-      const read = src.asks;
-      const asks = await mapLimited(
-        files.filter((f) => !/[\\/]subagents[\\/]/.test(f)),
-        MINE_AT_ONCE,
-        (f) => read(f, { since, maxWords: o.sentenceWords }),
-      );
-      const merged: AskStats = {
-        asks: asks.flatMap((a) => a.asks),
-        sends: asks.flatMap((a) => a.sends),
-        received: asks.flatMap((a) => a.received),
-        prompts: keepNewest(
-          asks.flatMap((a) => a.prompts ?? []),
-          MAX_KEPT_PROMPTS,
-        ),
-        refused: asks.flatMap((a) => a.refused ?? []),
-        polls: asks.flatMap((a) => a.polls ?? []),
-      };
-      row.asks = { metrics: askMetrics(asks, o.days), stats: merged };
-    }
+    row.models = {
+      main: modelsOf(stats).main,
+      subagent: modelsOf(moved).subagent,
+    };
+    const asks = await asksOf(o, src, files, since);
+    if (asks) row.asks = asks;
     all.push(...stats);
   };
   for (const [i, rec] of records.entries()) {

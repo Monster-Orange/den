@@ -23,7 +23,10 @@ import { ownEdgeNote, proofDirCache } from "../../../src/edge/server-peer.js";
 import { sayTaken } from "../../../src/edge/server-words.js";
 import { edgeProofLines } from "../../../src/doctor/doctor-command.js";
 import { takeWebPort } from "../../../src/edge/server-register.js";
-import { leasePort as leaseWith } from "../../../src/edge/server-web-up.js";
+import {
+  leasePort as leaseWith,
+  restartPort,
+} from "../../../src/edge/server-web-up.js";
 import type { WebUpDeps } from "../../../src/edge/server-web-up.js";
 import type { PortHolder } from "../../../src/doctor/setup-web.js";
 import { product } from "../../../src/shared/product.js";
@@ -231,6 +234,53 @@ describe("Den as a thin client of the edge server (#2744)", () => {
     expect(fake.seen.filter((s) => s.method === "POST")).toHaveLength(1);
     expect(taken).toMatchObject({ port: 7802, previous: 7801 });
     expect(readWebPort(root)).toBe(7802);
+  });
+
+  it("names the port a restart will move the running server to (#3408)", async () => {
+    fake = await serve(7801);
+    await takeWebPort({ root, holder: free });
+    const mine = readWebPort(root);
+    const holder = async (port: number): Promise<PortHolder> =>
+      port === mine ? { kind: "ours" } : { kind: "free" };
+    expect(await restartPort(mine, holder, root)).toBe(mine);
+    fake.port = 7850;
+    expect(await restartPort(mine, holder, root)).toBe(7850);
+    expect(readWebPort(root)).toBe(7850);
+  });
+
+  it("keeps the new port for a second restart during the move (#3427)", async () => {
+    fake = await serve(7801);
+    await takeWebPort({ root, holder: free });
+    const mine = readWebPort(root);
+    const holder = async (port: number): Promise<PortHolder> =>
+      port === mine ? { kind: "ours" } : { kind: "free" };
+    fake.port = 7850;
+    const [first, atOnce] = await Promise.all([
+      restartPort(mine, holder, root),
+      restartPort(mine, holder, root),
+    ]);
+    expect([first, atOnce]).toEqual([7850, 7850]);
+    expect(await restartPort(mine, holder, root)).toBe(7850);
+  });
+
+  it("asks again at the next restart, so a port that moved once more is used (#3429)", async () => {
+    fake = await serve(7801);
+    await takeWebPort({ root, holder: free });
+    const mine = readWebPort(root);
+    const holder = async (port: number): Promise<PortHolder> =>
+      port === mine ? { kind: "ours" } : { kind: "free" };
+    fake.port = 7850;
+    expect(await restartPort(mine, holder, root)).toBe(7850);
+    fake.port = 7860;
+    expect(await restartPort(mine, holder, root)).toBe(7860);
+  });
+
+  it("keeps a port chosen by hand at a restart (#3408)", async () => {
+    fake = await serve(7801);
+    await takeWebPort({ root, holder: free });
+    const asked = puts().length;
+    expect(await restartPort(9999, free, root)).toBe(9999);
+    expect(puts()).toHaveLength(asked);
   });
 
   it("keeps the lease while the server is stopped", async () => {

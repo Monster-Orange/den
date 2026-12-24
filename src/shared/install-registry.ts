@@ -41,7 +41,7 @@ const uid = (): number | null =>
 const safePath = (p: unknown): p is string =>
   typeof p === "string" && path.isAbsolute(p) && !UNSAFE_PATH.test(p);
 
-function isThrowawayState(
+export function isThrowawayState(
   stateDir: string,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {

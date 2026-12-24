@@ -1,7 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import fs from "fs";
 import os from "os";
-import path from "path";
 import { GateStore, realLoad } from "../../../src/gate/store.js";
 import {
   cmdGate,
@@ -16,9 +14,12 @@ import {
 import { gateView } from "../../../src/gate/view.js";
 import { checkGatePatch } from "../../../src/gate/store.js";
 import testWorkersModule from "../../test-workers.cjs";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 const { testWorkers } = testWorkersModule;
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "gate-1048-"));
+const tmp = () => makeTemp("gate-1048-");
 const ask = (s: GateStore, id: string) =>
   s.ask({ kind: "cpu", who: id, label: id, pid: process.pid, estimateMin: 5 });
 

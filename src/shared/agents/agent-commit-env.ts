@@ -70,7 +70,8 @@ function guardIn(dir: string, name: string): string {
   } catch (e) {
     void e;
   }
-  if (has !== GUARD) writeFileAtomic(file, GUARD, { mode: 0o755 });
+  if (has !== GUARD)
+    writeFileAtomic(file, GUARD, { mode: 0o755, rebuildable: true });
   return file;
 }
 
