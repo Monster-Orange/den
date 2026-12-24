@@ -22,6 +22,7 @@ import {
   hubProxyAllowed,
   hubProxyPath,
 } from "../../../src/hub-link/hub-proxy-routes.js";
+import { setInboxSource } from "../../../src/hub-link/hub-inbox-answers.js";
 import {
   agentRefusal,
   setPrincipal,
@@ -820,5 +821,20 @@ describe("issue 3452: Den answers an agent's inbox read from its own", () => {
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call" }),
     });
     expect(outdated).toContain(agentId);
+  });
+
+  it("with nothing injected, the running watcher answers", async () => {
+    const hub = await fakeHub();
+    const { base, agentToken } = await den(hub.url);
+    setInboxSource({ answer: () => ({ yours: 3 }), outdate: () => undefined });
+    try {
+      const res = await fetch(`${base}/hub/api/inbox`, {
+        headers: { authorization: `Bearer ${agentToken}` },
+      });
+      expect(await res.json()).toEqual({ yours: 3 });
+      expect(hub.seen).toEqual([]);
+    } finally {
+      setInboxSource(null);
+    }
   });
 });
