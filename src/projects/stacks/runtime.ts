@@ -19,7 +19,6 @@ import type { StackServer } from "../../edge/server-routes.js";
 import { syncEdgeRoutes } from "../../edge/live-sync.js";
 import { settleWatches, type RouteWatch } from "../../edge/provider-check.js";
 import { randomBytes } from "crypto";
-import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
