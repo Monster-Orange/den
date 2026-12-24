@@ -69,6 +69,7 @@ export interface AgentRecord {
   accountRestart?: { to: string; told?: true };
   accountPairNoted?: string;
   account?: string;
+  loginTries?: { to: string; n: number };
   outcome?: AgentOutcome;
   usage?: AgentUsage;
   rotations?: RotationEntry[];

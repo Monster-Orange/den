@@ -16,6 +16,7 @@ export interface SeenPair {
 interface Seen {
   logins: string[];
   pairs: string[];
+  asked?: { login: string; list: string[] };
 }
 
 const PAIR_NOTE = /^record:agents-account-dialog-\d+-\d+$/;
@@ -32,6 +33,29 @@ function load(stateDir: string): Seen {
   }
 }
 
+function save(stateDir: string, s: Seen): void {
+  writeFileAtomic(fileOf(stateDir), JSON.stringify(s), { mode: 0o600 });
+}
+
+export function askedNotes(stateDir: string, login: string) {
+  const put = (list: string[]) =>
+    save(stateDir, { ...load(stateDir), asked: { login, list } });
+  const was = load(stateDir).asked;
+  if (was && was.login !== login) put([]);
+  const list = () => load(stateDir).asked?.list ?? [];
+  return {
+    has: (entry: string) => list().includes(entry),
+    add: (...entries: string[]) => {
+      const more = entries.filter((x) => !list().includes(x));
+      if (more.length) put([...list(), ...more]);
+    },
+    drop: (subjects: readonly string[]) => {
+      const kept = list().filter((x) => !subjects.includes(x.split(" ")[0]!));
+      if (kept.length !== list().length) put(kept);
+    },
+  };
+}
+
 export function seeLogins(stateDir: string, from: string, to: string): void {
   const s = load(stateDir);
   if (!s.logins.length)
@@ -41,8 +65,7 @@ export function seeLogins(stateDir: string, from: string, to: string): void {
   for (const login of [from, to])
     if (!s.logins.includes(login)) s.logins.push(login);
   s.pairs.push(pair);
-  const file = fileOf(stateDir);
-  writeFileAtomic(file, JSON.stringify(s), { mode: 0o600 });
+  save(stateDir, s);
 }
 
 export function seenPairs(stateDir: string): SeenPair[] {
