@@ -63,7 +63,7 @@ const tailOf = (repo: string) =>
 beforeAll(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-3418-")));
   const root = path.join(tmp, "dist");
-  const repos = ["shop-hub", "lone-app", "web"];
+  const repos = ["shop-hub", "lone-app", "web", "twin", "declared", "gone"];
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
   write(path.join(root, "config", "den.yml"), "environments: [local]\n");
   write(
@@ -104,6 +104,18 @@ beforeAll(async () => {
     );
   }
 
+  fs.mkdirSync(path.join(tmp, "repos", "declared", "e2e"), { recursive: true });
+  fs.appendFileSync(
+    path.join(tmp, "repos", "declared", ".den.yml"),
+    [
+      "    logs:",
+      "      local:",
+      "        type: shell",
+      '        cmd: "docker logs -f --tail 50 declared-real"',
+      "",
+    ].join("\n"),
+  );
+
   const here = path.join(tmp, "repos", "shop-hub");
   const elsewhere = path.join(tmp, "elsewhere");
   const rows = [
@@ -111,6 +123,25 @@ beforeAll(async () => {
     ["shop-hub", here, "web", "False"],
     ["lone-app", elsewhere, "lone-app", "False"],
     ["web-db-1", path.join(tmp, "repos", "web"), "db", "False"],
+    [
+      "twin-south-twin-1",
+      path.join(tmp, "repos", "twin"),
+      "twin",
+      "False",
+      "0123456789abcdef",
+    ],
+    [
+      "e2e-declared-1",
+      path.join(tmp, "repos", "declared", "e2e"),
+      "declared",
+      "False",
+    ],
+    [
+      "gone-old-1",
+      path.join(tmp, "repos", "gone", ".worktrees", "old"),
+      "gone",
+      "False",
+    ],
   ]
     .map((r) => r.join("\\t"))
     .join("\\n");
@@ -123,6 +154,8 @@ beforeAll(async () => {
       `  *com.docker.compose.project.working_dir*) printf '${rows}\\n' ;;`,
       "  \"ps --format {{.Names}}\") printf 'shop-hub-db\\nshop-hub\\nlone-app\\nweb-db-1\\n' ;;",
       '  logs*" shop-hub") echo "web-marker-7f3a end-of-shim" ;;',
+      "  *name=^declared-real*) echo declared-real ;;",
+      '  logs*" declared-real") echo "declared-marker-4e7a end-of-shim" ;;',
       '  logs*) echo "other-marker-9c1d end-of-shim" ;;',
       "esac",
       "exit 0",
@@ -185,5 +218,23 @@ describe("a running compose container whose name Den does not guess (issue 3418)
     const body = await tailOf("web");
     expect(body).not.toContain("other-marker-9c1d");
     expect(body).toContain(path.join(tmp, "repos", "web"));
+  }, 20_000);
+
+  it.each(["twin", "gone"])(
+    "does not take another stack's or a removed checkout's container (%s)",
+    async (repo) => {
+      const [miss] = (await search(repo)).results;
+      expect(miss.matches).toEqual([]);
+      expect(miss.looked?.names).toContain(repo);
+      expect(await tailOf(repo)).not.toContain("other-marker-9c1d");
+    },
+    20_000,
+  );
+
+  it("searches the log command the repo declares before it looks at folders", async () => {
+    const [hit] = (await search("declared")).results;
+    const found = hit.matches.map((m) => m.line).join("\n");
+    expect(found).toContain("declared-marker-4e7a");
+    expect(found).not.toContain("other-marker-9c1d");
   }, 20_000);
 });

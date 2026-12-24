@@ -33,12 +33,13 @@ function stackCandidates(
   repoName: string,
   repoPath: string | undefined,
   subsystem: string | undefined,
+  project?: string | null,
 ): string[] | null {
   if (!repoPath || !subsystem) return null;
   const manifest = readManifest(repoPath);
   if (!manifest?.compose) return null;
   try {
-    const { stackWorkspace } = resolveStackWorkspaces();
+    const { stackWorkspace } = resolveStackWorkspaces(project);
     return composeServiceContainers(
       manifest,
       subsystem,
@@ -66,14 +67,26 @@ export async function findServiceContainerAsync(
   repoName: string,
   repoPath?: string,
   subsystem?: string,
+  project?: string | null,
+): Promise<string | null> {
+  return (
+    (await findNamedContainerAsync(repoName, repoPath, subsystem, project)) ??
+    (await findFolderContainerAsync(repoName, repoPath, subsystem, project))
+  );
+}
+
+export async function findNamedContainerAsync(
+  repoName: string,
+  repoPath?: string,
+  subsystem?: string,
+  project?: string | null,
 ): Promise<string | null> {
   const running = await runningDockerNamesAsync();
   if (!running) return null;
-  const stack = stackCandidates(repoName, repoPath, subsystem);
+  const stack = stackCandidates(repoName, repoPath, subsystem, project);
   return (
     stack?.find((c) => running.includes(c)) ??
-    pickConventionalContainer(running, repoName, repoPath, subsystem) ??
-    (await findComposeContainerAsync(repoName, repoPath, subsystem))
+    pickConventionalContainer(running, repoName, repoPath, subsystem)
   );
 }
 
@@ -91,16 +104,17 @@ function findComposeContainer(
   }
 }
 
-async function findComposeContainerAsync(
+export async function findFolderContainerAsync(
   repoName: string,
   repoPath: string | undefined,
   subsystem: string | undefined,
+  project?: string | null,
 ): Promise<string | null> {
   if (!repoPath || !subsystem) return null;
   try {
     const rows = await runningComposeRowsAsync();
     return rows
-      ? pickComposeContainer(rows, repoName, repoPath, subsystem)
+      ? pickComposeContainer(rows, repoName, repoPath, subsystem, project)
       : null;
   } catch {
     return null;

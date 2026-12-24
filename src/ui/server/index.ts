@@ -7666,9 +7666,10 @@ async function handleRequest(
       return send400(res, "invalid repo/service name");
     if (await tailDenLog(res, taillogAsk(req, url, LIVE_TAIL_LINES))) return;
 
+    const w = url.searchParams.get("workspace");
     const tailFound = resolveServiceInProjects(
       [repoName, `${repoName}/${svcName}`],
-      url.searchParams.get("workspace"),
+      w,
     );
     if (tailFound.error) return send400(res, tailFound.error);
     const tailResolved = tailFound.resolved;
@@ -7715,6 +7716,7 @@ async function handleRequest(
         repoName,
         tailResolved?.repoPath,
         tailSubsystem,
+        w,
       );
       if (!active) return true;
       if (!container) return false;
@@ -7742,8 +7744,7 @@ async function handleRequest(
     };
 
     const startDaemonFileFallback = (): void => {
-      const p = tailResolved?.repoPath;
-      const text = containerMissLine(repoName, p, svcName);
+      const text = containerMissLine(repoName, tailResolved, svcName);
       emit({ type: "line", text });
       currentProc = spawnStreaming(
         tailCmd,

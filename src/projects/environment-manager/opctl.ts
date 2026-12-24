@@ -1,4 +1,3 @@
-
 import { execFile, execFileSync, execSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -74,6 +73,7 @@ const COMPOSE_ROWS = [
     '{{.Label "com.docker.compose.project.working_dir"}}',
     '{{.Label "com.docker.compose.service"}}',
     '{{.Label "com.docker.compose.oneoff"}}',
+    '{{.Label "den.stack.owner"}}',
   ].join("\t"),
 ];
 
@@ -272,7 +272,6 @@ export function diffSpawnedContainers(
   for (const c of after) if (!had.has(c.base)) fresh.add(c.base);
   return [...fresh];
 }
-
 
 function execOut(cmd: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => {

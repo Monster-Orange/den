@@ -2,7 +2,10 @@ import * as fs from "fs";
 import * as path from "path";
 import { execFile, spawn } from "child_process";
 
-import { findServiceContainerAsync } from "../projects/environment-manager/service-container.js";
+import {
+  findFolderContainerAsync,
+  findNamedContainerAsync,
+} from "../projects/environment-manager/service-container.js";
 import { hasRunningOpctlContainers } from "../projects/environment-manager/service-runner.js";
 import { resolveServiceInProjects } from "../projects/environment-manager/service-in-projects.js";
 import { checkServiceHealth } from "../projects/environment-manager/health.js";
@@ -36,6 +39,23 @@ export function isSafeServiceName(name: string): boolean {
 export function parseManifestDockerFilter(cmd: string): string | null {
   const m = cmd.match(/--filter[= ]['"]?((?:name|publish|expose)=[^'"\s]+)/);
   return m ? m[1] : null;
+}
+
+const LOGS_FLAG_RE =
+  /^(-f|-t|--follow|--timestamps|--details|--(tail|since|until)=.*)$/;
+const LOGS_VALUE_FLAGS = new Set(["-n", "--tail", "--since", "--until"]);
+
+export function parseManifestDockerName(cmd: string): string | null {
+  const words = shellWords(cmd);
+  if (!words || words.includes("\0") || words[0] !== "docker") return null;
+  let i = words[1] === "container" ? 2 : 1;
+  if (words[i] !== "logs") return null;
+  const names: string[] = [];
+  for (i++; i < words.length; i++) {
+    if (LOGS_VALUE_FLAGS.has(words[i])) i++;
+    else if (!LOGS_FLAG_RE.test(words[i])) names.push(words[i]);
+  }
+  return names.length === 1 && SAFE_NAME_RE.test(names[0]) ? names[0] : null;
 }
 
 const COMPOSE_NAME_RE = /^[a-z0-9][a-z0-9_-]*$/;
@@ -233,10 +253,11 @@ export async function resolveHistorySource(
     };
   const repoPath = found.resolved?.repoPath;
 
-  const conventional = await findServiceContainerAsync(
+  const conventional = await findNamedContainerAsync(
     repoName,
     repoPath,
     svcName,
+    workspace,
   );
   if (conventional) return { kind: "docker", container: conventional };
 
@@ -260,7 +281,20 @@ export async function resolveHistorySource(
       );
       if (name) return { kind: "docker", container: name };
     }
+    const named = parseManifestDockerName(logSource.cmd);
+    if (named) {
+      const name = await firstDockerName(`name=^${named}$`);
+      if (name) return { kind: "docker", container: name };
+    }
   }
+
+  const folder = await findFolderContainerAsync(
+    repoName,
+    repoPath,
+    svcName,
+    workspace,
+  );
+  if (folder) return { kind: "docker", container: folder };
 
   const daemonPath = getServiceLogPath(repoName, svcName);
   if (fs.existsSync(daemonPath)) return { kind: "file", path: daemonPath };
@@ -589,7 +623,10 @@ export async function searchSystemHistory(
           stdout ?? "",
           MAX_MATCHES_PER_SYSTEM,
         );
-        const looked = source.kind === "file" ? { looked: lookedFor() } : {};
+        const looked =
+          source.kind === "file" && !matches.length
+            ? { looked: lookedFor() }
+            : {};
         resolve({ system: label, matches, truncated, ...looked });
       },
     );
