@@ -369,7 +369,7 @@ export async function hubUpstream(
       mcpUrl: string;
       headers: Record<string, string>;
     }
-  | { refused: "agent_removed" | "agent_unreadable" }
+  | { refused: "agent_removed" | "agent_unreadable" | "agent_token_missing" }
   | null
 > {
   const h = await d.hub().catch(() => null);
@@ -415,10 +415,11 @@ export async function hubUpstream(
     const no = check();
     if (no) return { refused: no };
   }
+  if (!own) return { refused: "agent_token_missing" };
   return {
     base: h.url,
     mcpUrl: h.mcpUrl || `${h.url}/mcp`,
-    headers: hubHeaders(own ?? h.token, {
+    headers: hubHeaders(own, {
       agent: name,
       agentId: who.agentId,
       session: who.session,
@@ -653,7 +654,7 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
     workspaceHubProject: d.workspaceHubProject ?? ((ws) => hubProjectOf(ws)),
     denBase: d.denBase ?? defaultDenBase,
     hubProblem: d.hubProblem ?? (() => hubTokenProblem()),
-    hubAgentToken: d.hubAgentToken ?? (async () => null),
+    hubAgentToken: d.hubAgentToken ?? (async (h) => h.token),
     hubAgentUnbind:
       d.hubAgentUnbind ??
       ((id) => unbindAgentHubToken(base.stateDir, d.hub ?? defaultHub, id)),

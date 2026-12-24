@@ -62,7 +62,9 @@ export interface HubProxyDeps {
     workspace: string;
     session: string;
   }) => Promise<
-    HubUpstream | { refused: "agent_removed" | "agent_unreadable" } | null
+    HubUpstream
+    | { refused: "agent_removed" | "agent_unreadable" | "agent_token_missing" }
+    | null
   >;
   onMcpInit?: (agentId: string, o: { ok: boolean; error?: string }) => void;
   onMcpUse?: (agentId: string) => void;
@@ -95,6 +97,30 @@ function quietly(note: () => void): void {
     /* empty */
   }
 }
+
+const REFUSALS = {
+  agent_removed: {
+    why: "agent removed",
+    error:
+      "This agent was removed, so Den doesn't call Hub for it. Nothing was sent.",
+    code: "agent_removed",
+    status: 403,
+  },
+  agent_unreadable: {
+    why: "agent record unreadable",
+    error:
+      "Den couldn't read this agent's record, so it didn't call Hub. Nothing was sent. Try again.",
+    code: "agent_unreadable",
+    status: 503,
+  },
+  agent_token_missing: {
+    why: "no hub token for this agent",
+    error:
+      "This agent has no Hub token of its own yet, so Den didn't call Hub. Nothing was sent. Den keeps trying. If the bell asks to reconnect Hub, the person does that.",
+    code: "hub_agent_token_missing",
+    status: 503,
+  },
+};
 
 export async function handleHubProxy(
   req: http.IncomingMessage,
@@ -188,23 +214,10 @@ export async function handleHubProxy(
     return true;
   }
   if (up && "refused" in up) {
-    const gone = up.refused === "agent_removed";
-    answered(null, gone ? "agent removed" : "agent record unreadable");
-    sendJson(
-      res,
-      gone
-        ? {
-            error:
-              "This agent was removed, so Den doesn't call Hub for it. Nothing was sent.",
-            code: "agent_removed",
-          }
-        : {
-            error:
-              "Den couldn't read this agent's record, so it didn't call Hub. Nothing was sent. Try again.",
-            code: "agent_unreadable",
-          },
-      gone ? 403 : 503,
-    );
+    const no = REFUSALS[up.refused];
+    if (up.refused === "agent_token_missing") noteInit(false, no.why);
+    answered(null, no.why);
+    sendJson(res, { error: no.error, code: no.code }, no.status);
     return true;
   }
   const why = up ? null : (deps.whyNotConnected?.() ?? null);

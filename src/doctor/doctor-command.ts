@@ -121,6 +121,8 @@ import {
   type CheckState,
 } from "../updates/update-check-state.js";
 import { product } from "../shared/product.js";
+import { hubAgentTokenLines } from "./doctor-hub-agent-tokens.js";
+export { hubAgentTokenLines } from "./doctor-hub-agent-tokens.js";
 import { listRecords, type AgentRecord } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
@@ -925,34 +927,6 @@ async function hubDeliveryDoctor(): Promise<
       Date.now(),
     ),
   );
-}
-
-export function hubAgentTokenLines(
-  problems: readonly import("../hub-link/hub-agent-tokens.js").AgentTokenProblem[],
-): { lines: string[]; checks: OnboardCheck[] } {
-  const lines: string[] = [];
-  const checks: OnboardCheck[] = [];
-  for (const p of problems) {
-    const when = Number.isFinite(Date.parse(p.at))
-      ? new Date(p.at).toLocaleString()
-      : p.at;
-    const reconnect =
-      p.code === "agents_not_covered" || p.code === "agents_manage_missing";
-    const fix = reconnect
-      ? "Settings › Hub: Reconnect"
-      : p.what === "mint"
-        ? "Den asks Hub again after hub.agent_token_retry_seconds; the agent uses the install's token meanwhile"
-        : undefined;
-    const detail = `agent ${p.agentId}: ${p.detail} (${when})`;
-    lines.push(`  hub agent  ✗  ${detail}${fix ? `. ${fix}` : ""}`);
-    checks.push({
-      id: `hub:agent-token:${p.agentId}`,
-      status: "fail",
-      detail,
-      ...(reconnect ? { ask: "Reconnect to Hub in Settings › Hub" } : {}),
-    });
-  }
-  return { lines, checks };
 }
 
 export function hubProjectLines(

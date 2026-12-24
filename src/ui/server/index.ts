@@ -8581,12 +8581,12 @@ async function handleRequest(
         hubUpstream(
           agentWebDeps({
             hubAgentToken: (h, a) =>
-              serverHubAgentTokens(() =>
+              serverHubAgentTokens((c) =>
                 syncAgentGrantNote(notificationDeps().store, {
                   connected: true,
-                  notCovered: true,
+                  notCovered: c,
                 }),
-              ).tokenFor(h, a),
+              ).sendToken(h, a),
           }),
           who,
         ),

@@ -21,6 +21,7 @@ import {
   agentHubTokenDir,
   listAgentHubTokens,
 } from "../../../src/hub-link/hub-agent-tokens.js";
+import { agentsNotCovered } from "../../../src/hub-link/hub-agent-grant.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   hubUpstream,
@@ -50,7 +51,7 @@ interface Seen {
   body: Record<string, unknown>;
 }
 
-async function fakeHub() {
+async function fakeHub(mint: "ok" | "manage_missing" | "not_covered" = "ok") {
   const seen: Seen[] = [];
   const bound = new Map<string, { tokenId: string; agent: string }>();
   const approvals: { agent: string; verified: boolean }[] = [];
@@ -83,6 +84,10 @@ async function fakeHub() {
       if (bearer !== INSTALL && !asBound)
         return json(401, { error: "unauthorized" });
       if (req.url === "/connect/agent") {
+        if (mint !== "ok")
+          return json(403, {
+            error: mint === "manage_missing" ? "agents_manage_missing" : "agents_not_covered",
+          });
         if (asBound) return json(403, { error: "install_token_required" });
         n += 1;
         const token = `hubi_TESTONLY_249_bound_${n}`;
@@ -144,7 +149,7 @@ async function den(
   const r: Rig = await rig({
     hub: async () => ({ url: hubUrl, token: INSTALL }),
     hubAgentToken: async (h, a) => {
-      const t = await tokens!.tokenFor(h, a);
+      const t = await tokens!.sendToken(h, a);
       opts.duringToken?.(rr!, a.id);
       return t;
     },
@@ -322,6 +327,30 @@ describe("issue 249: agents call Hub with their own bound token", () => {
       ),
     ).toContain(boundToken);
     expect(agentToken).not.toBe(boundToken);
+  });
+
+  it("a person whose role cannot mint agent tokens: the agent's call still reaches Hub, on the install token", async () => {
+    const hub = await fakeHub("manage_missing");
+    const { r, agentId, call } = await den(hub.url);
+    const res = await call("hub_artifact_create");
+    expect(res.status).toBe(200);
+    const mcp = hub.seen.filter((x) => x.url === "/mcp");
+    expect(mcp).toHaveLength(1);
+    expect(mcp[0].auth).toBe(`Bearer ${INSTALL}`);
+    expect(mcp[0].agentId).toBe(agentId);
+    expect(agentsNotCovered(r.stateDir, hub.url)).toBe(false);
+  });
+
+  it("a Den whose install doesn't cover agents: the agent's call is refused, Hub hears nothing, and the reconnect mark is set", async () => {
+    const hub = await fakeHub("not_covered");
+    const { r, call } = await den(hub.url);
+    const res = await call("hub_artifact_create");
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { code: string }).code).toBe(
+      "hub_agent_token_missing",
+    );
+    expect(hub.seen.filter((x) => x.url === "/mcp")).toEqual([]);
+    expect(agentsNotCovered(r.stateDir, hub.url)).toBe(true);
   });
 
   it("removing the agent revokes its token on Hub and forgets it here", async () => {

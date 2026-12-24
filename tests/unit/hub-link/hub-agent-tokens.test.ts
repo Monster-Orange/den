@@ -28,7 +28,6 @@ import { retryUnrevoked } from "../../../src/hub-link/hub-change.js";
 import { agentFilesDir } from "../../../src/shared/agents/records.js";
 import {
   agentsNotCovered,
-  clearAgentsNotCovered,
 } from "../../../src/hub-link/hub-agent-grant.js";
 
 const INSTALL = "hubi_TESTONLY_249_install";
@@ -479,11 +478,11 @@ describe("issue 249: the server's store of agent tokens", () => {
     const mints = () =>
       hub.seen.filter((s) => s.url === "/connect/agent").length;
     const before = mints();
-    now += 30_000;
+    now += 3_000;
     expect(await b.tokenFor(h, a)).toBe(first);
     expect(mints()).toBe(before);
     mode.v = "ok";
-    now += 31_000;
+    now += 3_000;
     expect(await b.tokenFor(h, a)).toBe("hubi_TESTONLY_agent_2");
     expect(hub.live.size).toBe(2);
     await hub.use("hubi_TESTONLY_agent_2");
@@ -746,44 +745,52 @@ describe("issue 249: Hub's mint refusals, by their error value", () => {
     expect(hub.seen.filter((s) => s.url === "/connect/agent")).toHaveLength(1);
   });
 
-  it("403 agents_manage_missing is handled as agents_not_covered: one reconnect item, no retry, and the log names the code", async () => {
+  it("403 agents_manage_missing a role that cannot mint keeps the install token: no reconnect item, asked again with back-off, and the problem names the code", async () => {
     const mode = { v: "manage" as Mode };
     const hub = await fakeHub(mode);
     const stateDir = tmp();
     let now = 1_000_000;
     const posted: string[] = [];
-    const logged: string[] = [];
     const b = new HubAgentTokens({
       stateDir: () => stateDir,
       settings: settings({ retrySeconds: 60 }),
       now: () => now,
       onNotCovered: (url) => void posted.push(url),
-      log: (l) => void logged.push(l),
     });
     const h = { url: hub.url, token: INSTALL };
     const a = { id: "ada", name: "Ada", workspace: "north" };
     expect(await b.tokenFor(h, a)).toBeNull();
+    expect(b.installTokenAllowed(h, a)).toBe(true);
+    expect(await b.sendToken(h, a)).toBe(INSTALL);
     mode.v = "ok";
-    now += 86_400_000;
+    now += 4_000;
     expect(await b.tokenFor(h, { ...a, id: "bob" })).toBeNull();
     expect(hub.seen.filter((s) => s.url === "/connect/agent")).toHaveLength(1);
-    expect(posted).toEqual([hub.url]);
-    expect(logged).toHaveLength(1);
-    expect(logged[0]).toMatch(/status 403, error agents_manage_missing/);
+    now += 2_000;
+    expect(await b.tokenFor(h, { ...a, id: "bob" })).toBe(
+      "hubi_TESTONLY_agent_1",
+    );
+    expect(posted).toEqual([]);
+    expect(agentsNotCovered(stateDir, hub.url)).toBe(false);
+    expect(readAgentTokenProblems(stateDir).map((p) => p.code)).toEqual([
+      "agents_manage_missing",
+    ]);
   });
 
-  it("403 agents_not_covered: the install token, ONE reconnect item, and no more mints (any agent, any wait, a restart) until the install connects again", async () => {
+  it("403 agents_not_covered: ONE reconnect item; mints are asked again with back-off and at once after a restart; the first mint clears the item", async () => {
     const mode = { v: "notcovered" as Mode };
     const hub = await fakeHub(mode);
     const stateDir = tmp();
     let now = 1_000_000;
     const posted: string[] = [];
+    let cleared = 0;
     const make = () =>
       new HubAgentTokens({
         stateDir: () => stateDir,
         settings: settings({ retrySeconds: 60 }),
         now: () => now,
         onNotCovered: (url) => void posted.push(url),
+        onCovered: () => void (cleared += 1),
       });
     let b = make();
     const h = { url: hub.url, token: INSTALL };
@@ -795,16 +802,16 @@ describe("issue 249: Hub's mint refusals, by their error value", () => {
     expect(agentsNotCovered(stateDir, hub.url)).toBe(true);
     mode.v = "ok";
     for (const id of ["ada", "bob", "cy"]) {
-      now += 86_400_000;
+      now += 1_000;
       expect(await b.tokenFor(h, { ...a, id })).toBeNull();
     }
-    b = make();
-    expect(await b.tokenFor(h, a)).toBeNull();
     expect(mints()).toBe(1);
-    expect(posted).toHaveLength(1);
-    clearAgentsNotCovered(stateDir);
+    b = make();
     expect(await b.tokenFor(h, a)).toBe("hubi_TESTONLY_agent_1");
     expect(mints()).toBe(2);
+    expect(posted).toHaveLength(1);
+    expect(cleared).toBe(1);
+    expect(agentsNotCovered(stateDir, hub.url)).toBe(false);
   });
 
   it("403 agents_not_covered at a rotation keeps the old token in use and revokes nothing", async () => {
