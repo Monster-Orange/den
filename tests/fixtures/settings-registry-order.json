@@ -139,6 +139,7 @@
     ["workspace.approvals_policy", "project-agents"],
     ["workspace.approvals_watch", "project-agents"],
     ["workspace.approvals_critical", "project-agents"],
+    ["workspace.agent_reads", "project-agents"],
     ["workspace.mcp_servers", "project-agents"],
     ["workspace.event_feeds", "project-agents"],
     ["agents.approvals_policy", "defaults"],

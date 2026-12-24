@@ -21,6 +21,7 @@ export const WRITE_KINDS = [
   ["agents", "agent_folder"],
   ["agents", "agent_stop"],
   ["agents", "agent_sandbox_set"],
+  ["agents", "agent_read_allow"],
   ["agents", "agent_import"],
   ["agents", "persona_create"],
   ["agents", "persona_update"],

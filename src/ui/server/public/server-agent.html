@@ -658,6 +658,14 @@
       .co-rules {
         padding: 0;
         list-style: none;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      .co-rules > li {
+        padding: 6px 12px;
+      }
+      .co-rules > li + li {
+        border-top: 1px solid var(--border);
       }
       .co-rule {
         display: grid;
@@ -678,7 +686,8 @@
           min-height: 44px;
         }
         .co-apl .co-link {
-          display: inline-flex;
+          display: flex;
+          width: fit-content;
           align-items: center;
           min-height: 44px;
         }
@@ -696,7 +705,10 @@
         font-size: var(--fs-s, 14px);
       }
       .co-path {
-        padding: 4px 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 12px;
         overflow-wrap: anywhere;
         font-size: 12.5px;
       }
@@ -722,6 +734,68 @@
         background: var(--sunken);
         border-top: 1px solid var(--border);
         font-size: 13px;
+      }
+      .co-grant {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        min-height: 44px;
+        margin-top: 2px;
+        font-size: var(--fs-s, 14px);
+      }
+      .co-path > code {
+        flex-basis: 100%;
+      }
+      .co-path > .co-grant {
+        flex: 1 1 220px;
+      }
+      .co-apl code {
+        display: inline-block;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        background: var(--sunken);
+        border-radius: 4px;
+        padding: 0 4px;
+      }
+      .co-grant input,
+      .co-allow input {
+        appearance: none;
+        flex: none;
+        display: inline-grid;
+        place-content: center;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        border: 1px solid var(--border-strong);
+        border-radius: 4px;
+        background: var(--surface);
+      }
+      .co-grant input:checked,
+      .co-allow input:checked {
+        background: var(--accent-fill);
+        border-color: var(--accent-fill);
+      }
+      .co-grant input:checked::after,
+      .co-allow input:checked::after {
+        content: "";
+        width: 4px;
+        height: 9px;
+        margin-top: -2px;
+        border: solid var(--on-accent);
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+      }
+      .co-will:has(ul:empty) {
+        display: none;
+      }
+      .co-grant-link {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      .co-warn {
+        color: var(--warn);
       }
       .co-will ul {
         margin: 4px 0 0;

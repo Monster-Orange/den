@@ -21,6 +21,7 @@ import {
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import {
   applyLinkOf,
+  type ApplyLink,
   applyStateOf,
   applyViewOf,
   linkApply,
@@ -53,8 +54,10 @@ import { markSeen, readSeen, runThenForget } from "./seen.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
 import { readCoachReport } from "./store.js";
 import { coachUndo } from "./undo.js";
-import { markHidden } from "./hidden-paths.js";
+import { markHidden, offerReads } from "./hidden-paths.js";
+import { readGrants } from "../agents/read-grants.js";
 import { coachToldLog } from "./told.js";
+import { holdLine, lineLanded } from "../hub-link/queued-line.js";
 import type { RefusedAction } from "./findings.js";
 
 export interface CoachWebHost {
@@ -206,6 +209,39 @@ function lookups(host: CoachWebHost) {
 
 type Lookups = ReturnType<typeof lookups>;
 
+function readsView(look: Lookups, link: ApplyLink) {
+  if (!link.reads) return {};
+  const reads = link.reads.map((r) => ({
+    path: r.path,
+    state: look.coachHeldState(r.approval),
+  }));
+  return {
+    reads,
+    lines: !link.reads.some((r) => r.approval === link.approval),
+    ...(reads.some((r) => r.state === "waiting")
+      ? { state: "waiting" as const }
+      : {}),
+  };
+}
+
+function offersOf(
+  look: Lookups,
+  f: {
+    agent?: string;
+    workspace?: string;
+    refused?: RefusedAction[];
+  },
+) {
+  const { agent, workspace, refused } = f;
+  if (!agent || !workspace || !refused) return [];
+  return offerReads(
+    refused,
+    getStateDir(),
+    look.coachProjectDir(workspace),
+    readGrants(getStateDir(), { workspace, agent }),
+  );
+}
+
 function withApplyState<
   T extends {
     id: string;
@@ -228,8 +264,10 @@ function withApplyState<
     const apply = coachApplyFor(raw, look.coachProjectExists, personaOf);
     const covered =
       !apply && coachCovered(raw, look.coachProjectExists, personaOf);
+    const reads = offersOf(look, raw);
     const f = {
       ...rest,
+      ...(reads.length ? { reads } : {}),
       ...(apply ? { apply } : {}),
       ...(covered ? { covered: raw.persona } : {}),
       ...(raw.refused
@@ -247,6 +285,7 @@ function withApplyState<
           ...f,
           applied: {
             ...look.coachHeldView(links[f.id].approval),
+            ...readsView(look, links[f.id]),
             approval: links[f.id].approval,
             at: links[f.id].at,
             ...(links[f.id].undo &&
@@ -320,6 +359,7 @@ function routeDeps(look: Lookups): CoachRouteDeps {
     },
     running: look.coachAgentRunning,
     told: coachToldLog(getStateDir),
+    landed: lineLanded,
     nextAt: () =>
       nextRunAt(Date.now(), coachSettingsNow().run_at ?? DEFAULT_RUN_AT),
     turnOn: () => {
@@ -353,11 +393,13 @@ function applyDeps(
     linkOf: (id) => applyLinkOf(getStateDir(), id),
     stateOf: look.coachHeldState,
     ask: (req, body, o) => host.ask(req, body, o),
-    link: (id, approval, at, was, undo) =>
-      linkApply(getStateDir(), id, approval, at, was, undo),
+    link: (id, approval, at, was, undo, reads) =>
+      linkApply(getStateDir(), id, approval, at, was, undo, reads),
+    readOffers: (f) => offersOf(look, f),
     personaOf: look.coachPersonaOf,
     told: coachToldLog(getStateDir),
     running: look.coachAgentRunning,
+    hold: (agent, text) => holdLine(getStateDir(), agent, text),
     tell: (agent, text) =>
       host.tell(agent, text).catch((e) => {
         host.log(`  ⚠ Coach couldn't tell ${agent}: ${(e as Error).message}`);

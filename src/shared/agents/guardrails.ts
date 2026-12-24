@@ -6,6 +6,7 @@ import {
   hookCallFlags,
   type HookCall,
 } from "./guardrails/hook-call.js";
+import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { enginePath, scriptEntrypoint, type EngineCommand } from "../engine.js";
@@ -273,6 +274,76 @@ export function mergeHooks(
   for (const [k, v] of Object.entries(b))
     out[k] = [...((out[k] as unknown[] | undefined) ?? []), ...v];
   return out;
+}
+
+export function withReadHooks(
+  hooks: Record<string, unknown> | null,
+  repos: readonly string[] = [],
+  grants: readonly string[] = [],
+): Record<string, unknown> | null {
+  if (!repos.length && !grants.length) return hooks;
+  return mergeHooks(
+    hooks,
+    worktreeReadHooks(repos, undefined, undefined, grants),
+  );
+}
+
+function placeOf(repo: string): [string, string] | null {
+  try {
+    let top = fs.realpathSync.native(repo);
+    while (!fs.lstatSync(path.join(top, ".git"), { throwIfNoEntry: false })) {
+      if (path.dirname(top) === top) return null;
+      top = path.dirname(top);
+    }
+    const common = execFileSync(
+      "git",
+      ["-C", repo, "rev-parse", "--git-common-dir"],
+      {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 5000,
+        env: Object.fromEntries(
+          Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_DIR")),
+        ),
+      },
+    ).trim();
+    return [top, fs.realpathSync.native(path.resolve(repo, common))];
+  } catch {
+    return null;
+  }
+}
+
+const pinsOf = (repos: readonly string[]): string =>
+  JSON.stringify(Object.fromEntries(repos.map((r) => [r, placeOf(r)])));
+
+export function worktreeReadHooks(
+  repos: readonly string[],
+  dir: string = GUARDRAILS_DIR,
+  node: string = stableNode(),
+  allowed: readonly string[] = [],
+): Record<string, unknown[]> {
+  return {
+    PreToolUse: [
+      {
+        matcher: "Read|Grep|Glob",
+        hooks: [
+          {
+            type: "command",
+            command: commandLine({
+              command: node,
+              args: [
+                path.join(dir, "worktree-read.mjs"),
+                ...repos.flatMap((r) => ["--repo", r]),
+                ...(repos.length ? ["--pin", pinsOf(repos)] : []),
+                ...allowed.flatMap((a) => ["--allow", a]),
+              ],
+            }),
+            timeout: 10,
+          },
+        ],
+      },
+    ],
+  };
 }
 
 export function envGuardHooks(

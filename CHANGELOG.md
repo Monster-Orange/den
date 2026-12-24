@@ -8,16 +8,23 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Copy all to Hub on Settings › Personas (issue 2474). It lists what will be copied, left alone or copied under another name, then copies after you press Copy. If one fails, it says which and why, with Try again. An agent's request still waits in the bell, and now names each persona.
 - An agent can rehearse a database rollback before a deploy (issue 3401): `db_rollback_rehearse`, a held write that always asks. It builds the service's new image, fills a throwaway Postgres from a dump, runs the apply SQL files and then the undo SQL files, checks the schema is as before, and starts the image the service runs now against that copy. The running stack is not touched, and everything made is removed, at the next start of Den too.
 - `image_rollback_keep`, a held write that always asks, tags the image a service runs now so a bad deploy can go back to it. Den keeps the newest 3 per service; the card names any older tag it would remove.
 
 ### Changed
 
+- An agent's `services` reply, and its empty `stacks` reply, now name the folders these tools run and say they can't run a worktree's branch yet (issue 3420).
 - When the shared edge has taken over a Den's edge folder, Den leaves it alone (issue 2744): no route copy, no `edge up` or `edge down`, no new claim files. To undo the takeover, follow "Undo a takeover" in den-edge's README (https://github.com/Monster-Orange/den-edge#undo-a-takeover): a Den that registered with the shared edge also needs `edge.server: off` and a web server restart. Den marks its own claim files and route files so the shared edge can tell it is current. Restart Den's web server after upgrading.
 
 ### Fixed
 
 - `logs_search` and `logs_tail` now read the log of a running compose service whose container has a name of its own (issue 3418). Den finds it by the folder Compose started it from, never by name alone. When no container matches, the answer says which names and folder Den looked for.
+- An agent's `services` reply names the folders its tools run only for the local env, and gives each folder whole (issue 3420).
+- Coach's Improve dialog now shows the files an agent couldn't read and lets you allow the folders, each after your Allow in the bell; agents can read every worktree of their project; Settings lists what each agent may also read; and a Tell for an agent that isn't running waits for its next start, with a Start button on the row (issue 3379).
+- An agent's extra reads can't be widened by swapping an allowed folder for a link, or by pointing its repo at another project's worktrees; "Settings" on the Allow card is now a link to the agent's list (issue 3424).
+- An agent's extra reads go when the agent is removed, a Grep of the project's own checkout is no longer refused because an allowed folder contains it, a checkout swapped for a link opens nothing, and worktrees of a submodule or a `./.bare` project are readable again (issue 3424).
+- While an agent runs, its worktree reads stay with the checkout and git folder its project had when it started: changing either afterwards opens nothing (issue 3424).
 - A restart that moves Den to a new port no longer asks you to sign in again in the browser that asked for it.
 - A restart or update allowed in the bell, and a second restart during a move, also follow Den to a new port.
 - The page's restart Den now finds Den again when the shared edge moves its port.

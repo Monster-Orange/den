@@ -615,6 +615,14 @@ async function write(name, url, body, button) {
   }
 }
 
+async function startAgent(button, agent, project) {
+  const url =
+    agent === "server"
+      ? "/api/server-agent/start"
+      : `/api/workspaces/${encodeURIComponent(project)}/agents/${encodeURIComponent(agent)}/resume`;
+  if (await write("coach-start", url, {}, button)) await load();
+}
+
 async function dismiss(button) {
   const id = button.dataset.id;
   const f = (data?.findings ?? []).find((x) => x.id === id) ?? {
@@ -753,6 +761,7 @@ export async function mountCoachTab(root) {
     turnOn,
     dismiss: (button) => dismiss(button),
     tell: (button) => tellAgent(button),
+    start: (button, agent, project) => startAgent(button, agent, project),
     improve: (button) => void improve(button),
     extra: applyExtra,
     foot: () => findingsFoot(data, view),

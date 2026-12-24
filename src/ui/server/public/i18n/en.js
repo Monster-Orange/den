@@ -3661,6 +3661,13 @@
       "It is running: Den restarts it after its turn, on the same conversation, with the change.",
     "ap.det.agent_sandbox_set.stopped":
       "It is stopped: its next start has the change.",
+    "ap.det.agent_read_allow.what":
+      "This lets {agent} (project {project}) read {path}.",
+    "ap.det.agent_read_allow.then":
+      "It restarts after its turn, on the same conversation, to read it. Remove it in {settings} at any time.",
+    "ap.det.agent_read_allow.stopped":
+      "It is stopped: its next start has the change. Remove it in {settings} at any time.",
+    "ap.do.agent_read_allow": "{agent}: read {path}",
     "ap.do.agent_sandbox_set": "{agent}: back in the sandbox",
     "ap.do.agent_sandbox_set.loosens": "This takes {agent} out of the sandbox",
     "ap.det.setting_change.widens":
@@ -3827,6 +3834,17 @@
       "Agents' mode: this project (overrides the Den-wide default)",
     "set.workspace.agents_mode.d":
       "The mode this project's agents run in, over the Den-wide default. Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona. Each agent below says its mode and where it comes from. A change reaches running agents after their turn, on its own.",
+    "set.workspace.agent_reads": "What each agent may also read",
+    "set.workspace.agent_reads.d": "Agents in the sandbox read this project's main folders. Add a folder here to let one agent read it too. Den's own files, keys and secrets can't be added. Agents can read every worktree of this project.",
+    "reads.none": "none",
+    "reads.count": "{n} allowed",
+    "reads.coach": "Allowed by you, {when}, from Coach",
+    "reads.person": "Added by you, {when}",
+    "reads.remove": "Remove",
+    "reads.removeL": "Remove {path} from {agent}",
+    "reads.addL": "Add a folder for {agent}",
+    "reads.path": "Folder or file",
+    "reads.add": "Add a folder…",
     "set.workspace.mcp_servers": "Agents' extra MCP servers: this project",
     "set.workspace.mcp_servers.d":
       "HTTP MCP servers this project's agents get, besides Den's and Hub's, by name and address. A bearer is read from the install's secrets store at each call and is never shown. Change or remove one here. An agent can ask to add, change or remove one, and you Allow it.",
@@ -3997,6 +4015,7 @@
     "crit.k.agent_stop": "Stop agents",
     "crit.k.agent_restart": "Restart agents",
     "crit.k.agent_sandbox_set": "Change an agent's sandbox",
+    "crit.k.agent_read_allow": "Let an agent read more files",
     "crit.k.agent_import": "Bring in an agent from elsewhere",
     "crit.k.persona_create": "Create a persona",
     "crit.k.persona_update": "Change a persona",
@@ -4932,6 +4951,13 @@
       "Read refused {n} times in the last {days} days. Den didn’t keep which files.",
     "co.im.hidden":
       "No setting can open this file, so there is nothing to allow.",
+    "co.im.read": "Let {agent} read {path}",
+    "co.im.read.file": "Let {agent} read {path} (this file only)",
+    "co.im.read.link": "Sandbox setting for {agent}",
+    "co.im.worktrees": "Agents can read every worktree of this project.",
+    "co.ap.will.read": "Let {agent} read {path}. This asks for your Allow in the bell first, because it widens what {agent} may read.",
+    "co.ap.waiting.reads": "Reading {paths} waits for your Allow.",
+    "co.ap.waiting.reads.lines": "The persona lines are in. Reading {paths} waits for your Allow.",
     "co.ap.will": "Apply will:",
     "co.ap.will.line":
       "Add the line above to the {persona} persona. {agent} follows it from its next start.",
@@ -4940,7 +4966,6 @@
     "co.ap.will.files":
       "Tell {agent} to stop asking for files no setting can open.",
     "co.ap.will.allow": "Let {agent} run {rule} without asking.",
-    "co.im.path.later": "Den can’t allow a file from here yet.",
     "co.im.noAllow": "Can't be allowed here: only a command can be.",
     "co.im.editLabel": "The text to add",
     "co.ap.done": "Done. {agent} follows it from its next start.",
@@ -5038,6 +5063,9 @@
     "co.pg.numbers": "All numbers, {from} – {to} · {n} agents",
     "co.pg.numbers.one": "All numbers, {from} – {to} · {n} agent",
     "co.pg.noworth": "Nothing worth changing this week.",
+    "co.pg.notrunning": "isn't running",
+    "co.pg.start": "Start {agent}",
+    "co.pg.told.waits": "Sent at {when} · waits for {agent} to start",
     "co.pg.tell": "Tell",
     "co.pg.where": "{agent} · {project}",
     "co.pg.improved": "Improved {when}: {change}.",
@@ -5078,6 +5106,7 @@
     "co.pg.title.polling": "{agent} polls a lot",
     "co.pg.title.no_rotation": "{agent} has run too long",
     "co.pg.title.denials": "{agent} is refused {n} times a day",
+    "co.pg.title.denialsOnce": "{agent} is refused {n} time a day",
     "co.pg.title.denials.any": "{agent} is refused often",
     "co.pg.title.transcript_size": "{agent}’s conversation file is very big",
     "co.pg.title.ask_r12": "{agent} asks you unclear questions",
@@ -6188,12 +6217,25 @@
       "Reading from this machine needs sign-in",
     "set.access.local_reads_need_proof.d":
       "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
+    "pe.copyAll": "Copy all to Hub",
+    "pe.copyAll.ok": "Copy {count} to Hub",
+    "pe.copyAll.nothing": "Every persona is in Hub already.",
+    "pe.copyAll.done.one": "1 persona copied to Hub.",
+    "pe.copyAll.done.n": "{count} personas copied to Hub.",
+    "pe.copyAll.see": "See them in Hub ↗",
+    "pe.copyAll.partTitle": "{done} of {total} copied to Hub",
+    "pe.copyAll.copied": "{name}: copied.",
+    "pe.copyAll.seeOne": "See it in Hub ↗",
+    "pe.copyAll.failed": "{name}: not copied. {why}",
+    "pe.copyAll.why.hub_unreachable": "Hub didn’t answer.",
+    "pe.copyAll.why.persona_changed": "It changed since you saw the list.",
+    "pe.copyAll.why.persona_gone": "It isn’t in this Den any more.",
     "ap.do.persona_copy_all": "Copy {count} personas to Hub",
     "crit.k.persona_copy_all": "Copy all personas to Hub",
-    "ap.det.persona_copy_all.copy": "{id}: copy as {name}",
-    "ap.det.persona_copy_all.skip_match": "{id}: already in Hub, left alone",
+    "ap.det.persona_copy_all.copy": "{name}: will be copied",
+    "ap.det.persona_copy_all.skip_match": "{name}: already in Hub, left alone",
     "ap.det.persona_copy_all.rename":
-      "{id}: a different persona has this name, copy as {name}",
+      "{name}: Hub has a different one, so this is copied as {to}",
     "ap.det.persona_copy_all.hub": "Copies to the Hub at {hub}.",
     "ap.det.persona_copy_all.then":
       "Each copy is private to you in Hub. Nothing in Hub is overwritten.",

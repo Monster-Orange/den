@@ -1,3 +1,4 @@
+import { stillWaiting, type CoachToldLog } from "./told.js";
 import type * as http from "http";
 import type { CoachReport } from "./breakdown.js";
 import type {
@@ -37,7 +38,8 @@ export interface CoachAuditEntry {
 }
 
 export interface CoachRouteDeps {
-  told?: { read(): Record<string, string> };
+  landed?: (line: string) => boolean;
+  told?: Pick<CoachToldLog, "read" | "waiting" | "arrived">;
   running?: (agent: string) => Promise<boolean>;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
   notAPerson: (req: http.IncomingMessage) => boolean;
@@ -78,6 +80,9 @@ export function coachPageOf(
     nextAt: d.nextAt?.() ?? null,
     ...(stopped ? { stopped } : {}),
     ...(d.told ? { told: d.told.read() } : {}),
+    ...(d.told
+      ? { waiting: stillWaiting(d.told, d.landed ?? (() => false)) }
+      : {}),
   });
 }
 
