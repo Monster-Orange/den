@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/compose-container-log-3418.integration.test.ts": [
+      "src/projects/environment-manager/compose-container.ts",
+      "src/projects/environment-manager/service-container.ts",
+      "src/logs-audit/log-history.ts"
+    ],
     "tests/unit/server/agent-reads-card-link-3424.browser.test.ts": [
       "src/agents/read-allow-held.ts",
       "src/ui/server/public/card-lines.js",
@@ -6432,6 +6437,17 @@
         "src/ui/server/public/server-agent.html"
       ],
       "run": ["tests/unit/server/coach-tab.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/logs-audit/log-history.ts",
+        "src/projects/environment-manager/compose-container.ts",
+        "src/projects/environment-manager/service-container.ts"
+      ],
+      "run": [
+        "tests/unit/server/compose-container-log-3418.integration.test.ts"
+      ],
       "why": "starts Den as a process: its subject"
     },
     {

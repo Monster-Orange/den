@@ -19,6 +19,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- `logs_search` and `logs_tail` now read the log of a running compose service whose container has a name of its own (issue 3418). Den finds it by the folder Compose started it from, never by name alone. When no container matches, the answer says which names and folder Den looked for.
 - An agent's `services` reply names the folders its tools run only for the local env, and gives each folder whole (issue 3420).
 - Coach's Improve dialog now shows the files an agent couldn't read and lets you allow the folders, each after your Allow in the bell; agents can read every worktree of their project; Settings lists what each agent may also read; and a Tell for an agent that isn't running waits for its next start, with a Start button on the row (issue 3379).
 - An agent's extra reads can't be widened by swapping an allowed folder for a link, or by pointing its repo at another project's worktrees; "Settings" on the Allow card is now a link to the agent's list (issue 3424).

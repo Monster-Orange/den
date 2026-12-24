@@ -18,7 +18,7 @@ import { stackRoutesFile, writeStackRoutes } from "./route-write.js";
 import type { StackServer } from "../../edge/server-routes.js";
 import { syncEdgeRoutes } from "../../edge/live-sync.js";
 import { settleWatches, type RouteWatch } from "../../edge/provider-check.js";
-import { createHash, randomBytes } from "crypto";
+import { randomBytes } from "crypto";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -32,6 +32,7 @@ import type { EdgeConfig } from "../../edge/types.js";
 import {
   containerName,
   DEN_OWNER_LABEL,
+  ownerId,
   expandEnv,
   linkNetwork,
   projectName,
@@ -113,12 +114,7 @@ export function stackDir(ctx: StackContext, s: StackConfig): string {
 export { DEN_OWNER_LABEL };
 
 export function stackOwner(ctx: StackContext, s: StackConfig): string {
-  return createHash("sha256")
-    .update(
-      [getStateDir(), projectName(s.name, ctx.workspace), s.name].join("\0"),
-    )
-    .digest("hex")
-    .slice(0, 16);
+  return ownerId(getStateDir(), s.name, ctx.workspace);
 }
 
 export interface ProjectOwnership {
