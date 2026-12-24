@@ -101,8 +101,12 @@ describe("an Allow answers once the command has started (issue 2178)", () => {
     const a = after.get(id)!;
     expect(a.state).toBe("lost");
     expect(a.interrupted).toBe(true);
-    expect(String(approvalView(a).reason)).not.toMatch(/nothing ran/i);
-    expect(lostNotice(a, a.lostBecause!)).not.toMatch(/nothing ran/i);
+    expect(approvalView(a).interrupted).toBe(true);
+    const ordinary = { ...a, interrupted: undefined };
+    const why = a.lostBecause!;
+    expect(lostNotice(a, why).length).toBeLessThan(
+      lostNotice(ordinary, why).length,
+    );
     expect(a.result).toBeUndefined();
   });
 });

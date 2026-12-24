@@ -64,3 +64,8 @@ export function focusKey(at) {
     (at.dataset.scope ? `[data-scope="${CSS.escape(at.dataset.scope)}"]` : "")
   );
 }
+
+export const decidedKey = (decision, state) =>
+  decision !== "allow"
+    ? "bell.ap.denied"
+    : `bell.ap.${state === "running" ? "started" : "done"}`;

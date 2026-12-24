@@ -5,6 +5,7 @@ import { clickLike, hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
 import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
 import { agentLinks, focusKey, multiClass, safeLink } from "/bell-links.js";
+import { decidedKey } from "/bell-links.js";
 import { coachDot, coachNotesHtml } from "/bell-coach.js";
 
 const POLL_MS = 5000;
@@ -581,7 +582,7 @@ async function decideHeld(el, decision) {
   const shell = window.denShell;
   const path = `/api/approvals/${encodeURIComponent(id)}/decide`;
   const run = (headers) => shell.api("POST", path, { decision }, { headers });
-  let j = null;
+  let j;
   try {
     j = shell?.busyAction
       ? await shell.busyAction(`decide-${decision}`, run, {
@@ -598,13 +599,9 @@ async function decideHeld(el, decision) {
   const res = j.result;
   if (decision === "allow" && res && res.ok === false)
     shell?.toast?.(tr("bell.ap.failed", { error: res.error || "?" }));
-  else if (decision === "allow" && j.state === "running")
-    shell?.toast?.(tr("bell.ap.started", { what: j.summary ?? "" }));
   else
     shell?.toast?.(
-      tr(decision === "allow" ? "bell.ap.done" : "bell.ap.denied", {
-        what: j.summary ?? "",
-      }),
+      tr(decidedKey(decision, j.state), { what: j.summary ?? "" }),
     );
   if (decision === "allow" && res && res.ok !== false)
     window.dispatchEvent(

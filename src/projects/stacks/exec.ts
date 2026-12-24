@@ -57,10 +57,10 @@ function spelled(text: string): string {
     const hex = cp.toString(16);
     out +=
       IGNORABLE.test(c) || HIDDEN.some(([lo, hi]) => cp >= lo && cp <= hi)
-      ? cp > 0xffff
-        ? `\\u{${hex}}`
-        : `\\u${hex.padStart(4, "0")}`
-      : c;
+        ? cp > 0xffff
+          ? `\\u{${hex}}`
+          : `\\u${hex.padStart(4, "0")}`
+        : c;
   }
   return out;
 }
@@ -247,14 +247,12 @@ export function shapeOutput(
 }
 
 function killGroup(child: ChildProcess): void {
-  if (child.pid)
-    try {
-      process.kill(-child.pid, "SIGKILL");
-      return;
-    } catch {
-      /* empty */
-    }
-  child.kill("SIGKILL");
+  try {
+    if (!child.pid) throw new Error("no process group");
+    process.kill(-child.pid, "SIGKILL");
+  } catch {
+    child.kill("SIGKILL");
+  }
 }
 
 export function execInService(
