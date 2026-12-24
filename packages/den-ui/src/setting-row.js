@@ -46,9 +46,15 @@ function changedHtml({ last, lang, now, zone }) {
     last && last.at
       ? timeHtml(last.at, { style: "relative", locale: lang, now, zone })
       : "";
-  return t
-    ? sentenceHtml(lang, "kit.setrow.last", { who: last.by ?? "" }, t)
-    : esc(kitT(lang, "kit.setrow.never"));
+  if (!t) return esc(kitT(lang, "kit.setrow.never"));
+  if (!last.you)
+    return sentenceHtml(lang, "kit.setrow.last", { who: last.by ?? "" }, t);
+  const age = Math.abs(
+    (now ? new Date(now) : new Date()).getTime() - new Date(last.at).getTime(),
+  );
+  return age < 45_000
+    ? `<time datetime="${esc(new Date(last.at).toISOString())}">${esc(kitT(lang, "kit.setrow.lastyounow"))}</time>`
+    : sentenceHtml(lang, "kit.setrow.lastyou", {}, t);
 }
 
 export function settingMetaHtml(o = {}) {

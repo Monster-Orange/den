@@ -205,3 +205,55 @@ describe("settingRowHtml (setting-row.js)", () => {
     }
   });
 });
+
+describe("the history line says who changed it (viewer or someone else)", () => {
+  const youNow = (lang: string) => kitT(lang, "kit.setrow.lastyounow");
+  const youAt = (lang: string) =>
+    kitT(lang, "kit.setrow.lastyou", {
+      time: new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(
+        -2,
+        "minute",
+      ),
+    });
+  for (const lang of ["en", "es", "ja"])
+    it(`${lang}: the viewer's own change reads as "you"; another's keeps the name`, () => {
+      const mine = settingRowHtml({
+        ...base,
+        lang,
+        last: { by: "sam", at: "2026-11-18T10:40:00.000Z", you: true },
+      });
+      expect(text(mine)).toContain(youAt(lang));
+      expect(text(mine)).not.toContain("sam");
+      const fresh = settingRowHtml({
+        ...base,
+        lang,
+        last: { by: "sam", at: "2026-11-18T10:41:50.000Z", you: true },
+      });
+      expect(text(fresh)).toContain(youNow(lang));
+      const theirs = settingRowHtml({
+        ...base,
+        lang,
+        last: { by: "sam", at: "2026-11-18T10:40:00.000Z", you: false },
+      });
+      expect(text(theirs)).toContain("sam");
+      expect(text(theirs)).toContain(
+        kitT(lang, "kit.setrow.last", {
+          who: "sam",
+          time: new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(
+            -2,
+            "minute",
+          ),
+        }),
+      );
+    });
+  it("every language has the three history keys", () => {
+    for (const t of [en, es, ja])
+      for (const k of [
+        "kit.setrow.last",
+        "kit.setrow.lastyou",
+        "kit.setrow.lastyounow",
+        "kit.setrow.never",
+      ])
+        expect(typeof t[k]).toBe("string");
+  });
+});

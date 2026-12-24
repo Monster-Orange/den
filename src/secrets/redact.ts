@@ -16,6 +16,9 @@ export function containsValue(
   return values.some((v) => !!v && text.includes(v));
 }
 
+const PLAIN_SETTING = "after_context_tokens";
+const PLAIN_VALUE = /^["']?(\d{1,12}|never)["']?$/;
+
 const SECRET_KEY =
   "[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?|cookie|csrf)[\\w.-]*";
 
@@ -69,7 +72,8 @@ export const SECRET_PATTERNS: readonly Pattern[] = [
       `\\b(${SECRET_KEY})(["']?\\s*[:=]\\s*)(\\[REDACTED\\]|"[^"]*"|'[^']*'|[^\\s,;&'"}\\]]+)`,
       "gi",
     ),
-    replace: (_m, key, sep, value) => {
+    replace: (m, key, sep, value) => {
+      if (key === PLAIN_SETTING && PLAIN_VALUE.test(value)) return m;
       const q = value[0] === '"' || value[0] === "'" ? value[0] : "";
       return `${key}${sep}${q}${REDACTED}${q}`;
     },
