@@ -1,10 +1,13 @@
 export interface InboxConfig {
   inboxWatch: boolean;
   inboxPollSeconds: number;
-  inboxPollSet: boolean;
   inboxBackoffMaxSeconds: number;
   inboxReadsPerSecond: number;
 }
+
+let pollSetByPerson = false;
+
+export const inboxPollSetByPerson = (): boolean => pollSetByPerson;
 
 export function readInboxConfig(
   h: {
@@ -31,11 +34,11 @@ export function readInboxConfig(
     !(typeof rps === "number" && Number.isFinite(rps) && rps > 0)
   )
     throw new Error("hub.inbox_reads_per_second must be a number above 0");
+  pollSetByPerson =
+    h.inbox_poll_seconds !== undefined && h.inbox_poll_seconds !== null;
   return {
     inboxWatch: iw !== false,
     inboxPollSeconds: poll,
-    inboxPollSet:
-      h.inbox_poll_seconds !== undefined && h.inbox_poll_seconds !== null,
     inboxBackoffMaxSeconds: backoff,
     inboxReadsPerSecond: typeof rps === "number" ? rps : 2,
   };

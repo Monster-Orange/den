@@ -43,6 +43,7 @@ import {
   type InboxSettings,
 } from "./hub-inbox-watch.js";
 import { inboxOutdate, setInboxSource } from "./hub-inbox-answers.js";
+import { inboxPollSetByPerson } from "./hub-inbox-config.js";
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { embedSettings } from "../apps/embed-settings.js";
@@ -254,7 +255,7 @@ async function inboxSettings(): Promise<InboxSettings> {
       return {
         on: c.inboxWatch,
         pollSeconds: c.inboxPollSeconds,
-        pollSet: c.inboxPollSet,
+        pollSet: inboxPollSetByPerson(),
         backoffMaxSeconds: c.inboxBackoffMaxSeconds,
         readsPerSecond: c.inboxReadsPerSecond,
       };

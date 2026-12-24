@@ -8,6 +8,10 @@ import {
   InboxWatcher,
   streamHealthy,
 } from "../../../src/hub-link/hub-inbox-watch";
+import {
+  inboxPollSetByPerson,
+  readInboxConfig,
+} from "../../../src/hub-link/hub-inbox-config";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop";
 import { SeenDeliveries } from "../../../src/hub-link/hub-delivery";
 
@@ -247,5 +251,16 @@ describe("issue 3452: what counts as a healthy stream, and what outdates an answ
       createdAt: new Date(T0).toISOString(),
     });
     expect(arrived).toEqual(["ag-7"]);
+  });
+});
+
+describe("issue 3452: a person's own poll seconds are told from the default", () => {
+  test.each([
+    ["unset", {}, false],
+    ["null", { inbox_poll_seconds: null }, false],
+    ["set, even to the default", { inbox_poll_seconds: 30 }, true],
+  ])("%s", (_what, hub, set) => {
+    readInboxConfig(hub, (v, _key, dflt) => (typeof v === "number" ? v : dflt));
+    expect(inboxPollSetByPerson()).toBe(set);
   });
 });
