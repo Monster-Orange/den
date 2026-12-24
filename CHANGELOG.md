@@ -15,6 +15,7 @@ config and manifest changes a distribution must make to move to it under
 ### Changed
 
 - An agent's `services` reply, and its empty `stacks` reply, now name the folders these tools run and say they can't run a worktree's branch yet (issue 3420).
+- An agent's empty `stacks` reply now shows the smallest `compose:` block or `stacks:` entry that would add a stack, with a docs link for the block (issue 3420).
 - When the shared edge has taken over a Den's edge folder, Den leaves it alone (issue 2744): no route copy, no `edge up` or `edge down`, no new claim files. To undo the takeover, follow "Undo a takeover" in den-edge's README (https://github.com/Monster-Orange/den-edge#undo-a-takeover): a Den that registered with the shared edge also needs `edge.server: off` and a web server restart. Den marks its own claim files and route files so the shared edge can tell it is current. Restart Den's web server after upgrading.
 
 ### Fixed
