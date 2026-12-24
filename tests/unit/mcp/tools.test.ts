@@ -202,6 +202,42 @@ describe("lifecycle guards", () => {
     expect(beyondReport(calls)).toEqual([]);
   });
 
+  const twoStacks = (name: string, other: string[]) => (path: string) =>
+    path === "/api/stacks"
+      ? [
+          { name, repo: "shop", services: other },
+          { name: "shop-search", repo: "shop", services: ["search"] },
+        ]
+      : SERVICES;
+
+  it.each(["shop", "shop-web"])(
+    "restarts a service that only the repo's second stack lists (first: %s)",
+    async (first) => {
+      const { api, calls } = fakeApi({ get: twoStacks(first, ["web"]) });
+      await callTool(
+        "service_restart",
+        { repo: "shop", service: "search" },
+        ctx(api),
+      );
+      expect(streams(calls).map((c) => c.query)).toEqual([
+        expect.objectContaining({ repo: "shop-search", service: "search" }),
+      ]);
+    },
+  );
+
+  it("names both stacks when two of a repo's stacks list the service", async () => {
+    const { api, calls } = fakeApi({ get: twoStacks("shop-web", ["search"]) });
+    const r = await callTool(
+      "service_restart",
+      { repo: "shop", service: "search" },
+      ctx(api),
+    );
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("shop-web");
+    expect(r.text).toContain("shop-search");
+    expect(streams(calls)).toEqual([]);
+  });
+
   it("refuses a service with no local up command", async () => {
     const { api, calls } = fakeApi();
     const r = await callTool(
