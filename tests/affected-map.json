@@ -36,6 +36,12 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agent-reads-card-link-3424.browser.test.ts": [
+      "src/agents/read-allow-held.ts",
+      "src/ui/server/public/card-lines.js",
+      "src/ui/server/public/bell.js",
+      "src/page-frame/ui/shell.js"
+    ],
     "tests/unit/server/agent-reads-row-3379.browser.test.ts": [
       "src/agents/agent-reads-routes.ts",
       "src/settings/ui/settings-ui-projects.js"
@@ -2008,6 +2014,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -2587,6 +2594,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
@@ -2968,6 +2976,7 @@
         "src/ui/server/public/bell-links.js",
         "src/ui/server/public/bell-row-acts.js",
         "src/ui/server/public/bell.js",
+        "src/ui/server/public/card-lines.js",
         "src/ui/server/public/health-fit.js",
         "src/ui/server/public/health-rollup.js",
         "src/ui/server/public/log-source.js",
@@ -3065,6 +3074,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
@@ -3431,6 +3441,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
@@ -4048,6 +4059,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
@@ -5780,6 +5792,16 @@
     {
       "when": ["src/sessions/session-routes.ts", "src/shared/agents/pins.ts"],
       "run": ["tests/unit/server/agent-pins.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/read-allow-held.ts",
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/bell.js",
+        "src/ui/server/public/card-lines.js"
+      ],
+      "run": ["tests/unit/server/agent-reads-card-link-3424.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

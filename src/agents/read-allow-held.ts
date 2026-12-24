@@ -1,7 +1,7 @@
 import * as path from "path";
 import { line, reviewLines } from "../approvals/review-lines.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import { addReadGrant, readGrantRefused } from "./read-grants.js";
+import { addReadGrant, readGrantRefused, realPath } from "./read-grants.js";
 
 export const AGENT_READ_ALLOW_ACTION = "agent_read_allow";
 
@@ -36,7 +36,7 @@ function parse(d: ReadAllowDeps, raw: Record<string, unknown>) {
     args: {
       agent: id,
       project: rec.workspace,
-      path: target,
+      path: realPath(path.resolve(target)),
       ...(raw.file === true ? { file: true as const } : {}),
     },
   };
@@ -61,6 +61,7 @@ export function checkReadAllow(
     const shown = args.path.startsWith(d.home + path.sep)
       ? `~/${args.path.slice(d.home.length + 1)}`
       : args.path;
+    const settings = "Settings";
     const r = reviewLines([
       line(
         `This lets ${agent} (project ${rec.workspace}) read ${shown}.`,
@@ -69,12 +70,14 @@ export function checkReadAllow(
       ),
       rec.stoppedAt
         ? line(
-            "It is stopped: its next start has the change. Remove it in Settings at any time.",
+            `It is stopped: its next start has the change. Remove it in ${settings} at any time.`,
             "ap.det.agent_read_allow.stopped",
+            { id: rec.id, project: rec.workspace, settings },
           )
         : line(
-            "It restarts after its turn, on the same conversation, to read it. Remove it in Settings at any time.",
+            `It restarts after its turn, on the same conversation, to read it. Remove it in ${settings} at any time.`,
             "ap.det.agent_read_allow.then",
+            { id: rec.id, project: rec.workspace, settings },
           ),
     ]);
     return {
@@ -97,6 +100,8 @@ export async function runReadAllow(
 ) {
   try {
     const { args } = parse(d, raw);
+    if (args.path !== text(raw.path))
+      throw new Error("this path now leads somewhere else");
     addReadGrant(
       d.stateDir,
       { workspace: args.project, agent: args.agent },

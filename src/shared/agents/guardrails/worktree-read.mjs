@@ -26,9 +26,12 @@ const git = (repo, args) =>
     ),
   });
 
+const readGitFile = (tree) =>
+  fs.readFileSync(path.join(tree, ".git"), "utf8").trim();
+
 function pointsBack(tree, registry) {
   try {
-    const text = fs.readFileSync(path.join(tree, ".git"), "utf8").trim();
+    const text = readGitFile(tree);
     if (!text.startsWith("gitdir:")) return false;
     const entry = real(path.resolve(tree, text.slice(7).trim()));
     return !!entry && path.dirname(entry) === registry;
@@ -37,10 +40,41 @@ function pointsBack(tree, registry) {
   }
 }
 
+function checkoutOf(repo) {
+  let at = real(repo);
+  while (at && !fs.lstatSync(path.join(at, ".git"), { throwIfNoEntry: false }))
+    at = path.dirname(at) === at ? null : path.dirname(at);
+  return at;
+}
+
+function namedBack(top) {
+  const dot = path.join(top, ".git");
+  const entry = path.resolve(top, readGitFile(top).slice(7).trim());
+  const back = fs.readFileSync(path.join(entry, "gitdir"), "utf8").trim();
+  return real(path.resolve(entry, back)) === real(dot);
+}
+
+function ownRegistry(common) {
+  const at = path.join(common, "worktrees");
+  return real(at) === at ? at : null;
+}
+
+function ownsCommon(repo, common) {
+  const top = checkoutOf(repo);
+  if (!top) return false;
+  const dot = path.join(top, ".git");
+  const st = fs.lstatSync(dot);
+  if (st.isDirectory()) return common === real(dot);
+  const registry = ownRegistry(common);
+  return st.isFile() && pointsBack(top, registry) && namedBack(top);
+}
+
 export function worktreesOf(repo, home = process.env.HOME) {
   try {
     const common = git(repo, ["rev-parse", "--git-common-dir"]).trim();
-    const registry = real(path.join(path.resolve(repo, common), "worktrees"));
+    const shared = real(path.resolve(repo, common));
+    if (!shared || !ownsCommon(repo, shared)) return [];
+    const registry = ownRegistry(shared);
     if (!registry) return [];
     const mine = home && real(home);
     return git(repo, ["worktree", "list", "--porcelain"])
@@ -78,9 +112,12 @@ export function readsAllowed(input, allowed) {
     return false;
   return allowed.some((a) => {
     const to = real(a);
-    return !!to && under(at, to);
+    return !!to && unmoved(a, to) && under(at, to);
   });
 }
+
+const unmoved = (given, to) =>
+  path.resolve(given).toLowerCase() === to.toLowerCase();
 
 const MOST_ENTRIES = 50_000;
 

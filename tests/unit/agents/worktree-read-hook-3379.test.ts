@@ -179,3 +179,79 @@ describe("a folder or file the person allowed (issue 3379)", () => {
     expect(read(["--allow", path.join(dir, "LOGS")], log)).toContain('"allow"');
   });
 });
+
+describe("a grant or a repo pointed somewhere else (issue 3424)", () => {
+  const read = (args: string[], at: string) =>
+    execFileSync(process.execPath, [HOOK, ...args], {
+      env,
+      input: JSON.stringify({
+        tool_name: "Read",
+        tool_input: { file_path: at },
+        cwd: repo,
+      }),
+      encoding: "utf8",
+      timeout: 20_000,
+    });
+
+  it("refuses an allowed folder that has become a link elsewhere", () => {
+    const logs = path.join(dir, "logs");
+    file(path.join(logs, "a.log"));
+    const out = file(path.join(dir, "private", "a.log"));
+    fs.rmSync(logs, { recursive: true });
+    fs.symlinkSync(path.dirname(out), logs);
+    expect(read(["--allow", logs], path.join(logs, "a.log"))).toBe("");
+    expect(read(["--allow", logs], out)).toBe("");
+  });
+
+  const otherProject = () => {
+    const other = path.join(dir, "other");
+    const theirs = path.join(dir, "other-feature");
+    execFileSync("git", ["clone", "-q", repo, other], {
+      env,
+      stdio: "pipe",
+      timeout: 20_000,
+    });
+    execFileSync(
+      "git",
+      ["-C", other, "worktree", "add", "-q", theirs, "-b", "theirs"],
+      { env, stdio: "pipe", timeout: 20_000 },
+    );
+    return { common: path.join(other, ".git"), at: path.join(theirs, "a.txt") };
+  };
+
+  it("does not open another repo's worktrees through a changed commondir", () => {
+    const { common, at } = otherProject();
+    fs.writeFileSync(path.join(repo, ".git", "commondir"), `${common}\n`);
+    expect(decide("Read", { file_path: at })).toBeNull();
+  });
+
+  it("does not open them through a .git that now names the other repo", () => {
+    const { common, at } = otherProject();
+    fs.rmSync(path.join(repo, ".git"), { recursive: true });
+    fs.writeFileSync(path.join(repo, ".git"), `gitdir: ${common}\n`);
+    expect(decide("Read", { file_path: at })).toBeNull();
+  });
+
+  it("does not open them through a .git linked to the other repo's", () => {
+    const { common, at } = otherProject();
+    fs.rmSync(path.join(repo, ".git"), { recursive: true });
+    fs.symlinkSync(common, path.join(repo, ".git"));
+    expect(decide("Read", { file_path: at })).toBeNull();
+  });
+
+  it("does not open them through a worktrees folder linked to theirs", () => {
+    const { common, at } = otherProject();
+    const own = path.join(repo, ".git", "worktrees");
+    fs.rmSync(own, { recursive: true });
+    fs.symlinkSync(path.join(common, "worktrees"), own);
+    expect(decide("Read", { file_path: at })).toBeNull();
+  });
+
+  it("still reads the worktrees when the project's repo is itself one", () => {
+    const second = path.join(dir, "app-second");
+    git("worktree", "add", "-q", second, "-b", "second");
+    expect(read(["--repo", tree], path.join(second, "a.txt"))).toContain(
+      '"allow"',
+    );
+  });
+});

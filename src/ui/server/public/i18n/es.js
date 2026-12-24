@@ -2971,9 +2971,9 @@
     "ap.det.agent_read_allow.what":
       "Esto permite que {agent} (proyecto {project}) lea {path}.",
     "ap.det.agent_read_allow.then":
-      "Se reinicia al terminar su turno, en la misma conversación, para poder leerlo. Puedes quitarlo en Ajustes cuando quieras.",
+      "Se reinicia al terminar su turno, en la misma conversación, para poder leerlo. Puedes quitarlo en {settings} cuando quieras.",
     "ap.det.agent_read_allow.stopped":
-      "Está detenido: su próximo inicio tiene el cambio. Puedes quitarlo en Ajustes cuando quieras.",
+      "Está detenido: su próximo inicio tiene el cambio. Puedes quitarlo en {settings} cuando quieras.",
     "ap.do.agent_read_allow": "{agent}: leer {path}",
     "ap.do.agent_sandbox_set": "{agent}: de vuelta en el sandbox",
     "ap.do.agent_sandbox_set.loosens": "Esto saca a {agent} del sandbox",
