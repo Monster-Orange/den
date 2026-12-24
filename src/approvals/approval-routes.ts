@@ -204,7 +204,8 @@ export function approvalView(
       : {}),
     ...(a.state === "lost"
       ? {
-          reason: `Lost at a restart: ${a.lostBecause ?? "Den could not bring it back."} Nothing ran from here. Ask again if it is still needed.`,
+          reason: `Lost at a restart: ${a.lostBecause ?? "Den could not bring it back."}${a.interrupted ? "" : " Nothing ran from here. Ask again if it is still needed."}`,
+          ...(a.interrupted ? { interrupted: true } : {}),
         }
       : {}),
   };

@@ -46,6 +46,8 @@ import {
   stackOwner,
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
+import { OP_TOKEN_ENV } from "../../../src/secrets/stores/op-token.js";
+import { envKey } from "../../../src/shared/product.js";
 import { thisDen } from "../../../src/projects/stacks/claims.js";
 import { parseStackExec } from "../../../src/projects/stack-exec-command.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
@@ -449,5 +451,62 @@ describe("the command line", () => {
       ["shop", "web", "--timeout", "x", "--", "ls"],
     ])
       expect(() => parseStackExec(bad)).toThrow(/Usage/);
+  });
+});
+
+describe("the 1Password token Den added stays out of docker (issue 2178)", () => {
+  const added = envKey("OP_ADDED");
+  const before = {
+    token: process.env[OP_TOKEN_ENV],
+    added: process.env[added],
+  };
+  const put = (key: string, v: string | undefined): void => {
+    if (v === undefined) delete process.env[key];
+    else process.env[key] = v;
+  };
+
+  beforeEach(() => {
+    process.env[OP_TOKEN_ENV] = "den-added-token";
+    process.env[added] = "1";
+  });
+  afterEach(() => {
+    put(OP_TOKEN_ENV, before.token);
+    put(added, before.added);
+  });
+
+  const envOfCall = (c: unknown[]): NodeJS.ProcessEnv | undefined =>
+    (c[2] as { env?: NodeJS.ProcessEnv }).env;
+
+  it("the running check, the command line's exec and the server's exec all drop it", async () => {
+    assertExecable(ctx, s, "web");
+    execInServiceForCli(ctx, s, "web", ["true"], 5);
+    await execInService(ctx, s, "web", ["true"], 5);
+    const running = syncCalls().filter((c) => {
+      const args = c[1] as string[];
+      return args[0] === "ps" && args.includes("status=running");
+    });
+    const calls = [...running, ...execCalls(), ...mockSpawn.mock.calls];
+    expect(calls).toHaveLength(3);
+    for (const c of calls) {
+      const env = envOfCall(c as unknown[]);
+      expect(env).toBeDefined();
+      expect(env?.[OP_TOKEN_ENV]).toBeUndefined();
+      expect(env?.[added]).toBeUndefined();
+    }
+  });
+
+  it("a token the person set themselves stays", async () => {
+    delete process.env[added];
+    await execInService(ctx, s, "web", ["true"], 5);
+    expect(envOfCall(mockSpawn.mock.calls[0] as unknown[])?.[OP_TOKEN_ENV]).toBe(
+      "den-added-token",
+    );
+  });
+});
+
+describe("invisible characters are spelled out (issue 2178)", () => {
+  it("every default-ignorable and format character", () => {
+    for (const cp of [0x34f, 0x115f, 0x1160, 0x17b4, 0xffa0, 0xfff9, 0x1d173])
+      expect(shownArgv([`a${String.fromCodePoint(cp)}b`])).toContain("\\u");
   });
 });

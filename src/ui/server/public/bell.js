@@ -598,6 +598,8 @@ async function decideHeld(el, decision) {
   const res = j.result;
   if (decision === "allow" && res && res.ok === false)
     shell?.toast?.(tr("bell.ap.failed", { error: res.error || "?" }));
+  else if (decision === "allow" && j.state === "running")
+    shell?.toast?.(tr("bell.ap.started", { what: j.summary ?? "" }));
   else
     shell?.toast?.(
       tr(decision === "allow" ? "bell.ap.done" : "bell.ap.denied", {

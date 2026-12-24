@@ -2491,6 +2491,11 @@ redact them (the output is cut to a bounded slice first). A timeout answers
 container. Put no secret in `argv`: the Allow and the approval record show it
 as written.
 
+The Allow answers as soon as the command has started. `approval_check` shows
+the request `running` until it ends, then Den types the result to the agent;
+a run that fails also shows in the bell. If Den restarts meanwhile, the agent
+is told the result is unknown and the command may still be running.
+
 ### A renamed or deleted project
 
 `stack up` takes the old stack down by itself, keeping its volumes, when an old project's route file holds the stack's routes, Den recorded which project started it, that project is gone, and only one listed project has the stack. It asks first when that project left data. Deleting a project stops its stacks first and keeps their data; if one can't be stopped, the project is not deleted. Otherwise it refuses. Run `stack down <stack> -w <old project>` for the old name: it removes that stack's route file, containers and network, and keeps its volumes. The next `stack up` then asks once which data to use, and changes nothing until you run it with `--use-volumes-of <project>`. Den saves the choice. To switch later, run it with that option again; it applies to the named stack only, not the stacks it uses.

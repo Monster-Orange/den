@@ -3009,6 +3009,7 @@
     "ap.allow": "許可",
     "ap.waits": "許可するまで何も変わりません。{time} まで待ちます。",
     "ap.more": "ほかに {n} 件が待機中",
+    "ap.started": "開始しました: {what}。終わるとエージェントに知らせます。",
     "ap.failed": "実行しましたが失敗しました: {error}",
     "ap.done": "完了: {what}",
     "ag.new.note":
@@ -3804,6 +3805,9 @@
       "依頼が応答のないまま期限切れになりました: {what}。何も実行していません。",
     "bell.m.heldLost":
       "{name} の依頼は再起動で失われました: {what}。この依頼からは何も実行していません。エージェントにもう一度依頼するよう伝えました。",
+    "bell.m.heldRanFailed": "{name} のリクエストは実行されましたが失敗しました: {what}（{error}）",
+    "bell.m.heldLostRunning": "{name} のリクエストの実行中に Den が再起動しました: {what}。結果は不明で、まだ実行中かもしれません。",
+    "bell.m.heldLostRunningAsk": "リクエストの実行中に Den が再起動しました: {what}。結果は不明で、まだ実行中かもしれません。",
     "bell.m.heldLostAsk":
       "依頼が再起動で失われました: {what}。この依頼からは何も実行していません。",
     "bell.m.stuckPr":
@@ -3873,6 +3877,7 @@
       "{id}: 再起動されませんでした。{min} 分後も作業中でした。今すぐ再起動するとターンが終わります。",
     "rs.failed":
       "{id}: 再起動できませんでした。エージェントのページから再起動してください。",
+    "bell.ap.started": "開始しました: {what}。終わるとエージェントに知らせます。",
     "bell.ap.denied": "拒否しました: {what}",
     "bell.ap.failed": "うまくいきませんでした: {error}",
     "bell.m.ranAway":

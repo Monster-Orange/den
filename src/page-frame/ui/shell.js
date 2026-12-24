@@ -4030,7 +4030,9 @@
                 toast(t("ap.failed", { error: (e && e.message) || "?" }));
               });
             return;
-          } else if (decision === "allow") toast(apDoneWords(a, res));
+          } else if (decision === "allow" && x.b.state === "running")
+            toast(t("ap.started", { what: apWhat(a) }));
+          else if (decision === "allow") toast(apDoneWords(a, res));
           if (decision === "allow" && res && res.ok !== false)
             window.dispatchEvent(
               new CustomEvent("den:approval-done", {

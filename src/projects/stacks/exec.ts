@@ -1,5 +1,6 @@
-import { spawn, spawnSync } from "child_process";
+import { spawn, spawnSync, type ChildProcess } from "child_process";
 import * as os from "os";
+import { withoutAddedOp } from "../../secrets/command-op.js";
 import { redactSecrets } from "../../secrets/redact.js";
 import { assertStackFree } from "./claims.js";
 import { projectName } from "./render.js";
@@ -47,12 +48,15 @@ export interface ExecOutcome {
   truncated: { stdout: boolean; stderr: boolean };
 }
 
-export function shownArgv(argv: readonly string[]): string {
+const IGNORABLE = /[\p{Default_Ignorable_Code_Point}\p{Cf}]/u;
+
+function spelled(text: string): string {
   let out = "";
-  for (const c of JSON.stringify(argv)) {
+  for (const c of text) {
     const cp = c.codePointAt(0) ?? 0;
     const hex = cp.toString(16);
-    out += HIDDEN.some(([lo, hi]) => cp >= lo && cp <= hi)
+    out +=
+      IGNORABLE.test(c) || HIDDEN.some(([lo, hi]) => cp >= lo && cp <= hi)
       ? cp > 0xffff
         ? `\\u{${hex}}`
         : `\\u${hex.padStart(4, "0")}`
@@ -60,6 +64,12 @@ export function shownArgv(argv: readonly string[]): string {
   }
   return out;
 }
+
+export const shownArgv = (argv: readonly string[]): string =>
+  spelled(JSON.stringify(argv));
+
+export const shownProgram = (program: string): string =>
+  spelled(JSON.stringify(program).slice(1, -1));
 
 export function checkExecArgs(service: unknown, argv: unknown): string[] {
   if (
@@ -132,6 +142,7 @@ export function assertExecable(
       encoding: "utf-8",
       stdio: ["ignore", "pipe", "pipe"],
       timeout: ASK_TIMEOUT_MS,
+      env: withoutAddedOp({ ...process.env }),
     },
   );
   if (r.error || r.status !== 0)
@@ -153,7 +164,7 @@ function command(
   return {
     args: [...baseArgs(ctx, s), "exec", "-T", service, ...argv],
     cwd: repoDir(s),
-    env: { ...process.env, ...interpolationEnv(ctx, s) },
+    env: withoutAddedOp({ ...process.env, ...interpolationEnv(ctx, s) }),
   };
 }
 
@@ -235,6 +246,17 @@ export function shapeOutput(
     : { text: bytes.toString("utf-8"), truncated: over };
 }
 
+function killGroup(child: ChildProcess): void {
+  if (child.pid)
+    try {
+      process.kill(-child.pid, "SIGKILL");
+      return;
+    } catch {
+      /* empty */
+    }
+  child.kill("SIGKILL");
+}
+
 export function execInService(
   ctx: StackContext,
   s: StackConfig,
@@ -248,21 +270,15 @@ export function execInService(
       cwd,
       env,
       stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
     });
     const out = collector();
     const err = collector();
     let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill("SIGKILL");
-    }, timeoutSeconds * 1000);
-    child.stdout?.on("data", (c: Buffer) => out.add(c));
-    child.stderr?.on("data", (c: Buffer) => err.add(c));
-    child.once("error", (e) => {
-      clearTimeout(timer);
-      reject(new Error(`docker: ${e.message}`));
-    });
-    child.once("close", (code, signal) => {
+    let settled = false;
+    const settle = (code: number | null, signal: NodeJS.Signals | null) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
       const o = out.text();
       const e = err.text();
@@ -275,6 +291,20 @@ export function execInService(
         stderr: se.text,
         truncated: { stdout: so.truncated, stderr: se.truncated },
       });
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killGroup(child);
+      child.stdout?.destroy?.();
+      child.stderr?.destroy?.();
+      settle(null, "SIGKILL");
+    }, timeoutSeconds * 1000);
+    child.stdout?.on("data", (c: Buffer) => out.add(c));
+    child.stderr?.on("data", (c: Buffer) => err.add(c));
+    child.once("error", (e) => {
+      clearTimeout(timer);
+      reject(new Error(`docker: ${e.message}`));
     });
+    child.once("close", settle);
   });
 }

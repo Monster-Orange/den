@@ -7,6 +7,7 @@ import {
   execInService,
   execTimeout,
   shownArgv,
+  shownProgram,
   type ExecOutcome,
 } from "../projects/stacks/exec.js";
 import type { StackContext } from "../projects/stacks/runtime.js";
@@ -14,6 +15,7 @@ import { loadStackContext } from "../projects/stacks/status.js";
 import type { StackConfig } from "../projects/stacks/types.js";
 import { getWorkspaceByName } from "../projects/environment-manager/workspaces.js";
 import type { HeldAction, HeldAsker, HeldCheck } from "./approval-routes.js";
+import { startedRun } from "./held-later.js";
 import { line, reviewLines } from "./review-lines.js";
 
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
@@ -81,6 +83,25 @@ function target(
   return { ctx, s, stack, service: service!, argv, timeout, workspace };
 }
 
+function outcomeOf(r: ExecOutcome, timeout: number) {
+  return {
+    ok: r.exitCode === 0,
+    exitCode: r.exitCode,
+    ...(r.timedOut
+      ? {
+          error: `stopped after ${timeout} seconds; the command may still be running`,
+          timedOut: true,
+          note: `Stopped after ${timeout} seconds, but only the docker client was killed: the command may still be running in the container. Look before you start it again.`,
+        }
+      : r.exitCode === 0
+        ? {}
+        : { error: `exit code ${r.exitCode}` }),
+    stdout: r.stdout,
+    stderr: r.stderr,
+    truncated: r.truncated,
+  };
+}
+
 export function serviceExecAction(d: ServiceExecDeps = realDeps): HeldAction {
   return {
     check(a, who): HeldCheck {
@@ -91,6 +112,7 @@ export function serviceExecAction(d: ServiceExecDeps = realDeps): HeldAction {
         return { ok: false, error: (e as Error).message };
       }
       const shown = shownArgv(t.argv);
+      const program = shownProgram(t.argv[0]!);
       return {
         ok: true,
         args: {
@@ -100,12 +122,12 @@ export function serviceExecAction(d: ServiceExecDeps = realDeps): HeldAction {
           workspace: t.workspace,
           ...(a.timeout === undefined ? {} : { timeout: t.timeout }),
         },
-        summary: `run ${t.argv[0]} in ${t.stack}/${t.service}`,
+        summary: `run ${program} in ${t.stack}/${t.service}`,
         params: {
           stack: t.stack,
           service: t.service,
           project: t.workspace,
-          program: t.argv[0],
+          program,
         },
         areas: ["secrets"],
         ...reviewLines([
@@ -133,24 +155,15 @@ export function serviceExecAction(d: ServiceExecDeps = realDeps): HeldAction {
       } catch (e) {
         return { ok: false, error: (e as Error).message };
       }
-      const r = await d.exec(t.ctx, t.s, t.service, t.argv, t.timeout);
-      recordAction(null, {
-        verb: "stack-exec",
-        detail: `${t.stack}/${t.service} ${t.argv[0]} (exit ${r.exitCode})`,
-      });
-      return {
-        ok: r.exitCode === 0,
-        exitCode: r.exitCode,
-        ...(r.timedOut
-          ? {
-              timedOut: true,
-              note: `Stopped after ${t.timeout} seconds, but only the docker client was killed: the command may still be running in the container. Look before you start it again.`,
-            }
-          : {}),
-        stdout: r.stdout,
-        stderr: r.stderr,
-        truncated: r.truncated,
-      };
+      return startedRun(
+        d.exec(t.ctx, t.s, t.service, t.argv, t.timeout).then((r) => {
+          recordAction(null, {
+            verb: "stack-exec",
+            detail: `${t.stack}/${t.service} ${shownProgram(t.argv[0]!)} (exit ${r.exitCode})`,
+          });
+          return outcomeOf(r, t.timeout);
+        }),
+      );
     },
   };
 }

@@ -1,3 +1,4 @@
+import { laterOf } from "./held-later.js";
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -160,6 +161,7 @@ export interface Approval {
   endedBecause?: "actor_gone";
   ticketHash?: string;
   lostBecause?: string;
+  interrupted?: true;
   unknown?: true;
   ended?: true;
   before?: readonly string[];
@@ -177,6 +179,7 @@ interface EndedRec {
   ok?: boolean;
   error?: string;
   lostBecause?: string;
+  interrupted?: true;
   endedBecause?: "actor_gone";
   ticketHash?: string;
 }
@@ -273,6 +276,7 @@ function endedOf(a: Approval): EndedRec {
     ...(a.lostBecause
       ? { lostBecause: redactSecrets(a.lostBecause).slice(0, 300) }
       : {}),
+    ...(a.interrupted ? { interrupted: true as const } : {}),
     ...(a.endedBecause ? { endedBecause: a.endedBecause } : {}),
     ...(a.ticketHash ? { ticketHash: a.ticketHash } : {}),
   };
@@ -316,6 +320,7 @@ function reviveEnded(raw: unknown): EndedRec | null {
     ...(typeof r.ok === "boolean" ? { ok: r.ok } : {}),
     ...(error ? { error } : {}),
     ...(lostBecause ? { lostBecause } : {}),
+    ...(r.interrupted === true ? { interrupted: true as const } : {}),
     ...(r.endedBecause === "actor_gone"
       ? { endedBecause: "actor_gone" as const }
       : {}),
@@ -339,6 +344,7 @@ function approvalOfEnded(e: EndedRec): Approval {
       ? { result: { ok: e.ok, ...(e.error ? { error: e.error } : {}) } }
       : {}),
     ...(e.lostBecause ? { lostBecause: e.lostBecause } : {}),
+    ...(e.interrupted ? { interrupted: true as const } : {}),
     ...(e.endedBecause ? { endedBecause: e.endedBecause } : {}),
     ended: true,
   };
@@ -379,6 +385,16 @@ function revive(raw: unknown): Approval | null {
   return a;
 }
 
+function lostError(a: {
+  lostBecause?: string;
+  interrupted?: true;
+}): string {
+  const why = a.lostBecause ?? "Den could not bring it back";
+  return a.interrupted
+    ? `This request was lost at a restart (${why}).`
+    : `This request was lost at a restart (${why}). Nothing ran. Ask the agent to try again.`;
+}
+
 export class ApprovalQueue {
   private readonly items = new Map<string, Approval>();
   private readonly deciding = new Map<
@@ -389,6 +405,7 @@ export class ApprovalQueue {
   private lostUnknown: { at: number; why: string } | null = null;
   private readonly ended = new Map<string, EndedRec>();
   onDoneAlready?: (a: Approval) => void;
+  onFinished?: (a: Approval) => void;
 
   constructor(private readonly deps: ApprovalQueueDeps) {
     this.now = deps.now ?? Date.now;
@@ -409,6 +426,7 @@ export class ApprovalQueue {
   }
 
   private markLost(a: Approval, why: string): void {
+    if (a.state === "running") a.interrupted = true;
     a.state = "lost";
     a.lostBecause = why;
     a.decidedAt = this.now();
@@ -478,7 +496,7 @@ export class ApprovalQueue {
       if (a.state === "running")
         this.markLost(
           a,
-          "Den restarted while it ran: check whether it took effect before asking again.",
+          "Den restarted while it ran: whether it finished is unknown, and it may still be running. Look before you ask again.",
         );
       else if (
         a.state === "pending" &&
@@ -824,7 +842,8 @@ export class ApprovalQueue {
     if (
       a0 &&
       !inFlight &&
-      ((a0.state === "done" && decision === "allow") ||
+      (((a0.state === "done" || a0.state === "running") &&
+        decision === "allow") ||
         (a0.state === "denied" && decision === "deny")) &&
       a0.endedBecause === undefined
     )
@@ -854,7 +873,7 @@ export class ApprovalQueue {
       return {
         ok: false,
         code: "lost",
-        error: `This request was lost at a restart (${e.lostBecause ?? "Den could not bring it back"}). Nothing ran. Ask the agent to try again.`,
+        error: lostError(e),
       };
     return {
       ok: false,
@@ -890,7 +909,7 @@ export class ApprovalQueue {
       return {
         ok: false,
         code: "lost",
-        error: `This request was lost at a restart (${a.lostBecause ?? "Den could not bring it back"}). Nothing ran. Ask the agent to try again.`,
+        error: lostError(a),
       };
     if (a.state !== "pending")
       return {
@@ -924,8 +943,9 @@ export class ApprovalQueue {
         .map((k) => [k, true as const]),
     );
     if (Object.keys(on).length) a.chosen = Object.freeze(on);
+    let out: unknown;
     try {
-      a.result = await this.deps.run(
+      out = await this.deps.run(
         a.action,
         { ...a.args, ...on },
         {
@@ -935,10 +955,30 @@ export class ApprovalQueue {
         },
       );
     } catch (e) {
-      a.result = { ok: false, error: String((e as Error)?.message ?? e) };
+      out = { ok: false, error: String((e as Error)?.message ?? e) };
     }
+    const later = laterOf(out);
+    if (later) this.follow(a, later);
+    else this.finish(a, out);
+    return { ok: true, approval: { ...a } };
+  }
+
+  private finish(a: Approval, result: unknown): void {
+    a.result = result;
     a.state = "done";
     this.persist();
-    return { ok: true, approval: { ...a } };
+  }
+
+  private follow(a: Approval, later: Promise<unknown>): void {
+    void later
+      .catch((e: Error) => ({ ok: false, error: String(e?.message ?? e) }))
+      .then((result) => {
+        this.finish(a, result);
+        try {
+          this.onFinished?.({ ...a });
+        } catch {
+          return;
+        }
+      });
   }
 }

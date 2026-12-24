@@ -51,6 +51,9 @@ function fakes(refuse?: string, focused = "north") {
   return { deps, ran, asked };
 }
 
+const ended = async (r: unknown) =>
+  (r as { finished: Promise<unknown> }).finished;
+
 const ARGV = ["python", "reset.py", "--user", "a; $(b)"];
 const base = { stack: "shop", service: "web", argv: ARGV };
 const NORTH = { project: "north" };
@@ -92,7 +95,7 @@ describe("service_exec as a held action", () => {
     const r = await serviceExecAction(later.deps).run({ ...c.args });
     expect(later.asked).toEqual(["north"]);
     expect(later.ran[0].ws).toBe("north");
-    expect(r).toMatchObject({ exitCode: 3 });
+    expect(await ended(r)).toMatchObject({ exitCode: 3 });
   });
 
   it("an agent asks for its own project only; Den's own agent may name any; an unknown project is refused", async () => {
@@ -224,8 +227,9 @@ describe("service_exec as a held action", () => {
     expect(f.ran).toEqual([
       { ws: "south", service: "web", argv: ARGV, seconds: 30 },
     ]);
-    expect(r).toEqual({
+    expect(await ended(r)).toEqual({
       ok: false,
+      error: "exit code 3",
       exitCode: 3,
       stdout: "out",
       stderr: "err",
@@ -242,11 +246,13 @@ describe("service_exec as a held action", () => {
       stderr: "",
       truncated: { stdout: false, stderr: false },
     });
-    const r = (await serviceExecAction(f.deps).run({
-      ...base,
-      workspace: "north",
-      timeout: 5,
-    })) as { timedOut?: boolean; note?: string };
+    const r = (await ended(
+      await serviceExecAction(f.deps).run({
+        ...base,
+        workspace: "north",
+        timeout: 5,
+      }),
+    )) as { timedOut?: boolean; note?: string };
     expect(r.timedOut).toBe(true);
     expect(r.note).toContain("container");
     expect(r.note).toContain("5");
@@ -260,5 +266,40 @@ describe("service_exec as a held action", () => {
     });
     expect(r).toEqual({ ok: false, error: "refused: web" });
     expect(f.ran).toEqual([]);
+  });
+});
+
+describe("what the person sees (issue 2178)", () => {
+  const runOf = async (o: Partial<ExecOutcome>) => {
+    const f = fakes();
+    const exec = f.deps.exec;
+    const a = serviceExecAction({
+      ...f.deps,
+      exec: async (...args) => ({ ...(await exec(...args)), ...o }),
+    });
+    const c = await a.check(base, NORTH);
+    if (!c.ok) throw new Error(c.error);
+    const r = (await a.run(c.args)) as { finished: Promise<unknown> };
+    return (await r.finished) as { ok: boolean; error?: string };
+  };
+
+  it("a non-zero exit and a timeout each carry an error text", async () => {
+    expect((await runOf({ exitCode: 3 })).error).toContain("3");
+    const late = await runOf({ exitCode: 124, timedOut: true });
+    expect(late.error).toContain("300");
+    expect((await runOf({ exitCode: 0 })).error).toBeUndefined();
+  });
+
+  it("the title spells out invisible characters in the program's name", async () => {
+    const c = await serviceExecAction(fakes().deps).check(
+      { ...base, argv: ["py\u202ethon\u034f"] },
+      NORTH,
+    );
+    if (!c.ok) throw new Error(c.error);
+    for (const shown of [c.summary, c.params!.program!]) {
+      expect(shown).not.toMatch(/\u202e|\u034f/u);
+      expect(shown).toContain("\\u202e");
+      expect(shown).toContain("\\u034f");
+    }
   });
 });

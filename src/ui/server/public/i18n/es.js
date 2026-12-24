@@ -3095,6 +3095,7 @@
     "ap.allow": "Permitir",
     "ap.waits": "Nada cambia hasta que lo permitas. Espera hasta las {time}.",
     "ap.more": "{n} más en espera",
+    "ap.started": "Iniciado: {what}. El agente recibe el resultado cuando termine.",
     "ap.failed": "Se ejecutó y falló: {error}",
     "ap.done": "Hecho: {what}",
     "ag.new.note":
@@ -3912,6 +3913,9 @@
       "Una solicitud venció sin respuesta: {what}. No se ejecutó nada.",
     "bell.m.heldLost":
       "La solicitud de {name} se perdió en un reinicio: {what}. No se ejecutó nada a partir de ella; se le pidió al agente que vuelva a pedirlo.",
+    "bell.m.heldRanFailed": "La petición de {name} se ejecutó y falló: {what} ({error})",
+    "bell.m.heldLostRunning": "Den se reinició mientras se ejecutaba la petición de {name}: {what}. No se sabe el resultado y puede seguir ejecutándose.",
+    "bell.m.heldLostRunningAsk": "Den se reinició mientras se ejecutaba una petición: {what}. No se sabe el resultado y puede seguir ejecutándose.",
     "bell.m.heldLostAsk":
       "Una solicitud se perdió en un reinicio: {what}. No se ejecutó nada a partir de ella.",
     "bell.m.stuckPr":
@@ -3986,6 +3990,7 @@
     "rs.timedOut":
       "{id}: no se reinició, seguía trabajando tras {min} min. Reiniciar ahora termina su turno.",
     "rs.failed": "{id}: no se reinició. Reinícialo desde la página Agentes.",
+    "bell.ap.started": "Iniciado: {what}. El agente recibe el resultado cuando termine.",
     "bell.ap.denied": "Denegado: {what}",
     "bell.ap.failed": "No funcionó: {error}",
     "bell.m.ranAway":

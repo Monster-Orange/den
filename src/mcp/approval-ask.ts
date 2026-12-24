@@ -99,6 +99,7 @@ async function waitForPerson(
   const sleep =
     w.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   const until = Date.now() + w.waitMs;
+  let running = false;
   let first: unknown = [
     "done",
     "denied",
@@ -135,14 +136,21 @@ async function waitForPerson(
       throw new Refusal(
         `${tool}: the request was withdrawn by the one that asked (request ${id}); nothing ran.`,
       );
+    if (a.state === "lost" && (a as { interrupted?: true }).interrupted)
+      throw new Refusal(
+        `${tool}: Den restarted while it ran (request ${id}): the result is unknown and it may still be running. Look before you ask again.`,
+      );
     if (a.state === "lost")
       throw new Refusal(
         `${tool}: the request was lost at a restart (request ${id}); nothing ran from it. Ask again if it is still needed.`,
       );
+    running = a.state === "running";
     if (Date.now() >= until) break;
     await sleep(w.intervalMs);
   }
-  return waiting(id);
+  return running
+    ? `Allowed, and still running (request ${id}). Den types the result to you when it ends: don't poll (approval_check reads it).`
+    : waiting(id);
 }
 
 export function needArg(
