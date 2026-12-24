@@ -168,8 +168,23 @@ export function lapseNotices(): string[] {
   return out;
 }
 
+const noImpossibleStart = <
+  S extends { waitingForPrompt?: true; expectedStart?: string },
+>(
+  s: S,
+): S => {
+  if (!s.waitingForPrompt) return s;
+  const rest = { ...s };
+  delete rest.expectedStart;
+  return rest;
+};
+
+export function agentSlots<V extends ReturnType<typeof gateView>>(v: V): V {
+  return { ...v, slots: v.slots.map(noImpossibleStart) };
+}
+
 export function slotView(store: GateStore, id: string) {
-  const v = gateView(store);
+  const v = agentSlots(gateView(store));
   const mine = v.slots.find((x) => x.id === id);
   const cpu = mine?.kind === "cpu";
   return {

@@ -493,7 +493,7 @@ export function inputLineEmpty(
   output: string,
   rt: TypingScreen | undefined,
 ): boolean {
-  return inputLineWords(output, rt) === "";
+  return inputLineWords(output, rt, true) === "";
 }
 
 const RULE_LINE = /^[ \t]*[╭┌]?[─━═]{3}/u;

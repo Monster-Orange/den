@@ -4,7 +4,7 @@ import { ThrowawaySweeper, type Docker } from "./ephemeral.js";
 import { embedDelivery, type Delivery } from "../hub-link/hub-delivery.js";
 import { gateLocked, type GateStore, type GateEventRow } from "./store.js";
 import { gateOverrunWaiting } from "./gate-overrun-bell.js";
-import { installOf } from "./rules.js";
+import { installOf, type GateEntry } from "./rules.js";
 import {
   GIVEN_BACK_CODE,
   GIVEN_BACK_WORDS,
@@ -18,6 +18,8 @@ export interface GateNoticeDeps {
   projectOf: (agent: string) => string | null;
   relay: (dv: Delivery) => Promise<boolean>;
   atPrompt?: (agent: string) => Promise<boolean>;
+  awayWhy?: (agent: string) => string | null;
+  tell?: (agent: string, text: string, id: string) => Promise<boolean>;
   bell: (n: Parameters<NotificationStore["add"]>[0]) => void;
   log?: (line: string) => void;
   now?: () => number;
@@ -79,7 +81,7 @@ export class GateNotices {
     string,
     {
       slot: string;
-      kind: "overrun" | "granted" | "waiting" | "passes";
+      kind: "overrun" | "granted" | "waiting" | "passes" | "skipped";
       claimBy?: string;
     }
   >();
@@ -175,7 +177,7 @@ export class GateNotices {
   private about(
     dv: Delivery,
     slot: string,
-    kind: "overrun" | "granted" | "waiting" | "passes",
+    kind: "overrun" | "granted" | "waiting" | "passes" | "skipped",
     claimBy?: string,
   ): Delivery {
     this.truth.set(dv.id, { slot, kind, claimBy });
@@ -186,6 +188,7 @@ export class GateNotices {
     const t = this.truth.get(dv.id);
     if (!t) return false;
     if (!live.has(t.slot)) return true;
+    if (t.kind === "skipped" && store.peek(t.slot)?.grantedAt) return true;
     return (
       t.kind === "granted" && store.peek(t.slot)?.mcp?.claimBy !== t.claimBy
     );
@@ -208,8 +211,29 @@ export class GateNotices {
       const agent = agentOf(e.actor);
       if (!agent || !this.d.projectOf(agent)) continue;
       const at = await this.d.atPrompt(agent).catch(() => true);
-      await gateLocked(() => store.markAway(e.id, !at));
+      const why = at ? undefined : (this.d.awayWhy?.(agent) ?? undefined);
+      const due = await gateLocked(() => store.markAway(e.id, !at, why));
+      if (due) await this.tellSkipped(agent, due.entry, due.skippedMs);
     }
+  }
+
+  private async tellSkipped(
+    agent: string,
+    e: GateEntry,
+    skippedMs: number,
+  ): Promise<void> {
+    const id = `gate-skipped-${e.id}`;
+    const why = e.mcp?.awayWhy ? ` (${e.mcp.awayWhy})` : "";
+    const text = `Den: your ${e.kind} gate slot ask ${e.id} ("${e.label}") has been skipped for ${mins(skippedMs / 60_000)}: Den reads you as not at your prompt${why}. Ask gate_slot_request with its id to see where it stands, or give it back with gate_slot_release and use \`gate run\`, which waits for its own slot.`;
+    const sent = await this.d.tell?.(agent, text, id).catch(() => false);
+    if (sent) return;
+    this.pending.push(
+      this.about(
+        this.line(id, agent, this.d.projectOf(agent)!, text, this.nowOf(this.d.store())),
+        e.id,
+        "skipped",
+      ),
+    );
   }
 
   private line(

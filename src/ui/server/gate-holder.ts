@@ -2,6 +2,7 @@ import * as path from "path";
 import type { Delivery } from "../../hub-link/hub-delivery.js";
 import { getStateDir } from "../../shared/paths.js";
 import { readRecord as readAgentRecord } from "../../shared/agents/records.js";
+import { busyReasonOf } from "../../agents/busy-reason.js";
 import { attentionWaiting } from "../../notifications/notification-service.js";
 import { recordAction } from "../../logs-audit/audit.js";
 import { leadCandidates, pickLead } from "./lead-routing.js";
@@ -32,6 +33,17 @@ async function atPrompt(
 
 export const gateHolderDeps = (waiting: () => ReadonlySet<string>) => ({
   atPrompt: (agent: string) => atPrompt(agent, waiting),
+  awayWhy: (agent: string) => busyReasonOf(agent),
+  tell: async (agent: string, text: string, id: string) => {
+    const [{ webDeps }, ops] = await Promise.all([
+      import("../../agents/agent-routes.js"),
+      import("../../agents/agent-ops.js"),
+    ]);
+    return ops.typeIntoAgent(webDeps(), agent, text, {
+      onceId: id,
+      onDraft: "refuse",
+    });
+  },
   relay: async (dv: Delivery) =>
     (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
   install: path.resolve(getStateDir()),
