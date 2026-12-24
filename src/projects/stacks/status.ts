@@ -146,6 +146,9 @@ export function rejoinRunningStacks(
   return rejoinEdgeNetworks(allStackContexts(), onLine, server);
 }
 
+const MANIFEST_DOCS =
+  "https://github.com/Monster-Orange/den/blob/main/docs/reference.md#repos-opt-in-with-a-manifest";
+
 export function emptyStacksReason(o: {
   workspace: string;
   workspaceExists: boolean;
@@ -159,7 +162,11 @@ export function emptyStacksReason(o: {
     );
   return (
     `no stacks: ${cfg}, and no repo of project "${o.workspace}" has a ` +
-    `compose: block in its ${product().manifestYml}`
+    `compose: block in its ${product().manifestYml}. Add one of these: ` +
+    `\`compose: {}\` in a repo's ${product().manifestYml}, which runs its ` +
+    `docker-compose.yml (a manifest with this block: ${MANIFEST_DOCS} ); or ` +
+    `\`stacks: {web: {repo: your-repo}}\` in ${product().configFile}, with ` +
+    `your repo's name`
   );
 }
 
