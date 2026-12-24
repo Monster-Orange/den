@@ -4,7 +4,10 @@ import * as http from "http";
 import * as os from "os";
 import * as path from "path";
 import type { AddressInfo } from "net";
-import { emptyStacksReason } from "../../../src/projects/stacks/status.js";
+import {
+  emptyStacksExamples,
+  emptyStacksReason,
+} from "../../../src/projects/stacks/status.js";
 import {
   defaultReadonlyRouteDeps,
   handleReadonlyRoutes,
@@ -15,17 +18,15 @@ import { product } from "../../../src/shared/product.js";
 
 describe("emptyStacksReason", () => {
   it("names the org config and the workspace's manifests", () => {
-    const why = emptyStacksReason({
-      workspace: "north",
-      workspaceExists: true,
-      configStacks: 0,
-    });
-    for (const named of [
-      product().configFile,
-      product().manifestYml,
-      '"north"',
-    ])
-      expect(why).toContain(named);
+    expect(
+      emptyStacksReason({
+        workspace: "north",
+        workspaceExists: true,
+        configStacks: 0,
+      }),
+    ).toMatch(
+      /^no stacks: the org config \(\S+\) declares no stacks:, and no repo of project "north" has a compose: block in its \S+$/,
+    );
   });
 
   it("a workspace that does not exist: no manifest was read", () => {
@@ -39,13 +40,7 @@ describe("emptyStacksReason", () => {
   });
 });
 
-describe("the empty reason shows what to declare (issue 3420)", () => {
-  const why = (workspaceExists: boolean) =>
-    emptyStacksReason({
-      workspace: "north",
-      workspaceExists,
-      configStacks: 0,
-    });
+describe("what to declare when there are no stacks (issue 3420)", () => {
   const examples = (text: string) =>
     [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
   const dirWith = (file: string, body: string) => {
@@ -56,7 +51,7 @@ describe("the empty reason shows what to declare (issue 3420)", () => {
   };
 
   it("gives a manifest block and an org config entry that both load", () => {
-    const [block, entry, ...more] = examples(why(true));
+    const [block, entry, ...more] = examples(emptyStacksExamples());
     expect(more).toEqual([]);
     const repo = dirWith(product().manifestYml, `name: web\n${block}\n`);
     expect(readManifest(repo)?.compose).toBeDefined();
@@ -68,7 +63,7 @@ describe("the empty reason shows what to declare (issue 3420)", () => {
   });
 
   it("links a docs heading that exists, beside the manifest block only", () => {
-    const text = why(true);
+    const text = emptyStacksExamples();
     const [block, entry] = examples(text).map((e) => text.indexOf(e));
     const links = [...text.matchAll(/https:\/\/[^\s);]+/g)];
     expect(links).toHaveLength(1);
@@ -87,10 +82,6 @@ describe("the empty reason shows what to declare (issue 3420)", () => {
           .replace(/ /g, "-"),
       );
     expect(slugs).toContain(anchor);
-  });
-
-  it("gives none for a project that does not exist", () => {
-    expect(examples(why(false))).toEqual([]);
   });
 });
 
