@@ -39,6 +39,7 @@ import {
   OPERATOR_PRINCIPAL,
   OPERATOR_REFUSALS,
 } from "../test-installs/test-operator.js";
+import type { HeldAsker } from "./held-asker.js";
 
 export type HeldCheck =
   | {
@@ -75,10 +76,7 @@ export function chosenOf(
   return { ok: true, chosen };
 }
 
-export interface HeldAsker {
-  agent?: string;
-  project?: string;
-}
+export type { HeldAsker } from "./held-asker.js";
 
 export interface HeldAction {
   check(
@@ -206,7 +204,8 @@ export function approvalView(
       : {}),
     ...(a.state === "lost"
       ? {
-          reason: `Lost at a restart: ${a.lostBecause ?? "Den could not bring it back."} Nothing ran from here. Ask again if it is still needed.`,
+          reason: `Lost at a restart: ${a.lostBecause ?? "Den could not bring it back."}${a.interrupted ? "" : " Nothing ran from here. Ask again if it is still needed."}`,
+          ...(a.interrupted ? { interrupted: true } : {}),
         }
       : {}),
   };
@@ -327,6 +326,7 @@ export async function askHeld(
       ? {
           agent: agent.actor.slice("agent:".length),
           project: agent.workspace,
+          ...(agent.grants.length ? { grants: agent.grants } : {}),
         }
       : {},
   );

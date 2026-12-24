@@ -3,6 +3,7 @@ import { recordAction } from "../logs-audit/audit.js";
 import {
   heldLapsed,
   heldLost,
+  noteHeldFailed,
   type LapsedDeps,
 } from "../notifications/held-bell.js";
 import { osUser } from "../sign-in/web-secret.js";
@@ -92,24 +93,28 @@ export function decisionTeller(d: DecisionTellerDeps) {
 export function tellingQueue(
   queue: ApprovalQueue,
   teller: Pick<ReturnType<typeof decisionTeller>, "decided">,
+  ran?: (a: Approval) => void,
 ): ApprovalQueue {
   const decide = queue.decide.bind(queue);
+  const who = (by: string) =>
+    by === OPERATOR_PRINCIPAL ? by : `person:${osUser()}`;
   queue.onDoneAlready = (a) => void teller.decided(a, null);
+  queue.onFinished = (a) => {
+    void teller.decided(a, who(a.decidedBy ?? ""));
+    ran?.(a);
+  };
   queue.decide = async (id, decision, by, chosen) => {
     const r = await decide(id, decision, by, chosen);
     if (by.startsWith("auto:")) return r;
     const ended = r.ok
-      ? r.repeat
+      ? r.repeat || r.approval.state === "running"
         ? null
         : r.approval
       : r.code === "actor_gone"
         ? queue.get(id)
         : null;
     if (ended)
-      void teller.decided(
-        ended,
-        by === OPERATOR_PRINCIPAL ? by : `person:${osUser()}`,
-      );
+      void teller.decided(ended, who(by));
     return r;
   };
   return queue;
@@ -139,7 +144,14 @@ export function serverHeldEnds(
     }
   };
   return {
-    watch: (queue: ApprovalQueue) => tellingQueue(queue, teller),
+    watch: (queue: ApprovalQueue) =>
+      tellingQueue(queue, teller, (a) => {
+        try {
+          noteHeldFailed(d.store(), a, d.projectOf?.(a));
+        } catch {
+          return;
+        }
+      }),
     async expired(a: Approval): Promise<void> {
       let store: LapsedDeps["store"];
       try {

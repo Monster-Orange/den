@@ -3929,9 +3929,9 @@
     $("den-ap-deny").textContent = t("ap.deny");
     $("den-ap-allow").textContent = t("ap.allow");
     if (!same) {
-      $("den-ap-det").hidden = true;
-      $("den-ap-review").textContent = t("ap.review");
-      $("den-ap-review").setAttribute("aria-expanded", "false");
+      var shut = a.action !== "service_exec"; $("den-ap-det").hidden = shut;
+      $("den-ap-review").textContent = t(shut ? "ap.review" : "ap.hide");
+      $("den-ap-review").setAttribute("aria-expanded", String(!shut));
       $("den-ap-err").hidden = true;
     }
     if (!d.open)
@@ -4030,7 +4030,9 @@
                 toast(t("ap.failed", { error: (e && e.message) || "?" }));
               });
             return;
-          } else if (decision === "allow") toast(apDoneWords(a, res));
+          } else if (decision === "allow" && x.b.state === "running")
+            toast(t("ap.started", { what: apWhat(a) }));
+          else if (decision === "allow") toast(apDoneWords(a, res));
           if (decision === "allow" && res && res.ok !== false)
             window.dispatchEvent(
               new CustomEvent("den:approval-done", {

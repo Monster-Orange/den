@@ -25,6 +25,7 @@ import {
 import { APPROVAL_TOOLS as HELD_BASE } from "./approval-tools.js";
 import { agentRestartTool } from "./agent-restart-tool.js";
 import { agentStopTool } from "./agent-stop-tool.js";
+import { serviceExecTool } from "./service-exec-tool.js";
 import {
   type DenTool,
   HELD_WAIT,
@@ -69,6 +70,7 @@ const APPROVAL_TOOLS = [
   agentRestartTool,
   dbRollbackRehearseTool,
   imageRollbackKeepTool,
+  serviceExecTool,
 ];
 export const APPROVAL_TOOL_NAMES = APPROVAL_TOOLS.map((t) => t.name);
 
@@ -128,6 +130,7 @@ const WORKSPACE_TOOLS = new Set([
   "manifest_validate",
   "manifest_draft",
   "service_try",
+  "service_exec",
   "stacks",
   "service_up",
   "service_down",

@@ -174,13 +174,53 @@ export async function heldLapsed(a: Approval, d: LapsedDeps): Promise<string> {
 export const LOST_SUBJECT_PREFIX = "record:held-lost-";
 
 export function lostNotice(
-  a: Pick<Approval, "id" | "action" | "summary">,
+  a: Pick<Approval, "id" | "action" | "summary" | "interrupted">,
   why: string,
 ): string {
+  const head = `Den: your request ${a.id} (${a.action}: ${a.summary}) was lost at a restart: ${why}`;
+  if (a.interrupted) return head;
   return (
-    `Den: your request ${a.id} (${a.action}: ${a.summary}) was lost at a restart: ${why} ` +
+    `${head} ` +
     `Nothing ran from it. If it is still needed, ask again (call ${a.action} again).`
   );
+}
+
+function interruptedWords(a: Pick<Approval, "agent" | "summary">) {
+  const what = a.summary;
+  return a.agent
+    ? {
+        text: `Den restarted while ${a.agent}'s request ran: ${what}. The result is unknown and it may still be running.`,
+        msg: {
+          key: "bell.m.heldLostRunning",
+          vars: { name: a.agent, what },
+        },
+      }
+    : {
+        text: `Den restarted while a request ran: ${what}. The result is unknown and it may still be running.`,
+        msg: { key: "bell.m.heldLostRunningAsk", vars: { what } },
+      };
+}
+
+export function noteHeldFailed(
+  store: Pick<NotificationStore, "add">,
+  a: Pick<Approval, "id" | "agent" | "actor" | "summary" | "result">,
+  project: string | undefined,
+): void {
+  const r = a.result as { ok?: unknown; error?: unknown } | undefined;
+  if (r?.ok !== false) return;
+  const vars = {
+    name: a.agent ?? a.actor,
+    what: a.summary,
+    error: typeof r.error === "string" ? r.error : "?",
+  };
+  store.add({
+    kind: "service",
+    subject: `record:held-failed-${a.id}`,
+    scope: `workspace/${project || "den-server"}`,
+    text: `${vars.name}'s request ran and failed: ${vars.what} (${vars.error})`,
+    msg: { key: "bell.m.heldRanFailed", vars },
+    link: heldLink(a.agent, project),
+  });
 }
 
 export async function heldLost(
@@ -216,12 +256,16 @@ export async function heldLost(
       kind: "service",
       subject: `${LOST_SUBJECT_PREFIX}${a.id}`,
       scope: `workspace/${project || "den-server"}`,
+      ...(a.interrupted
+        ? interruptedWords(a)
+        : {
       text: a.agent
         ? `${a.agent}'s request was lost at a restart: ${what}. Nothing ran from it; the agent was told to ask again.`
         : `A request was lost at a restart: ${what}. Nothing ran from it.`,
       msg: a.agent
         ? { key: "bell.m.heldLost", vars: { name: a.agent, what } }
         : { key: "bell.m.heldLostAsk", vars: { what } },
+          }),
       link: heldLink(a.agent, project),
     });
   } catch {

@@ -20,6 +20,7 @@ const MAX_ITEMS = 20;
 const MAX_RESULT = 2000;
 const MAX_DEPTH = 4;
 const READ_WITH = "approval_check";
+const OUTPUT_KEYS = ["stdout", "stderr"];
 
 export const clean = (v: string) => safeLine(v).slice(0, MAX_STRING);
 
@@ -46,10 +47,16 @@ export function resultOf(raw: unknown): Record<string, unknown> {
     ok: r.ok !== false,
     ...(typeof r.error === "string" ? { error: clean(r.error) } : {}),
   };
+  const long = OUTPUT_KEYS.filter(
+    (k) => typeof r[k] === "string" && (r[k] as string).length > MAX_STRING,
+  );
+  const shown = Object.fromEntries(
+    Object.entries(r).filter(([k]) => !long.includes(k)),
+  );
   const full = {
-    ...(scrub(r, 0) as Record<string, unknown>),
+    ...(scrub(shown, 0) as Record<string, unknown>),
     ...head,
-    ...("forAsker" in r ? { read_with: READ_WITH } : {}),
+    ...("forAsker" in r || long.length ? { read_with: READ_WITH } : {}),
   };
   return JSON.stringify(full).length > MAX_RESULT
     ? { ...head, read_with: READ_WITH }

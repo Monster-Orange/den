@@ -3095,6 +3095,7 @@
     "ap.allow": "Permitir",
     "ap.waits": "Nada cambia hasta que lo permitas. Espera hasta las {time}.",
     "ap.more": "{n} más en espera",
+    "ap.started": "Iniciado: {what}. El agente recibe el resultado cuando termine.",
     "ap.failed": "Se ejecutó y falló: {error}",
     "ap.done": "Hecho: {what}",
     "ag.new.note":
@@ -3484,6 +3485,15 @@
       "Permitir el modo y las órdenes de una persona de Hub",
     "ap.det.persona_hub_allow.persona":
       "Persona: {name}, versión {version}, de Hub",
+    "ap.do.service_exec":
+      "Ejecutar {program} en {service} del stack {stack} (proyecto {project})",
+    "crit.k.service_exec": "Ejecutar una orden en un servicio de un stack",
+    "ap.det.service_exec.what":
+      "Ejecuta una orden dentro del servicio en marcha «{service}» del stack «{stack}» en el proyecto «{project}»: sin shell y sin terminal.",
+    "ap.det.service_exec.argv":
+      "La orden exacta, un elemento por argumento: {argv}",
+    "ap.det.service_exec.reports":
+      "Den informa del código de salida y de la salida, con los secretos ocultos, hasta 64 KB de cada una.",
     "ap.det.persona_hub_allow.mode": "Modo: {mode}",
     "ap.det.persona_hub_allow.commands":
       "Órdenes que ejecuta sin preguntar: {commands}",
@@ -3903,6 +3913,9 @@
       "Una solicitud venció sin respuesta: {what}. No se ejecutó nada.",
     "bell.m.heldLost":
       "La solicitud de {name} se perdió en un reinicio: {what}. No se ejecutó nada a partir de ella; se le pidió al agente que vuelva a pedirlo.",
+    "bell.m.heldRanFailed": "La petición de {name} se ejecutó y falló: {what} ({error})",
+    "bell.m.heldLostRunning": "Den se reinició mientras se ejecutaba la petición de {name}: {what}. No se sabe el resultado y puede seguir ejecutándose.",
+    "bell.m.heldLostRunningAsk": "Den se reinició mientras se ejecutaba una petición: {what}. No se sabe el resultado y puede seguir ejecutándose.",
     "bell.m.heldLostAsk":
       "Una solicitud se perdió en un reinicio: {what}. No se ejecutó nada a partir de ella.",
     "bell.m.stuckPr":
@@ -3977,6 +3990,7 @@
     "rs.timedOut":
       "{id}: no se reinició, seguía trabajando tras {min} min. Reiniciar ahora termina su turno.",
     "rs.failed": "{id}: no se reinició. Reinícialo desde la página Agentes.",
+    "bell.ap.started": "Iniciado: {what}. El agente recibe el resultado cuando termine.",
     "bell.ap.denied": "Denegado: {what}",
     "bell.ap.failed": "No funcionó: {error}",
     "bell.m.ranAway":

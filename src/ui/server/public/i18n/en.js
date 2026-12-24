@@ -3781,6 +3781,7 @@
     "ap.allow": "Allow",
     "ap.waits": "Nothing changes until you allow it. It waits until {time}.",
     "ap.more": "{n} more waiting",
+    "ap.started": "Started: {what}. The agent is told when it ends.",
     "ap.failed": "It ran, and failed: {error}",
     "ap.done": "Done: {what}",
     "ag.new.note":
@@ -4438,6 +4439,9 @@
     "bell.m.heldLapsedAsk": "A request lapsed unanswered: {what}. Nothing ran.",
     "bell.m.heldLost":
       "{name}'s request was lost at a restart: {what}. Nothing ran from it; the agent was told to ask again.",
+    "bell.m.heldRanFailed": "{name}'s request ran and failed: {what} ({error})",
+    "bell.m.heldLostRunning": "Den restarted while {name}'s request ran: {what}. The result is unknown and it may still be running.",
+    "bell.m.heldLostRunningAsk": "Den restarted while a request ran: {what}. The result is unknown and it may still be running.",
     "bell.m.heldLostAsk":
       "A request was lost at a restart: {what}. Nothing ran from it.",
     "bell.m.stuckPr":
@@ -4497,6 +4501,7 @@
     "rs.timedOut":
       "{id}: not restarted, still working after {min} min. Restart now ends its turn.",
     "rs.failed": "{id}: not restarted. Restart it from the Agents page.",
+    "bell.ap.started": "Started: {what}. The agent is told when it ends.",
     "bell.ap.denied": "Denied: {what}",
     "bell.ap.failed": "That didn't work: {error}",
     "bell.m.ranAway":
@@ -6146,6 +6151,15 @@
     "op.removeTitle": "Remove the 1Password token?",
     "ag.grp.other": "Other groups ({n})",
     "op.removeBody": "Agents started from now on can't read 1Password.",
+    "ap.do.service_exec":
+      "Run {program} in {service} of the stack {stack} (project {project})",
+    "crit.k.service_exec": "Run a command in a stack service",
+    "ap.det.service_exec.what":
+      'Runs one command inside the running service "{service}" of the stack "{stack}" in the project "{project}": no shell, no terminal.',
+    "ap.det.service_exec.argv":
+      "The exact command, one item per argument: {argv}",
+    "ap.det.service_exec.reports":
+      "Den reports the exit code and the output, secrets redacted, at most 64 KB of each.",
     "gh.field": "Token (ghp_… or github_pat_…)",
     "gh.removeTitle": "Remove the GitHub token?",
     "gh.removeBody": "Agents started from now on work as you on GitHub again.",

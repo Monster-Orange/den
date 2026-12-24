@@ -3009,6 +3009,7 @@
     "ap.allow": "許可",
     "ap.waits": "許可するまで何も変わりません。{time} まで待ちます。",
     "ap.more": "ほかに {n} 件が待機中",
+    "ap.started": "開始しました: {what}。終わるとエージェントに知らせます。",
     "ap.failed": "実行しましたが失敗しました: {error}",
     "ap.done": "完了: {what}",
     "ag.new.note":
@@ -3382,6 +3383,14 @@
       "許可するまで、{agents} は v{on} で起動します。",
     "ap.det.persona_text_allow.here": "この Den だけで確認します",
     "pe.hub.what.text": "v{version} の新しい指示",
+    "ap.do.service_exec":
+      "プロジェクト {project} のスタック {stack} のサービス {service} で {program} を実行",
+    "crit.k.service_exec": "スタックのサービスでコマンドを実行",
+    "ap.det.service_exec.what":
+      "スタック「{stack}」（プロジェクト「{project}」）の稼働中のサービス「{service}」の中で、コマンドを 1 つ実行します。シェルも端末も使いません。",
+    "ap.det.service_exec.argv": "コマンドそのまま（引数ごとに 1 項目）: {argv}",
+    "ap.det.service_exec.reports":
+      "Den は終了コードと出力を伝えます。シークレットは伏せ、それぞれ最大 64 KB です。",
     "crit.k.persona_hub_allow": "Hub のペルソナのモードとコマンドを許可",
     "ap.det.persona_hub_allow.persona":
       "ペルソナ: {name}、バージョン {version}（Hub）",
@@ -3796,6 +3805,9 @@
       "依頼が応答のないまま期限切れになりました: {what}。何も実行していません。",
     "bell.m.heldLost":
       "{name} の依頼は再起動で失われました: {what}。この依頼からは何も実行していません。エージェントにもう一度依頼するよう伝えました。",
+    "bell.m.heldRanFailed": "{name} のリクエストは実行されましたが失敗しました: {what}（{error}）",
+    "bell.m.heldLostRunning": "{name} のリクエストの実行中に Den が再起動しました: {what}。結果は不明で、まだ実行中かもしれません。",
+    "bell.m.heldLostRunningAsk": "リクエストの実行中に Den が再起動しました: {what}。結果は不明で、まだ実行中かもしれません。",
     "bell.m.heldLostAsk":
       "依頼が再起動で失われました: {what}。この依頼からは何も実行していません。",
     "bell.m.stuckPr":
@@ -3865,6 +3877,7 @@
       "{id}: 再起動されませんでした。{min} 分後も作業中でした。今すぐ再起動するとターンが終わります。",
     "rs.failed":
       "{id}: 再起動できませんでした。エージェントのページから再起動してください。",
+    "bell.ap.started": "開始しました: {what}。終わるとエージェントに知らせます。",
     "bell.ap.denied": "拒否しました: {what}",
     "bell.ap.failed": "うまくいきませんでした: {error}",
     "bell.m.ranAway":
