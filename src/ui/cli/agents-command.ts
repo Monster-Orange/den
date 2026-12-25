@@ -244,7 +244,7 @@ export const AGENTS_HELP = {
     "    asking (needs a Claude Code that lists it: see doctor). A person's only",
     "{cli} agents personas [--json]",
     "    yours, your repos' and Den Hub's",
-    "{cli} agents personas copy-to-hub [--dry-run]",
+    "{cli} agents personas copy-to-hub [--dry-run] [--json]",
     "{cli} agents doctor [-w <ws>] [--json]",
     "    each runtime, installed first: status, the CLI it runs and where it came",
     "    from, its version, the directories searched, and the fix; exit 1 when the",

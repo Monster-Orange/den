@@ -1,17 +1,26 @@
+import fs from "node:fs";
+import path from "node:path";
+import { readJson } from "./lib/read-json.mjs";
+
 export const issue = 2474;
 export const clauses = [
-  "linked to a test Hub with a seeded persona, the Personas page lists it, by role and persona id",
-  "unlinked, the Personas page lists no Hub persona and shows the how-to-link control, by role",
+  "linked to a test Hub with a seeded persona, den agents personas lists it, by persona id, role and origin",
+  "linked, copy-to-hub --dry-run lists the Den's own persona, by persona id and action",
+  "unlinked, den agents personas lists no Hub persona and copy-to-hub refuses with hub_unlinked",
+  "unlinked, the Personas page shows the how-to-link control to a signed-out reader, by role",
 ];
 export const timeoutMs = 600000;
 
-const SEED = "g2474-seed";
+const SEEDED = { id: "hub.ux-designer", role: "designer" };
+const OWN = "g2474-own";
+const ACTIONS = ["copy", "rename", "skip_match"];
 const ROW = "agents.personas";
-const HUB_ROW = `li[data-pid="hub.${SEED}"]`;
 const HINT = `dialog[open] [data-entry="${ROW}|hubhead"]`;
+const WAIT_MS = 120000;
 const D2S = [];
 
 const msg = (e) => String(e?.message ?? e).slice(0, 200);
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const post = (ctx, url, body) =>
   ctx.fetch(url, {
@@ -20,55 +29,86 @@ const post = (ctx, url, body) =>
     body: JSON.stringify(body),
   });
 
-async function hubState(ctx) {
-  const r = await ctx.api("/api/hub/personas");
-  return r?.hub?.state ?? null;
-}
-
-async function seen(ctx, tag) {
-  const { page } = await ctx.signedIn("chromium", 1280);
-  await ctx.goto(page, `/?settings=${ROW}`);
-  const head = page.locator(HINT);
-  await head.waitFor({ timeout: 20000 });
-  const row = page.locator(HUB_ROW);
-  await row.waitFor({ timeout: 5000 }).catch(() => {});
-  await head.scrollIntoViewIfNeeded().catch(() => {});
-  await ctx.shotOf(page, `personas-${tag}`);
+function listed(d2) {
+  const r = d2.cli(["agents", "personas", "--json"]);
+  let all = null;
+  try {
+    all = readJson(r, "agents personas");
+  } catch {
+    all = null;
+  }
+  const hub = (all ?? []).filter((p) => p.origin === "hub");
   return {
-    rows: await page.locator(`dialog[open] li[data-pid^="hub."]`).count(),
-    seeded: await page.getByRole("listitem").and(page.locator(HUB_ROW)).count(),
-    link: await head
-      .getByRole("button")
-      .and(page.locator(`[data-dn-action="${ROW}|link"]`))
-      .count(),
+    code: r.code,
+    read: Array.isArray(all),
+    hub: hub.length,
+    seeded: hub.filter((p) => p.id === SEEDED.id && p.role === SEEDED.role)
+      .length,
   };
 }
 
-async function seed(ctx) {
-  const made = await post(ctx, "/api/personas", {
-    displayName: SEED,
-    role: "engineer",
-    category: "engineering",
-    description: "gate 2474 seed",
-    instructions: "gate 2474 seed",
-    runtime: "den-claude",
-    version: "latest",
-    permission: "ask",
-    allowedCommands: [],
-  });
-  const copied = await post(ctx, `/api/personas/${SEED}/copy-to-hub`, {});
-  const code = copied.body?.code ?? null;
-  await ctx.fetch(`/api/personas/${SEED}`, { method: "DELETE" });
-  const read = await post(ctx, "/api/hub/personas/read", {});
+async function until(read, done) {
+  const end = Date.now() + WAIT_MS;
+  let got = read();
+  while (!done(got) && Date.now() < end) {
+    await nap(2000);
+    got = read();
+  }
+  return got;
+}
+
+function writeOwnPersona(denHome) {
+  const dir = path.join(denHome, "personas");
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(
+    path.join(dir, `${OWN}.md`),
+    `---\nname: ${OWN}\ndescription: what a live check copies\n---\nWait for what you are asked to do.\n`,
+    { mode: 0o600 },
+  );
+}
+
+function dryRun(d2, codes) {
+  const r = d2.cli([
+    "agents",
+    "personas",
+    "copy-to-hub",
+    "--dry-run",
+    "--json",
+  ]);
+  try {
+    const got = readJson(r, "agents personas copy-to-hub", { codes });
+    return { code: r.code, got };
+  } catch (e) {
+    return { code: r.code, got: null, unread: msg(e) };
+  }
+}
+
+function copyPlan(d2) {
+  const { code, got, unread } = dryRun(d2, [0]);
+  const own = got?.items?.find((i) => i.id === OWN);
   return {
-    made: made.status,
-    copied: copied.status,
     code,
-    read: read.status,
-    ok:
-      (copied.status === 201 || code === "persona_exists") &&
-      read.status === 200,
+    action: ACTIONS.includes(own?.action) ? own.action : null,
+    ...(unread ? { unread } : {}),
   };
+}
+
+function copyRefusal(d2) {
+  const { code, got, unread } = dryRun(d2, [1]);
+  return { code, why: got?.code ?? null, ...(unread ? { unread } : {}) };
+}
+
+async function control(d2) {
+  const { page } = await d2.signedOut("chromium", 1280);
+  await d2.goto(page, `/?settings=${ROW}`);
+  const head = page.locator(HINT);
+  await head.waitFor({ timeout: 20000 }).catch(() => {});
+  await head.scrollIntoViewIfNeeded().catch(() => {});
+  await d2.shotOf(page, "personas-unlinked");
+  return head
+    .getByRole("button")
+    .and(page.locator(`[data-dn-action="${ROW}|link"]`))
+    .count();
 }
 
 export async function setup(ctx) {
@@ -83,8 +123,10 @@ export async function setup(ctx) {
   const hub = d2.hubs?.a;
   if (!hub?.url) return { skip: "needs-test-hub" };
   if (!d2.hubConnect) return { skip: "needs-fixture-connect" };
-  const company =
-    (hub.companies ?? []).find((c) => /^gate-2474/.test(String(c))) ?? "e2e";
+  const company = (hub.companies ?? []).find((c) =>
+    /^gate-2474/.test(String(c)),
+  );
+  if (!company) return { skip: "needs-test-company" };
   return { url: hub.url, company };
 }
 
@@ -93,17 +135,26 @@ export async function run(_ctx, s) {
   const d2 = D2S[0];
   const out = { company: s.company };
 
-  const cleared = await post(d2, "/api/settings", { hub_url: "" });
-  out.cleared = cleared.status;
-  out.unlinkedState = await hubState(d2);
-  out.unlinked = await seen(d2, "unlinked");
-
-  out.saved = (await post(d2, "/api/settings", { hub_url: s.url })).status;
   const c = await d2.hubConnect("a", { company: s.company });
   if (!c?.ok) return { ...out, connect: c?.why ?? "fixture Connect failed" };
-  out.seed = await seed(d2);
-  out.linkedState = await hubState(d2);
-  out.linked = await seen(d2, "linked");
+  out.linked = await until(
+    () => listed(d2),
+    (l) => l.seeded === 1,
+  );
+  writeOwnPersona(d2.o.denHome);
+  out.dry = copyPlan(d2);
+
+  out.cleared = (await post(d2, "/api/settings", { hub_url: "" })).status;
+  try {
+    out.unlinked = await until(
+      () => listed(d2),
+      (l) => l.read && l.hub === 0,
+    );
+    out.copy = copyRefusal(d2);
+    out.control = await control(d2);
+  } finally {
+    out.restored = (await post(d2, "/api/settings", { hub_url: s.url })).status;
+  }
   return out;
 }
 
@@ -122,17 +173,31 @@ export function expect(r) {
     }));
   const l = res.linked;
   const u = res.unlinked;
+  const connect = `connect ${res.connect ?? "ok"}`;
   return [
     {
       clause: clauses[0],
-      ok: res.linkedState === "ok" && l?.seeded === 1 && res.seed?.ok === true,
-      detail: `state ${res.linkedState}, connect ${res.connect ?? "ok"}, seed ${JSON.stringify(res.seed ?? null)}, seeded rows ${l?.seeded}`,
-      evidence: ["personas-linked"],
+      ok: l?.code === 0 && l.seeded === 1,
+      detail: `${connect}, listed ${JSON.stringify(l ?? null)}`,
     },
     {
       clause: clauses[1],
-      ok: res.unlinkedState === "unlinked" && u?.rows === 0 && u?.link === 1,
-      detail: `state ${res.unlinkedState} (cleared ${res.cleared}), hub rows ${u?.rows}, link control ${u?.link}`,
+      ok: res.dry?.code === 0 && res.dry.action !== null,
+      detail: `${connect}, dry run ${JSON.stringify(res.dry ?? null)}`,
+    },
+    {
+      clause: clauses[2],
+      ok:
+        u?.read === true &&
+        u.hub === 0 &&
+        res.copy?.code === 1 &&
+        res.copy.why === "hub_unlinked",
+      detail: `${connect}, cleared ${res.cleared}, listed ${JSON.stringify(u ?? null)}, copy ${JSON.stringify(res.copy ?? null)}`,
+    },
+    {
+      clause: clauses[3],
+      ok: res.control === 1,
+      detail: `${connect}, link control ${res.control ?? null}`,
       evidence: ["personas-unlinked"],
     },
   ];

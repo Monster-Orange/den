@@ -4410,6 +4410,7 @@
         "tests/unit/test-infra/gate-fixture-project-1215.test.ts",
         "tests/unit/test-infra/gate-json-fail-840.test.ts",
         "tests/unit/test-infra/gate-legacy-default-dialog-2474.test.ts",
+        "tests/unit/test-infra/gate-persona-copy-2474.test.ts",
         "tests/unit/test-infra/gate-readonly-modules.test.ts"
       ],
       "why": "the live checks' own tests (runners, shape, clauses)"
@@ -5025,6 +5026,11 @@
       "when": ["gate/2465.mjs"],
       "run": ["tests/unit/gates/gate-2465-inspect-race.test.ts"],
       "why": "tests that load gate/2465.mjs"
+    },
+    {
+      "when": ["gate/2474.mjs"],
+      "run": ["tests/unit/test-infra/gate-persona-copy-2474.test.ts"],
+      "why": "tests that load gate/2474.mjs"
     },
     {
       "when": ["gate/252.mjs"],
