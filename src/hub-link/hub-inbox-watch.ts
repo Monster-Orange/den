@@ -190,11 +190,38 @@ export interface InboxLoop {
 export interface InboxSettings {
   on: boolean;
   pollSeconds: number;
+  pollSet?: boolean;
   backoffMaxSeconds: number;
   readsPerSecond?: number;
 }
 
 export const INBOX_READS_PER_SECOND = 2;
+export const INBOX_BACKSTOP_SECONDS = 600;
+export const INBOX_CATCHUP_MS = 10_000;
+export const INBOX_ANSWER_MS = 10_000;
+const STREAM_SILENT_MS = 35_000;
+const INSTALL_PAGES_MAX = 20;
+const YOURS_MAX = 50;
+
+export function streamHealthy(
+  h: { streamOpen?: boolean; stale?: unknown; lastOkAt?: number | null },
+  now: number,
+): boolean {
+  return (
+    !!h.streamOpen &&
+    !h.stale &&
+    typeof h.lastOkAt === "number" &&
+    now - h.lastOkAt < STREAM_SILENT_MS
+  );
+}
+
+interface InstallPage {
+  team?: unknown;
+  waiting?: unknown;
+  threads?: unknown;
+  agents?: Record<string, { yours?: unknown } | undefined>;
+  next?: unknown;
+}
 
 export interface InboxWatchDeps {
   fetchInbox(agent: string): Promise<unknown>;
@@ -207,6 +234,9 @@ export interface InboxWatchDeps {
   random?: () => number;
   log?: (line: string) => void;
   feedCarries?: () => ReadonlySet<string>;
+  streamHealthy?: () => boolean;
+  installRead?: () => boolean;
+  fetchInstall?(after?: string): Promise<unknown>;
 }
 
 export function feedKinds(
@@ -226,9 +256,15 @@ export class InboxWatcher {
   private nextAt = 0;
   private readonly due = new Map<string, number>();
   private tokens = -1;
-  private refilledAt = 0;
+  private refilledAt: number | null = null;
+  private epoch = 0;
   private failures = 0;
   private busy = false;
+  private wasSlow = false;
+  private installDue = 0;
+  private installRefused = false;
+  private readonly answers = new Map<string, { body: unknown; at: number }>();
+  private readonly versions = new Map<string, number>();
   private since: number;
   private readonly now: () => number;
   private readonly random: () => number;
@@ -262,6 +298,131 @@ export class InboxWatcher {
     return since;
   }
 
+  private slow(s: InboxSettings): boolean {
+    if (s.pollSet || !this.d.streamHealthy?.()) return false;
+    const carried = this.d.feedCarries?.();
+    return (["comment", "approved", "changes"] as const).every((k) =>
+      carried?.has(k),
+    );
+  }
+
+  private nextRead(s: InboxSettings, slow: boolean): number {
+    const ms = slow
+      ? Math.max(INBOX_BACKSTOP_SECONDS, s.pollSeconds) *
+        1000 *
+        (0.5 + this.random())
+      : s.pollSeconds * 1000;
+    return this.now() + ms;
+  }
+
+  outdateAll(): void {
+    this.epoch++;
+    this.answers.clear();
+  }
+
+  private version(agent: string): string {
+    return `${this.epoch}:${this.versions.get(agent) ?? 0}`;
+  }
+
+  outdate(agent: string): void {
+    this.answers.delete(agent);
+    this.versions.set(agent, (this.versions.get(agent) ?? 0) + 1);
+  }
+
+  answer(agent: string): unknown {
+    const a = this.answers.get(agent);
+    if (!a) return null;
+    let s: InboxSettings;
+    try {
+      s = this.d.settings();
+    } catch {
+      return null;
+    }
+    if (!s.on) return null;
+    const limit = this.slow(s) ? s.pollSeconds * 1000 : INBOX_ANSWER_MS;
+    return this.now() - a.at < limit ? a.body : null;
+  }
+
+  private paceChanged(slow: boolean, agents: string[]): void {
+    if (slow === this.wasSlow) return;
+    this.wasSlow = slow;
+    this.due.clear();
+    this.installDue = 0;
+    if (!slow) return;
+    this.installDue = this.now() + INBOX_CATCHUP_MS;
+    for (const a of agents) this.due.set(a, this.installDue);
+  }
+
+  private failed(e: unknown, s: InboxSettings, now: number): void {
+    if (!this.failures)
+      this.d.log?.(
+        `hub inbox: ${String((e as Error)?.message ?? e).slice(0, 200)}; trying again later`,
+      );
+    this.failures++;
+    const wait = Math.min(
+      s.pollSeconds * 1000 * 2 ** this.failures,
+      Math.max(s.backoffMaxSeconds, s.pollSeconds) * 1000,
+    );
+    this.nextAt = now + wait * (1 + this.random() * 0.25);
+  }
+
+  private answered(): void {
+    if (this.failures) this.d.log?.("hub inbox: Hub answers again");
+    this.failures = 0;
+  }
+
+  private keep(
+    agent: string,
+    body: unknown,
+    at: number,
+    version: string,
+  ): void {
+    if (this.version(agent) === version) this.answers.set(agent, { body, at });
+  }
+
+  private async readInstall(
+    s: InboxSettings,
+    slow: boolean,
+    agents: string[],
+  ): Promise<void> {
+    const at = this.now();
+    if (at < this.installDue || this.tokens < 1) return;
+    const versions = new Map(agents.map((a) => [a, this.version(a)]));
+    const threads: Record<string, unknown>[] = [];
+    let first: InstallPage | null = null;
+    let after: string | undefined;
+    for (let n = 0; n < INSTALL_PAGES_MAX; n++) {
+      this.tokens -= 1;
+      const page = (await this.d.fetchInstall!(after)) as InstallPage;
+      first ??= page;
+      if (Array.isArray(page.threads))
+        for (const t of page.threads)
+          if (t && typeof t === "object")
+            threads.push(t as Record<string, unknown>);
+      after = typeof page.next === "string" ? page.next : undefined;
+      if (!after) break;
+    }
+    this.answered();
+    this.installDue = this.nextRead(s, slow);
+    for (const agent of agents) {
+      const body = {
+        team: first?.team,
+        waiting: first?.waiting,
+        yours: Math.min(
+          YOURS_MAX,
+          Number(first?.agents?.[agent]?.yours ?? 0) || 0,
+        ),
+        threads: threads
+          .filter((t) => Array.isArray(t.agents) && t.agents.includes(agent))
+          .map(({ agents: _others, ...t }) => ({ ...t, yours: true })),
+      };
+      this.keep(agent, body, at, versions.get(agent)!);
+      for (const e of parseInbox(body, agent))
+        if (!(await this.handle(e, slow)))
+          this.installDue = this.now() + s.pollSeconds * 1000;
+    }
+  }
+
   async tick(): Promise<void> {
     let s: InboxSettings;
     try {
@@ -280,7 +441,7 @@ export class InboxWatcher {
         : INBOX_READS_PER_SECOND;
     const burst = Math.max(1, rate * 2);
     this.tokens =
-      this.tokens < 0
+      this.refilledAt === null
         ? burst
         : Math.min(
             burst,
@@ -293,6 +454,24 @@ export class InboxWatcher {
       const live = new Set(agents);
       for (const a of [...this.due.keys()])
         if (!live.has(a)) this.due.delete(a);
+      for (const a of [...this.answers.keys()])
+        if (!live.has(a)) this.answers.delete(a);
+      const slow = this.slow(s);
+      this.paceChanged(slow, agents);
+      if (
+        !this.installRefused &&
+        this.d.fetchInstall &&
+        this.d.installRead?.()
+      ) {
+        try {
+          await this.readInstall(s, slow, agents);
+          return;
+        } catch (e) {
+          if (!String((e as Error)?.message).includes("inbox_install_scope"))
+            return this.failed(e, s, now);
+          this.installRefused = true;
+        }
+      }
       const ready = agents
         .map((a, i) => ({ a, i, at: this.due.get(a) ?? 0 }))
         .filter((x) => x.at <= now)
@@ -300,26 +479,20 @@ export class InboxWatcher {
       for (const { a: agent } of ready) {
         if (this.tokens < 1) break;
         this.tokens -= 1;
+        const at = this.now();
+        const version = this.version(agent);
         let body: unknown;
         try {
           body = await this.d.fetchInbox(agent);
         } catch (e) {
-          if (!this.failures)
-            this.d.log?.(
-              `hub inbox: ${String((e as Error)?.message ?? e).slice(0, 200)}; trying again later`,
-            );
-          this.failures++;
-          const wait = Math.min(
-            s.pollSeconds * 1000 * 2 ** this.failures,
-            Math.max(s.backoffMaxSeconds, s.pollSeconds) * 1000,
-          );
-          this.nextAt = now + wait * (1 + this.random() * 0.25);
-          return;
+          return this.failed(e, s, now);
         }
-        this.due.set(agent, this.now() + s.pollSeconds * 1000);
-        if (this.failures) this.d.log?.("hub inbox: Hub answers again");
-        this.failures = 0;
-        for (const e of parseInbox(body, agent)) await this.handle(e);
+        this.due.set(agent, this.nextRead(s, slow));
+        this.answered();
+        this.keep(agent, body, at, version);
+        for (const e of parseInbox(body, agent))
+          if (!(await this.handle(e, slow)))
+            this.due.set(agent, this.now() + s.pollSeconds * 1000);
       }
     } catch (e) {
       this.d.log?.(
@@ -331,14 +504,15 @@ export class InboxWatcher {
     }
   }
 
-  private async handle(e: InboxEvent): Promise<void> {
+  private async handle(e: InboxEvent, slow: boolean): Promise<boolean> {
     const l = this.d.loop;
-    if (l.seenLocal(e.id)) return;
+    if (l.seenLocal(e.id)) return true;
     const pass = (why: string) => {
       l.passLocal(e.id);
       this.d.log?.(
         `hub inbox: passed over ${e.id.slice(LOCAL_PREFIX.length)} for ${e.agent}: ${why}`,
       );
+      return true;
     };
     if (!Number.isFinite(e.at)) return pass("Hub gave it no time");
     if (e.at < this.since) return pass("from before the watcher first ran");
@@ -352,7 +526,11 @@ export class InboxWatcher {
         `Hub's feed already delivered on thread ${e.thread} (a mention)`,
       );
     const o = this.d.owner();
-    if (!o) return;
-    await l.takeLocal(inboxDelivery(e, o));
+    if (!o) return false;
+    if ((await l.takeLocal(inboxDelivery(e, o))) && slow)
+      this.d.log?.(
+        `hub inbox: the backstop read found ${e.id.slice(LOCAL_PREFIX.length)} for ${e.agent}`,
+      );
+    return true;
   }
 }
