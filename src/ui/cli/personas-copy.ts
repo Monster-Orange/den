@@ -14,9 +14,13 @@ export async function copyPersonasToHub(
   out: (s: string) => void,
   api: ConfigApi = httpApi,
 ): Promise<number> {
-  const dry = args.length === 1 && args[0] === "--dry-run";
-  if (args.length && !dry) {
-    out(`Usage: ${product().cli} agents personas copy-to-hub [--dry-run]`);
+  const flags = new Set(args);
+  const dry = flags.delete("--dry-run");
+  const json = flags.delete("--json");
+  if (flags.size) {
+    out(
+      `Usage: ${product().cli} agents personas copy-to-hub [--dry-run] [--json]`,
+    );
     return 2;
   }
   const r = dry
@@ -26,18 +30,31 @@ export async function copyPersonasToHub(
         args: {},
       });
   const d = r.data;
+  const print = (v: unknown) => out(JSON.stringify(v, null, 2));
   if (r.status !== 200 && r.status !== 202) {
-    out(`✗ ${String(d.code ?? r.status)}: ${String(d.error ?? "")}`.trim());
+    const code = String(d.code ?? r.status);
+    if (json) print({ ok: false, code });
+    else out(`✗ ${code}: ${String(d.error ?? "")}`.trim());
     return 1;
   }
   if (dry) {
-    for (const i of d.items as { id: string; action: string; name: string }[])
-      out(`${i.id}\t${i.action}\t${i.name}`);
+    const items = d.items as { id: string; action: string; name: string }[];
+    if (json) print({ ok: true, items });
+    else for (const i of items) out(`${i.id}\t${i.action}\t${i.name}`);
     return 0;
   }
-  const plan = String((d.params as { plan?: string } | undefined)?.plan ?? "");
-  for (const one of plan.split(" ").filter(Boolean))
-    out(one.replace(":", "\t"));
+  const plan = String((d.params as { plan?: string } | undefined)?.plan ?? "")
+    .split(" ")
+    .filter(Boolean);
+  if (json) {
+    const items = plan.map((one) => {
+      const at = one.lastIndexOf(":");
+      return { id: one.slice(0, at), action: one.slice(at + 1) };
+    });
+    print({ ok: true, request: String(d.id), items });
+    return 0;
+  }
+  for (const one of plan) out(one.replace(":", "\t"));
   out(`Waiting for the person's Allow in Den (request ${String(d.id)}).`);
   return 0;
 }

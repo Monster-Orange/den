@@ -1,12 +1,19 @@
+import fs from "node:fs";
+import path from "node:path";
+import { readJson } from "./lib/read-json.mjs";
+
 export const issue = 2474;
 export const clauses = [
   "linked to a test Hub with a seeded persona, den agents personas lists it, by persona id, role and origin",
+  "linked, copy-to-hub --dry-run lists the Den's own persona, by persona id and action",
   "unlinked, den agents personas lists no Hub persona and copy-to-hub refuses with hub_unlinked",
   "unlinked, the Personas page shows the how-to-link control to a signed-out reader, by role",
 ];
 export const timeoutMs = 600000;
 
 const SEEDED = { id: "hub.ux-designer", role: "designer" };
+const OWN = "g2474-own";
+const ACTIONS = ["copy", "rename", "skip_match"];
 const ROW = "agents.personas";
 const HINT = `dialog[open] [data-entry="${ROW}|hubhead"]`;
 const WAIT_MS = 120000;
@@ -26,7 +33,7 @@ function listed(d2) {
   const r = d2.cli(["agents", "personas", "--json"]);
   let all = null;
   try {
-    all = JSON.parse(r.out);
+    all = readJson(r, "agents personas");
   } catch {
     all = null;
   }
@@ -50,12 +57,45 @@ async function until(read, done) {
   return got;
 }
 
-function copyRefusal(d2) {
-  const r = d2.cli(["agents", "personas", "copy-to-hub", "--dry-run"]);
+function writeOwnPersona(denHome) {
+  const dir = path.join(denHome, "personas");
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(
+    path.join(dir, `${OWN}.md`),
+    `---\nname: ${OWN}\ndescription: what a live check copies\n---\nWait for what you are asked to do.\n`,
+    { mode: 0o600 },
+  );
+}
+
+function dryRun(d2, codes) {
+  const r = d2.cli([
+    "agents",
+    "personas",
+    "copy-to-hub",
+    "--dry-run",
+    "--json",
+  ]);
+  try {
+    const got = readJson(r, "agents personas copy-to-hub", { codes });
+    return { code: r.code, got };
+  } catch (e) {
+    return { code: r.code, got: null, unread: msg(e) };
+  }
+}
+
+function copyPlan(d2) {
+  const { code, got, unread } = dryRun(d2, [0]);
+  const own = got?.items?.find((i) => i.id === OWN);
   return {
-    code: r.code,
-    why: /(?:^|\s)(hub_[a-z_]+):/.exec(r.all)?.[1] ?? null,
+    code,
+    action: ACTIONS.includes(own?.action) ? own.action : null,
+    ...(unread ? { unread } : {}),
   };
+}
+
+function copyRefusal(d2) {
+  const { code, got, unread } = dryRun(d2, [1]);
+  return { code, why: got?.code ?? null, ...(unread ? { unread } : {}) };
 }
 
 async function control(d2) {
@@ -101,6 +141,8 @@ export async function run(_ctx, s) {
     () => listed(d2),
     (l) => l.seeded === 1,
   );
+  writeOwnPersona(d2.o.denHome);
+  out.dry = copyPlan(d2);
 
   out.cleared = (await post(d2, "/api/settings", { hub_url: "" })).status;
   try {
@@ -140,6 +182,11 @@ export function expect(r) {
     },
     {
       clause: clauses[1],
+      ok: res.dry?.code === 0 && res.dry.action !== null,
+      detail: `${connect}, dry run ${JSON.stringify(res.dry ?? null)}`,
+    },
+    {
+      clause: clauses[2],
       ok:
         u?.read === true &&
         u.hub === 0 &&
@@ -148,7 +195,7 @@ export function expect(r) {
       detail: `${connect}, cleared ${res.cleared}, listed ${JSON.stringify(u ?? null)}, copy ${JSON.stringify(res.copy ?? null)}`,
     },
     {
-      clause: clauses[2],
+      clause: clauses[3],
       ok: res.control === 1,
       detail: `${connect}, link control ${res.control ?? null}`,
       evidence: ["personas-unlinked"],
