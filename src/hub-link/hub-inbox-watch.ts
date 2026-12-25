@@ -199,7 +199,7 @@ export const INBOX_READS_PER_SECOND = 2;
 export const INBOX_BACKSTOP_SECONDS = 600;
 export const INBOX_CATCHUP_MS = 10_000;
 export const INBOX_ANSWER_MS = 10_000;
-const STREAM_SILENT_MS = 90_000;
+const STREAM_SILENT_MS = 35_000;
 const INSTALL_PAGES_MAX = 20;
 const YOURS_MAX = 50;
 
@@ -256,7 +256,8 @@ export class InboxWatcher {
   private nextAt = 0;
   private readonly due = new Map<string, number>();
   private tokens = -1;
-  private refilledAt = 0;
+  private refilledAt: number | null = null;
+  private epoch = 0;
   private failures = 0;
   private busy = false;
   private wasSlow = false;
@@ -314,6 +315,15 @@ export class InboxWatcher {
     return this.now() + ms;
   }
 
+  outdateAll(): void {
+    this.epoch++;
+    this.answers.clear();
+  }
+
+  private version(agent: string): string {
+    return `${this.epoch}:${this.versions.get(agent) ?? 0}`;
+  }
+
   outdate(agent: string): void {
     this.answers.delete(agent);
     this.versions.set(agent, (this.versions.get(agent) ?? 0) + 1);
@@ -329,11 +339,8 @@ export class InboxWatcher {
       return null;
     }
     if (!s.on) return null;
-    const age = this.now() - a.at;
-    const fresh =
-      age < INBOX_ANSWER_MS ||
-      (this.slow(s) && age < INBOX_BACKSTOP_SECONDS * 1500);
-    return fresh ? a.body : null;
+    const limit = this.slow(s) ? s.pollSeconds * 1000 : INBOX_ANSWER_MS;
+    return this.now() - a.at < limit ? a.body : null;
   }
 
   private paceChanged(slow: boolean, agents: string[]): void {
@@ -368,10 +375,9 @@ export class InboxWatcher {
     agent: string,
     body: unknown,
     at: number,
-    version: number,
+    version: string,
   ): void {
-    if ((this.versions.get(agent) ?? 0) === version)
-      this.answers.set(agent, { body, at });
+    if (this.version(agent) === version) this.answers.set(agent, { body, at });
   }
 
   private async readInstall(
@@ -381,7 +387,7 @@ export class InboxWatcher {
   ): Promise<void> {
     const at = this.now();
     if (at < this.installDue || this.tokens < 1) return;
-    const versions = new Map(agents.map((a) => [a, this.versions.get(a) ?? 0]));
+    const versions = new Map(agents.map((a) => [a, this.version(a)]));
     const threads: Record<string, unknown>[] = [];
     let first: InstallPage | null = null;
     let after: string | undefined;
@@ -435,7 +441,7 @@ export class InboxWatcher {
         : INBOX_READS_PER_SECOND;
     const burst = Math.max(1, rate * 2);
     this.tokens =
-      this.tokens < 0
+      this.refilledAt === null
         ? burst
         : Math.min(
             burst,
@@ -474,7 +480,7 @@ export class InboxWatcher {
         if (this.tokens < 1) break;
         this.tokens -= 1;
         const at = this.now();
-        const version = this.versions.get(agent) ?? 0;
+        const version = this.version(agent);
         let body: unknown;
         try {
           body = await this.d.fetchInbox(agent);

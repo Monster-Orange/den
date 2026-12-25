@@ -826,7 +826,11 @@ describe("issue 3452: Den answers an agent's inbox read from its own", () => {
   it("with nothing injected, the running watcher answers", async () => {
     const hub = await fakeHub();
     const { base, agentToken } = await den(hub.url);
-    setInboxSource({ answer: () => ({ yours: 3 }), outdate: () => undefined });
+    setInboxSource({
+      answer: () => ({ yours: 3 }),
+      outdate: () => undefined,
+      outdateAll: () => undefined,
+    });
     try {
       const res = await fetch(`${base}/hub/api/inbox`, {
         headers: { authorization: `Bearer ${agentToken}` },

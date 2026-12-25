@@ -12,6 +12,7 @@ import type * as AgentOps from "../agents/agent-ops.js";
 import type { AgentsResolved } from "../agents/agent-ops.js";
 import {
   deliveryAlert,
+  LOCAL_PREFIX,
   readDeliveryHealth,
   toolsHeldAck,
   SeenDeliveries,
@@ -42,7 +43,7 @@ import {
   streamHealthy,
   type InboxSettings,
 } from "./hub-inbox-watch.js";
-import { inboxOutdate, setInboxSource } from "./hub-inbox-answers.js";
+import { inboxOutdateAll, setInboxSource } from "./hub-inbox-answers.js";
 import { inboxPollSetByPerson } from "./hub-inbox-config.js";
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
@@ -491,8 +492,9 @@ function heldItemsFor(
   });
 }
 
-function journalDelivery(e: Parameters<typeof appendJournal>[1]): void {
-  if (e.outcome === "received") inboxOutdate(e.agent);
+export function journalDelivery(e: Parameters<typeof appendJournal>[1]): void {
+  if (e.outcome === "received" && !e.id.startsWith(LOCAL_PREFIX))
+    inboxOutdateAll();
   appendJournal(path.join(getStateDir(), "hub", "deliveries.jsonl"), e);
 }
 
