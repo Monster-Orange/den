@@ -135,10 +135,10 @@ describe("issue 3462: a run that was still open when Den read it is read again",
 });
 
 describe("issue 3462: a cancelled run replaced by a newer run on the same head is left out on the repo-wide list", () => {
-  it.each([
+  it.each<[string, boolean]>([
     ["listed", true],
     ["out of the list window", false],
-  ] as const)("the old run is %s", async (_name, listed) => {
+  ])("the old run is %s", async (_name, listed) => {
     const r = rig();
     const OTHER = "b2".repeat(20);
     r.gh.pr(A, 8, OTHER);
