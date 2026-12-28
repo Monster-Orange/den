@@ -36,6 +36,10 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/foot-label-3474.browser.test.ts": [
+      "packages/den-ui/src/dialog.css",
+      "src/page-kit/ui/dialog-den.js"
+    ],
     "tests/unit/server/compose-container-log-3418.integration.test.ts": [
       "src/projects/environment-manager/compose-container.ts",
       "src/projects/environment-manager/service-container.ts",
@@ -6633,6 +6637,14 @@
         "src/ui/server/public/server-agent-page.js"
       ],
       "run": ["tests/unit/server/first-agent-2753.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/dialog.css",
+        "src/page-kit/ui/dialog-den.js"
+      ],
+      "run": ["tests/unit/server/foot-label-3474.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
