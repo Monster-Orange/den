@@ -14,10 +14,11 @@ import {
 } from "../shared/agents/hub-skills-store.js";
 
 const TEXT_FILE = /\.(md|txt|json|ya?ml|csv)$/i;
+const PICTURE = /\.(png|jpe?g|gif|webp)$/i;
 const RUNS_BY_ITSELF = /!`|(```|~~~)\s*!/;
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 
-export type WithheldWhy = "code" | "own_plugin" | "unreadable";
+export type WithheldWhy = "code" | "uncovered" | "own_plugin" | "unreadable";
 
 export interface HubSkillsAsk {
   stateDir: string;
@@ -32,7 +33,7 @@ export interface HubSkillsAsk {
 export interface HubSkillsGiven {
   skills: { id: string; version: number }[];
   plugins: { name: string; dir: string }[];
-  withheld: { id: string; why: WithheldWhy }[];
+  withheld: { id: string; why: WithheldWhy; file?: string; url?: string }[];
 }
 
 export function offeredTo(
@@ -58,16 +59,23 @@ export function offeredTo(
   return kept.skills.filter((s) => limits(s).every(reaches));
 }
 
+const codeApproved = (s: HubSkill) =>
+  !s.draft && s.codeHash !== null && s.codeApproved === s.codeHash;
+
+const hidesSkill = (file: string) =>
+  file !== "SKILL.md" && path.posix.basename(file).toLowerCase() === "skill.md";
+
+const uncoveredFile = (s: HubSkill) =>
+  s.files.find(
+    (f) =>
+      hidesSkill(f.path) ||
+      (!f.code && !TEXT_FILE.test(f.path) && !PICTURE.test(f.path)),
+  )?.path;
+
 const carriesCode = (s: HubSkill) =>
   s.hasCode ||
   s.codeHash !== null ||
-  s.files.some(
-    (f) =>
-      f.code ||
-      !TEXT_FILE.test(f.path) ||
-      (f.path !== "SKILL.md" &&
-        path.posix.basename(f.path).toLowerCase() === "skill.md"),
-  );
+  s.files.some((f) => f.code || !TEXT_FILE.test(f.path) || hidesSkill(f.path));
 
 function frontMatter(text: string): Record<string, unknown> {
   try {
@@ -90,29 +98,39 @@ function skillDoc(s: HubSkill, text: string): string {
 function filesOf(
   stateDir: string,
   s: HubSkill,
-): [string, string][] | "code" | "unreadable" {
-  if (carriesCode(s)) return "code";
+):
+  | [string, Buffer][]
+  | { why: "code" | "uncovered" | "unreadable"; file?: string } {
+  const approved = codeApproved(s);
+  if (carriesCode(s) && !approved) return { why: "code" };
+  const file = approved ? uncoveredFile(s) : undefined;
+  if (file) return { why: "uncovered", file };
+  if (s.files.some((f) => hidesSkill(f.path))) return { why: "code" };
   const lower = s.files.map((f) => f.path.toLowerCase());
-  if (new Set(lower).size !== lower.length) return "unreadable";
-  const out: [string, string][] = [];
+  if (new Set(lower).size !== lower.length) return { why: "unreadable" };
+  const out: [string, Buffer][] = [];
   for (const f of s.files) {
-    let text: string;
+    let bytes: Buffer;
     try {
-      text = fs.readFileSync(hubBlobFile(stateDir, s.key, f.sha256), "utf-8");
+      bytes = fs.readFileSync(hubBlobFile(stateDir, s.key, f.sha256));
     } catch {
-      return "unreadable";
+      return { why: "unreadable" };
     }
     const doc = f.path === "SKILL.md";
-    if (doc && RUNS_BY_ITSELF.test(text)) return "code";
-    out.push([`skills/${s.name}/${f.path}`, doc ? skillDoc(s, text) : text]);
+    const text = doc ? bytes.toString("utf-8") : "";
+    if (!approved && RUNS_BY_ITSELF.test(text)) return { why: "code" };
+    out.push([
+      `skills/${s.name}/${f.path}`,
+      doc ? Buffer.from(skillDoc(s, text)) : bytes,
+    ]);
   }
   return out;
 }
 
-const holds = (dir: string, files: Map<string, string>) =>
-  [...files].every(([rel, text]) => {
+const holds = (dir: string, files: Map<string, Buffer>) =>
+  [...files].every(([rel, bytes]) => {
     try {
-      return fs.readFileSync(path.join(dir, rel), "utf-8") === text;
+      return fs.readFileSync(path.join(dir, rel)).equals(bytes);
     } catch {
       return false;
     }
@@ -129,10 +147,19 @@ function removeTree(dir: string): void {
 function pluginDir(
   stateDir: string,
   name: string,
-  files: Map<string, string>,
+  files: Map<string, Buffer>,
 ): string {
   const digest = createHash("sha256")
-    .update(JSON.stringify([...files].sort()))
+    .update(
+      JSON.stringify(
+        [...files]
+          .map(([rel, bytes]) => [
+            rel,
+            createHash("sha256").update(bytes).digest("hex"),
+          ])
+          .sort(),
+      ),
+    )
     .digest("hex")
     .slice(0, 16);
   const base = path.join(stateDir, "hub-skills", "plugins");
@@ -140,9 +167,12 @@ function pluginDir(
   if (holds(dest, files)) return dest;
   fs.mkdirSync(base, { recursive: true, mode: 0o700 });
   const tmp = fs.mkdtempSync(path.join(base, ".build-"));
-  for (const [rel, text] of files) {
+  for (const [rel, bytes] of files) {
     fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
-    writeFileAtomic(path.join(tmp, rel), text, { mode: 0o444 });
+    const script = bytes.subarray(0, 2).toString() === "#!";
+    writeFileAtomic(path.join(tmp, rel), bytes, {
+      mode: script ? 0o555 : 0o444,
+    });
   }
   removeTree(dest);
   try {
@@ -160,7 +190,7 @@ export function hubSkillsFor(ask: HubSkillsAsk): HubSkillsGiven {
   const kept = readHubSkills(ask.stateDir);
   const offNow = hubSkillsOffIn(ask.stateDir, kept.skills);
   const off = new Set(offNow(ask.off ?? []));
-  const packs = new Map<string, Map<string, string>>();
+  const packs = new Map<string, Map<string, Buffer>>();
   for (const s of offeredTo(kept, ask.workspace, ask.persona)) {
     const id = hubSkillId(s);
     if (s.key !== ask.key || off.has(id)) continue;
@@ -169,19 +199,21 @@ export function hubSkillsFor(ask: HubSkillsAsk): HubSkillsGiven {
       continue;
     }
     const files = filesOf(ask.stateDir, s);
-    if (typeof files === "string") {
-      given.withheld.push({ id, why: files });
+    if (!Array.isArray(files)) {
+      given.withheld.push({ id, ...files, ...(s.url ? { url: s.url } : {}) });
       continue;
     }
-    const pack = packs.get(s.pack) ?? new Map<string, string>();
-    for (const [rel, text] of files) pack.set(rel, text);
+    const pack = packs.get(s.pack) ?? new Map<string, Buffer>();
+    for (const [rel, bytes] of files) pack.set(rel, bytes);
     packs.set(s.pack, pack);
     given.skills.push({ id, version: s.version });
   }
   for (const [name, files] of packs) {
     files.set(
       ".claude-plugin/plugin.json",
-      `${JSON.stringify({ name, version: "1.0.0", description: `${name} skills from Den Hub` })}\n`,
+      Buffer.from(
+        `${JSON.stringify({ name, version: "1.0.0", description: `${name} skills from Den Hub` })}\n`,
+      ),
     );
     given.plugins.push({ name, dir: pluginDir(ask.stateDir, name, files) });
   }
@@ -195,6 +227,8 @@ export interface HubSkillRow {
   version: number;
   from: { kind: "company" | "person" | "project" | "persona"; name?: string }[];
   held?: WithheldWhy;
+  file?: string;
+  url?: string;
 }
 
 export function hubSkillRows(ask: Omit<HubSkillsAsk, "off">): HubSkillRow[] {
@@ -204,9 +238,10 @@ export function hubSkillRows(ask: Omit<HubSkillsAsk, "off">): HubSkillRow[] {
   return offeredTo(readHubSkills(ask.stateDir), ask.workspace, ask.persona)
     .filter((s) => s.key === ask.key)
     .map((s) => {
-      const held = ask.ownPlugins.includes(s.pack)
-        ? "own_plugin"
+      const files = ask.ownPlugins.includes(s.pack)
+        ? { why: "own_plugin" as const }
         : filesOf(ask.stateDir, s);
+      const held = Array.isArray(files) ? null : files;
       return {
         id: hubSkillId(s),
         name: s.name,
@@ -221,7 +256,13 @@ export function hubSkillRows(ask: Omit<HubSkillsAsk, "off">): HubSkillRow[] {
             return f.slug === slug ? [{ kind: "persona", name: f.slug }] : [];
           return [{ kind: f.kind }];
         }),
-        ...(typeof held === "string" ? { held } : {}),
+        ...(held
+          ? {
+              held: held.why,
+              ...("file" in held && held.file ? { file: held.file } : {}),
+              ...(s.url ? { url: s.url } : {}),
+            }
+          : {}),
       };
     });
 }
