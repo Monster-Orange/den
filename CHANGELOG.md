@@ -22,7 +22,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- A Den set up with projects before anyone opened it no longer runs with no server agent and no word of it (issue 2257). Doctor warns when the server agent was never started (`server_agent`), and Settings › Server has a server agent row: its state, and Start or Open on its page. Only a person can start it, as before. The server agent coming back after Den restarts is now under test.
+- A Den set up with projects before anyone opened it no longer runs with no server agent and no word of it (issue 2257). Doctor warns when the server agent was never started (`server_agent`), and Settings › Updates starts with a server agent row: its state, and Start or Open on its page. Only a person can start it, as before. The server agent coming back after Den restarts is now under test.
 - Den reads Hub's inbox far less (issue 3452): while the delivery stream is healthy and Hub says it carries comments and decisions, each agent's inbox is a backstop read about every 10 minutes; the end-of-turn check is answered from Den's own read when it can be; and a Hub that offers one read per install is asked once for all agents. A `hub.inbox_poll_seconds` of your own still sets the pace.
 - `service_restart`, `service_up` and `service_down` find a service in any of a repo's stacks, not only the first; when two stacks list it, the refusal names both (issue 3450).
 - An idle agent no longer reads as still working after a slash command such as `/reload-plugins`, or keeps a cleared draft held because of the grey suggested text on its input line (issue 2976).

@@ -6,7 +6,13 @@ export async function serverAgentRows() {
   try {
     const { serverAgentRow } = await import("./doctor-server-agent.js");
     const { freshDen } = await import("../ui/cli/server-agent-ops.js");
-    return serverAgentRow(getStateDir(), await freshDen(), product().title);
+    const { peopleWebUrl } = await import("../shared/agent-links.js");
+    return serverAgentRow(
+      getStateDir(),
+      await freshDen(),
+      product().title,
+      peopleWebUrl(),
+    );
   } catch {
     return { lines: [] as string[], check: null };
   }

@@ -36,6 +36,18 @@ describe("issue 2257: doctor names a missing server agent", () => {
     expect(r.lines.join("\n")).toContain("⚠");
   });
 
+  it("with Den's address for people, the warning gives the whole link", () => {
+    const r = serverAgentRow(
+      stateDir(["planner"]),
+      false,
+      "Acme",
+      "https://den.example.test/",
+    );
+    expect(r.check?.detail).toContain(
+      "https://den.example.test/server-agent",
+    );
+  });
+
   it("a server agent on record: no row", () => {
     expect(
       serverAgentRow(stateDir(["server", "planner"]), false, "Acme"),

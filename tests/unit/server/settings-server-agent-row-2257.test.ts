@@ -20,13 +20,10 @@ const ctx = (answer: () => Promise<unknown>) => ({
 });
 const stateOf = (r: Row | null) => r?.buttons?.[0]?.attrs?.["data-sa-state"];
 
-describe("issue 2257: Settings › server agent row", () => {
-  it("is a row of the server category", () => {
-    expect(
-      SERVER_ROWS.find((r) => r.id === "server.server_agent"),
-    ).toMatchObject({
-      category: "server",
-    });
+describe("issue 2257: Settings › Updates, the server agent row", () => {
+  it("is the first row of Updates", () => {
+    const [first] = SERVER_ROWS.filter((r) => r.category === "updates");
+    expect(first?.id).toBe("server.server_agent");
   });
 
   it.each(["none", "running", "stopped", "interrupted"])(

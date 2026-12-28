@@ -1129,7 +1129,7 @@ export const SERVER_ROWS = [
   },
   {
     id: "server.server_agent",
-    category: "server",
+    category: "updates",
     label: "__DEN_TITLE__ agent",
     description:
       "__DEN_TITLE__'s own agent. It handles new versions and helps set __DEN_TITLE__ up. Only a person can start it.",
