@@ -9,12 +9,12 @@ const base = fs.realpathSync(
 );
 afterAll(() => fs.rmSync(base, { recursive: true, force: true }));
 
-describe("issue 1830: a run's den-* temp folders, by the test file that made them", () => {
-  it("only a den-* folder right inside a temp folder counts", () => {
+describe("issue 1830: a run's temp folders, by the test file that made them", () => {
+  it("a folder right inside a temp folder counts, whatever its name (issue 3274)", () => {
     const roots = [base];
-    expect(tmpLeaks.isTempDen(path.join(base, "den-abc"), roots)).toBe(true);
-    expect(tmpLeaks.isTempDen(path.join(base, "other-abc"), roots)).toBe(false);
-    expect(tmpLeaks.isTempDen(path.join(base, "x", "den-abc"), roots)).toBe(
+    expect(tmpLeaks.isInTemp(path.join(base, "den-abc"), roots)).toBe(true);
+    expect(tmpLeaks.isInTemp(path.join(base, "other-abc"), roots)).toBe(true);
+    expect(tmpLeaks.isInTemp(path.join(base, "x", "den-abc"), roots)).toBe(
       false,
     );
   });
@@ -34,7 +34,7 @@ describe("issue 1830: a run's den-* temp folders, by the test file that made the
     });
   });
 
-  it("each mkdtemp form puts its den-* folder on the list with the current test file, and nothing else", async () => {
+  it("each mkdtemp form puts its folder on the list with the current test file", async () => {
     const run = fs.mkdtempSync(path.join(base, "run-"));
     const stubs = path.join(run, "no-vendor-cli");
     const fake = {
@@ -52,15 +52,15 @@ describe("issue 1830: a run's den-* temp folders, by the test file that made the
       fake.mkdtemp(path.join(base, "den-b-"), (e, d) => (e ? j(e) : r(d))),
     );
     const c = await fake.promises.mkdtemp(path.join(base, "den-c-"));
-    fake.mkdtempSync(path.join(base, "plain-"));
+    const d = fake.mkdtempSync(path.join(base, "plain-"));
     const list = tmpLeaks.listFile(env);
     expect(list).toBe(path.join(run, `tmp-made-${process.pid}.log`));
     expect(tmpLeaks.leaksIn(run).leaks).toEqual([
-      { file: "tests/x.test.ts", dirs: [a, b, c].sort() },
+      { file: "tests/x.test.ts", dirs: [a, b, c, d].sort() },
     ]);
   });
 
-  it("each remove form notes a removed den-* folder with its time; the list still names only what is left", async () => {
+  it("each remove form notes a removed folder with its time; the list still names only what is left", async () => {
     const run = fs.mkdtempSync(path.join(base, "run-"));
     const env = {
       DEN_TEST_GLOBAL_STUBS: path.join(run, "no-vendor-cli"),

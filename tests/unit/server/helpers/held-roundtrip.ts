@@ -27,6 +27,7 @@ export async function held(
   actions: HeldActions,
   stateDir: string,
   workspace: string,
+  extra: Partial<Parameters<typeof handleApprovalRoutes>[4]> = {},
 ) {
   const queue = createApprovalQueue(actions, () => stateDir);
   const server = http.createServer((req, res) => {
@@ -58,7 +59,13 @@ export async function held(
       res,
       new URL(req.url!, "http://x").pathname,
       guard,
-      { queue, actions, enabled: () => true, changed: () => undefined },
+      {
+        queue,
+        actions,
+        enabled: () => true,
+        changed: () => undefined,
+        ...extra,
+      },
     ).then((handled) => {
       if (!handled) {
         res.writeHead(404);

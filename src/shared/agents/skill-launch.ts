@@ -4,7 +4,7 @@ const DEN_RULES_WIN =
   "Den's rules win over a skill's: watch checks with github_watch, never merge or force-push, and hand a green PR to whoever merges.";
 
 const WITHHELD = {
-  code: "this version carries code, which Den doesn't give agents from Hub yet",
+  code: "this version carries code that your company's Owner or Admin hasn't approved on Hub",
   own_plugin: "your own plugin of the same name is used instead",
   unreadable: "Den's kept copy of it can't be read",
 };
@@ -16,7 +16,11 @@ export const pluginsOf = (input: LaunchInput) => [
 
 export const hubSkillWarnings = (input: LaunchInput): string[] =>
   (input.hubSkills?.withheld ?? []).map(
-    (w) => `Skill ${w.id} is held back: ${WITHHELD[w.why]}.`,
+    (w) =>
+      (w.why === "uncovered"
+        ? `Skill ${w.id}. Held: ${w.file} isn't covered by Hub's approval.`
+        : `Skill ${w.id} is held back: ${WITHHELD[w.why]}.`) +
+      (w.url ? ` ${w.url}` : ""),
   );
 
 export function skillPacksPrompt(packs: LaunchInput["skillPacks"]): string {

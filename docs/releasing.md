@@ -25,6 +25,9 @@ only: the form the cut and the promotion read), since the release bed
 would then run in full. To
 run the full bed on purpose, add a line `scope: full` to the annotation. Pushing the tag starts the release's dry run
 (`release-dry-run.yml`).
+Its plan stops red when `release-gates.yml` on `main` differs from the tag's
+(comments and the unit suite's steps aside), and names the job and step: a
+release runs `main`'s copy, so bring the two together and tag again.
 
 The dry run's serial jobs (plan, the checks and the tarball) can run on
 your own self-hosted runners, so a candidate doesn't wait behind

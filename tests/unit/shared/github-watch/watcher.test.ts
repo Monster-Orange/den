@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import { GithubWatcher } from "../../../../src/github/watch/watcher.js";
 import type { GithubWatchSettings } from "../../../../src/github/watch/settings.js";
 import type { Delivery } from "../../../../src/hub-link/hub-delivery.js";
 import { FakeGithub } from "./fake-github.js";
+import { tempDirs } from "../../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const A = "acme/north";
 const B = "acme/south";
@@ -488,7 +490,7 @@ describe("scope, list and cancel", () => {
 
 describe("the status line and the kept watches", () => {
   it("writes the status (remaining, reset, active, interval) to its file", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-ghwatch-"));
+    const dir = makeTemp("den-ghwatch-");
     try {
       const w = watcher({
         statusFile: path.join(dir, "status.json"),
@@ -515,7 +517,7 @@ describe("the status line and the kept watches", () => {
 
 describe("an idle watcher writes nothing", () => {
   it("with no watches, its rounds write neither the watches file nor the status file", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gh-watch-idle-"));
+    const dir = makeTemp("gh-watch-idle-");
     const file = path.join(dir, "github", "watches.json");
     const statusFile = path.join(dir, "github", "watch-status.json");
     const w = watcher({ file, statusFile });
@@ -529,7 +531,7 @@ describe("an idle watcher writes nothing", () => {
   });
 
   it("after its last watch is cancelled, later rounds leave the files alone", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gh-watch-idle-"));
+    const dir = makeTemp("gh-watch-idle-");
     const file = path.join(dir, "github", "watches.json");
     const statusFile = path.join(dir, "github", "watch-status.json");
     const w = watcher({ file, statusFile });

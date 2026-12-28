@@ -240,25 +240,37 @@ export function fakeBed({ den = "good", bed = "file" } = {}) {
       return t(arg[0], arg[1]);
     },
     locator(sel) {
-      const name = /data-feed="([^"]+)"/.exec(sel)?.[1];
+      let name = null;
       const row = () => {
-        const f = st.feeds.get(name);
+        const f = sel === "[data-feed-state]" && st.feeds.get(name);
         return f ? viewOf(f) : null;
       };
-      return {
+      const element = (v) => {
+        const word = den === "rawWords" ? v.state : t(`feed.st.${v.state}`);
+        const last = v.last_event_at
+          ? t("feed.last", { time: "10:04" })
+          : t("feed.noEvents");
+        const why = { textContent: `${word} · ${last}` };
+        return {
+          getAttribute: (a) => (a === "data-feed-state" ? v.state : null),
+          querySelectorAll: (q) => (q === "span" ? [why] : []),
+        };
+      };
+      const found = {
+        filter({ hasText }) {
+          name = hasText;
+          return found;
+        },
         async waitFor() {
           if (!row()) throw new Error(`${sel}: not on the page`);
         },
-        async evaluate() {
+        async evaluate(fn) {
           const v = row();
           if (!v) throw new Error(`${sel}: not on the page`);
-          return {
-            state: v.state,
-            st: den === "rawWords" ? v.state : t(`feed.st.${v.state}`),
-            last: v.last_event_at ? t("feed.last", { time: "10:04" }) : null,
-          };
+          return fn(element(v));
         },
       };
+      return found;
     },
   };
 

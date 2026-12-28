@@ -16,7 +16,7 @@ import {
 
 const tmps: string[] = [];
 const tmp = () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "s2886-"));
+  const d = makeTemp("s2886-");
   tmps.push(d);
   return d;
 };
@@ -180,6 +180,9 @@ import {
   type Route,
 } from "../../../src/outbox/outbox.js";
 import { outboxRoutes } from "../../../src/outbox/routes.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 describe("finding the session by the conversation id Den gave it (no pid guessing, one key file read)", () => {
   const make = () => {
@@ -288,7 +291,7 @@ describe("the one switch: the socket route off sends everything by typing, and n
 describe("counting copies of an id in the record (issue 2886)", () => {
   it("counts first and again copies, never a longer id", () => {
     const f = path.join(
-      fs.mkdtempSync(path.join(os.tmpdir(), "copies-")),
+      makeTemp("copies-"),
       "r.jsonl",
     );
     fs.writeFileSync(
@@ -307,7 +310,7 @@ describe("counting copies of an id in the record (issue 2886)", () => {
 describe("a line in Claude Code's own queue is not a delivery (issue 2886, trial dialog-stuck)", () => {
   const rec = (lines: object[]) => {
     const f = path.join(
-      fs.mkdtempSync(path.join(os.tmpdir(), "queue-")),
+      makeTemp("queue-"),
       "r.jsonl",
     );
     fs.writeFileSync(f, lines.map((l) => JSON.stringify(l)).join("\n"));
@@ -363,7 +366,7 @@ describe("is an id in the agent's own queue (issue 2886, trial busy)", () => {
   it("true for an enqueue entry only, false for a user message, nothing, or a longer id", () => {
     const f = (lines: object[]) => {
       const p = path.join(
-        fs.mkdtempSync(path.join(os.tmpdir(), "enq-")),
+        makeTemp("enq-"),
         "r.jsonl",
       );
       fs.writeFileSync(p, lines.map((l) => JSON.stringify(l)).join("\n"));
@@ -401,7 +404,7 @@ describe("is an id in the agent's own queue (issue 2886, trial busy)", () => {
 describe("only what reached the agent counts, not what it said or ran (issue 2886, late-copy count)", () => {
   const rec = (lines: object[]) => {
     const f = path.join(
-      fs.mkdtempSync(path.join(os.tmpdir(), "inbound-")),
+      makeTemp("inbound-"),
       "r.jsonl",
     );
     fs.writeFileSync(f, lines.map((l) => JSON.stringify(l)).join("\n"));

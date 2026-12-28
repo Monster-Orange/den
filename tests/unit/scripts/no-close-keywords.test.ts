@@ -1,8 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const SCRIPT = path.join(process.cwd(), "scripts", "no-close-keywords.mjs");
 
@@ -84,7 +86,7 @@ describe("the CI check", () => {
       GIT_AUTHOR_DATE: iso,
     });
     function repo() {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "noclose-hist-"));
+      const dir = makeTemp("noclose-hist-");
       const git = (env: Record<string, string>, ...a: string[]) =>
         spawnSync(
           "git",
@@ -181,7 +183,7 @@ describe("the CI check", () => {
   });
 
   it("fails on a commit in the range", () => {
-    const repo = fs.mkdtempSync(path.join(os.tmpdir(), "noclose-"));
+    const repo = makeTemp("noclose-");
     const git = (...a: string[]) =>
       spawnSync("git", a, {
         timeout: 90_000,

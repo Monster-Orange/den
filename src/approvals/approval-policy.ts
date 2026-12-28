@@ -111,6 +111,11 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "critical",
     why: "gives a teammate's Hub persona its own mode and commands: only the person allows that (issue 2344)",
   },
+  persona_copy_all: {
+    personal: "keep",
+    risk: "critical",
+    why: "publishes every persona's instructions to Hub as the person: only the person allows that (issue 2474)",
+  },
   hub_connect: {
     personal: "keep",
     risk: "critical",
@@ -142,6 +147,10 @@ export const HELD_WRITE_RISK: Readonly<
   agent_stop: {
     risk: "routine",
     why: "stops agents of the asker's own project; each stays resumable unless removed (issue 2125)",
+  },
+  agent_restart: {
+    risk: "routine",
+    why: "restarts agents of the asker's own project on the same conversation, at the end of their turn",
   },
   workspace_create: { risk: "routine", why: "adds an empty project" },
   repo_add: {

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -13,8 +13,7 @@ import {
 } from "./helpers/slow-git-server.js";
 
 const AGENTS = 140;
-const WATCH_MS = 6000;
-const OVER_BASELINE_MS = 400;
+const PRELOAD = path.join(__dirname, "helpers", "record-turns.mjs");
 
 interface Den {
   tmp: string;
@@ -48,35 +47,17 @@ async function startDen(agents: number): Promise<Den> {
       startedAt: now,
       stoppedAt: now,
     } as Parameters<typeof writeRecord>[1]);
-  const srv = await startSlowGitServer({ tmp, root, slow: [], delayS: 0 });
+  const srv = await startSlowGitServer({
+    tmp,
+    root,
+    slow: [],
+    delayS: 0,
+    preload: [PRELOAD],
+  });
   const den = { tmp, home, srv };
   dens.push(den);
   return den;
 }
-
-async function worstWait(srv: SlowGitServer): Promise<number> {
-  const a = srv.auth();
-  const end = Date.now() + WATCH_MS;
-  let worst = 0;
-  let probes = 0;
-  while (Date.now() < end) {
-    const p = await srv.timed("/api/server-info", a);
-    expect(p.status).toBe(200);
-    worst = Math.max(worst, p.ms);
-    probes++;
-    await new Promise((r) => setTimeout(r, 50));
-  }
-  expect(probes).toBeGreaterThan(10);
-  return worst;
-}
-
-let baseline = 0;
-
-beforeAll(async () => {
-  const empty = await startDen(0);
-  baseline = await worstWait(empty.srv);
-  await empty.srv.stop();
-}, 60_000);
 
 afterAll(async () => {
   for (const d of dens) {
@@ -85,12 +66,21 @@ afterAll(async () => {
   }
 });
 
+function turnsIn(den: Den): { most: number; records: number } {
+  const file = path.join(den.home, "record-turns.json");
+  return fs.existsSync(file)
+    ? JSON.parse(fs.readFileSync(file, "utf-8"))
+    : { most: 0, records: 0 };
+}
+
 describe("start-up upkeep: the one-time link migration of 140 agents", () => {
-  it("links them all, and /api/server-info's worst wait stays within 400 ms of the same runner's Den with no agents (one synchronous pass of all 140 took about 700)", async () => {
+  it("links them all, one record per turn of the server's event loop", async () => {
     const den = await startDen(AGENTS);
-    const worst = await worstWait(den.srv);
+    const end = Date.now() + 30_000;
+    while (turnsIn(den).records < AGENTS && Date.now() < end)
+      await new Promise((r) => setTimeout(r, 100));
+    expect(turnsIn(den)).toEqual({ most: 1, records: AGENTS });
     const linked = listRecords(den.home).filter((r) => r.project === "north");
     expect(linked.length).toBe(AGENTS);
-    expect(worst - baseline).toBeLessThan(OVER_BASELINE_MS);
   }, 60_000);
 });

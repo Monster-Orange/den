@@ -6,6 +6,8 @@ import {
   routeFiles,
   thisDen,
 } from "./claims.js";
+import { downWithoutRepo, repoDir } from "./gone-repo.js";
+import { markStackDown, markStackUp } from "./stack-down-mark.js";
 import { checkBranchDatabase } from "./branch-database.js";
 import { parseEdgeAliases, hasHosts } from "./edge-names.js";
 import { edgeHostNames } from "./edge-hosts.js";
@@ -15,7 +17,6 @@ import { stackRoutesFile, writeStackRoutes } from "./route-write.js";
 import type { StackServer } from "../../edge/server-routes.js";
 import { syncEdgeRoutes } from "../../edge/live-sync.js";
 import { settleWatches, type RouteWatch } from "../../edge/provider-check.js";
-import { clearRejected } from "../../edge/rejected-routes.js";
 import { createHash, randomBytes } from "crypto";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -53,12 +54,8 @@ import {
 } from "./takeover.js";
 import { assertRoutesFree } from "./route-write.js";
 import { deletedHolder, withStopped } from "./deleted-holder.js";
-import {
-  judgeStackRows,
-  ownEdgeNetworks,
-  startStopped,
-  usedByOthers,
-} from "./stack-rows.js";
+import { judgeStackRows, ownEdgeNetworks, startStopped } from "./stack-rows.js";
+import { downBeforeUnrouting } from "./stop-order.js";
 import { upServiceNames } from "./targets.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
@@ -185,18 +182,6 @@ export function assertStackOwned(
       `would act on them. Give the stack a project of its own (compose.name in ` +
       `the repo's .den.yml), or stop that project yourself.`,
   );
-}
-
-export function repoDir(s: StackConfig): string {
-  const dir = path.join(
-    s.repoPath ?? path.join(getReposRoot(), s.repo),
-    s.dir ?? "",
-  );
-  if (!fs.existsSync(dir))
-    throw new Error(
-      `stack ${s.name}: ${dir} does not exist (clone ${s.repo} first)`,
-    );
-  return dir;
 }
 
 function generatedEnv(
@@ -581,6 +566,7 @@ export function stackUp(
     }
     leaving?.run(opts.onLine, true);
     const dir = stackDir(ctx, s);
+    markStackUp(dir);
     fs.mkdirSync(dir, { recursive: true });
     writeFileAtomic(
       path.join(dir, "override.yml"),
@@ -661,28 +647,35 @@ function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
   return [...nets].filter((n) => !own.has(n)).sort();
 }
 
-export function stackDown(ctx: StackContext, s: StackConfig): void {
-  assertStackStoppable(ctx.edge, s.name, Object.keys(s.routes));
-  assertStackOwned(ctx, s, "down");
-  const routes = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
-  fs.rmSync(routes, { force: true });
-  clearRejected(ctx.edge.stateDir, path.basename(routes));
-  if (!ctx.server) syncEdgeRoutes(ctx.edge);
-  const edge = edgeContainer(ctx);
-  const dir = repoDir(s);
+function composeDown(ctx: StackContext, s: StackConfig): void {
   const override = path.join(stackDir(ctx, s), "override.yml");
   const args = fs.existsSync(override)
     ? overrideArgs(ctx, s)
     : baseArgs(ctx, s);
-  const project = projectName(s.name, ctx.workspace);
-  for (const n of stackNetworks(ctx, s))
-    if (!usedByOthers(ctx.edge, n, project))
-      run("docker", ["network", "disconnect", n, edge]);
   must("docker", [...args, "down"], {
-    cwd: dir,
+    cwd: repoDir(s),
     env: interpolationEnv(ctx, s),
     inherit: true,
   });
+}
+
+export function stackDown(ctx: StackContext, s: StackConfig): void {
+  assertStackStoppable(ctx.edge, s.name, Object.keys(s.routes));
+  assertStackOwned(ctx, s, "down");
+  const gone = downWithoutRepo(s, projectName(s.name, ctx.workspace));
+  const edge = edgeContainer(ctx);
+  const project = projectName(s.name, ctx.workspace);
+  downBeforeUnrouting({
+    edge: ctx.edge,
+    container: edge,
+    project,
+    networks: stackNetworks(ctx, s),
+    shared: !!ctx.server,
+    down: gone ?? (() => composeDown(ctx, s)),
+    rejoin: (cut) =>
+      joinEdge(ctx.edge, cut, edgeHostNames([ctx]), edgeAliases(edge), edge),
+  });
+  markStackDown(stackDir(ctx, s));
   const needs = providerServices(s);
   for (const p of s.uses) {
     const net = linkNetwork(s.name, p, ctx.workspace);
@@ -841,4 +834,4 @@ export function stackHealth(
   );
 }
 
-export { composeEnv, resolve, secretComposeEnv };
+export { composeEnv, repoDir, resolve, secretComposeEnv };

@@ -12,6 +12,9 @@ import {
   recordHeldId,
   recordTakenBackId,
 } from "../../../src/outbox/record-reader.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const A = "agent-1";
 const FROM: Sender = { kind: "agent", name: "den-builder" };
@@ -28,7 +31,7 @@ const mem = () => {
 describe("a held-peer line in the agent's record (issue 2886, declined)", () => {
   const file = (lines: object[]) => {
     const p = path.join(
-      fs.mkdtempSync(path.join(os.tmpdir(), "held-")),
+      makeTemp("held-"),
       "r.jsonl",
     );
     fs.writeFileSync(p, lines.map((l) => JSON.stringify(l)).join("\n"));
@@ -188,7 +191,7 @@ describe("a person's No is never overridden by typing (issue 2886, declined)", (
 describe("a person pulled the queued message back into the input (issue 2886, popAll)", () => {
   const file = (ops: string[]) => {
     const p = path.join(
-      fs.mkdtempSync(path.join(os.tmpdir(), "popall-")),
+      makeTemp("popall-"),
       "r.jsonl",
     );
     fs.writeFileSync(

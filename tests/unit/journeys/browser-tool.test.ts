@@ -1,7 +1,6 @@
 
 import { describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 
 import {
@@ -16,6 +15,9 @@ import {
 import { SnapshotStore } from "../../../src/gate/pillars/journeys/tools/snapshot-store.js";
 import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const WEB_BASE = "http://localhost:3000";
 const API_BASE = "http://localhost:8000";
@@ -148,7 +150,7 @@ function makeToolset(harness: Harness): {
   ledger: RunLedger;
   reportDir: string;
 } {
-  const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-snap-"));
+  const reportDir = makeTemp("jrn-snap-");
   const store = new SnapshotStore(reportDir);
   const ledger = new RunLedger(testLedgerRegistry());
   const toolset = buildBrowserToolset({
@@ -614,7 +616,7 @@ describe("buildBrowserToolset — waiting and disposal", () => {
 
 describe("SnapshotStore", () => {
   it("allocates deterministic zero-padded sequence names", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-store-"));
+    const dir = makeTemp("jrn-store-");
     const store = new SnapshotStore(dir);
 
     const captured: string[] = [];
@@ -639,7 +641,7 @@ describe("SnapshotStore", () => {
   });
 
   it("suppressed entries never invoke capture and carry a null path", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-store-"));
+    const dir = makeTemp("jrn-store-");
     const store = new SnapshotStore(dir);
     const capture = jest.fn(async () => undefined);
 
@@ -658,7 +660,7 @@ describe("SnapshotStore", () => {
   });
 
   it("records capture failures in the index instead of throwing (review finding 9)", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-store-"));
+    const dir = makeTemp("jrn-store-");
     const store = new SnapshotStore(dir);
 
     const entry = await store.persist({
@@ -676,7 +678,7 @@ describe("SnapshotStore", () => {
   });
 
   it("creates the snapshots dir under the report dir", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-store-"));
+    const dir = makeTemp("jrn-store-");
     const store = new SnapshotStore(dir);
     await store.persist({
       action: "navigate",

@@ -7,6 +7,7 @@ import {
 } from "./findings.js";
 import { measureOf } from "./improved.js";
 import type { ApplyUndo, CoachUndo } from "./undo.js";
+import type { CoachToldLog } from "./told.js";
 
 export const COACH_APPLY_ROUTES = [
   "/api/coach/apply",
@@ -30,6 +31,7 @@ function coachAskFor(
   const given: Record<string, number | undefined> =
     {
       subagent_opus: { n: e.subagent_opus_pct, calls: e.subagent_calls },
+      subagent_fork: { forks: e.fork_calls, calls: e.subagent_calls },
       polling: { n: e.polls_per_day },
       denials: { n: e.denials_per_day },
       ask_r12: { n: e.asks, pct: e.ask_r12_pass_pct },
@@ -104,7 +106,8 @@ export interface CoachApplyDeps {
   ) => void;
   personaOf?: PersonaOf;
   running: (agent: string) => Promise<boolean>;
-  tell: (agent: string, text: string) => void;
+  tell: (agent: string, text: string) => unknown;
+  told?: CoachToldLog;
   projectExists?: (ws: string) => boolean;
   now?: () => number;
 }
@@ -306,7 +309,26 @@ async function tellAgent(
     );
     return true;
   }
-  d.tell(f.agent, tellText(f));
+  const at = d.told?.read()[f.id];
+  if (at) {
+    d.sendJson(
+      res,
+      {
+        ok: false,
+        code: "already_told",
+        at,
+        error: `${f.agent} already has this.`,
+      },
+      409,
+    );
+    return true;
+  }
+  d.told?.mark(f.id, new Date(d.now?.() ?? Date.now()).toISOString());
+  const forget = () => d.told?.unmark(f.id);
+  void new Promise((ok) => ok(d.tell(f.agent, tellText(f)))).then(
+    (r) => r === "told" || forget(),
+    forget,
+  );
   d.audit(req, {
     verb: "coach-tell",
     detail: `Coach finding ${f.id}: told ${f.agent}`,

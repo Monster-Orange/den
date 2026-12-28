@@ -33,6 +33,7 @@ afterEach(cleanup, 30_000);
 const NOW = engineVersion()!;
 const OLD = "0.0.1-old";
 const REFRESHED = "bell.m.agentsRefreshed";
+const ASKING = "bell.m.agentsRefreshedAsking";
 
 const SHELL = (cmd: string) =>
   `/bin/zsh -c source /home/x/.claude/shell-snapshots/snapshot-zsh-1-ab.sh && eval '${cmd}' \\< /dev/null && pwd -P >| /tmp/claude-1-cwd`;
@@ -136,6 +137,7 @@ async function started(o: { ended?: boolean } = {}) {
       pollMs: 20,
       slot: async () => () => undefined,
       onDone: (x: RestartOutcome) => done.push(x),
+      readiness: async () => "ready",
       ...more,
     });
   const run = (more: Record<string, unknown> = {}) => {
@@ -202,6 +204,41 @@ describe("issue 390: after a good update, agents on older Den tools restart at i
     expect(t.done[0]?.outcome).toBe("restarted");
     expect(t.r.made).toHaveLength(2);
   });
+
+  it("issue 3334: one on a dialog is named as needing an answer, not restarted", async () => {
+    const t = await started();
+    for (const id of ["second", "third"]) {
+      expect(
+        await cmdAgents(
+          ["start", "-w", "north", "--persona", "planner", "--id", id],
+          t.r.deps,
+        ),
+      ).toBe(0);
+      await settle();
+      transcript(t.r, readRecord(t.r.stateDir, id)!.resumeToken!, true);
+    }
+    for (const id of ["planner", "second", "third"]) {
+      const rec = readRecord(t.r.stateDir, id)!;
+      writeRecord(t.r.stateDir, { ...rec, denVersion: OLD });
+    }
+    updateState(t.r.stateDir, "good");
+    let looked = 0;
+    await t.run({
+      readiness: async (id: string) =>
+        id === "second" ? "dialog" : looked++ ? "ready" : "starting",
+    });
+    await until(() => t.done.length === 3);
+    await until(() => t.notes(ASKING).length > 0);
+    await until(() =>
+      t.notes(ASKING).some((n) => String(n.msg?.vars?.ids).includes(", ")),
+    );
+    const vars = t.notes(ASKING).at(-1)!.msg!.vars!;
+    expect(String(vars.ids).split(", ").sort()).toEqual(["planner", "third"]);
+    expect(vars).toMatchObject({ waiting: "second", n: 2, v: NOW });
+    expect(
+      t.notes(REFRESHED).map((n) => String(n.msg?.vars?.ids)),
+    ).not.toContain("second");
+  }, 60_000);
 
   it("with the setting off, none restart", async () => {
     const t = await started();

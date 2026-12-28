@@ -47,15 +47,15 @@ function harness(over: Partial<CoachApplyDeps> = {}) {
     sendJson: (_res, b, status = 200) =>
       void sent.push({ status, body: b as Record<string, unknown> }),
     approve: () => ({ ok: true, session: "s" }),
-      decide: () => Promise.resolve({ ok: true }),
-      undo: {
-        start: (persona, workspace) => ({ persona, workspace, before: null }),
-        finish: (start) => ({ ...start, after: null }),
-        stands: () => true,
-        run: () => true,
-      },
-      unlink: () => undefined,
-      notAPerson: () => false,
+    decide: () => Promise.resolve({ ok: true }),
+    undo: {
+      start: (persona, workspace) => ({ persona, workspace, before: null }),
+      finish: (start) => ({ ...start, after: null }),
+      stands: () => true,
+      run: () => true,
+    },
+    unlink: () => undefined,
+    notAPerson: () => false,
     readBody: () => Promise.resolve(body),
     audit: (_req, e) => void audits.push(e),
     running: () => Promise.resolve(true),
@@ -118,8 +118,7 @@ describe("POST /api/coach/apply", () => {
     expect(h.audits).toEqual([
       {
         verb: "coach-apply",
-        detail:
-          "Coach finding subagent_opus:builder: applied [a1]",
+        detail: "Coach finding subagent_opus:builder: applied [a1]",
       },
     ]);
   });
@@ -262,5 +261,70 @@ describe("POST /api/coach/apply", () => {
     }
     const get = await h.call("GET", {});
     expect(get.last.status).toBe(405);
+  });
+});
+
+describe("issue 3379: one Tell per finding", () => {
+  it("refuses a repeat Tell for a finding", async () => {
+    const said: Record<string, string> = {};
+    const tells: string[] = [];
+    const h = harness({
+      readBody: () => Promise.resolve('{"id":"polling:builder"}'),
+      tell: (agent) => {
+        tells.push(agent);
+        return Promise.resolve("told");
+      },
+      told: {
+        read: () => said,
+        mark: (id, at) => void (said[id] = at),
+        unmark: (id) => void delete said[id],
+        keep: () => undefined,
+      },
+    });
+    const tell = () =>
+      handleCoachApplyRoute(
+        { method: "POST" } as http.IncomingMessage,
+        {} as http.ServerResponse,
+        "/api/coach/tell",
+        h.d,
+      );
+    await tell();
+    await tell();
+    expect(tells).toHaveLength(1);
+    expect(h.sent.map((s) => [s.status, s.body.code])).toEqual([
+      [202, undefined],
+      [409, "already_told"],
+    ]);
+  });
+});
+
+describe("issue 3379: a Tell that never arrives isn't kept as sent", () => {
+  it.each([
+    ["stopped", () => Promise.resolve("stopped")],
+    ["not_typed", () => Promise.resolve("not_typed")],
+    ["thrown", () => Promise.reject(new Error("x"))],
+  ])("%s: it can be sent again", async (_name, result) => {
+    const said: Record<string, string> = {};
+    const h = harness({
+      readBody: () => Promise.resolve('{"id":"polling:builder"}'),
+      tell: result,
+      told: {
+        read: () => said,
+        mark: (id, at) => void (said[id] = at),
+        unmark: (id) => void delete said[id],
+        keep: () => undefined,
+      },
+    });
+    const tell = () =>
+      handleCoachApplyRoute(
+        { method: "POST" } as http.IncomingMessage,
+        {} as http.ServerResponse,
+        "/api/coach/tell",
+        h.d,
+      );
+    await tell();
+    await new Promise((r) => setImmediate(r));
+    await tell();
+    expect(h.sent.map((s) => s.status)).toEqual([202, 202]);
   });
 });

@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
+import realFs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { writeFileAtomic } from "../../src/shared/atomic-write.js";
@@ -76,5 +77,23 @@ describe("writeFileAtomic", () => {
     fs.mkdirSync(path.join(f, "inner"), { recursive: true });
     expect(() => writeFileAtomic(f, "x")).toThrow();
     expect(fs.readdirSync(d)).toEqual(["taken"]);
+  });
+
+  it("forces the file to disk unless told it can be made again", () => {
+    const d = tmp();
+    const f = path.join(d, "state.json");
+    const write = jest.spyOn(realFs, "writeFileSync");
+    try {
+      writeFileAtomic(f, "a", { mode: 0o600 });
+      writeFileAtomic(f, "b", { mode: 0o600, rebuildable: true });
+      expect(
+        write.mock.calls.map((c) => (c[2] as { flush?: boolean }).flush),
+      ).toEqual([true, false]);
+    } finally {
+      write.mockRestore();
+    }
+    expect(fs.readFileSync(f, "utf-8")).toBe("b");
+    expect(modeOf(f)).toBe(0o600);
+    expect(fs.readdirSync(d)).toEqual(["state.json"]);
   });
 });

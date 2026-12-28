@@ -16,6 +16,7 @@ import {
   TURN_POLL_MS,
 } from "./lifecycle-cli.js";
 import { removeRecords } from "./relaunch-cli.js";
+import { agentOnPrompt } from "./screen-dialog.js";
 import type { HeldOpCheck } from "./held-ops-cli.js";
 
 export const AGENT_STOP_MAX = 50;
@@ -118,7 +119,8 @@ export async function checkAgentStop(
     entries.push({ agent: id, project: rec.workspace, reason });
     const shown = rec.displayName ?? id;
     const running = !rec.stoppedAt;
-    const mid = running && (await agentBusy(d, rec)) !== false;
+    const asking = running && (await agentOnPrompt(d, rec.id));
+    const mid = running && !asking && (await agentBusy(d, rec)) !== false;
     const blockers = remove ? deps.blockers(id) : [];
     if (blockers.length) blocked.push(`${id}: ${blockers.join(", ")}`);
     lines.push(
@@ -131,7 +133,12 @@ export async function checkAgentStop(
               "It is mid-turn: Den stops it when its turn ends.",
               "ap.det.agent_stop.midturn",
             )
-          : rl("It is idle: Den stops it now.", "ap.det.agent_stop.idle"),
+          : asking
+            ? rl(
+                "It is waiting on a prompt: Den stops it now.",
+                "ap.det.agent_stop.prompt",
+              )
+            : rl("It is idle: Den stops it now.", "ap.det.agent_stop.idle"),
     );
   }
   if (blocked.length)
@@ -251,7 +258,10 @@ export async function runAgentStop(
       }
       await new Promise((r) => setTimeout(r, o.pollMs ?? TURN_POLL_MS));
       try {
-        busy = await agentBusy(d, agentRecord(d, e.agent, e.project));
+        const rec = agentRecord(d, e.agent, e.project);
+        busy = (await agentOnPrompt(d, e.agent))
+          ? false
+          : await agentBusy(d, rec);
       } catch {
         busy = false;
       }
@@ -263,7 +273,10 @@ export async function runAgentStop(
     let busy: boolean | null = false;
     try {
       const rec = agentRecord(d, e.agent, e.project);
-      busy = rec.stoppedAt ? false : await agentBusy(d, rec);
+      busy =
+        rec.stoppedAt || (await agentOnPrompt(d, e.agent))
+          ? false
+          : await agentBusy(d, rec);
     } catch (err) {
       failed.push({ agent: e.agent, error: (err as Error).message });
       continue;

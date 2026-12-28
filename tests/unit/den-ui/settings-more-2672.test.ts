@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
-import { settingsShellHtml } from "../../../packages/den-ui/src/settings-shell.js";
+import {
+  settingsShellHtml,
+  type ShellRow,
+} from "../../../packages/den-ui/src/settings-shell.js";
 
 type Spec = Parameters<typeof settingsShellHtml>[0];
 const shell = (rows: unknown[]) =>
@@ -141,5 +144,51 @@ describe("den-ui settings shell: More", () => {
     expect(h.lastIndexOf('class="dn-k-gh"')).toBeGreaterThan(
       h.indexOf('data-entry="b"'),
     );
+  });
+
+  it("keeps a list row with a see-all link shown and draws its link", () => {
+    const list: ShellRow = {
+      kind: "list",
+      id: "l",
+      label: "L",
+      rows: [{ title: "One" }],
+      more: { label: "See all", href: "/all" },
+    };
+    const h = shell([row("a"), list]);
+    expect(ids(h)).toEqual(["a", "l"]);
+    expect(button(h)).toBeUndefined();
+    expect(h).not.toContain("dn-k-morebox");
+    expect(h).toContain('<a class="dn-k-more" href="/all">See all</a>');
+    const entries = JSON.parse(
+      (/data-dn-entries="([^"]*)"/.exec(h)?.[1] ?? "[]").replace(
+        /&quot;/g,
+        '"',
+      ),
+    );
+    expect(entries).toEqual([
+      { id: "a", label: "A" },
+      { id: "l", label: "L" },
+    ]);
+  });
+
+  it("still folds a row marked more next to a list row with a see-all link", () => {
+    const list: ShellRow = {
+      kind: "list",
+      id: "l",
+      label: "L",
+      rows: [{ title: "One" }],
+      more: { label: "See all", href: "/all" },
+    };
+    const folded: ShellRow = {
+      kind: "action",
+      id: "b",
+      label: "B",
+      buttons: [],
+      more: true,
+    };
+    const h = shell([list, folded]);
+    expect(ids(h)).toEqual(["l", "b"]);
+    expect(button(h)).toContain('data-dn-count="1"');
+    expect(ids(box(h))).toEqual(["b"]);
   });
 });

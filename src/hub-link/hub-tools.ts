@@ -235,6 +235,7 @@ interface Launch {
   at: string;
   hash?: string;
   known?: string;
+  blind?: boolean;
 }
 
 const now = () => new Date().toISOString();
@@ -271,6 +272,7 @@ export class HubToolsWatch {
               at: l.at,
               ...(typeof l.hash === "string" ? { hash: l.hash } : {}),
               ...(typeof l.known === "string" ? { known: l.known } : {}),
+              ...(l.blind === true ? { blind: true } : {}),
             });
       if (isRecord(raw?.tried))
         for (const [id, h] of Object.entries(raw.tried))
@@ -330,7 +332,9 @@ export class HubToolsWatch {
         const unchecked = this.answered === false;
         let hash = unchecked ? UNKNOWN : this.live?.hash;
         if (hash === UNKNOWN) delete this.tried[a.id];
-        if (!prev && s?.conv === a.conv && !this.d.reloadsInPlace(a.id)) {
+        const noted =
+          !prev && s?.conv === a.conv && !this.d.reloadsInPlace(a.id);
+        if (noted) {
           if (atOrBefore(s.at, a.launchedAt)) hash = s.hash;
           else {
             hash = UNKNOWN;
@@ -343,6 +347,7 @@ export class HubToolsWatch {
           ...(unchecked && hash === UNKNOWN && this.live
             ? { known: this.live.hash }
             : {}),
+          ...(unchecked && !this.live && !noted ? { blind: true } : {}),
         });
       }
       dirty = true;
@@ -371,7 +376,9 @@ export class HubToolsWatch {
       let s = this.seen[a.id];
       let launch = this.launches.get(a.id);
       if (
-        launch?.known === live.hash &&
+        launch &&
+        (launch.known === live.hash ||
+          (launch.hash === UNKNOWN && launch.blind)) &&
         this.d.loadedSince?.(a.id, launch.at)
       ) {
         launch = { at: launch.at, hash: live.hash };

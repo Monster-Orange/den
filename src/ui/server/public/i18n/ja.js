@@ -728,6 +728,21 @@
     "dlg.close": "閉じる",
     "dlg.keep": "残す",
     "dlg.delete": "削除",
+    "dlg.delStacks": "スタックは停止し、データは残ります。",
+    "dlg.stkMayN":
+      "「{ws}」はまだ削除されていません。{n} 個のスタックが実行中の可能性があります。",
+    "dlg.stkMay1":
+      "「{ws}」はまだ削除されていません。スタックが 1 個実行中の可能性があります。",
+    "dlg.stkRunN":
+      "「{ws}」はまだ削除されていません。{n} 個のスタックが実行中です。",
+    "dlg.stkRun1":
+      "「{ws}」はまだ削除されていません。スタックが 1 個実行中です。",
+    "dlg.stkLineN": "次のスタックを停止できませんでした: {names}。",
+    "dlg.stkLine1": "スタック {names} を停止できませんでした。",
+    "dlg.stkDocker": "Docker が応答しませんでした。",
+    "dlg.stkDataN": "データはそのままです。",
+    "dlg.stkData1": "データはそのままです。",
+    "dlg.stkRetry": "もう一度試す",
     "dlg.delProjT": "「{ws}」を削除しますか?",
     "dlg.delEmpty": "リポジトリもエージェントもありません。",
     "dlg.delRest":
@@ -1954,7 +1969,7 @@
       "オンにすると、Hub に接続したプロジェクトで Den が起動するすべてのエージェントの指示にデリバリーループが入ります。要件ドキュメントは Hub に、issue は完全な形でリンク、レビューとフィードバックは Hub のスレッドで、ステータスは git から。オフにすると、プロジェクトがオンにしない限り、ここのすべてのプロジェクトで外れます。エージェントの次の起動から反映されます。",
     "set.agents.hub_skills": "Hub のスキル",
     "set.agents.hub_skills.d":
-      "オンにすると、Den は Hub で承認されたスキルのコピーを保持し、Claude Code エージェントに次の起動時に渡します。コードを含むバージョンは保留されます。オフの場合、Den は何も取得せず、何も渡しません。",
+      "オン（Hub を接続したときの既定）にすると、Den は Hub で承認されたスキルのコピーを保持し、Claude Code エージェントに次の起動時に渡します。コードを含むバージョンは、会社のオーナーまたは管理者が Hub で承認した場合にのみ渡されます。オフの場合、Den は何も取得せず、何も渡しません。",
     "set.agents.hub_new_text_versions": "新しいテキストのバージョン",
     "set.agents.hub_new_text_versions.d":
       "共有ペルソナのテキストに、承認された新しいバージョンが出たときの Den の動作です。承認されたら使う: エージェントは次の起動で取り込みます。先に確認する: 新しいバージョンを許可するまで、Den はエージェントを今のバージョンのままにします。より多くの権限を求めるバージョンは、常にあなたの許可を待ちます。__DEN_CLI__ config hub.new_text_versions=auto",
@@ -2297,7 +2312,9 @@
     "ag.new.skillFrom.project": "{name} から",
     "ag.new.skillFrom.persona": "{name} から",
     "ag.new.skillHeldCode":
-      "コードを含みます。Den はコードを含むスキルをまだ実行しません。",
+      "会社のオーナーまたは管理者が承認していないコードを含みます。",
+    "ag.new.skillHeldUncovered": "保留: {file} は Hub の承認の対象外です。",
+    "ag.new.skillHeldLink": "Hub で開く",
     "ag.new.skillHeldOwn": "同じ名前のご自身のプラグインが使われます。",
     "ag.new.skillHeldBad": "Den のコピーを読み取れません。",
     "ag.new.adv": "詳細設定: モデルと権限",
@@ -2545,6 +2562,7 @@
       "プロジェクト {project} のモードを変更: {from} → {to}",
     "ap.do.agent_folder": "エージェント {agent} を {where} に移動",
     "ap.do.agent_stop": "{project} のエージェント {count} 件を停止",
+    "ap.do.agent_restart": "{project} のエージェント {count} 件を再起動",
     "ap.do.embed_key_create":
       "{origin} が {project} の {agent} にメッセージを送り、状態を読めるようにする",
     "ap.do.embed_key_revoke":
@@ -2619,8 +2637,10 @@
       "マシンのランナーは非公開リポジトリでのみ起動します。{repo} が公開リポジトリなら、人がこのプロジェクトで公開リポジトリを許可しない限り起動しません。",
     "ap.det.gate_runner_entry_set.remove":
       "設定の「CI ランナーのエントリ」でいつでも削除できます。",
-    "ap.do.host_login_agent_install": "{repo} のログインエージェント {label} をインストール",
-    "ap.do.host_login_agent_uninstall": "{repo} のログインエージェント {label} を削除",
+    "ap.do.host_login_agent_install":
+      "{repo} のログインエージェント {label} をインストール",
+    "ap.do.host_login_agent_uninstall":
+      "{repo} のログインエージェント {label} を削除",
     "ap.det.login_agent.repo": "リポジトリ: {repo}",
     "ap.det.login_agent.command": "コマンド: {command}",
     "ap.det.login_agent.label": "LaunchAgent: {label}",
@@ -2633,12 +2653,15 @@
     "ap.det.login_agent.calendar": "plist が指定する日時に実行します。",
     "ap.det.login_agent.kept": "停止すると macOS が再び起動します。",
     "ap.det.login_agent.other": "{keys} の条件でも実行します。",
-    "ap.det.login_agent.later": "実行されるファイルを後で変更しても、再び確認は求められません。",
+    "ap.det.login_agent.later":
+      "実行されるファイルを後で変更しても、再び確認は求められません。",
     "ap.det.login_agent.checkout": "チェックアウト: {path}",
     "ap.det.login_agent.stdout": "出力を {file} に追記します",
     "ap.det.login_agent.stderr": "エラー出力を {file} に追記します",
-    "ap.det.login_agent.session": "macOS のログイン種別が {types} のときだけ読み込みます。",
-    "ap.det.login_agent.unmerged": "このコミットはリモートのメインブランチにないため、誰もレビューしていない可能性があります。",
+    "ap.det.login_agent.session":
+      "macOS のログイン種別が {types} のときだけ読み込みます。",
+    "ap.det.login_agent.unmerged":
+      "このコミットはリモートのメインブランチにないため、誰もレビューしていない可能性があります。",
     "ap.det.login_agent.commit": "コミット: {commit}",
     "ap.do.host_restart": "エージェントの手が空いたらターミナルホストを再起動",
     "ap.det.host_restart.wait":
@@ -2782,12 +2805,20 @@
     "ap.det.agent_stop.stopped": "すでに停止しています。",
     "ap.det.agent_stop.midturn":
       "ターンの途中です: ターンが終わると Den が停止します。",
+    "ap.det.agent_stop.prompt":
+      "プロンプトの応答待ちです: Den はいますぐ停止します。",
     "ap.det.agent_stop.idle": "待機中です: Den が今すぐ停止します。",
     "ap.det.agent_stop.remove":
       "停止後にそれぞれ削除されます: 履歴は監査に残ります。",
     "ap.det.agent_stop.resumable": "それぞれ再開できます: 削除ではありません。",
     "ap.det.agent_stop.self":
       "この一覧には依頼したエージェント自身が含まれます: それも停止し、あなたへの返答はそこで終わります。",
+    "ap.det.agent_restart.reason": "理由: {v}",
+    "ap.det.agent_restart.stopped": "停止しています: 再起動では起動しません。",
+    "ap.det.agent_restart.midturn":
+      "ターンの途中です: ターンが終わったら Den が再起動します。",
+    "ap.det.agent_restart.idle": "待機中です: Den が今すぐ再起動します。",
+    "ap.det.agent_restart.conversation": "それぞれ会話は引き継がれます。",
     "ap.det.agent_mode.loosens":
       "これにより、{agent} はあなたに確認せずに動けるようになります。",
     "ap.det.agent_mode.now": "現在: 独自のモード、{mode}",
@@ -3161,6 +3192,7 @@
     "crit.k.agent_mode": "エージェントのモードを変更",
     "crit.k.agent_folder": "エージェントのフォルダーを変更",
     "crit.k.agent_stop": "エージェントを停止",
+    "crit.k.agent_restart": "エージェントを再起動",
     "crit.k.agent_sandbox_set": "エージェントのサンドボックスを変更",
     "crit.k.agent_import": "他の場所からエージェントを取り込む",
     "crit.k.persona_create": "ペルソナを作成",
@@ -3307,6 +3339,16 @@
       "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
     "pe.whatHub":
       "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
+    "ap.do.persona_copy_all": "{count} 件のペルソナを Hub にコピー",
+    "crit.k.persona_copy_all": "すべてのペルソナを Hub にコピー",
+    "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",
+    "ap.det.persona_copy_all.skip_match":
+      "{id}: すでに Hub にあるため変更しません",
+    "ap.det.persona_copy_all.rename":
+      "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
+    "ap.det.persona_copy_all.hub": "コピー先の Hub: {hub}",
+    "ap.det.persona_copy_all.then":
+      "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
     "pe.f.label": "表示",
     "pe.f.all": "すべて",
     "pe.f.hub": "Hub から",
@@ -3463,12 +3505,14 @@
     "ag.band.thisDen": "この Den",
     "ag.thisDen.coach": "Coach: 実行する価値のある提案 {n} 件 ›",
     "ag.thisDen.neverState": "一度も起動していません",
-    "ag.thisDen.what": "この __DEN_TITLE__ についての質問に答え、許可した変更を行います。",
+    "ag.thisDen.what":
+      "この __DEN_TITLE__ についての質問に答え、許可した変更を行います。",
     "ag.thisDen.start": "開始",
     "ag.thisDen.startW": "{name} を開始しています…",
     "ag.thisDen.startS": "{name} を開始しました",
     "ag.thisDen.startF": "{name} を開始できませんでした",
-    "sa.never": "{name} はまだ起動していません。Coach は起動しなくても動きます。",
+    "sa.never":
+      "{name} はまだ起動していません。Coach は起動しなくても動きます。",
     "ag.chip.needs": "対応が必要",
     "ag.chip.needsWhy": "対応が必要 · {why}",
     "ag.chip.done": "完了",
@@ -3524,6 +3568,8 @@
     "peek.chipRunning": "実行中",
     "peek.connecting": "{name} に接続中…",
     "peek.noConnect": "{name} のターミナルに接続できませんでした。",
+    "peek.noOpen": "{name} のターミナルを開くことはできません。",
+    "peek.noOpenWhy": "{name} のターミナルを開くことはできません: {why}",
     "peek.retry": "再試行",
     "peek.finished":
       "{name} は見ている間に完了しました。今はあなたにとってアイドルです。",
@@ -3608,6 +3654,8 @@
     "bell.m.rsFailed": "{id} は再起動されませんでした",
     "bell.m.rsUnknown":
       "{id} は再起動されませんでした: Den はターンの終了を判定できません",
+    "bell.m.agentsRefreshedAsking":
+      "Den {v} のツールのために再起動: {ids}。回答が必要: {waiting}",
     "bell.m.agentsRefreshed":
       "Den {v} のツールを読み込むため再起動しました: {ids}",
     "bell.m.noHub": "{n} 件のエージェントが Hub なしで起動しました",
@@ -3700,7 +3748,7 @@
     "bell.coach.today": "今日 {time}",
     "bell.m.coachWorth":
       "Coach が、やる価値のあることを {count} 件見つけました。最も大きいのは {agent} です。",
-    "bell.m.stuckDialog": "{name} があなたを待っています: {line}",
+    "bell.m.stuckDialog": "{name} は停止中で、回答が必要です: {line}",
     "bell.m.stuckDialogs": "{n} 件のエージェントがあなたを待っています",
     "bell.m.capHeld":
       "{name} は起動しませんでした: {limit} のうち {n} のエージェントが動いています（{key}）。1 つ止めるか、{key} を上げてください。",
@@ -4041,8 +4089,7 @@
     "sa.fresh.w": "新しい {name} を起動しています…",
     "sa.fresh.done": "完了: 新しい {name} が動いています。",
     "sa.fresh.fail": "新しい {name} を起動できませんでした。",
-    "sa.failed":
-      "起動しませんでした：{why}。",
+    "sa.failed": "起動しませんでした：{why}。",
     "sa.unread":
       "エージェントの状態を読めませんでした。Web サーバーは動いていますか？",
     "sa.none.h": "エージェントを動かせるランタイムがまだありません",
@@ -4172,8 +4219,28 @@
     "co.im.tellFail": "{agent} に伝えられませんでした。動いていますか？",
     "co.im.allow": "許可する",
     "co.im.times": "{n} 回拒否",
-    "co.im.refused":
-      "許可するものにチェックを入れてください。残りは、もう求めないようエージェントに指示します。",
+    "co.im.line": "下のペルソナ行で対応",
+    "co.im.commands": "コマンド",
+    "co.im.days": "過去 {days} 日間。",
+    "co.im.noCommands": "過去 {days} 日間に拒否されたコマンドはありません。",
+    "co.im.lines": "{persona} ペルソナに追加する行",
+    "co.im.files": "読めなかったファイル",
+    "co.im.files.lead":
+      "過去 {days} 日間に Read が {n} 回拒否されました。パスは最大 3 件です:",
+    "co.im.files.none":
+      "過去 {days} 日間に Read が {n} 回拒否されました。Den はどのファイルかを保存していません。",
+    "co.im.hidden":
+      "このファイルはどの設定でも開けないため、許可するものはありません。",
+    "co.ap.will": "適用すると:",
+    "co.ap.will.line":
+      "上の行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
+    "co.ap.will.lines":
+      "上の {n} 行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
+    "co.ap.will.files":
+      "どの設定でも開けないファイルを要求しないよう {agent} に伝えます。",
+    "co.ap.will.allow":
+      "{agent} が {rule} を確認なしで実行できるようにします。",
+    "co.im.path.later": "ここからファイルを許可することは、まだできません。",
     "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
     "co.im.editLabel": "追加する文章",
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
@@ -4207,9 +4274,13 @@
     "co.ap.rev.denials": "はい：{persona} のペルソナを編集します。",
     "co.ap.apply": "適用",
     "co.ap.proposed": "提案する変更: {change}",
+    "co.ap.change.subagent_fork":
+      "{agent} のペルソナ（{persona}）に、調査と確認には fork ではなく汎用サブエージェントを使うよう指示します。",
     "co.ap.change.subagent_opus":
       "{persona} のサブエージェントのモデルを Sonnet にします。",
+    "co.ap.rev.subagent_fork": "はい：{persona} のペルソナを編集してください。",
     "co.ap.rev.subagent_opus": "はい: {persona} のペルソナで元に戻せます。",
+    "co.ap.now.subagent_fork": "{persona} に新しい指示が入りました。",
     "co.ap.now.subagent_opus":
       "{persona} のサブエージェントのモデルは Sonnet になりました。",
     "co.ap.none": "この指摘には Coach が提案する変更はありません。",
@@ -4247,23 +4318,31 @@
     "bell.coach.rev": "元に戻せるか",
     "co.f.dismiss": "閉じる",
     "co.pg.h": "コーチ",
-    "co.pg.sub": "この __DEN_TITLE__ のエージェントの働き方を見て、変更を提案します。自分では何も変えません。",
+    "co.pg.sub":
+      "この __DEN_TITLE__ のエージェントの働き方を見て、変更を提案します。自分では何も変えません。",
     "co.pg.today": "今日 {time}",
     "co.pg.tomorrow": "明日 {time}",
     "co.pg.run.line": "前回の実行は{last}。次回は{next}。",
     "co.pg.run.never": "次回の実行は{next}。",
-    "co.pg.first": "コーチはまだ実行されていません。この __DEN_TITLE__ のエージェントの直近7日間の働き方（あなたへの質問、拒否、ポーリング、トークン）を読み、変える価値のあることを一覧にします。自分では何も変えません。以後は毎朝 {time} に実行します。",
-    "co.pg.running": "この __DEN_TITLE__ のエージェントを読んでいます：{done} / {total}。このページを離れても大丈夫です。",
-    "co.pg.failed": "{when} の実行は失敗しました：{agent} の記録を読み込めませんでした（{reason}）。",
+    "co.pg.first":
+      "コーチはまだ実行されていません。この __DEN_TITLE__ のエージェントの直近7日間の働き方（あなたへの質問、拒否、ポーリング、トークン）を読み、変える価値のあることを一覧にします。自分では何も変えません。以後は毎朝 {time} に実行します。",
+    "co.pg.running":
+      "この __DEN_TITLE__ のエージェントを読んでいます：{done} / {total}。このページを離れても大丈夫です。",
+    "co.pg.failed":
+      "{when} の実行は失敗しました：{agent} の記録を読み込めませんでした（{reason}）。",
     "co.pg.failed.retry": "もう一度実行すると、たいてい直ります。",
     "co.pg.failed.noretry": "直るまでは、もう一度実行しても変わりません。",
     "co.pg.failed.general": "{when} の実行は完了しませんでした。",
     "co.pg.failed.shown": "前回うまくいった一覧を表示しています。",
-    "co.pg.off": "コーチはオフです。オンにすると、毎朝、変える価値のあることの短い一覧が届きます。",
+    "co.pg.off":
+      "コーチはオフです。オンにすると、毎朝、変える価値のあることの短い一覧が届きます。",
     "co.pg.turnOn": "オンにする",
     "co.pg.worth": "やる価値のあること",
-    "co.pg.also": "ほかに見つけたこと",
-    "co.pg.also.sub": "これらには、コーチが提案できる変更はありません。「伝える」で内容をエージェントに送ります。",
+    "co.pg.also": "変更するものなし",
+    "co.pg.also.sub":
+      "Coach が気づきましたが、設定では直せません。「伝える」はエージェントにメモを一度だけ送ります。",
+    "co.pg.applied": "適用済み {when}",
+    "co.pg.told": "{when}に{agent}へ送信",
     "co.pg.earlier": "これまでの変更の結果",
     "co.pg.numbers": "すべての数字、{from} – {to}・{n} 件のエージェント",
     "co.pg.noworth": "今週は変える価値のあることはありません。",
@@ -4285,6 +4364,7 @@
     "co.pg.down.count": "{was} から {now} に減少",
     "co.pg.up.count": "{was} から {now} に増加",
     "co.pg.earlier.line": "{what}：{when} の改善以降、{change}。",
+    "co.pg.did.subagent_fork": "fork での Opus 呼び出しが減ります",
     "co.pg.did.subagent_opus": "高価なモデルの利用が減りました",
     "co.pg.did.polling": "ポーリングが減りました",
     "co.pg.did.no_rotation": "記憶の圧縮が減りました",
@@ -4300,7 +4380,10 @@
     "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
     "co.pg.reason.record_missing": "記録が見つからないためです",
     "co.pg.reason.read_failed": "Den には原因が分かりませんでした",
-    "co.pg.title.subagent_opus": "{agent} は小さな作業に一番高いモデルを使っています",
+    "co.pg.title.subagent_fork":
+      "{agent} は fork サブエージェントで Opus を使っています",
+    "co.pg.title.subagent_opus":
+      "{agent} は小さな作業に一番高いモデルを使っています",
     "co.pg.title.polling": "{agent} は何度も確認しています",
     "co.pg.title.no_rotation": "{agent} は長く動き続けています",
     "co.pg.title.denials": "{agent} は1日に{n}回拒否されています",
@@ -4313,16 +4396,27 @@
     "co.pg.title.repeat_ask": "{agent} は同じことをまた聞いています",
     "co.pg.title.trivial_ask": "{agent} は自分で決められることを聞いています",
     "co.pg.title.relay": "{agent} は自分で答えられることを回しています",
-    "co.pg.cost.stops": "断られるたびに、あなたが答えるまで止まります。週に約 {n} 回の停止です。",
-    "co.pg.cost.extra_calls": "長い作業が終わったかの確認に、週に約{n}回の余分な呼び出しをしています。",
-    "co.pg.cost.unclear_asks": "今週の質問{of}件のうち{n}件が分かりにくいものでした。",
+    "co.pg.cost.stops":
+      "断られるたびに、あなたが答えるまで止まります。週に約 {n} 回の停止です。",
+    "co.pg.cost.extra_calls":
+      "長い作業が終わったかの確認に、週に約{n}回の余分な呼び出しをしています。",
+    "co.pg.cost.unclear_asks":
+      "今週の質問{of}件のうち{n}件が分かりにくいものでした。",
     "co.pg.cost.slow_answers": "今週、{n} 件の返事が長く待たされました。",
-    "co.pg.cost.repeated_messages": "今週、{n}件のメッセージが2回送られました。相手のエージェントはそのたびに読み直します。",
-    "co.pg.cost.unanswered_messages": "今週、{n} 件のメッセージに返事がありませんでした。",
-    "co.pg.cost.megabytes": "会話ファイルは {n} MB で、読み直すたびにコストが増えます。",
-    "co.pg.cost.wasted_asks": "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
-    "co.pg.cost.compactions": "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
-    "co.pg.cost.dear_calls": "必要以上に高いモデルへの呼び出しが週に {n} 回あります。",
+    "co.pg.cost.repeated_messages":
+      "今週、{n}件のメッセージが2回送られました。相手のエージェントはそのたびに読み直します。",
+    "co.pg.cost.unanswered_messages":
+      "今週、{n} 件のメッセージに返事がありませんでした。",
+    "co.pg.cost.megabytes":
+      "会話ファイルは {n} MB で、読み直すたびにコストが増えます。",
+    "co.pg.cost.wasted_asks":
+      "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
+    "co.pg.cost.compactions":
+      "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
+    "co.pg.cost.fork_calls":
+      "週に {n} 件の fork 呼び出しが Opus を使いました。汎用サブエージェントならペルソナのモデルを使います。",
+    "co.pg.cost.dear_calls":
+      "必要以上に高いモデルへの呼び出しが週に {n} 回あります。",
     "co.f.undo": "元に戻す",
     "co.f.toast": "「{title}」を閉じました。",
     "co.f.fail": "「{title}」を閉じられませんでした。もう一度お試しください。",
@@ -4332,6 +4426,10 @@
     "co.f.show": "表示",
     "co.f.hide": "隠す",
     "co.f.dismissedAt": "{when} に閉じました",
+    "co.f.subagent_fork.t":
+      "{agent} は fork サブエージェントで Opus を使っています",
+    "co.f.subagent_fork.why":
+      "サブエージェント呼び出し {forks} 件が fork で Opus を使いました。モデル設定で変えられる {calls} 件とは別に数えています。fork は常に親のモデルで動きます。",
     "co.f.subagent_opus.t":
       "{agent} はサブエージェントを Opus で動かしています",
     "co.f.subagent_opus.why":
@@ -6088,7 +6186,8 @@
     "ag.startMore": "エージェントを開始するその他の方法",
     "ag.new": "新しいエージェント",
     "ag.none.yet": "エージェントはまだありません",
-    "ag.none.den": "この __DEN_TITLE__ にはエージェントがまだありません。1つ開始して、{ws} のセットアップを頼んでください。",
+    "ag.none.den":
+      "この __DEN_TITLE__ にはエージェントがまだありません。1つ開始して、{ws} のセットアップを頼んでください。",
     "sa.why.login": "Claude へのログインが必要です。",
     "sa.why.stopped": "停止しました: {why}",
     "sa.why.silent": "理由を表示せずに停止しました。",

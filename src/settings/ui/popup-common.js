@@ -41,9 +41,21 @@ export async function loadSettings(more = []) {
 const CSS_WAIT_MS = 5_000;
 const cssLoads = new Map();
 
+function importsLoaded(sheet) {
+  try {
+    return [...sheet.cssRules].every(
+      (r) =>
+        !(r instanceof CSSImportRule) ||
+        (r.styleSheet && importsLoaded(r.styleSheet)),
+    );
+  } catch {
+    return true;
+  }
+}
+
 function loadCss(href) {
   const there = document.querySelector(`link[href="${href}"]`);
-  if (there?.sheet) return Promise.resolve();
+  if (there?.sheet && importsLoaded(there.sheet)) return Promise.resolve();
   const link = there ?? document.createElement("link");
   const done = new Promise((resolve) => {
     link.addEventListener("load", () => resolve(), { once: true });

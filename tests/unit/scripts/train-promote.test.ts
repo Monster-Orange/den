@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const ROOT = path.resolve(__dirname, "../../..");
 const NOW = Date.parse("2026-12-10T19:20:00Z");
@@ -62,7 +64,7 @@ const commit = (msg: string) => {
 };
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "promote-"));
+  dir = makeTemp("promote-");
   work = path.join(dir, "work");
   const origin = path.join(dir, "origin.git");
   sh(dir, "init", "-q", "--bare", "-b", "main", origin);

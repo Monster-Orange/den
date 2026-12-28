@@ -23,6 +23,7 @@ import {
   type McpScope,
 } from "../ui/mcp/scope.js";
 import { APPROVAL_TOOLS as HELD_BASE } from "./approval-tools.js";
+import { agentRestartTool } from "./agent-restart-tool.js";
 import { agentStopTool } from "./agent-stop-tool.js";
 import {
   type DenTool,
@@ -58,7 +59,7 @@ export {
   HUB_FILE_TOOL_NAMES,
 } from "./hub-write-tools.js";
 import { type Feature, type Features } from "../shared/features.js";
-const APPROVAL_TOOLS = [...HELD_BASE, agentStopTool];
+const APPROVAL_TOOLS = [...HELD_BASE, agentStopTool, agentRestartTool];
 export const APPROVAL_TOOL_NAMES = APPROVAL_TOOLS.map((t) => t.name);
 
 const FEATURE_TOOLS: Record<string, Feature> = {

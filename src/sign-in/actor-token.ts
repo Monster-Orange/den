@@ -281,7 +281,7 @@ export function writeActorTokenFile(
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   fs.chmodSync(dir, 0o700);
   const file = path.join(dir, "token");
-  writeFileAtomic(file, token + "\n", { mode: 0o600 });
+  writeFileAtomic(file, token + "\n", { mode: 0o600, rebuildable: true });
   return file;
 }
 

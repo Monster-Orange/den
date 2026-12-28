@@ -22,6 +22,7 @@ export interface ContextLike {
     route(pattern: string, h: (r: RouteLike) => Promise<void>): Promise<unknown>;
     routeWebSocket?(pattern: RegExp, h: (ws: WsRouteLike) => Promise<void> | void): Promise<unknown>;
 }
+export declare const ROUTE_HANDLED = "Route is already handled";
 export declare function guardContext<C extends ContextLike>(ctx: C, allow: string[], onBlock?: (url: string) => void, ownPorts?: {
     has(port: number): boolean;
 }): Promise<C>;

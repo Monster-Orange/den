@@ -107,6 +107,18 @@ describe("the kit's head snippet on every page (issue 644)", () => {
     expect(missing).toEqual([]);
   }, 120_000);
 
+  it("a page that only redirects asks for no icon before it redirects (issue 2450)", async () => {
+    for (const p of ["/settings", "/settings.html"]) {
+      const html = (await get(p)).body.toString("utf-8");
+      expect([p, html.split(SNIPPET).length]).toEqual([p, 2]);
+      expect([p, html.indexOf("location.replace(") > -1]).toEqual([p, true]);
+      expect([
+        p,
+        html.indexOf("location.replace(") < html.indexOf(SNIPPET),
+      ]).toEqual([p, true]);
+    }
+  });
+
   it("a page made in code gets it too, once", () => {
     const html = sitePage(
       callbackPage("Den", { ok: true, message: "Connected." }),

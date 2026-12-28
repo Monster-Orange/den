@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "@jest/globals";
-import { spawnSync } from "child_process";
+import { execFileSync, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -133,6 +133,68 @@ describe("release-gates-same: main's gates are the tag's (issue 3326)", () => {
   it("goes red when a file has no such job, never green on nothing", () => {
     expect(compare(gates, "jobs:\n").status).toBe(1);
     expect(compare("", "").status).toBe(2);
+  });
+
+  it("the dry run's own step goes red on a planted pack difference", () => {
+    const wf = yaml.parse(
+      fs.readFileSync(
+        path.join(ROOT, ".github/workflows/release-dry-run.yml"),
+        "utf8",
+      ),
+    ) as {
+      jobs: Record<
+        string,
+        {
+          steps: { run?: string; "continue-on-error"?: boolean; if?: string }[];
+        }
+      >;
+    };
+    const step = wf.jobs.plan.steps.find((s) => s.run?.includes(SCRIPT));
+    expect(step).toBeDefined();
+    expect(step?.["continue-on-error"]).toBeUndefined();
+    expect(step?.if).toBeUndefined();
+
+    const git = (cwd: string, ...a: string[]) =>
+      execFileSync(
+        "git",
+        [
+          "-c",
+          "user.name=t",
+          "-c",
+          "user.email=t@example.test",
+          "-c",
+          "commit.gpgsign=false",
+          ...a,
+        ],
+        { cwd, stdio: "pipe", timeout: 60000 },
+      );
+    const run = (mainGates: string) => {
+      const origin = fs.mkdtempSync(path.join(tmp, "origin-"));
+      fs.mkdirSync(path.join(origin, ".github/workflows"), { recursive: true });
+      fs.mkdirSync(path.join(origin, "scripts"));
+      fs.writeFileSync(path.join(origin, GATES), mainGates);
+      fs.copyFileSync(path.join(ROOT, SCRIPT), path.join(origin, SCRIPT));
+      git(origin, "init", "-q", "-b", "main");
+      git(origin, "add", "-A");
+      git(origin, "commit", "-qm", "main");
+      const tag = fs.mkdtempSync(path.join(tmp, "tag-"));
+      git(tmp, "clone", "-q", origin, tag);
+      fs.writeFileSync(path.join(tag, GATES), gates);
+      git(tag, "remote", "set-url", "origin", path.join(tmp, "unreachable"));
+      return spawnSync("bash", ["-eo", "pipefail", "-c", String(step?.run)], {
+        cwd: tag,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          RUNNER_TEMP: fs.mkdtempSync(path.join(tmp, "rt-")),
+        },
+        timeout: 60000,
+      });
+    };
+    expect(run(gates).status).toBe(0);
+    const red = run(planted);
+    expect(red.status).toBe(1);
+    expect(red.stdout).toContain("gates_differ job=pack ");
   });
 
   it("the promotion's step goes red on a planted pack difference, before the tag", () => {

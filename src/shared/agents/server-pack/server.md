@@ -129,7 +129,7 @@ Reads (they change nothing):
   Den, by the report id its issue names. Only you and your person may read
   it; a project agent is refused, so it asks you.
 - `ask_human`: ask your person a question.
-- `den_ask`, `den_ask_reply`: ask the lead of a project in another Den on this machine to act, and answer such an ask.
+- `den_ask`, `den_ask_reply`: ask the lead, or a named agent, of a project in another Den on this machine to act, and answer such an ask.
 - `ask_withdraw`: withdraw your question once it is settled another way, or (with `request`) your own pending write request once it turns out wrong.
 - `page_view`: a one-time link to open this Den's own pages read-only, as
   you, to look, take a screenshot or check a fix. It changes nothing, and
@@ -179,6 +179,9 @@ Held (each waits for the person's Allow):
 - `agent_create`: start an agent in a project.
 - `agent_folder`: move an agent to another repo or folder of its project.
 - `agent_stop`: stop a batch of agents of one project with one Allow, each with a reason; `remove: true` removes them too. An agent ending itself needs no Allow.
+- `agent_restart`: restart a batch of agents of one project with one Allow,
+  each with a reason and on the same conversation; a mid-turn one restarts
+  when its turn ends.
 - `project_mode`: set a project's mode. A change that lets agents do more
   without asking runs only on the person's own Allow, never by itself.
   Agents with a mode of their own keep it: the Allow names them, and the
@@ -221,6 +224,8 @@ Held (each waits for the person's Allow):
   at once and the person can Undo it, and on a strict one it waits for
   their Allow. Den's own address and its Hub's are refused.
 - `persona_create`, `persona_update`: add or change a persona.
+- `persona_copy_all`: copy every persona not yet in the linked Hub there.
+  Only the person's own Allow runs it.
 - `hub_connect`: set, change or clear Hub's address (no `url` uses the
   default one). After the Allow, Den
   restarts; the person then clicks Connect in Settings › Hub.

@@ -751,6 +751,21 @@
     "dlg.close": "Cerrar",
     "dlg.keep": "Conservar",
     "dlg.delete": "Eliminar",
+    "dlg.delStacks": "Sus stacks se detienen y sus datos se conservan.",
+    "dlg.stkMayN":
+      "“{ws}” aún no se ha eliminado. Puede que {n} stacks sigan en ejecución.",
+    "dlg.stkMay1":
+      "“{ws}” aún no se ha eliminado. Puede que un stack siga en ejecución.",
+    "dlg.stkRunN":
+      "“{ws}” aún no se ha eliminado. {n} stacks siguen en ejecución.",
+    "dlg.stkRun1":
+      "“{ws}” aún no se ha eliminado. Un stack sigue en ejecución.",
+    "dlg.stkLineN": "No se pudieron detener estos stacks: {names}.",
+    "dlg.stkLine1": "No se pudo detener el stack {names}.",
+    "dlg.stkDocker": "Docker no respondió.",
+    "dlg.stkDataN": "Sus datos no se han tocado.",
+    "dlg.stkData1": "Sus datos no se han tocado.",
+    "dlg.stkRetry": "Reintentar",
     "dlg.delProjT": "¿Eliminar “{ws}”?",
     "dlg.delEmpty": "No tiene repositorios ni agentes.",
     "dlg.delRest":
@@ -2026,7 +2041,7 @@
       "Activado, cada agente que Den inicia en un proyecto conectado a Hub recibe el ciclo de entrega en sus instrucciones: documentos de requisitos en Hub, issues enlazados completos, revisión y comentarios en los hilos de Hub, estado desde git. Desactivado para todos los proyectos de aquí, salvo que un proyecto lo active. Llega a un agente en su próximo inicio.",
     "set.agents.hub_skills": "Habilidades desde Hub",
     "set.agents.hub_skills.d":
-      "Activado, Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código se retiene. Desactivado, Den no descarga ni entrega ninguna.",
+      "Activado, que es lo predeterminado al enlazar un Hub: Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código solo se entrega cuando el propietario o un administrador de tu empresa la ha aprobado en Hub. Desactivado, Den no descarga ni entrega ninguna.",
     "set.agents.hub_new_text_versions": "Versiones nuevas del texto",
     "set.agents.hub_new_text_versions.d":
       "Qué hace Den con una versión aprobada más nueva del texto de una persona compartida. Usarlas cuando se aprueban: un agente la toma en su próximo inicio. Preguntarme primero: Den mantiene al agente en la versión que tiene hasta que permitas la nueva. Una versión que pide más permisos siempre espera a que tú decidas. __DEN_CLI__ config hub.new_text_versions=auto",
@@ -2382,7 +2397,10 @@
     "ag.new.skillFrom.project": "de {name}",
     "ag.new.skillFrom.persona": "de {name}",
     "ag.new.skillHeldCode":
-      "Tiene código. Den aún no ejecuta habilidades con código.",
+      "Tiene código que el propietario o un administrador de tu empresa no ha aprobado.",
+    "ag.new.skillHeldUncovered":
+      "Retenida: la aprobación de Hub no cubre {file}.",
+    "ag.new.skillHeldLink": "Abrir en Hub",
     "ag.new.skillHeldOwn": "Se usa tu propio plugin con este nombre.",
     "ag.new.skillHeldBad": "La copia de Den no se puede leer.",
     "ag.new.adv": "Avanzado: modelo y permisos",
@@ -2628,6 +2646,7 @@
       "Cambiar el modo del proyecto {project}: {from} → {to}",
     "ap.do.agent_folder": "Mover el agente {agent} a {where}",
     "ap.do.agent_stop": "Detener {count} agentes en {project}",
+    "ap.do.agent_restart": "Reiniciar {count} agentes en {project}",
     "ap.do.embed_key_create":
       "Permitir que {origin} envíe mensajes a {agent} en {project} y lea su estado",
     "ap.do.embed_key_revoke":
@@ -2701,8 +2720,10 @@
       "Los runners de la máquina solo arrancan en un repositorio privado: si {repo} es público, no arranca ninguno salvo que una persona permita los repositorios públicos en este proyecto.",
     "ap.det.gate_runner_entry_set.remove":
       "Puedes quitarla cuando quieras en Ajustes, en Entradas de runners de CI.",
-    "ap.do.host_login_agent_install": "Instalar el agente de inicio {label} de {repo}",
-    "ap.do.host_login_agent_uninstall": "Quitar el agente de inicio {label} de {repo}",
+    "ap.do.host_login_agent_install":
+      "Instalar el agente de inicio {label} de {repo}",
+    "ap.do.host_login_agent_uninstall":
+      "Quitar el agente de inicio {label} de {repo}",
     "ap.det.login_agent.repo": "Repositorio: {repo}",
     "ap.det.login_agent.command": "Comando: {command}",
     "ap.det.login_agent.label": "LaunchAgent: {label}",
@@ -2715,12 +2736,15 @@
     "ap.det.login_agent.calendar": "En las fechas que fija el plist.",
     "ap.det.login_agent.kept": "macOS lo vuelve a iniciar si se detiene.",
     "ap.det.login_agent.other": "También cuando lo indica {keys}.",
-    "ap.det.login_agent.later": "Los cambios posteriores en lo que ejecuta se aplican sin volver a preguntarte.",
+    "ap.det.login_agent.later":
+      "Los cambios posteriores en lo que ejecuta se aplican sin volver a preguntarte.",
     "ap.det.login_agent.checkout": "Copia local: {path}",
     "ap.det.login_agent.stdout": "Añade su salida a {file}",
     "ap.det.login_agent.stderr": "Añade sus errores a {file}",
-    "ap.det.login_agent.session": "Solo se carga en estos tipos de inicio de macOS: {types}.",
-    "ap.det.login_agent.unmerged": "Este commit no está en la rama principal del remoto, así que quizá nadie lo ha revisado.",
+    "ap.det.login_agent.session":
+      "Solo se carga en estos tipos de inicio de macOS: {types}.",
+    "ap.det.login_agent.unmerged":
+      "Este commit no está en la rama principal del remoto, así que quizá nadie lo ha revisado.",
     "ap.det.login_agent.commit": "Commit: {commit}",
     "ap.do.host_restart":
       "Reiniciar el host de terminales cuando los agentes estén libres",
@@ -2862,6 +2886,8 @@
     "ap.det.agent_stop.stopped": "Ya está detenido.",
     "ap.det.agent_stop.midturn":
       "Está en medio de un turno: Den lo detiene cuando termine.",
+    "ap.det.agent_stop.prompt":
+      "Está esperando una respuesta: Den lo detiene ahora.",
     "ap.det.agent_stop.idle": "Está libre: Den lo detiene ahora.",
     "ap.det.agent_stop.remove":
       "Cada uno se elimina tras detenerse: su historial queda en la auditoría.",
@@ -2869,6 +2895,12 @@
       "Cada uno se puede reanudar: esto no es eliminar.",
     "ap.det.agent_stop.self":
       "Esta lista incluye al agente que lo pidió: también se detiene, y su respuesta para ti termina ahí.",
+    "ap.det.agent_restart.reason": "Motivo: {v}",
+    "ap.det.agent_restart.stopped": "Está detenido: un reinicio no lo arranca.",
+    "ap.det.agent_restart.midturn":
+      "Está a mitad de turno: Den lo reinicia cuando termine.",
+    "ap.det.agent_restart.idle": "Está libre: Den lo reinicia ahora.",
+    "ap.det.agent_restart.conversation": "Cada uno conserva su conversación.",
     "ap.det.agent_mode.loosens": "Esto deja que {agent} actúe sin preguntarte.",
     "ap.det.agent_mode.now": "Ahora: su propio modo, {mode}",
     "ap.det.agent_mode.then": "Después: sigue al proyecto, {mode}",
@@ -3249,6 +3281,7 @@
     "crit.k.agent_mode": "Cambiar el modo de un agente",
     "crit.k.agent_folder": "Cambiar la carpeta de un agente",
     "crit.k.agent_stop": "Detener agentes",
+    "crit.k.agent_restart": "Reiniciar agentes",
     "crit.k.agent_sandbox_set": "Cambiar el aislamiento de un agente",
     "crit.k.agent_import": "Traer un agente de otro sitio",
     "crit.k.persona_create": "Crear una persona",
@@ -3406,6 +3439,15 @@
       "Los agentes con esta versión los reciben al arrancar o reiniciar. Una versión nueva vuelve a preguntar.",
     "pe.whatHub":
       "Las instrucciones con las que trabaja un agente. Las personas de Hub son de tu empresa. Edítalas en Hub.",
+    "ap.do.persona_copy_all": "Copiar {count} personas a Hub",
+    "crit.k.persona_copy_all": "Copiar todas las personas a Hub",
+    "ap.det.persona_copy_all.copy": "{id}: copiar como {name}",
+    "ap.det.persona_copy_all.skip_match": "{id}: ya está en Hub, no se toca",
+    "ap.det.persona_copy_all.rename":
+      "{id}: otra persona tiene este nombre, copiar como {name}",
+    "ap.det.persona_copy_all.hub": "Copia al Hub en {hub}.",
+    "ap.det.persona_copy_all.then":
+      "Cada copia solo la ves tú en Hub. No se sobrescribe nada en Hub.",
     "pe.f.label": "Mostrar",
     "pe.f.all": "Todas",
     "pe.f.hub": "De Hub",
@@ -3558,7 +3600,8 @@
     "ag.band.thisDen": "Este Den",
     "ag.thisDen.coach": "Coach: {n} que vale la pena hacer ›",
     "ag.thisDen.neverState": "Nunca se ha iniciado",
-    "ag.thisDen.what": "Responde preguntas sobre este __DEN_TITLE__ y hace los cambios que permitas.",
+    "ag.thisDen.what":
+      "Responde preguntas sobre este __DEN_TITLE__ y hace los cambios que permitas.",
     "ag.thisDen.start": "Iniciar",
     "ag.thisDen.startW": "Iniciando {name}…",
     "ag.thisDen.startS": "{name} iniciado",
@@ -3620,6 +3663,8 @@
     "peek.chipRunning": "En marcha",
     "peek.connecting": "Conectando con {name}…",
     "peek.noConnect": "No se pudo conectar con la terminal de {name}.",
+    "peek.noOpen": "No puedes abrir la terminal de {name}.",
+    "peek.noOpenWhy": "No puedes abrir la terminal de {name}: {why}",
     "peek.retry": "Reintentar",
     "peek.finished":
       "{name} terminó mientras mirabas. Ahora está inactivo para ti.",
@@ -3706,6 +3751,8 @@
     "bell.m.rsFailed": "{id} no se reinició",
     "bell.m.rsUnknown":
       "{id} no se reinició: Den no sabe cuándo termina su turno",
+    "bell.m.agentsRefreshedAsking":
+      "Reiniciados para las herramientas de Den {v}: {ids}. Necesitan respuesta: {waiting}",
     "bell.m.agentsRefreshed":
       "Reiniciados para las herramientas de Den {v}: {ids}",
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
@@ -3810,7 +3857,8 @@
     "bell.coach.today": "Hoy, {time}",
     "bell.m.coachWorth":
       "El Coach encontró {count} cosas que conviene hacer; la mayor, en {agent}.",
-    "bell.m.stuckDialog": "{name} te necesita: {line}",
+    "bell.m.stuckDialog":
+      "{name} está detenido y necesita tu respuesta: {line}",
     "bell.m.stuckDialogs": "{n} agentes te necesitan",
     "bell.m.capHeld":
       "{name} no se inició: hay {n} de {limit} agentes funcionando ({key}). Detén uno, o sube {key}.",
@@ -4330,8 +4378,28 @@
     "co.im.tellFail": "No se pudo avisar a {agent}. ¿Está en marcha?",
     "co.im.allow": "Permitirlo",
     "co.im.times": "denegado {n} veces",
-    "co.im.refused":
-      "Marca lo que quieras permitir. Al agente se le dirá que deje de pedir lo demás.",
+    "co.im.line": "Una línea en la persona, abajo",
+    "co.im.commands": "Comandos",
+    "co.im.days": "En los últimos {days} días.",
+    "co.im.noCommands":
+      "No se rechazó ningún comando en los últimos {days} días.",
+    "co.im.lines": "Líneas que se añaden a la persona {persona}",
+    "co.im.files": "Archivos que no pudo leer",
+    "co.im.files.lead":
+      "Read rechazado {n} veces en los últimos {days} días. Hasta 3 de las rutas:",
+    "co.im.files.none":
+      "Read rechazado {n} veces en los últimos {days} días. Den no guardó qué archivos.",
+    "co.im.hidden":
+      "Ningún ajuste puede abrir este archivo, así que no hay nada que permitir.",
+    "co.ap.will": "Aplicar hará esto:",
+    "co.ap.will.line":
+      "Añadir la línea de arriba a la persona {persona}. {agent} la sigue desde su próximo inicio.",
+    "co.ap.will.lines":
+      "Añadir las {n} líneas de arriba a la persona {persona}. {agent} las sigue desde su próximo inicio.",
+    "co.ap.will.files":
+      "Pedir a {agent} que deje de pedir archivos que ningún ajuste puede abrir.",
+    "co.ap.will.allow": "Dejar que {agent} ejecute {rule} sin preguntar.",
+    "co.im.path.later": "Den todavía no puede permitir un archivo desde aquí.",
     "co.im.noAllow": "No se puede permitir aquí: solo un comando se puede.",
     "co.im.editLabel": "El texto que se añade",
     "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
@@ -4363,10 +4431,14 @@
     "co.ap.rev.denials": "Sí: edita la persona {persona}.",
     "co.ap.apply": "Aplicar",
     "co.ap.proposed": "Cambio propuesto: {change}",
+    "co.ap.change.subagent_fork":
+      "Indicar al perfil de {agent} ({persona}) que use un subagente de propósito general, no un fork, para buscar y comprobar.",
     "co.ap.change.subagent_opus":
       "Poner el modelo de subagentes de {persona} en Sonnet.",
+    "co.ap.rev.subagent_fork": "Sí: edita el perfil {persona}.",
     "co.ap.rev.subagent_opus":
       "Sí: vuelve a cambiarlo en la persona de {persona}.",
+    "co.ap.now.subagent_fork": "{persona} tiene las nuevas instrucciones.",
     "co.ap.now.subagent_opus":
       "El modelo de subagentes de {persona} ahora es Sonnet.",
     "co.ap.none": "Coach no tiene un cambio que proponer para este.",
@@ -4400,23 +4472,32 @@
     "bell.coach.rev": "Reversible",
     "co.f.dismiss": "Descartar",
     "co.pg.h": "Coach",
-    "co.pg.sub": "Observa cómo trabajan los agentes de este __DEN_TITLE__ y sugiere cambios. No cambia nada por sí solo.",
+    "co.pg.sub":
+      "Observa cómo trabajan los agentes de este __DEN_TITLE__ y sugiere cambios. No cambia nada por sí solo.",
     "co.pg.today": "hoy a las {time}",
     "co.pg.tomorrow": "mañana a las {time}",
     "co.pg.run.line": "Se ejecutó {last}. Próxima {next}.",
     "co.pg.run.never": "Próxima ejecución {next}.",
-    "co.pg.first": "Coach aún no se ha ejecutado. Lee cómo han trabajado los agentes de este __DEN_TITLE__ en los últimos 7 días: tus preguntas, rechazos, consultas repetidas y tokens. Después lista lo que vale la pena cambiar, sin cambiar nada por sí solo. A partir de ahí se ejecuta cada mañana a las {time}.",
-    "co.pg.running": "Leyendo los agentes de este __DEN_TITLE__: {done} de {total}. Puedes salir de esta página.",
-    "co.pg.failed": "La ejecución de {when} falló: no se pudo leer el registro de {agent}, {reason}.",
+    "co.pg.first":
+      "Coach aún no se ha ejecutado. Lee cómo han trabajado los agentes de este __DEN_TITLE__ en los últimos 7 días: tus preguntas, rechazos, consultas repetidas y tokens. Después lista lo que vale la pena cambiar, sin cambiar nada por sí solo. A partir de ahí se ejecuta cada mañana a las {time}.",
+    "co.pg.running":
+      "Leyendo los agentes de este __DEN_TITLE__: {done} de {total}. Puedes salir de esta página.",
+    "co.pg.failed":
+      "La ejecución de {when} falló: no se pudo leer el registro de {agent}, {reason}.",
     "co.pg.failed.retry": "Volver a ejecutar suele funcionar.",
-    "co.pg.failed.noretry": "Volver a ejecutar no ayudará hasta que se arregle.",
+    "co.pg.failed.noretry":
+      "Volver a ejecutar no ayudará hasta que se arregle.",
     "co.pg.failed.general": "La ejecución de {when} no terminó.",
     "co.pg.failed.shown": "Se muestra la última lista buena.",
-    "co.pg.off": "Coach está desactivado. Actívalo para tener cada mañana una lista corta de cambios que valen la pena.",
+    "co.pg.off":
+      "Coach está desactivado. Actívalo para tener cada mañana una lista corta de cambios que valen la pena.",
     "co.pg.turnOn": "Activar",
     "co.pg.worth": "Vale la pena",
-    "co.pg.also": "También visto",
-    "co.pg.also.sub": "Coach no tiene ningún cambio que sugerir. Avisar envía el hallazgo al agente.",
+    "co.pg.also": "Nada que cambiar",
+    "co.pg.also.sub":
+      "Coach vio estas cosas, pero ningún ajuste las arregla. Avisar envía al agente una sola nota.",
+    "co.pg.applied": "Aplicado {when}",
+    "co.pg.told": "Enviado a {agent} a las {when}",
     "co.pg.earlier": "Qué hicieron tus cambios anteriores",
     "co.pg.numbers": "Todas las cifras, {from} – {to} · {n} agentes",
     "co.pg.numbers.one": "Todas las cifras, {from} – {to} · {n} agente",
@@ -4439,6 +4520,7 @@
     "co.pg.down.count": "bajó de {was} a {now}",
     "co.pg.up.count": "subió de {was} a {now}",
     "co.pg.earlier.line": "{what}: {change} desde que lo mejoraste el {when}.",
+    "co.pg.did.subagent_fork": "hace menos llamadas en forks con Opus",
     "co.pg.did.subagent_opus": "usa menos el modelo caro",
     "co.pg.did.polling": "consulta menos",
     "co.pg.did.no_rotation": "recorta menos su memoria",
@@ -4451,42 +4533,68 @@
     "co.pg.did.repeat_ask": "te repite menos preguntas",
     "co.pg.did.trivial_ask": "te pregunta menos cosas menores",
     "co.pg.did.relay": "pasa menos cosas por ti",
-    "co.pg.reason.file_being_written": "porque el archivo se estaba escribiendo",
+    "co.pg.reason.file_being_written":
+      "porque el archivo se estaba escribiendo",
     "co.pg.reason.record_missing": "porque falta el registro",
     "co.pg.reason.read_failed": "por un motivo que Den no pudo determinar",
-    "co.pg.title.subagent_opus": "{agent} usa el modelo más caro para tareas pequeñas",
+    "co.pg.title.subagent_fork": "{agent} usa Opus en subagentes fork",
+    "co.pg.title.subagent_opus":
+      "{agent} usa el modelo más caro para tareas pequeñas",
     "co.pg.title.polling": "{agent} consulta demasiado",
     "co.pg.title.no_rotation": "{agent} lleva demasiado tiempo en marcha",
     "co.pg.title.denials": "A {agent} se le deniega {n} veces al día",
     "co.pg.title.denials.any": "A {agent} se le deniega a menudo",
-    "co.pg.title.transcript_size": "El archivo de conversación de {agent} es muy grande",
+    "co.pg.title.transcript_size":
+      "El archivo de conversación de {agent} es muy grande",
     "co.pg.title.ask_r12": "{agent} te hace preguntas poco claras",
     "co.pg.title.ask_wait": "{agent} espera mucho tus respuestas",
     "co.pg.title.msg_repeat": "{agent} envía el mismo mensaje otra vez",
     "co.pg.title.msg_no_reply": "Los mensajes de {agent} quedan sin respuesta",
     "co.pg.title.repeat_ask": "{agent} te pregunta lo mismo otra vez",
-    "co.pg.title.trivial_ask": "{agent} te pregunta cosas que podría decidir solo",
+    "co.pg.title.trivial_ask":
+      "{agent} te pregunta cosas que podría decidir solo",
     "co.pg.title.relay": "{agent} reenvía lo que podría responder solo",
-    "co.pg.cost.stops": "Cada rechazo lo detiene hasta que respondes: unas {n} paradas por semana.",
-    "co.pg.cost.stops.one": "Cada rechazo lo detiene hasta que respondes: {n} parada por semana.",
-    "co.pg.cost.extra_calls": "Unas {n} llamadas de más a la semana, gastadas en comprobar si ha terminado un trabajo largo.",
-    "co.pg.cost.extra_calls.one": "Alrededor de {n} llamada de más a la semana, gastada en comprobar si ha terminado un trabajo largo.",
-    "co.pg.cost.unclear_asks": "{n} de sus {of} preguntas de esta semana no estaban claras.",
-    "co.pg.cost.unclear_asks.one": "{n} de sus {of} preguntas de esta semana no estaba clara.",
+    "co.pg.cost.stops":
+      "Cada rechazo lo detiene hasta que respondes: unas {n} paradas por semana.",
+    "co.pg.cost.stops.one":
+      "Cada rechazo lo detiene hasta que respondes: {n} parada por semana.",
+    "co.pg.cost.extra_calls":
+      "Unas {n} llamadas de más a la semana, gastadas en comprobar si ha terminado un trabajo largo.",
+    "co.pg.cost.extra_calls.one":
+      "Alrededor de {n} llamada de más a la semana, gastada en comprobar si ha terminado un trabajo largo.",
+    "co.pg.cost.unclear_asks":
+      "{n} de sus {of} preguntas de esta semana no estaban claras.",
+    "co.pg.cost.unclear_asks.one":
+      "{n} de sus {of} preguntas de esta semana no estaba clara.",
     "co.pg.cost.slow_answers": "{n} respuestas esperaron mucho esta semana.",
     "co.pg.cost.slow_answers.one": "{n} respuesta esperó mucho esta semana.",
-    "co.pg.cost.repeated_messages": "{n} mensajes enviados dos veces esta semana. El otro agente vuelve a leer cada uno.",
-    "co.pg.cost.repeated_messages.one": "{n} mensaje enviado dos veces esta semana. El otro agente lo vuelve a leer.",
+    "co.pg.cost.repeated_messages":
+      "{n} mensajes enviados dos veces esta semana. El otro agente vuelve a leer cada uno.",
+    "co.pg.cost.repeated_messages.one":
+      "{n} mensaje enviado dos veces esta semana. El otro agente lo vuelve a leer.",
     "co.pg.cost.unanswered_messages": "{n} mensajes sin respuesta esta semana.",
-    "co.pg.cost.unanswered_messages.one": "{n} mensaje sin respuesta esta semana.",
-    "co.pg.cost.megabytes": "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
-    "co.pg.cost.megabytes.one": "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
-    "co.pg.cost.wasted_asks": "{n} preguntas esta semana que podría haber resuelto solo.",
-    "co.pg.cost.wasted_asks.one": "{n} pregunta esta semana que podría haber resuelto solo.",
-    "co.pg.cost.compactions": "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
-    "co.pg.cost.compactions.one": "Su memoria se ha recortado {n} vez en esta conversación (límite {limit}), y vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
-    "co.pg.cost.dear_calls": "{n} llamadas por semana a un modelo más caro de lo necesario.",
-    "co.pg.cost.dear_calls.one": "{n} llamada por semana a un modelo más caro de lo necesario.",
+    "co.pg.cost.unanswered_messages.one":
+      "{n} mensaje sin respuesta esta semana.",
+    "co.pg.cost.megabytes":
+      "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
+    "co.pg.cost.megabytes.one":
+      "Su archivo de conversación ocupa {n} MB, y volver a leerlo cuesta más cada vez.",
+    "co.pg.cost.wasted_asks":
+      "{n} preguntas esta semana que podría haber resuelto solo.",
+    "co.pg.cost.wasted_asks.one":
+      "{n} pregunta esta semana que podría haber resuelto solo.",
+    "co.pg.cost.compactions":
+      "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
+    "co.pg.cost.compactions.one":
+      "Su memoria se ha recortado {n} vez en esta conversación (límite {limit}), y vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
+    "co.pg.cost.fork_calls":
+      "{n} llamadas en forks por semana usaron Opus. Un subagente de propósito general usaría el modelo del perfil.",
+    "co.pg.cost.fork_calls.one":
+      "{n} llamada en fork por semana usó Opus. Un subagente de propósito general usaría el modelo del perfil.",
+    "co.pg.cost.dear_calls":
+      "{n} llamadas por semana a un modelo más caro de lo necesario.",
+    "co.pg.cost.dear_calls.one":
+      "{n} llamada por semana a un modelo más caro de lo necesario.",
     "co.f.undo": "Deshacer",
     "co.f.toast": "Descartado “{title}”.",
     "co.f.fail": "No se pudo descartar “{title}”. Inténtalo de nuevo.",
@@ -4496,6 +4604,9 @@
     "co.f.show": "Mostrar",
     "co.f.hide": "Ocultar",
     "co.f.dismissedAt": "Descartado el {when}",
+    "co.f.subagent_fork.t": "{agent} usa Opus en subagentes fork",
+    "co.f.subagent_fork.why":
+      "{forks} llamadas de subagentes se hicieron con Opus en forks, contadas aparte de las {calls} que el ajuste de modelo puede cambiar. Un fork siempre usa el modelo de su agente principal.",
     "co.f.subagent_opus.t": "{agent} usa Opus en sus subagentes",
     "co.f.subagent_opus.why":
       "El {n}% de {calls} llamadas de subagentes usó Opus, por encima del límite del {line}%. Poner Sonnet como modelo de subagentes en su persona hace que explorar y comprobar usen el modelo más barato.",
@@ -6287,7 +6398,8 @@
     "ag.startMore": "Más formas de iniciar un agente",
     "ag.new": "Nuevo agente",
     "ag.none.yet": "Aún no hay agentes",
-    "ag.none.den": "Este __DEN_TITLE__ aún no tiene agentes. Inicia uno y pídele que configure {ws}.",
+    "ag.none.den":
+      "Este __DEN_TITLE__ aún no tiene agentes. Inicia uno y pídele que configure {ws}.",
     "sa.why.login": "Claude necesita que inicies sesión.",
     "sa.why.stopped": "Se detuvo: {why}",
     "sa.why.silent": "Se detuvo sin decir por qué.",

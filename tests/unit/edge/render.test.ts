@@ -15,6 +15,9 @@ import {
 import { readEdgeConfig, readWebPort } from "../../../src/edge/config.js";
 import { brandHtmlTitle } from "../../../src/shared/brand.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const edge: EdgeConfig = {
   org: "acme",
@@ -305,7 +308,7 @@ describe("routeUrl", () => {
 
 describe("readEdgeConfig", () => {
   function root(team: string, user?: string): string {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "edge-cfg-"));
+    const dir = makeTemp("edge-cfg-");
     fs.mkdirSync(path.join(dir, "config", "local"), { recursive: true });
     fs.writeFileSync(path.join(dir, "config", "den.yml"), team);
     if (user)

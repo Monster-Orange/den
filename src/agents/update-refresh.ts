@@ -8,11 +8,14 @@ export { skippedAudit } from "./restart-stale-support.js";
 import type { AgentsResolved } from "./agent-ops.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import { engineVersion } from "../shared/paths.js";
+import { agentReadiness, type ScreenReadiness } from "./screen-dialog.js";
 import { readUpdateState } from "../updates/den-update.js";
 import type { RestartLive } from "../ui/server/restart-live.js";
 
 const UPDATE_WATCH_MAX_MS = 60 * 60_000;
 const UPDATE_WATCH_POLL_MS = 5_000;
+const READY_MAX_MS = 60_000;
+const READY_POLL_MS = 1_000;
 
 export const REFRESHED_SUBJECT = "record:den-agents-refreshed";
 
@@ -36,6 +39,19 @@ async function goodUpdate(
   }
 }
 
+async function settledScreen(
+  look: () => Promise<ScreenReadiness>,
+  maxMs: number,
+  pollMs: number,
+): Promise<ScreenReadiness> {
+  const until = Date.now() + maxMs;
+  for (;;) {
+    const seen = await look();
+    if (seen !== "starting" || Date.now() >= until) return seen;
+    await new Promise<void>((go) => setTimeout(go, pollMs).unref());
+  }
+}
+
 function enabled(d: AgentsResolved): boolean {
   try {
     return d.agentsConfig().restartAfterUpdate !== false;
@@ -52,6 +68,8 @@ export async function refreshAfterUpdate(
     slot: (id: string, workspace: string) => Promise<() => void>;
     pollMs?: number;
     onDone?: (r: RestartOutcome) => void;
+    readiness?: (id: string) => Promise<ScreenReadiness>;
+    readyMs?: number;
   },
 ): Promise<UpdateRefresh> {
   const installed = engineVersion();
@@ -70,24 +88,43 @@ export async function refreshAfterUpdate(
   );
   const mine = o.live.claim(old);
   const refreshed: string[] = [];
+  const waiting: string[] = [];
+  const looks: Promise<void>[] = [];
+  const say = () => {
+    const ids = refreshed.join(", ");
+    const vars = { ids, n: refreshed.length, v: installed };
+    const asks = waiting.join(", ");
+    o.store.add({
+      kind: "service",
+      subject: `${REFRESHED_SUBJECT}-${installed}`,
+      scope: "workspace/den-server",
+      text: asks
+        ? `Restarted for Den ${installed}'s tools: ${ids || "none"}. Needs an answer: ${asks}`
+        : `Restarted for Den ${installed}'s tools: ${ids}`,
+      msg: asks
+        ? {
+            key: "bell.m.agentsRefreshedAsking",
+            vars: { ...vars, ids: ids || "–", waiting: asks },
+          }
+        : { key: "bell.m.agentsRefreshed", vars },
+      link: "/agents",
+    });
+  };
+  const look = async (id: string) => {
+    const seen = await settledScreen(
+      () => (o.readiness ?? ((x) => agentReadiness(d, x)))(id),
+      o.readyMs ?? READY_MAX_MS,
+      o.pollMs ?? READY_POLL_MS,
+    );
+    if (seen === "starting") return;
+    (seen === "dialog" ? waiting : refreshed).push(id);
+    say();
+  };
   const tell = (r: RestartOutcome) => {
     o.live.done(r);
-    if (r.outcome === "restarted") {
-      refreshed.push(r.id);
-      const ids = refreshed.join(", ");
-      o.store.add({
-        kind: "service",
-        subject: `${REFRESHED_SUBJECT}-${installed}`,
-        scope: "workspace/den-server",
-        text: `Restarted for Den ${installed}'s tools: ${ids}`,
-        msg: {
-          key: "bell.m.agentsRefreshed",
-          vars: { ids, n: refreshed.length, v: installed },
-        },
-        link: "/agents",
-      });
-    }
-    o.onDone?.(r);
+    if (r.outcome === "restarted")
+      looks.push(look(r.id).finally(() => o.onDone?.(r)));
+    else o.onDone?.(r);
   };
   try {
     const early: RestartOutcome[] = [];
@@ -105,6 +142,7 @@ export async function refreshAfterUpdate(
     o.live.begin(plan, { tell: true });
     begun = true;
     for (const r of early.splice(0)) tell(r);
+    await Promise.all(looks);
     return { did: "ran", plan };
   } finally {
     o.live.release(mine);

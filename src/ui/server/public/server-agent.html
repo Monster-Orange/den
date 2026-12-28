@@ -651,6 +651,9 @@
         border: 1px solid var(--border);
         border-radius: var(--radius);
         padding: 8px 10px;
+        flex-shrink: 0;
+        min-height: 7.5em;
+        field-sizing: content;
       }
       .co-rules {
         padding: 0;
@@ -687,6 +690,42 @@
         grid-column: 1;
         grid-row: 2;
         font-size: 12.5px;
+      }
+      #co-improve .dk-body,
+      #co-improve .dk-body .dk-text {
+        font-size: var(--fs-s, 14px);
+      }
+      .co-path {
+        padding: 4px 0;
+        overflow-wrap: anywhere;
+        font-size: 12.5px;
+      }
+      .co-none {
+        display: flex;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .co-lock {
+        flex: none;
+        width: 14px;
+        height: 14px;
+      }
+      .co-sec {
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 14px 0 6px;
+      }
+      .co-will {
+        padding: 10px 18px;
+        background: var(--sunken);
+        border-top: 1px solid var(--border);
+        font-size: 13px;
+      }
+      .co-will ul {
+        margin: 4px 0 0;
+        padding-left: 18px;
       }
       .co-fpair {
         display: flex;
