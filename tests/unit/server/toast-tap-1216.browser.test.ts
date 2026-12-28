@@ -1,10 +1,3 @@
-/**
- * Issue 1216: a toast's action buttons (Undo, Retry, Copy: `.den-tbtn`)
- * are hit by a 44×44 area on a touch phone, as the kit's buttons are
- * (button.css's coarse-pointer ::after), and their look stays the same.
- * At 390 px with touch: a point 21 px from the Undo button's middle, in
- * each direction, still lands on it; its drawn box is unchanged.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
