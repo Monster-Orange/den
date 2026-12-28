@@ -101,17 +101,14 @@ describe("issue 2955: a run that did not succeed is never 'All passed'", () => {
     expect(w).not.toContain("All");
   });
 
-  it.each([
-    "failure",
-    "timed_out",
-    "action_required",
-    "stale",
-    "startup_failure",
-  ])("a %s run with no failed job names it", async (c) => {
-    const text = await finished(c, { pass: 3, skip: 0 });
-    expect(words(text)).toContain(c);
-    expect(words(text)).not.toContain("All");
-  });
+  it.each(["failure", "timed_out", "action_required", "stale", "startup_failure"])(
+    "a %s run with no failed job names it",
+    async (c) => {
+      const text = await finished(c, { pass: 3, skip: 0 });
+      expect(words(text)).toContain(c);
+      expect(words(text)).not.toContain("All");
+    },
+  );
 
   it("a successful run still says all passed", async () => {
     const text = await finished("success", { pass: 3, skip: 1 });
@@ -179,12 +176,7 @@ describe("issue 2955: a title or branch anyone can write is never typed raw", ()
   });
 
   it("a very long title is cut", async () => {
-    const text = await finished(
-      "success",
-      { pass: 1, skip: 0 },
-      1,
-      "x".repeat(5000),
-    );
+    const text = await finished("success", { pass: 1, skip: 0 }, 1, "x".repeat(5000));
     expect(text.length).toBeLessThan(600);
   });
 });

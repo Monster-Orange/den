@@ -407,16 +407,8 @@ describe("issue 2195: a file watch tells its agent when the file is written", ()
     const p = pair();
     const H = "/den-state/web-sessions.json";
     const M = "/beds/auto/v9/verdict.md";
-    const hidden = p.f.watchFile({
-      agent: "den-builder",
-      project: "north",
-      file: H,
-    });
-    const missing = p.f.watchFile({
-      agent: "den-builder",
-      project: "north",
-      file: M,
-    });
+    const hidden = p.f.watchFile({ agent: "den-builder", project: "north", file: H });
+    const missing = p.f.watchFile({ agent: "den-builder", project: "north", file: M });
     expect(hidden.ok && missing.ok).toBe(true);
     const shape = (r: typeof hidden) =>
       r.ok ? { ...r.watch, id: "", file: "" } : r;
@@ -443,11 +435,7 @@ describe("issue 2195: a file watch tells its agent when the file is written", ()
 
   it("looks at the resolved path it checked, never the name again: a link swapped later can't point elsewhere", async () => {
     const p = pair();
-    p.f.watchFile({
-      agent: "den-builder",
-      project: "north",
-      file: "/beds/link.md",
-    });
+    p.f.watchFile({ agent: "den-builder", project: "north", file: "/beds/link.md" });
     files.set("/beds/link.md", { mtimeMs: t + 1, size: 1 });
     await minutes(p, 3);
     expect(sent).toHaveLength(0);
