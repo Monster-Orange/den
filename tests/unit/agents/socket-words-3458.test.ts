@@ -183,7 +183,7 @@ describe("issue 3458: words in the box don't hold a notice sent over the socket"
     expect([t.overSocket(), t.written()]).toEqual([true, ""]);
   });
 
-  it("delivers a held answer over the socket too", async () => {
+  it("delivers a held-item notice over the socket too", async () => {
     const t = await idleAgent(WORDS);
     const held = heldItemsFor(ops, t.d, {
       waiting: () => new Set(),
@@ -207,6 +207,21 @@ describe("issue 3458: words in the box don't hold a notice sent over the socket"
       true,
       "",
     ]);
+  });
+
+  it("holds when the session has no socket file", async () => {
+    const t = await idleAgent(WORDS);
+    fs.rmSync(path.join(process.env.CLAUDE_CONFIG_DIR!, "sessions"), {
+      recursive: true,
+    });
+    expect(await deliveryState(t.d, "planner", new Set())).toBe("busy");
+    expect(busyReasonOf("planner")).toBe("not_at_prompt");
+  });
+
+  it("looks in the config folder the agent was launched with", async () => {
+    const t = await idleAgent(WORDS);
+    process.env.CLAUDE_CONFIG_DIR = path.join(tmp, "elsewhere");
+    expect(await deliveryState(t.d, "planner", new Set())).toBe("idle");
   });
 
   it("callers that type still find the agent busy", async () => {
