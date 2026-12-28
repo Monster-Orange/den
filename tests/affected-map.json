@@ -1287,6 +1287,9 @@
       "src/ui/server/public/server-agent.html",
       "src/coach/ui/coach-tab.js"
     ],
+    "tests/unit/server/toast-tap-1216.browser.test.ts": [
+      "src/page-frame/ui/shell.js"
+    ],
     "tests/unit/server/toast-hold.browser.test.ts": [
       "src/page-frame/ui/shell.js"
     ],
@@ -2349,6 +2352,7 @@
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
+        "tests/unit/server/toast-tap-1216.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
         "tests/unit/sign-in/session-cookie-lax.browser.test.ts"
       ],
@@ -3648,6 +3652,7 @@
         "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
+        "tests/unit/server/toast-tap-1216.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts",
@@ -4266,6 +4271,7 @@
         "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
+        "tests/unit/server/toast-tap-1216.browser.test.ts",
         "tests/unit/server/topbar-names-2749.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
@@ -7871,6 +7877,11 @@
     {
       "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/toast-hold.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/page-frame/ui/shell.js"],
+      "run": ["tests/unit/server/toast-tap-1216.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
