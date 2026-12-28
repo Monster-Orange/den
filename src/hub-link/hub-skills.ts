@@ -4,6 +4,7 @@ import { hubCall, HubCallError } from "./hub.js";
 import {
   clearHubSkills,
   hubBlobFile,
+  hubSkillGrant,
   hubSkillId,
   hubSkillsKey,
   keepHubBlob,
@@ -40,7 +41,11 @@ export type HubSkillsSync =
     };
 
 type Hub = { url: string; token: string; company?: string };
-type Opts = { fetch?: typeof fetch; timeoutMs?: number };
+type Opts = {
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+  askFirst?: boolean;
+};
 
 const record = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" ? (v as Record<string, unknown>) : {};
@@ -182,12 +187,14 @@ async function keepRows(
   const recalled = new Set(
     list(body.recalled).map((x) => `${record(x).skill}@${record(x).version}`),
   );
-  const held = new Map(
-    readHubSkills(stateDir)
-      .skills.filter((s) => s.key === key)
-      .filter((s) => !recalled.has(`${hubSkillId(s)}@${s.version}`))
-      .map((s) => [hubSkillId(s), s]),
+  const before = readHubSkills(stateDir);
+  const byId = (skills: HubSkill[]) =>
+    new Map(skills.filter((s) => s.key === key).map((s) => [hubSkillId(s), s]));
+  const held = byId(
+    before.skills.filter((s) => !recalled.has(`${hubSkillId(s)}@${s.version}`)),
   );
+  const had = byId(before.skills);
+  const waited = byId(before.waiting ?? []);
   const rows = list(body.skills).slice(0, MAX_SKILLS);
   const roundKey = `${stateDir}|${key}`;
   const results = new Map<
@@ -220,29 +227,40 @@ async function keepRows(
   else lastRound.delete(roundKey);
   const skills: HubSkill[] = [];
   const skipped: { skill: string; why: SkippedWhy }[] = [];
+  const waiting: HubSkill[] = [];
+  const stay = (last: HubSkill, now: HubSkill) => ({
+    ...last,
+    ...(now.packId ? { packId: now.packId } : {}),
+    ...(now.url ? { url: now.url } : {}),
+    from: now.from,
+    also: last.also ?? last.from,
+  });
   rows.forEach((row, at) => {
     const { skill, why } = results.get(at)!;
     const id = String(record(row).skill ?? "");
-    if (!why) return void skills.push(skill!);
-    skipped.push({ skill: id, why });
     const last = held.get(id);
-    if (last)
-      skills.push(
-        skill
-          ? {
-              ...last,
-              ...(skill.packId ? { packId: skill.packId } : {}),
-              from: skill.from,
-              also: last.also ?? last.from,
-            }
-          : last,
-      );
+    if (!why) {
+      const used = had.get(id) ?? waited.get(id);
+      if (
+        !opts.askFirst ||
+        !used ||
+        (last && hubSkillGrant(last) === hubSkillGrant(skill!))
+      )
+        return void skills.push(skill!);
+      waiting.push(skill!);
+      if (last) skills.push(stay(last, skill!));
+      return;
+    }
+    skipped.push({ skill: id, why });
+    const asked = waited.get(id);
+    if (opts.askFirst && asked) waiting.push(asked);
+    if (last) skills.push(skill ? stay(last, skill) : last);
   });
   const onlyPersonas = list(body.personas)
     .map(record)
     .filter((p) => p.only === true && typeof p.slug === "string")
     .map((p) => p.slug as string);
-  return { skills, onlyPersonas, skipped, failure };
+  return { skills, onlyPersonas, waiting, skipped, failure };
 }
 
 export async function syncHubSkills(
@@ -271,7 +289,9 @@ export async function syncHubSkills(
         headers: {
           Authorization: `Bearer ${hub.token}`,
           Accept: "application/json",
-          ...(before.etag && before.packIds
+          ...(before.etag &&
+          before.packIds &&
+          (opts.askFirst || !before.waiting?.length)
             ? { "If-None-Match": before.etag }
             : {}),
         },
@@ -279,7 +299,7 @@ export async function syncHubSkills(
       { ...opts, fetch: noteTag },
     );
     if (!Array.isArray(body.skills)) return { state: "unreachable" };
-    const { skills, onlyPersonas, skipped, failure } = await keepRows(
+    const { skills, onlyPersonas, waiting, skipped, failure } = await keepRows(
       stateDir,
       base,
       hub,
@@ -290,6 +310,7 @@ export async function syncHubSkills(
       skills,
       onlyPersonas,
       packIds: true,
+      ...(waiting.length ? { waiting } : {}),
       ...(etag && !skipped.length ? { etag } : {}),
     });
     if (failure) throw failure;

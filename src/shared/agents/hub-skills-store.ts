@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
@@ -40,6 +41,7 @@ export interface HubSkills {
   onlyPersonas: string[];
   etag?: string;
   packIds?: true;
+  waiting?: HubSkill[];
 }
 
 export const hubSkillId = (s: Pick<HubSkill, "pack" | "name">) =>
@@ -130,6 +132,36 @@ export function hubSkillsOffIn(
     });
     return [...new Set(now)];
   };
+}
+
+export const hubSkillGrant = (s: HubSkill) =>
+  createHash("sha256")
+    .update(
+      JSON.stringify([
+        hubSkillId(s),
+        s.version,
+        s.codeHash,
+        s.files.map((f) => [f.path, f.sha256]).sort(),
+      ]),
+    )
+    .digest("hex");
+
+export function allowHubSkill(
+  stateDir: string,
+  id: string,
+  grant: string,
+): boolean {
+  const kept = readHubSkills(stateDir);
+  const next = kept.waiting?.find(
+    (s) => hubSkillId(s) === id && hubSkillGrant(s) === grant,
+  );
+  if (!next) return false;
+  writeHubSkills(stateDir, {
+    ...kept,
+    skills: [...kept.skills.filter((s) => hubSkillId(s) !== id), next],
+    waiting: kept.waiting!.filter((s) => s !== next),
+  });
+  return true;
 }
 
 export function writeHubSkills(stateDir: string, kept: HubSkills): void {

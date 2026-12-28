@@ -12,7 +12,7 @@ import {
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { clearHubSkills } from "../shared/agents/hub-skills-store.js";
-import { skillsFromHubOn } from "./hub-loop.js";
+import { newTextVersionsMode, skillsFromHubOn } from "./hub-loop.js";
 import {
   hubCall,
   HubCallError,
@@ -139,8 +139,10 @@ export async function refreshHubPersonas(): Promise<void> {
   if (got) noteUnapproved(getStateDir(), got);
 }
 export async function refreshHubSkills(): Promise<void> {
-  if (!skillsFromHubOn(readUserConfig())) return clearHubSkills(getStateDir());
-  await onLinkedHub(syncHubSkills);
+  const user = readUserConfig();
+  if (!skillsFromHubOn(user)) return clearHubSkills(getStateDir());
+  const askFirst = newTextVersionsMode(user) === "ask";
+  await onLinkedHub((dir, hub) => syncHubSkills(dir, hub, { askFirst }));
 }
 
 export interface CopySource {
