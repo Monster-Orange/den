@@ -57,7 +57,6 @@ async function toastAt(width: number, touch: boolean): Promise<Page> {
   return p;
 }
 
-/** The button's drawn box, and whether points `d` px out still hit it. */
 function probe(p: Page, d: number, sel = "[data-toast-btn]") {
   return p.evaluate(
     ([dd, q]) => {
