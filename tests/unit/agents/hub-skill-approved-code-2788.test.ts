@@ -10,6 +10,7 @@ import {
 } from "../../../src/agents/hub-skill-delivery.js";
 import { syncHubSkills } from "../../../src/hub-link/hub-skills.js";
 import {
+  hubSkillsKey,
   keepHubBlob,
   readHubSkills,
   writeHubSkills,
@@ -234,5 +235,64 @@ describe("2788: code the company's Owner or Admin approved reaches agents", () =
       [HASH, null],
       [HASH, null],
     ]);
+  });
+
+  const body = Buffer.from("x\n");
+  const hubFor = (tags: (string | undefined)[]) =>
+    (async (u: string, init: RequestInit) => {
+      if (u.includes("/files/")) return new Response(body);
+      const tag = (init.headers as Record<string, string>)["If-None-Match"];
+      tags.push(tag);
+      if (tag) return new Response(null, { status: 304 });
+      return Response.json(
+        {
+          skills: [
+            {
+              skill: "acme:plan-view",
+              version: 1,
+              codeHash: HASH,
+              codeApproved: HASH,
+              hasCode: true,
+              url: URL_,
+              from: [{ kind: "company" }],
+              files: [
+                { path: "SKILL.md", sha256: sha(body), bytes: body.length },
+              ],
+            },
+          ],
+        },
+        { headers: { etag: '"new"' } },
+      );
+    }) as unknown as typeof fetch;
+  const HUB_AT = { url: "https://hub.example.test", token: "t" };
+
+  it("fetches in full a list kept without approvals, and sends the tag after", async () => {
+    const d = state();
+    const older = skill(d, { key: hubSkillsKey(HUB_AT.url) });
+    delete older.codeApproved;
+    writeHubSkills(d, {
+      skills: [older],
+      onlyPersonas: [],
+      etag: '"new"',
+      packIds: true,
+    });
+    const tags: (string | undefined)[] = [];
+    await syncHubSkills(d, HUB_AT, { fetch: hubFor(tags) });
+    await syncHubSkills(d, HUB_AT, { fetch: hubFor(tags) });
+    expect(tags).toEqual([undefined, '"new"']);
+    expect(readHubSkills(d).skills.map((s) => s.codeApproved)).toEqual([HASH]);
+  });
+
+  it("still sends the tag for a kept skill with no approval", async () => {
+    const d = state();
+    writeHubSkills(d, {
+      skills: [skill(d, { codeApproved: null })],
+      onlyPersonas: [],
+      etag: '"new"',
+      packIds: true,
+    });
+    const tags: (string | undefined)[] = [];
+    await syncHubSkills(d, HUB_AT, { fetch: hubFor(tags) });
+    expect(tags).toEqual(['"new"']);
   });
 });
