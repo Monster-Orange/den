@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.129] - unreleased
 
+### Changed
+
+- Skills from Hub is now on by default on a Den linked to a Hub. If you'd turned it off before, turn it off again (turning it off used to save nothing, so it is on now) in [Skills from Hub](/settings#agents.hub_skills) (`/settings#agents.hub_skills`); a saved `hub.skills: false` stays off. A version that carries code is still held back.
+
 ### Added
 
 - "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use `agents personas copy-to-hub` (add `--dry-run` to only list, `--json` for scripts), or the MCP tool `persona_copy_all`. An agent can ask for it; only your Allow runs it.
