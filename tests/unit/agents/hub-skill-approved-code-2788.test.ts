@@ -270,7 +270,12 @@ describe("2788: code the company's Owner or Admin approved reaches agents", () =
     const d = state();
     const older = skill(d, { key: hubSkillsKey(HUB_AT.url) });
     delete older.codeApproved;
-    writeHubSkills(d, { skills: [older], onlyPersonas: [], etag: '"new"' });
+    writeHubSkills(d, {
+      skills: [older],
+      onlyPersonas: [],
+      etag: '"new"',
+      packIds: true,
+    });
     const tags: (string | undefined)[] = [];
     await syncHubSkills(d, HUB_AT, { fetch: hubFor(tags) });
     await syncHubSkills(d, HUB_AT, { fetch: hubFor(tags) });
@@ -284,6 +289,7 @@ describe("2788: code the company's Owner or Admin approved reaches agents", () =
       skills: [skill(d, { codeApproved: null })],
       onlyPersonas: [],
       etag: '"new"',
+      packIds: true,
     });
     const tags: (string | undefined)[] = [];
     await syncHubSkills(d, HUB_AT, { fetch: hubFor(tags) });
