@@ -50,6 +50,10 @@ export interface GateEntry {
     claimBy?: string;
     renewedAt?: string;
     awayAt?: string;
+    awaySince?: string;
+    awayWhy?: string;
+    awayCode?: string;
+    toldSkipped?: boolean;
     passes?: number;
     firstAskedAt?: string;
   };

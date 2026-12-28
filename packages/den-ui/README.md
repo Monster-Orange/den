@@ -1154,15 +1154,14 @@ Three pieces, data in, the kit's words out (en, es, ja).
       const row = mountSettingRow(el, {
         id: "downloads", label: "Owners can download", help: "…",
         checked: true, who: ["Admins", "Owners"],   // [] is nobody
-        last: { by: "@sam", at: "2026-11-18T10:40:00Z" },  // null: none yet
+        last: { by: "@sam", at: "2026-11-18T10:40:00Z", you: false },  // you: true reads "Changed by you …"; null: none yet
         readOnly: false, lang,
         onSave: (checked) => api.save(checked),     // rejects on failure
       });
       row.set("saved"); row.checked(); row.destroy();
 
   A checkbox and its label, the help line, Save, the save state and the
-  line "Admins and Owners can change this · Last changed 2 minutes ago by
-  @sam". Save calls `onSave` with the box's state: "Saving…" past 400 ms,
+  line "Admins and Owners can change this · Changed by @sam 2 minutes ago". Save calls `onSave` with the box's state: "Saving…" past 400 ms,
   then "Saved", or "Not saved. Try again."; Save is busy
   (`aria-disabled`) meanwhile and keeps focus; a change to the box clears
   "Saved". The state line wears `savestate.css`'s look and is a polite
