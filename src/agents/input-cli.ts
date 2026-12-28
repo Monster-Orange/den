@@ -35,7 +35,7 @@ import {
   typingCheck,
   typedCheck,
   footerLength,
-  inputLineEmpty,
+  inputLineBlank,
   inputLineWords,
   trustPromptIn,
   trustAnswerKey,
@@ -378,7 +378,7 @@ export async function inputState(
       return "stopped";
     }
     if (o.promptCheck !== false) {
-      if (draftPending(sid) && inputLineEmpty(out, getRuntime(rec.runtime)))
+      if (draftPending(sid) && inputLineBlank(out, getRuntime(rec.runtime)))
         clearDraftSeenEmpty(sid, readAt);
       if (draftPending(sid)) {
         draftHeld.add(id);

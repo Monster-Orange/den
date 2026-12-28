@@ -6,6 +6,7 @@ import {
   gatesOf,
   mySlots,
   slotView,
+  agentSlots,
   HELD_WAIT,
   envArg,
   envOf,
@@ -302,7 +303,7 @@ export const READ_TOOLS: DenTool[] = [
     "Gate slots on this machine",
     "Issue 144: who holds a heavy-test slot on this machine and who waits, across every repo and install here: each slot's id, kind (one browser run at a time; cpu shares, some beside a browser run; each kind waits in its own line), who, label, grantedAt and expectedEnd (overrun when past it by the margin), or its expectedStart in the queue, and the machine's settings. Read this instead of messaging other agents. Reads only.",
     {},
-    async (_a, ctx) => gateView(gatesOf(ctx)),
+    async (_a, ctx) => agentSlots(gateView(gatesOf(ctx))),
   ),
   read(
     "gate_slot_request",

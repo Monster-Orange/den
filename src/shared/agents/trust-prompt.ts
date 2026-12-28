@@ -496,6 +496,13 @@ export function inputLineEmpty(
   return inputLineWords(output, rt) === "";
 }
 
+export function inputLineBlank(
+  output: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  return inputLineWords(output, rt, true) === "";
+}
+
 const RULE_LINE = /^[ \t]*[╭┌]?[─━═]{3}/u;
 const LINE_MAX = 120;
 
