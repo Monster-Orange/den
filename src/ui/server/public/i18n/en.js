@@ -6130,7 +6130,7 @@
     "phm.healthBadMany": "Den’s health · {n} problems",
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
-      "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is given only once your company's Owner or Admin has approved it on Hub. Off, Den fetches none and gives none.",
+      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is given only once your company's Owner or Admin has approved it on Hub. Off, Den fetches none and gives none.",
     "set.agents.hub_new_text_versions": "New text versions",
     "set.agents.hub_new_text_versions.d":
       "What Den does with a newer approved version of a shared persona's text. Use them when they're approved: an agent takes it at its next start. Ask me first: Den holds the agent on the version it has until you allow the new one. A version that asks for more permission always waits for you. __DEN_CLI__ config hub.new_text_versions=auto",
