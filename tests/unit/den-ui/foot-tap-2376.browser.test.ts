@@ -42,6 +42,16 @@ afterAll(async () => {
 
 type Made = "plain-confirm" | "popover" | "bottom";
 
+const FOOT: Record<string, string[]> = {
+  confirm: ["Report an issue", "Cancel", "Delete"],
+  form: ["Report an issue", "Cancel", "Create"],
+  long: ["Report an issue", "Got it"],
+  settings: ["Report an issue"],
+  "plain-confirm": ["Report", "Cancel", "Save"],
+  popover: ["Report", "Close"],
+  bottom: ["Report", "Cancel", "Save"],
+};
+
 async function footHeights(which: string, width: number, made?: Made) {
   const ctx = await browser!.newContext({
     viewport: { width, height: 800 },
@@ -55,12 +65,13 @@ async function footHeights(which: string, width: number, made?: Made) {
   });
   await p.goto(made ? `${ORIGIN}/kit/popups.html` : `${ORIGIN}/kit/popups.html?open=${which}`);
   if (made) await p.evaluate(MAKE[made]);
-  await p.locator("dialog[open], .den-popover").first().waitFor();
-  const got = await p.evaluate(() =>
-    [...document.querySelectorAll("dialog[open] .dk-ft .den-btn, .den-popover .dk-ft .den-btn")]
-      .map((b) => Math.round(b.getBoundingClientRect().height))
-      .filter((h) => h > 0),
-  );
+  await p.getByRole("dialog").or(p.getByRole("alertdialog")).waitFor();
+  const dialog = p.getByRole("dialog").or(p.getByRole("alertdialog"));
+  const got: number[] = [];
+  for (const name of FOOT[made ?? which]!) {
+    const box = await dialog.getByRole("button", { name, exact: true }).boundingBox();
+    got.push(Math.round(box!.height));
+  }
   await ctx.close();
   return got;
 }
@@ -70,7 +81,6 @@ describe("issue 2376: a dialog's foot buttons are 44px tall on a phone (webkit)"
     it(`${which} at 390: every foot button is at least 44px`, async () => {
       if (!browser) return;
       const heights = await footHeights(which, 390);
-      expect(heights.length).toBeGreaterThan(0);
       expect(heights.filter((h) => h < 44)).toEqual([]);
     });
 
@@ -85,14 +95,12 @@ describe("issue 2376: a dialog's foot buttons are 44px tall on a phone (webkit)"
     it(`${made} at 390: every foot button is at least 44px`, async () => {
       if (!browser) return;
       const heights = await footHeights(made, 390, made);
-      expect(heights.length).toBeGreaterThan(1);
       expect(heights.filter((h) => h < 44)).toEqual([]);
     });
 
   it("the bottom sheet at 390 keeps its 32px foot", async () => {
     if (!browser) return;
     const heights = await footHeights("bottom", 390, "bottom");
-    expect(heights.length).toBeGreaterThan(1);
     expect(heights.filter((h) => h !== 32)).toEqual([]);
   });
 });
