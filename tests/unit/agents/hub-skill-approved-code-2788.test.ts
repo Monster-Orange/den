@@ -90,7 +90,8 @@ describe("2788: code the company's Owner or Admin approved reaches agents", () =
     expect(r.withheld).toEqual([]);
     expect(r.skills).toEqual([{ id: "acme:plan-view", version: 1 }]);
     const at = path.join(r.plugins[0].dir, "skills", "plan-view");
-    expect(fs.readFileSync(path.join(at, "render.py"), "utf-8")).toBe(SCRIPT);
+    const script = fs.readFileSync(path.join(at, "render.py"));
+    expect(sha(script)).toBe(sha(Buffer.from(SCRIPT)));
     expect(fs.readFileSync(path.join(at, "assets/logo.png"))).toEqual(BINARY);
     const doc = fs.readFileSync(path.join(at, "SKILL.md"), "utf-8");
     expect(doc.split("---\n")[2].trim()).toBe("Run !`date` then render.py");
