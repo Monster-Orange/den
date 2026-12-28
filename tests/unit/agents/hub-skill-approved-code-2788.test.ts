@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
+import { execFileSync } from "child_process";
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as os from "os";
@@ -37,7 +38,7 @@ const state = () => {
 const KEY = "k1";
 const HASH = "a".repeat(64);
 const URL_ = "https://hub.example.test/acme/skills/1";
-const SCRIPT = "#!/usr/bin/env python3\nprint('ok')\n";
+const SCRIPT = "#!/usr/bin/env node\nconsole.log('ok');\n";
 const BINARY = Buffer.from([0, 255, 254, 10, 1]);
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 
@@ -91,9 +92,10 @@ describe("2788: code the company's Owner or Admin approved reaches agents", () =
     const at = path.join(r.plugins[0].dir, "skills", "plan-view");
     expect(fs.readFileSync(path.join(at, "render.py"), "utf-8")).toBe(SCRIPT);
     expect(fs.readFileSync(path.join(at, "assets/logo.png"))).toEqual(BINARY);
-    expect(fs.readFileSync(path.join(at, "SKILL.md"), "utf-8")).toContain(
-      "!`date`",
-    );
+    const doc = fs.readFileSync(path.join(at, "SKILL.md"), "utf-8");
+    expect(doc.split("---\n")[2].trim()).toBe("Run !`date` then render.py");
+    const ran = execFileSync(path.join(at, "render.py"), { encoding: "utf-8" });
+    expect(ran).toBe("ok\n");
     expect(fs.statSync(path.join(at, "render.py")).mode & 0o777).toBe(0o555);
     expect(fs.statSync(path.join(at, "assets/logo.png")).mode & 0o777).toBe(
       0o444,
