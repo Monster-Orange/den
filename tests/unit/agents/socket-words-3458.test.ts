@@ -32,20 +32,23 @@ import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 const line = (o: unknown) => `${JSON.stringify(o)}\n`;
-const ask = line({
-  type: "user",
-  timestamp: new Date().toISOString(),
-  message: { role: "user", content: "plan the release" },
-});
-const answer = line({
-  type: "assistant",
-  timestamp: new Date().toISOString(),
-  message: { role: "assistant", stop_reason: "end_turn", content: [] },
-});
+const entry = (type: string, message: object) =>
+  line({ type, timestamp: new Date().toISOString(), message });
+const ask = () => entry("user", { role: "user", content: "plan the release" });
+const answer = () =>
+  entry("assistant", {
+    role: "assistant",
+    stop_reason: "end_turn",
+    content: [],
+  });
+const done = () => ask() + answer();
 
-const NOTICE = "Den GitHub watch: run 3458 finished.";
+const MARK = "watch-3458-run";
+const NOTICE = `Den GitHub watch: ${MARK}`;
 
-async function started(r: Rig, transcript: string): Promise<string> {
+async function started(r: Rig, transcript: () => string): Promise<string> {
+  const claude = path.join(r.dir, "claude-config");
+  r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
   expect(await agents(r, "start", "-w", "north", "--persona", "planner")).toBe(
     0,
   );
@@ -53,12 +56,10 @@ async function started(r: Rig, transcript: string): Promise<string> {
   const rec = JSON.parse(
     fs.readFileSync(path.join(r.stateDir, "agents", "planner.json"), "utf-8"),
   ) as { resumeToken: string };
-  const claude = path.join(r.dir, "claude-config");
   const dir = path.join(claude, "projects", "-work");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${rec.resumeToken}.jsonl`);
-  fs.writeFileSync(file, transcript);
-  r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
+  fs.writeFileSync(file, transcript());
   return file;
 }
 
@@ -115,7 +116,7 @@ async function refuse(): Promise<void> {
   fs.rmSync(sock(), { force: true });
 }
 
-async function idleAgent(screen: string, transcript = ask + answer) {
+async function idleAgent(screen: string, transcript = done) {
   const r = await rig();
   const file = await started(r, transcript);
   const claude = String(r.deps.env!.CLAUDE_CONFIG_DIR);
@@ -169,7 +170,7 @@ async function idleAgent(screen: string, transcript = ask + answer) {
     }
   };
   const written = () => Buffer.concat(r.made[0].writes).toString();
-  const overSocket = () => got.join("").includes("run 3458 finished");
+  const overSocket = () => got.join("").includes(MARK);
   return { r, d, sid, run, written, overSocket, file };
 }
 
@@ -208,7 +209,7 @@ describe("issue 3458: words in the box don't hold a notice sent over the socket"
 
   it.each([
     ["a turn running", WORDS, ask],
-    ["a permission dialog", DIALOG, ask + answer],
+    ["a permission dialog", DIALOG, done],
   ])("still holds for %s", async (_name, screen, transcript) => {
     const t = await idleAgent(screen, transcript);
     await t.run();
