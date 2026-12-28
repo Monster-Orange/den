@@ -97,7 +97,10 @@ describe("2788: code the company's Owner or Admin approved reaches agents", () =
       expect(fs.readFileSync(path.join(at, file))).toEqual(sent);
     const doc = fs.readFileSync(path.join(at, "SKILL.md"), "utf-8");
     expect(doc.split("---\n")[2].trim()).toBe("Run !`date` then render.py");
-    const ran = execFileSync(path.join(at, "render.py"), { encoding: "utf-8" });
+    const ran = execFileSync(path.join(at, "render.py"), {
+      timeout: 30_000,
+      encoding: "utf-8",
+    });
     expect(ran).toBe("ok\n");
     expect(fs.statSync(path.join(at, "render.py")).mode & 0o777).toBe(0o555);
     expect(fs.statSync(path.join(at, "assets/logo.png")).mode & 0o777).toBe(
@@ -128,6 +131,39 @@ describe("2788: code the company's Owner or Admin approved reaches agents", () =
       url: URL_,
     });
   });
+
+  it.each([
+    "tool.pyz",
+    "Makefile",
+    "tool.whl",
+    "run.ksh",
+    "Dockerfile",
+    "page.html",
+    "bundle.zip",
+    "icon.svg",
+    "inner/SKILL.md",
+  ])(
+    "holds approved code carrying a file the approval does not cover: %s",
+    (file) => {
+      const d = state();
+      const base = skill(d);
+      const body = Buffer.from("run: all\n");
+      keepHubBlob(d, KEY, sha(body), body);
+      base.files.push({
+        path: file,
+        sha256: sha(body),
+        bytes: body.length,
+        code: false,
+      });
+      writeHubSkills(d, { skills: [base], onlyPersonas: [] });
+      const r = given(d);
+      expect(r.plugins).toEqual([]);
+      expect(r.withheld).toEqual([
+        { id: "acme:plan-view", why: "uncovered", url: URL_ },
+      ]);
+      expect(hubSkillRows({ ...ask, stateDir: d })[0].held).toBe("uncovered");
+    },
+  );
 
   it("delivers the changed code once it is approved again", () => {
     const d = state();
