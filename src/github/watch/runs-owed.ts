@@ -44,7 +44,8 @@ export function noteRuns(
     ? fresh
     : [...(w.badRuns ?? []).filter((b) => !seen.has(b.id)), ...fresh];
   const settled = mine.every((r) => asStr(r.status) === "completed");
-  w.runsRead = whole && settled ? w.head : undefined;
+  const known = byHead || (w.badRuns ?? []).every((b) => seen.has(b.id));
+  w.runsRead = whole && settled && known ? w.head : undefined;
 }
 
 export function owesRuns(w: Watch): boolean {
