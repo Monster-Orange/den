@@ -22,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Den reads Hub's inbox far less (issue 3452): while the delivery stream is healthy and Hub says it carries comments and decisions, each agent's inbox is a backstop read about every 10 minutes; the end-of-turn check is answered from Den's own read when it can be; and a Hub that offers one read per install is asked once for all agents. A `hub.inbox_poll_seconds` of your own still sets the pace.
 - `service_restart`, `service_up` and `service_down` find a service in any of a repo's stacks, not only the first; when two stacks list it, the refusal names both (issue 3450).
 - An idle agent no longer reads as still working after a slash command such as `/reload-plugins`, or keeps a cleared draft held because of the grey suggested text on its input line (issue 2976).
 - A gate slot ask skipped for 10 minutes because Den can't reach its agent now tells the agent why, once, and `gate_slot_status` shows `waitingWhy` instead of an expected start (issue 2976).

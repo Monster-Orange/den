@@ -1626,6 +1626,12 @@ hub:
   Hub sees the state: queued, delivered, working (again every
   `hub.delivery_heartbeat_seconds`, default 15), done, or failed. The
   agent's card says "Working on N Hub comments · <artifact>".
+- Den reads Hub's inbox less while the delivery stream is healthy and Hub
+  carries comments and decisions (0.4.130): each agent is then read about
+  every 10 minutes, the end-of-turn check is answered from a read of Den's
+  no older than one poll (any delivery outdates it),
+  and a Hub listing `inbox.install` is read once for all agents. A
+  `hub.inbox_poll_seconds` you set yourself keeps that pace.
 - Hub's inbox reaches the agent (0.4.51). One watcher per install reads
   Hub's inbox (`GET /api/inbox`, once per agent) every
   `hub.inbox_poll_seconds` (default 30) and types each new item (an
