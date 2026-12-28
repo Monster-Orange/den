@@ -271,6 +271,7 @@ describe("every person-only setting has an ask path (Vision's ruling, issue 1391
   ] as [string, unknown, boolean][])(
     "%s can be asked for (widens: %s)",
     (key, value, widens) => {
+      if (key === "hub.skills") writeUser("hub:\n  skills: false\n");
       const c = ask(key, value);
       if (!c.ok) throw new Error(`${key}: ${c.error}`);
       expect([key, c.personOnly === true]).toEqual([key, widens]);
