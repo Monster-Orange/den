@@ -8,10 +8,11 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- Skills from Hub is now on by default on a Den linked to a Hub. If you'd turned it off before, turn it off again (turning it off used to save nothing, so it is on now) in [Skills from Hub](/settings#agents.hub_skills) (`/settings#agents.hub_skills`); a saved `hub.skills: false` stays off. A version that carries code is still held back.
+- Skills from Hub is now on by default on a Den linked to a Hub. If you'd turned it off before, turn it off again (turning it off used to save nothing, so it is on now) in [Skills from Hub](/settings#agents.hub_skills) (`/settings#agents.hub_skills`); a saved `hub.skills: false` stays off. A version that carries code is given only once an Owner or Admin approved it on Hub.
 
 ### Added
 
+- Skills from Hub whose code your company's Owner or Admin approved on Hub reach agents with their files, with no second approval in Den (issue 2788). Other code stays held, with a link to the skill on Hub
 - "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use `agents personas copy-to-hub` (add `--dry-run` to only list, `--json` for scripts), or the MCP tool `persona_copy_all`. An agent can ask for it; only your Allow runs it.
 - A project's lead agent can restart its own project's agents and keep their conversations (issue 3156): `agent_restart`, a held write that follows the approval policy. One Allow covers the whole list and shows each agent, the reason and whether it is mid-turn. An agent that is mid-turn restarts when its turn ends.
 

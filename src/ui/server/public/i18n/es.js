@@ -2041,7 +2041,7 @@
       "Activado, cada agente que Den inicia en un proyecto conectado a Hub recibe el ciclo de entrega en sus instrucciones: documentos de requisitos en Hub, issues enlazados completos, revisión y comentarios en los hilos de Hub, estado desde git. Desactivado para todos los proyectos de aquí, salvo que un proyecto lo active. Llega a un agente en su próximo inicio.",
     "set.agents.hub_skills": "Habilidades desde Hub",
     "set.agents.hub_skills.d":
-      "Activado, que es lo predeterminado al enlazar un Hub: Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código se retiene. Desactivado, Den no descarga ni entrega ninguna.",
+      "Activado, que es lo predeterminado al enlazar un Hub: Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código solo se entrega cuando el propietario o un administrador de tu empresa la ha aprobado en Hub. Desactivado, Den no descarga ni entrega ninguna.",
     "set.agents.hub_new_text_versions": "Versiones nuevas del texto",
     "set.agents.hub_new_text_versions.d":
       "Qué hace Den con una versión aprobada más nueva del texto de una persona compartida. Usarlas cuando se aprueban: un agente la toma en su próximo inicio. Preguntarme primero: Den mantiene al agente en la versión que tiene hasta que permitas la nueva. Una versión que pide más permisos siempre espera a que tú decidas. __DEN_CLI__ config hub.new_text_versions=auto",
@@ -2397,7 +2397,10 @@
     "ag.new.skillFrom.project": "de {name}",
     "ag.new.skillFrom.persona": "de {name}",
     "ag.new.skillHeldCode":
-      "Tiene código. Den aún no ejecuta habilidades con código.",
+      "Tiene código que el propietario o un administrador de tu empresa no ha aprobado.",
+    "ag.new.skillHeldUncovered":
+      "Retenida: la aprobación de Hub no cubre {file}.",
+    "ag.new.skillHeldLink": "Abrir en Hub",
     "ag.new.skillHeldOwn": "Se usa tu propio plugin con este nombre.",
     "ag.new.skillHeldBad": "La copia de Den no se puede leer.",
     "ag.new.adv": "Avanzado: modelo y permisos",
@@ -4378,16 +4381,23 @@
     "co.im.line": "Una línea en la persona, abajo",
     "co.im.commands": "Comandos",
     "co.im.days": "En los últimos {days} días.",
-    "co.im.noCommands": "No se rechazó ningún comando en los últimos {days} días.",
+    "co.im.noCommands":
+      "No se rechazó ningún comando en los últimos {days} días.",
     "co.im.lines": "Líneas que se añaden a la persona {persona}",
     "co.im.files": "Archivos que no pudo leer",
-    "co.im.files.lead": "Read rechazado {n} veces en los últimos {days} días. Hasta 3 de las rutas:",
-    "co.im.files.none": "Read rechazado {n} veces en los últimos {days} días. Den no guardó qué archivos.",
-    "co.im.hidden": "Ningún ajuste puede abrir este archivo, así que no hay nada que permitir.",
+    "co.im.files.lead":
+      "Read rechazado {n} veces en los últimos {days} días. Hasta 3 de las rutas:",
+    "co.im.files.none":
+      "Read rechazado {n} veces en los últimos {days} días. Den no guardó qué archivos.",
+    "co.im.hidden":
+      "Ningún ajuste puede abrir este archivo, así que no hay nada que permitir.",
     "co.ap.will": "Aplicar hará esto:",
-    "co.ap.will.line": "Añadir la línea de arriba a la persona {persona}. {agent} la sigue desde su próximo inicio.",
-    "co.ap.will.lines": "Añadir las {n} líneas de arriba a la persona {persona}. {agent} las sigue desde su próximo inicio.",
-    "co.ap.will.files": "Pedir a {agent} que deje de pedir archivos que ningún ajuste puede abrir.",
+    "co.ap.will.line":
+      "Añadir la línea de arriba a la persona {persona}. {agent} la sigue desde su próximo inicio.",
+    "co.ap.will.lines":
+      "Añadir las {n} líneas de arriba a la persona {persona}. {agent} las sigue desde su próximo inicio.",
+    "co.ap.will.files":
+      "Pedir a {agent} que deje de pedir archivos que ningún ajuste puede abrir.",
     "co.ap.will.allow": "Dejar que {agent} ejecute {rule} sin preguntar.",
     "co.im.path.later": "Den todavía no puede permitir un archivo desde aquí.",
     "co.im.noAllow": "No se puede permitir aquí: solo un comando se puede.",
@@ -4577,8 +4587,10 @@
       "Su memoria se ha recortado {n} veces en esta conversación (límite {limit}), y cada vez vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
     "co.pg.cost.compactions.one":
       "Su memoria se ha recortado {n} vez en esta conversación (límite {limit}), y vuelve a leer sus archivos. Relanzarlo desde su traspaso lo deja limpio.",
-    "co.pg.cost.fork_calls": "{n} llamadas en forks por semana usaron Opus. Un subagente de propósito general usaría el modelo del perfil.",
-    "co.pg.cost.fork_calls.one": "{n} llamada en fork por semana usó Opus. Un subagente de propósito general usaría el modelo del perfil.",
+    "co.pg.cost.fork_calls":
+      "{n} llamadas en forks por semana usaron Opus. Un subagente de propósito general usaría el modelo del perfil.",
+    "co.pg.cost.fork_calls.one":
+      "{n} llamada en fork por semana usó Opus. Un subagente de propósito general usaría el modelo del perfil.",
     "co.pg.cost.dear_calls":
       "{n} llamadas por semana a un modelo más caro de lo necesario.",
     "co.pg.cost.dear_calls.one":

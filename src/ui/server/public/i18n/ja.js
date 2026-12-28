@@ -1969,7 +1969,7 @@
       "オンにすると、Hub に接続したプロジェクトで Den が起動するすべてのエージェントの指示にデリバリーループが入ります。要件ドキュメントは Hub に、issue は完全な形でリンク、レビューとフィードバックは Hub のスレッドで、ステータスは git から。オフにすると、プロジェクトがオンにしない限り、ここのすべてのプロジェクトで外れます。エージェントの次の起動から反映されます。",
     "set.agents.hub_skills": "Hub のスキル",
     "set.agents.hub_skills.d":
-      "オン（Hub を接続したときの既定）にすると、Den は Hub で承認されたスキルのコピーを保持し、Claude Code エージェントに次の起動時に渡します。コードを含むバージョンは保留されます。オフの場合、Den は何も取得せず、何も渡しません。",
+      "オン（Hub を接続したときの既定）にすると、Den は Hub で承認されたスキルのコピーを保持し、Claude Code エージェントに次の起動時に渡します。コードを含むバージョンは、会社のオーナーまたは管理者が Hub で承認した場合にのみ渡されます。オフの場合、Den は何も取得せず、何も渡しません。",
     "set.agents.hub_new_text_versions": "新しいテキストのバージョン",
     "set.agents.hub_new_text_versions.d":
       "共有ペルソナのテキストに、承認された新しいバージョンが出たときの Den の動作です。承認されたら使う: エージェントは次の起動で取り込みます。先に確認する: 新しいバージョンを許可するまで、Den はエージェントを今のバージョンのままにします。より多くの権限を求めるバージョンは、常にあなたの許可を待ちます。__DEN_CLI__ config hub.new_text_versions=auto",
@@ -2312,7 +2312,9 @@
     "ag.new.skillFrom.project": "{name} から",
     "ag.new.skillFrom.persona": "{name} から",
     "ag.new.skillHeldCode":
-      "コードを含みます。Den はコードを含むスキルをまだ実行しません。",
+      "会社のオーナーまたは管理者が承認していないコードを含みます。",
+    "ag.new.skillHeldUncovered": "保留: {file} は Hub の承認の対象外です。",
+    "ag.new.skillHeldLink": "Hub で開く",
     "ag.new.skillHeldOwn": "同じ名前のご自身のプラグインが使われます。",
     "ag.new.skillHeldBad": "Den のコピーを読み取れません。",
     "ag.new.adv": "詳細設定: モデルと権限",
@@ -4223,14 +4225,21 @@
     "co.im.noCommands": "過去 {days} 日間に拒否されたコマンドはありません。",
     "co.im.lines": "{persona} ペルソナに追加する行",
     "co.im.files": "読めなかったファイル",
-    "co.im.files.lead": "過去 {days} 日間に Read が {n} 回拒否されました。パスは最大 3 件です:",
-    "co.im.files.none": "過去 {days} 日間に Read が {n} 回拒否されました。Den はどのファイルかを保存していません。",
-    "co.im.hidden": "このファイルはどの設定でも開けないため、許可するものはありません。",
+    "co.im.files.lead":
+      "過去 {days} 日間に Read が {n} 回拒否されました。パスは最大 3 件です:",
+    "co.im.files.none":
+      "過去 {days} 日間に Read が {n} 回拒否されました。Den はどのファイルかを保存していません。",
+    "co.im.hidden":
+      "このファイルはどの設定でも開けないため、許可するものはありません。",
     "co.ap.will": "適用すると:",
-    "co.ap.will.line": "上の行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
-    "co.ap.will.lines": "上の {n} 行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
-    "co.ap.will.files": "どの設定でも開けないファイルを要求しないよう {agent} に伝えます。",
-    "co.ap.will.allow": "{agent} が {rule} を確認なしで実行できるようにします。",
+    "co.ap.will.line":
+      "上の行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
+    "co.ap.will.lines":
+      "上の {n} 行を {persona} ペルソナに追加します。{agent} は次回の起動から従います。",
+    "co.ap.will.files":
+      "どの設定でも開けないファイルを要求しないよう {agent} に伝えます。",
+    "co.ap.will.allow":
+      "{agent} が {rule} を確認なしで実行できるようにします。",
     "co.im.path.later": "ここからファイルを許可することは、まだできません。",
     "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
     "co.im.editLabel": "追加する文章",
@@ -4371,7 +4380,8 @@
     "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
     "co.pg.reason.record_missing": "記録が見つからないためです",
     "co.pg.reason.read_failed": "Den には原因が分かりませんでした",
-    "co.pg.title.subagent_fork": "{agent} は fork サブエージェントで Opus を使っています",
+    "co.pg.title.subagent_fork":
+      "{agent} は fork サブエージェントで Opus を使っています",
     "co.pg.title.subagent_opus":
       "{agent} は小さな作業に一番高いモデルを使っています",
     "co.pg.title.polling": "{agent} は何度も確認しています",
@@ -4403,7 +4413,8 @@
       "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
     "co.pg.cost.compactions":
       "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
-    "co.pg.cost.fork_calls": "週に {n} 件の fork 呼び出しが Opus を使いました。汎用サブエージェントならペルソナのモデルを使います。",
+    "co.pg.cost.fork_calls":
+      "週に {n} 件の fork 呼び出しが Opus を使いました。汎用サブエージェントならペルソナのモデルを使います。",
     "co.pg.cost.dear_calls":
       "必要以上に高いモデルへの呼び出しが週に {n} 回あります。",
     "co.f.undo": "元に戻す",
@@ -4415,7 +4426,8 @@
     "co.f.show": "表示",
     "co.f.hide": "隠す",
     "co.f.dismissedAt": "{when} に閉じました",
-    "co.f.subagent_fork.t": "{agent} は fork サブエージェントで Opus を使っています",
+    "co.f.subagent_fork.t":
+      "{agent} は fork サブエージェントで Opus を使っています",
     "co.f.subagent_fork.why":
       "サブエージェント呼び出し {forks} 件が fork で Opus を使いました。モデル設定で変えられる {calls} 件とは別に数えています。fork は常に親のモデルで動きます。",
     "co.f.subagent_opus.t":

@@ -3127,7 +3127,11 @@
     "ag.new.skillFrom.person": "yours",
     "ag.new.skillFrom.project": "from {name}",
     "ag.new.skillFrom.persona": "from {name}",
-    "ag.new.skillHeldCode": "Has code. Den doesn't run skills with code yet.",
+    "ag.new.skillHeldCode":
+      "Has code your company's Owner or Admin hasn't approved.",
+    "ag.new.skillHeldUncovered":
+      "Held: {file} isn't covered by Hub's approval.",
+    "ag.new.skillHeldLink": "Open on Hub",
     "ag.new.skillHeldOwn": "Your own plugin of this name is used instead.",
     "ag.new.skillHeldBad": "Den's copy can't be read.",
     "ag.new.adv": "Advanced: model and permissions",
@@ -4888,13 +4892,19 @@
     "co.im.noCommands": "No commands were refused in the last {days} days.",
     "co.im.lines": "Lines added to the {persona} persona",
     "co.im.files": "Files it couldn’t read",
-    "co.im.files.lead": "Read refused {n} times in the last {days} days. Up to 3 of the paths:",
-    "co.im.files.none": "Read refused {n} times in the last {days} days. Den didn’t keep which files.",
-    "co.im.hidden": "No setting can open this file, so there is nothing to allow.",
+    "co.im.files.lead":
+      "Read refused {n} times in the last {days} days. Up to 3 of the paths:",
+    "co.im.files.none":
+      "Read refused {n} times in the last {days} days. Den didn’t keep which files.",
+    "co.im.hidden":
+      "No setting can open this file, so there is nothing to allow.",
     "co.ap.will": "Apply will:",
-    "co.ap.will.line": "Add the line above to the {persona} persona. {agent} follows it from its next start.",
-    "co.ap.will.lines": "Add the {n} lines above to the {persona} persona. {agent} follows them from its next start.",
-    "co.ap.will.files": "Tell {agent} to stop asking for files no setting can open.",
+    "co.ap.will.line":
+      "Add the line above to the {persona} persona. {agent} follows it from its next start.",
+    "co.ap.will.lines":
+      "Add the {n} lines above to the {persona} persona. {agent} follows them from its next start.",
+    "co.ap.will.files":
+      "Tell {agent} to stop asking for files no setting can open.",
     "co.ap.will.allow": "Let {agent} run {rule} without asking.",
     "co.im.path.later": "Den can’t allow a file from here yet.",
     "co.im.noAllow": "Can't be allowed here: only a command can be.",
@@ -5075,8 +5085,10 @@
       "Its memory was cut down {n} times in this conversation (limit {limit}), and each time it reads its files again. Relaunching it from its handoff starts it fresh.",
     "co.pg.cost.compactions.one":
       "Its memory was cut down {n} time in this conversation (limit {limit}), and it reads its files again. Relaunching it from its handoff starts it fresh.",
-    "co.pg.cost.fork_calls": "{n} fork calls a week ran on Opus. A general-purpose subagent would use the persona’s model.",
-    "co.pg.cost.fork_calls.one": "{n} fork call a week ran on Opus. A general-purpose subagent would use the persona’s model.",
+    "co.pg.cost.fork_calls":
+      "{n} fork calls a week ran on Opus. A general-purpose subagent would use the persona’s model.",
+    "co.pg.cost.fork_calls.one":
+      "{n} fork call a week ran on Opus. A general-purpose subagent would use the persona’s model.",
     "co.pg.cost.dear_calls": "{n} calls a week on a dearer model than needed.",
     "co.pg.cost.dear_calls.one":
       "{n} call a week on a dearer model than needed.",
@@ -6129,7 +6141,7 @@
     "phm.healthBadMany": "Den’s health · {n} problems",
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
-      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
+      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is given only once your company's Owner or Admin has approved it on Hub. Off, Den fetches none and gives none.",
     "set.agents.hub_new_text_versions": "New text versions",
     "set.agents.hub_new_text_versions.d":
       "What Den does with a newer approved version of a shared persona's text. Use them when they're approved: an agent takes it at its next start. Ask me first: Den holds the agent on the version it has until you allow the new one. A version that asks for more permission always waits for you. __DEN_CLI__ config hub.new_text_versions=auto",

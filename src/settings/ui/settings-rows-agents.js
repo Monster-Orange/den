@@ -741,7 +741,7 @@ export const AGENT_ROWS = [
     category: "hub",
     label: "Skills from Hub",
     description:
-      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
+      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is given only once your company's Owner or Admin has approved it on Hub. Off, Den fetches none and gives none.",
     keywords: ["hub", "skills", "company", "agents"],
     scope: "user",
     keys: ["hub_skills"],
