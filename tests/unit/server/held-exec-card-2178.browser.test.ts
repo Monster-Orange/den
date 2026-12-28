@@ -149,9 +149,7 @@ async function ask(argv: string[]): Promise<string> {
   return (JSON.parse(body) as { id: string }).id;
 }
 
-async function page(
-  viewport = { width: 1440, height: 900 },
-): Promise<Page> {
+async function page(viewport = { width: 1440, height: 900 }): Promise<Page> {
   const ctx = await browser!.newContext({ viewport });
   const p = await ctx.newPage();
   await p.addInitScript(() => {
@@ -195,7 +193,7 @@ describe("the Allow card for one command in a service (issue 2178)", () => {
     const det = p.locator("#den-ap-det");
     const cue = () =>
       det.evaluate((el) => ({
-        more: el.classList.contains("den-more"),
+        more: el.hasAttribute("data-more"),
         masked: getComputedStyle(el).maskImage !== "none",
         gap:
           document.getElementById("den-ap-waits")!.getBoundingClientRect().top -
@@ -205,11 +203,11 @@ describe("the Allow card for one command in a service (issue 2178)", () => {
     await ask(["python", "manage.py", "load", "x".repeat(1400)]);
     await open(p);
     await det.waitFor({ state: "visible" });
-    await p.waitForSelector("#den-ap-det.den-more", { timeout: 5_000 });
+    await p.waitForSelector("#den-ap-det[data-more]", { timeout: 5_000 });
     expect(await cue()).toMatchObject({ more: true, masked: true });
     expect((await cue()).gap).toBeGreaterThanOrEqual(12);
     await det.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    await p.waitForSelector("#den-ap-det:not(.den-more)", { timeout: 5_000 });
+    await p.waitForSelector("#den-ap-det:not([data-more])", { timeout: 5_000 });
     expect(await cue()).toMatchObject({ more: false, masked: false });
     await p.click("#den-ap-deny");
     await p.waitForSelector("#den-ap-dlg[open]", { state: "hidden" });

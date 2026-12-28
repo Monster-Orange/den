@@ -20,12 +20,12 @@ const link = ({ href, text }) =>
 
 function watchMore(el) {
   const mark = () =>
-    el.classList.toggle(
-      "den-more",
+    el.toggleAttribute(
+      "data-more",
       el.scrollHeight - el.scrollTop - el.clientHeight > 1,
     );
-  if (!el.dataset.more) {
-    el.dataset.more = "1";
+  if (!el.dataset.watched) {
+    el.dataset.watched = "1";
     el.addEventListener("scroll", mark, { passive: true });
     new ResizeObserver(mark).observe(el);
   }

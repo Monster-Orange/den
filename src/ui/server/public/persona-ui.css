@@ -548,7 +548,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.den-ap-dlg .den-ap-det.den-more {
+.den-ap-dlg .den-ap-det[data-more] {
   -webkit-mask-image: linear-gradient(
     to bottom,
     currentcolor calc(100% - var(--space-6, 24px)),
