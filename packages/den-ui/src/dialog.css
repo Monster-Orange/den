@@ -147,6 +147,9 @@
     flex: none;
     justify-content: center;
   }
+  .dk-panel.dk-bottom > .dk-ft .den-rb {
+    min-height: 32px;
+  }
   .dk-panel.dk-bottom > .dk-ft > .dk-ft-s .den-btn {
     height: 32px;
     min-height: 32px;
@@ -268,7 +271,8 @@
   .dk-frm > .dk-ft > .dk-ft-s:not(:empty) {
     flex: 1 1 100%;
   }
-  .dk-ft .den-btn {
+  .dk-ft .den-btn,
+  .dk-ft .den-rb {
     min-height: var(--tap);
   }
 }

@@ -235,4 +235,25 @@ describe("issue 302: the ask on a phone is a bottom sheet with stacked buttons",
     expect(r.allow.h).toBeGreaterThan(32);
     await settle(p);
   }, 90_000);
+
+  it.each([
+    [true, 32, 32],
+    [false, 44, 100],
+  ] as [boolean, number, number][])(
+    "issue 3485: at 390px with touch=%s the ask's Report is between %i and %ipx tall",
+    async (touch, least, most) => {
+      if (!browser) return;
+      const p = await askPage(390, 844, touch);
+      const report = p
+        .getByRole("alertdialog")
+        .or(p.getByRole("dialog"))
+        .getByRole("button", { name: /^Report/ });
+      const h = Math.round((await report.boundingBox())!.height);
+      expect(h).toBeGreaterThanOrEqual(least);
+      expect(h).toBeLessThanOrEqual(most);
+      await settle(p);
+    },
+    90_000,
+  );
 });
+
