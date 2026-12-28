@@ -13,10 +13,11 @@ import {
 } from "../shared/agents/hub-skills-store.js";
 
 const TEXT_FILE = /\.(md|txt|json|ya?ml|csv)$/i;
+const PICTURE = /\.(png|jpe?g|gif|webp)$/i;
 const RUNS_BY_ITSELF = /!`|(```|~~~)\s*!/;
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 
-export type WithheldWhy = "code" | "own_plugin" | "unreadable";
+export type WithheldWhy = "code" | "uncovered" | "own_plugin" | "unreadable";
 
 export interface HubSkillsAsk {
   stateDir: string;
@@ -31,7 +32,7 @@ export interface HubSkillsAsk {
 export interface HubSkillsGiven {
   skills: { id: string; version: number }[];
   plugins: { name: string; dir: string }[];
-  withheld: { id: string; why: WithheldWhy; url?: string }[];
+  withheld: { id: string; why: WithheldWhy; file?: string; url?: string }[];
 }
 
 export function offeredTo(
@@ -63,6 +64,13 @@ const codeApproved = (s: HubSkill) =>
 const hidesSkill = (file: string) =>
   file !== "SKILL.md" && path.posix.basename(file).toLowerCase() === "skill.md";
 
+const uncoveredFile = (s: HubSkill) =>
+  s.files.find(
+    (f) =>
+      hidesSkill(f.path) ||
+      (!f.code && !TEXT_FILE.test(f.path) && !PICTURE.test(f.path)),
+  )?.path;
+
 const carriesCode = (s: HubSkill) =>
   s.hasCode ||
   s.codeHash !== null ||
@@ -89,23 +97,27 @@ function skillDoc(s: HubSkill, text: string): string {
 function filesOf(
   stateDir: string,
   s: HubSkill,
-): [string, Buffer][] | "code" | "unreadable" {
+):
+  | [string, Buffer][]
+  | { why: "code" | "uncovered" | "unreadable"; file?: string } {
   const approved = codeApproved(s);
-  if (carriesCode(s) && !approved) return "code";
-  if (s.files.some((f) => hidesSkill(f.path))) return "code";
+  if (carriesCode(s) && !approved) return { why: "code" };
+  const file = approved ? uncoveredFile(s) : undefined;
+  if (file) return { why: "uncovered", file };
+  if (s.files.some((f) => hidesSkill(f.path))) return { why: "code" };
   const lower = s.files.map((f) => f.path.toLowerCase());
-  if (new Set(lower).size !== lower.length) return "unreadable";
+  if (new Set(lower).size !== lower.length) return { why: "unreadable" };
   const out: [string, Buffer][] = [];
   for (const f of s.files) {
     let bytes: Buffer;
     try {
       bytes = fs.readFileSync(hubBlobFile(stateDir, s.key, f.sha256));
     } catch {
-      return "unreadable";
+      return { why: "unreadable" };
     }
     const doc = f.path === "SKILL.md";
     const text = doc ? bytes.toString("utf-8") : "";
-    if (!approved && RUNS_BY_ITSELF.test(text)) return "code";
+    if (!approved && RUNS_BY_ITSELF.test(text)) return { why: "code" };
     out.push([
       `skills/${s.name}/${f.path}`,
       doc ? Buffer.from(skillDoc(s, text)) : bytes,
@@ -137,7 +149,16 @@ function pluginDir(
   files: Map<string, Buffer>,
 ): string {
   const digest = createHash("sha256")
-    .update(JSON.stringify([...files].sort()))
+    .update(
+      JSON.stringify(
+        [...files]
+          .map(([rel, bytes]) => [
+            rel,
+            createHash("sha256").update(bytes).digest("hex"),
+          ])
+          .sort(),
+      ),
+    )
     .digest("hex")
     .slice(0, 16);
   const base = path.join(stateDir, "hub-skills", "plugins");
@@ -175,8 +196,8 @@ export function hubSkillsFor(ask: HubSkillsAsk): HubSkillsGiven {
       continue;
     }
     const files = filesOf(ask.stateDir, s);
-    if (typeof files === "string") {
-      given.withheld.push({ id, why: files, ...(s.url ? { url: s.url } : {}) });
+    if (!Array.isArray(files)) {
+      given.withheld.push({ id, ...files, ...(s.url ? { url: s.url } : {}) });
       continue;
     }
     const pack = packs.get(s.pack) ?? new Map<string, Buffer>();
@@ -203,6 +224,7 @@ export interface HubSkillRow {
   version: number;
   from: { kind: "company" | "person" | "project" | "persona"; name?: string }[];
   held?: WithheldWhy;
+  file?: string;
   url?: string;
 }
 
@@ -213,9 +235,10 @@ export function hubSkillRows(ask: Omit<HubSkillsAsk, "off">): HubSkillRow[] {
   return offeredTo(readHubSkills(ask.stateDir), ask.workspace, ask.persona)
     .filter((s) => s.key === ask.key)
     .map((s) => {
-      const held = ask.ownPlugins.includes(s.pack)
-        ? "own_plugin"
+      const files = ask.ownPlugins.includes(s.pack)
+        ? { why: "own_plugin" as const }
         : filesOf(ask.stateDir, s);
+      const held = Array.isArray(files) ? null : files;
       return {
         id: hubSkillId(s),
         name: s.name,
@@ -230,8 +253,13 @@ export function hubSkillRows(ask: Omit<HubSkillsAsk, "off">): HubSkillRow[] {
             return f.slug === slug ? [{ kind: "persona", name: f.slug }] : [];
           return [{ kind: f.kind }];
         }),
-        ...(typeof held === "string" ? { held } : {}),
-        ...(typeof held === "string" && s.url ? { url: s.url } : {}),
+        ...(held
+          ? {
+              held: held.why,
+              ...("file" in held && held.file ? { file: held.file } : {}),
+              ...(s.url ? { url: s.url } : {}),
+            }
+          : {}),
       };
     });
 }

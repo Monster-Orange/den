@@ -99,7 +99,8 @@ export interface LaunchInput {
     plugins: { name: string; dir: string }[];
     withheld: {
       id: string;
-      why: "code" | "own_plugin" | "unreadable";
+      why: "code" | "uncovered" | "own_plugin" | "unreadable";
+      file?: string;
       url?: string;
     }[];
   };

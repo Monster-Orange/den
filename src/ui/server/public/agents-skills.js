@@ -2,6 +2,7 @@ import { api, esc, st, t } from "/agents-core.js";
 
 const HELD = {
   code: "ag.new.skillHeldCode",
+  uncovered: "ag.new.skillHeldUncovered",
   own_plugin: "ag.new.skillHeldOwn",
   unreadable: "ag.new.skillHeldBad",
 };
@@ -57,7 +58,7 @@ function rowHtml(s) {
     `<span class="skd">${esc(s.description)}</span>` +
     `<span class="sks">${esc(source(s.from))}</span>` +
     (s.held
-      ? `<span class="tagx warn skw">${esc(t(HELD[s.held]))}</span>`
+      ? `<span class="tagx warn skw">${esc(t(HELD[s.held], { file: s.file }))}</span>`
       : "") +
     (s.url
       ? `<a class="skw" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(t("ag.new.skillHeldLink"))}</a>`

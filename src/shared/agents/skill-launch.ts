@@ -17,7 +17,10 @@ export const pluginsOf = (input: LaunchInput) => [
 export const hubSkillWarnings = (input: LaunchInput): string[] =>
   (input.hubSkills?.withheld ?? []).map(
     (w) =>
-      `Skill ${w.id} is held back: ${WITHHELD[w.why]}.${w.url ? ` ${w.url}` : ""}`,
+      (w.why === "uncovered"
+        ? `Skill ${w.id}. Held: ${w.file} isn't covered by Hub's approval.`
+        : `Skill ${w.id} is held back: ${WITHHELD[w.why]}.`) +
+      (w.url ? ` ${w.url}` : ""),
   );
 
 export function skillPacksPrompt(packs: LaunchInput["skillPacks"]): string {
