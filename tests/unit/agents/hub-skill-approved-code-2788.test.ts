@@ -41,12 +41,15 @@ const URL_ = "https://hub.example.test/acme/skills/1";
 const SCRIPT = "#!/usr/bin/env node\nconsole.log('ok');\n";
 const BINARY = Buffer.from([0, 255, 254, 10, 1]);
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+const CARRIED: Record<string, Buffer> = {
+  "render.py": Buffer.from(SCRIPT),
+  "assets/logo.png": BINARY,
+};
 
 function skill(dir: string, more: Partial<HubSkill> = {}): HubSkill {
   const files: Record<string, Buffer> = {
     "SKILL.md": Buffer.from("Run !`date` then render.py\n"),
-    "render.py": Buffer.from(SCRIPT),
-    "assets/logo.png": BINARY,
+    ...CARRIED,
   };
   return {
     pack: "acme",
@@ -90,9 +93,8 @@ describe("2788: code the company's Owner or Admin approved reaches agents", () =
     expect(r.withheld).toEqual([]);
     expect(r.skills).toEqual([{ id: "acme:plan-view", version: 1 }]);
     const at = path.join(r.plugins[0].dir, "skills", "plan-view");
-    const script = fs.readFileSync(path.join(at, "render.py"));
-    expect(sha(script)).toBe(sha(Buffer.from(SCRIPT)));
-    expect(fs.readFileSync(path.join(at, "assets/logo.png"))).toEqual(BINARY);
+    for (const [file, sent] of Object.entries(CARRIED))
+      expect(fs.readFileSync(path.join(at, file))).toEqual(sent);
     const doc = fs.readFileSync(path.join(at, "SKILL.md"), "utf-8");
     expect(doc.split("---\n")[2].trim()).toBe("Run !`date` then render.py");
     const ran = execFileSync(path.join(at, "render.py"), { encoding: "utf-8" });
