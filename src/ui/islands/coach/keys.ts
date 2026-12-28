@@ -94,6 +94,7 @@ export const COACH_PAGE_KEYS: string[] = [
   "co.pg.noworth",
   "co.pg.tell",
   "co.pg.start",
+  "sa.start",
   "co.pg.notrunning",
   "co.pg.told.waits",
   "co.pg.where",
