@@ -371,7 +371,9 @@ describe("the phone's key bar tapped while the pane reconnects", () => {
       await closePaneSocket(p);
       await tapKey(p, a.sid, "enter");
       await wrote(a.pty, "\r");
-      expect(a.written()).toBe("\r");
+      await tapKey(p, a.sid, "tab");
+      await wrote(a.pty, "\t");
+      expect(a.written()).toBe("\r\t");
     });
   }, 60_000);
 });
