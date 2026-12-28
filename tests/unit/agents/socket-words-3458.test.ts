@@ -21,6 +21,8 @@ import {
   SeenDeliveries,
 } from "../../../src/hub-link/hub-delivery.js";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
+import * as ops from "../../../src/agents/agent-ops.js";
+import { heldItemsFor } from "../../../src/hub-link/hub-delivery-service.js";
 import { deliveryState } from "../../../src/outbox/reach.js";
 import { typeIntoAgent } from "../../../src/outbox/send.js";
 import { sharedOutbox } from "../../../src/outbox/shared.js";
@@ -179,6 +181,32 @@ describe("issue 3458: words in the box don't hold a notice sent over the socket"
     const t = await idleAgent(WORDS);
     await t.run();
     expect([t.overSocket(), t.written()]).toEqual([true, ""]);
+  });
+
+  it("delivers a held answer over the socket too", async () => {
+    const t = await idleAgent(WORDS);
+    const held = heldItemsFor(ops, t.d, {
+      waiting: () => new Set(),
+      log: () => undefined,
+    } as unknown as Parameters<typeof heldItemsFor>[2]);
+    held.take([
+      {
+        id: "held-3458",
+        agent: "planner",
+        project: "north",
+        hub_project: "North",
+        kind: "area.create",
+        summary: "An area",
+        asked_by: "pat",
+        created_at: new Date().toISOString(),
+        url: "https://hub.example.test/acme/held/held-3458",
+      },
+    ]);
+    await held.pump();
+    expect([got.join("").includes("held-3458"), t.written()]).toEqual([
+      true,
+      "",
+    ]);
   });
 
   it("callers that type still find the agent busy", async () => {
