@@ -115,7 +115,9 @@ describe("2757: a finding's buttons share one line on a phone", () => {
       });
       const p = await ctx.newPage();
       await signInPage(p, s!.stateDir, s!.base, "/server-agent?tab=coach");
-      await p.locator('[data-finding] [data-act="improve"]').first().waitFor();
+      await p
+        .locator('[data-finding="relay:ops-helper"] [data-act="improve"]')
+        .waitFor();
       const rows = await p.evaluate(() =>
         [...document.querySelectorAll("[data-finding]")].map((li) => {
           const buttons = [...li.querySelectorAll<HTMLElement>(".den-btn")];
@@ -137,7 +139,7 @@ describe("2757: a finding's buttons share one line on a phone", () => {
       for (const row of rows) {
         expect(row.acts).toEqual(["dismiss", "start", "tell", "improve"]);
         expect([row.id, row.tops, row.low, row.out]).toEqual([row.id, 1, 0, 0]);
-        expect(row.startName).toContain(row.id.split(":")[1]);
+        expect(row.startName).toContain(row.id.split(":").pop());
       }
       await ctx.close();
       await s!.settings({ language: null });
