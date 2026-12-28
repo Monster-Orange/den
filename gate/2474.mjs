@@ -22,12 +22,16 @@ const D2S = [];
 const msg = (e) => String(e?.message ?? e).slice(0, 200);
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const post = (ctx, url, body) =>
-  ctx.fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
+function unlink(d2) {
+  const file = path.join(d2.o.bed, "config", "local", "user.yml");
+  const linked = fs.readFileSync(file, "utf8");
+  const unlinked = linked.replace(/^hub:\n(?:[ \t]+\S.*\n?)*/m, "");
+  fs.writeFileSync(file, unlinked, { mode: 0o600 });
+  return {
+    cleared: unlinked !== linked,
+    relink: () => fs.writeFileSync(file, linked, { mode: 0o600 }),
+  };
+}
 
 function listed(d2) {
   const r = d2.cli(["agents", "personas", "--json"]);
@@ -144,7 +148,8 @@ export async function run(_ctx, s) {
   writeOwnPersona(d2.o.denHome);
   out.dry = copyPlan(d2);
 
-  out.cleared = (await post(d2, "/api/settings", { hub_url: "" })).status;
+  const { cleared, relink } = unlink(d2);
+  out.cleared = cleared;
   try {
     out.unlinked = await until(
       () => listed(d2),
@@ -153,7 +158,7 @@ export async function run(_ctx, s) {
     out.copy = copyRefusal(d2);
     out.control = await control(d2);
   } finally {
-    out.restored = (await post(d2, "/api/settings", { hub_url: s.url })).status;
+    relink();
   }
   return out;
 }
