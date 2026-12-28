@@ -40,6 +40,7 @@ import type { StackConfig } from "./stacks/types.js";
 import { product } from "../shared/product.js";
 import { sharedEdgeSilent, stackServer } from "../edge/server-routes.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
+import { cmdStackExec } from "./stack-exec-command.js";
 
 function serviceFlag(args: string[]): {
   service?: string;
@@ -220,6 +221,11 @@ function printStacks(ctx: StackContext): void {
 }
 
 export async function cmdStack(argv: string[]): Promise<void> {
+  if (argv[0] === "exec") return cmdStackExec(argv.slice(1));
+  return stackMain(argv);
+}
+
+async function stackMain(argv: string[]): Promise<void> {
   const { service, useVolumesOf, rest } = serviceFlag(argv);
   const [sub = "ls", ...args] = rest;
   if (sub === "health") return stackHealthCommand(args, service);
@@ -351,7 +357,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       return releaseClaims(edge.stateDir, pick());
     default:
       throw new Error(
-        `Unknown stack command "${sub}". Use: ls | up | down | restart | health | ps | logs | release`,
+        `Unknown stack command "${sub}". Use: ls | up | down | restart | health | ps | logs | release | exec`,
       );
   }
 }

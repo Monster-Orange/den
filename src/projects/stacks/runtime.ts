@@ -19,14 +19,12 @@ import type { StackServer } from "../../edge/server-routes.js";
 import { syncEdgeRoutes } from "../../edge/live-sync.js";
 import { settleWatches, type RouteWatch } from "../../edge/provider-check.js";
 import { randomBytes } from "crypto";
-import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getReposRoot } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
-import { withoutAddedOp } from "../../secrets/command-op.js";
 import { edgeNames } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import {
@@ -59,27 +57,8 @@ import { deletedHolder, withStopped } from "./deleted-holder.js";
 import { judgeStackRows, ownEdgeNetworks, startStopped } from "./stack-rows.js";
 import { downBeforeUnrouting } from "./stop-order.js";
 import { upServiceNames } from "./targets.js";
+import { run } from "./run.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
-
-function run(
-  cmd: string,
-  args: string[],
-  opts: { cwd?: string; env?: NodeJS.ProcessEnv; inherit?: boolean } = {},
-) {
-  const r = spawnSync(cmd, args, {
-    cwd: opts.cwd,
-    encoding: "utf-8",
-    env: withoutAddedOp({ ...process.env, ...opts.env }),
-    stdio: opts.inherit ? "inherit" : "pipe",
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  if (r.error) throw new Error(`${cmd}: ${r.error.message}`);
-  return {
-    code: r.status ?? 1,
-    out: (r.stdout ?? "").trim(),
-    err: (r.stderr ?? "").trim(),
-  };
-}
 
 function must(
   cmd: string,
@@ -127,18 +106,23 @@ export interface ProjectOwnership {
 export function projectOwnership(
   ctx: StackContext,
   s: StackConfig,
+  timeout?: number,
 ): ProjectOwnership {
   const project = projectName(s.name, ctx.workspace);
   let r: ReturnType<typeof run>;
   try {
-    r = run("docker", [
-      "ps",
-      "-a",
-      "--filter",
-      `label=com.docker.compose.project=${project}`,
-      "--format",
-      `{{.Names}}\t{{.Label "${DEN_OWNER_LABEL}"}}\t{{.Label "com.docker.compose.project.config_files"}}`,
-    ]);
+    r = run(
+      "docker",
+      [
+        "ps",
+        "-a",
+        "--filter",
+        `label=com.docker.compose.project=${project}`,
+        "--format",
+        `{{.Names}}\t{{.Label "${DEN_OWNER_LABEL}"}}\t{{.Label "com.docker.compose.project.config_files"}}`,
+      ],
+      { timeout },
+    );
   } catch {
     return { project, foreign: [], ours: 0, known: false };
   }
@@ -167,9 +151,10 @@ export function projectOwnership(
 export function assertStackOwned(
   ctx: StackContext,
   s: StackConfig,
-  verb: "up" | "down" | "restart",
+  verb: "up" | "down" | "restart" | "exec",
+  timeout?: number,
 ): void {
-  const o = projectOwnership(ctx, s);
+  const o = projectOwnership(ctx, s, timeout);
   if (!o.foreign.length) return;
   const shown = o.foreign.slice(0, 5).join(", ");
   const more = o.foreign.length > 5 ? ` and ${o.foreign.length - 5} more` : "";
@@ -245,14 +230,14 @@ function placeholderSecretEnv(s: StackConfig): Record<string, string> {
   );
 }
 
-function interpolationEnv(
+export function interpolationEnv(
   ctx: StackContext,
   s: StackConfig,
 ): NodeJS.ProcessEnv {
   return { ...composeEnv(ctx, s), ...placeholderSecretEnv(s) };
 }
 
-function baseArgs(ctx: StackContext, s: StackConfig): string[] {
+export function baseArgs(ctx: StackContext, s: StackConfig): string[] {
   return [
     "compose",
     "-p",

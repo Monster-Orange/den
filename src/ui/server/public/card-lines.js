@@ -18,6 +18,20 @@ export function cardLines(a, lines) {
 const link = ({ href, text }) =>
   Object.assign(document.createElement("a"), { href, textContent: text });
 
+function watchMore(el) {
+  const mark = () =>
+    el.toggleAttribute(
+      "data-more",
+      el.scrollHeight - el.scrollTop - el.clientHeight > 1,
+    );
+  if (!el.dataset.watched) {
+    el.dataset.watched = "1";
+    el.addEventListener("scroll", mark, { passive: true });
+    new ResizeObserver(mark).observe(el);
+  }
+  mark();
+}
+
 export function fillCardLines(el, a, lines) {
   el.replaceChildren(
     ...cardLines(a, lines).flatMap((parts, i) => [
@@ -25,4 +39,5 @@ export function fillCardLines(el, a, lines) {
       ...parts.map((x) => (x.href ? link(x) : x)),
     ]),
   );
+  watchMore(el);
 }

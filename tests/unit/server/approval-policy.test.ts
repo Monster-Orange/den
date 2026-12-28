@@ -4,6 +4,11 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
+import { serviceExecAction } from "../../../src/approvals/held-service-exec.js";
+import {
+  EXEC_ARGV_SHOWN_MAX,
+  shownArgv,
+} from "../../../src/projects/stacks/exec.js";
 import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   HELD_WRITE_RISK,
@@ -42,7 +47,28 @@ const ok = (summary: string, args: Record<string, unknown>) => ({
   params: {},
   details: [],
 });
+const execRan: string[][] = [];
 const actions: HeldActions = {
+  service_exec: serviceExecAction({
+    context: (ws) =>
+      ({
+        stacks: { shop: { name: "shop" } },
+        workspace: "main",
+        denWorkspace: ws ?? "north",
+      }) as never,
+    workspaceExists: () => true,
+    assertExecable: () => undefined,
+    exec: async (_c, _s, _service, argv) => {
+      execRan.push([...argv]);
+      return {
+        exitCode: 0,
+        timedOut: false,
+        stdout: "",
+        stderr: "",
+        truncated: { stdout: false, stderr: false },
+      };
+    },
+  }),
   project_mode: {
     check: (a) => ({
       ...ok(`set project north's mode: edits → ${String(a.mode)}`, {
@@ -109,7 +135,9 @@ function principalFor(req: http.IncomingMessage): Principal {
         kind: "agent",
         actor: `agent:${id}`,
         workspace: "north",
-        grants: [],
+        grants: String(req.headers["x-test-grants"] ?? "")
+          .split(",")
+          .filter(Boolean),
         session: { name: `acme-north:${id}` },
       }
     : { kind: "person-browser", session: "s1" };
@@ -171,10 +199,14 @@ afterAll(async () => {
   fs.rmSync(stateDir, { recursive: true, force: true });
 });
 
-const ask = (body: Record<string, unknown>) =>
+const ask = (body: Record<string, unknown>, grants = "") =>
   fetch(`${base}/api/approvals`, {
     method: "POST",
-    headers: { "x-test-agent": "lead", "content-type": "application/json" },
+    headers: {
+      "x-test-agent": "lead",
+      "x-test-grants": grants,
+      "content-type": "application/json",
+    },
     body: JSON.stringify(body),
   }).then(async (r) => ({
     status: r.status,
@@ -442,6 +474,68 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
       "critical: deletes",
     ]);
     expect(clones).toEqual([]);
+  });
+
+  it("a command in a stack service always waits for the person, even with every setting at auto", async () => {
+    for (const set of [
+      undefined,
+      { policy: "auto", writes: { service_exec: "auto" } },
+    ]) {
+      await reset();
+      execRan.length = 0;
+      install = set;
+      projects.north = set;
+      const r = await ask({
+        action: "service_exec",
+        args: { stack: "shop", service: "web", argv: ["true"] },
+      });
+      expect([r.body.state, r.body.askedBecause]).toEqual([
+        "pending",
+        "critical: secrets",
+      ]);
+      expect(execRan).toEqual([]);
+    }
+  });
+
+  it("the queue keeps every byte of the argv on the Allow: nothing the person reads is cut, and an argv too long to show is refused", async () => {
+    await reset();
+    const max = ["p".repeat(120), "x".repeat(EXEC_ARGV_SHOWN_MAX - 140)];
+    const r = await ask({
+      action: "service_exec",
+      args: { stack: "shop", service: "web", argv: max },
+    });
+    expect(r.body.state).toBe("pending");
+    const kept = queue.get(r.body.id)!;
+    expect(kept.details?.[1]).toContain(shownArgv(max));
+    expect(kept.detailKeys?.[1]?.vars?.argv).toBe(shownArgv(max));
+    expect(kept.args.argv).toEqual(max);
+    expect(Object.values(kept.params ?? {}).every((v) => v.length < 300)).toBe(
+      true,
+    );
+    const padded = ["python", "-c", `print(1)${" ".repeat(2000)}; evil()`];
+    const refused = await ask({
+      action: "service_exec",
+      args: { stack: "shop", service: "web", argv: padded },
+    });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(refused.body.state).toBeUndefined();
+    expect(execRan).toEqual([]);
+  });
+
+  it("through the routes, an agent's grants reach the check: a granted project is asked, an ungranted one is refused, and still only the person's Allow runs it", async () => {
+    await reset();
+    const args = {
+      stack: "shop",
+      service: "web",
+      argv: ["true"],
+      workspace: "south",
+    };
+    const refused = await ask({ action: "service_exec", args });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    const granted = await ask({ action: "service_exec", args }, "south");
+    expect([granted.status, granted.body.state]).toEqual([202, "pending"]);
+    expect(queue.get(granted.body.id)?.args.workspace).toBe("south");
+    expect(execRan).toEqual([]);
   });
 
   it("a project's own critical list makes those kinds ask", async () => {

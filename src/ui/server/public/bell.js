@@ -5,6 +5,7 @@ import { clickLike, hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
 import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
 import { agentLinks, focusKey, multiClass, safeLink } from "/bell-links.js";
+import { decidedKey, dotTone } from "/bell-links.js";
 import { coachDot, coachNotesHtml } from "/bell-coach.js";
 
 const POLL_MS = 5000;
@@ -133,7 +134,7 @@ function rowHtml(n, fold) {
   const alert = !n.read && n.msg?.key === "bell.m.vschedFail";
   return (
     `<div class="den-bell-row${n.read ? " read" : ""}${fold?.rep ? " rep" : ""}${link ? " opens" : ""}${multiClass(n)}" data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}"${alert ? ' role="alert"' : ""}>` +
-    `<span class="den-dot ${n.read ? "off" : n.kind === "waiting" || alert ? "warn" : "ok"}" aria-hidden="true"></span>` +
+    `<span class="den-dot ${dotTone(n)}" data-tone="${dotTone(n)}" aria-hidden="true"></span>` +
     (link
       ? `<a href="${esc(link)}" data-bell="open"${peek ? ` data-peek="${esc(peek.agent)}"` : ""}${long ? ' class="den-bell-tw"' : ""}>${long ? `<span class="den-bell-t long">${esc(text)}</span>` : esc(text)}${sub ? `<span class="den-bell-sub">${esc(sub)}</span>` : ""}</a>`
       : `<span class="den-bell-t${long ? " long" : ""}">${esc(text)}</span>`) +
@@ -327,7 +328,7 @@ function allowsHtml(allows, reviews = new Set()) {
   if (!allows.length) return "";
   return (
     `<section data-scope="allow"><div class="den-bell-sc"><span>${esc(tr("bell.ap.h"))}</span></div>` +
-    allows.map((w) => allowRowHtml(w, reviews.has(w.id))).join("") +
+    allows.map((w) => allowRowHtml(w, reviews.has(w.id) !== (w.action === "service_exec"))).join("") +
     `</section>`
   );
 }
@@ -581,7 +582,7 @@ async function decideHeld(el, decision) {
   const shell = window.denShell;
   const path = `/api/approvals/${encodeURIComponent(id)}/decide`;
   const run = (headers) => shell.api("POST", path, { decision }, { headers });
-  let j = null;
+  let j;
   try {
     j = shell?.busyAction
       ? await shell.busyAction(`decide-${decision}`, run, {
@@ -600,9 +601,7 @@ async function decideHeld(el, decision) {
     shell?.toast?.(tr("bell.ap.failed", { error: res.error || "?" }));
   else
     shell?.toast?.(
-      tr(decision === "allow" ? "bell.ap.done" : "bell.ap.denied", {
-        what: j.summary ?? "",
-      }),
+      tr(decidedKey(decision, j.state), { what: j.summary ?? "" }),
     );
   if (decision === "allow" && res && res.ok !== false)
     window.dispatchEvent(

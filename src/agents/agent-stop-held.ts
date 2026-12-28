@@ -2,6 +2,7 @@ import { recordAction } from "../logs-audit/audit.js";
 import { attentionWaiting } from "../notifications/notification-service.js";
 import { heldActions, type HeldActionDeps } from "../approvals/held-actions.js";
 import type { ApprovalQueue } from "../approvals/approvals.js";
+import { serviceExecAction } from "../approvals/held-service-exec.js";
 import type { HeldAction, HeldActions } from "../approvals/approval-routes.js";
 import { webDeps } from "./agent-route-base.js";
 import { rehearsalActions } from "../projects/rehearsal/held.js";
@@ -68,5 +69,6 @@ export function heldActionsPlus(
     ...rehearsalActions(),
     agent_stop: agentStopAction(queue),
     agent_restart: liveAgentRestartAction(),
+    service_exec: serviceExecAction(),
   };
 }

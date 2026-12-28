@@ -1,3 +1,4 @@
+import { laterOf } from "./held-later.js";
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -7,11 +8,24 @@ import {
   approveKeyMatches,
 } from "../sign-in/web-session.js";
 import { CSRF_HEADER, type GuardResult } from "../sign-in/request-guard.js";
-import { redactSecrets } from "../secrets/redact.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { coachAskOf, type CoachAsk } from "./coach-ask.js";
 import { markDone } from "./held-start.js";
+import type {
+  Approval,
+  ApprovalState,
+  DetailKeyRec,
+} from "./approval-types.js";
+import {
+  approvalOfEnded,
+  endedOf,
+  ENDED_STATES,
+  ID_RE,
+  reviveEnded,
+  type EndedRec,
+} from "./approval-ended.js";
 export { coachAskOf, type CoachAsk };
+export type { Approval, ApprovalState, DetailKeyRec };
 
 export function claimantIsPerson(actor: string | undefined): boolean {
   return typeof actor === "string" && actor.startsWith("person:");
@@ -121,66 +135,6 @@ export function personGrantAllowed(
   };
 }
 
-export type ApprovalState =
-  | "pending"
-  | "running"
-  | "done"
-  | "denied"
-  | "expired"
-  | "withdrawn"
-  | "lost";
-
-export interface DetailKeyRec {
-  key: string;
-  vars?: Readonly<Record<string, string>>;
-}
-
-export interface Approval {
-  id: string;
-  actor: string;
-  agent?: string;
-  claimedAs?: string;
-  action: string;
-  args: Readonly<Record<string, unknown>>;
-  summary: string;
-  params?: Readonly<Record<string, string>>;
-  details?: readonly string[];
-  detailKeys?: readonly (DetailKeyRec | null)[];
-  note?: string;
-  ownMode?: readonly { agent: string; mode: string }[];
-  choices?: readonly string[];
-  coach?: CoachAsk;
-  chosen?: Readonly<Record<string, true>>;
-  requestedAt: number;
-  expiresAt: number;
-  state: ApprovalState;
-  decidedBy?: string;
-  decidedAt?: number;
-  result?: unknown;
-  endedBecause?: "actor_gone";
-  ticketHash?: string;
-  lostBecause?: string;
-  unknown?: true;
-  ended?: true;
-  before?: readonly string[];
-}
-
-interface EndedRec {
-  id: string;
-  actor: string;
-  agent?: string;
-  action: string;
-  state: ApprovalState;
-  requestedAt: number;
-  expiresAt: number;
-  decidedAt: number;
-  ok?: boolean;
-  error?: string;
-  lostBecause?: string;
-  endedBecause?: "actor_gone";
-  ticketHash?: string;
-}
-
 export type Decision = "allow" | "deny";
 
 export type DecideResult =
@@ -245,111 +199,11 @@ export const DEFAULT_HELD_WAIT_MS = 24 * 60 * 60_000;
 const LOST_UNKNOWN_MS = 7 * 24 * 60 * 60_000;
 const KEEP_ENDED_MS = 7 * 24 * 60 * 60_000;
 const MAX_ENDED = 5000;
-const ENDED_STATES: ReadonlySet<ApprovalState> = new Set<ApprovalState>([
-  "done",
-  "denied",
-  "expired",
-  "withdrawn",
-  "lost",
-]);
-
-function endedOf(a: Approval): EndedRec {
-  const r = a.result as { ok?: unknown; error?: unknown } | undefined;
-  const failed =
-    a.state === "done" && !!r && typeof r === "object" && r.ok === false;
-  return {
-    id: a.id,
-    actor: a.actor,
-    ...(a.agent ? { agent: a.agent } : {}),
-    action: a.action,
-    state: a.state,
-    requestedAt: a.requestedAt,
-    expiresAt: a.expiresAt,
-    decidedAt: a.decidedAt ?? a.expiresAt,
-    ...(a.state === "done" ? { ok: !failed } : {}),
-    ...(failed && typeof r.error === "string"
-      ? { error: redactSecrets(r.error).slice(0, 300) }
-      : {}),
-    ...(a.lostBecause
-      ? { lostBecause: redactSecrets(a.lostBecause).slice(0, 300) }
-      : {}),
-    ...(a.endedBecause ? { endedBecause: a.endedBecause } : {}),
-    ...(a.ticketHash ? { ticketHash: a.ticketHash } : {}),
-  };
-}
-
-function reviveEnded(raw: unknown): EndedRec | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const r = raw as Record<string, unknown>;
-  const str = (k: string) =>
-    typeof r[k] === "string" ? (r[k] as string) : undefined;
-  const num = (k: string) =>
-    typeof r[k] === "number" && Number.isFinite(r[k]) ? (r[k] as number) : NaN;
-  const id = str("id");
-  const actor = str("actor");
-  const action = str("action");
-  const state = r.state as ApprovalState;
-  if (
-    !id ||
-    !ID_RE.test(id) ||
-    !actor ||
-    !action ||
-    !ENDED_STATES.has(state) ||
-    [num("requestedAt"), num("expiresAt"), num("decidedAt")].some((n) =>
-      Number.isNaN(n),
-    )
-  )
-    return null;
-  const agent = str("agent");
-  const error = str("error");
-  const lostBecause = str("lostBecause");
-  const ticketHash = str("ticketHash");
-  return {
-    id,
-    actor,
-    ...(agent ? { agent } : {}),
-    action,
-    state,
-    requestedAt: num("requestedAt"),
-    expiresAt: num("expiresAt"),
-    decidedAt: num("decidedAt"),
-    ...(typeof r.ok === "boolean" ? { ok: r.ok } : {}),
-    ...(error ? { error } : {}),
-    ...(lostBecause ? { lostBecause } : {}),
-    ...(r.endedBecause === "actor_gone"
-      ? { endedBecause: "actor_gone" as const }
-      : {}),
-    ...(ticketHash ? { ticketHash } : {}),
-  };
-}
-
-function approvalOfEnded(e: EndedRec): Approval {
-  return {
-    id: e.id,
-    actor: e.actor,
-    ...(e.agent ? { agent: e.agent } : {}),
-    action: e.action,
-    args: {},
-    summary: "",
-    requestedAt: e.requestedAt,
-    expiresAt: e.expiresAt,
-    decidedAt: e.decidedAt,
-    state: e.state,
-    ...(e.ok !== undefined
-      ? { result: { ok: e.ok, ...(e.error ? { error: e.error } : {}) } }
-      : {}),
-    ...(e.lostBecause ? { lostBecause: e.lostBecause } : {}),
-    ...(e.endedBecause ? { endedBecause: e.endedBecause } : {}),
-    ended: true,
-  };
-}
-
 const KEPT_STATES: ReadonlySet<ApprovalState> = new Set<ApprovalState>([
   "pending",
   "running",
   "lost",
 ]);
-const ID_RE = /^[A-Za-z0-9_-]{16}$/;
 
 function revive(raw: unknown): Approval | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -379,6 +233,13 @@ function revive(raw: unknown): Approval | null {
   return a;
 }
 
+function lostError(a: { lostBecause?: string; interrupted?: true }): string {
+  const why = a.lostBecause ?? "Den could not bring it back";
+  return a.interrupted
+    ? `This request was lost at a restart (${why}).`
+    : `This request was lost at a restart (${why}). Nothing ran. Ask the agent to try again.`;
+}
+
 export class ApprovalQueue {
   private readonly items = new Map<string, Approval>();
   private readonly deciding = new Map<
@@ -389,6 +250,7 @@ export class ApprovalQueue {
   private lostUnknown: { at: number; why: string } | null = null;
   private readonly ended = new Map<string, EndedRec>();
   onDoneAlready?: (a: Approval) => void;
+  onFinished?: (a: Approval) => void;
 
   constructor(private readonly deps: ApprovalQueueDeps) {
     this.now = deps.now ?? Date.now;
@@ -409,6 +271,7 @@ export class ApprovalQueue {
   }
 
   private markLost(a: Approval, why: string): void {
+    if (a.state === "running") a.interrupted = true;
     a.state = "lost";
     a.lostBecause = why;
     a.decidedAt = this.now();
@@ -478,7 +341,7 @@ export class ApprovalQueue {
       if (a.state === "running")
         this.markLost(
           a,
-          "Den restarted while it ran: check whether it took effect before asking again.",
+          "Den restarted while it ran: whether it finished is unknown, and it may still be running. Look before you ask again.",
         );
       else if (
         a.state === "pending" &&
@@ -683,7 +546,7 @@ export class ApprovalQueue {
         a.state !== "pending" &&
         a.state !== "running" &&
         a.decidedAt !== undefined &&
-        now - a.decidedAt > KEEP_SETTLED_MS
+        now - (a.finishedAt ?? a.decidedAt) > KEEP_SETTLED_MS
       ) {
         this.items.delete(id);
         if (ENDED_STATES.has(a.state)) this.ended.set(id, endedOf(a));
@@ -824,7 +687,8 @@ export class ApprovalQueue {
     if (
       a0 &&
       !inFlight &&
-      ((a0.state === "done" && decision === "allow") ||
+      (((a0.state === "done" || a0.state === "running") &&
+        decision === "allow") ||
         (a0.state === "denied" && decision === "deny")) &&
       a0.endedBecause === undefined
     )
@@ -854,7 +718,7 @@ export class ApprovalQueue {
       return {
         ok: false,
         code: "lost",
-        error: `This request was lost at a restart (${e.lostBecause ?? "Den could not bring it back"}). Nothing ran. Ask the agent to try again.`,
+        error: lostError(e),
       };
     return {
       ok: false,
@@ -890,7 +754,7 @@ export class ApprovalQueue {
       return {
         ok: false,
         code: "lost",
-        error: `This request was lost at a restart (${a.lostBecause ?? "Den could not bring it back"}). Nothing ran. Ask the agent to try again.`,
+        error: lostError(a),
       };
     if (a.state !== "pending")
       return {
@@ -924,8 +788,9 @@ export class ApprovalQueue {
         .map((k) => [k, true as const]),
     );
     if (Object.keys(on).length) a.chosen = Object.freeze(on);
+    let out: unknown;
     try {
-      a.result = await this.deps.run(
+      out = await this.deps.run(
         a.action,
         { ...a.args, ...on },
         {
@@ -935,10 +800,31 @@ export class ApprovalQueue {
         },
       );
     } catch (e) {
-      a.result = { ok: false, error: String((e as Error)?.message ?? e) };
+      out = { ok: false, error: String((e as Error)?.message ?? e) };
     }
+    const later = laterOf(out);
+    if (later) this.follow(a, later);
+    else this.finish(a, out);
+    return { ok: true, approval: { ...a } };
+  }
+
+  private finish(a: Approval, result: unknown): void {
+    a.result = result;
     a.state = "done";
     this.persist();
-    return { ok: true, approval: { ...a } };
+  }
+
+  private follow(a: Approval, later: Promise<unknown>): void {
+    void later
+      .catch((e: Error) => ({ ok: false, error: String(e?.message ?? e) }))
+      .then((result) => {
+        a.finishedAt = this.now();
+        this.finish(a, result);
+        try {
+          this.onFinished?.({ ...a });
+        } catch {
+          return;
+        }
+      });
   }
 }

@@ -20,7 +20,7 @@ const PLAIN_SETTING = "after_context_tokens";
 const PLAIN_VALUE = /^["']?(\d{1,12}|never)["']?$/;
 
 const SECRET_KEY =
-  "[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?|cookie|csrf)[\\w.-]*";
+  "[\\w.-]{0,256}(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?|cookie|csrf)[\\w.-]{0,256}";
 
 interface Pattern {
   name: string;
@@ -42,7 +42,7 @@ export const SECRET_PATTERNS: readonly Pattern[] = [
   },
   {
     name: "URL credentials",
-    re: /\b([a-z][a-z0-9+.-]*:\/\/)([^\s:@/]+):([^\s@/]+)@/gi,
+    re: /\b([a-z][a-z0-9+.-]{0,63}:\/\/)([^\s:@/]+):([^\s@/]+)@/gi,
     replace: (_m, scheme, user, pass) =>
       pass === REDACTED ? _m : `${scheme}${user}:${REDACTED}@`,
   },

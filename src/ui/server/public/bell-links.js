@@ -64,3 +64,16 @@ export function focusKey(at) {
     (at.dataset.scope ? `[data-scope="${CSS.escape(at.dataset.scope)}"]` : "")
   );
 }
+
+export const decidedKey = (decision, state) =>
+  decision !== "allow"
+    ? "bell.ap.denied"
+    : `bell.ap.${state === "running" ? "started" : "done"}`;
+
+export const dotTone = (n) => {
+  if (n.read) return "off";
+  if (n.msg?.key === "bell.m.heldRanFailed") return "bad";
+  return n.kind === "waiting" || n.msg?.key === "bell.m.vschedFail"
+    ? "warn"
+    : "ok";
+};
