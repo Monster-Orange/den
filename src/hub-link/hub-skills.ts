@@ -271,7 +271,9 @@ export async function syncHubSkills(
         headers: {
           Authorization: `Bearer ${hub.token}`,
           Accept: "application/json",
-          ...(before.etag && before.packIds
+          ...(before.etag &&
+          before.packIds &&
+          before.skills.every((s) => s.codeApproved !== undefined)
             ? { "If-None-Match": before.etag }
             : {}),
         },
