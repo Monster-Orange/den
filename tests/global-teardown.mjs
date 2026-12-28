@@ -85,13 +85,13 @@ export default function globalTeardown() {
   if (under.length)
     process.stderr.write(
       [
-        `[jest] ${under.length} test file(s) left fewer den-* folders than tests/fixtures/tmp-leak-baseline.json allows: lower their counts (0 removes the line).`,
+        `[jest] ${under.length} test file(s) left fewer temp folders than tests/fixtures/tmp-leak-baseline.json allows: lower their counts (0 removes the line).`,
         ...under.map((u) => `  ${u.file}: ${u.allowed} -> ${u.now}`),
       ].join("\n") + "\n",
     );
   if (over.length) {
     const msg = [
-      `[jest] ${over.length} test file(s) left den-* folders in the temp folder (issue 1830): remove what a test makes in its afterAll, or make it in beforeAll. Removed now:`,
+      `[jest] ${over.length} test file(s) left folders in the temp folder (issues 1830, 3274): remove what a test makes in its afterAll, or make it in beforeAll. Removed now:`,
       ...over.flatMap((l) => [
         `  ${l.file} (${l.dirs.length}; the baseline allows ${l.allowed})`,
         ...l.dirs.flatMap((d) => [

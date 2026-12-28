@@ -3,6 +3,7 @@ import type { FindingKind } from "../../../coach/findings.js";
 
 export const FINDING_KINDS = [
   "subagent_opus",
+  "subagent_fork",
   "polling",
   "no_rotation",
   "denials",
@@ -27,11 +28,13 @@ const UNITS: Record<CoachCostUnit, true> = {
   wasted_asks: true,
   compactions: true,
   dear_calls: true,
+  fork_calls: true,
 };
 export const COST_UNITS = Object.keys(UNITS) as CoachCostUnit[];
 
 export const MEASURED_IN: Record<FindingKind, string> = {
   subagent_opus: "percent",
+  subagent_fork: "count",
   ask_r12: "percent",
   polling: "per_day",
   denials: "per_day",
@@ -74,6 +77,7 @@ export const COACH_PAGE_KEYS: string[] = [
   "co.pg.first",
   "co.pg.running",
   "co.pg.title.denials.any",
+  "co.pg.title.denialsOnce",
   "co.pg.failed",
   "co.pg.failed.retry",
   "co.pg.failed.noretry",
@@ -87,6 +91,9 @@ export const COACH_PAGE_KEYS: string[] = [
   "co.pg.numbers",
   "co.pg.noworth",
   "co.pg.tell",
+  "co.pg.start",
+  "co.pg.notrunning",
+  "co.pg.told.waits",
   "co.pg.where",
   "co.pg.improved",
   "co.pg.earlier.line",

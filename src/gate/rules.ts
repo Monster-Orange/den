@@ -18,6 +18,7 @@ export const queueMinOf = (e: GateEntry): number =>
   e.expectedMin ?? e.estimateMin;
 
 export interface GateEntry {
+  labelled?: false;
   id: string;
   kind: GateKind;
   who: string;
@@ -49,6 +50,10 @@ export interface GateEntry {
     claimBy?: string;
     renewedAt?: string;
     awayAt?: string;
+    awaySince?: string;
+    awayWhy?: string;
+    awayCode?: string;
+    toldSkipped?: boolean;
     passes?: number;
     firstAskedAt?: string;
   };

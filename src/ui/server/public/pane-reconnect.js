@@ -1,4 +1,3 @@
-
 export const PANE_RECONNECT_DEFAULTS = Object.freeze({
   seconds: 1,
   max_seconds: 30,
@@ -41,6 +40,7 @@ export function paneReconnect({
     hiddenCloses: 0,
     kind: "live",
     why: "",
+    status: 0,
     timer: null,
     quietTimer: null,
     stopped: false,
@@ -52,7 +52,12 @@ export function paneReconnect({
   };
   const show = (kind) => {
     s.kind = kind;
-    paint({ kind, tries: recent(), why: s.why });
+    paint({
+      kind,
+      tries: recent(),
+      why: s.why,
+      ...(s.status ? { status: s.status } : {}),
+    });
   };
   const cancel = () => {
     if (s.timer) clearTimer(s.timer);
@@ -83,6 +88,8 @@ export function paneReconnect({
         kind: s.kind,
         tries: recent(),
         streak: s.streak,
+        why: s.why,
+        status: s.status,
         hiddenCloses: s.hiddenCloses,
       };
     },
@@ -91,12 +98,14 @@ export function paneReconnect({
       s.failures = [];
       s.streak = 0;
       s.why = "";
+      s.status = 0;
       show("live");
     },
-    closed({ opened = false, refused = false, why = "" } = {}) {
+    closed({ opened = false, refused = false, why = "", status = 0 } = {}) {
       if (s.stopped) return;
       cancel();
       s.why = why || s.why;
+      s.status = status;
       if (refused) return show("refused");
       if (hidden()) {
         s.hiddenCloses++;

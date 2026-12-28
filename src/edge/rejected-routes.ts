@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { assertNotAdopted } from "./adopted-guard.js";
 import { routeFileProblem } from "./route-file.js";
 
 export const REJECTED_DIR = "rejected";
@@ -10,6 +11,7 @@ export interface SetAside {
 }
 
 export function setAsideRejectedRoutes(stateDir: string): SetAside[] {
+  assertNotAdopted(stateDir);
   const dyn = path.join(stateDir, "dynamic");
   let names: string[];
   try {

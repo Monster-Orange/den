@@ -4,6 +4,9 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const ROOT = path.join(__dirname, "../../..");
 const SCRIPT = path.join(ROOT, "scripts", "brittle-ratchet.mjs");
@@ -74,7 +77,7 @@ function commit(dir: string, files: Record<string, string | null>) {
 }
 
 function repo(files: Record<string, string>): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "brittle-"));
+  const dir = makeTemp("brittle-");
   git(dir, "init", "-q", "-b", "main");
   commit(dir, { "README.md": "x\n", ...files });
   git(dir, "checkout", "-q", "-b", "pr");
@@ -250,7 +253,7 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
     commit(origin, { "tests/unit/x.browser.test.ts": sleeps(5) });
     git(origin, "checkout", "-q", "main");
     commit(origin, { "README.md": "main moved on\n" });
-    const shallow = fs.mkdtempSync(path.join(os.tmpdir(), "brittle-shallow-"));
+    const shallow = makeTemp("brittle-shallow-");
     git(
       shallow,
       "clone",

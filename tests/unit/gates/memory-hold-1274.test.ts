@@ -1,7 +1,4 @@
 import { describe, expect, it } from "@jest/globals";
-import fs from "fs";
-import os from "os";
-import path from "path";
 import {
   GateStore,
   checkGatePatch,
@@ -15,8 +12,11 @@ import {
   type VmReading,
 } from "../../../src/gate/vms.js";
 import { vmLines } from "../../../src/doctor/doctor-vms.js";
+import { tempDirs } from "../../temp-dirs";
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "gate-1274-"));
+const makeTemp = tempDirs();
+
+const tmp = () => makeTemp("gate-1274-");
 const GB = 1024 ** 3;
 
 const store = (free: () => number) =>

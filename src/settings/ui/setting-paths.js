@@ -103,6 +103,7 @@ const PROJECT_ROWS = {
   "workspace.hub": ["hub_project"],
   "workspace.runtimes": ["agents.runtimes"],
   "workspace.mcp_servers": ["agents.mcp_servers"],
+  "workspace.agent_reads": [],
   "workspace.event_feeds": ["agents.event_feeds"],
   "workspace.agents_mode": ["agents.permission"],
   "workspace.agents_max_per_project": ["agents.max_per_project"],

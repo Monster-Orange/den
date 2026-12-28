@@ -196,4 +196,44 @@ describe("release-gates-same: main's gates are the tag's (issue 3326)", () => {
     expect(red.status).toBe(1);
     expect(red.stdout).toContain("gates_differ job=pack ");
   });
+
+  it("the promotion's step goes red on a planted pack difference, before the tag", () => {
+    type Job = {
+      needs?: string | string[];
+      steps: { run?: string; "continue-on-error"?: boolean; if?: string }[];
+    };
+    const wf = yaml.parse(
+      fs.readFileSync(path.join(ROOT, ".github/workflows/release.yml"), "utf8"),
+    ) as { jobs: Record<string, Job> };
+    const step = wf.jobs.tested.steps.find((s) => s.run?.includes(SCRIPT));
+    expect(step).toBeDefined();
+    expect(step?.["continue-on-error"]).toBeUndefined();
+    expect(step?.if).toBeUndefined();
+    expect([wf.jobs.gates.needs].flat()).toContain("tested");
+    expect([wf.jobs.tag.needs].flat()).toContain("gates");
+
+    const run = (promotedGates: string) => {
+      const dir = fs.mkdtempSync(path.join(tmp, "promo-"));
+      fs.mkdirSync(path.join(dir, ".release-main/.github/workflows"), {
+        recursive: true,
+      });
+      fs.mkdirSync(path.join(dir, ".release-main/scripts"));
+      fs.mkdirSync(path.join(dir, ".github/workflows"), { recursive: true });
+      fs.writeFileSync(path.join(dir, ".release-main", GATES), gates);
+      fs.copyFileSync(
+        path.join(ROOT, SCRIPT),
+        path.join(dir, ".release-main", SCRIPT),
+      );
+      fs.writeFileSync(path.join(dir, GATES), promotedGates);
+      return spawnSync("bash", ["-eo", "pipefail", "-c", String(step?.run)], {
+        cwd: dir,
+        encoding: "utf8",
+        timeout: 60000,
+      });
+    };
+    expect(run(gates).status).toBe(0);
+    const red = run(planted);
+    expect(red.status).toBe(1);
+    expect(red.stdout).toContain("gates_differ job=pack ");
+  });
 });

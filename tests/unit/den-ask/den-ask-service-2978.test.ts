@@ -18,8 +18,13 @@ jest.mock("../../../src/outbox/send.js", () => ({
   },
 }));
 jest.mock("../../../src/agents/rows-cli.js", () => ({
-  listAgents: async () => [{ agent: "lead-1", state: "running" }],
+  listAgents: async () => {
+    throw new Error("the heartbeat must not build full agent rows");
+  },
   personaLookup: () => () => ({ role: "lead" }),
+}));
+jest.mock("../../../src/agents/running-ids.js", () => ({
+  runningAgentIds: async () => new Set(["lead-1"]),
 }));
 jest.mock("../../../src/shared/agents/records.js", () => ({
   listRecords: () => [{ id: "lead-1", workspace: "checker" }],

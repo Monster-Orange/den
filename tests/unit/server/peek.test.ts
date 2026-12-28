@@ -360,6 +360,63 @@ describe("rule: The agent finishes or stops (the chip and a strip; Restart; the 
     expect(sh.strip?.act).toBeUndefined();
   });
 
+  it("3345: a refused connect says the person may not open the terminal, with the server's reason and no Retry; a dropped one keeps the could-not-connect words and Retry", async () => {
+    const { peekView, stripHtml } = await peek();
+    const refused = peekView(row("planner"), {
+      conn: "failed",
+      refused: true,
+      why: "forbidden",
+      projectName: "north",
+    });
+    expect(refused.strip).toMatchObject({
+      kind: "bad",
+      text: "[peek.noOpenWhy:planner|forbidden]",
+    });
+    expect(refused.strip?.act).toBeUndefined();
+    expect(stripHtml(refused)).not.toContain("data-peek");
+    const signedOut = peekView(row("planner"), {
+      conn: "failed",
+      refused: true,
+      status: 401,
+      why: "[ag.signin]",
+      projectName: "north",
+    });
+    expect(signedOut.strip).toMatchObject({
+      kind: "bad",
+      text: "[ag.signin]",
+    });
+    expect(signedOut.strip?.act).toBeUndefined();
+    const refusedNoWhy = peekView(row("planner"), {
+      conn: "failed",
+      refused: true,
+      projectName: "north",
+    });
+    expect(refusedNoWhy.strip).toMatchObject({
+      kind: "bad",
+      text: "[peek.noOpen:planner]",
+    });
+    expect(refusedNoWhy.strip?.act).toBeUndefined();
+    const dropped = peekView(row("planner"), {
+      conn: "failed",
+      refused: false,
+      why: "forbidden",
+      projectName: "north",
+    });
+    expect(dropped.strip).toMatchObject({
+      kind: "bad",
+      text: "[peek.noConnect:planner]",
+      act: "retry",
+    });
+    const notFailed = peekView(row("planner"), {
+      conn: "connecting",
+      refused: true,
+      projectName: "north",
+    });
+    expect(JSON.stringify(notFailed.strip ?? null)).not.toContain(
+      "peek.noOpen",
+    );
+  });
+
   it("could not connect: the strip says so, with Retry", async () => {
     const { peekView } = await peek();
     const v = peekView(row("planner"), {

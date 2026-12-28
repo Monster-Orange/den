@@ -1,9 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
-import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import type { OutboxState } from "../../../src/outbox/outbox.js";
 import { outboxFiles, tickOwed } from "../../../src/outbox/shared.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const store = (state: OutboxState) => ({
   load: () => structuredClone(state),
@@ -55,7 +56,7 @@ describe("the one shared outbox: who ticks (issue 2886)", () => {
     expect(ticked).toEqual(["a"]);
   });
   it("its files live in the state folder, owner only", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "outbox-shared-"));
+    const dir = makeTemp("outbox-shared-");
     expect(outboxFiles(dir)).toEqual({
       messages: path.join(dir, "outbox.json"),
       ledger: path.join(dir, "outbox-ledger.json"),

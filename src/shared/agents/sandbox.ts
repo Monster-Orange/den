@@ -222,6 +222,14 @@ export function sandboxHidesFile(
 
 const sbRegex = (r: string): RegExp => new RegExp(r.slice(2, -1));
 
+export function sandboxHidesPath(file: string, stateDir: string): boolean {
+  const f = realPath(file);
+  return (
+    f.startsWith(realPath(stateDir) + path.sep) ||
+    sbRegex(REPO_SECRETS_REGEX).test(f)
+  );
+}
+
 export function sandboxReadsFile(file: string, p: SandboxPolicy): boolean {
   const f = realPath(file);
   const under = (d: string) => f === d || f.startsWith(d + path.sep);

@@ -259,10 +259,11 @@ export class HostClient extends EventEmitter {
     };
   }
 
-  write(id: string, bytes: Uint8Array): void {
+  write(id: string, bytes: Uint8Array, o: { person?: true } = {}): void {
     this.send("write", {
       ref: id,
       data: Buffer.from(bytes).toString("base64"),
+      ...(o.person ? { person: true } : {}),
     });
   }
 

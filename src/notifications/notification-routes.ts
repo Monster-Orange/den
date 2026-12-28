@@ -90,6 +90,7 @@ export interface NotificationRouteDeps {
   doneAgents?: (person: string) => DoneAgent[];
   seenDone?: (person: string) => DoneAgent[];
   needsYou?: () => number | Promise<number>;
+  waitingPartial?: () => boolean;
 }
 
 const deviceView = (s: PushSubscription) => ({
@@ -485,7 +486,7 @@ export async function handleNotificationRoutes(
           };
         }),
       ],
-      coach: v.coach, groups: groupNotifications(v.recent),
+      coach: v.coach, groups: groupNotifications(v.recent), waitingPartial: deps.waitingPartial?.() || undefined,
       updates: {
         count: v.updates.length,
         unread: v.updates.filter((n) => !n.read).length,

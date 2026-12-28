@@ -359,10 +359,9 @@ import {
 } from "../../../src/projects/managed-files/managed-run";
 import { readManagedCounts } from "../../../src/projects/managed-files/managed-counts";
 import { managedFilesDoctor } from "../../../src/projects/managed-files/managed-doctor";
-import * as os from "node:os";
 
 describe("issue 2284: a repo joining, a Den update, and the daily check", () => {
-  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mf-2284-"));
+  const tmp = () => makeTemp("mf-2284-");
   const sleep = async () => {};
 
   it("a repo that joins later gets one PR, once", async () => {
@@ -451,9 +450,12 @@ describe("issue 2284: a repo joining, a Den update, and the daily check", () => 
 import { execFileSync } from "node:child_process";
 import * as yaml from "yaml";
 import { openPrViaClone } from "../../../src/projects/managed-files/managed-run";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 describe("issue 2284: review fixes", () => {
-  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mf-2284r-"));
+  const tmp = () => makeTemp("mf-2284r-");
   const sleep = async () => {};
 
   it("a repo whose PR fails is checked once a day; the others are not re-checked", async () => {

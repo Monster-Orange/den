@@ -1,15 +1,17 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import {
   hasEdgeBlock,
   readEdgeConfig,
   readUnmanagedEdge,
 } from "../../../src/edge/config.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 function root(team: string, user?: string): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "edge-unmanaged-"));
+  const dir = makeTemp("edge-unmanaged-");
   fs.mkdirSync(path.join(dir, "config", "local"), { recursive: true });
   fs.writeFileSync(path.join(dir, "config", "den.yml"), team);
   if (user)

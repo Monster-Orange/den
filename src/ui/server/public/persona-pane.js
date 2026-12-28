@@ -274,10 +274,13 @@ export async function personasShell(ctx, row) {
       label,
       help: t(linked ? "pe.whatHub" : "pe.what"),
       buttons: [
-        { label: t("ag.new.newP"), action: `${ROW}|new` },
+        ...(linked
+          ? [{ label: t("pe.copyAll"), action: `${ROW}|copyall` }]
+          : []),
         ...(data.hub.newUrl
           ? [{ label: `${t("pe.hub.new")} ↗`, action: `${ROW}|hubnew` }]
           : []),
+        { label: t("ag.new.newP"), action: `${ROW}|new`, primary: true },
       ],
     },
     {
@@ -483,14 +486,25 @@ export async function personasAct(action, _ctx, el, value) {
     window.open(data.hub.newUrl, "_blank", "noopener");
   else if (verb === "open")
     window.open(data.hub.personas[id].url, "_blank", "noopener");
-  else if (verb === "allow") await askAllow(id, el?.closest?.("button"));
+  else if (verb === "copyall") {
+    const { copyAll } = await import("./persona-copy-all.js");
+    await copyAll({
+      personas: data.personas,
+      listUrl: data.hub.newUrl?.replace(/\/new$/, ""),
+      why: copyMessageKey,
+      done: refresh,
+      anchor: el?.closest?.("button"),
+    });
+  } else if (verb === "allow") await askAllow(id, el?.closest?.("button"));
   else if (verb === "menu") await menu(anchorOf(action, el), id);
   else await run(verb, id, anchorOf(action, el));
   return false;
 }
 
 globalThis.window?.addEventListener?.("den:approval-done", (e) => {
-  if (e.detail?.action === "persona_hub_allow") refresh();
+  const action = e.detail?.action;
+  if (action === "persona_hub_allow" || action === "persona_copy_all")
+    refresh();
 });
 
 export const personasPane = (host, ctx) => renderPersonasSettings(host, ctx);

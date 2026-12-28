@@ -1,7 +1,6 @@
 
 import { spawnSync } from "child_process";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import { describe, expect, it, jest, afterEach } from "@jest/globals";
 import {
@@ -20,6 +19,9 @@ import type {
 } from "../../../src/gate/pillars/journeys/runner.js";
 import type { JourneySpec } from "../../../src/gate/pillars/journeys/spec/schema.js";
 import type { BrowserToolset } from "../../../src/gate/pillars/journeys/tools/browser-tool.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const DENY_SCRIPT_SRC = path.resolve(
   process.cwd(),
@@ -314,8 +316,8 @@ describe("runJourney isolation ordering", () => {
     let createOptions: AgentCreateOptionsLike | undefined;
     let toolsetAuthFile: string | undefined;
     const toolset = fakeBrowserToolset();
-    const reportRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-iso-"));
-    const sandboxBase = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-iso-sb-"));
+    const reportRoot = makeTemp("jrn-iso-");
+    const sandboxBase = makeTemp("jrn-iso-sb-");
 
     const deps = {
       loadEnvironment: async () => ENV_CONFIG,
@@ -499,7 +501,7 @@ describe("runJourney isolation ordering", () => {
 
 describe("prepareSandbox", () => {
   it("generates .cursor/hooks.json with a beforeShellExecution deny hook and failClosed: true — exact content", () => {
-    const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-sandbox-"));
+    const baseDir = makeTemp("jrn-sandbox-");
     const staged = prepareSandbox("user-first-item", { baseDir });
 
     const hooksJsonPath = path.join(staged.dir, ".cursor", "hooks.json");
@@ -519,7 +521,7 @@ describe("prepareSandbox", () => {
   });
 
   it("copies the checked-in deny script into the staged dir so the hook path resolves", () => {
-    const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-sandbox-"));
+    const baseDir = makeTemp("jrn-sandbox-");
     const staged = prepareSandbox("user-first-item", { baseDir });
 
     const copiedScript = path.join(
@@ -536,7 +538,7 @@ describe("prepareSandbox", () => {
   });
 
   it("generates .cursor/permissions.json allowlisting ONLY the custom-user-tools MCP server — shell is not allowlisted", () => {
-    const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-sandbox-"));
+    const baseDir = makeTemp("jrn-sandbox-");
     const staged = prepareSandbox("user-first-item", { baseDir });
 
     const permissionsJsonPath = path.join(
@@ -551,7 +553,7 @@ describe("prepareSandbox", () => {
   });
 
   it("stages a directory containing ONLY the .cursor config tree (nothing else to read/exfiltrate)", () => {
-    const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-sandbox-"));
+    const baseDir = makeTemp("jrn-sandbox-");
     const staged = prepareSandbox("user-first-item", { baseDir });
 
     expect(fs.readdirSync(staged.dir)).toEqual([".cursor"]);
@@ -596,7 +598,7 @@ describe("transcript scrubber", () => {
   const SENTINEL = "live-secret-value-sentinel-1234";
 
   it("fails the persist loudly when a live secret value would be written", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-transcript-"));
+    const dir = makeTemp("jrn-transcript-");
     const transcriptPath = path.join(dir, "transcript.jsonl");
     const writer = new TranscriptWriter(
       transcriptPath,
@@ -620,7 +622,7 @@ describe("transcript scrubber", () => {
   });
 
   it("persists clean messages as JSONL", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-transcript-"));
+    const dir = makeTemp("jrn-transcript-");
     const transcriptPath = path.join(dir, "transcript.jsonl");
     const writer = new TranscriptWriter(
       transcriptPath,

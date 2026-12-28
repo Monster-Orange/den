@@ -173,6 +173,18 @@ export function policyResolver(
 ): (rec: AgentRecord) => RotationPolicy | undefined {
   let cfg: ResolvedAgentsConfig | null | undefined;
   const byWs = new Map<string, Map<string, Persona> | null>();
+  const services = new Map<
+    string,
+    ReturnType<AgentsResolved["workspaceServices"]>
+  >();
+  const once: AgentsResolved = {
+    ...d,
+    workspaceServices: (ws) => {
+      let found = services.get(ws);
+      if (!found) services.set(ws, (found = d.workspaceServices(ws)));
+      return found;
+    },
+  };
   return (rec) => {
     if (cfg === undefined) {
       try {
@@ -185,14 +197,14 @@ export function policyResolver(
     const key = rec.workspace;
     if (!byWs.has(key)) {
       try {
-        byWs.set(key, personas(d, rec.workspace));
+        byWs.set(key, personas(once, rec.workspace));
       } catch {
         byWs.set(key, null);
       }
     }
     const all = byWs.get(key);
     if (!all) return undefined;
-    return effectiveRotation(d, cfg, rec, all.get(rec.persona));
+    return effectiveRotation(once, cfg, rec, all.get(rec.persona));
   };
 }
 
@@ -210,14 +222,13 @@ export function effectiveRotation(
   persona: Persona | undefined,
 ): RotationPolicy {
   const standing = isStanding(d.stateDir(), who, persona);
+  const service = serviceAt(d, who.workspace, who.cwd);
   const r = resolveRotate(
     {
       agent: who.id,
       persona: who.persona,
       workspace: who.workspace,
-      ...(serviceAt(d, who.workspace, who.cwd)
-        ? { service: serviceAt(d, who.workspace, who.cwd) }
-        : {}),
+      ...(service ? { service } : {}),
       standing,
     },
     readRotateFile(d.stateDir()),

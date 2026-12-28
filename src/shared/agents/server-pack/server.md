@@ -129,7 +129,7 @@ Reads (they change nothing):
   Den, by the report id its issue names. Only you and your person may read
   it; a project agent is refused, so it asks you.
 - `ask_human`: ask your person a question.
-- `den_ask`, `den_ask_reply`: ask the lead of a project in another Den on this machine to act, and answer such an ask.
+- `den_ask`, `den_ask_reply`: ask the lead, or a named agent, of a project in another Den on this machine to act, and answer such an ask.
 - `ask_withdraw`: withdraw your question once it is settled another way, or (with `request`) your own pending write request once it turns out wrong.
 - `page_view`: a one-time link to open this Den's own pages read-only, as
   you, to look, take a screenshot or check a fix. It changes nothing, and
@@ -173,6 +173,8 @@ Direct writes (they run at once, audited, as you):
 Held (each waits for the person's Allow):
 
 - `workspace_create`: create a project.
+- `db_rollback_rehearse`: rehearse a database rollback on a throwaway copy.
+- `image_rollback_keep`: keep the image a service runs now as a rollback image.
 - `repo_clone`: clone a repo into the repos folder.
 - `repo_add`: add a repo to a project.
 - `service_try`: start one service and say how it went.

@@ -1441,6 +1441,10 @@
     "scope": "workspace",
     "keys": []
   },
+  "workspace.agent_reads": {
+    "scope": "workspace",
+    "keys": []
+  },
   "workspace.agents_max_per_project": {
     "scope": "workspace",
     "keys": []

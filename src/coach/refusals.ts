@@ -1,7 +1,10 @@
 import { commandProblem } from "../shared/agents/permissions.js";
 import { POLL } from "../shared/usage/transcript.js";
 
-export type ToolUses = Map<string, { label: string; rule?: string }>;
+export type ToolUses = Map<
+  string,
+  { label: string; rule?: string; path?: string }
+>;
 
 const REFUSED = /doesn't want to proceed|denied|rejected|blocked/i;
 const PLAIN_COMMAND = /^[A-Za-z][\w.-]*\s+[A-Za-z][\w:.-]*(?=\s|$)/;
@@ -11,8 +14,12 @@ function refusedOf(
   input: Record<string, unknown>,
   keep: (text: string) => string,
 ) {
+  if (name === "Read" && typeof input.file_path === "string")
+    return { label: name, path: keep(input.file_path) };
   if (name !== "Bash") return { label: name };
   const cmd = String(input.command ?? "").trim();
+  const first = cmd.split(/\s+/)[0];
+  if (first === "cd" || first === "sleep") return { label: first };
   const rule = PLAIN_COMMAND.exec(cmd)?.[0].replace(/\s+/, " ");
   if (rule && !commandProblem(rule)) return { label: rule, rule };
   return { label: keep(cmd.split(/\s+/)[0] || name) };
@@ -38,7 +45,7 @@ export function noteUse(
 
 export function noteResult(
   uses: ToolUses,
-  refused: { at: number; label: string; rule?: string }[],
+  refused: { at: number; label: string; rule?: string; path?: string }[],
   result: Record<string, unknown>,
   at: number,
   textOf: (content: unknown) => string,

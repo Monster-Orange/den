@@ -5,6 +5,7 @@ import {
   readRecord,
   listRecords,
 } from "../shared/agents/records.js";
+import { hubSkillsOffIn } from "../shared/agents/hub-skills-store.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentsResolved,
@@ -80,6 +81,8 @@ import {
   AgentLockBusy,
 } from "../shared/agents/agent-lock.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
+import { openAsksNote } from "../notifications/open-asks.js";
+import { agentPagePath } from "../shared/agent-links.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { sessionName } from "../sessions/names.js";
@@ -780,8 +783,13 @@ export function personaChangeRefusal(rec: AgentRecord): string | null {
 const sameSkills = (a: string[] = [], b: string[] = []) =>
   a.length === b.length && a.every((x) => b.includes(x));
 
-const skillsOffChanges = (rec: AgentRecord, req: PersonaRequest) =>
-  req.skillsOff !== undefined && !sameSkills(rec.skillsOff, req.skillsOff);
+const skillsOffChanges = (
+  stateDir: string,
+  rec: AgentRecord,
+  req: PersonaRequest,
+) =>
+  req.skillsOff !== undefined &&
+  !sameSkills(hubSkillsOffIn(stateDir)(rec.skillsOff ?? []), req.skillsOff);
 
 export async function changePersona(
   d: AgentsResolved,
@@ -800,7 +808,7 @@ export async function changePersona(
   if (
     req.persona === rec.persona &&
     req.model === undefined &&
-    !skillsOffChanges(rec, req)
+    !skillsOffChanges(d.stateDir(), rec, req)
   )
     throw usage(`${where}: agent ${rec.id} is already ${rec.persona}`);
   const why = personaChangeRefusal(rec);
@@ -1071,6 +1079,22 @@ export interface Moved {
   resumed?: Resumed;
 }
 
+function rehomeAsks(
+  d: AgentsResolved,
+  id: string,
+  from: string,
+  to: string,
+): void {
+  try {
+    new NotificationStore(d.stateDir()).rehome(id, from, to, {
+      from: agentPagePath(from, id),
+      to: agentPagePath(to, id),
+    });
+  } catch {
+    return;
+  }
+}
+
 export async function moveAgent(
   d: AgentsResolved,
   id: string,
@@ -1106,7 +1130,11 @@ export async function moveAgent(
     writeRecord(d.stateDir(), next);
     return next;
   };
-  if (!live) return { rec: moveRecord(rec), from: rec.workspace };
+  if (!live) {
+    const moved = moveRecord(rec);
+    rehomeAsks(d, rec.id, rec.workspace, to);
+    return { rec: moved, from: rec.workspace };
+  }
   const why = personaChangeRefusal(rec);
   if (why)
     throw refused(
@@ -1146,6 +1174,7 @@ export async function moveAgent(
         `${where}: agent ${rec.id} is still stopping; try again in a moment`,
       );
     moveRecord(agentRecord(d, rec.id, rec.workspace));
+    rehomeAsks(d, rec.id, rec.workspace, to);
     const resumed = await resumeAgent(d, rec.id, to);
     return { rec: resumed.rec, from: rec.workspace, resumed };
   });
@@ -1246,15 +1275,21 @@ export async function startFresh(
   d: AgentsResolved,
   id: string,
   ws?: string,
+  o: { withAsks?: boolean } = {},
 ): Promise<Started> {
   const rec = agentRecord(d, id, ws);
-  return startAgent(d, {
-    workspace: rec.workspace,
-    persona: rec.persona,
-    runtime: rec.runtime,
-    ...keptChoices(rec),
-    id: rec.id,
-  });
+  const note = o.withAsks ? openAsksNote(d.stateDir(), rec.id).trim() : "";
+  return startAgent(
+    d,
+    {
+      workspace: rec.workspace,
+      persona: rec.persona,
+      runtime: rec.runtime,
+      ...keptChoices(rec),
+      id: rec.id,
+    },
+    note ? { firstPrompt: note } : {},
+  );
 }
 
 export function keptChoices(rec: AgentRecord): Partial<StartRequest> {

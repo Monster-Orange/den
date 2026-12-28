@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import {
   MANAGED_FILES,
@@ -31,11 +30,14 @@ import {
 import type { DenConfig } from "../../../src/shared/den-config";
 import type { GhResponse } from "../../../src/github/watch/gh-http";
 import * as yaml from "yaml";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const NOW = Date.parse("2026-12-06T12:00:00Z");
 const ok = (body: unknown): GhResponse => ({ status: 200, headers: {}, body });
 const none: GhResponse = { status: 404, headers: {}, body: null };
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mf-2315-"));
+const tmp = () => makeTemp("mf-2315-");
 const sleep = async () => {};
 
 type Repo = { current?: boolean; pushedAt?: string };

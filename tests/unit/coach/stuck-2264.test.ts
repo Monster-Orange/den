@@ -1,5 +1,4 @@
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import { describe, expect, it } from "@jest/globals";
 import {
@@ -13,6 +12,9 @@ import {
   COACH_DEFAULTS,
 } from "../../../src/coach/settings.js";
 import { enCatalog, langCatalog } from "../server/helpers/en-catalog.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-04T12:00:00Z");
@@ -30,7 +32,7 @@ function step(over: Partial<ReleaseStep> = {}): ReleaseStep {
 }
 
 function tmp(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "stuck-2264-"));
+  return makeTemp("stuck-2264-");
 }
 
 type Added = {

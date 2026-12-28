@@ -21,6 +21,7 @@ import {
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import {
   applyLinkOf,
+  type ApplyLink,
   applyStateOf,
   applyViewOf,
   linkApply,
@@ -33,6 +34,7 @@ import type { CoachApplyDeps } from "./coach-apply-routes.js";
 import type { CoachRouteDeps } from "./coach-routes.js";
 import {
   coachApplyFor,
+  coachCovered,
   dismissFinding,
   openFindings,
   readDismissals,
@@ -52,6 +54,11 @@ import { markSeen, readSeen, runThenForget } from "./seen.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
 import { readCoachReport } from "./store.js";
 import { coachUndo } from "./undo.js";
+import { markHidden, offerReads } from "./hidden-paths.js";
+import { readGrants } from "../agents/read-grants.js";
+import { coachToldLog } from "./told.js";
+import { holdLine, lineLanded } from "../hub-link/queued-line.js";
+import type { RefusedAction } from "./findings.js";
 
 export interface CoachWebHost {
   agents: () => ReturnType<typeof resolveAgentsDeps>;
@@ -79,6 +86,14 @@ function lookups(host: CoachWebHost) {
       return Object.hasOwn(readWorkspacesFile().workspaces ?? {}, ws);
     } catch {
       return false;
+    }
+  }
+
+  function coachProjectDir(ws: string): string | undefined {
+    try {
+      return readWorkspacesFile().workspaces?.[ws]?.directory;
+    } catch {
+      return undefined;
     }
   }
 
@@ -116,6 +131,7 @@ function lookups(host: CoachWebHost) {
       return {
         instructions: p.instructions,
         allowedCommands: [...p.allowedCommands],
+        ...(p.subagentModel ? { subagentModel: p.subagentModel } : {}),
         shipped: p.origin !== "local" && p.origin !== "project",
       };
     } catch {
@@ -180,6 +196,7 @@ function lookups(host: CoachWebHost) {
 
   return {
     coachProjectExists,
+    coachProjectDir,
     coachHeldState,
     coachHeldView,
     coachApplyState,
@@ -192,23 +209,83 @@ function lookups(host: CoachWebHost) {
 
 type Lookups = ReturnType<typeof lookups>;
 
+function readsView(look: Lookups, link: ApplyLink) {
+  if (!link.reads) return {};
+  const reads = link.reads.map((r) => ({
+    path: r.path,
+    state: look.coachHeldState(r.approval),
+  }));
+  return {
+    reads,
+    lines: !link.reads.some((r) => r.approval === link.approval),
+    ...(reads.some((r) => r.state === "waiting")
+      ? { state: "waiting" as const }
+      : {}),
+  };
+}
+
+function offersOf(
+  look: Lookups,
+  f: {
+    agent?: string;
+    workspace?: string;
+    refused?: RefusedAction[];
+  },
+) {
+  const { agent, workspace, refused } = f;
+  if (!agent || !workspace || !refused) return [];
+  return offerReads(
+    refused,
+    getStateDir(),
+    look.coachProjectDir(workspace),
+    readGrants(getStateDir(), { workspace, agent }),
+  );
+}
+
 function withApplyState<
-  T extends { id: string; kind: string; apply?: unknown },
+  T extends {
+    id: string;
+    kind: string;
+    apply?: unknown;
+    workspace?: string;
+    persona?: string;
+    refused?: RefusedAction[];
+  },
 >(look: Lookups, open: T[]) {
   const links = readApplyLinks(getStateDir());
   return open.map((raw) => {
     const { apply: _stored, ...rest } = raw;
-    const apply = coachApplyFor(
-      raw,
-      look.coachProjectExists,
-      look.coachPersonaOf,
-    );
-    const f = { ...rest, ...(apply ? { apply } : {}) };
+    const personaOf = Object.hasOwn(links, raw.id)
+      ? (id: string, ws: string) => {
+          const p = look.coachPersonaOf(id, ws);
+          return p && { ...p, subagentModel: undefined };
+        }
+      : look.coachPersonaOf;
+    const apply = coachApplyFor(raw, look.coachProjectExists, personaOf);
+    const covered =
+      !apply && coachCovered(raw, look.coachProjectExists, personaOf);
+    const reads = offersOf(look, raw);
+    const f = {
+      ...rest,
+      ...(reads.length ? { reads } : {}),
+      ...(apply ? { apply } : {}),
+      ...(covered ? { covered: raw.persona } : {}),
+      ...(raw.refused
+        ? {
+            refused: markHidden(
+              raw.refused,
+              getStateDir(),
+              raw.workspace ? look.coachProjectDir(raw.workspace) : undefined,
+            ),
+          }
+        : {}),
+    };
     return Object.hasOwn(links, f.id)
       ? {
           ...f,
           applied: {
             ...look.coachHeldView(links[f.id].approval),
+            ...readsView(look, links[f.id]),
             approval: links[f.id].approval,
             at: links[f.id].at,
             ...(links[f.id].undo &&
@@ -246,8 +323,13 @@ function routeDeps(look: Lookups): CoachRouteDeps {
             settings: coachSettingsNow(),
             ...(progress ? { progress } : {}),
           }),
-        (report) =>
-          openFindings(getStateDir(), report.findings ?? []).map((f) => f.id),
+        (report) => {
+          const open = openFindings(getStateDir(), report.findings ?? []).map(
+            (f) => f.id,
+          );
+          coachToldLog(getStateDir).keep(new Set(open));
+          return open;
+        },
       ),
     audit: (req, e) =>
       void recordAction(auditActorOf(req), e, principalOf(req)),
@@ -275,6 +357,9 @@ function routeDeps(look: Lookups): CoachRouteDeps {
       read: () => readSeen(getStateDir()),
       mark: (ids) => markSeen(getStateDir(), ids),
     },
+    running: look.coachAgentRunning,
+    told: coachToldLog(getStateDir),
+    landed: lineLanded,
     nextAt: () =>
       nextRunAt(Date.now(), coachSettingsNow().run_at ?? DEFAULT_RUN_AT),
     turnOn: () => {
@@ -308,16 +393,17 @@ function applyDeps(
     linkOf: (id) => applyLinkOf(getStateDir(), id),
     stateOf: look.coachHeldState,
     ask: (req, body, o) => host.ask(req, body, o),
-    link: (id, approval, at, was, undo) =>
-      linkApply(getStateDir(), id, approval, at, was, undo),
+    link: (id, approval, at, was, undo, reads) =>
+      linkApply(getStateDir(), id, approval, at, was, undo, reads),
+    readOffers: (f) => offersOf(look, f),
     personaOf: look.coachPersonaOf,
+    told: coachToldLog(getStateDir),
     running: look.coachAgentRunning,
+    hold: (agent, text) => holdLine(getStateDir(), agent, text),
     tell: (agent, text) =>
-      void host
-        .tell(agent, text)
-        .catch((e) =>
-          host.log(`  ⚠ Coach couldn't tell ${agent}: ${(e as Error).message}`),
-        ),
+      host.tell(agent, text).catch((e) => {
+        host.log(`  ⚠ Coach couldn't tell ${agent}: ${(e as Error).message}`);
+      }),
     projectExists: look.coachProjectExists,
     lineOf: (kind) => {
       const t = coachSettingsNow().findings;

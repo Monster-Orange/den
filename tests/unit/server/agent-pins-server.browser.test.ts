@@ -144,6 +144,34 @@ async function until(p: Page, band: string, want: string[]): Promise<void> {
   expect(await inBand(p, band)).toEqual(want);
 }
 
+async function switchView(p: Page, by: string): Promise<void> {
+  const save = (r: { method(): string; url(): string }) =>
+    r.method() === "POST" && r.url().endsWith("/api/settings");
+  const button = p.locator(`[data-by-switch] button[data-by="${by}"]`);
+  let clicked = false;
+  const sent = p.waitForRequest(save).then(
+    () => true,
+    () => false,
+  );
+  const answered = p
+    .waitForResponse((r) => save(r.request()))
+    .catch(async (e: Error) => {
+      const pressed = await button
+        .getAttribute("aria-pressed", { timeout: 1000 })
+        .catch(() => "unreadable");
+      throw new Error(
+        `view "${by}": ${(await sent) ? "a POST /api/settings went out, but its answer never came" : "no POST /api/settings went out"}; ` +
+          `the click ${clicked ? "finished" : "never finished"}; the button's aria-pressed is ${pressed}. ${e.message}`,
+      );
+    });
+  await Promise.all([
+    answered,
+    button.click().then(() => {
+      clicked = true;
+    }),
+  ]);
+}
+
 describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
   const skip = () => !browsers[engine] || !s;
 
@@ -172,14 +200,7 @@ describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
     await p.goto(`${s!.base}/agents?ws=north`);
     await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
     for (const by of ["project", "mine", "need"]) {
-      await Promise.all([
-        p.waitForResponse(
-          (r) =>
-            r.request().method() === "POST" &&
-            r.url().endsWith("/api/settings"),
-        ),
-        p.locator(`[data-by-switch] button[data-by="${by}"]`).click(),
-      ]);
+      await switchView(p, by);
       await p
         .locator(
           `[data-by-switch] button[data-by="${by}"][aria-pressed="true"]`,

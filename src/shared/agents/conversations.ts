@@ -294,9 +294,16 @@ function lastTurnBusy(lines: string[]): TurnRead {
   let localCommand = false;
   for (let i = lines.length - 1; i >= 0; i--) {
     const line = lines[i];
-    if (!line.includes('"user"') && !line.includes('"assistant"')) continue;
+    const system = line.includes('"local_command"');
+    if (!system && !line.includes('"user"') && !line.includes('"assistant"'))
+      continue;
     const r = parse(line);
     if (!r || r.isSidechain === true) continue;
+    if (r.type === "system" && r.subtype === "local_command") {
+      if (LOCAL_OUTPUT_RE.test(String(r.content ?? "").trimStart()))
+        localCommand = true;
+      continue;
+    }
     if (r.type !== "user" && r.type !== "assistant") continue;
     if (notATurn(r)) {
       if (LOCAL_OUTPUT_RE.test(userText(r).trimStart())) localCommand = true;

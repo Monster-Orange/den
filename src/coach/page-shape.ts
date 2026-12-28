@@ -8,6 +8,7 @@ export type CoachCostUnit =
   | "repeated_messages"
   | "unanswered_messages"
   | "dear_calls"
+  | "fork_calls"
   | "compactions"
   | "megabytes"
   | "wasted_asks";
@@ -38,6 +39,10 @@ export interface CoachPageFinding {
   detail?: CoachDetail;
   improved: CoachImprovedShape | null;
   canImprove: boolean;
+  stopped?: true;
+  waits?: true;
+  told?: string;
+  applied?: { at: string; undo: boolean };
 }
 
 export interface CoachEarlierFinding extends CoachPageFinding {

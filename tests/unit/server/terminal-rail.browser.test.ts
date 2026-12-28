@@ -8,6 +8,7 @@ import {
 import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { nameResizeLoops } from "./helpers/resize-loop.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -53,6 +54,7 @@ async function open(path: string): Promise<Page> {
       /* empty */
     }
   }, latest);
+  await nameResizeLoops(ctx, (line) => console.warn(line));
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   await signInPage(p, s!.stateDir, s!.base, path);
@@ -67,9 +69,7 @@ describe("D73: Terminal", () => {
     if (skip()) return;
     const p = await open("/services?ws=north");
     const link = p.locator('#den-rail [data-nav="terminal"]');
-    expect(await link.getAttribute("title")).toBe(
-      enText("n.terminalTip"),
-    );
+    expect(await link.getAttribute("title")).toBe(enText("n.terminalTip"));
     const before = s!.made.length;
     await signInPage(p, s!.stateDir, s!.base, "/agents?terminal=1&ws=north");
     await p.waitForSelector(".pane .xterm-rows");

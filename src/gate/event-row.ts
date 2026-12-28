@@ -15,6 +15,8 @@ export type GateEvent =
   | "passed-unclaimed"
   | "yielded"
   | "waiter-gone"
+  | "skipped"
+  | "skip-ended"
   | "reattached"
   | "stopped-leftovers"
   | "start-held"
@@ -23,6 +25,7 @@ export type GateEvent =
   | "containers-removed";
 
 export interface GateEventRow {
+  labelled?: false;
   at: string;
   event: GateEvent;
   id: string;

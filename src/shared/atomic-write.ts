@@ -5,6 +5,7 @@ import * as path from "path";
 export interface AtomicWriteOptions {
   mode?: number;
   exclusive?: boolean;
+  rebuildable?: boolean;
 }
 
 export function atomicTempPath(file: string): string {
@@ -22,7 +23,7 @@ export function writeFileAtomic(
   try {
     fs.writeFileSync(tmp, data, {
       flag: "wx",
-      flush: true,
+      flush: !opts.rebuildable,
       ...(mode === undefined ? {} : { mode }),
     });
     if (mode !== undefined) fs.chmodSync(tmp, mode);

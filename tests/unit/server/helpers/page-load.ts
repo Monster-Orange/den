@@ -15,6 +15,29 @@ export function browserLoadFailed(trace: string[]): boolean {
   return trace.some((line) => BROKE.test(line));
 }
 
+const INTERNAL = /requestfailed (\S+) WebKit encountered an internal error$/;
+
+function pathOf(url: string): string {
+  const u = new URL(url);
+  return u.pathname + u.search;
+}
+
+function isPage(path: string): boolean {
+  const name = path.split("?")[0]!;
+  return !name.startsWith("/api/") && !/\.[^/]*$/.test(name);
+}
+
+export function reloadable(trace: string[], requests: string[]): boolean {
+  const failed = trace.flatMap((line) => {
+    const m = INTERNAL.exec(line);
+    return m ? [pathOf(m[1]!)] : [];
+  });
+  if (!browserLoadFailed(trace) && !failed.some(isPage)) return false;
+  return failed.every((path) =>
+    requests.every((r) => !r.endsWith(` ${path}`) || r === `200 ${path}`),
+  );
+}
+
 export async function serverAnswers(
   server: Pick<ChildProcess, "exitCode" | "signalCode"> | undefined,
   url: string,
