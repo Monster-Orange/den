@@ -149,10 +149,10 @@ async function ask(argv: string[]): Promise<string> {
   return (JSON.parse(body) as { id: string }).id;
 }
 
-async function page(): Promise<Page> {
-  const ctx = await browser!.newContext({
-    viewport: { width: 1440, height: 900 },
-  });
+async function page(
+  viewport = { width: 1440, height: 900 },
+): Promise<Page> {
+  const ctx = await browser!.newContext({ viewport });
   const p = await ctx.newPage();
   await p.addInitScript(() => {
     new MutationObserver(() =>
@@ -185,6 +185,39 @@ describe("the Allow card for one command in a service (issue 2178)", () => {
     expect(await det.isVisible()).toBe(false);
     await review.click();
     expect(await det.isVisible()).toBe(true);
+    await p.click("#den-ap-deny");
+    await p.context().close();
+  }, 90_000);
+
+  it("keeps a gap under the details box and fades a command that goes on", async () => {
+    if (!browser) return;
+    const p = await page({ width: 390, height: 844 });
+    const det = p.locator("#den-ap-det");
+    const cue = () =>
+      det.evaluate((el) => ({
+        more: el.classList.contains("den-more"),
+        masked: getComputedStyle(el).maskImage !== "none",
+        gap:
+          document.getElementById("den-ap-waits")!.getBoundingClientRect().top -
+          el.getBoundingClientRect().bottom,
+      }));
+
+    await ask(["python", "manage.py", "load", "x".repeat(1400)]);
+    await open(p);
+    await det.waitFor({ state: "visible" });
+    await p.waitForSelector("#den-ap-det.den-more", { timeout: 5_000 });
+    expect(await cue()).toMatchObject({ more: true, masked: true });
+    expect((await cue()).gap).toBeGreaterThanOrEqual(12);
+    await det.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await p.waitForSelector("#den-ap-det:not(.den-more)", { timeout: 5_000 });
+    expect(await cue()).toMatchObject({ more: false, masked: false });
+    await p.click("#den-ap-deny");
+    await p.waitForSelector("#den-ap-dlg[open]", { state: "hidden" });
+
+    await ask(["python", "manage.py", "check"]);
+    await open(p);
+    await det.waitFor({ state: "visible" });
+    expect(await cue()).toMatchObject({ more: false, masked: false });
     await p.click("#den-ap-deny");
     await p.context().close();
   }, 90_000);

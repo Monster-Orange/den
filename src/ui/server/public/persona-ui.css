@@ -537,7 +537,7 @@
   display: none;
 }
 .den-ap-dlg .den-ap-det {
-  margin: 0;
+  margin: 0 0 var(--space-3, 12px);
   max-height: 260px;
   overflow: auto;
   padding: 10px 12px;
@@ -547,6 +547,18 @@
   font: 12px/1.5 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.den-ap-dlg .den-ap-det.den-more {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    currentcolor calc(100% - var(--space-6, 24px)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    currentcolor calc(100% - var(--space-6, 24px)),
+    transparent
+  );
 }
 @media (pointer: coarse) and (max-width: 480px) {
   #den-ap-allow {
