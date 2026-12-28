@@ -68,7 +68,18 @@ function parseFrom(v: unknown): HubSkillFrom[] {
   });
 }
 
-function parseRow(v: unknown, key: string): HubSkill | null {
+const sha = (v: unknown) => (typeof v === "string" && SHA.test(v) ? v : null);
+
+function pageOn(origin: string, v: unknown): { url?: string } {
+  try {
+    const url = new URL(typeof v === "string" ? v : "");
+    return url.origin === origin ? { url: url.href } : {};
+  } catch {
+    return {};
+  }
+}
+
+function parseRow(v: unknown, key: string, base: string): HubSkill | null {
   const r = record(v);
   const id = SKILL_ID.exec(typeof r.skill === "string" ? r.skill : "");
   if (!id || !Number.isSafeInteger(r.version)) return null;
@@ -88,10 +99,9 @@ function parseRow(v: unknown, key: string): HubSkill | null {
     draft: r.draft === true,
     description: typeof r.description === "string" ? r.description : "",
     hasCode: r.hasCode === true,
-    codeHash:
-      typeof r.codeHash === "string" && SHA.test(r.codeHash)
-        ? r.codeHash
-        : null,
+    codeHash: sha(r.codeHash),
+    codeApproved: sha(r.codeApproved),
+    ...pageOn(new URL(base).origin, r.url),
     from: parseFrom(r.from),
     files,
     key,
@@ -189,7 +199,7 @@ async function keepRows(
   let slow = "";
   let stopped = false;
   for (const { row, at } of downloadOrder(rows, lastRound.get(roundKey))) {
-    const skill = parseRow(row, key);
+    const skill = parseRow(row, key, base);
     const id = String(record(row).skill ?? "");
     let why: SkippedWhy | null = "bad_row";
     if (skill)

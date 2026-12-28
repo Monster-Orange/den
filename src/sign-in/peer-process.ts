@@ -110,15 +110,39 @@ function linuxPeer(
   to: number | undefined,
   o: ReturnType<typeof defaults>,
 ): number | null {
-  const f = linuxPids(port, to, o);
-  return f.miss ? null : one(f.pids);
+  const scan = linuxScan(port, to, o);
+  let step = scan.next();
+  while (!step.done) step = scan.next();
+  return step.value.miss ? null : one(step.value.pids);
 }
 
-function linuxPids(
+const SCAN_SLICE_MS = 4;
+
+async function linuxPids(
   port: number,
   to: number | undefined,
   o: ReturnType<typeof defaults>,
-): { pids: Set<number>; miss?: "none" | "several" } {
+): Promise<LinuxFound> {
+  const scan = linuxScan(port, to, o);
+  let since = performance.now();
+  let step = scan.next();
+  while (!step.done) {
+    if (performance.now() - since >= SCAN_SLICE_MS) {
+      await new Promise<void>((r) => setImmediate(r));
+      since = performance.now();
+    }
+    step = scan.next();
+  }
+  return step.value;
+}
+
+type LinuxFound = { pids: Set<number>; miss?: "none" | "several" };
+
+function* linuxScan(
+  port: number,
+  to: number | undefined,
+  o: ReturnType<typeof defaults>,
+): Generator<void, LinuxFound> {
   const hex4 = (n: number) => n.toString(16).toUpperCase().padStart(4, "0");
   const hex = hex4(port);
   const toHex = to === undefined ? undefined : hex4(to);
@@ -147,6 +171,7 @@ function linuxPids(
   const want = `socket:[${[...inodes][0]}]`;
   const found = new Set<number>();
   for (const name of o.readdir("/proc")) {
+    yield;
     if (!/^\d+$/.test(name)) continue;
     const pid = Number(name);
     if (pid === o.self) continue;
@@ -157,6 +182,7 @@ function linuxPids(
       continue;
     }
     for (const fd of fds) {
+      yield;
       try {
         if (o.readlink(`/proc/${name}/fd/${fd}`) === want) {
           found.add(pid);
@@ -371,7 +397,7 @@ export async function loopbackPeerFind(
   if (platform === "linux") {
     try {
       const o = defaults({ ...d, run: () => "" });
-      const f = linuxPids(port, to, o);
+      const f = await linuxPids(port, to, o);
       if (f.miss) return { miss: f.miss };
       if (!f.pids.size) return { miss: "none" };
       if (f.pids.size > 1)
