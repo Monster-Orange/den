@@ -159,11 +159,35 @@ describe("2788: code the company's Owner or Admin approved reaches agents", () =
       const r = given(d);
       expect(r.plugins).toEqual([]);
       expect(r.withheld).toEqual([
-        { id: "acme:plan-view", why: "uncovered", url: URL_ },
+        { id: "acme:plan-view", why: "uncovered", file, url: URL_ },
       ]);
-      expect(hubSkillRows({ ...ask, stateDir: d })[0].held).toBe("uncovered");
+      const warnings = hubSkillWarnings({ hubSkills: r } as never);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain(file);
+      expect(warnings[0]).toContain(URL_);
+      expect(hubSkillRows({ ...ask, stateDir: d })[0]).toMatchObject({
+        held: "uncovered",
+        file,
+        url: URL_,
+      });
     },
   );
+
+  it("names the first uncovered file, with no link when Hub sent none", () => {
+    const d = state();
+    const base = skill(d, { url: undefined });
+    for (const file of ["a.pyz", "b.pyz"])
+      base.files.push({ ...base.files[0], path: file, code: false });
+    writeHubSkills(d, { skills: [base], onlyPersonas: [] });
+    const r = given(d);
+    expect(r.withheld).toEqual([
+      { id: "acme:plan-view", why: "uncovered", file: "a.pyz" },
+    ]);
+    const warning = hubSkillWarnings({ hubSkills: r } as never)[0];
+    expect(warning).toContain("a.pyz");
+    expect(warning).not.toContain("b.pyz");
+    expect(warning).not.toContain("http");
+  });
 
   it("delivers the changed code once it is approved again", () => {
     const d = state();
