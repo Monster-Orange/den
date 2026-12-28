@@ -235,4 +235,24 @@ describe("issue 302: the ask on a phone is a bottom sheet with stacked buttons",
     expect(r.allow.h).toBeGreaterThan(32);
     await settle(p);
   }, 90_000);
+
+  it.each([
+    [390, true],
+    [1280, false],
+  ] as const)(
+    "issue 3474: at %ipx, every foot button has the same label size, Report included",
+    async (width, touch) => {
+      if (!browser) return;
+      const p = await askPage(width, 844, touch);
+      const dialog = p.getByRole("alertdialog").or(p.getByRole("dialog"));
+      const sizes: string[] = [];
+      for (const name of [/^Allow$/, /^Deny$/, /^Report an issue/]) {
+        const b = dialog.getByRole("button", { name });
+        sizes.push(await b.evaluate((e) => getComputedStyle(e).fontSize));
+      }
+      expect(new Set(sizes).size).toBe(1);
+      await settle(p);
+    },
+    90_000,
+  );
 });
