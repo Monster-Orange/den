@@ -13,22 +13,21 @@ const jobs = (
     ),
   ) as { jobs: Record<string, { steps: { run?: string }[] }> }
 ).jobs;
-const script = jobs["github-release"].steps.find((s) =>
-  s.run?.includes("gh release create"),
-)!.run!;
+const [script] = jobs["github-release"].steps.flatMap((s) => s.run ?? []);
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-3484-"));
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 fs.writeFileSync(
   path.join(dir, "gh"),
-  '#!/bin/sh\necho "$*" >> "$CALLS"\n[ "$2" = list ] && cat "$TAGS"\nexit 0\n',
+  '#!/bin/sh\necho "$*" >> "$CALLS.$2"\n[ "$2" = list ] && cat "$TAGS"\nexit 0\n',
   { mode: 0o755 },
 );
 
 function release(tag: string, published: string[]) {
   const calls = path.join(dir, "calls");
   const tags = path.join(dir, "tags");
-  fs.writeFileSync(calls, "");
+  for (const verb of ["list", "create"])
+    fs.rmSync(`${calls}.${verb}`, { force: true });
   fs.writeFileSync(tags, published.map((t) => `${t}\n`).join(""));
   const run = spawnSync("bash", ["-e", "-c", script], {
     cwd: dir,
@@ -44,12 +43,15 @@ function release(tag: string, published: string[]) {
       GITHUB_REPOSITORY: "acme/den",
     },
   });
-  const said = fs.readFileSync(calls, "utf8").trim().split("\n");
-  const create = said.find((c) => c.startsWith("release create"));
+  const said = (verb: string) =>
+    fs.existsSync(`${calls}.${verb}`)
+      ? fs.readFileSync(`${calls}.${verb}`, "utf8").trim()
+      : undefined;
+  const create = said("create");
   return {
     status: run.status,
     out: run.stdout,
-    list: said.find((c) => c.startsWith("release list")),
+    list: said("list"),
     create,
     start: /--notes-start-tag (\S+)/.exec(create ?? "")?.[1],
   };
