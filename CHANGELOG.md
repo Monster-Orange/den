@@ -25,6 +25,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A message from Den is no longer held without end on an idle agent because of unsent words in its input box, when the agent is reached over its message socket: nothing is typed into the box. It still waits while a turn runs, a dialog is open or you're typing (issue 3458).
+- On a phone, every button at the foot of a kit dialog or pop-over (Report, Cancel, Save, Close) is 44 px tall; the approval sheet at the bottom of the screen keeps its 32 px look (issue 2376).
 - On a phone, the buttons of a pop-up message (Undo, Retry, Copy details, ✕) are a full 44 px to tap, and the error message now spans the screen with its buttons under the text (issue 1216).
 - Den reads Hub's inbox far less (issue 3452): while the delivery stream is healthy and Hub says it carries comments and decisions, each agent's inbox is a backstop read about every 10 minutes; the end-of-turn check is answered from Den's own read when it can be; and a Hub that offers one read per install is asked once for all agents. A `hub.inbox_poll_seconds` of your own still sets the pace.
 - `service_restart`, `service_up` and `service_down` find a service in any of a repo's stacks, not only the first; when two stacks list it, the refusal names both (issue 3450).
@@ -57,6 +58,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- On Linux, finding which process is calling Den no longer holds up other requests while it reads the list of processes.
 - Starting an agent waits for a slow disk about half as often (issue 3397): Den still forces the agent's record, session, conversations and token list to disk, but no longer the files it makes again at every start.
 - `den_ask` reaches an agent in a project with no lead role (issue 3388). A project with one running agent gets the ask; with several, the refusal lists them. A new `agent` field names a running agent, for example the one that asked. Both Dens need this version to name an agent.
 - Coach counts a persona's subagent calls only from when its subagent model was changed, and counts fork subagents apart, since a fork always runs on its parent's model; when forks make up the Opus share it offers a line telling the persona to use a general-purpose subagent for searches and checks (issue 3380)
