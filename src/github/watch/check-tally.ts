@@ -121,23 +121,6 @@ export function summary(
   return { sum, lists };
 }
 
-const RUN_OK = new Set(["success", "skipped", "neutral"]);
-
-export function unsuccessful(
-  runs: Record<string, unknown>[],
-): { name: string; id: number; conclusion: string }[] {
-  const out: { name: string; id: number; conclusion: string }[] = [];
-  for (const r of runs) {
-    const conclusion = asStr(r.conclusion);
-    const id = asNum(r.id);
-    if (asStr(r.status) !== "completed" || !conclusion || id === undefined)
-      continue;
-    if (RUN_OK.has(conclusion)) continue;
-    out.push({ name: asStr(r.name) || `run ${id}`, id, conclusion });
-  }
-  return out;
-}
-
 const PR_EVENTS = new Set([
   "pull_request",
   "pull_request_target",
