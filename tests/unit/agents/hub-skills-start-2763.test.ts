@@ -40,7 +40,7 @@ function skill(r: Rig, name: string, more: Partial<HubSkill> = {}): HubSkill {
   };
 }
 
-async function started(on: boolean) {
+async function started(on: boolean | undefined, url: string = URL) {
   const r = await rig();
   const cfg = path.join(r.dir, "claude-config");
   fs.mkdirSync(cfg);
@@ -48,7 +48,7 @@ async function started(on: boolean) {
   r.config.skillPacks = {
     den: undefined,
     user: { on: false },
-    hub: [undefined, { url: URL, skills: on }],
+    hub: [undefined, { url, ...(on === undefined ? {} : { skills: on }) }],
   };
   writeHubSkills(r.stateDir, {
     skills: [skill(r, "notes"), skill(r, "deploy", { hasCode: true })],
@@ -78,6 +78,16 @@ describe("2763: skills from Hub at an agent's start", () => {
       `Edit(/${path.resolve(dirs[0])}/**)`,
     );
     expect(dirs[0].startsWith(r.stateDir)).toBe(true);
+  });
+
+  it("unset with a Hub linked: the agent is given them", async () => {
+    const { dirs } = await started(undefined);
+    expect(dirs).toHaveLength(1);
+  });
+
+  it("unset with no Hub url: the agent is given none", async () => {
+    const { dirs } = await started(undefined, "");
+    expect(dirs).toEqual([]);
   });
 
   it("off: the agent is given none", async () => {
