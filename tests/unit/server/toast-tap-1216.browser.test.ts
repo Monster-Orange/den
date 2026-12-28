@@ -41,7 +41,7 @@ async function toastAt(width: number, touch: boolean): Promise<Page> {
   });
   const p = await ctx.newPage();
   await p.clock.install();
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/server-agent");
   await p.waitForFunction(
     () => !!(window as unknown as Kit).denShell?.toastAction,
   );
@@ -112,6 +112,51 @@ describe("issue 1216: a toast's action is a 44×44 tap on a phone", () => {
       const up = await probe(p, 21, sel);
       expect(up.hits.slice(2)).toEqual([true, true]);
     }
+    await p.context().close();
+  });
+
+  it("the error toast at 390 spans the screen less 16 each side, its buttons under the message and as wide as their words", async () => {
+    if (!browser) return;
+    const p = await toastAt(390, true);
+    await p.evaluate(() =>
+      (window as unknown as Kit).denShell!.errorToast({
+        message: "x",
+        retry: () => {},
+      }),
+    );
+    const r = await p.evaluate(() => {
+      const box = (q: string) =>
+        document.querySelector(q)!.getBoundingClientRect();
+      const t = box(".den-toast-err");
+      const msg = box(".den-te-msg");
+      const btns = ['[data-te="retry"]', '[data-te="copy"]'].map((q) => {
+        const b = document.querySelector(q) as HTMLElement;
+        return {
+          fits: b.scrollWidth <= b.clientWidth,
+          under: b.getBoundingClientRect().top >= msg.bottom,
+        };
+      });
+      return { left: t.left, width: t.width, btns };
+    });
+    expect(r).toEqual({
+      left: 16,
+      width: 358,
+      btns: [
+        { fits: true, under: true },
+        { fits: true, under: true },
+      ],
+    });
+    await p.context().close();
+  });
+
+  it("the error toast's close is a 44×44 tap too", async () => {
+    if (!browser) return;
+    const p = await toastAt(390, true);
+    await p.evaluate(() =>
+      (window as unknown as Kit).denShell!.errorToast({ message: "x" }),
+    );
+    const r = await probe(p, 21, '[data-te="close"]');
+    expect(r.hits).toEqual([true, true, true, true]);
     await p.context().close();
   });
 });
