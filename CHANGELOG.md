@@ -51,6 +51,10 @@ config and manifest changes a distribution must make to move to it under
 - A test now holds the bell's 99+ count inside its 44 px tap area on a phone's top bar (issue 3279).
 - Opening `/settings` no longer crashes the network process of Playwright's Linux WebKit, which left the page loading for good (issue 2450). The page redirects at once, and now asks for its icons and web app manifest only after the redirect
 
+### Known issues
+
+- 653 (an agent's terminal over the https edge) was not proven on the bed for this release.
+
 ## [0.4.128] - 2026-12-21
 
 ### Fixed
