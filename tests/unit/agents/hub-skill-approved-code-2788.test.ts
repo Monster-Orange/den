@@ -1,0 +1,173 @@
+import { afterEach, describe, expect, it } from "@jest/globals";
+import { createHash } from "crypto";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import {
+  hubSkillRows,
+  hubSkillsFor,
+} from "../../../src/agents/hub-skill-delivery.js";
+import { syncHubSkills } from "../../../src/hub-link/hub-skills.js";
+import {
+  keepHubBlob,
+  readHubSkills,
+  writeHubSkills,
+  type HubSkill,
+} from "../../../src/shared/agents/hub-skills-store.js";
+import { hubSkillWarnings } from "../../../src/shared/agents/skill-launch.js";
+
+const dirs: string[] = [];
+const writable = (d: string) => {
+  fs.chmodSync(d, 0o700);
+  for (const e of fs.readdirSync(d, { withFileTypes: true }))
+    if (e.isDirectory()) writable(path.join(d, e.name));
+};
+afterEach(() => {
+  for (const d of dirs.splice(0)) {
+    writable(d);
+    fs.rmSync(d, { recursive: true, force: true });
+  }
+});
+const state = () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "den-2788-"));
+  dirs.push(d);
+  return d;
+};
+
+const KEY = "k1";
+const HASH = "a".repeat(64);
+const URL_ = "https://hub.example.test/acme/skills/1";
+const SCRIPT = "#!/usr/bin/env python3\nprint('ok')\n";
+const BINARY = Buffer.from([0, 255, 254, 10, 1]);
+const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+
+function skill(dir: string, more: Partial<HubSkill> = {}): HubSkill {
+  const files: Record<string, Buffer> = {
+    "SKILL.md": Buffer.from("Run !`date` then render.py\n"),
+    "render.py": Buffer.from(SCRIPT),
+    "assets/logo.png": BINARY,
+  };
+  return {
+    pack: "acme",
+    name: "plan-view",
+    version: 1,
+    draft: false,
+    description: "plan view",
+    hasCode: true,
+    codeHash: HASH,
+    codeApproved: HASH,
+    url: URL_,
+    from: [{ kind: "company" }],
+    key: KEY,
+    files: Object.entries(files).map(([p, body]) => {
+      keepHubBlob(dir, KEY, sha(body), body);
+      return {
+        path: p,
+        sha256: sha(body),
+        bytes: body.length,
+        code: p === "render.py",
+      };
+    }),
+    ...more,
+  };
+}
+
+const ask = {
+  on: true,
+  key: KEY,
+  workspace: "north",
+  persona: { id: "builder", origin: "local" },
+  ownPlugins: [],
+};
+const given = (stateDir: string) => hubSkillsFor({ ...ask, stateDir });
+
+describe("2788: code the company's Owner or Admin approved reaches agents", () => {
+  it("delivers every file byte for byte, a script ready to run", () => {
+    const d = state();
+    writeHubSkills(d, { skills: [skill(d)], onlyPersonas: [] });
+    const r = given(d);
+    expect(r.withheld).toEqual([]);
+    expect(r.skills).toEqual([{ id: "acme:plan-view", version: 1 }]);
+    const at = path.join(r.plugins[0].dir, "skills", "plan-view");
+    expect(fs.readFileSync(path.join(at, "render.py"), "utf-8")).toBe(SCRIPT);
+    expect(fs.readFileSync(path.join(at, "assets/logo.png"))).toEqual(BINARY);
+    expect(fs.readFileSync(path.join(at, "SKILL.md"), "utf-8")).toContain(
+      "!`date`",
+    );
+    expect(fs.statSync(path.join(at, "render.py")).mode & 0o777).toBe(0o555);
+    expect(fs.statSync(path.join(at, "assets/logo.png")).mode & 0o777).toBe(
+      0o444,
+    );
+    expect(given(d).plugins).toEqual(r.plugins);
+  });
+
+  it.each<[string, Partial<HubSkill>]>([
+    ["no approval", { codeApproved: null }],
+    ["a Hub that sends none", { codeApproved: undefined }],
+    ["code changed since the approval", { codeHash: "b".repeat(64) }],
+    ["a draft", { draft: true }],
+    ["code without a hash", { codeHash: null, codeApproved: null }],
+  ])("holds it, with its link: %s", (_, more) => {
+    const d = state();
+    writeHubSkills(d, { skills: [skill(d, more)], onlyPersonas: [] });
+    const r = given(d);
+    expect(r.plugins).toEqual([]);
+    expect(r.withheld).toEqual([
+      { id: "acme:plan-view", why: "code", url: URL_ },
+    ]);
+    const warnings = hubSkillWarnings({ hubSkills: r } as never);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain(URL_);
+    expect(hubSkillRows({ ...ask, stateDir: d })[0]).toMatchObject({
+      held: "code",
+      url: URL_,
+    });
+  });
+
+  it("delivers the changed code once it is approved again", () => {
+    const d = state();
+    const next = "b".repeat(64);
+    writeHubSkills(d, {
+      skills: [skill(d, { codeHash: next, codeApproved: next })],
+      onlyPersonas: [],
+    });
+    expect(given(d).withheld).toEqual([]);
+  });
+
+  it("keeps the approval and the page link from Hub, only a link on that Hub", async () => {
+    const body = Buffer.from("x\n");
+    const row = (name: string, url: string) => ({
+      skill: `acme:${name}`,
+      version: 1,
+      codeHash: HASH,
+      codeApproved: HASH,
+      hasCode: true,
+      url,
+      from: [{ kind: "company" }],
+      files: [{ path: "SKILL.md", sha256: sha(body), bytes: body.length }],
+    });
+    const d = state();
+    const f = (async (u: string) =>
+      u.includes("/files/")
+        ? new Response(body)
+        : Response.json({
+            skills: [
+              row("ours", URL_),
+              row("theirs", "https://elsewhere.test/x"),
+              row("plain", "javascript:alert(1)"),
+            ],
+          })) as unknown as typeof fetch;
+    await syncHubSkills(
+      d,
+      { url: "https://hub.example.test", token: "t" },
+      { fetch: f },
+    );
+    expect(
+      readHubSkills(d).skills.map((s) => [s.codeApproved, s.url ?? null]),
+    ).toEqual([
+      [HASH, URL_],
+      [HASH, null],
+      [HASH, null],
+    ]);
+  });
+});

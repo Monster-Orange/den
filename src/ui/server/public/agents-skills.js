@@ -59,6 +59,9 @@ function rowHtml(s) {
     (s.held
       ? `<span class="tagx warn skw">${esc(t(HELD[s.held]))}</span>`
       : "") +
+    (s.url
+      ? `<a class="skw" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(t("ag.new.skillHeldLink"))}</a>`
+      : "") +
     "</label>"
   );
 }
