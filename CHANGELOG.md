@@ -23,6 +23,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A GitHub watch on a pull request no longer says "All passed" when a workflow run on its head ended cancelled, failed or timed out although every job reported success (issue 3462). The notice names each run that did not succeed, with its id and how it ended. A run replaced by a newer run of the same workflow on the same head is still left out.
+- A message from Den is no longer held without end on an idle agent because of unsent words in its input box, when the agent is reached over its message socket: nothing is typed into the box. It still waits while a turn runs, a dialog is open or you're typing (issue 3458).
 - On a Mac, finding which process is calling Den no longer holds up other requests while `lsof` and `ps` start (issue 3469).
 - On a phone, every button at the foot of a kit dialog or pop-over (Report, Cancel, Save, Close) is 44 px tall; the approval sheet at the bottom of the screen keeps its 32 px look (issue 2376).
 - On a phone, the buttons of a pop-up message (Undo, Retry, Copy details, ✕) are a full 44 px to tap, and the error message now spans the screen with its buttons under the text (issue 1216).
