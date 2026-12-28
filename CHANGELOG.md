@@ -23,6 +23,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A slow upload through the edge is no longer cut off after 60 seconds (issue 3459): the edge now gives a whole request 10 minutes to arrive, unless `edge.args` sets its own `readTimeout`. The edge restarts once to pick this up.
+- A message from Den is no longer held without end on an idle agent because of unsent words in its input box, when the agent is reached over its message socket: nothing is typed into the box. It still waits while a turn runs, a dialog is open or you're typing (issue 3458).
 - On a Mac, finding which process is calling Den no longer holds up other requests while `lsof` and `ps` start (issue 3469).
 - On a phone, every button at the foot of a kit dialog or pop-over (Report, Cancel, Save, Close) is 44 px tall; the approval sheet at the bottom of the screen keeps its 32 px look (issue 2376).
 - On a phone, the buttons of a pop-up message (Undo, Retry, Copy details, ✕) are a full 44 px to tap, and the error message now spans the screen with its buttons under the text (issue 1216).
