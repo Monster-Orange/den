@@ -1,6 +1,7 @@
 import * as os from "os";
 import * as path from "path";
 import { readHubBinding } from "../hub-link/hub-bound.js";
+import { skillsFromHubOn } from "../hub-link/hub-loop.js";
 import { HUB_SKILL_RUNTIMES } from "../projects/skill-packs/converters.js";
 import {
   agentSkillPacks,
@@ -37,11 +38,9 @@ function hubSwitch(cfg: ResolvedAgentsConfig): { on: boolean; url: string } {
     url?: unknown;
     skills?: unknown;
   } | null)[];
-  const url = user?.url ?? den?.url;
-  return {
-    on: user?.skills === true,
-    url: typeof url === "string" ? url.trim() : "",
-  };
+  const set = user?.url ?? den?.url;
+  const url = typeof set === "string" ? set.trim() : "";
+  return { on: !!url && skillsFromHubOn({ hub: user }), url };
 }
 
 export function hubSkillsAtLaunch(

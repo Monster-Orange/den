@@ -13,7 +13,17 @@ const fs = await import("node:fs");
 const reply = JSON.parse(process.env.DRY);
 const refusal = JSON.parse(process.env.UNLINKED);
 const home = process.env.DEN_UNDER_TEST;
-let linked = true;
+let clock = 0;
+Date.now = () => clock;
+globalThis.setTimeout = (f, ms) => {
+  clock += ms;
+  queueMicrotask(f);
+};
+const yml = home + "/config/local/user.yml";
+const block = "web:\\n  port: 1\\nhub:\\n  url: 'http://hub.test'\\n  token: 'file:/t'\\n";
+fs.mkdirSync(home + "/config/local", { recursive: true });
+fs.writeFileSync(yml, block);
+const isLinked = () => fs.readFileSync(yml, "utf8").includes("\\nhub:\\n");
 const locator = () => ({
   waitFor: async () => {},
   scrollIntoViewIfNeeded: async () => {},
@@ -22,26 +32,23 @@ const locator = () => ({
   count: async () => 1,
 });
 const d2 = {
-  o: { denHome: home },
+  o: { denHome: home, bed: home },
   hubs: { a: { url: "http://hub.test", companies: ["gate-2474"] } },
   hubConnect: async () => ({ ok: true }),
   close: async () => {},
-  fetch: async (_url, o) => {
-    linked = JSON.parse(o.body).hub_url !== "";
-    return { status: 200 };
-  },
+  fetch: async () => ({ status: 403 }),
   signedOut: async () => ({ page: { locator } }),
   goto: async () => {},
   shotOf: async () => {},
   cli: (args) => {
     if (args.includes("--dry-run")) {
       if (!args.includes("--json")) return { code: 2, out: "", all: "" };
-      if (!linked) return { ...refusal, all: refusal.out };
+      if (!isLinked()) return { ...refusal, all: refusal.out };
       const own = fs.existsSync(home + "/personas/g2474-own.md");
       const out = own ? reply.out : JSON.stringify({ ok: true, items: [] });
       return { code: reply.code, out, all: out };
     }
-    const all = linked
+    const all = isLinked()
       ? [{ id: "hub.ux-designer", role: "designer", origin: "hub" }]
       : [];
     return { code: 0, out: JSON.stringify(all), all: "" };
@@ -49,6 +56,7 @@ const d2 = {
 };
 const ctx = { den2: async () => d2 };
 const got = await gate.run(ctx, await gate.setup(ctx));
+if (fs.readFileSync(yml, "utf8") !== block) throw new Error("not restored");
 console.log(JSON.stringify(gate.expect(got).map((c) => c.ok)));
 await gate.teardown();
 `;
@@ -75,21 +83,17 @@ type Reply = { code: number; out: string };
 
 async function verdicts(dry: Reply): Promise<boolean[]> {
   const unlinked = await printed([], 409, "hub_unlinked");
-  const r = spawnSync(
-    process.execPath,
-    ["--input-type=module", "-e", SCRIPT],
-    {
-      cwd: ROOT,
-      encoding: "utf-8",
-      timeout: 30_000,
-      env: {
-        ...process.env,
-        DRY: JSON.stringify(dry),
-        UNLINKED: JSON.stringify(unlinked),
-        DEN_UNDER_TEST: home,
-      },
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", SCRIPT], {
+    cwd: ROOT,
+    encoding: "utf-8",
+    timeout: 30_000,
+    env: {
+      ...process.env,
+      DRY: JSON.stringify(dry),
+      UNLINKED: JSON.stringify(unlinked),
+      DEN_UNDER_TEST: home,
     },
-  );
+  });
   return JSON.parse(r.stdout) as boolean[];
 }
 
