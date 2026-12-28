@@ -239,7 +239,7 @@ describe("issue 302: the ask on a phone is a bottom sheet with stacked buttons",
   it.each([
     [390, true],
     [1280, false],
-  ] as const)(
+  ] as [number, boolean][])(
     "issue 3474: at %ipx, every foot button has the same label size, Report included",
     async (width, touch) => {
       if (!browser) return;
