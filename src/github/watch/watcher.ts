@@ -828,7 +828,8 @@ export class GithubWatcher {
           w.suitesDue = undefined;
         }
       }
-      if (w.kind === "pr") noteRuns(w, mine, byHead || runs.length < RUNS_PAGE);
+      if (w.kind === "pr")
+        noteRuns(w, mine, byHead || runs.length < RUNS_PAGE, byHead);
       const print = JSON.stringify(
         mine
           .map((r) => [asNum(r.id), asStr(r.status), asStr(r.conclusion)])

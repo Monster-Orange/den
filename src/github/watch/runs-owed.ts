@@ -36,9 +36,15 @@ export function noteRuns(
   w: Watch,
   mine: Record<string, unknown>[],
   whole: boolean,
+  byHead = whole,
 ): void {
-  w.badRuns = unsuccessful(mine);
-  if (whole) w.runsRead = w.head;
+  const fresh = unsuccessful(mine);
+  const seen = new Set(mine.map((r) => asNum(r.id)));
+  w.badRuns = byHead
+    ? fresh
+    : [...(w.badRuns ?? []).filter((b) => !seen.has(b.id)), ...fresh];
+  const settled = mine.every((r) => asStr(r.status) === "completed");
+  w.runsRead = whole && settled ? w.head : undefined;
 }
 
 export function owesRuns(w: Watch): boolean {
