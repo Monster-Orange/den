@@ -88,7 +88,7 @@ export function patchHubSkills(
   if (v !== null && typeof v !== "boolean")
     return { ok: false, error: "hub_skills must be true, false or null" };
   const hub = { ...((user.hub as Record<string, unknown> | undefined) ?? {}) };
-  if (v === true) hub.skills = true;
+  if (v === false) hub.skills = false;
   else delete hub.skills;
   if (Object.keys(hub).length) user.hub = hub;
   else delete user.hub;
@@ -121,7 +121,7 @@ export function patchHubNewTextVersions(
 }
 
 export const skillsFromHubOn = (user: unknown): boolean =>
-  (user as { hub?: { skills?: unknown } } | null)?.hub?.skills === true;
+  (user as { hub?: { skills?: unknown } } | null)?.hub?.skills !== false;
 
 export const HUB_QUEUE_DAYS = { min: 1, max: 365, def: 7 };
 
