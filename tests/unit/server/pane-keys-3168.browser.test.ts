@@ -314,3 +314,64 @@ describe("the server agent page, where the reconnect line takes a row", () => {
     }
   }, 90_000);
 });
+
+async function onThePhoneKeys(
+  name: string,
+  run: (p: Page, a: Awaited<ReturnType<typeof agent>>) => Promise<void>,
+) {
+  const a = await agent(name);
+  const ctx = await browser!.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  try {
+    await signIn(ctx, s.stateDir, s.base);
+    await seeWhatsNew(ctx, s.base);
+    await watchPaneWire(ctx);
+    const p = await ctx.newPage();
+    await p.goto(`${s.base}/agents`);
+    await p.locator(`#agl [data-id="${a.sid}"]`).tap();
+    await paneSocketOpen(p);
+    a.pty.emit(PROMPT);
+    await shows(p, a.sid, "ready");
+    await p
+      .locator(`[data-id="${a.sid}"] [data-pane-bar] [data-act="more"]`)
+      .tap();
+    await p.locator("[data-menu-key='keys']").tap();
+    await p.locator(`[data-id="${a.sid}"] [data-key="esc"]`).waitFor();
+    await markPaneWire(p);
+    await run(p, a);
+  } finally {
+    await ctx.close();
+  }
+}
+
+const tapKey = (p: Page, sid: string, key: string) =>
+  p.locator(`[data-id="${sid}"] [data-key="${key}"]`).tap();
+
+describe("the phone's key bar tapped while the pane reconnects", () => {
+  it("never sends Esc or an arrow later; a tap after it is back arrives", async () => {
+    if (!browser) return;
+    await onThePhoneKeys("barkeys", async (p, a) => {
+      await closePaneSocket(p);
+      await tapKey(p, a.sid, "esc");
+      await tapKey(p, a.sid, "up");
+      await reopened(p);
+      await tapKey(p, a.sid, "tab");
+      await wrote(a.pty, "\t");
+      expect(a.written()).toBe("\t");
+    });
+  }, 60_000);
+
+  it("sends a single Enter once, when the same prompt is back", async () => {
+    if (!browser) return;
+    await onThePhoneKeys("barenter", async (p, a) => {
+      await closePaneSocket(p);
+      await tapKey(p, a.sid, "enter");
+      await wrote(a.pty, "\r");
+      expect(a.written()).toBe("\r");
+    });
+  }, 60_000);
+});
