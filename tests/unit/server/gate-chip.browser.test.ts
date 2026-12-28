@@ -276,15 +276,9 @@ describe("issue 144: the gate chip on Agents", () => {
     await p.evaluate(() =>
       (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
     );
-    await p.locator(`#agl .agr[data-id="${sid}"]`).waitFor({
-      state: "attached",
-      timeout: 20_000,
-    });
     await p
-      .locator(".den-skel")
-      .first()
-      .waitFor({ state: "hidden" })
-      .catch(() => {});
+      .locator(`#agl [data-id="${sid}"] [data-gate-tag]`)
+      .waitFor({ state: "attached", timeout: 20_000 });
     for (const theme of ["light", "dark"]) {
       await p.emulateMedia({ colorScheme: theme as "light" | "dark" });
       if (process.env.SHOTS_DIR)
