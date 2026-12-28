@@ -57,6 +57,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- On Linux, finding which process is calling Den no longer holds up other requests while it reads the list of processes.
 - Starting an agent waits for a slow disk about half as often (issue 3397): Den still forces the agent's record, session, conversations and token list to disk, but no longer the files it makes again at every start.
 - `den_ask` reaches an agent in a project with no lead role (issue 3388). A project with one running agent gets the ask; with several, the refusal lists them. A new `agent` field names a running agent, for example the one that asked. Both Dens need this version to name an agent.
 - Coach counts a persona's subagent calls only from when its subagent model was changed, and counts fork subagents apart, since a fork always runs on its parent's model; when forks make up the Opus share it offers a line telling the persona to use a general-purpose subagent for searches and checks (issue 3380)
