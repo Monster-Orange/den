@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Skills from Hub whose code your company's Owner or Admin approved on Hub reach agents with their files, with no second approval in Den (issue 2788). Other code stays held, with a link to the skill on Hub
 - Copy all to Hub on Settings › Personas (issue 2474). It lists what will be copied, left alone or copied under another name, then copies after you press Copy. If one fails, it says which and why, with Try again. An agent's request still waits in the bell, and now names each persona.
 - An agent can rehearse a database rollback before a deploy (issue 3401): `db_rollback_rehearse`, a held write that always asks. It builds the service's new image, fills a throwaway Postgres from a dump, runs the apply SQL files and then the undo SQL files, checks the schema is as before, and starts the image the service runs now against that copy. The running stack is not touched, and everything made is removed, at the next start of Den too.
 - `image_rollback_keep`, a held write that always asks, tags the image a service runs now so a bad deploy can go back to it. Den keeps the newest 3 per service; the card names any older tag it would remove.
@@ -15,7 +16,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- Skills from Hub is now on by default on a Den linked to a Hub. If you'd turned it off before, turn it off again (turning it off used to save nothing, so it is on now) in [Skills from Hub](/settings#agents.hub_skills) (`/settings#agents.hub_skills`); a saved `hub.skills: false` stays off. A version that carries code is still held back.
+- Skills from Hub is now on by default on a Den linked to a Hub. If you'd turned it off before, turn it off again (turning it off used to save nothing, so it is on now) in [Skills from Hub](/settings#agents.hub_skills) (`/settings#agents.hub_skills`); a saved `hub.skills: false` stays off. A version that carries code is given only once an Owner or Admin approved it on Hub.
 - The line under each setting now says who changed it in plain words (issue 2979): "Changed by you just now" when you made the change, "Changed by <name> 2 minutes ago" for anyone else, and "Never changed" as before, in English, Spanish and Japanese. `/api/session` gives a signed-in person a new field `me`, the name a change made from this Den is stored under; the kit's history line (den-ui 0.41.0) takes a new `you` flag and the new words `kit.setrow.lastyou` and `kit.setrow.lastyounow`. Everyone signed in to this Den, also through GitHub, reads as "you" for changes made in the browser (issue 3446). Pointing at "just now" shows the exact time.
 - An agent's `services` reply, and its empty `stacks` reply, now name the folders these tools run and say they can't run a worktree's branch yet (issue 3420).
 - An agent's empty `stacks` reply now shows the smallest `compose:` block or `stacks:` entry that would add a stack, with a docs link for the block (issue 3420).
