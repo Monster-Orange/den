@@ -84,7 +84,7 @@ describe("issue 3474: every button in a foot has the same label size (webkit)", 
         expect(await footSizes(which, width)).toEqual(["13px"]);
       });
 
-    for (const made of ["plain-confirm", "popover"] as const)
+    for (const made of ["plain-confirm", "popover", "bottom"] as const)
       it(`${made} at ${width}: one label size`, async () => {
         if (!browser) return;
         expect(await footSizes(made, width, made)).toEqual(["13px"]);
