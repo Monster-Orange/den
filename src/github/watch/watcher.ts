@@ -11,6 +11,7 @@ import {
   isObj,
   latest,
   ownNewest,
+  unsuccessful,
   QUEUED,
   suiteOf,
   summary,
@@ -115,6 +116,9 @@ export interface Watch {
   suitesDue?: number[];
   suitesAsked?: number[];
   dropSuites?: number[];
+  badRuns?: { name: string; id: number; conclusion: string }[];
+  runsRead?: string;
+  runsDue?: boolean;
   underway?: boolean;
   allQueued?: boolean;
   attempt?: number;
@@ -412,6 +416,8 @@ export class GithubWatcher {
     }
     for (const [key, ws] of groups) {
       this.roundJobs = new Set();
+      this.roundRuns = new Set();
+      this.roundBack = new Set();
       this.roundListed = false;
       this.roundResolves = 0;
       let call: Call | null = this.plan(key, ws, now);
@@ -558,6 +564,29 @@ export class GithubWatcher {
   }
 
   private moreRunLook(ws: Watch[], now: number): Call | null {
+    const owed = ws.find(
+      (w) => w.kind === "pr" && w.runsDue && !this.roundRuns.has(w),
+    );
+    if (owed) {
+      this.roundRuns.add(owed);
+      return {
+        path: `repos/${owed.repo}/actions/runs?head_sha=${owed.head}&per_page=${RUNS_PAGE}`,
+        kind: "headRuns",
+        head: owed.head!,
+      };
+    }
+    const back = ws.find(
+      (w) =>
+        this.roundRuns.has(w) && w.phase === "ready" && !this.roundBack.has(w),
+    );
+    if (back) {
+      this.roundBack.add(back);
+      return {
+        path: this.checksPath(back.repo, back.head!),
+        kind: "checks",
+        head: back.head!,
+      };
+    }
     const runs = ws.filter((w) => w.kind === "run" && w.phase !== "done");
     const ready =
       this.roundJobs.size < RUN_JOBS_MAX &&
@@ -591,6 +620,8 @@ export class GithubWatcher {
   }
 
   private roundJobs = new Set<Watch>();
+  private roundRuns = new Set<Watch>();
+  private roundBack = new Set<Watch>();
   private roundListed = false;
   private roundResolves = 0;
 
@@ -644,7 +675,7 @@ export class GithubWatcher {
     }
     this.lastResolve.delete(key);
     const repo = ws[0].repo;
-    const place = ws.find((w) => w.suitesDue?.length);
+    const place = ws.find((w) => w.suitesDue?.length || w.runsDue);
     if (place)
       return {
         path: `repos/${repo}/actions/runs?head_sha=${place.head}&per_page=${RUNS_PAGE}`,
@@ -863,6 +894,11 @@ export class GithubWatcher {
     ).filter(isObj);
     let changed = false;
     for (const w of ws) {
+      const wasDue = w.runsDue;
+      if (byHead && w.kind === "pr") {
+        w.runsRead = w.head;
+        w.runsDue = undefined;
+      }
       const mine =
         w.kind === "run"
           ? runs.filter((r) => r.id === w.number)
@@ -876,6 +912,11 @@ export class GithubWatcher {
         changed = true;
       }
       if (!mine.length) {
+        if (wasDue) {
+          w.phase = "ready";
+          w.badRuns = [];
+          changed = true;
+        }
         if (
           w.kind === "pr" &&
           !byHead &&
@@ -900,6 +941,10 @@ export class GithubWatcher {
           w.suitesAsked = [...(w.suitesAsked ?? []), ...w.suitesDue];
           w.suitesDue = undefined;
         }
+      }
+      if (w.kind === "pr") {
+        w.badRuns = unsuccessful(mine);
+        if (byHead || runs.length < RUNS_PAGE) w.runsRead = w.head;
       }
       const print = JSON.stringify(
         mine
@@ -985,7 +1030,19 @@ export class GithubWatcher {
         w.note = `${counts.cancel} of ${cs.length} checks were cancelled; Den looks at the pull request's head before it reports.`;
         continue;
       }
-      const { sum, lists } = summary(counts, failed, cancelled);
+      if (w.kind === "pr" && w.runsRead !== w.head) {
+        w.runsDue = true;
+        w.phase = "running";
+        w.note = "Den reads the workflow runs on the head before it reports.";
+        changed = true;
+        continue;
+      }
+      const { sum, lists } = summary(
+        counts,
+        failed,
+        cancelled,
+        w.kind === "pr" ? w.badRuns : undefined,
+      );
       this.finish(w, now, {
         note: `Finished: ${sum}.`,
         text: `Den: GitHub watch ${w.id} finished: ${this.what(w)} (head ${w.head!.slice(0, 7)}): ${sum}.${lists}`,

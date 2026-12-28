@@ -105,6 +105,7 @@ export function summary(
   counts: CheckCounts,
   failed: { name: string; url: string }[],
   cancelled: { name: string; url: string }[],
+  runs: { name: string; id: number; conclusion: string }[] = [],
 ): { sum: string; lists: string } {
   const sum =
     `${counts.pass} passed, ${counts.fail} failed, ${counts.skip} skipped` +
@@ -113,9 +114,28 @@ export function summary(
     l.map((f) => `${f.name} (${f.url})`).join("; ");
   const lists =
     (failed.length ? ` Failed: ${list(failed)}.` : "") +
-      (cancelled.length ? ` Cancelled, not passed: ${list(cancelled)}.` : "") ||
-    " All passed.";
+      (cancelled.length ? ` Cancelled, not passed: ${list(cancelled)}.` : "") +
+      (runs.length
+        ? ` Workflow runs that did not succeed: ${runs.map((r) => `${r.name} (run ${r.id}, ${r.conclusion})`).join("; ")}.`
+        : "") || " All passed.";
   return { sum, lists };
+}
+
+const RUN_OK = new Set(["success", "skipped", "neutral"]);
+
+export function unsuccessful(
+  runs: Record<string, unknown>[],
+): { name: string; id: number; conclusion: string }[] {
+  const out: { name: string; id: number; conclusion: string }[] = [];
+  for (const r of runs) {
+    const conclusion = asStr(r.conclusion);
+    const id = asNum(r.id);
+    if (asStr(r.status) !== "completed" || !conclusion || id === undefined)
+      continue;
+    if (RUN_OK.has(conclusion)) continue;
+    out.push({ name: asStr(r.name) || `run ${id}`, id, conclusion });
+  }
+  return out;
 }
 
 const PR_EVENTS = new Set([
