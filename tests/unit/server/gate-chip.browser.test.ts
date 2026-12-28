@@ -247,6 +247,84 @@ describe("issue 144: the gate chip on Agents", () => {
     await p.context().close();
   }, 60_000);
 
+  it("issue 3495: on a phone the chip's text stays inside its border, with a long holder and 10 waiting", async () => {
+    if (!browser) return;
+    const p = await page();
+    await p.setViewportSize({ width: 390, height: 844 });
+    const long = {
+      ...HOLDER,
+      who: "Acme · north-platform-services · agent:release-train-worker-1143-fresh",
+    };
+    await p.route("**/api/gate-slots", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          settings: {},
+          slots: [
+            long,
+            ...Array.from({ length: 10 }, (_, i) => ({
+              ...WAITER,
+              id: `cpu-bbbb0000${10 + i}`,
+            })),
+          ],
+        }),
+      }),
+    );
+    await signInPage(p, s!.stateDir, s!.base, `/agents`);
+    const chip = p.locator("#ag-gate");
+    await chip.waitFor({ state: "visible", timeout: 20_000 });
+    await p.evaluate(() =>
+      (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
+    );
+    await p.locator(`#agl .agr[data-id="${sid}"]`).waitFor({
+      state: "attached",
+      timeout: 20_000,
+    });
+    await p
+      .locator(".den-skel")
+      .first()
+      .waitFor({ state: "hidden" })
+      .catch(() => {});
+    for (const theme of ["light", "dark"]) {
+      await p.emulateMedia({ colorScheme: theme as "light" | "dark" });
+      if (process.env.SHOTS_DIR)
+        await p.screenshot({ path: `${process.env.SHOTS_DIR}/${theme}.png` });
+    }
+    const outside = await chip.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const r = Math.min(
+        parseFloat(getComputedStyle(el).borderTopLeftRadius),
+        box.width / 2,
+        box.height / 2,
+      );
+      const inside = (x: number, y: number) => {
+        if (x < box.left || x > box.right || y < box.top || y > box.bottom)
+          return false;
+        const dx = Math.max(box.left + r - x, x - (box.right - r), 0);
+        const dy = Math.max(box.top + r - y, y - (box.bottom - r), 0);
+        return Math.hypot(dx, dy) <= r;
+      };
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return [...text.getClientRects()].filter((t) => {
+        const mid = (t.top + t.bottom) / 2;
+        const half = parseFloat(getComputedStyle(el).fontSize) / 2;
+        return ![t.left, t.right].every(
+          (x) => inside(x, mid - half) && inside(x, mid + half),
+        );
+      }).length;
+    });
+    expect(outside).toBe(0);
+    expect(
+      await p.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    await p.context().close();
+  }, 60_000);
+
   it("no slot held or waited for: no chip", async () => {
     if (!browser) return;
     const p = await page();
