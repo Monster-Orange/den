@@ -11,6 +11,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { asPerson } from "./helpers/as-person.js";
 import { denAuth } from "./helpers/den-auth.js";
+import { until } from "../helpers/find.js";
 import { pressFooterSave } from "./helpers/settings-popup.js";
 import { signInPage } from "./helpers/signed-in.js";
 
@@ -159,17 +160,19 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
     await row.locator('input[value="ask"]').check({ force: true });
     await shot(p, `${size}-4-row-not-saved`);
     await pressFooterSave(p);
-    await p.waitForFunction(
-      async (row) => {
-        const r = await fetch("/api/settings");
-        const body = (await r.json()) as {
-          approvals_writes?: Record<string, string>;
-        };
-        return (
-          !body.approvals_writes?.[row] || body.approvals_writes[row] === "ask"
-        );
-      },
-      "agent_create",
+    await until(
+      "the row to be saved as ask",
+      () =>
+        p.evaluate(async (row) => {
+          const r = await fetch("/api/settings");
+          const body = (await r.json()) as {
+            approvals_writes?: Record<string, string>;
+          };
+          return (
+            !body.approvals_writes?.[row] ||
+            body.approvals_writes[row] === "ask"
+          );
+        }, "agent_create"),
       { timeout: 20_000 },
     );
     expect((await asAgent(createArgs)).state).toBe("pending");
@@ -230,12 +233,13 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
     expect(tag).toBe(want);
     await shot(p, `${size}-12-own-follow`);
     await pressFooterSave(p);
-    await p.waitForFunction(
-      async () => {
-        const r = await fetch("/api/workspaces/settings?workspace=north");
-        return !(await r.text()).includes('"agent_create":"auto"');
-      },
-      undefined,
+    await until(
+      "the project's row to follow all projects",
+      () =>
+        p.evaluate(async () => {
+          const r = await fetch("/api/workspaces/settings?workspace=north");
+          return !(await r.text()).includes('"agent_create":"auto"');
+        }),
       { timeout: 20_000 },
     );
     expect((await asAgent(createArgs)).state).toBe("pending");

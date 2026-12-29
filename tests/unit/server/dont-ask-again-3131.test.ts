@@ -249,6 +249,16 @@ describe("issue 3131: don't ask again for a kind of write", () => {
     expect(a.choices).toEqual(["dont_ask"]);
   });
 
+  it("a plain allow saves nothing, and the next one waits", async () => {
+    const a = await ask();
+    const done = await decide(a.id, "allow", false);
+    expect(done.state).toBe("done");
+    expect(done.dontAsk).toBeUndefined();
+    expect(install.writes).toBeUndefined();
+    expect(notes).toEqual([]);
+    expect((await ask()).state).toBe("pending");
+  });
+
   it("a denied ask saves nothing", async () => {
     const a = await ask();
     await decide(a.id, "deny");
