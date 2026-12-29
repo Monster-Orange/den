@@ -746,15 +746,22 @@ function paneFor(pane, level) {
   return cats[0] ?? null;
 }
 
+function rowNamed(rows, head, tail) {
+  const row = rows.find((r) => r.id === head);
+  if (row) return { row, key: tail };
+  const many = rows.find(
+    (r) => r.control?.type === "keyed" && head.startsWith(`${r.id}.`),
+  );
+  return { row: many, key: many && head.slice(many.id.length + 1) };
+}
+
 export async function openSettings(pane, opener, o = {}) {
   const { ctx } = await ready();
   let project = o.project !== undefined ? o.project : here().project;
   const [head, tail] = String(pane ?? "").split("|");
-  const row = shell()
-    .settings()
-    .find((r) => r.id === head);
+  const { row, key } = rowNamed(shell().settings(), head, tail);
   if (row) pane = row.category;
-  const entry = row && tail ? `${row.id}|${tail}` : row?.id;
+  const entry = key ? `${row.id}|${key}` : row?.id;
   let level = levelOf(pane, project);
   if (level === "project") {
     if (!ctx.workspaces.includes(project)) {

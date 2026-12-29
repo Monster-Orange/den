@@ -392,6 +392,7 @@ describe("the settings inventory (R21)", () => {
         "embed.app_key_audit_window_seconds",
         "approvals_policy",
         "approvals_watch",
+        "approvals_writes",
         "approvals_critical",
         "approvals_settings",
         "install_mode",
