@@ -53,6 +53,7 @@ describe("issue 3420: service_try with a worktree", () => {
       ]),
     );
     expect(c.params).toMatchObject({
+      doKey: "service_try.worktree",
       service: "shop/web",
       folder: "/w/feature",
       branch: "w/feature",

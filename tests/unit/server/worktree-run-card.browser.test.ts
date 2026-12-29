@@ -8,6 +8,7 @@ import { signInPage } from "./helpers/signed-in.js";
 import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { worktreeCard } from "../../../src/approvals/worktree-run-held.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let browser: Browser | null = null;
@@ -69,12 +70,31 @@ const key = (k: string, vars?: Record<string, string>) => ({
   ...(vars ? { vars } : {}),
 });
 const folder = "/Users/someone/code/shop-worktrees/w-42-new-total";
+const card = worktreeCard(
+  {
+    target: () => ({
+      ok: true,
+      address: "shop/web",
+      workspace: "p",
+      dir: folder,
+      branch: "w/42-new-total",
+      command: "npm run dev",
+      secrets: "",
+      url: "https://web.shop.example.test",
+      mainRunning: true,
+    }),
+    start: async () => null,
+  },
+  { service: "shop/web", worktree: folder },
+  { agent: "a-1", project: "p" },
+).card;
+if (!card.ok) throw new Error(card.error);
 const asked = {
   id: "abcdefgh12345678",
   action: "service_try",
-  summary: "run shop/web from its own worktree",
+  summary: card.summary,
   agent: "a-1",
-  params: { service: "shop/web", folder, branch: "w/42-new-total" },
+  params: card.params,
   details: ["1", "2", "3", "4", "5", "6", "7"],
   detailKeys: [
     key("folder", { folder }),
@@ -139,6 +159,11 @@ describe("issue 3420: the Allow card for a worktree run", () => {
       const box = p.locator("#den-ap-det");
       await box.waitFor();
       const shown = (await box.textContent()) ?? "";
+      expect(await p.locator("#den-ap-what").textContent()).toBe(
+        await p.evaluate(
+          `window.denShell.t("ap.do.service_try.worktree", { service: "shop/web" })`,
+        ),
+      );
       for (const part of [folder, "w/42-new-total", "npm run dev"])
         expect(shown).toContain(part);
       expect(shown.split("\n")).toHaveLength(3);
