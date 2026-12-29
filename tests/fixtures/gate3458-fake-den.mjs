@@ -8,7 +8,30 @@ export function fakeDen(fault = null) {
   let clock = 1_800_000_000_000;
   const log = [];
   const note = (k, v) => log.push({ t: new Date(clock).toISOString(), k, v });
-  note("start", { filesDir: dir });
+  const config = path.join(dir, "mcp.json");
+  fs.writeFileSync(
+    config,
+    JSON.stringify({
+      mcpServers: {
+        den: {
+          command: "/opt/den/bin/den",
+          args: ["mcp", "--workspace", "north", "--actor", "agent:stub"],
+          env: { DEN_HOME: "/tmp/den's home" },
+        },
+      },
+    }),
+  );
+  note("start", { argv: ["--mcp-config", config], filesDir: dir });
+  let dialogs = ["cl-overlay"];
+  let focused = "BODY";
+  let dropped = 0;
+  globalThis.document = {
+    querySelectorAll: () =>
+      dialogs.map((id) => ({ id, close: () => (dialogs = []) })),
+    get activeElement() {
+      return { getAttribute: () => focused, tagName: "BODY" };
+    },
+  };
   const outbox = [];
   const pending = [];
   const watched = [];
@@ -27,11 +50,11 @@ export function fakeDen(fault = null) {
     for (const p of [...pending]) {
       if (p.wait-- > 0) continue;
       pending.splice(pending.indexOf(p), 1);
-      if (!fs.existsSync(p.file)) watched.push(p.file);
+      if (p.actor && !fs.existsSync(p.file)) watched.push(p.file);
       note("sh", {
-        cmd: "mcp --call github_watch",
-        status: 0,
-        out: '{"ok":true,"watch":{"id":"fw-0a1b2c3d"}}',
+        cmd: p.cmd,
+        status: p.actor ? 0 : 1,
+        out: p.actor ? '{"ok":true,"watch":{"id":"fw-0a1b2c3d"}}' : "",
       });
     }
   };
@@ -69,20 +92,38 @@ export function fakeDen(fault = null) {
       note("input", text);
       note("print", text);
     },
-    mcp: (_tool, args) => {
-      if (fault === "no-watch" && !asked++) return;
-      rec({ type: "user", message: { content: `/shq ${args.file}` } });
-      pending.push({ file: args.file, wait: fault === "late-watch" ? 2 : 0 });
-    },
+    mcp: () =>
+      note("sh", {
+        cmd: "mcp --call github_watch",
+        status: 1,
+        err: "this MCP server isn't an agent's",
+      }),
     shq: (cmd) => {
-      slashed = true;
-      fs.writeFileSync(/printf x > '([^']+)'/.exec(cmd)[1], "x");
+      rec({ type: "user", message: { content: `/shq ${cmd}` } });
+      if (!cmd.includes("--call github_watch")) {
+        slashed = true;
+        fs.writeFileSync(/printf x > '([^']+)'/.exec(cmd)[1], "x");
+        return;
+      }
+      if (fault === "no-watch" && !asked++) return;
+      const file = JSON.parse(
+        /--call github_watch '([^']+)'/.exec(cmd)[1],
+      ).file;
+      pending.push({
+        file,
+        cmd: cmd.slice(0, 300),
+        actor: cmd.includes("'--actor' 'agent:"),
+        wait: fault === "late-watch" ? 2 : 0,
+      });
     },
     typed: () => keys,
   };
   const found = {
-    waitFor: async () => undefined,
-    focus: async () => undefined,
+    count: async () => 1,
+    evaluate: async () => focused === "Terminal input",
+    focus: async () => {
+      if (!dialogs.length) focused = "Terminal input";
+    },
   };
   const ctx = {
     now: () => clock,
@@ -107,9 +148,13 @@ export function fakeDen(fault = null) {
     goto: async () => undefined,
     page: null,
     newPage: () => ({
+      on: () => undefined,
+      evaluate: async (fn) => fn(),
       getByRole: () => found,
       keyboard: {
         type: async (text) => {
+          if (dialogs.length || fault === "keys-dropped") return;
+          if (fault === "slow-socket" && !dropped++) return;
           drafted = true;
           keys = [{ text }];
         },
