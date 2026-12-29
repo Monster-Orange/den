@@ -43,10 +43,16 @@ export function fakeDen(fault = null) {
       const name = path.basename(file);
       let row = outbox.find((m) => m.text === name);
       if (row?.state === "delivered") continue;
-      if (!row) outbox.push((row = { id: name, text: name, state: "waiting" }));
+      if (!row) {
+        const pair = fault === "masked-id" ? "0234-4900" : "ab12-cd34";
+        const id = `9f1c2d3e-${pair}-abcd-00000000000${outbox.length}`;
+        outbox.push((row = { id, text: name, state: "waiting" }));
+      }
       if (held()) continue;
       Object.assign(row, { state: "delivered", route: "socket" });
       rec({ type: "user", message: { content: `[den:${row.id}] ${name}` } });
+      if (fault === "twice")
+        rec({ type: "user", message: { content: `[den:${row.id}] ${name}` } });
     }
   };
   const agent = {
@@ -65,6 +71,7 @@ export function fakeDen(fault = null) {
     },
     mcp: (_tool, args) => {
       if (fault === "no-watch" && !asked++) return;
+      rec({ type: "user", message: { content: `/shq ${args.file}` } });
       pending.push({ file: args.file, wait: fault === "late-watch" ? 2 : 0 });
     },
     shq: (cmd) => {
@@ -91,7 +98,11 @@ export function fakeDen(fault = null) {
     stub: { socket: () => undefined },
     stubLog: (_id, o) =>
       log.filter((x) => x.k === o.k && (!o.since || x.t >= o.since)),
-    readBed: () => JSON.stringify({ "gate-3458-idle": outbox }),
+    readBed: () =>
+      JSON.stringify({ "gate-3458-idle": outbox }).replace(
+        /\b[A-Z0-9]{3,4}-[A-Z0-9]{3,4}\b/g,
+        "XXXX-XXXX",
+      ),
     transcriptPath: () => transcript,
     goto: async () => undefined,
     page: null,

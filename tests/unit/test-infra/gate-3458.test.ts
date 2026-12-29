@@ -73,6 +73,14 @@ describe("gate/3458: each clause passes on a sound Den and fails on its planted 
     expect(oks("late-watch")).toEqual([true, true, true]);
   });
 
+  it("counts a delivery whose message id the bed masks", () => {
+    expect(oks("masked-id")).toEqual([true, true, true]);
+  });
+
+  it("fails every clause when a message arrives twice", () => {
+    expect(oks("twice")).toEqual([false, false, false]);
+  });
+
   it("draws screens Den reads as the stub would show them", () => {
     const { words, suggested, empty } = bed(null).screens;
     const rt = getRuntime("den-claude");

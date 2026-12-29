@@ -56,12 +56,13 @@ const rowFor = (ctx, name) =>
     String(m.text).includes(name),
   ) ?? null;
 
-const reads = (ctx, row) =>
-  row
-    ? records(ctx).filter(
-        (r) => r.type === "user" && textOf(r).includes(`[den:${row.id}`),
-      )
-    : [];
+const reads = (ctx, name) =>
+  records(ctx).filter(
+    (r) =>
+      r.type === "user" &&
+      textOf(r).includes("[den:") &&
+      textOf(r).includes(name),
+  );
 
 const since = (ctx) => new Date(ctx.now()).toISOString();
 
@@ -98,12 +99,12 @@ async function watch(ctx, a, dir, name) {
 const fire = (file) => fs.writeFileSync(file, "x");
 
 async function seen(ctx, a, name, since) {
-  await ctx.until(() => reads(ctx, rowFor(ctx, name)).length > 0, ARRIVE_MS);
+  await ctx.until(() => reads(ctx, name).length > 0, ARRIVE_MS);
   await ctx.sleep(SETTLE_MS);
   const row = rowFor(ctx, name);
   const last = records(ctx).at(-1);
   return {
-    reads: reads(ctx, row).length,
+    reads: reads(ctx, name).length,
     row: row
       ? {
           state: row.state ?? null,
