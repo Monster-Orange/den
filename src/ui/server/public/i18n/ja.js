@@ -3216,6 +3216,7 @@
     "crit.kind.set": "この種類に設定されています。",
     "crit.kind.byGroup": "これは「エージェントによる設定変更」の行で決まります。",
     "crit.kind.byGroup.link": "エージェントによる設定変更を開く",
+    "ap.dontAsk.covers": "「次からはそのまま実行」はこの種類（{kind}）が対象です: {where}。",
     "ap.dontAsk.every": "すべてのプロジェクトで",
     "ap.dontAsk.in": "{project} で",
     "ap.why": "確認する理由:",

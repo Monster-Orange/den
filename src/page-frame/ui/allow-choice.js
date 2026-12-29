@@ -39,9 +39,9 @@ function whyLine(dlg, a, t) {
   const { code, item, area, project } = a.why;
   const reason =
     code === "always"
-      ? area
-        ? t(`ap.every.${area}`)
-        : t(`crit.why.${whyOf(a.action)}`)
+      ? lowerFirst(
+          area ? t(`ap.every.${area}`) : t(`crit.why.${whyOf(a.action)}`),
+        )
       : t(`ap.why.${code}`, {
           agent: a.agent,
           item: item?.replace(/^[a-z]+:/, ""),
@@ -69,7 +69,10 @@ export function paintChoice(dlg, a, t, decide) {
   const covers = line(
     dlg,
     "den-ap-covers",
-    project ? t("ap.dontAsk.in", { project }) : t("ap.dontAsk.every"),
+    t("ap.dontAsk.covers", {
+      kind: lowerFirst(t(`crit.k.${a.action}`)),
+      where: project ? t("ap.dontAsk.in", { project }) : t("ap.dontAsk.every"),
+    }),
   );
   dlg.querySelector("#den-ap-why")?.after(covers);
   const next = document.createElement("button");

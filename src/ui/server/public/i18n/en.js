@@ -3985,6 +3985,7 @@
     "crit.kind.set": "Set for this kind.",
     "crit.kind.byGroup": "The Agents changing settings rows decide this one.",
     "crit.kind.byGroup.link": "Open Agents changing settings",
+    "ap.dontAsk.covers": "“Just do it next time” covers this kind ({kind}), {where}.",
     "ap.dontAsk.every": "in every project",
     "ap.dontAsk.in": "in {project}",
     "ap.why": "Asks because",

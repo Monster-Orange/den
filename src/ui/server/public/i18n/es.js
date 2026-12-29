@@ -3305,6 +3305,7 @@
     "crit.kind.set": "Definido para este tipo.",
     "crit.kind.byGroup": "Lo deciden las filas de agentes que cambian ajustes.",
     "crit.kind.byGroup.link": "Abrir agentes que cambian ajustes",
+    "ap.dontAsk.covers": "«Hazlo sin más la próxima vez» abarca este tipo ({kind}), {where}.",
     "ap.dontAsk.every": "en todos los proyectos",
     "ap.dontAsk.in": "en {project}",
     "ap.why": "Pregunta porque",

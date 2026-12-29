@@ -3985,9 +3985,10 @@
           }
           ap.answered[a.id] = 1;
           var res = x.b.result;
-          if (decision === "allow" && res && res.ok === false)
+          if (decision === "allow" && res && res.ok === false) {
             toast(t("ap.failed", { error: res.error || "?" }));
-          else if (decision === "allow" && res && res.restarting) {
+            if (x.b.dontAsk) apSaid(x.b, a);
+          } else if (decision === "allow" && res && res.restarting) {
             apClose();
             (window.denRestart
               ? Promise.resolve(window.denRestart)

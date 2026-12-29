@@ -63,9 +63,11 @@ async function asAgent(body: Record<string, unknown>) {
     },
     body: JSON.stringify({ action: "agent_create", ...body }),
   });
-  return (await r.json()) as { state: string; id: string };
+  const reply = (await r.json()) as { state: string; id: string };
+  if (!reply.state) console.log(r.status, JSON.stringify(reply));
+  return reply;
 }
-const createArgs = { args: { persona: "planner" } };
+const createArgs = { args: { persona: "planner", project: "north" } };
 
 async function page(width: number, height: number, scheme: "light" | "dark") {
   const ctx = await browser!.newContext({
@@ -74,6 +76,10 @@ async function page(width: number, height: number, scheme: "light" | "dark") {
     hasTouch: width < 600,
     isMobile: width < 600,
     reducedMotion: "reduce",
+  });
+  await ctx.addInitScript(() => {
+    for (const k of ["den-changelog-seen", "acme-changelog-seen"])
+      localStorage.setItem(k, "99.0.0");
   });
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base);
@@ -148,6 +154,9 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
       { timeout: 20_000 },
     );
     expect((await asAgent(createArgs)).state).toBe("pending");
+    await p.goto(`${s!.base}/`);
+    await p.click("#den-ap-deny", { timeout: 20_000 });
+    await p.locator("#den-ap-dlg").waitFor({ state: "hidden" });
     await p.context().close();
   }, 120_000);
 
@@ -156,8 +165,6 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
     const p = await page(width, height, scheme);
     await setPolicy(p);
     await p.goto(`${s!.base}/`);
-    await p.waitForSelector("#den-ap-dlg[open]", { timeout: 20_000 });
-    await p.click("#den-ap-deny");
     expect(
       (
         await asAgent({
