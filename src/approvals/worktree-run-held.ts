@@ -169,7 +169,7 @@ export function withWorktreeRun(
     check: (a, who, o) =>
       a.worktree === undefined
         ? plain.check(a, who, o)
-        : worktreeCard(run, a, who, o).then((r) => r.card),
+        : worktreeCard(run, a, who ?? o?.asked, o).then((r) => r.card),
     run: (a, asked) =>
       a.worktree === undefined
         ? plain.run(a, asked)

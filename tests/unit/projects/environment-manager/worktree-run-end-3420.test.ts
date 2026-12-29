@@ -8,6 +8,7 @@ import {
 } from "@jest/globals";
 import fs from "fs";
 import os from "os";
+import net from "net";
 import path from "path";
 jest.mock("../../../../src/projects/environment-manager/catalog.js");
 jest.mock("../../../../src/projects/environment-manager/workspaces.js");
@@ -176,6 +177,30 @@ describe("issue 3420: ending a run stops what it started", () => {
     const ended = await s.end("repo/repo");
     expect(ended).toMatchObject({ ok: true });
     expect(alive(pid)).toBe(false);
+  }, 60000);
+  it("keeps the run held while something Den couldn't find still answers", async () => {
+    const free = net.createServer();
+    await new Promise<void>((k) => free.listen(0, "127.0.0.1", () => k()));
+    const { port } = free.address() as net.AddressInfo;
+    await new Promise((k) => free.close(k));
+    fs.writeFileSync(
+      path.join(main, product().manifestYml),
+      `services:\n  repo:\n    commands:\n      local:\n        up: "echo main"\n    health:\n      local:\n        url: "http://127.0.0.1:${port}/"\n`,
+    );
+    const leak = path.join(tmp, "leak.js");
+    fs.writeFileSync(
+      leak,
+      `const c=require("child_process").spawn(process.execPath,["-e","require('http').createServer((q,r)=>r.end()).listen(${port},'127.0.0.1')"],{detached:true,stdio:"ignore",env:{}});require("fs").writeFileSync("run.pid",String(c.pid));c.unref();setInterval(()=>{},1000);`,
+    );
+    const s = server();
+    const r = await s.start(ask(`exec ${process.execPath} ${leak}`));
+    expect(r).toMatchObject({ ok: true });
+    const pid = pidIn(tree);
+    expect((await s.end("repo/repo")).ok).toBe(false);
+    expect(listRuns()).toHaveLength(1);
+    process.kill(pid);
+    expect((await s.end("repo/repo")).ok).toBe(true);
+    expect(listRuns()).toEqual([]);
   }, 60000);
   it("a sweep holding an old list doesn't end a newer run", async () => {
     let now = 1000,

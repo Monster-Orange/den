@@ -72,14 +72,25 @@ export async function mainIsRunning(
   return (await checkServiceHealth(resolved, "local")).health === "ok";
 }
 
+async function stops(running: () => Promise<boolean>): Promise<boolean> {
+  for (let waited = 0; ; waited += STOP_POLL_MS) {
+    if (!(await running())) return true;
+    if (waited >= STOP_WAIT_MS) return false;
+    await new Promise((done) => setTimeout(done, STOP_POLL_MS));
+  }
+}
+
+export const stopsAnswering = (run: WorktreeRun): Promise<boolean> =>
+  stops(async () => {
+    const resolved = resolveService(run.address, run.workspace);
+    if (!resolved) return false;
+    return (await checkServiceHealth(resolved, "local")).health === "ok";
+  });
+
 export async function stopMain(s: StepDeps, run: WorktreeRun): Promise<Step> {
   const down = await runStep(s, run, "down", false);
   if (!down.ok) return down;
-  for (let waited = 0; ; waited += STOP_POLL_MS) {
-    if (!(await mainIsRunning(run.address, run.workspace))) return down;
-    if (waited >= STOP_WAIT_MS) break;
-    await new Promise((done) => setTimeout(done, STOP_POLL_MS));
-  }
+  if (await stops(() => mainIsRunning(run.address, run.workspace))) return down;
   return {
     ok: false,
     error: `${run.address} still answers its health check after the main checkout was stopped; Den did not start what answers, so nothing was started`,

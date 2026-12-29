@@ -84,7 +84,7 @@ export interface HeldAction {
   check(
     args: Record<string, unknown>,
     who?: HeldAsker,
-    o?: { again?: boolean },
+    o?: { again?: boolean; asked?: AskedBy },
   ): Promise<HeldCheck> | HeldCheck;
   run(args: Record<string, unknown>, asked?: AskedBy): Promise<unknown>;
 }
@@ -113,7 +113,8 @@ export function createApprovalQueue(
     run: async (action, args, asked) => {
       const a = actions[action];
       if (!a) return { ok: false, error: `no action ${action}` };
-      const again = await a.check({ ...args }, undefined, { again: true });
+      const o = { again: true, asked };
+      const again = await a.check({ ...args }, undefined, o);
       if (!again.ok) return { ok: false, error: again.error };
       return asFiltered(() => a.run(again.args, asked));
     },
