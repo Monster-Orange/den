@@ -10,7 +10,7 @@ import {
 import type { RawManifest } from "../shared/types/index.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
-export const OP_ACCESS_SETTINGS_LINK = "/settings?q=1password";
+export const OP_ACCESS_SETTINGS_LINK = "/settings#cli.op_token";
 
 export function opAccessCheck(ok: boolean, inUse: boolean): OnboardCheck {
   return {

@@ -13,10 +13,10 @@ describe("2350: doctor says agents.persona_packs is deprecated", () => {
     expect(c.id).toBe("persona-packs");
     expect(c.code).toBe("persona_packs_deprecated");
     expect(c.status).toBe("warn");
-    expect(c.settings).toBe("/settings?q=hub");
+    expect(c.settings).toBe("/settings#hub");
     expect(c.detail).toContain("personas");
     expect(c.detail).toContain("more");
-    expect(r.lines.join("\n")).toContain("/settings?q=hub");
+    expect(r.lines.join("\n")).toContain("/settings#hub");
   });
 
   it("is absent with no persona_packs, an empty list or no config", () => {
