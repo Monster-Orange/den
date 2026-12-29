@@ -235,7 +235,7 @@ function allowRowHtml(w, open) {
     `<span class="den-dot warn" aria-hidden="true"></span>` +
     `<span class="den-bell-t">${esc(text)}${waits ? `<span class="den-bell-sub">${esc(waits)}</span>` : ""}${review}</span>` +
     (reviewOnly
-      ? `<button type="button" class="den-btn" data-bell="open" data-ap="${esc(w.id)}">${esc(tr("ap.review"))}</button>`
+      ? `<button type="button" class="den-btn" data-bell="allow-card" data-ap="${esc(w.id)}">${esc(tr("ap.review"))}</button>`
       : `<button type="button" class="den-btn primary" data-bell="allow" data-ap="${esc(w.id)}">${esc(tr("bell.ap.allow"))}</button>` +
         `<button type="button" class="den-btn" data-bell="deny" data-ap="${esc(w.id)}">${esc(tr("bell.ap.deny"))}</button>`) +
     `</div>`
@@ -776,7 +776,7 @@ export function initBell(doc = document) {
       await refresh();
       return;
     }
-    if (what === "open") {
+    if (what === "allow-card") {
       window.denApOpen?.(el.dataset.ap);
       return;
     }

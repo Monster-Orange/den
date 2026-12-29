@@ -137,7 +137,7 @@ describe("issue 3420: the Allow card for a worktree run", () => {
       for (const part of [folder, "w/42-new-total", "npm run dev"])
         expect(shown).toContain(part);
       expect(shown.split("\n")).toHaveLength(3);
-      expect(await p.locator("#den-ap-own-list li").count()).toBe(3);
+      expect(await p.locator("#den-ap-lines li").count()).toBe(3);
       expect(await p.locator("#den-ap-review").isVisible()).toBe(false);
       expect(await p.locator("#den-ap-allow").isVisible()).toBe(true);
       await p.context().close();
@@ -273,7 +273,7 @@ describe("issue 3420: the Services card and the bell", () => {
       expect(await row.locator('[data-bell="allow"]').count()).toBe(0);
       expect(await row.locator('[data-bell="deny"]').count()).toBe(0);
       await shot(p, `bell-${width}-${theme}`);
-      await row.locator('[data-bell="open"]').click();
+      await row.locator('[data-bell="allow-card"]').click();
       await p.locator("#den-ap-dlg[open]").waitFor();
       await p.context().close();
     },

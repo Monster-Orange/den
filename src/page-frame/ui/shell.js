@@ -3838,6 +3838,7 @@
           "</div>" +
           '<button type="button" class="den-btn" id="den-ap-review" aria-expanded="false" aria-controls="den-ap-det"></button>' +
           '<pre class="den-ap-det" id="den-ap-det" hidden></pre>' +
+          '<ul class="den-ap-own-list" id="den-ap-lines"></ul>' +
           '<p class="help" id="den-ap-waits"></p>' +
           '<p class="err" id="den-ap-err" role="alert" hidden></p>',
         start: '<span class="help" id="den-ap-more"></span>',
@@ -3917,7 +3918,7 @@
     $("den-ap-det").textContent = (wt ? lines.slice(0, 3) : lines).join("\n");
     if (!wt) import("/card-lines.js").then(function (m) { if (ap.shown === a) m.fillCardLines($("den-ap-det"), a, apDetailLines); }).catch(function () {});
     var own = a.ownMode || [];
-    $("den-ap-own").hidden = !own.length && !wt;
+    $("den-ap-own").hidden = !own.length;
     $("den-ap-own-h").textContent = own.length ? t("ap.own.h") : "";
     var ol = $("den-ap-own-list");
     ol.textContent = "";
@@ -3926,8 +3927,11 @@
       li.textContent = t("ap.own.item", { agent: o.agent, mode: o.mode });
       ol.appendChild(li);
     });
+    var ul = $("den-ap-lines");
+    ul.textContent = "";
+    ul.hidden = !wt;
     (wt ? lines.slice(3, -1) : []).forEach(function (l) {
-      ol.appendChild(document.createElement("li")).textContent = l;
+      ul.appendChild(document.createElement("li")).textContent = l;
     });
     $("den-ap-review").hidden = wt;
     $("den-ap-follow-row").hidden = (a.choices || []).indexOf("follow") < 0;
