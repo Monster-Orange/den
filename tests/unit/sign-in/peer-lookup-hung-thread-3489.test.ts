@@ -24,7 +24,8 @@ import {
 } from "../../../src/sign-in/peer-process.js";
 import { LookupTimeoutError } from "../../../src/shared/proc-lookup.js";
 
-const echo = () => runAsyncStrict("/bin/echo", ["x"], [100]);
+const HUNG_MS = 100;
+const echo = (ms = 500) => runAsyncStrict("/bin/echo", ["x"], [ms]);
 const settled = (p: Promise<unknown>) =>
   Promise.race([
     p.then(
@@ -38,7 +39,7 @@ const endThread = () => made[made.length - 1]?.terminate();
 describe("a lookup thread that stops answering (#3489)", () => {
   it("is ended: every waiting lookup fails and the next one is answered", async () => {
     mute = true;
-    const first = settled(echo());
+    const first = settled(echo(HUNG_MS));
     const other = settled(runAsyncStrict("/bin/echo", ["y"], [60_000]));
     expect(await first).toBe("failed");
     expect(await other).toBe("failed");
