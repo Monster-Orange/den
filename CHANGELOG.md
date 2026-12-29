@@ -4,11 +4,13 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.130] - unreleased
+## [0.4.131] - unreleased
 
 ### Added
 
 - An Allow card now has "Allow, and just do it next time". After that, Den runs that kind of write without a card; each one is in the audit. Secrets, deletes, money, anything that widens what an agent may do and watched things still ask every time. Each kind has its own row in [Settings](/settings#agents.approvals_writes.agent_create) (`/settings#agents.approvals_writes.agent_create`), and every card says why it asks (issue 3131).
+
+## [0.4.130] - unreleased
 
 ### Fixed
 
