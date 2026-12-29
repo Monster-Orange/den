@@ -6667,6 +6667,14 @@
     },
     {
       "when": [
+        "src/settings/ui/settings-rows-pages.js",
+        "src/settings/ui/write-choice.js"
+      ],
+      "run": ["tests/unit/server/just-do-it-rows-3512.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/page-kit/ui/dialog-den.js",
         "src/projects/workspace-routes.ts"
       ],
