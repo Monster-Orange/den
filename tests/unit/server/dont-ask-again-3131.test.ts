@@ -415,6 +415,26 @@ describe("issue 3131: don't ask again for a kind of write", () => {
     },
   );
 
+  it.each([
+    ["every project", {}, "bell.m.dontAsk", { kind: "agent_create" }],
+    [
+      "one project",
+      { project: "north" },
+      "bell.m.dontAskIn",
+      { kind: "agent_create", project: "north" },
+    ],
+  ])("the bell's line says where: %s", (_name, dontAskAt, key, vars) => {
+    const store = new NotificationStore(
+      fs.mkdtempSync(path.join(stateDir, "bell-")),
+    );
+    noteDontAsk(
+      store,
+      { action: "agent_create", id: "x2", dontAskAt },
+      "north",
+    );
+    expect(store.list().map((n) => n.msg)).toEqual([{ key, vars }]);
+  });
+
   it("with no saved choice, ask: true waits and offers one", async () => {
     install = { policy: "notify" };
     const a = await ask({}, { anyway: true });

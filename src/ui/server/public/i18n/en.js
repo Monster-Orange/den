@@ -4026,6 +4026,7 @@
     "ap.why.changeSetting": "Change that setting",
     "ap.why.changeWatch": "Change your watch list",
     "ap.why.show": "Show it",
+    "bell.m.dontAskIn": "You stopped Den asking to {what}. It just does it now, in {project}.",
     "bell.m.dontAskFailed": "Den couldn't save “just do it next time” to {what}: {error}. It will ask again.",
     "crit.k.agent_create": "Start a new agent",
     "crit.k.agent_mode": "Change an agent's mode",

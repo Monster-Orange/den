@@ -3346,6 +3346,7 @@
     "ap.why.changeSetting": "Cambiar ese ajuste",
     "ap.why.changeWatch": "Cambiar tu lista de vigilancia",
     "ap.why.show": "Mostrarlo",
+    "bell.m.dontAskIn": "Indicaste a Den que no pregunte para {what}. Ahora lo hace sin más, en {project}.",
     "bell.m.dontAskFailed": "Den no pudo guardar «hazlo sin más la próxima vez» para {what}: {error}. Volverá a preguntar.",
     "crit.k.agent_create": "Iniciar un agente nuevo",
     "crit.k.agent_mode": "Cambiar el modo de un agente",

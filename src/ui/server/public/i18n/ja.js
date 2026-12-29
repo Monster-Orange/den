@@ -3257,6 +3257,7 @@
     "ap.why.changeSetting": "その設定を変える",
     "ap.why.changeWatch": "ウォッチリストを変更",
     "ap.why.show": "表示する",
+    "bell.m.dontAskIn": "「{what}」は確認しないようにしました。{project} で、そのまま実行します。",
     "bell.m.dontAskFailed": "「{what}」の「次からはそのまま実行」を保存できませんでした: {error}。次回も確認します。",
     "crit.k.agent_create": "新しいエージェントを起動",
     "crit.k.agent_mode": "エージェントのモードを変更",

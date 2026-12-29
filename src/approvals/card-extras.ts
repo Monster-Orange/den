@@ -183,7 +183,13 @@ export function noteDontAsk(
   project: string | undefined,
   error?: string,
 ): void {
-  const vars = { kind: a.action, ...(error ? { error } : {}) };
+  const only = error ? undefined : a.dontAskAt?.project;
+  const vars = {
+    kind: a.action,
+    ...(error ? { error } : {}),
+    ...(only ? { project: only } : {}),
+  };
+  const saved = only ? "bell.m.dontAskIn" : "bell.m.dontAsk";
   store.add({
     kind: "service",
     subject: `record:dont-ask-${a.id}`,
@@ -191,7 +197,7 @@ export function noteDontAsk(
     text: error
       ? `Den couldn't save "just do it next time" for ${a.action}: ${error}`
       : `You stopped Den asking about ${a.action}. It just does it now.`,
-    msg: { key: error ? "bell.m.dontAskFailed" : "bell.m.dontAsk", vars },
+    msg: { key: error ? "bell.m.dontAskFailed" : saved, vars },
     read: true,
     link: rowLink(a.action, a.dontAskAt ?? {}),
   });
