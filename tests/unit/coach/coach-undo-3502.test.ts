@@ -1,0 +1,262 @@
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  linkApply,
+  applyLinkOf,
+  unlinkApply,
+} from "../../../src/coach/applies.js";
+import { coachRelies } from "../../../src/coach/findings.js";
+import { coachUndo } from "../../../src/coach/undo.js";
+import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
+
+let dir = "";
+let file = "";
+beforeEach(() => {
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-undo-")));
+  file = path.join(dir, "worker.md");
+  fs.writeFileSync(file, persona("Do the work.", ["ls"]));
+  record(["ls"]);
+});
+afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+function persona(body: string, allow: string[], model?: string) {
+  const front = ["name: be-dev"];
+  if (allow.length)
+    front.push("allowed_commands:", ...allow.map((r) => `  - ${r}`));
+  if (model) front.push(`subagent_model: ${model}`);
+  return `---\n${front.join("\n")}\n---\n\n${body}\n`;
+}
+const record = (allow: string[]) =>
+  writeRecord(dir, {
+    id: "worker",
+    persona: "be-dev",
+    runtime: "claude",
+    workspace: "shop",
+    cwd: dir,
+    session: { backend: "den-pty", id: "s" },
+    sessionName: "shop-worker",
+    startedAt: "2026-11-22T00:00:00.000Z",
+    allow,
+  } as never);
+
+const read = () => fs.readFileSync(file, "utf-8");
+const body = () => read().split("\n---\n")[1]!.trim();
+const allow = () =>
+  [...read().matchAll(/^ {2}- (.+)$/gm)].map((m) => m[1] as string);
+const agentAllow = () => readRecord(dir, "worker")?.allow;
+const undo = () => coachUndo(dir, () => file);
+
+interface Change {
+  block?: string;
+  rules?: string[];
+  relies?: string[];
+  model?: string;
+  old?: boolean;
+}
+
+function apply(id: string, c: Change) {
+  const u = undo();
+  const start = u.start("be-dev", "shop");
+  const was = start.before ?? "";
+  const text = was ? was.split("\n---\n")[1]!.trim() : "Do the work.";
+  const had = [...was.matchAll(/^ {2}- (.+)$/gm)].map((m) => m[1] as string);
+  fs.writeFileSync(
+    file,
+    persona(
+      c.block ? `${text}\n\n${c.block}` : text,
+      [...new Set([...had, ...(c.rules ?? [])])],
+      c.model ?? /^subagent_model: (.+)$/m.exec(was)?.[1],
+    ),
+  );
+  const done = u.finish(start, "worker", c.rules ?? [], c.relies ?? []);
+  if (c.old) {
+    delete done.rules;
+    delete done.relies;
+    delete done.agent;
+    delete done.seed;
+  }
+  linkApply(dir, id, `a-${id}`, "2026-12-28T00:00:00.000Z", 1, done);
+}
+
+function takeBack(id: string, u = undo()) {
+  const ok = u.run(applyLinkOf(dir, id)!.undo!, id);
+  if (ok) unlinkApply(dir, id);
+  return ok;
+}
+
+const A = "<!-- coach:polling -->\n- Wait with Monitor.";
+const B = "<!-- coach:ask_r12 -->\n- Number every question.";
+
+describe("issue 3502: two applies on one persona file", () => {
+  it.each([
+    ["polling", "ask_r12", B, "npm view"],
+    ["ask_r12", "polling", A, "gh pr"],
+  ])("undoes %s alone and leaves %s", (first, other, block, rule) => {
+    apply("polling", { block: A, rules: ["gh pr"] });
+    apply("ask_r12", { block: B, rules: ["npm view"] });
+    expect(takeBack(first)).toBe(true);
+    expect(body()).toBe(`Do the work.\n\n${block}`);
+    expect(allow()).toEqual(["ls", rule === "npm view" ? "npm view" : "gh pr"]);
+    expect(agentAllow()).toEqual(allow());
+    expect(takeBack(other)).toBe(true);
+    expect(read()).toBe(persona("Do the work.", ["ls"]));
+    expect(agentAllow()).toEqual(["ls"]);
+  });
+
+  it.each([
+    ["polling", "ask_r12"],
+    ["ask_r12", "polling"],
+  ])("keeps a shared allow rule until both are undone (%s first)", (x, y) => {
+    apply("polling", { block: A, rules: ["gh pr"] });
+    apply("ask_r12", { block: B, rules: ["gh pr"] });
+    expect(takeBack(x)).toBe(true);
+    expect(allow()).toEqual(["ls", "gh pr"]);
+    expect(agentAllow()).toEqual(["ls", "gh pr"]);
+    expect(takeBack(y)).toBe(true);
+    expect(read()).toBe(persona("Do the work.", ["ls"]));
+    expect(agentAllow()).toEqual(["ls"]);
+  });
+
+  it("keeps the shared rule when the file is exactly as the apply left it", () => {
+    apply("polling", { block: A, rules: ["gh pr"] });
+    const left = read();
+    apply("ask_r12", { rules: ["gh pr"] });
+    expect(read()).toBe(left);
+    expect(takeBack("polling")).toBe(true);
+    expect(body()).toBe("Do the work.");
+    expect(allow()).toEqual(["ls", "gh pr"]);
+    expect(agentAllow()).toEqual(["ls", "gh pr"]);
+    expect(takeBack("ask_r12")).toBe(true);
+    expect(allow()).toEqual(["ls"]);
+    expect(agentAllow()).toEqual(["ls"]);
+  });
+
+  const first = "<!-- coach:denials -->\n- Stop asking for `curl`.";
+  const second = "<!-- coach:denials -->\n- Stop asking for `wget`.";
+  const twice = () => {
+    apply("denials:a", { block: first });
+    apply("denials:b", { block: second, relies: ["`curl`"] });
+  };
+
+  it("denials twice: the first one's lines stay while the second relies on them", () => {
+    twice();
+    expect(takeBack("denials:a")).toBe(true);
+    expect(body()).toBe(`Do the work.\n\n${first}\n\n${second}`);
+    expect(takeBack("denials:b")).toBe(true);
+    expect(body()).toBe("Do the work.");
+  });
+
+  it("denials twice, second first: each takes back its own lines", () => {
+    twice();
+    expect(takeBack("denials:b")).toBe(true);
+    expect(body()).toBe(`Do the work.\n\n${first}`);
+    expect(takeBack("denials:a")).toBe(true);
+    expect(body()).toBe("Do the work.");
+  });
+
+  it.each([
+    ["polling:a", "polling:b"],
+    ["polling:b", "polling:a"],
+  ])("same kind twice (%s first): the text goes with the last one", (x, y) => {
+    apply("polling:a", { block: A });
+    apply("polling:b", {
+      rules: ["gh pr"],
+      relies: ["<!-- coach:polling -->"],
+    });
+    expect(takeBack(x)).toBe(true);
+    expect(body()).toBe(`Do the work.\n\n${A}`);
+    expect(takeBack(y)).toBe(true);
+    expect(body()).toBe("Do the work.");
+    expect(allow()).toEqual(["ls"]);
+  });
+});
+
+describe("issue 3502: a person's edits", () => {
+  it("keeps an edit elsewhere in the file", () => {
+    apply("polling", { block: A, rules: ["gh pr"] });
+    fs.writeFileSync(
+      file,
+      read().replace("Do the work.", "Do the work well.") + "\n- Mine.\n",
+    );
+    expect(takeBack("polling")).toBe(true);
+    expect(body()).toBe("Do the work well.\n\n- Mine.");
+    expect(allow()).toEqual(["ls"]);
+  });
+
+  it("refuses, changing nothing, when the added lines were edited", () => {
+    apply("polling", { block: A, rules: ["gh pr"] });
+    fs.writeFileSync(file, read().replace("with Monitor", "with a monitor"));
+    const edited = read();
+    expect(takeBack("polling")).toBe(false);
+    expect(read()).toBe(edited);
+    expect(agentAllow()).toEqual(["ls", "gh pr"]);
+  });
+
+  it("takes back the model line, and refuses once a person changed it", () => {
+    apply("subagent_opus:a", { model: "sonnet" });
+    fs.writeFileSync(file, read().replace("Do the work.", "Do it."));
+    const edited = read();
+    fs.writeFileSync(file, edited.replace("sonnet", "haiku"));
+    expect(takeBack("subagent_opus:a")).toBe(false);
+    fs.writeFileSync(file, edited);
+    expect(takeBack("subagent_opus:a")).toBe(true);
+    expect(read()).toBe(persona("Do it.", ["ls"]));
+  });
+});
+
+describe("issue 3502: applies saved by 0.4.129 and 0.4.130", () => {
+  it("undoes the first of two", () => {
+    apply("polling", { block: A, old: true });
+    apply("ask_r12", { block: B, old: true });
+    expect(takeBack("polling")).toBe(true);
+    expect(body()).toBe(`Do the work.\n\n${B}`);
+  });
+
+  it("keeps a rule another finding still asks for", () => {
+    apply("polling", { block: A, rules: ["gh pr"], old: true });
+    apply("ask_r12", { block: B, old: true });
+    const asking = coachUndo(dir, () => file, {
+      asksOf: (id) =>
+        id === "ask_r12" ? { rules: ["gh pr"], texts: [] } : null,
+    });
+    expect(takeBack("polling", asking)).toBe(true);
+    expect(allow()).toEqual(["ls", "gh pr"]);
+  });
+
+  it.each([
+    ["polling", {}, true],
+    ["denials:a", { rules: ["gh pr"] }, false],
+    ["subagent_opus:a", { model: "sonnet" }, false],
+  ])("one that made the copy, changed since: %s", (id, extra, can) => {
+    fs.rmSync(file);
+    apply(id, { block: A, ...extra, old: true });
+    fs.appendFileSync(file, "\n- Mine.\n");
+    expect(takeBack(id)).toBe(can);
+  });
+
+  it("one that made the copy, untouched: the copy goes", () => {
+    fs.rmSync(file);
+    apply("denials:a", { block: A, rules: ["gh pr"], old: true });
+    expect(takeBack("denials:a")).toBe(true);
+    expect(fs.existsSync(file)).toBe(false);
+  });
+});
+
+describe("issue 3502: what an apply relies on", () => {
+  it("is the text already in the persona that the finding asks for", () => {
+    const now = () => ({
+      instructions: "- Stop asking for `curl`.",
+      allowedCommands: [],
+      shipped: false,
+    });
+    const f = {
+      kind: "denials",
+      persona: "be-dev",
+      workspace: "shop",
+      refused: [{ label: "curl" }, { label: "wget" }],
+    };
+    expect(coachRelies(f as never, now)).toEqual(["`curl`"]);
+  });
+});

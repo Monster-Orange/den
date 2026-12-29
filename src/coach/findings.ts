@@ -235,6 +235,25 @@ export function coachApplyFor(
   };
 }
 
+export function coachRelies(f: Applicable, personaOf?: PersonaOf): string[] {
+  const now =
+    typeof f.persona === "string" && typeof f.workspace === "string"
+      ? personaOf?.(f.persona, f.workspace)
+      : undefined;
+  if (!now) return [];
+  return coachTexts(f).filter((x) => now.instructions.includes(x));
+}
+
+export function coachTexts(f: Applicable): string[] {
+  if (f.kind !== "denials") return [`<!-- coach:${f.kind} -->`];
+  return (f.refused ?? []).flatMap((r) => [
+    OWN_WAY[r.label] ?? named(r.label),
+    ...(r.paths ?? []).flatMap((x) =>
+      typeof x !== "string" && x.hidden ? [named(homeShort(x.path))] : [],
+    ),
+  ]);
+}
+
 const COVERABLE = ["subagent_opus", "ask_r12", "polling", "denials"];
 
 export function coachCovered(

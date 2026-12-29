@@ -84,6 +84,17 @@ export function linkApply(
   saveLinks(stateDir, links);
 }
 
+export function updateApplyUndo(
+  stateDir: string,
+  id: string,
+  undo: ApplyUndo,
+): void {
+  const links = readApplyLinks(stateDir);
+  if (!Object.hasOwn(links, id)) return;
+  links[id] = { ...links[id], undo };
+  saveLinks(stateDir, links);
+}
+
 export function unlinkApply(stateDir: string, id: string): void {
   const links = readApplyLinks(stateDir);
   delete links[id];

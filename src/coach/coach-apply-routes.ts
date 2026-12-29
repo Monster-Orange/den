@@ -2,6 +2,7 @@ import type * as http from "http";
 import type { ApplyLink, ApplyState } from "./applies.js";
 import {
   coachApplyFor,
+  coachRelies,
   type CoachFinding,
   type PersonaOf,
 } from "./findings.js";
@@ -230,6 +231,7 @@ async function applyNow(
   const id = f.id;
   const persona = String(apply.args.id);
   const start = d.undo.start(persona, f.workspace);
+  const relies = coachRelies(f, d.personaOf);
   const r = await d.ask(
     req,
     {
@@ -258,7 +260,13 @@ async function applyNow(
   const rules = (f.refused ?? [])
     .map((x) => x.rule)
     .filter((x): x is string => !!x && ticked.includes(x));
-  d.link(id, approval, at, measureOf(f), d.undo.finish(start, f.agent, rules));
+  d.link(
+    id,
+    approval,
+    at,
+    measureOf(f),
+    d.undo.finish(start, f.agent, rules, relies),
+  );
   d.audit(req, {
     verb: "coach-apply",
     detail: `Coach finding ${id}: applied [${approval}]`,
@@ -280,7 +288,7 @@ function unapply(
   };
   if (!link?.undo)
     return fail(404, "no_undo", "That finding has nothing to undo.");
-  if (!d.undo.run(link.undo))
+  if (!d.undo.run(link.undo, id))
     return fail(
       409,
       "changed_since",

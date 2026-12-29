@@ -4404,6 +4404,9 @@
     "co.im.editLabel": "El texto que se añade",
     "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
     "co.ap.undo": "Deshacer",
+    "co.ap.undoRefused": "Deshacer no cambió nada: alguien editó las líneas que añadió este cambio.",
+    "co.ap.openPersona": "Abrir {persona}",
+    "pe.gone": "Ya no existe ninguna persona llamada {persona}.",
     "co.ap.undoFail":
       "No se pudo deshacer. Puede que la persona haya cambiado.",
     "co.unap.w": "Deshaciendo",

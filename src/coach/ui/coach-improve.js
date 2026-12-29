@@ -143,6 +143,14 @@ export function improvedLine(i) {
   return `<p class="co-apl" data-improved="${esc(i.moved ?? "pending")}">${esc(t(`co.im.done.${i.moved ?? "pending"}`, vars))}</p>`;
 }
 
+export function undoRefusedNote(f) {
+  const at = new URLSearchParams({
+    persona: f.persona,
+    personaIn: f.workspace,
+  });
+  return `<p class="co-fail" role="alert" data-note="coach-undo-refused">${esc(t("co.ap.undoRefused"))} <a class="co-link" href="/settings?${esc(String(at))}#agents.personas">${esc(t("co.ap.openPersona", { persona: f.persona }))}</a></p>`;
+}
+
 export function applyParts(f, wide) {
   const cls = (small) => (wide ? "co-fdis-wide" : small);
   const dismiss = `<button type="button" class="den-btn ${cls("sm co-fdis")}" data-act="coach-dismiss" data-id="${esc(f.id)}">${esc(t("co.f.dismiss"))}</button>`;
@@ -185,6 +193,7 @@ export function applyParts(f, wide) {
             note(
               `${esc(t("co.ap.done", v))} <button type="button" class="co-link" data-act="coach-unapply" data-id="${esc(f.id)}">${esc(t("co.ap.undo"))}</button>`,
             ) +
+            (a.undoRefused ? undoRefusedNote(f) : "") +
             done,
           chip: chip("ok", "co.ap.applied"),
           buttons: pair(tell + dismiss),
@@ -321,13 +330,29 @@ export function improveActions(c) {
 
   async function unapply(button) {
     const id = button.dataset.id;
-    if (await c.write("coach-unapply", "/api/coach/unapply", { id }, button)) {
+    let code = null;
+    const done = await c.write(
+      "coach-unapply",
+      "/api/coach/unapply",
+      { id },
+      button,
+      (e) => (code = e.code),
+    );
+    if (done) {
       await c.load();
       c.root()
         .querySelector(
           `[data-act="coach-improve"][data-id="${CSS.escape(id)}"]`,
         )
         ?.focus();
+      return;
+    }
+    const applied = c.data?.()?.findings?.find((x) => x.id === id)?.applied;
+    if (code === "changed_since" && applied) {
+      applied.undoRefused = true;
+      c.paint(
+        `[data-finding="${CSS.escape(id)}"] [data-note="coach-undo-refused"] a`,
+      );
       return;
     }
     sh()?.errorToast?.(t("co.ap.undoFail"));

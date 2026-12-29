@@ -34,5 +34,6 @@ export const COACH_CSS = `
 .cp-fb .den-btn{min-height:44px;min-width:44px}
 .cp-run .den-btn{min-height:44px}
 .cp-said .co-link{min-height:44px;min-width:44px}
+.cp-f .co-fail .co-link{display:flex;width:fit-content;align-items:center;min-height:44px;min-width:44px}
 }
 `;

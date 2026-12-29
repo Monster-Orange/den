@@ -126,6 +126,72 @@ async function under44(p: Page, sel: string) {
 
 describe("Coach Apply", () => {
   for (const width of [1440, 390])
+    it(`at ${width}: Undo stays after a person's edit; an edited added line is refused with a link to that persona (issue 3502)`, async () => {
+      if (!browser) return;
+      const persona = `edited-${width}`;
+      const { p, release } = await open(width, persona);
+      release();
+      const scope = `[data-finding]`;
+      await p.locator(`${scope} [data-act="improve"]`).click();
+      await p.locator('#co-improve [value="ok"]').click();
+      await p
+        .locator(`${scope} [data-apply-state="applied"]`)
+        .waitFor({ timeout: 15_000 });
+      const coach = path.join(s!.stateDir, "coach");
+      const applies = path.join(coach, "applies.json");
+      const links = JSON.parse(fs.readFileSync(applies, "utf-8"));
+      links[ID].was = 40;
+      fs.writeFileSync(applies, JSON.stringify(links));
+      const latest = path.join(coach, "latest.json");
+      const report = JSON.parse(fs.readFileSync(latest, "utf-8"));
+      report.ranAt = new Date(Date.now() + 60_000).toISOString();
+      fs.writeFileSync(latest, JSON.stringify(report));
+      const file = path.join(s!.stateDir, "personas", `${persona}.md`);
+      const edited = fs
+        .readFileSync(file, "utf-8")
+        .replace("subagent_model: sonnet", "subagent_model: haiku");
+      fs.writeFileSync(file, edited);
+      await p.reload();
+      const undo = p.locator(`${scope} [data-act="coach-unapply"]`);
+      await undo.waitFor({ timeout: 20_000 });
+      await p.locator(`${scope} [data-improved]`).waitFor();
+      const shots = process.env.SHOTS_DIR;
+      const shoot = async (name: string) => {
+        if (!shots) return;
+        for (const theme of ["light", "dark"] as const) {
+          await p.emulateMedia({ colorScheme: theme });
+          await undo.scrollIntoViewIfNeeded();
+          await p.screenshot({
+            path: `${shots}/${name}-${width}-${theme}.png`,
+          });
+        }
+      };
+      await shoot("worse");
+      await undo.click();
+      const note = p.locator(`${scope} [data-note="coach-undo-refused"]`);
+      await note.waitFor({ timeout: 15_000 });
+      expect(fs.readFileSync(file, "utf-8")).toBe(edited);
+      if (width < 600) expect(await under44(p, scope)).toEqual([]);
+      const link = note.getByRole("link");
+      expect(await link.getAttribute("href")).toBe(
+        `/settings?persona=${persona}&personaIn=local#agents.personas`,
+      );
+      await shoot("refused");
+      await link.click();
+      await p.waitForFunction(
+        () =>
+          [...document.querySelectorAll("dialog[open] textarea")].some((x) =>
+            (x as HTMLTextAreaElement).value.includes("Build it."),
+          ),
+        undefined,
+        { timeout: 20_000 },
+      );
+      expect(new URL(p.url()).searchParams.has("persona")).toBe(false);
+      if (shots) await p.screenshot({ path: `${shots}/persona-${width}.png` });
+      await p.context().close();
+    }, 60_000);
+
+  for (const width of [1440, 390])
     it(`at ${width}: one press applies, nothing waits in the bell, and Undo puts it back`, async () => {
       if (!browser) return;
       const persona = `opus-user-${width}`;

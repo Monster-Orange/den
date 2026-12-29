@@ -28,6 +28,7 @@ export interface CoachMountOptions {
   improve: (button: HTMLElement) => void;
   extra: (id: string) => { state: string; html: string } | null;
   foot: () => string;
+  refusal?: (id: string) => string;
   subscribe: (fn: () => void) => () => void;
   version: () => number;
   numbers: (el: HTMLElement) => void;
@@ -168,6 +169,7 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
   const applied = f.applied;
   const applying = applied ? null : o.extra(f.id);
   const state = applying?.state;
+  const refused = applied ? o.refusal?.(f.id) : "";
   const im = f.improved;
   return (
     <li className="cp-f" data-finding={f.id}>
@@ -197,6 +199,7 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
             {changeText(o, f.kind, im)}
           </p>
         )}
+        {refused && <div dangerouslySetInnerHTML={{ __html: refused }} />}
         {applying && (
           <div dangerouslySetInnerHTML={{ __html: applying.html }} />
         )}

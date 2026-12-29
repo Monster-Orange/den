@@ -34,6 +34,7 @@ import type { CoachRouteDeps } from "./coach-routes.js";
 import {
   coachApplyFor,
   coachCovered,
+  coachTexts,
   dismissFinding,
   openFindings,
   readDismissals,
@@ -160,7 +161,33 @@ function lookups(host: CoachWebHost) {
     return path.join(localPersonasDir(getStateDir()), `${persona}.md`);
   }
 
-  const coachUndoNow = () => coachUndo(getStateDir(), coachPersonaFile);
+  function coachPersonaSource(persona: string, ws: string): string | null {
+    try {
+      return personaDetail(
+        host.agents(),
+        persona,
+        coachProjectExists(ws) ? ws : undefined,
+      ).source;
+    } catch {
+      return null;
+    }
+  }
+
+  const coachUndoNow = () =>
+    coachUndo(getStateDir(), coachPersonaFile, {
+      sourceOf: coachPersonaSource,
+      asksOf: (id) => {
+        const f = readCoachReport(getStateDir())?.findings?.find(
+          (x) => x.id === id,
+        );
+        return f
+          ? {
+              rules: (f.refused ?? []).flatMap((r) => r.rule ?? []),
+              texts: coachTexts(f),
+            }
+          : null;
+      },
+    });
 
   async function coachDecide(
     req: http.IncomingMessage,
@@ -249,10 +276,7 @@ function withApplyState<
             ...look.coachHeldView(links[f.id].approval),
             approval: links[f.id].approval,
             at: links[f.id].at,
-            ...(links[f.id].undo &&
-            look.coachUndoNow().stands(links[f.id].undo!)
-              ? { undo: true }
-              : {}),
+            ...(links[f.id].undo ? { undo: true } : {}),
           },
         }
       : f;
