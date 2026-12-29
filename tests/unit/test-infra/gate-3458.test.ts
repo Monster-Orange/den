@@ -1,0 +1,77 @@
+import { describe, expect, it } from "@jest/globals";
+import { spawnSync } from "child_process";
+import * as path from "path";
+import { agentScreenCheck } from "../../../src/agents/input-cli.js";
+import { getRuntime } from "../../../src/shared/agents/runtimes.js";
+import {
+  inputLineBlank,
+  inputLineEmpty,
+  inputLineWords,
+} from "../../../src/shared/agents/trust-prompt.js";
+
+const ROOT = path.resolve(__dirname, "../../..");
+
+type Row = { clause: string; ok: boolean | null; detail: string };
+type Out = {
+  rows?: Row[];
+  error?: string;
+  screens: { words: string; suggested: string; empty: string };
+};
+
+function bed(fault: string | null): Out & { rows: Row[] } {
+  const js = `
+    const g = await import("./gate/3458.mjs");
+    const { runLikeBed } = await import("./tests/fixtures/gate-runner-like.mjs");
+    const { fakeDen } = await import("./tests/fixtures/gate3458-fake-den.mjs");
+    const den = fakeDen(${JSON.stringify(fault)});
+    const out = await runLikeBed("3458.mjs", g, den.ctx);
+    den.close();
+    process.stdout.write(JSON.stringify({ ...out, screens: g.SCREENS }));
+  `;
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+    cwd: ROOT,
+    encoding: "utf8",
+    timeout: 60_000,
+    killSignal: "SIGKILL",
+  });
+  const out = JSON.parse(r.stdout || "{}") as Out;
+  if (!out.rows) throw new Error(`${out.error ?? ""} ${r.stderr}`);
+  return { ...out, rows: out.rows };
+}
+
+const oks = (fault: string | null) => bed(fault).rows.map((x) => x.ok);
+
+describe("gate/3458: each clause passes on a sound Den and fails on its planted fault", () => {
+  it("all three pass with nothing planted", () => {
+    expect(oks(null)).toEqual([true, true, true]);
+  });
+
+  it.each<[string, boolean[]]>([
+    ["words-hold", [false, true, true]],
+    ["faint-counts", [true, false, true]],
+    ["slash-reads-busy", [true, true, false]],
+  ])("fails only its own clause for %s", (fault, want) => {
+    expect(oks(fault)).toEqual(want);
+  });
+
+  it("says what it saw when a clause fails", () => {
+    const saw = JSON.parse(bed("words-hold").rows[0].detail);
+    expect([saw.reads, saw.row.state, saw.screen]).toEqual([
+      0,
+      "waiting",
+      "> run the tests",
+    ]);
+  });
+
+  it("draws screens Den reads as the stub would show them", () => {
+    const { words, suggested, empty } = bed(null).screens;
+    const rt = getRuntime("den-claude");
+    const shown = (s: string) => `${s}\r\n> `;
+    for (const s of [words, suggested, empty])
+      expect(agentScreenCheck("den-claude", shown(s))).toBe("ok");
+    expect(inputLineWords(shown(words), rt, true)).toBe("runthetests");
+    expect(inputLineBlank(shown(suggested), rt)).toBe(true);
+    expect(inputLineEmpty(shown(suggested), rt)).toBe(false);
+    expect(inputLineBlank(shown(empty), rt)).toBe(true);
+  });
+});
