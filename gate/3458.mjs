@@ -124,9 +124,9 @@ async function typeAsPerson(ctx, a) {
     page,
     `/agents?project=${encodeURIComponent(a.workspace)}&agent=${encodeURIComponent(ID)}`,
   );
-  const screen = page.locator(".xterm-screen:visible").first();
-  await screen.waitFor({ timeout: 30000 });
-  await screen.click();
+  const terminal = page.getByRole("textbox", { name: "Terminal input" });
+  await terminal.waitFor({ state: "attached", timeout: 30000 });
+  await terminal.focus();
   await ctx.sleep(1000);
   await page.keyboard.type(DRAFT, { delay: 100 });
   await page.keyboard.press("Escape");

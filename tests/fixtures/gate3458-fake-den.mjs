@@ -52,7 +52,7 @@ export function fakeDen(fault = null) {
   };
   const found = {
     waitFor: async () => undefined,
-    click: async () => undefined,
+    focus: async () => undefined,
   };
   const ctx = {
     now: () => Date.now(),
@@ -65,7 +65,7 @@ export function fakeDen(fault = null) {
     transcriptPath: () => transcript,
     goto: async () => undefined,
     page: {
-      locator: () => ({ first: () => found }),
+      getByRole: () => found,
       keyboard: {
         type: async (text) => {
           drafted = true;
