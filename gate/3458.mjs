@@ -87,9 +87,12 @@ async function watch(ctx, a, dir, name) {
   await ctx.until(() => !!answer(), WATCH_MS);
   const got = answer();
   if (got?.status === 0 && /\bfw-[0-9a-f]{8}\b/.test(got.out)) return file;
-  throw new Error(
-    `watch not made: ${got ? `exit ${got.status} ${got.err || got.out}` : "no answer from github_watch"}`,
-  );
+  const why = got
+    ? `exit ${got.status} ${got.err || got.out}`
+    : "no answer from github_watch";
+  throw Object.assign(new Error(`watch not made: ${why}`), {
+    code: "watch_not_made",
+  });
 }
 
 const fire = (file) => fs.writeFileSync(file, "x");
@@ -236,6 +239,7 @@ export async function run(ctx, state) {
   const out = {};
   for (const [key, step] of Object.entries({ words, draft, slash }))
     out[key] = await step(ctx, a, dir, stamp).catch((e) => ({
+      ...(e?.code ? { code: e.code } : {}),
       error: String(e?.message ?? e).slice(0, 200),
     }));
   return out;

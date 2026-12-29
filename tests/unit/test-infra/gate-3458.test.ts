@@ -66,7 +66,7 @@ describe("gate/3458: each clause passes on a sound Den and fails on its planted 
   it("says the watch was not made, not that a message was lost", () => {
     const [first, second] = bed("no-watch").rows;
     expect([first.ok, second.ok]).toEqual([false, true]);
-    expect(JSON.parse(first.detail).error).toMatch(/^watch not made:/);
+    expect(JSON.parse(first.detail).code).toBe("watch_not_made");
   });
 
   it("writes the file only once the watch exists, however late", () => {
