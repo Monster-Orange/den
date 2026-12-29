@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-apply-routes-3502.integration.test.ts": [
+      "src/coach/coach-apply-routes.ts",
+      "src/coach/undo*.ts",
+      "src/coach/persona-undo.ts"
+    ],
     "tests/unit/server/agents-phone-list-height-3376.browser.test.ts": [
       "src/ui/server/public/agents.html"
     ],
@@ -2277,6 +2282,7 @@
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/busy-request-ledger.browser.test.ts",
+        "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/d17-claim.browser.test.ts",
         "tests/unit/server/d67-remote-approve.browser.test.ts",
@@ -6331,6 +6337,15 @@
         "src/coach/web.ts"
       ],
       "run": ["tests/unit/server/coach-apply-now-2757.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/coach-apply-routes.ts",
+        "src/coach/persona-undo.ts",
+        "src/coach/undo*.ts"
+      ],
+      "run": ["tests/unit/server/coach-apply-routes-3502.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

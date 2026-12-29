@@ -13,6 +13,8 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - Agent writes have two choices, "Ask me first" and "Just do it" (issue 3512). Under "Just do it" nothing pops up; the bell's history lists it as "Done for you". A saved "Run and tell me" or "Run, no note" shows as "Just do it".
+- Coach keeps Undo on every applied finding, and Undo takes back only what that apply added. If someone has edited those lines, it changes nothing and links to the persona (issue 3502).
+- Coach shows "Worse since your change" in the warning colour, not green (issue 3502).
 
 ## [0.4.130] - unreleased
 

@@ -4498,6 +4498,13 @@
     "co.im.editLabel": "El texto que se añade",
     "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
     "co.ap.undo": "Deshacer",
+    "co.ap.undoRefused": "Deshacer no cambió nada: alguien editó las líneas que añadió este cambio.",
+    "co.ap.openPersona": "Abrir la persona {persona}",
+    "co.ap.undoLost": "Deshacer no cambió nada: un Den anterior hizo este cambio y no guardó lo que decía antes la persona.",
+    "co.ap.changeBack": "Deshazlo en la persona.",
+    "co.ap.removeThese": "Quita estas líneas:",
+    "co.ap.changeThis": "Quita esta línea y la persona vuelve a su modelo predeterminado:",
+    "pe.gone": "Ya no existe ninguna persona llamada {persona}.",
     "co.ap.undoFail":
       "No se pudo deshacer. Puede que la persona haya cambiado.",
     "co.unap.w": "Deshaciendo",

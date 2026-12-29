@@ -28,6 +28,7 @@ export interface CoachMountOptions {
   improve: (button: HTMLElement) => void;
   extra: (id: string) => { state: string; html: string } | null;
   foot: () => string;
+  refusal?: (id: string) => string;
   subscribe: (fn: () => void) => () => void;
   version: () => number;
   numbers: (el: HTMLElement) => void;
@@ -36,6 +37,12 @@ export interface CoachMountOptions {
 
 const KEY = ["coach", "page"] as const;
 const RECHECK_MS = 3000;
+
+const worsened = (kind: string, im: CoachImprovedShape): boolean =>
+  im.before !== null &&
+  im.after !== null &&
+  im.after !== im.before &&
+  im.after < im.before === (kind === "ask_r12");
 
 function changeText(
   o: CoachMountOptions,
@@ -168,6 +175,7 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
   const applied = f.applied;
   const applying = applied ? null : o.extra(f.id);
   const state = applying?.state;
+  const refused = applied ? o.refusal?.(f.id) : "";
   const im = f.improved;
   return (
     <li className="cp-f" data-finding={f.id}>
@@ -193,10 +201,14 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
           {t("co.pg.where", { agent: f.agent, project: f.project })}
         </small>
         {im && (
-          <p className="cp-im" data-improved="">
+          <p
+            className={worsened(f.kind, im) ? "cp-im cp-worse" : "cp-im"}
+            data-improved=""
+          >
             {changeText(o, f.kind, im)}
           </p>
         )}
+        {refused && <div dangerouslySetInnerHTML={{ __html: refused }} />}
         {applying && (
           <div dangerouslySetInnerHTML={{ __html: applying.html }} />
         )}
