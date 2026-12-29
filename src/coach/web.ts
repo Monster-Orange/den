@@ -1,12 +1,10 @@
 import type * as http from "http";
-import * as path from "path";
 import { approverAllowed } from "../approvals/approvals.js";
 import type { ApprovalQueue } from "../approvals/approvals.js";
 import { resolveAgentsDeps } from "../agents/deps-cli.js";
 import { personaDetail } from "../agents/personas-cli.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
-import { localPersonasDir } from "../shared/agents/persona-store.js";
 import { SERVER_AGENT_ID } from "../shared/agents/server-agent.js";
 import { readAgentsConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
@@ -52,7 +50,7 @@ import { coachRunTracker } from "./run-state.js";
 import { markSeen, readSeen, runThenForget } from "./seen.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
 import { readCoachReport } from "./store.js";
-import { coachUndo } from "./undo.js";
+import { personaUndo } from "./persona-undo.js";
 import { markHidden } from "./hidden-paths.js";
 import { coachToldLog } from "./told.js";
 import type { RefusedAction } from "./findings.js";
@@ -146,21 +144,7 @@ function lookups(host: CoachWebHost) {
     return state !== "missing" && state !== "stopped";
   }
 
-  function coachPersonaFile(persona: string, ws: string): string {
-    try {
-      const p = personaDetail(
-        host.agents(),
-        persona,
-        coachProjectExists(ws) ? ws : undefined,
-      );
-      if (p.origin === "project") return p.source;
-    } catch {
-      /* empty */
-    }
-    return path.join(localPersonasDir(getStateDir()), `${persona}.md`);
-  }
-
-  const coachUndoNow = () => coachUndo(getStateDir(), coachPersonaFile);
+  const coachUndoNow = () => personaUndo(host.agents, coachProjectExists);
 
   async function coachDecide(
     req: http.IncomingMessage,
@@ -249,10 +233,7 @@ function withApplyState<
             ...look.coachHeldView(links[f.id].approval),
             approval: links[f.id].approval,
             at: links[f.id].at,
-            ...(links[f.id].undo &&
-            look.coachUndoNow().stands(links[f.id].undo!)
-              ? { undo: true }
-              : {}),
+            ...(links[f.id].undo ? { undo: true } : {}),
           },
         }
       : f;

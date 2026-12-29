@@ -4245,6 +4245,13 @@
     "co.im.editLabel": "追加する文章",
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
     "co.ap.undo": "元に戻す",
+    "co.ap.undoRefused": "元に戻しませんでした：この変更で追加された行が編集されています。",
+    "co.ap.openPersona": "ペルソナ {persona} を開く",
+    "co.ap.undoLost": "元に戻しませんでした：古い Den が行った変更で、変更前のペルソナが保存されていません。",
+    "co.ap.changeBack": "ペルソナで元に戻してください。",
+    "co.ap.removeThese": "次の行を削除してください：",
+    "co.ap.changeThis": "次の行を削除すると、ペルソナは既定のモデルに戻ります：",
+    "pe.gone": "{persona} というペルソナはもうありません。",
     "co.ap.undoFail":
       "元に戻せませんでした。ペルソナが変更された可能性があります。",
     "co.unap.w": "元に戻しています",
