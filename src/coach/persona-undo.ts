@@ -14,15 +14,17 @@ export function personaUndo(
 ): CoachUndo {
   const project = (ws: string) => (projectExists(ws) ? ws : undefined);
 
-  const fileOf = (persona: string, ws: string): string => {
+  const projectFile = (persona: string, ws: string): string | null => {
     try {
       const p = personaDetail(agents(), persona, project(ws));
-      if (p.origin === "project") return p.source;
+      return p.origin === "project" ? p.source : null;
     } catch {
-      /* empty */
+      return null;
     }
-    return path.join(localPersonasDir(getStateDir()), `${persona}.md`);
   };
+  const fileOf = (persona: string, ws: string): string =>
+    projectFile(persona, ws) ??
+    path.join(localPersonasDir(getStateDir()), `${persona}.md`);
 
   const sourceOf = (persona: string, ws: string): string | null => {
     try {

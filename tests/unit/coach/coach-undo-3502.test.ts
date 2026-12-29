@@ -98,7 +98,7 @@ describe("issue 3502: two applies on one persona file", () => {
     apply("ask_r12", { block: B, rules: ["npm view"] });
     expect(takeBack(first)).toBe(true);
     expect(body()).toBe(`x-base\n\n${block}`);
-    expect(allow()).toEqual(["ls", rule === "npm view" ? "npm view" : "gh pr"]);
+    expect(allow()).toEqual(["ls", rule]);
     expect(agentAllow()).toEqual(allow());
     expect(takeBack(other)).toBe(true);
     expect(read()).toBe(persona("x-base", ["ls"]));

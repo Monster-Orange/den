@@ -20,7 +20,7 @@ export function personaText(text: string): PersonaText {
     const v = m ? (yaml.parse(m[1]) as unknown) : null;
     if (v && typeof v === "object") fm = v as Record<string, unknown>;
   } catch {
-    /* empty */
+    fm = {};
   }
   return {
     front: m ? m[1] : null,
