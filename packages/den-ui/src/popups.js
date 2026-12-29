@@ -1,4 +1,4 @@
-import { configureDialog, dialogFrame, mountDialog } from "./dialog.js";
+import { dialogFrame, mountDialog } from "./dialog.js";
 import { configureReport, openReport } from "./report.js";
 import { mountSettingsShell } from "./settings-shell.js";
 import { setProduct } from "./strings.js";
@@ -11,13 +11,6 @@ configureReport({
     info: () => ({ repos: [{ repo: "example/app", visibility: "private" }], captureSeconds: 30 }),
     send: async () => ({ status: 200, data: { url: location.href, number: 1, filed: true } }),
   },
-});
-configureDialog({
-  report: () => '<button type="button" class="den-btn" data-gal-report>Report an issue</button>',
-});
-document.addEventListener("click", (e) => {
-  const b = e.target instanceof Element ? e.target.closest("[data-gal-report]") : null;
-  if (b) void openReport({ opener: b });
 });
 
 function frame(spec, onAction) {

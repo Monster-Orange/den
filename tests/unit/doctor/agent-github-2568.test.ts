@@ -55,7 +55,7 @@ describe("issue 2568: the doctor's GitHub account row", () => {
     expect(githubAccountCheck(a)).toMatchObject({
       status: "warn",
       code: "unauthorized",
-      settings: "/settings?q=github",
+      settings: "/settings#cli.github_token",
     });
   });
 
@@ -103,7 +103,7 @@ describe("issue 2568: the doctor's GitHub account row", () => {
     expect(githubAccountCheck(a).detail).toContain(a.reason!);
     expect(githubAccountCheck(a)).toMatchObject({
       status: "warn",
-      settings: "/settings?q=github",
+      settings: "/settings#cli.github_token",
     });
   });
 
@@ -122,7 +122,7 @@ describe("issue 2568: the doctor's GitHub account row", () => {
     expect(a.reason).toContain("url.git@github.com:.insteadof");
     expect(githubAccountCheck(a)).toMatchObject({
       status: "warn",
-      settings: "/settings?q=github",
+      settings: "/settings#cli.github_token",
     });
   });
 

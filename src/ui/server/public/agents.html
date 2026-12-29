@@ -125,6 +125,15 @@
       .gate-chip[hidden] {
         display: none;
       }
+      @media (max-width: 599.98px) {
+        .gate-chip {
+          display: block;
+          width: fit-content;
+          margin: var(--space-1) 0 0;
+          border-radius: 8px;
+          padding: 4px 8px;
+        }
+      }
       .gate-chip[data-over="1"] {
         color: var(--warn);
         border-color: var(--warn);
