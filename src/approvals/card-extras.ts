@@ -31,6 +31,8 @@ function whyFrom(
   if (from.includes("approvals.writes.")) return { code: "kind", ...own };
   if (from.endsWith("approvals.policy"))
     return own.project ? { code: "project", ...own } : { code: "all" };
+  if (from.startsWith("server_agent.self_update"))
+    return { code: "self_update" };
   if (category) return { code: "setting", category };
   if (from.endsWith("'s own kind")) return { code: "strict" };
   return { code: "always" };
@@ -157,17 +159,40 @@ const rowLink = (action: string, at: DontAskAt): string =>
       ? `/?settings=workspace.approvals_writes.${action}&project=${encodeURIComponent(at.project)}`
       : `/?settings=agents.approvals_writes.${action}`;
 
+export function decidedDetail(
+  decision: string,
+  r: {
+    approval: { action: string; summary: string };
+    stopped?: { dontAsk: { kind: string; ok: boolean; project?: string } };
+  },
+  id: string,
+): string {
+  const d = r.stopped?.dontAsk;
+  const where = d?.project ? `project ${d.project}` : "every project";
+  const saved = !d
+    ? ""
+    : d.ok
+      ? ` {dont_ask: ${d.kind}, ${where}}`
+      : ` {dont_ask not saved: ${d.kind}}`;
+  return `${decision} ${r.approval.action}: ${r.approval.summary}${saved} [${id}]`;
+}
+
 export function noteDontAsk(
   store: Pick<NotificationStore, "add">,
   a: { action: string; id: string; dontAskAt?: DontAskAt },
   project: string | undefined,
+  error?: string,
 ): void {
+  const vars = { kind: a.action, ...(error ? { error } : {}) };
   store.add({
     kind: "service",
     subject: `record:dont-ask-${a.id}`,
     scope: `workspace/${project ?? "den-server"}`,
-    text: `You stopped Den asking about ${a.action}. It just does it now.`,
-    msg: { key: "bell.m.dontAsk", vars: { kind: a.action } },
+    text: error
+      ? `Den couldn't save "just do it next time" for ${a.action}: ${error}`
+      : `You stopped Den asking about ${a.action}. It just does it now.`,
+    msg: { key: error ? "bell.m.dontAskFailed" : "bell.m.dontAsk", vars },
+    read: true,
     link: rowLink(a.action, a.dontAskAt ?? {}),
   });
 }

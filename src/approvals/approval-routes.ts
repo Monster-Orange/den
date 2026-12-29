@@ -27,6 +27,7 @@ import {
   judgeAsk,
   safeInstallMode,
   decideAndStop,
+  decidedDetail,
   type HeldPolicy,
 } from "./card-extras.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
@@ -677,7 +678,7 @@ export async function handleApprovalRoutes(
         r.ok
           ? {
               verb: "approval-decide",
-              detail: `${decision} ${r.approval.action}: ${r.approval.summary} [${dec[1]}]`,
+              detail: decidedDetail(decision, r, dec[1]),
             }
           : {
               verb: "approval-decide",

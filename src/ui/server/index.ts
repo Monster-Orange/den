@@ -4814,8 +4814,13 @@ const dontAsk = dontAskDeps({
       ? readWorkspacesFile().workspaces?.[project]?.approvals
       : readUserConfig().approvals,
   write: (next, project) => writeApprovals(project, { ...next }),
-  note: (a) =>
-    noteDontAsk(notificationDeps().store, a, heldProjectOf(a as Approval)),
+  note: (a, error) =>
+    noteDontAsk(
+      notificationDeps().store,
+      a,
+      heldProjectOf(a as Approval),
+      error,
+    ),
 });
 function syncHeldWrites(): void {
   try {

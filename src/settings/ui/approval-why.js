@@ -32,5 +32,27 @@ const WHY = {
   apps: ["project_event_feed_add", "project_event_feed_remove"],
 };
 
+const OWN = [
+  "project_mcp_add",
+  "project_mcp_update",
+  "host_login_agent_install",
+  "host_login_agent_uninstall",
+  "persona_hub_allow",
+  "persona_copy_all",
+  "approval_policy",
+  "web_url_set",
+  "state_folder_own",
+  "hub_connect",
+  "gate_box_set",
+  "gate_runner_token_create",
+  "test_person_setup",
+  "db_rollback_rehearse",
+  "image_rollback_keep",
+  "embed_key_create",
+  "embed_key_revoke",
+];
+
 export const whyOf = (kind) =>
-  Object.keys(WHY).find((k) => WHY[k].includes(kind)) ?? "other";
+  OWN.includes(kind)
+    ? kind
+    : (Object.keys(WHY).find((k) => WHY[k].includes(kind)) ?? "other");

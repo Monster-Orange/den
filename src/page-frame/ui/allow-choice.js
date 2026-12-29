@@ -19,7 +19,12 @@ function whyHref(a) {
   if (code === "project" || code === "all")
     return settingsHref("approvals_policy", project);
   if (code === "setting") return `/?settings=agents.settings_${category}`;
-  if (code === "always" || code === "pinned") return null;
+  if (code === "always") return null;
+  if (code === "pinned") {
+    const repo = a.why.item.replace(/^[a-z]+:/, "").split("/")[0];
+    return `/services#repo-${encodeURIComponent(repo)}`;
+  }
+  if (code === "self_update") return "/?settings=server.self_update";
   const own = project ?? a.dontAskAt?.project;
   return settingsHref(`approvals_writes.${a.action}`, own);
 }
@@ -55,7 +60,16 @@ function whyLine(dlg, a, t) {
   if (!href) return;
   const link = document.createElement("a");
   link.href = href;
-  link.textContent = t("ap.why.change");
+  const names = {
+    agent: "ap.why.changeKind",
+    project: "ap.why.changeSetting",
+    all: "ap.why.changeSetting",
+    setting: "ap.why.changeSetting",
+    self_update: "ap.why.changeSetting",
+    watched: "ap.why.changeWatch",
+    pinned: "ap.why.show",
+  };
+  link.textContent = t(names[code] ?? "ap.why.change");
   p.append(" ", link);
 }
 
@@ -112,7 +126,7 @@ export function said(reply, a, t, what, toast) {
     ms: ok ? 10_000 : 0,
     text: ok
       ? t("ap.dontAsk.done", { what, kind: lowerFirst(label), where })
-      : t("ap.dontAsk.failed", { error }),
+      : t("ap.dontAsk.failed", { what, error }),
   });
   const link = document.createElement("a");
   link.href = a.dontAskAt?.category

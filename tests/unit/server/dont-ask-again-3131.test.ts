@@ -27,6 +27,8 @@ import {
   dontAskDeps,
   type PolicyAsk,
 } from "../../../src/approvals/dont-ask.js";
+import { judgeAsk, noteDontAsk } from "../../../src/approvals/card-extras.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   setPrincipal,
@@ -99,7 +101,7 @@ const dontAsk = dontAskDeps({
     if (name) project = next;
     else install = next;
   },
-  note: (a) => notes.push(a.action),
+  note: (a, error) => notes.push(error ? `${a.action}: ${error}` : a.action),
 });
 
 let server: http.Server;
@@ -258,6 +260,7 @@ describe("issue 3131: don't ask again for a kind of write", () => {
       ok: false,
       error: "disk full",
     });
+    expect(notes).toEqual(["agent_create: disk full"]);
   });
 
   const never: [
@@ -361,6 +364,54 @@ describe("issue 3131: don't ask again for a kind of write", () => {
       const a = await ask({}, { anyway });
       expect(a.why?.code).toBe(code);
       expect(a.askedBecause).toEqual(expect.any(String));
+    },
+  );
+
+  it("the self-update setting has its own reason", () => {
+    const r = judgeAsk(
+      {
+        policy: () => ({ kind: "ask", from: "server_agent.self_update: ask" }),
+      },
+      {
+        agent: true,
+        askAnyway: false,
+        action: "den_update",
+        project: undefined,
+        mode: "personal",
+        args: {},
+        checked: {},
+      },
+    );
+    expect(r.why).toEqual({ code: "self_update" });
+  });
+
+  it("the audit records the press, what it covers and a failed save", async () => {
+    await decide((await ask({ name: "a" })).id, "allow");
+    expect(trail()).toContain("{dont_ask: agent_create, every project}");
+    install = { policy: "ask" };
+    project = { policy: "ask" };
+    await decide((await ask({ name: "b" })).id, "allow");
+    expect(trail()).toContain("{dont_ask: agent_create, project north}");
+    project = undefined;
+    saveFails = true;
+    await decide((await ask({ name: "c" })).id, "allow");
+    expect(trail()).toContain("{dont_ask not saved: agent_create}");
+  });
+
+  it.each([
+    ["saved", undefined, "bell.m.dontAsk"],
+    ["not saved", "disk full", "bell.m.dontAskFailed"],
+  ])(
+    "the bell's line (%s) is stored as read and adds no number",
+    (_name, error, key) => {
+      const store = new NotificationStore(
+        fs.mkdtempSync(path.join(stateDir, "bell-")),
+      );
+      noteDontAsk(store, { action: "agent_create", id: "x1" }, "north", error);
+      expect(store.list().map((n) => [n.msg?.key, n.read])).toEqual([
+        [key, true],
+      ]);
+      expect(store.unread()).toBe(0);
     },
   );
 

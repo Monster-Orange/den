@@ -26,7 +26,8 @@ export interface CardWhy {
     | "critical"
     | "always"
     | "strict"
-    | "setting";
+    | "setting"
+    | "self_update";
   item?: string;
   area?: string;
   project?: string;
@@ -78,7 +79,7 @@ export function dontAskDeps(o: {
   ) => { kind: PolicyKind; from: string };
   read: (project?: string) => unknown;
   write: (next: PolicySetting, project?: string) => void;
-  note: (a: Stopped) => void;
+  note: (a: Stopped, error?: string) => void;
 }): DontAsk {
   const current = (project?: string): PolicySetting =>
     readPolicySetting(o.read(project)) ?? {};
@@ -96,6 +97,13 @@ export function dontAskDeps(o: {
     if (category) return { category };
     const own = project ? current(project) : {};
     return own.policy || own.writes?.[action] ? { project } : {};
+  };
+  const told = (a: Stopped, error?: string) => {
+    try {
+      o.note(a, error);
+    } catch {
+      /* empty */
+    }
   };
   return {
     offered(action, project, widens, ask) {
@@ -121,13 +129,10 @@ export function dontAskDeps(o: {
         o.write(chosen(a.action, at), at.project);
       } catch (e) {
         const error = (e as Error).message;
+        told(a, error);
         return { kind: a.action, ok: false, ...where, error };
       }
-      try {
-        o.note(a);
-      } catch {
-        /* empty */
-      }
+      told(a);
       return { kind: a.action, ok: true, ...where };
     },
   };
