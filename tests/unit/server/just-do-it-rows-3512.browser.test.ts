@@ -75,6 +75,7 @@ describe("issue 3512: two choices on the install and project rows", () => {
         viewport: { width, height: 844 },
         colorScheme: theme,
         reducedMotion: "reduce",
+        hasTouch: width === 390,
       });
       await signIn(ctx, s.stateDir, s.base);
       await seeWhatsNew(ctx, s.base);
@@ -86,6 +87,21 @@ describe("issue 3512: two choices on the install and project rows", () => {
       const line = pop.getByText("close PR 531 on acme/notes");
       await line.waitFor();
       expect(await pop.locator('[data-bell="all"]').count()).toBe(0);
+      if (width === 390) {
+        const undo = pop.getByRole("button", {
+          name: enCatalog()["bell.undo"],
+        });
+        const heights = await undo.evaluateAll((all) =>
+          all.map(
+            (b) =>
+              (
+                b as unknown as { getBoundingClientRect(): { height: number } }
+              ).getBoundingClientRect().height,
+          ),
+        );
+        expect(heights.length).toBeGreaterThan(0);
+        expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+      }
       if (process.env.SHOTS_DIR)
         await p.screenshot({
           path: `${process.env.SHOTS_DIR}/bell-${width}-${theme}.png`,
@@ -171,7 +187,30 @@ describe("issue 3512: two choices on the install and project rows", () => {
       p.on("request", (r) => {
         if (r.method() === "POST") posts.push(new URL(r.url()).pathname);
       });
+      const checked = row.locator('[role="radiogroup"] input:checked');
+      const line = row.locator("[data-follow-line]");
       await follow.click();
+      await row.locator('[data-follow-line="same"]').waitFor();
+      expect(await checked.getAttribute("value")).toBe("auto");
+      expect(await follow.isVisible()).toBe(false);
+      await p.locator('dialog[open] [data-dn-foot="cancel"]').click();
+      const yes = await p.locator("#dn-settings").getAttribute("data-dn-yes");
+      await p
+        .getByRole("alertdialog")
+        .getByRole("button", { name: yes! })
+        .click();
+      await p.getByRole("alertdialog").waitFor({ state: "detached" });
+      row = await openSettingRow(p, s.base, key, { project: "north" });
+      await row.locator('[data-follow-line="here"]').waitFor();
+      expect(await checked.getAttribute("value")).toBe("ask");
+      await follow.click();
+      await row.locator('input[type="radio"][value="ask"]').check({
+        force: true,
+      });
+      await follow.waitFor();
+      expect(await line.getAttribute("data-follow-line")).toBe("here");
+      await follow.click();
+      await row.locator('[data-follow-line="same"]').waitFor();
       const changed = p.locator("dialog[open] [data-dn-changed]");
       await changed.locator("[data-dn-tag]").waitFor();
       await p
