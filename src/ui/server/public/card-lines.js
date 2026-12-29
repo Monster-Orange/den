@@ -40,6 +40,51 @@ globalThis.document?.addEventListener("click", (e) => {
     );
 });
 
+const logsPage = (address) =>
+  `/logs?open=${encodeURIComponent(address.includes("/") ? address : `${address}/${address}`)}`;
+
+function doneWords(a, res, t) {
+  const out = [t("ap.done", { what: window.denApWhat(a) })];
+  if (res?.following?.length)
+    out.push(t("ap.res.following", { list: res.following.join(", ") }));
+  if (res?.ownMode?.length)
+    out.push(
+      t("ap.res.own", {
+        list: res.ownMode.map((o) => t("ap.own.item", o)).join(", "),
+      }),
+    );
+  return out.join(" ");
+}
+
+export function sayResult(a, res) {
+  const shell = window.denShell;
+  const failed = res?.ok === false;
+  if (!ownWorktree(a))
+    return shell.toast(
+      failed
+        ? shell.t("ap.failed", { error: res.error || "?" })
+        : doneWords(a, res, shell.t),
+    );
+  if (failed && document.getElementById("services-pane")) return;
+  const { service } = a.params;
+  const url = failed ? null : res?.url;
+  const vars = { service, agent: a.agent, error: res?.error };
+  const key = !failed
+    ? "svc.wt.runs"
+    : res.mainBack
+      ? "svc.wt.noStartBack"
+      : "svc.wt.noStart";
+  shell.toastAction(
+    shell.t(key, vars),
+    shell.t(url ? "svc.wt.open" : "svc.wt.logs"),
+    () =>
+      url
+        ? window.open(url, "_blank", "noopener")
+        : window.location.assign(logsPage(service)),
+    10_000,
+  );
+}
+
 function fillWorktreeCard(el, all) {
   const root = el.parentElement;
   const part = (id) => root.querySelector(`#${id}`);

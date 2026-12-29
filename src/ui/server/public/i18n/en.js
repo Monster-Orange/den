@@ -1732,6 +1732,7 @@
     "busy.startF": "Couldn't start {name}.",
     "busy.termW": "Opening a terminal…",
     "busy.termS": "Terminal open.",
+    "busy.wtEndIdleW": "Ending the run…",
     "busy.wtEndW": "Starting the main checkout again…",
     "busy.wtEndS": "The worktree run of {service} has ended.",
     "busy.wtEndF": "The worktree run of {service} could not be ended",
@@ -5696,13 +5697,18 @@
     "svc.wt.fromIdle": "From {agent}'s worktree. Ends by {time}.",
     "svc.wt.starting": "Starting from {agent}'s worktree…",
     "svc.wt.restoring": "Starting the main checkout again…",
+    "svc.wt.ending": "Ending the run…",
+    "svc.wt.runs": "{service} runs from {agent}'s worktree.",
+    "svc.wt.open": "Open",
+    "svc.wt.logs": "Logs",
+    "svc.wt.noAddress": "No address to open: read its output in logs.",
     "svc.wt.end": "End run",
     "svc.wt.noStartBack":
       "{service} didn't start from {agent}'s worktree ({error}). The main checkout runs again.",
     "svc.wt.noStart":
       "{service} didn't start from {agent}'s worktree ({error}).",
     "svc.wt.mainDown":
-      "The main checkout of {service} didn't start again ({error}).",
+      "The main checkout didn't start again ({error}). Read its output in logs, then press up.",
     "svc.logs": "logs",
     "svc.notCloned.note": "not cloned yet — run Sync in Projects",
     "svc.sub.note": "managed by its system",

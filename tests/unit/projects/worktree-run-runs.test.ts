@@ -155,3 +155,51 @@ describe("issue 3420: one worktree run, from start to end", () => {
     expect(listRuns()).toHaveLength(1);
   });
 });
+
+describe("issue 3420: a step that throws", () => {
+  const boom = async () => {
+    throw new Error("boom");
+  };
+
+  it("during a start is a failed start: main starts again, nothing is held", async () => {
+    const f = fakes();
+    const up = f.deps.up;
+    f.deps.up = (run, folder) => (folder ? boom() : up(run, folder));
+    expect(await startRun(f.deps, ask)).toMatchObject({
+      ok: false,
+      code: "failed",
+      mainBack: true,
+    });
+    expect(listRuns()).toEqual([]);
+  });
+
+  it("during an end is a failed end, and the next sweep tries again", async () => {
+    const f = fakes();
+    const down = f.deps.down;
+    f.deps.up = async () => boom();
+    let throwing = false;
+    f.deps.down = (run) => (throwing ? boom() : down(run));
+    f.deps.up = async (_run, folder) => {
+      if (folder) throwing = true;
+      return folder ? boom() : { ok: true };
+    };
+    expect(await startRun(f.deps, ask)).toMatchObject({ ok: false });
+    expect(listRuns()).toHaveLength(1);
+    throwing = false;
+    await sweepRuns(f.deps);
+    expect(listRuns()).toEqual([]);
+  });
+
+  it("in one run does not stop the sweep of the others", async () => {
+    const f = fakes();
+    const other = { ...ask, address: "shop/api" };
+    await startRun(f.deps, ask);
+    await startRun(f.deps, other);
+    const down = f.deps.down;
+    f.deps.down = (run) => (run.address === ask.address ? boom() : down(run));
+    f.state.live = false;
+    await sweepRuns(f.deps);
+    expect(listRuns().map((r) => r.address)).toEqual([ask.address]);
+    dropRun("shop/api");
+  });
+});

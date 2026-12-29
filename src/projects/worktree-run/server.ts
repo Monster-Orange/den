@@ -1,13 +1,16 @@
-import {
-  checkServiceHealth,
-  resolveService,
-} from "../environment-manager/service-runner.js";
+import { resolveService } from "../environment-manager/service-runner.js";
 import type { ResolvedService } from "../../shared/types/index.js";
 import type { WorktreeRunDeps } from "../../approvals/worktree-run-held.js";
 import { runFailures, type RunFailure } from "./failures.js";
-import { isRunning, runStep } from "./step.js";
+import { isRunning, mainIsRunning, runStep } from "./step.js";
 import { worktreeTarget } from "./target.js";
-import { endRun, startRun, sweepRuns, type Ended, type RunDeps } from "./runs.js";
+import {
+  endRun,
+  startRun,
+  sweepRuns,
+  type Ended,
+  type RunDeps,
+} from "./runs.js";
 import { listRuns, type WorktreeRun } from "./store.js";
 
 export type { RunFailure };
@@ -24,7 +27,7 @@ export interface WorktreeServer extends WorktreeRunDeps {
   end: (address: string) => Promise<Ended>;
   failures: () => RunFailure[];
   sweep: () => Promise<void>;
-  runs: () => WorktreeRun[];
+  runs: () => (WorktreeRun & { url: string | null })[];
 }
 
 export function worktreeServer(s: WorktreeServerDeps): WorktreeServer {
@@ -34,12 +37,7 @@ export function worktreeServer(s: WorktreeServerDeps): WorktreeServer {
   const deps: RunDeps = {
     now,
     agentLive: (run) => !ended.has(run.agent),
-    mainRunning: async (address, workspace) => {
-      if (isRunning(address)) return true;
-      const resolved = resolveService(address, workspace);
-      if (!resolved) return false;
-      return (await checkServiceHealth(resolved, "local")).health === "ok";
-    },
+    mainRunning: mainIsRunning,
     up: async (run, folder) => {
       const r = await runStep(s, run, "up", folder);
       if (!folder && !r.ok)
@@ -56,8 +54,8 @@ export function worktreeServer(s: WorktreeServerDeps): WorktreeServer {
   };
 
   return {
-    target: (service, workspace, worktree) =>
-      worktreeTarget(s.urlFor, service, workspace, worktree),
+    target: (service, workspace, worktree, agent) =>
+      worktreeTarget(s.urlFor, service, workspace, worktree, agent),
     start: async (ask) => {
       failed.forget(ask.address);
       const r = await startRun(deps, ask);
@@ -94,7 +92,11 @@ export function worktreeServer(s: WorktreeServerDeps): WorktreeServer {
       ended = await s.endedAgents(agents);
       await sweepRuns(deps);
     },
-    runs: listRuns,
+    runs: () =>
+      listRuns().map((run) => {
+        const resolved = resolveService(run.address, run.workspace);
+        return { ...run, url: resolved ? s.urlFor(resolved) : null };
+      }),
     failures: failed.list,
   };
 }

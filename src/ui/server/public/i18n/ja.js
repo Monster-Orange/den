@@ -797,6 +797,7 @@
     "busy.startF": "{name} を開始できませんでした。",
     "busy.termW": "ターミナルを開いています…",
     "busy.termS": "ターミナルを開きました。",
+    "busy.wtEndIdleW": "実行を終了しています…",
     "busy.wtEndW": "メインのチェックアウトを再起動中…",
     "busy.wtEndS": "{service} の worktree 実行は終了しました。",
     "busy.wtEndF": "{service} の worktree 実行を終了できませんでした",
@@ -6002,11 +6003,17 @@
     "svc.wt.fromIdle": "{agent} の worktree から実行中。{time} までに終了します。",
     "svc.wt.starting": "{agent} の worktree から起動中…",
     "svc.wt.restoring": "メインのチェックアウトを再起動中…",
+    "svc.wt.ending": "実行を終了しています…",
+    "svc.wt.runs": "{service} は {agent} の worktree から実行中です。",
+    "svc.wt.open": "開く",
+    "svc.wt.logs": "ログ",
+    "svc.wt.noAddress": "開くアドレスはありません。出力はログで確認してください。",
     "svc.wt.end": "実行を終了",
     "svc.wt.noStartBack":
       "{service} は {agent} の worktree から起動できませんでした（{error}）。メインのチェックアウトは再び動いています。",
     "svc.wt.noStart": "{service} は {agent} の worktree から起動できませんでした（{error}）。",
-    "svc.wt.mainDown": "{service} のメインのチェックアウトは再起動できませんでした（{error}）。",
+    "svc.wt.mainDown":
+      "メインのチェックアウトが再起動できませんでした（{error}）。ログで出力を確認してから up を押してください。",
     "svc.logs": "ログ",
     "svc.notCloned.note":
       "まだクローンされていません — プロジェクトで同期を実行してください",

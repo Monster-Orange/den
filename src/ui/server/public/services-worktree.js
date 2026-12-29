@@ -7,7 +7,8 @@ const ending = new Set();
 const t = (k, v) => window.denShell?.t?.(k, v) ?? k;
 
 export function runLine(run) {
-  if (ending.has(run.address)) return t("svc.wt.restoring");
+  if (ending.has(run.address))
+    return t(run.mainRan ? "svc.wt.restoring" : "svc.wt.ending");
   if (run.starting) return t("svc.wt.starting", { agent: run.agent });
   return t(run.mainRan ? "svc.wt.from" : "svc.wt.fromIdle", {
     agent: run.agent,
@@ -29,20 +30,35 @@ const el = (tag, className, text) =>
     textContent: text,
   });
 
-async function end(address, button, repaint) {
+const KEY = ["worktree-runs"];
+
+async function queries() {
+  if (!window.denQuery) await import("/islands/query.js");
+  return window.denQuery;
+}
+
+const readRuns = () => window.denShell.api("GET", "/api/worktree-runs");
+
+async function end(run, button, repaint) {
+  const { address } = run;
   ending.add(address);
+  repaint();
   try {
-    await window.denShell.busyAction(
-      "worktree-end",
-      (headers) =>
-        window.denShell.api(
-          "POST",
-          "/api/worktree-runs/end",
-          { service: address },
-          { headers },
-        ),
-      { button, vars: { service: address } },
-    );
+    const q = await queries();
+    await q.save(KEY, async () => {
+      await window.denShell.busyAction(
+        run.mainRan ? "worktree-end" : "worktree-end-idle",
+        (headers) =>
+          window.denShell.api(
+            "POST",
+            "/api/worktree-runs/end",
+            { service: address },
+            { headers },
+          ),
+        { button, vars: { service: address } },
+      );
+      return readRuns();
+    })();
   } finally {
     ending.delete(address);
     repaint();
@@ -66,16 +82,26 @@ export function paintRuns(pane, runs, failures, repaint) {
       }
     const note = el("div", "wt-note", "");
     note.dataset.wt = run.starting ? "starting" : "running";
-    note.append(
-      el("span", "badge branch", run.branch),
-      el("p", "wt-line", runLine(run)),
-    );
+    const branch = el("span", "badge branch", run.branch);
+    const main = card.querySelector(".badge.branch");
+    if (main) {
+      main.hidden = true;
+      main.dataset.wtHidden = "1";
+      branch.dataset.wt = "branch";
+      main.after(branch);
+    } else note.append(branch);
+    note.append(el("p", "wt-line", runLine(run)));
+    if (!run.url && !run.starting) {
+      const none = el("p", "wt-line", t("svc.wt.noAddress"));
+      none.dataset.wt = "no-address";
+      note.append(none);
+    }
     row.before(note);
     const stop = el("button", "cmd-btn", t("svc.wt.end"));
     stop.type = "button";
     stop.dataset.wt = "end";
     stop.disabled = ending.has(run.address) || !!run.starting;
-    stop.addEventListener("click", () => end(run.address, stop, repaint));
+    stop.addEventListener("click", () => end(run, stop, repaint));
     row.prepend(stop);
   }
   for (const f of failures) {
@@ -85,7 +111,7 @@ export function paintRuns(pane, runs, failures, repaint) {
       told.add(f.id);
       window.denShell?.toastAction?.(
         t(f.mainBack ? "svc.wt.noStartBack" : "svc.wt.noStart", vars),
-        t("svc.logs"),
+        t("svc.wt.logs"),
         () => cardOf(pane, service)?.querySelector(".logs-btn")?.click(),
         10_000,
       );
@@ -95,6 +121,7 @@ export function paintRuns(pane, runs, failures, repaint) {
     if (!card) continue;
     const red = el("p", "wt-red", t("svc.wt.mainDown", vars));
     red.dataset.wt = "main-down";
+    red.setAttribute("role", "alert");
     card.querySelector(".cmd-row").before(red);
   }
 }
@@ -102,18 +129,22 @@ export function paintRuns(pane, runs, failures, repaint) {
 export function watchRuns(pane) {
   let last = { runs: [], failures: [] };
   const repaint = () => paintRuns(pane, last.runs, last.failures, repaint);
-  const poll = async () => {
-    if (document.hidden) return;
-    const r = await fetch("/api/worktree-runs")
-      .then((x) => x.json())
-      .catch(() => null);
+  const show = (r) => {
     if (!r?.ok) return;
     last = { runs: r.runs, failures: r.failures ?? [] };
     repaint();
   };
+  const poll = async () => {
+    if (document.hidden) return;
+    const q = await queries();
+    await q.client
+      .fetchQuery({ queryKey: KEY, queryFn: readRuns, staleTime: 0 })
+      .then(show, () => {});
+  };
   new MutationObserver(() => {
     if (!pane.querySelector("[data-wt]")) repaint();
   }).observe(pane, { childList: true });
+  queries().then((q) => q.onChange(KEY, show));
   poll();
   setInterval(poll, 5_000);
 }

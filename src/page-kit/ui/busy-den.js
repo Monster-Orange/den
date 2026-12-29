@@ -26,6 +26,15 @@ export const DEN_ACTIONS = {
       failure: "busy.wtEndF",
     },
   },
+  "worktree-end-idle": {
+    who: "__DEN_TITLE__",
+    autoClose: true,
+    keys: {
+      working: "busy.wtEndIdleW",
+      success: "busy.wtEndS",
+      failure: "busy.wtEndF",
+    },
+  },
   "agent-order": {
     who: "__DEN_TITLE__",
     autoClose: true,

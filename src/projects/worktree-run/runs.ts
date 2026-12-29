@@ -48,13 +48,16 @@ function inTurn<T>(address: string, work: () => Promise<T>): Promise<T> {
   return next;
 }
 
+const tried = (step: () => Promise<Step>): Promise<Step> =>
+  step().catch((e: Error) => ({ ok: false, error: e.message }));
+
 async function finish(d: RunDeps, run: WorktreeRun): Promise<Ended> {
-  const down = await d.down(run);
+  const down = await tried(() => d.down(run));
   if (!down.ok)
     return { ok: false, error: down.error ?? "it could not be stopped" };
   dropRun(run.address);
   if (!run.mainRan) return { ok: true, mainBack: null };
-  const up = await d.up(run, false);
+  const up = await tried(() => d.up(run, false));
   return up.ok
     ? { ok: true, mainBack: true }
     : { ok: true, mainBack: false, error: up.error };
@@ -78,6 +81,7 @@ export function startRun(d: RunDeps, ask: RunAsk): Promise<Started> {
     saveRun(run);
     const failed = async (error: string): Promise<Started> => {
       const back = await finish(d, run);
+      inHand.delete(run.id);
       return {
         ok: false,
         code: "failed",
@@ -86,7 +90,7 @@ export function startRun(d: RunDeps, ask: RunAsk): Promise<Started> {
       };
     };
     if (mainRan) {
-      const down = await d.down(run);
+      const down = await tried(() => d.down(run));
       if (!down.ok) {
         dropRun(run.address);
         return {
@@ -97,7 +101,7 @@ export function startRun(d: RunDeps, ask: RunAsk): Promise<Started> {
         };
       }
     }
-    const up = await d.up(run, true);
+    const up = await tried(() => d.up(run, true));
     if (!up.ok) return failed(up.error ?? "it did not start");
     const ready: WorktreeRun = { ...run, starting: false };
     saveRun(ready);
@@ -116,6 +120,6 @@ export async function sweepRuns(d: RunDeps): Promise<void> {
   for (const run of listRuns()) {
     const leftHalfStarted = run.starting && !inHand.has(run.id);
     if (leftHalfStarted || d.now() >= run.endsAt || !d.agentLive(run))
-      await endRun(d, run.address);
+      await endRun(d, run.address).catch(() => undefined);
   }
 }

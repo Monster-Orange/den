@@ -3782,21 +3782,10 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
   window.denApWhat = apWhat;
-  function apDoneWords(a, res) {
-    var out = [t("ap.done", { what: apWhat(a) })];
-    if (res && res.following && res.following.length)
-      out.push(t("ap.res.following", { list: res.following.join(", ") }));
-    if (res && res.ownMode && res.ownMode.length)
-      out.push(
-        t("ap.res.own", {
-          list: res.ownMode
-            .map(function (o) {
-              return t("ap.own.item", { agent: o.agent, mode: o.mode });
-            })
-            .join(", "),
-        }),
-      );
-    return out.join(" ");
+  function apSay(a, res) {
+    import("/card-lines.js").then(function (m) {
+      m.sayResult(a, res);
+    });
   }
   var kitDialog = null;
   function kitDlg() {
@@ -3940,6 +3929,7 @@
       });
   }
   function apError(msg) {
+    if (!ap.shown) return toast(msg);
     var e = ap.dlg.querySelector("#den-ap-err");
     e.textContent = msg;
     e.hidden = false;
@@ -3961,6 +3951,7 @@
       decision === "allow" &&
       (a.choices || []).indexOf("follow") >= 0 &&
       ap.dlg.querySelector("#den-ap-follow").checked;
+    if (decision === "allow" && (a.params || {}).folder) apClose();
     fetch("/api/approvals/" + encodeURIComponent(a.id) + "/decide", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -3988,8 +3979,7 @@
           }
           ap.answered[a.id] = 1;
           var res = x.b.result;
-          if (decision === "allow" && res && res.ok === false)
-            toast(t("ap.failed", { error: res.error || "?" }));
+          if (decision === "allow" && res && res.ok === false) apSay(a, res);
           else if (decision === "allow" && res && res.restarting) {
             apClose();
             import("/updates/ui/restart-den.js").then(function (m) {
@@ -4030,7 +4020,7 @@
                 toast(t("ap.failed", { error: (e && e.message) || "?" }));
               });
             return;
-          } else if (decision === "allow") toast(apDoneWords(a, res));
+          } else if (decision === "allow") apSay(a, res);
           if (decision === "allow" && res && res.ok !== false)
             window.dispatchEvent(
               new CustomEvent("den:approval-done", {

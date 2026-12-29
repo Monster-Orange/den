@@ -7,7 +7,11 @@ import type { ResolvedService } from "../../shared/types/index.js";
 import type { WorktreeTarget } from "../../approvals/worktree-run-held.js";
 import { findWorktree, type CheckoutRefusal } from "./checkout.js";
 import { commandIn, type CheckoutCommand } from "./command.js";
-import { isRunning } from "./step.js";
+import fs from "node:fs";
+import path from "node:path";
+import { listRecords } from "../../shared/agents/records.js";
+import { getStateDir } from "../../shared/paths.js";
+import { mainIsRunning } from "./step.js";
 import { runHolding } from "./store.js";
 
 const REFUSED: Record<
@@ -23,12 +27,26 @@ const REFUSED: Record<
   interactive: 'its "up" needs an interactive terminal',
 };
 
-export const worktreeTarget = (
+const real = (dir: string): string => {
+  try {
+    return fs.realpathSync(dir);
+  } catch {
+    return path.resolve(dir);
+  }
+};
+
+const within = (tree: string, cwd: string): boolean => {
+  const at = path.relative(real(tree), real(cwd));
+  return at !== ".." && !at.startsWith(`..${path.sep}`) && !path.isAbsolute(at);
+};
+
+export const worktreeTarget = async (
   urlFor: (resolved: ResolvedService) => string | null,
   service: string,
   workspace: string | undefined,
   worktree: string,
-): WorktreeTarget => {
+  agent: string,
+): Promise<WorktreeTarget> => {
   const resolved = resolveService(service, workspace);
   const no = (error: string): WorktreeTarget => ({ ok: false, error });
   if (!resolved || !workspace)
@@ -50,6 +68,10 @@ export const worktreeTarget = (
   if (refusal) return no(refusal);
   const tree = findWorktree(resolved.repoPath, worktree);
   if (!tree.ok) return no(`${worktree}: ${REFUSED[tree.code]}`);
+  const other = listRecords(getStateDir()).filter((r) => within(tree.dir, r.cwd));
+  const owner = other.find((r) => r.id !== agent);
+  if (owner && !other.some((r) => r.id === agent))
+    return no(`${tree.dir} is ${owner.id}'s folder, not yours`);
   const command = commandIn(tree.dir, resolved.subsystem);
   if (!command.ok) return no(`${tree.dir}: ${REFUSED[command.code]}`);
   return {
@@ -61,6 +83,6 @@ export const worktreeTarget = (
     command: command.command,
     secrets: JSON.stringify(serviceSecretEnvSpec(resolved) ?? null),
     url: urlFor(resolved),
-    mainRunning: isRunning(resolved.address),
+    mainRunning: await mainIsRunning(resolved.address, workspace),
   };
 };

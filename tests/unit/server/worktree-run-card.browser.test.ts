@@ -18,6 +18,7 @@ let base = "";
 let server: ChildProcess;
 
 beforeAll(async () => {
+  asked = await askedApproval();
   try {
     const { chromium } = await import("playwright");
     browser = await launchBrowser(chromium);
@@ -70,62 +71,73 @@ const key = (k: string, vars?: Record<string, string>) => ({
   ...(vars ? { vars } : {}),
 });
 const folder = "/Users/someone/code/shop-worktrees/w-42-new-total";
-const card = worktreeCard(
-  {
-    target: () => ({
-      ok: true,
-      address: "shop/web",
-      workspace: "p",
-      dir: folder,
-      branch: "w/42-new-total",
-      command: "npm run dev",
-      secrets: "",
-      url: "https://web.shop.example.test",
-      mainRunning: true,
-    }),
-    start: async () => null,
-  },
-  { service: "shop/web", worktree: folder },
-  { agent: "a-1", project: "p" },
-).card;
-if (!card.ok) throw new Error(card.error);
-const asked = {
-  id: "abcdefgh12345678",
-  action: "service_try",
-  summary: card.summary,
-  agent: "a-1",
-  params: card.params,
-  details: ["1", "2", "3", "4", "5", "6", "7"],
-  detailKeys: [
-    key("folder", { folder }),
-    key("branch", { branch: "w/42-new-total" }),
-    key("command", { command: "npm run dev" }),
-    key("outside"),
-    key("takes", { url: "https://web.shop.example.test" }),
-    key("ends_restart"),
-    key("every"),
-  ],
-  requestedAt: Date.now(),
-  expiresAt: Date.now() + 600_000,
-};
+async function askedApproval() {
+  const { card } = await worktreeCard(
+    {
+      target: async () => ({
+        ok: true,
+        address: "shop/web",
+        workspace: "p",
+        dir: folder,
+        branch: "w/42-new-total",
+        command: "npm run dev",
+        secrets: "",
+        url: "https://web.shop.example.test",
+        mainRunning: true,
+      }),
+      start: async () => null,
+    },
+    { service: "shop/web", worktree: folder },
+    { agent: "a-1", project: "p" },
+  );
+  if (!card.ok) throw new Error(card.error);
+  return {
+    id: "abcdefgh12345678",
+    action: "service_try",
+    summary: card.summary,
+    agent: "a-1",
+    params: card.params,
+    details: ["1", "2", "3", "4", "5", "6", "7"],
+    detailKeys: [
+      key("folder", { folder }),
+      key("branch", { branch: "w/42-new-total" }),
+      key("command", { command: "npm run dev" }),
+      key("outside"),
+      key("takes", { url: "https://web.shop.example.test" }),
+      key("ends_restart"),
+      key("every"),
+    ],
+    requestedAt: Date.now(),
+    expiresAt: Date.now() + 600_000,
+  };
+}
+let asked: Awaited<ReturnType<typeof askedApproval>>;
 
 async function closePage(p: Page): Promise<void> {
   await p.unrouteAll({ behavior: "ignoreErrors" });
   await p.context().close();
 }
 
+const context = (width: number, theme: "light" | "dark") =>
+  browser!.newContext({
+    viewport: { width, height: 844 },
+    colorScheme: theme,
+    hasTouch: width < 500,
+    isMobile: width < 500,
+  });
+
 async function open(
   width: number,
   theme: "light" | "dark" = "light",
+  note?: string,
 ): Promise<Page> {
-  const ctx = await browser!.newContext({
-    viewport: { width, height: 844 },
-    colorScheme: theme,
-  });
+  const ctx = await context(width, theme);
   const p = await ctx.newPage();
   await signInPage(p, stateDir, base);
   await p.route(/\/api\/approvals(\?.*)?$/, (route) =>
-    route.fulfill({ json: { ok: true, pending: [asked] } }),
+    route.fulfill({
+      json: { ok: true, pending: [{ ...asked, ...(note ? { note } : {}) }] },
+    }),
   );
   await p.route(/\/api\/notifications(\?.*)?$/, async (route) => {
     const r = await route.fetch();
@@ -206,10 +218,7 @@ async function services(
   theme: "light" | "dark",
   answer: object,
 ): Promise<Page> {
-  const ctx = await browser!.newContext({
-    viewport: { width, height: 844 },
-    colorScheme: theme,
-  });
+  const ctx = await context(width, theme);
   const p = await ctx.newPage();
   await signInPage(p, stateDir, base);
   await p.route(/\/api\/services(\?.*)?$/, (route) =>
@@ -301,4 +310,170 @@ describe("issue 3420: the Services card and the bell", () => {
     },
     60_000,
   );
+});
+
+const words = (p: Page, key: string, vars: object = {}) =>
+  p.evaluate(
+    `window.denShell.t(${JSON.stringify(key)}, ${JSON.stringify(vars)})`,
+  ) as Promise<string>;
+
+const who = { service: "shop/web", agent: "a-1" };
+
+async function decided(p: Page, result: object | "never") {
+  await p.route(/\/api\/approvals\/[^/]+\/decide$/, async (route) => {
+    if (result !== "never") await route.fulfill({ json: { ok: true, result } });
+  });
+  await p.locator("#den-ap-allow").click();
+}
+
+const toast = (p: Page) => p.locator('[data-toast="action"]');
+
+describe("issue 3420: after Allow", () => {
+  it.each([390, 1280])(
+    "closes the card before the service has started (%i)",
+    async (width) => {
+      if (!browser) return;
+      const p = await open(width);
+      await decided(p, "never");
+      await p
+        .locator("#den-ap-dlg[open]")
+        .waitFor({ state: "detached", timeout: 3_000 })
+        .catch(() => {});
+      expect(await p.locator("#den-ap-dlg[open]").count()).toBe(0);
+      await closePage(p);
+    },
+    60_000,
+  );
+
+  it.each([
+    ["https://web.shop.example.test", "svc.wt.open", "open"],
+    [null, "svc.wt.logs", "logs"],
+  ])(
+    "says it runs, with its button (%s)",
+    async (url, button, name) => {
+      if (!browser) return;
+      const p = await open(390);
+      await decided(p, { ok: true, service: "shop/web", url });
+      await toast(p).waitFor();
+      const shown = (await toast(p).textContent()) ?? "";
+      expect(shown).toContain(await words(p, "svc.wt.runs", who));
+      expect(
+        await toast(p)
+          .getByRole("button", { name: await words(p, button), exact: true })
+          .count(),
+      ).toBe(1);
+      await shot(p, `after-allow-${name}`);
+      await closePage(p);
+    },
+    60_000,
+  );
+
+  it("says a failed start once, in the worktree's words", async () => {
+    if (!browser) return;
+    const p = await open(1280);
+    await decided(p, { ok: false, error: "exit 1", mainBack: true });
+    await toast(p).waitFor();
+    expect((await toast(p).textContent()) ?? "").toContain(
+      await words(p, "svc.wt.noStartBack", { ...who, error: "exit 1" }),
+    );
+    expect(await p.locator("[data-toast]").count()).toBe(1);
+    await closePage(p);
+  }, 60_000);
+
+  it("shows the small line at the size of the lines above it", async () => {
+    if (!browser) return;
+    const p = await open(1280, "light", "I need to see the new total");
+    const size = (sel: string) =>
+      p.locator(sel).evaluate((el) => getComputedStyle(el).fontSize);
+    expect(await size("#den-ap-waits")).toBe("13px");
+    expect(
+      await p
+        .locator("#den-ap-lines")
+        .evaluate((el) => getComputedStyle(el).marginTop),
+    ).toBe("10px");
+    await shot(p, "card-reason-1280-light");
+    await closePage(p);
+  }, 60_000);
+});
+
+describe("issue 3420: a run on the Services page", () => {
+  it.each([390, 1280])(
+    "shows only the worktree's branch, and says when there is no address (%i)",
+    async (width) => {
+      if (!browser) return;
+      const p = await services(width, "light", {
+        runs: [
+          running("web", { url: "https://web.shop.example.test" }),
+          running("jobs", { url: null }),
+        ],
+        failures: [],
+      });
+      await p.locator('[data-wt="end"]').nth(0).waitFor();
+      await p.evaluate(`document.dispatchEvent(new CustomEvent(
+        "__DEN_CLI__:health-update",
+        { detail: [{ repo: "web", service: "web", ok: true,
+          openUrl: "https://web.shop.example.test" }] }))`);
+      for (const name of ["web", "jobs"]) {
+        const card = p.locator(".service-card", {
+          has: p.locator(`[data-svpanel-open="${name}"]`),
+        });
+        expect(
+          await card.locator(".badge.branch:visible").allTextContents(),
+        ).toEqual(["w/42-new-total"]);
+        expect(await card.locator('[data-wt="no-address"]').count()).toBe(
+          name === "jobs" ? 1 : 0,
+        );
+      }
+      expect(
+        await p.evaluate(
+          `!!window.denQuery?.client.getQueryData(["worktree-runs"])`,
+        ),
+      ).toBe(true);
+      await shot(p, `running-link-${width}`);
+      await closePage(p);
+    },
+    60_000,
+  );
+
+  it("doesn't say the main checkout starts when nothing ran before", async () => {
+    if (!browser) return;
+    const p = await services(1280, "light", {
+      runs: [running("jobs", { mainRan: false, url: null })],
+      failures: [],
+    });
+    await p.route(/\/api\/worktree-runs\/end$/, () => {});
+    await p.locator('[data-wt="end"]').click();
+    const line = p.locator(".wt-line").first();
+    const ending = await words(p, "svc.wt.ending");
+    await p.waitForFunction(
+      (t) => document.querySelector(".wt-line")?.textContent === t,
+      ending,
+    );
+    expect(await line.textContent()).toBe(ending);
+    await closePage(p);
+  }, 60_000);
+
+  it("reads the main checkout's failure out as an alert, with a next step", async () => {
+    if (!browser) return;
+    const p = await services(1280, "light", {
+      runs: [],
+      failures: [
+        {
+          id: "9",
+          address: "jobs",
+          agent: "a-1",
+          error: "exit 1",
+          kind: "restore",
+          mainBack: false,
+        },
+      ],
+    });
+    const red = p.locator('[data-wt="main-down"]');
+    await red.waitFor();
+    expect(await red.getAttribute("role")).toBe("alert");
+    expect(await red.textContent()).toBe(
+      await words(p, "svc.wt.mainDown", { error: "exit 1" }),
+    );
+    await closePage(p);
+  }, 60_000);
 });

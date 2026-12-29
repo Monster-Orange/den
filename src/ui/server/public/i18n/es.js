@@ -828,6 +828,7 @@
     "busy.startF": "No se pudo iniciar {name}.",
     "busy.termW": "Abriendo una terminal…",
     "busy.termS": "Terminal abierta.",
+    "busy.wtEndIdleW": "Terminando la ejecución…",
     "busy.wtEndW": "Arrancando de nuevo la copia principal…",
     "busy.wtEndS": "La ejecución de {service} desde el worktree ha terminado.",
     "busy.wtEndF":
@@ -6210,13 +6211,19 @@
       "Desde el worktree de {agent}. Termina antes de las {time}.",
     "svc.wt.starting": "Arrancando desde el worktree de {agent}…",
     "svc.wt.restoring": "Arrancando de nuevo la copia principal…",
+    "svc.wt.ending": "Terminando la ejecución…",
+    "svc.wt.runs": "{service} se ejecuta desde el worktree de {agent}.",
+    "svc.wt.open": "Abrir",
+    "svc.wt.logs": "Registros",
+    "svc.wt.noAddress":
+      "No hay dirección que abrir: lee su salida en los registros.",
     "svc.wt.end": "Terminar ejecución",
     "svc.wt.noStartBack":
       "{service} no arrancó desde el worktree de {agent} ({error}). La copia principal vuelve a ejecutarse.",
     "svc.wt.noStart":
       "{service} no arrancó desde el worktree de {agent} ({error}).",
     "svc.wt.mainDown":
-      "La copia principal de {service} no volvió a arrancar ({error}).",
+      "La copia principal no volvió a arrancar ({error}). Lee su salida en los registros y pulsa up.",
     "svc.logs": "registros",
     "svc.notCloned.note": "aún sin clonar — usa Sincronizar en Proyectos",
     "svc.sub.note": "lo gestiona su sistema",

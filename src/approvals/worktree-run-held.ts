@@ -27,7 +27,8 @@ export interface WorktreeRunDeps {
     service: string,
     workspace: string | undefined,
     worktree: string,
-  ) => WorktreeTarget;
+    agent: string,
+  ) => Promise<WorktreeTarget>;
   start: (ask: RunAsk) => Promise<unknown>;
 }
 
@@ -111,12 +112,12 @@ function card(t: Target): HeldCheck {
   };
 }
 
-export function worktreeCard(
+export async function worktreeCard(
   d: WorktreeRunDeps | undefined,
   a: Record<string, unknown>,
   who?: HeldAsker,
   o?: { again?: boolean },
-): { card: HeldCheck; target?: Target } {
+): Promise<{ card: HeldCheck; target?: Target }> {
   const no = (error: string) => ({ card: { ok: false as const, error } });
   if (!d) return no("this Den can't run a service from a worktree");
   if (!who?.agent) return no("only an agent can ask to run its own worktree");
@@ -124,7 +125,12 @@ export function worktreeCard(
   const worktree = text(a.worktree);
   if (!service || !worktree)
     return no("give service and worktree (a folder or a branch)");
-  const t = d.target(service, text(a.workspace) || who.project, worktree);
+  const t = await d.target(
+    service,
+    text(a.workspace) || who.project,
+    worktree,
+    who.agent ?? "",
+  );
   if (!t.ok) return no(t.error);
   if ((o?.again || a.up !== undefined) && a.up !== fingerprint(t))
     return no(
@@ -138,7 +144,7 @@ export async function startWorktreeRun(
   a: Record<string, unknown>,
   asked?: AskedBy,
 ): Promise<unknown> {
-  const { card: c, target: t } = worktreeCard(
+  const { card: c, target: t } = await worktreeCard(
     d,
     a,
     { agent: asked?.agent },
@@ -164,7 +170,7 @@ export function withWorktreeRun(
     check: (a, who, o) =>
       a.worktree === undefined
         ? plain.check(a, who, o)
-        : worktreeCard(run, a, who, o).card,
+        : worktreeCard(run, a, who, o).then((r) => r.card),
     run: (a, asked) =>
       a.worktree === undefined
         ? plain.run(a, asked)
