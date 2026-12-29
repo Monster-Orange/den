@@ -22,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A Den set up with projects before anyone opened it no longer runs with no server agent and no word of it (issue 2257). Doctor warns when the server agent was never started (`server_agent`), and Settings › Updates starts with a server agent row: its state, and Start or Open on its page. Only a person can start it, as before. The server agent coming back after Den restarts is now under test.
 - A link to a Den page in a release note now shows in What's new as a link you can follow, instead of raw text (issue 3515).
 - Copy for Slack in What's new keeps a release note link's words and path as text, so the path still reads in Slack (issue 3515).
 - A slow upload through the edge is no longer cut off after 60 seconds (issue 3459): the edge now gives a whole request 10 minutes to arrive, unless `edge.args` sets its own `readTimeout`. The edge restarts once to pick this up.
