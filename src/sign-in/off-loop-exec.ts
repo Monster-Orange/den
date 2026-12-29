@@ -32,7 +32,10 @@ parentPort.on("message", ({ id, cmd, args, timeout }) => {
 interface Thread {
   worker: Worker;
   waiting: Map<number, (a: ExecAnswer) => void>;
+  end: (message: string) => void;
 }
+
+const GRACE_MS = 3000;
 
 let thread: Thread | null = null;
 let ids = 0;
@@ -43,13 +46,13 @@ function start(): Thread {
     execArgv: [],
     env: SHARE_ENV,
   });
-  const t: Thread = { worker, waiting: new Map() };
-  const gone = (message: string) => {
+  const t: Thread = { worker, waiting: new Map(), end: gone };
+  function gone(message: string) {
     if (thread === t) thread = null;
     for (const done of t.waiting.values())
       done({ stdout: "", failure: { message } });
     t.waiting.clear();
-  };
+  }
   worker.on("message", ({ id, ...answer }: ExecAnswer & { id: number }) => {
     t.waiting.get(id)?.(answer);
     t.waiting.delete(id);
@@ -70,7 +73,18 @@ export function execOffLoop(
     try {
       const t = (thread ??= start());
       const id = ++ids;
-      t.waiting.set(id, done);
+      let late: NodeJS.Immediate | undefined;
+      const deadline = setTimeout(() => {
+        late = setImmediate(() => {
+          t.end("the lookup thread stopped answering");
+          void t.worker.terminate();
+        });
+      }, timeout + GRACE_MS);
+      t.waiting.set(id, (answer) => {
+        clearTimeout(deadline);
+        clearImmediate(late);
+        done(answer);
+      });
       t.worker.ref();
       t.worker.postMessage({ id, cmd, args, timeout });
     } catch (e) {
