@@ -36,6 +36,7 @@ import {
   sweepRuns,
   type RunDeps,
 } from "../../../../src/projects/worktree-run/runs.js";
+import { clearSudoShims } from "../../../../src/secrets/sudo-store.js";
 import { product } from "../../../../src/shared/product.js";
 const m = (f: unknown) => f as jest.MockedFunction<(...a: never[]) => unknown>;
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "rev3511-")));
@@ -111,6 +112,7 @@ beforeEach(() => {
   m(O.listRunningOpctlContainers).mockReturnValue([] as never);
   m(getServiceLogPath).mockReturnValue(path.join(tmp, "log") as never);
 });
+afterAll(() => clearSudoShims());
 afterAll(() => {
   for (const p of pids)
     try {
