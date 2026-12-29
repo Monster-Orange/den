@@ -9,6 +9,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A message from Den is no longer held without end on an idle agent because of unsent words in its input box, when the agent is reached over its message socket: nothing is typed into the box. It still waits while a turn runs, a dialog is open or you're typing (issue 3458).
+- An idle agent no longer reads as still working after a slash command such as `/reload-plugins`, or keeps a cleared draft held because of the grey suggested text on its input line (issue 2976).
 
 ## [0.4.129] - 2026-12-28
 
