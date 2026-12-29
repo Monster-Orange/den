@@ -68,6 +68,10 @@ export function heldPolicyDeps(o: {
       approvals_settings: v.settings,
       approvals_writes: v.writes,
       approvals_writes_locked: lockedWrites(mode),
+      approvals_writes_same: writesNow(o.installMode(user), {
+        ...readPolicySetting(user.approvals),
+        writes: undefined,
+      }),
       approvals_writes_now: markSelfUpdate(
         writesNow(o.installMode(user), readPolicySetting(user.approvals)),
         o.selfUpdateAsks,

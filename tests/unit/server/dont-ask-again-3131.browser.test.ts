@@ -22,6 +22,9 @@ const SIZES: Size[] = [
   ["390-dark", 390, 800, "dark"],
 ];
 const SHOTS = process.env.SHOTS_3131;
+const LATEST = /^## \[([0-9.]+)\]/m.exec(
+  fs.readFileSync(path.join(process.cwd(), "CHANGELOG.md"), "utf8"),
+)![1]!;
 const ROW = "agents.approvals_writes.agent_create";
 const ENTRY = "agents.approvals_writes|agent_create";
 let browser: Browser | null = null;
@@ -78,10 +81,10 @@ async function page(width: number, height: number, scheme: "light" | "dark") {
     isMobile: width < 600,
     reducedMotion: "reduce",
   });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((latest) => {
     for (const k of ["den-changelog-seen", "acme-changelog-seen"])
-      localStorage.setItem(k, "99.0.0");
-  });
+      localStorage.setItem(k, latest);
+  }, LATEST);
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base);
   await p.waitForFunction(
@@ -107,6 +110,20 @@ async function setPolicy(p: Page) {
   expect(ok).toBe(200);
 }
 
+const post = (p: Page, url: string, body: Record<string, unknown>) =>
+  p.evaluate(
+    async ([to, sent]) => {
+      const csrf = document.cookie.match(/den_csrf=([^;]+)/)?.[1] ?? "";
+      const r = await fetch(to as string, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-den-csrf": csrf },
+        body: sent as string,
+      });
+      return r.status;
+    },
+    [url, JSON.stringify(body)],
+  );
+
 const shot = async (p: Page, name: string) => {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -123,6 +140,7 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
     await p.waitForSelector("#den-ap-dlg[open]", { timeout: 20_000 });
     await p.waitForSelector("#den-ap-next");
     await p.waitForSelector('#den-ap-why[data-why="all"]');
+    await p.waitForSelector("#den-ap-covers b");
     await shot(p, `${size}-1-card`);
     await p.click("#den-ap-next");
     const link = p.locator('a[data-settings-row="agent_create"]');
@@ -158,6 +176,91 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
     await p.goto(`${s!.base}/`);
     await p.click("#den-ap-deny", { timeout: 20_000 });
     await p.locator("#den-ap-dlg").waitFor({ state: "hidden" });
+    await p.context().close();
+  }, 120_000);
+
+  it("a project with its own setting says so, and its row can follow it again", async () => {
+    if (skip()) return;
+    const p = await page(width, height, scheme);
+    await setPolicy(p);
+    expect(
+      await post(p, "/api/settings", {
+        agents_limits: { max_concurrent: 50 },
+      }),
+    ).toBe(200);
+    const own = (approvals_writes: Record<string, unknown>) =>
+      post(p, "/api/workspaces/settings", {
+        workspace: "north",
+        approvals_policy: "ask",
+        approvals_writes,
+      });
+    expect(await own({ agent_create: null })).toBe(200);
+    await p.goto(`${s!.base}/`);
+    expect((await asAgent(createArgs)).state).toBe("pending");
+    await p.waitForSelector('#den-ap-covers[data-own="north"]', {
+      timeout: 20_000,
+    });
+    await shot(p, `${size}-9-own-card`);
+    await p.click("#den-ap-next");
+    const link = p.locator('a[data-settings-row="agent_create"]');
+    await link.waitFor({ timeout: 20_000 });
+    expect(await link.getAttribute("href")).toContain("project=north");
+    await shot(p, `${size}-10-own-said`);
+    await link.click();
+    const row = p.locator(
+      'dialog#dn-settings[open] [data-entry="workspace.approvals_writes|agent_create"]',
+    );
+    await row.waitFor({ state: "visible", timeout: 20_000 });
+    expect(await row.locator('input[type="radio"]').count()).toBe(2);
+    await shot(p, `${size}-11-own-row`);
+    await row.locator("[data-kind-follow]").click();
+    expect(await row.locator("input:checked").getAttribute("value")).toBe(
+      "ask",
+    );
+    expect(await row.locator('[data-kind-line="same"]').count()).toBe(1);
+    await shot(p, `${size}-12-own-follow`);
+    await pressFooterSave(p);
+    await p.waitForFunction(
+      async () => {
+        const r = await fetch("/api/workspaces/settings?workspace=north");
+        return !(await r.text()).includes('"agent_create":"auto"');
+      },
+      undefined,
+      { timeout: 20_000 },
+    );
+    expect((await asAgent(createArgs)).state).toBe("pending");
+    await p.goto(`${s!.base}/`);
+    await p.click("#den-ap-deny", { timeout: 20_000 });
+    await p.locator("#den-ap-dlg").waitFor({ state: "hidden" });
+    expect(
+      await post(p, "/api/workspaces/settings", {
+        workspace: "north",
+        approvals_policy: null,
+      }),
+    ).toBe(200);
+    await p.context().close();
+  }, 120_000);
+
+  it("a settings change names its group on the card", async () => {
+    if (skip()) return;
+    const p = await page(width, height, scheme);
+    await setPolicy(p);
+    expect(
+      await post(p, "/api/settings", {
+        approvals_settings: { look: "ask" },
+      }),
+    ).toBe(200);
+    await p.goto(`${s!.base}/`);
+    const asked = await asAgent({
+      action: "setting_change",
+      args: { key: "web.machine_name", value: `box-${size}`, reason: "a name" },
+    });
+    expect(asked.state).toBe("pending");
+    await p.waitForSelector('#den-ap-covers[data-group="look"]', {
+      timeout: 20_000,
+    });
+    await shot(p, `${size}-13-setting-card`);
+    await p.click("#den-ap-deny");
     await p.context().close();
   }, 120_000);
 
@@ -239,6 +342,8 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
     );
     await row.waitFor({ state: "visible", timeout: 20_000 });
     expect(await row.locator('input[type="radio"]').count()).toBe(0);
+    expect(await row.locator("[data-kind-lock]").count()).toBe(1);
+    expect(await row.locator("input").count()).toBe(0);
     await shot(p, `${size}-6-locked`);
     await p.context().close();
   }, 120_000);

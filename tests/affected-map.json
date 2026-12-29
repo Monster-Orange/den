@@ -3251,6 +3251,7 @@
         "src/settings/ui/approval-kind-rows.js",
         "src/settings/ui/approval-why.js",
         "src/settings/ui/keyring-note.js",
+        "src/settings/ui/kind-follow.js",
         "src/settings/ui/settings-common.js",
         "src/settings/ui/settings-kit-editor.js",
         "src/settings/ui/settings-kit-keep.js",
@@ -3885,6 +3886,7 @@
         "tests/unit/scripts/release-dry-run.test.ts",
         "tests/unit/scripts/release-tree.test.ts",
         "tests/unit/scripts/review-ok.test.ts",
+        "tests/unit/server/dont-ask-again-3131.browser.test.ts",
         "tests/unit/test-infra/release-promote.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts",
         "tests/unit/version-sync.test.ts"

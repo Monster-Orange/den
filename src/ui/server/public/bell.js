@@ -63,6 +63,8 @@ function localVars(vars) {
 }
 
 function heldWhat(vars) {
+  if (typeof vars?.category === "string")
+    return { ...vars, group: tr(`ap.group.${vars.category}`) };
   if (typeof vars?.kind === "string") {
     const label = tr(`crit.k.${vars.kind}`);
     return { ...vars, what: label.charAt(0).toLowerCase() + label.slice(1) };

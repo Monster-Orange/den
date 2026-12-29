@@ -1,5 +1,6 @@
 import {
   criticalWhy,
+  lockedWrites,
   type CriticalArea,
   type PolicyKind,
   type SettingCategory,
@@ -96,7 +97,8 @@ export function judgeAsk(
     const area =
       /^critical: ([a-z]+)/.exec(critical)?.[1] ??
       (widens ? "widens" : undefined);
-    const why: CardWhy = { code: "always", ...(area ? { area } : {}) };
+    const named = area && !lockedWrites(o.mode).includes(o.action);
+    const why: CardWhy = { code: "always", ...(named ? { area } : {}) };
     return { ran, heldBy, askedBecause: critical, choices, why };
   }
   const ask = {
@@ -193,12 +195,15 @@ export function noteDontAsk(
   error?: string,
 ): void {
   const only = error ? undefined : a.dontAskAt?.project;
+  const category = a.dontAskAt?.category;
   const vars = {
-    kind: a.action,
+    ...(category ? { category } : { kind: a.action }),
     ...(error ? { error } : {}),
     ...(only ? { project: only } : {}),
   };
   const saved = only ? "bell.m.dontAskIn" : "bell.m.dontAsk";
+  const failed = "bell.m.dontAskFailed";
+  const group = category ? "Group" : "";
   store.add({
     kind: "service",
     subject: `record:dont-ask-${a.id}`,
@@ -206,7 +211,14 @@ export function noteDontAsk(
     text: error
       ? `Den couldn't save "just do it next time" for ${a.action}: ${error}`
       : `You stopped Den asking about ${a.action}. It just does it now.`,
-    msg: { key: error ? "bell.m.dontAskFailed" : saved, vars },
+    msg: {
+      key: category
+        ? `${error ? failed : saved}${group}`
+        : error
+          ? failed
+          : saved,
+      vars,
+    },
     read: true,
     link: rowLink(a.action, a.dontAskAt ?? {}),
   });

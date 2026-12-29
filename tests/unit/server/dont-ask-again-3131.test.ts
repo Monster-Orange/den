@@ -449,6 +449,35 @@ describe("issue 3131: don't ask again for a kind of write", () => {
     expect(markSelfUpdate({ ...now }, () => false)).toEqual(now);
   });
 
+  it("a locked kind's card names no area, so it gives the kind's reason", async () => {
+    const a = await ask(
+      { project: "north", approvals: { policy: "auto" }, outside: true },
+      { action: "approval_policy" },
+    );
+    expect(a.why).toEqual({ code: "always" });
+  });
+
+  it.each([
+    ["saved", undefined, "bell.m.dontAskGroup", { category: "look" }],
+    [
+      "not saved",
+      "disk full",
+      "bell.m.dontAskFailedGroup",
+      { category: "look", error: "disk full" },
+    ],
+  ])("a settings group's bell line names it: %s", (_name, error, key, vars) => {
+    const store = new NotificationStore(
+      fs.mkdtempSync(path.join(stateDir, "bell-")),
+    );
+    noteDontAsk(
+      store,
+      { action: "setting_change", id: "x3", dontAskAt: { category: "look" } },
+      undefined,
+      error,
+    );
+    expect(store.list().map((n) => n.msg)).toEqual([{ key, vars }]);
+  });
+
   it("with no saved choice, ask: true waits and offers one", async () => {
     install = { policy: "notify" };
     const a = await ask({}, { anyway: true });

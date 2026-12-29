@@ -1,15 +1,17 @@
 import { whyOf } from "./approval-why.js";
+import { followPreview } from "./kind-follow.js";
 import { WRITE_GROUPS, WRITE_KINDS } from "./write-kinds.js";
 
 const KINDS = [...WRITE_KINDS, ["agents", "agent_restart"]].sort(
   ([a], [b]) => WRITE_GROUPS.indexOf(a) - WRITE_GROUPS.indexOf(b),
 );
 
-const WIDENS = new Set([
+const STILL_ASKS = new Set([
   "project_mode",
   "project_agent_cap",
   "agent_mode",
   "agent_sandbox_set",
+  "agent_read_allow",
   "agent_create",
   "agent_import",
   "report",
@@ -24,10 +26,11 @@ const shown = (kind, ctx) =>
 function foldLabel(group, ctx, own) {
   const kinds = KINDS.filter(([g, k]) => g === group && shown(k, ctx));
   const locked = ctx.data.approvals_writes_locked ?? [];
-  return ctx.shell.t("crit.kind.fold", {
+  const set = kinds.filter(([, k]) => own[k]).length;
+  return ctx.shell.t(set ? "crit.kind.fold" : "crit.kind.foldNone", {
     group: ctx.shell.t(`crit.g.${group}`),
     n: kinds.length,
-    set: kinds.filter(([, k]) => own[k]).length,
+    set,
     locked: kinds.filter(([, k]) => locked.includes(k)).length,
   });
 }
@@ -79,28 +82,32 @@ function kindRow(ctx, row, here, [group, kind]) {
   if ((ctx.data.approvals_writes_locked ?? []).includes(kind))
     return {
       ...base,
-      kind: "text",
-      readOnly: true,
-      value: t("crit.kind.locked"),
-      help: t(`crit.why.${whyOf(kind)}`),
+      kind: "note",
+      html:
+        `<span class="dn-k-l">${base.label}</span>` +
+        `<span class="den-kind-lock" data-kind-lock>${t("crit.kind.locked")}</span>` +
+        `<span class="dn-k-h">${t(`crit.why.${whyOf(kind)}`)}</span>`,
     };
-  const help = [
-    own[kind] ? t("crit.kind.set") : "",
-    WIDENS.has(kind) ? t("crit.kind.widens") : "",
-  ];
+  const same = source(ctx, here).approvals_writes_same?.[kind] ?? "ask";
   return {
     ...base,
     kind: "picker",
     style: "seg",
-    help: help.filter(Boolean).join(" "),
+    help: STILL_ASKS.has(kind) ? t(`crit.kind.still.${kind}`) : "",
     value: inForce(ctx, kind, here),
-    options: [
-      ...["ask", "auto"].map((v) => ({
-        value: v,
-        label: t(`crit.kind.o.${v}`),
-      })),
-      ...(own[kind] ? [{ value: "same", label: t("crit.kind.follow") }] : []),
-    ],
+    options: ["ask", "auto"].map((v) => ({
+      value: v,
+      label: t(`crit.kind.o.${v}`),
+    })),
+    ...(own[kind]
+      ? {
+          preview: followPreview(t, {
+            id: base.id,
+            all: same,
+            project: !!here,
+          }),
+        }
+      : {}),
   };
 }
 
@@ -122,7 +129,7 @@ function scopeRow(here) {
     read: (ctx) => source(ctx, here).approvals_writes ?? {},
     write: (patch, ctx) => {
       const approvals_writes = Object.fromEntries(
-        Object.entries(patch).map(([k, v]) => [k, v === "same" ? null : v]),
+        Object.entries(patch).map(([k, v]) => [k, v || null]),
       );
       return here
         ? ctx.saveWorkspace({ approvals_writes })

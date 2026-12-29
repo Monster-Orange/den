@@ -38,6 +38,22 @@ function line(dlg, id, text) {
   return p;
 }
 
+function bold(text) {
+  const b = document.createElement("b");
+  b.textContent = text;
+  return b;
+}
+
+const groupOf = (a, t) =>
+  a.dontAskAt?.category ? t(`ap.group.${a.dontAskAt.category}`) : null;
+
+function kindWords(a, t) {
+  const group = groupOf(a, t);
+  return group
+    ? t("ap.dontAsk.group", { group })
+    : lowerFirst(t(`crit.k.${a.action}`));
+}
+
 function whyLine(dlg, a, t) {
   dlg.querySelector("#den-ap-why")?.remove();
   if (!a.why) return;
@@ -54,7 +70,8 @@ function whyLine(dlg, a, t) {
           kind: t(`crit.k.${a.action}`),
         });
   const tail = code === "always" ? ` ${t("ap.askedEvery")}` : "";
-  const p = line(dlg, "den-ap-why", `${t("ap.why")} ${reason}${tail}`);
+  const p = line(dlg, "den-ap-why", "");
+  p.append(bold(t("ap.why")), ` ${reason}${tail}`);
   p.dataset.why = code;
   const href = whyHref(a);
   if (!href) return;
@@ -80,14 +97,18 @@ export function paintChoice(dlg, a, t, decide) {
   if (!(a.choices ?? []).includes("dont_ask")) return;
   const allow = dlg.querySelector("#den-ap-allow");
   const project = a.dontAskAt?.project;
-  const covers = line(
-    dlg,
-    "den-ap-covers",
-    t("ap.dontAsk.covers", {
-      kind: lowerFirst(t(`crit.k.${a.action}`)),
-      where: project ? t("ap.dontAsk.in", { project }) : t("ap.dontAsk.every"),
-    }),
+  const covers = line(dlg, "den-ap-covers", "");
+  covers.append(
+    bold(t("ap.dontAsk.coversHead")),
+    ` ${t("ap.dontAsk.covers", {
+      kind: kindWords(a, t),
+      where: project
+        ? t("ap.dontAsk.inOwn", { project })
+        : t("ap.dontAsk.every"),
+    })}`,
   );
+  if (project) covers.dataset.own = project;
+  if (a.dontAskAt?.category) covers.dataset.group = a.dontAskAt.category;
   dlg.querySelector("#den-ap-why")?.after(covers);
   const next = document.createElement("button");
   next.type = "button";
@@ -116,23 +137,31 @@ function doneWords(res, t, what) {
 export function said(reply, a, t, what, toast) {
   if (!reply.dontAsk) return toast(doneWords(reply.result, t, what));
   const { kind, ok, error, project } = reply.dontAsk;
-  const label = t(`crit.k.${kind}`);
+  const group = groupOf(a, t);
+  const label = group ?? t(`crit.k.${kind}`);
   const where = project
     ? t("ap.dontAsk.in", { project })
     : t("ap.dontAsk.every");
+  const ran = reply.result?.ok !== false;
+  const head = (ran ? doneWords(reply.result, t, what) : what).replace(
+    /[.。]$/,
+    "",
+  );
   const said = showToast({
     id: "dont-ask",
     kind: ok ? "ok" : "error",
     ms: ok ? 10_000 : 0,
     text: ok
-      ? t("ap.dontAsk.done", { what, kind: lowerFirst(label), where })
-      : t("ap.dontAsk.failed", { what, error }),
+      ? t("ap.dontAsk.done", { what: head, kind: kindWords(a, t), where })
+      : t("ap.dontAsk.failed", { what: head, error }),
   });
   const link = document.createElement("a");
   link.href = a.dontAskAt?.category
     ? settingsHref(`settings_${a.dontAskAt.category}`)
     : settingsHref(`approvals_writes.${kind}`, project);
   link.setAttribute("data-settings-row", kind);
-  link.textContent = t("ap.dontAsk.link", { kind: label });
+  link.textContent = project
+    ? t("ap.dontAsk.linkIn", { project, kind: label })
+    : t("ap.dontAsk.link", { kind: label });
   said.el.append(link);
 }
