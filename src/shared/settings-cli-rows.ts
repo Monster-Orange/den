@@ -103,6 +103,7 @@ export const PERSON_ONLY_SETTINGS = [
   "approvals_watch",
   "approvals_critical",
   "approvals_settings",
+  "approvals_writes",
   "install_mode",
   "held_writes",
   "health_poll",

@@ -24,6 +24,7 @@ import type { InstallMode } from "../shared/den-config.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { autoDecision } from "./approval-auto.js";
+import { DONT_ASK, isKindRow, type DontAsk } from "./dont-ask.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { allowLink } from "../shared/agent-links.js";
 import {
@@ -343,6 +344,47 @@ export async function askHeld(
   }
   const stored = { ...checked.args };
   for (const k of checked.choices ?? []) delete stored[k];
+  const project =
+    typeof stored.project === "string" ? stored.project : agent?.workspace;
+  let ran: { kind: PolicyKind; from: string } | null = null;
+  let heldBy: string | undefined;
+  let mode: InstallMode = "strict";
+  try {
+    mode = deps.installMode?.() ?? "strict";
+  } catch {
+    mode = "strict";
+  }
+  const choices = [...(checked.choices ?? [])];
+  if (
+    agent &&
+    deps.policy &&
+    !isCriticalWrite(action, checked.personOnly === true, checked.areas, mode)
+  ) {
+    try {
+      const p = deps.policy(action, project, checked.personOnly === true, {
+        args: stored,
+        ...(checked.areas?.length ? { areas: checked.areas } : {}),
+        ...(checked.category ? { category: checked.category } : {}),
+      });
+      if (p.kind !== "ask") {
+        if (!askAnyway || isKindRow(action, p.from)) ran = p;
+      } else if (!askAnyway) heldBy = p.from;
+    } catch {
+      ran = null;
+    }
+  }
+  const widens = checked.personOnly === true;
+  if (
+    agent &&
+    !ran &&
+    !isCriticalWrite(action, widens, checked.areas, mode) &&
+    deps.dontAsk?.offered(action, project, widens, {
+      args: stored,
+      ...(checked.areas?.length ? { areas: checked.areas } : {}),
+      ...(checked.category ? { category: checked.category } : {}),
+    })
+  )
+    choices.push(DONT_ASK);
   const ticket = agent ? null : newApprovalTicket();
   let a: Approval;
   try {
@@ -358,7 +400,7 @@ export async function askHeld(
       details: checked.details,
       ...(checked.detailKeys?.length ? { detailKeys: checked.detailKeys } : {}),
       ...(checked.ownMode?.length ? { ownMode: checked.ownMode } : {}),
-      ...(checked.choices?.length ? { choices: checked.choices } : {}),
+      ...(choices.length ? { choices } : {}),
       note: typeof body.note === "string" ? body.note : undefined,
       ...(opts.coach ? { coach: opts.coach } : {}),
     });
@@ -370,34 +412,6 @@ export async function askHeld(
     { verb: "approval-ask", detail: `${action}: ${a.summary} [${a.id}]` },
     principalOf(req),
   );
-  const project =
-    typeof stored.project === "string" ? stored.project : agent?.workspace;
-  let ran: { kind: PolicyKind; from: string } | null = null;
-  let heldBy: string | undefined;
-  let mode: InstallMode = "strict";
-  try {
-    mode = deps.installMode?.() ?? "strict";
-  } catch {
-    mode = "strict";
-  }
-  if (
-    a.agent &&
-    !askAnyway &&
-    deps.policy &&
-    !isCriticalWrite(action, checked.personOnly === true, checked.areas, mode)
-  ) {
-    try {
-      const p = deps.policy(action, project, checked.personOnly === true, {
-        args: stored,
-        ...(checked.areas?.length ? { areas: checked.areas } : {}),
-        ...(checked.category ? { category: checked.category } : {}),
-      });
-      if (p.kind !== "ask") ran = p;
-      else heldBy = p.from;
-    } catch {
-      ran = null;
-    }
-  }
   const auto = autoDecision(deps, {
     ran,
     heldBy,
@@ -488,6 +502,7 @@ export async function handleApprovalRoutes(
       },
     ) => { kind: PolicyKind; from: string };
     installMode?: () => InstallMode;
+    dontAsk?: DontAsk;
     notify?: (a: Approval, project: string | undefined, from: string) => void;
     held?: (agent: string, project: string | undefined) => void;
     changed?: () => void;
@@ -693,6 +708,10 @@ export async function handleApprovalRoutes(
       who.session,
       pick.chosen,
     );
+    const again =
+      r.ok && !r.repeat && decision === "allow" && pick.chosen[DONT_ASK]
+        ? deps.dontAsk?.stop(r.approval)
+        : undefined;
     if (!(r.ok && r.repeat))
       recordAction(
         auditActorOf(req),
@@ -711,7 +730,11 @@ export async function handleApprovalRoutes(
       );
     changed(deps);
     if (r.ok) {
-      sendJson(res, { ok: true, ...approvalView(r.approval) });
+      sendJson(res, {
+        ok: true,
+        ...approvalView(r.approval),
+        ...(again ? { dontAsk: again } : {}),
+      });
       forgetOnce(r.approval);
     } else
       refuse(
@@ -826,6 +849,20 @@ export function notePolicyRun(
     text: `${name} did this without your Allow: ${a.summary}`,
     msg: { key: "bell.m.policyRan", vars: { name, what: a.summary } },
     link: "/agents",
+  });
+}
+export function noteDontAsk(
+  store: Pick<NotificationStore, "add">,
+  a: { action: string; id: string },
+  project: string | undefined,
+): void {
+  store.add({
+    kind: "service",
+    subject: `record:dont-ask-${a.id}`,
+    scope: `workspace/${project ?? "den-server"}`,
+    text: `You stopped Den asking about ${a.action}. It runs and tells you now.`,
+    msg: { key: "bell.m.dontAsk", vars: { kind: a.action } },
+    link: `/?settings=agents.approvals_writes.${a.action}`,
   });
 }
 export type ApprovalRouteDeps = Parameters<typeof handleApprovalRoutes>[4];

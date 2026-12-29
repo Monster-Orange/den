@@ -1,0 +1,319 @@
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "@jest/globals";
+import * as fs from "fs";
+import * as http from "http";
+import type { AddressInfo } from "net";
+import * as os from "os";
+import * as path from "path";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
+import {
+  policyFor,
+  readPolicySetting,
+  writeTargets,
+  type PolicySetting,
+} from "../../../src/approvals/approval-policy.js";
+import {
+  createApprovalQueue,
+  handleApprovalRoutes,
+  type HeldActions,
+} from "../../../src/approvals/approval-routes.js";
+import { dontAskDeps, type PolicyAsk } from "../../../src/approvals/dont-ask.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
+import {
+  setPrincipal,
+  type GuardResult,
+  type Principal,
+} from "../../../src/sign-in/request-guard.js";
+import {
+  APPROVE_KEY_HEADER,
+  approveKeyHash,
+} from "../../../src/sign-in/web-session.js";
+
+const AK = "k".repeat(43);
+const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-dontask-"));
+let install: PolicySetting = {};
+let project: PolicySetting | undefined;
+let saveFails = false;
+const ran: Record<string, unknown>[] = [];
+const notes: string[] = [];
+
+const held = (action: string) => ({
+  check: (a: Record<string, unknown>) => ({
+    ok: true as const,
+    args: a,
+    summary: `${action} ${String(a.name ?? "")}`,
+    params: {},
+    details: [],
+    ...(a.outside === true ? { personOnly: true } : {}),
+    ...(a.area ? { areas: [a.area] } : {}),
+  }),
+  run: async (a: Record<string, unknown>) => {
+    ran.push(a);
+    return { ok: true };
+  },
+});
+const actions = {
+  agent_create: held("agent_create"),
+  approval_policy: held("approval_policy"),
+} as unknown as HeldActions;
+const queue = createApprovalQueue(actions, () => stateDir);
+
+const policy = (
+  action: string,
+  workspace: string | undefined,
+  widens: boolean,
+  ask: PolicyAsk | undefined,
+  over?: PolicySetting,
+) =>
+  policyFor(action, {
+    widens,
+    areas: ask?.areas,
+    install: over ?? readPolicySetting(install),
+    project,
+    targets: writeTargets(action, ask?.args ?? {}, workspace),
+  });
+
+const dontAsk = dontAskDeps({
+  stateDir: () => stateDir,
+  policy,
+  read: () => install,
+  write: (next) => {
+    if (saveFails) throw new Error("disk full");
+    install = next;
+  },
+  note: (a) => notes.push(a.action),
+});
+
+let server: http.Server;
+let base = "";
+
+function principalFor(req: http.IncomingMessage): Principal {
+  if (req.headers["x-test-agent"])
+    return {
+      kind: "agent",
+      actor: "agent:asker",
+      workspace: "north",
+      grants: [],
+      session: { name: "acme-north:asker" },
+    } as Principal;
+  return { kind: "person-browser", session: "s1" } as Principal;
+}
+
+beforeAll(async () => {
+  mintActorToken(stateDir, {
+    agentId: "asker",
+    workspace: "north",
+    sessionName: "acme-north:asker",
+  });
+  server = http.createServer((req, res) => {
+    const p = principalFor(req);
+    setPrincipal(req, p);
+    const guard = {
+      ok: true,
+      principal: p,
+      via: "loopback",
+      beyond: false,
+      session: { key: "s1", csrf: "c", approveKeyHash: approveKeyHash(AK) },
+    } as unknown as Extract<GuardResult, { ok: true }>;
+    void handleApprovalRoutes(
+      req,
+      res,
+      new URL(req.url!, "http://x").pathname,
+      guard,
+      {
+        queue,
+        actions,
+        enabled: () => true,
+        changed: () => undefined,
+        policy,
+        dontAsk,
+      },
+    ).then((handled) => {
+      if (!handled) {
+        res.writeHead(404);
+        res.end();
+      }
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, "localhost", r));
+  base = `http://localhost:${(server.address() as AddressInfo).port}`;
+});
+afterAll(async () => {
+  await new Promise((r) => server.close(r));
+  fs.rmSync(stateDir, { recursive: true, force: true });
+});
+beforeEach(() => {
+  for (const a of queue.pending()) void queue.decide(a.id, "deny", "s1");
+  install = { policy: "ask" };
+  project = undefined;
+  saveFails = false;
+  ran.length = 0;
+  notes.length = 0;
+});
+
+interface View {
+  id: string;
+  state: string;
+  choices?: string[];
+  dontAsk?: { kind: string; ok: boolean; error?: string };
+}
+
+const post = async (url: string, body: unknown, agent: boolean) => {
+  const r = await fetch(`${base}${url}`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(agent ? { "x-test-agent": "1" } : { [APPROVE_KEY_HEADER]: AK }),
+    },
+    body: JSON.stringify(body),
+  });
+  return (await r.json()) as View;
+};
+const ask = (
+  args: Record<string, unknown> = {},
+  o: { action?: string; anyway?: boolean } = {},
+) =>
+  post(
+    "/api/approvals",
+    {
+      action: o.action ?? "agent_create",
+      args,
+      ...(o.anyway ? { ask: true, note: "a look first" } : {}),
+    },
+    true,
+  );
+const decide = (id: string, decision: "allow" | "deny", again = true) =>
+  post(
+    `/api/approvals/${id}/decide`,
+    { decision, ...(again ? { choices: { dont_ask: true } } : {}) },
+    false,
+  );
+const trail = () =>
+  recentActions()
+    .map((e) => `${e.verb} ${e.detail}`)
+    .join("\n");
+
+describe("issue 3131: don't ask again for a kind of write", () => {
+  it("a plain ask offers the choice", async () => {
+    const a = await ask();
+    expect(a.state).toBe("pending");
+    expect(a.choices).toEqual(["dont_ask"]);
+  });
+
+  it("choosing it allows, saves notify, and the next one runs unasked", async () => {
+    const first = await ask({ name: "one" });
+    const done = await decide(first.id, "allow");
+    expect(done.state).toBe("done");
+    expect(done.dontAsk).toEqual({ kind: "agent_create", ok: true });
+    expect(ran).toEqual([{ name: "one" }]);
+    expect(install.writes).toEqual({ agent_create: "notify" });
+    expect(notes).toEqual(["agent_create"]);
+    expect(dontAsk.marks().agent_create).toEqual(expect.any(String));
+
+    const next = await ask({ name: "two" });
+    expect(next.state).toBe("done");
+    expect(trail()).toContain("(approvals.writes.agent_create)");
+  });
+
+  it("the row set back to ask makes the next one wait again", async () => {
+    install = { policy: "notify", writes: { agent_create: "ask" } };
+    const a = await ask();
+    expect(a.state).toBe("pending");
+    expect(a.choices).toEqual(["dont_ask"]);
+  });
+
+  it("a denied ask saves nothing", async () => {
+    const a = await ask();
+    await decide(a.id, "deny");
+    expect(install.writes).toBeUndefined();
+    expect(notes).toEqual([]);
+  });
+
+  it("a failed save still allows and says why", async () => {
+    saveFails = true;
+    const a = await ask();
+    const done = await decide(a.id, "allow");
+    expect(done.state).toBe("done");
+    expect(done.dontAsk).toEqual({
+      kind: "agent_create",
+      ok: false,
+      error: "disk full",
+    });
+  });
+
+  const never: [
+    string,
+    Record<string, unknown>,
+    string | undefined,
+    () => void,
+  ][] = [
+    ["secrets", { area: "secrets" }, undefined, () => undefined],
+    ["deletes", { area: "deletes" }, undefined, () => undefined],
+    ["money", { area: "money" }, undefined, () => undefined],
+    ["the approval policy", {}, "approval_policy", () => undefined],
+    [
+      "outside the sandbox or widening",
+      { outside: true },
+      undefined,
+      () => undefined,
+    ],
+    [
+      "a watched target",
+      {},
+      undefined,
+      () => {
+        install = { ...install, watch: ["project:north"] };
+      },
+    ],
+    [
+      "the critical list",
+      {},
+      undefined,
+      () => {
+        install = { ...install, critical: ["agent_create"] };
+      },
+    ],
+  ];
+
+  it.each(never)(
+    "%s: no choice, and it still asks after one is saved, ask: true or not",
+    async (_name, args, action, set) => {
+      install = {
+        policy: "ask",
+        writes: { [action ?? "agent_create"]: "notify" },
+      };
+      set();
+      for (const anyway of [false, true]) {
+        const a = await ask(args, { action, anyway });
+        expect(a.state).toBe("pending");
+        expect(a.choices).toBeUndefined();
+        await decide(a.id, "deny", false);
+      }
+    },
+  );
+
+  it("no choice where the project's own policy decides", async () => {
+    project = { policy: "ask" };
+    expect((await ask()).choices).toBeUndefined();
+  });
+
+  it("a saved choice wins over ask: true, and is in the audit", async () => {
+    install = { policy: "ask", writes: { agent_create: "notify" } };
+    const a = await ask({ name: "three" }, { anyway: true });
+    expect(a.state).toBe("done");
+    expect(trail()).toContain("(approvals.writes.agent_create)");
+  });
+
+  it("with no saved choice, ask: true waits and offers one", async () => {
+    install = { policy: "notify" };
+    const a = await ask({}, { anyway: true });
+    expect(a.state).toBe("pending");
+    expect(a.choices).toEqual(["dont_ask"]);
+  });
+});

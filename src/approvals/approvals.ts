@@ -1,3 +1,4 @@
+import { DONT_ASK } from "./dont-ask.js";
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -920,7 +921,7 @@ export class ApprovalQueue {
     this.persist();
     const on = Object.fromEntries(
       Object.keys(chosen)
-        .filter((k) => a.choices?.includes(k))
+        .filter((k) => a.choices?.includes(k) && k !== DONT_ASK)
         .map((k) => [k, true as const]),
     );
     if (Object.keys(on).length) a.chosen = Object.freeze(on);
