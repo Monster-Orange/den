@@ -189,7 +189,7 @@ async function services(
     route.fulfill({ json: { ok: true, ...answer } }),
   );
   await p.goto(`${base}/services`);
-  await p.locator(".service-card").first().waitFor({ timeout: 30_000 });
+  await p.locator('[data-svpanel-open="jobs"]').waitFor({ timeout: 30_000 });
   return p;
 }
 
@@ -212,10 +212,12 @@ describe("issue 3420: the Services card and the bell", () => {
         runs: [running("web"), running("jobs", { mainRan: false })],
         failures: [],
       });
-      await p.locator('[data-wt="end"]').nth(1).waitFor();
+      await p.waitForFunction(
+        () => document.querySelectorAll('[data-wt="end"]').length === 2,
+      );
       expect(await p.locator('[data-wt="end"]').count()).toBe(2);
       expect(await p.locator('[data-cmd="up"]:visible').count()).toBe(0);
-      expect(await p.locator(".logs-btn:visible").count()).toBe(2);
+      expect(await p.locator('[data-type="logs"]:visible').count()).toBe(2);
       await shot(p, `running-${width}-${theme}`);
       await p.context().close();
     },
@@ -265,7 +267,7 @@ describe("issue 3420: the Services card and the bell", () => {
       const p = await open(width, theme);
       await shot(p, `card-${width}-${theme}`);
       await p.locator("#den-ap-later").click();
-      await p.locator("[data-bell-btn], #den-bell").first().click();
+      await p.locator("#den-bell").click();
       const row = p.locator(`[data-ap-row="${asked.id}"]`);
       await row.waitFor();
       expect(await row.locator('[data-bell="allow"]').count()).toBe(0);

@@ -29,7 +29,7 @@ afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
 describe("issue 3420: the command a worktree run shows and runs", () => {
   it("is the worktree's own up command", () => {
-    expect(code(folder("a", "npm run feature"))).toBe("npm run feature");
+    expect(code(folder("a", "./run-feature.sh"))).toBe("./run-feature.sh");
   });
 
   it("is refused with a control or text-direction character", () => {
