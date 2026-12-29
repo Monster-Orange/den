@@ -36,6 +36,10 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/whats-new-links-3515.browser.test.ts": [
+      "packages/den-ui/src/whatsnew.js",
+      "packages/den-ui/src/whatsnew.css"
+    ],
     "tests/unit/server/foot-label-3474.browser.test.ts": [
       "packages/den-ui/src/dialog.css",
       "src/page-kit/ui/dialog-den.js"
@@ -2137,6 +2141,7 @@
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
@@ -2366,6 +2371,7 @@
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
         "tests/unit/sign-in/session-cookie-lax.browser.test.ts"
       ],
@@ -2802,6 +2808,7 @@
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
@@ -3311,6 +3318,7 @@
         "tests/unit/server/verify-schedules.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
@@ -3685,6 +3693,7 @@
         "tests/unit/server/verify-schedules.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
@@ -4311,6 +4320,7 @@
         "tests/unit/server/verify-schedules.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
@@ -7984,6 +7994,14 @@
     {
       "when": ["CHANGELOG.md", "src/updates/changelog-parser.ts"],
       "run": ["tests/unit/server/whats-new-dialog.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/whatsnew.css",
+        "packages/den-ui/src/whatsnew.js"
+      ],
+      "run": ["tests/unit/server/whats-new-links-3515.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
