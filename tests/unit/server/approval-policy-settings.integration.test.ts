@@ -138,4 +138,17 @@ describe("issue 160: Settings › the approval policy", () => {
       ).policy,
     ).toBeUndefined();
   });
+
+  it("an agent can't change a project's rows", async () => {
+    const claim = await wsPost(
+      { workspace: "south", approvals_writes: { agent_create: "auto" } },
+      AGENT_CLAIM,
+    );
+    expect(claim.status).toBe(403);
+    const got = await fetch(
+      `${s.base}/api/workspaces/settings?workspace=south`,
+      { headers: denAuth(s.stateDir) },
+    ).then((x) => x.json() as Promise<Record<string, unknown>>);
+    expect(got.approvals_writes ?? {}).toEqual({});
+  });
 });
