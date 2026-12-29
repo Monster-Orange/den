@@ -37,7 +37,6 @@
   ],
   "subjects": {
     "tests/unit/server/draft-delivery-3458.browser.test.ts": [
-      "src/hub-link/hub-delivery-loop.ts",
       "src/hub-link/hub-delivery-work.ts",
       "src/outbox/record-reader.ts",
       "src/outbox/outbox.ts"
@@ -6449,7 +6448,6 @@
     },
     {
       "when": [
-        "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-work.ts",
         "src/outbox/outbox.ts",
         "src/outbox/record-reader.ts"
