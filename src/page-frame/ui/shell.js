@@ -4105,11 +4105,9 @@
       });
     else hideBanner("approvals");
   }
-  window.addEventListener("den:approvals-poll", function (e) {
-    delete ap.later[(ap.want = e.detail)];
-    apPoll();
-  });
-  function apPoll() {
+  window.addEventListener("den:approvals-poll", apPoll);
+  function apPoll(e) {
+    if (e && e.detail) delete ap.later[(ap.want = e.detail)];
     if (VIEW) return;
     if (document.hidden || ap.busy || ap.polling) return;
     ap.polling = true;
