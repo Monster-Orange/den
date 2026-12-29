@@ -147,6 +147,11 @@ describe("edge up detects the drift (the one recreate 0.4.5 needs)", () => {
     };
     const readLimits = edgeCommand(cfg).filter((a) => /readTimeout=/.test(a));
     const old = [...from043, ...readLimits];
+    expect(edgeCommandDrift(old, edgeCommand(cfg))).toEqual([
+      "forwarded-header trust",
+      "upstream idle limit",
+      "API off",
+    ]);
     const drift = edgeCommandDrift(from043, edgeCommand(cfg));
     expect(drift).toEqual([
       "forwarded-header trust",
