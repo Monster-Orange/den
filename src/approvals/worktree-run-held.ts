@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
-import type { HeldAsker, HeldCheck } from "./approval-routes.js";
+import type {
+  HeldAction,
+  HeldAsker,
+  HeldCheck,
+} from "./approval-routes.js";
 import type { AskedBy } from "./approvals.js";
 import { line, reviewLines } from "./review-lines.js";
 import type { RunAsk } from "../projects/worktree-run/runs.js";
@@ -73,6 +77,7 @@ function card(t: Target): HeldCheck {
     },
     summary: `run ${t.address} from its own worktree ${t.dir} (branch ${t.branch}): ${t.command}`,
     params: {
+      doKey: "service_try.worktree",
       service: t.address,
       workspace: t.workspace,
       folder: t.dir,
@@ -148,4 +153,21 @@ export async function startWorktreeRun(
     branch: t.branch,
     command: t.command,
   });
+}
+
+export function withWorktreeRun(
+  plain: HeldAction,
+  run: WorktreeRunDeps | undefined,
+): HeldAction {
+  return {
+    ...plain,
+    check: (a, who, o) =>
+      a.worktree === undefined
+        ? plain.check(a, who, o)
+        : worktreeCard(run, a, who, o).card,
+    run: (a, asked) =>
+      a.worktree === undefined
+        ? plain.run(a, asked)
+        : startWorktreeRun(run, a, asked),
+  };
 }

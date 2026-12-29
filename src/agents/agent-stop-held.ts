@@ -1,3 +1,7 @@
+import {
+  withWorktreeRun,
+  type WorktreeRunDeps,
+} from "../approvals/worktree-run-held.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { attentionWaiting } from "../notifications/notification-service.js";
 import { heldActions, type HeldActionDeps } from "../approvals/held-actions.js";
@@ -57,14 +61,16 @@ export function agentStopAction(
 
 export function heldActionsPlus(
   queue: () => ApprovalQueue | undefined,
-  d: HeldActionDeps,
+  d: HeldActionDeps & { worktreeRun?: WorktreeRunDeps },
 ): HeldActions {
   setRemoveBlockers(stopBlockers(queue));
   void sweepAtStart().catch((e: Error) =>
     console.error(`rehearsal clean-up: ${e.message}`),
   );
+  const held = heldActions(d);
   return {
-    ...heldActions(d),
+    ...held,
+    service_try: withWorktreeRun(held.service_try, d.worktreeRun),
     ...rehearsalActions(),
     agent_stop: agentStopAction(queue),
     agent_restart: liveAgentRestartAction(),

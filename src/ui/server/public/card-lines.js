@@ -18,7 +18,48 @@ export function cardLines(a, lines) {
 const link = ({ href, text }) =>
   Object.assign(document.createElement("a"), { href, textContent: text });
 
+const ownWorktree = (a) => a.action === "service_try" && !!a.params?.folder;
+
+export const bellLines = (a, lines) =>
+  ownWorktree(a) ? [] : cardLines(a, lines);
+
+export function allowButtons(a, tr, esc) {
+  const button = (what, key, cls) =>
+    `<button type="button" class="den-btn${cls}" data-bell="${what}" data-ap="${esc(a.id)}">${esc(tr(key))}</button>`;
+  return ownWorktree(a)
+    ? button("allow-card", "ap.review", "")
+    : button("allow", "bell.ap.allow", " primary") +
+        button("deny", "bell.ap.deny", "");
+}
+
+globalThis.document?.addEventListener("click", (e) => {
+  const b = e.target.closest?.('[data-bell="allow-card"]');
+  if (b)
+    window.dispatchEvent(
+      new CustomEvent("den:approvals-poll", { detail: b.dataset.ap }),
+    );
+});
+
+function fillWorktreeCard(el, all) {
+  const root = el.parentElement;
+  const part = (id) => root.querySelector(`#${id}`);
+  el.textContent = all.slice(0, 3).join("\n");
+  el.hidden = false;
+  part("den-ap-review").hidden = true;
+  const list = document.createElement("ul");
+  list.className = "den-ap-own-list";
+  list.id = "den-ap-lines";
+  for (const line of all.slice(3, -1))
+    list.appendChild(document.createElement("li")).textContent = line;
+  el.after(list);
+  const waits = part("den-ap-waits");
+  waits.textContent = `${all.at(-1)} ${waits.textContent}`;
+}
+
 export function fillCardLines(el, a, lines) {
+  el.parentElement.querySelector("#den-ap-lines")?.remove();
+  el.parentElement.querySelector("#den-ap-review")?.removeAttribute("hidden");
+  if (ownWorktree(a)) return fillWorktreeCard(el, lines(a));
   el.replaceChildren(
     ...cardLines(a, lines).flatMap((parts, i) => [
       ...(i ? ["\n"] : []),

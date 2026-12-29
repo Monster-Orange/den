@@ -3763,8 +3763,7 @@
     var p = a.params || {};
     var key =
       "ap.do." +
-      a.action +
-      (p.folder && a.action === "service_try" ? ".worktree" : "") +
+      (p.doKey || a.action) +
       (p.newText ? ".text" : "") +
       (p.isNew
         ? ".new"
@@ -3838,7 +3837,6 @@
           "</div>" +
           '<button type="button" class="den-btn" id="den-ap-review" aria-expanded="false" aria-controls="den-ap-det"></button>' +
           '<pre class="den-ap-det" id="den-ap-det" hidden></pre>' +
-          '<ul class="den-ap-own-list" id="den-ap-lines"></ul>' +
           '<p class="help" id="den-ap-waits"></p>' +
           '<p class="err" id="den-ap-err" role="alert" hidden></p>',
         start: '<span class="help" id="den-ap-more"></span>',
@@ -3879,11 +3877,6 @@
     ap.dlg = d;
     return d;
   }
-  window.denApOpen = function (id) {
-    delete ap.later[id];
-    ap.want = id;
-    apPoll();
-  };
   function apLater() {
     if (ap.shown) ap.later[ap.shown.id] = 1;
     apClose();
@@ -3913,10 +3906,7 @@
     var note = $("den-ap-note");
     note.hidden = !a.note;
     note.textContent = a.note ? t("ap.says") + " “" + a.note + "”" : "";
-    var wt = a.action === "service_try" && !!(a.params || {}).folder;
-    var lines = apDetailLines(a);
-    $("den-ap-det").textContent = (wt ? lines.slice(0, 3) : lines).join("\n");
-    if (!wt) import("/card-lines.js").then(function (m) { if (ap.shown === a) m.fillCardLines($("den-ap-det"), a, apDetailLines); }).catch(function () {});
+    $("den-ap-det").textContent = apDetailLines(a).join("\n"); import("/card-lines.js").then(function (m) { if (ap.shown === a) m.fillCardLines($("den-ap-det"), a, apDetailLines); }).catch(function () {});
     var own = a.ownMode || [];
     $("den-ap-own").hidden = !own.length;
     $("den-ap-own-h").textContent = own.length ? t("ap.own.h") : "";
@@ -3927,17 +3917,10 @@
       li.textContent = t("ap.own.item", { agent: o.agent, mode: o.mode });
       ol.appendChild(li);
     });
-    var ul = $("den-ap-lines");
-    ul.textContent = "";
-    ul.hidden = !wt;
-    (wt ? lines.slice(3, -1) : []).forEach(function (l) {
-      ul.appendChild(document.createElement("li")).textContent = l;
-    });
-    $("den-ap-review").hidden = wt;
     $("den-ap-follow-row").hidden = (a.choices || []).indexOf("follow") < 0;
     $("den-ap-follow-l").textContent = t("ap.own.follow");
     if (!same) $("den-ap-follow").checked = false;
-    $("den-ap-waits").textContent = (wt ? lines[lines.length - 1] + " " : "") + t("ap.waits", {
+    $("den-ap-waits").textContent = t("ap.waits", {
       time: localTime(a.expiresAt),
     });
     var moreEl = $("den-ap-more");
@@ -3946,7 +3929,7 @@
     $("den-ap-deny").textContent = t("ap.deny");
     $("den-ap-allow").textContent = t("ap.allow");
     if (!same) {
-      $("den-ap-det").hidden = !wt;
+      $("den-ap-det").hidden = true;
       $("den-ap-review").textContent = t("ap.review");
       $("den-ap-review").setAttribute("aria-expanded", "false");
       $("den-ap-err").hidden = true;
@@ -4122,7 +4105,8 @@
       });
     else hideBanner("approvals");
   }
-  window.addEventListener("den:approvals-poll", function () {
+  window.addEventListener("den:approvals-poll", function (e) {
+    delete ap.later[(ap.want = e.detail)];
     apPoll();
   });
   function apPoll() {
@@ -4138,17 +4122,12 @@
           return !ap.later[a.id] && !ap.answered[a.id];
         });
         if (!open.length) return apClose();
-        var want = ap.want;
+        var want = ap.want || (ap.shown || {}).id;
         ap.want = null;
         var cur =
-          open.filter(function (a) {
+          open.find(function (a) {
             return a.id === want;
-          })[0] ||
-          (ap.shown &&
-            open.filter(function (a) {
-              return a.id === ap.shown.id;
-            })[0]) ||
-          open[0];
+          }) || open[0];
         apShow(cur, open.length - 1);
       },
       function () {

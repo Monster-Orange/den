@@ -1,5 +1,9 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
-import { worktreeServer } from "../../projects/worktree-run/server.js";
+import {
+  declaredCommand,
+  serviceTarget,
+} from "../../projects/service-target.js";
+import { startWorktreeRuns } from "./worktree-runs-wiring.js";
 import {
   handleWorktreeRunRoutes,
   isWorktreeRunPath,
@@ -4171,18 +4175,6 @@ async function handleClaim(
 const LOGIN_WAIT_PATH = /^\/api\/web\/logins\/([A-Za-z0-9_-]{16,64})$/;
 const LOGIN_WAITS = new LoginWaits();
 
-function declaredCommand<T>(
-  commands: Record<string, Record<string, T> | undefined> | undefined,
-  env: string,
-  cmd: string,
-): T | undefined {
-  const own = (o: object | undefined, k: string) =>
-    o !== undefined && Object.prototype.hasOwnProperty.call(o, k);
-  if (!own(commands, env)) return undefined;
-  const forEnv = commands![env];
-  return own(forEnv, cmd) ? forEnv![cmd] : undefined;
-}
-
 function reportRouteDeps(): ReportRouteDeps {
   return {
     settings: () =>
@@ -4333,33 +4325,7 @@ function webUrlSetDeps(): Parameters<typeof webUrlSetAction>[0] {
   };
 }
 
-const worktrees = worktreeServer({
-  urlFor: (resolved) => {
-    const manifest = readManifest(resolved.repoPath);
-    if (!manifest) return null;
-    const health = manifest.services?.[resolved.subsystem]?.health?.local;
-    return openUrlFor({
-      manifest,
-      subsystem: resolved.subsystem,
-      repoName: resolved.repoName,
-      env: "local",
-      healthUrl: health && "url" in health ? health.url : null,
-      ...stackEdgeLink(),
-    });
-  },
-  env: () => getSudoEnv(),
-  prewarm: () => prewarmSudo(),
-  endedAgents: async (agents) =>
-    (
-      await import("../../notifications/notification-service.js")
-    ).endedAgents(agents),
-});
-
-function sweepWorktreeRuns(): void {
-  void worktrees
-    .sweep()
-    .catch((e) => serverLog(`worktree runs: ${(e as Error).message}`));
-}
+const worktrees = startWorktreeRuns(serverLog);
 
 function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
@@ -4377,49 +4343,7 @@ function approvalDeps(): ApprovalDeps {
         name,
       ),
     defaultWorkspace: requireProject,
-    serviceTarget: (service, ws) => {
-      const resolved = resolveService(service, ws);
-      if (!resolved)
-        return {
-          ok: false,
-          error: `Den doesn't know a service "${service}"${ws ? ` in project "${ws}"` : ""}; the services tool lists what it runs`,
-        };
-      const held = worktrees
-        .runs()
-        .find((r) => r.address === resolved.address);
-      if (held)
-        return {
-          ok: false,
-          error: `${resolved.address} is running from ${held.agent}'s worktree: it can be started again when that run ends`,
-        };
-      const manifest = readManifest(resolved.repoPath);
-      const refusal = placementRefusal(
-        resolved.address,
-        servicePlacement(manifest, resolved.subsystem, "local"),
-        (e) => isProductionEnv(e),
-        "up",
-      );
-      if (refusal) return { ok: false, error: refusal };
-      const def = manifest
-        ? declaredCommand(
-            manifest.services?.[resolved.subsystem]?.commands,
-            "local",
-            "up",
-          )
-        : undefined;
-      if (def && isInteractiveServiceCommand(def))
-        return {
-          ok: false,
-          error: `"up" for ${resolved.address} needs an interactive terminal, which Den's tools don't have: its "up" can't be run from here`,
-        };
-      const command =
-        def === undefined ? undefined : typeof def === "string" ? def : def.cmd;
-      return {
-        ok: true,
-        address: resolved.address,
-        ...(command ? { command } : {}),
-      };
-    },
+    serviceTarget: (service, ws) => serviceTarget(service, ws, worktrees),
     worktreeRun: worktrees,
     tryService: async (address, ws) => {
       const resolved = resolveService(address, ws);
@@ -10150,8 +10074,6 @@ function sweepEdgeAccess(): void {
 }
 sweepEdgeAccess();
 setInterval(sweepEdgeAccess, EDGE_ACCESS_SWEEP_MS).unref();
-setInterval(sweepWorktreeRuns, 15_000).unref();
-sweepWorktreeRuns();
 
 try {
   if (dropStaleEnvTokenRecord({ stateDir: getStateDir() }))

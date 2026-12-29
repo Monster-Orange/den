@@ -36,6 +36,13 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/worktree-run-card.browser.test.ts": [
+      "src/approvals/worktree-run-held.ts",
+      "src/ui/server/public/card-lines.js",
+      "src/ui/server/public/bell.js",
+      "src/ui/server/public/services-worktree.js",
+      "src/page-frame/ui/shell.js"
+    ],
     "tests/unit/server/compose-container-log-3418.integration.test.ts": [
       "src/projects/environment-manager/compose-container.ts",
       "src/projects/environment-manager/service-container.ts",

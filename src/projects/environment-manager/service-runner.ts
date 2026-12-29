@@ -1,5 +1,6 @@
 import { rememberSecretValues } from "../../secrets/secret-values.js";
 import { runHolding } from "../worktree-run/store.js";
+import { serviceTab } from "./service-tab.js";
 import { requireProject } from "./require-project.js";
 import { repoHasRuntime } from "../repo-kind.js";
 import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
@@ -20,11 +21,9 @@ import {
 } from "../../shared/process/spawn-streaming.js";
 import { isProductionEnv, readUserConfig } from "../../shared/den-config.js";
 import { placementRefusal, servicePlacement } from "../manifest/placement.js";
-import { lookupTab, recordTab, forgetTab } from "../../sessions/cli-tabs.js";
+import { lookupTab, forgetTab } from "../../sessions/cli-tabs.js";
 import {
   closeTab,
-  openTab,
-  resolveTerminalApp,
   shellQuote,
 } from "../../sessions/terminal/tabs.js";
 import { readCatalog } from "./catalog.js";
@@ -2012,48 +2011,14 @@ export function runServiceCommand(
     return { proc, detachable: false, interactive: true };
   }
 
-  const closeExistingTab = (): void => {
-    const existing = lookupTab(resolved.address);
-    if (!existing) return;
-    try {
-      closeTab(existing.tabId, existing.terminalApp);
-      forgetTab(resolved.address);
-    } catch (error) {
-      onLine(`Warning: ${(error as Error).message}`);
-    }
-  };
-
-  const openCommandInTab = (commandToOpen: string): RunCommandResult => {
-    try {
-      const terminalApp = resolveTerminalApp(readUserConfig().terminal);
-      const tab = openTab({
-        cmd: commandToOpen,
-        cwd: repoPath,
-        label: resolved.address,
-        terminalApp,
-        env: tabEnv,
-      });
-      recordTab(resolved.address, {
-        ...tab,
-        cwd: repoPath,
-        command: commandToOpen,
-      });
-      onLine(
-        `-> opened ${tab.terminalApp === "iterm2" ? "iTerm2" : "Terminal"} tab for ${resolved.address}`,
-      );
-      closeAsync(0);
-      return {
-        proc: new EventEmitter() as unknown as ChildProcess,
-        detachable: false,
-        interactive: false,
-        tab,
-      };
-    } catch (error) {
-      onLine(`Error: ${(error as Error).message}`);
-      closeAsync(1);
-      return dummy();
-    }
-  };
+  const { closeExistingTab, openCommandInTab } = serviceTab({
+    address: resolved.address,
+    cwd: repoPath,
+    env: tabEnv,
+    onLine,
+    closeAsync,
+    dummy,
+  });
 
   if (useTab && command === "up") {
     return openCommandInTab(cmdString);

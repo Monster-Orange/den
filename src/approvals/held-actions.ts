@@ -1,9 +1,4 @@
 import { line, reviewLines, type ReviewLine } from "./review-lines.js";
-import {
-  startWorktreeRun,
-  worktreeCard,
-  type WorktreeRunDeps,
-} from "./worktree-run-held.js";
 import { heldOpAction as op, type HeldOp } from "./held-op.js";
 import * as host from "./host-held-actions.js";
 import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
@@ -66,7 +61,6 @@ export interface HeldActionDeps extends host.HostHeldDeps {
     | { ok: true; address: string; command?: string }
     | { ok: false; error: string };
   tryService: (address: string, workspace?: string) => Promise<TryResult>;
-  worktreeRun?: WorktreeRunDeps;
   restartDen?: (
     reason: string,
     asked?: AskedBy,
@@ -355,9 +349,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
   };
 
   const serviceTry: HeldAction = {
-    check(a, who, o): HeldCheck {
-      if (a.worktree !== undefined)
-        return worktreeCard(d.worktreeRun, a, who, o).card;
+    check(a, _who, o): HeldCheck {
       const service = str(a.service);
       if (!service)
         return { ok: false, error: "give service: <repo> or <repo>/<service>" };
@@ -428,9 +420,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         ]),
       };
     },
-    async run(a, asked) {
-      if (a.worktree !== undefined)
-        return startWorktreeRun(d.worktreeRun, a, asked);
+    async run(a) {
       const workspace = wsArg(a.workspace);
       if (workspace && !d.workspaceActive(workspace))
         d.activateWorkspace(workspace);

@@ -1,4 +1,4 @@
-import { cardLines } from "./card-lines.js";
+import { allowButtons, bellLines } from "./card-lines.js";
 import { formatTime, formatTitle } from "/kit/time.js";
 import { bellPanelHtml } from "/kit/shell-html.js";
 import { clickLike, hydrateBell } from "/kit/shell-client.js";
@@ -213,11 +213,9 @@ function allowRowHtml(w, open) {
           time: formatTime(w.expiresAt),
         })
       : "";
-  const reviewOnly = w.action === "service_try" && !!w.params?.folder;
-  const lines =
-    window.denApDetailLines && !reviewOnly
-      ? cardLines(w, window.denApDetailLines)
-      : [];
+  const lines = window.denApDetailLines
+    ? bellLines(w, window.denApDetailLines)
+    : [];
   const det = `den-bell-det-${w.id}`;
   const review = lines.length
     ? `<button type="button" class="den-bell-rv" data-bell="review" data-ap="${esc(w.id)}" aria-expanded="${open ? "true" : "false"}" aria-controls="${esc(det)}">${esc(tr(open ? "ap.hide" : "ap.review"))}</button>` +
@@ -234,10 +232,7 @@ function allowRowHtml(w, open) {
     `<div class="den-bell-row den-bell-allow" data-kind="allow" data-ap-row="${esc(w.id)}">` +
     `<span class="den-dot warn" aria-hidden="true"></span>` +
     `<span class="den-bell-t">${esc(text)}${waits ? `<span class="den-bell-sub">${esc(waits)}</span>` : ""}${review}</span>` +
-    (reviewOnly
-      ? `<button type="button" class="den-btn" data-bell="allow-card" data-ap="${esc(w.id)}">${esc(tr("ap.review"))}</button>`
-      : `<button type="button" class="den-btn primary" data-bell="allow" data-ap="${esc(w.id)}">${esc(tr("bell.ap.allow"))}</button>` +
-        `<button type="button" class="den-btn" data-bell="deny" data-ap="${esc(w.id)}">${esc(tr("bell.ap.deny"))}</button>`) +
+    allowButtons(w, tr, esc) +
     `</div>`
   );
 }
@@ -774,10 +769,6 @@ export function initBell(doc = document) {
     }
     if (await runRowAct(what, el)) {
       await refresh();
-      return;
-    }
-    if (what === "allow-card") {
-      window.denApOpen?.(el.dataset.ap);
       return;
     }
     if (what === "review") {
