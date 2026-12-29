@@ -9,7 +9,9 @@ let watching = false;
 
 function pick(row, value) {
   const radio = row.querySelector(`input[type="radio"][value="${value}"]`);
-  if (radio) radio.checked = true;
+  if (!radio) return;
+  radio.checked = true;
+  radio.focus();
 }
 
 function preview(row, button) {
@@ -45,7 +47,7 @@ function watchFollowAll() {
   watching = true;
   document.addEventListener("click", (e) => {
     const button = e.target.closest?.("[data-follow-all]");
-    if (button) setTimeout(() => void queued(button));
+    if (button) void queued(button);
   });
   document.addEventListener("change", (e) => {
     const row = e.target.closest?.("[data-dn-row]");

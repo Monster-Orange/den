@@ -193,6 +193,9 @@ describe("issue 3512: two choices on the install and project rows", () => {
       await row.locator('[data-follow-line="same"]').waitFor();
       expect(await checked.getAttribute("value")).toBe("auto");
       expect(await follow.isVisible()).toBe(false);
+      expect(
+        await checked.evaluate((el) => el === el.ownerDocument.activeElement),
+      ).toBe(true);
       await p.locator('dialog[open] [data-dn-foot="cancel"]').click();
       const yes = await p.locator("#dn-settings").getAttribute("data-dn-yes");
       await p
@@ -203,12 +206,25 @@ describe("issue 3512: two choices on the install and project rows", () => {
       row = await openSettingRow(p, s.base, key, { project: "north" });
       await row.locator('[data-follow-line="here"]').waitFor();
       expect(await checked.getAttribute("value")).toBe("ask");
-      await follow.click();
+      expect(
+        await follow.evaluate((el) => {
+          (el as unknown as { click(): void }).click();
+          return el
+            .closest("[data-dn-row]")!
+            .querySelector('[role="radiogroup"] input:checked')!
+            .getAttribute("value");
+        }),
+      ).toBe("auto");
       await row.locator('input[type="radio"][value="ask"]').check({
         force: true,
       });
       await follow.waitFor();
       expect(await line.getAttribute("data-follow-line")).toBe("here");
+      await pressFooterSave(p);
+      row = await openSettingRow(p, s.base, key, { project: "north" });
+      await row.locator('[data-follow-line="here"]').waitFor();
+      expect(await checked.getAttribute("value")).toBe("ask");
+      posts.length = 0;
       await follow.click();
       await row.locator('[data-follow-line="same"]').waitFor();
       const changed = p.locator("dialog[open] [data-dn-changed]");
