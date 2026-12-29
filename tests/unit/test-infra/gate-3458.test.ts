@@ -63,6 +63,16 @@ describe("gate/3458: each clause passes on a sound Den and fails on its planted 
     ]);
   });
 
+  it("says the watch was not made, not that a message was lost", () => {
+    const [first, second] = bed("no-watch").rows;
+    expect([first.ok, second.ok]).toEqual([false, true]);
+    expect(JSON.parse(first.detail).error).toMatch(/^watch not made:/);
+  });
+
+  it("writes the file only once the watch exists, however late", () => {
+    expect(oks("late-watch")).toEqual([true, true, true]);
+  });
+
   it("draws screens Den reads as the stub would show them", () => {
     const { words, suggested, empty } = bed(null).screens;
     const rt = getRuntime("den-claude");

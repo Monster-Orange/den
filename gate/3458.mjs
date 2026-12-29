@@ -8,12 +8,15 @@ export const clauses = [
   "a message to an idle agent arrives after a slash command that has ended",
 ];
 export const items = [3458, 2976];
-export const timeoutMs = 420000;
+export const matrix = { browsers: ["chromium"], widths: [1280] };
+export const timeoutMs = 600000;
 
 const ID = "gate-3458-idle";
 const ARRIVE_MS = 75000;
 const SETTLE_MS = 5000;
-const DRAW_MS = 3000;
+const DRAW_MS = 15000;
+const SHOWN_MS = 1000;
+const WATCH_MS = 30000;
 const WORDS = "run the tests";
 const SUGGESTED = "commit this change";
 const DRAFT = "zq";
@@ -60,16 +63,33 @@ const reads = (ctx, row) =>
       )
     : [];
 
+const since = (ctx) => new Date(ctx.now()).toISOString();
+
+const logged = (ctx, k, from) => ctx.stubLog(ID, { since: from, k }) ?? [];
+
 async function draw(ctx, a, screen) {
+  const from = since(ctx);
   a.line(`/print ${JSON.stringify(screen).slice(1, -1)}`);
-  await ctx.sleep(DRAW_MS);
+  const shown = () => logged(ctx, "print", from).length > 0;
+  if ((await ctx.until(shown, DRAW_MS)) == null)
+    throw new Error("screen not drawn: the stub logged no print");
+  await ctx.sleep(SHOWN_MS);
 }
 
 async function watch(ctx, a, dir, name) {
   const file = path.join(dir, name);
+  const from = since(ctx);
+  const answer = () =>
+    logged(ctx, "sh", from).find((x) =>
+      String(x.v?.cmd).includes("--call github_watch"),
+    )?.v;
   a.mcp("github_watch", { file });
-  await ctx.sleep(DRAW_MS);
-  return file;
+  await ctx.until(() => !!answer(), WATCH_MS);
+  const got = answer();
+  if (got?.status === 0 && /\bfw-[0-9a-f]{8}\b/.test(got.out)) return file;
+  throw new Error(
+    `watch not made: ${got ? `exit ${got.status} ${got.err || got.out}` : "no answer from github_watch"}`,
+  );
 }
 
 const fire = (file) => fs.writeFileSync(file, "x");
@@ -102,8 +122,6 @@ async function seen(ctx, a, name, since) {
   };
 }
 
-const since = (ctx) => new Date(ctx.now()).toISOString();
-
 async function words(ctx, a, dir, stamp) {
   const name = `g3458-words-${stamp}`;
   await draw(ctx, a, SCREENS.words);
@@ -132,13 +150,16 @@ async function typeAsPerson(ctx, a) {
   await page.keyboard.press("Escape");
   await ctx.sleep(200);
   await page.keyboard.press("Escape");
-  await ctx.sleep(1000);
-  const keys = a
-    .typed({ since: from })
-    .map((k) => k.text)
-    .join("");
+  const typed = () => {
+    const keys = a
+      .typed({ since: from })
+      .map((k) => k.text)
+      .join("");
+    return keys.includes("z") && keys.includes("q");
+  };
+  const got = await ctx.until(typed, DRAW_MS);
   await ctx.goto(page, "/");
-  return keys.includes("z") && keys.includes("q");
+  return got != null;
 }
 
 async function draft(ctx, a, dir, stamp) {
@@ -206,10 +227,10 @@ export async function run(ctx, state) {
   const a = ctx.agent(ID);
   a.start("tester");
   if ((await a.running(60000)) == null) return { notStarted: true };
-  await ctx.sleep(DRAW_MS);
-  const dir = (ctx.stubLog(ID, { k: "start" }) ?? []).findLast(
-    (x) => x?.v?.filesDir,
-  )?.v.filesDir;
+  const started = () =>
+    (ctx.stubLog(ID, { k: "start" }) ?? []).findLast((x) => x?.v?.filesDir);
+  await ctx.until(() => !!started(), DRAW_MS);
+  const dir = started()?.v.filesDir;
   if (!dir) return { notStarted: true };
   const stamp = ctx.now().toString(36);
   const out = {};
@@ -233,7 +254,8 @@ const row = (clause, ok, facts) => ({
   detail: JSON.stringify(facts ?? null).slice(0, 600),
 });
 
-export function expect(r) {
+export function expect(cells) {
+  const r = cells?.[0]?.result;
   if (r?.unsupported)
     return clauses.map((clause) => ({
       clause,

@@ -5,12 +5,17 @@ import * as path from "node:path";
 export function fakeDen(fault = null) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate3458-"));
   const transcript = path.join(dir, "t.jsonl");
-  const log = [{ k: "start", v: { filesDir: dir } }];
+  let clock = 1_800_000_000_000;
+  const log = [];
+  const note = (k, v) => log.push({ t: new Date(clock).toISOString(), k, v });
+  note("start", { filesDir: dir });
   const outbox = [];
+  const pending = [];
   const watched = [];
   let screen = "";
   let keys = [];
   let slashed = false;
+  let asked = 0;
   let drafted = false;
   let state = null;
   const rec = (o) => fs.appendFileSync(transcript, `${JSON.stringify(o)}\n`);
@@ -18,7 +23,21 @@ export function fakeDen(fault = null) {
     (fault === "words-hold" && screen.includes("run the tests")) ||
     (fault === "faint-counts" && drafted && screen.includes("\x1b[2m")) ||
     (fault === "slash-reads-busy" && slashed);
-  const step = () => {
+  const register = () => {
+    for (const p of [...pending]) {
+      if (p.wait-- > 0) continue;
+      pending.splice(pending.indexOf(p), 1);
+      if (!fs.existsSync(p.file)) watched.push(p.file);
+      note("sh", {
+        cmd: "mcp --call github_watch",
+        status: 0,
+        out: '{"ok":true,"watch":{"id":"fw-0a1b2c3d"}}',
+      });
+    }
+  };
+  const step = (ms = 1000) => {
+    clock += ms;
+    register();
     for (const file of watched) {
       if (!fs.existsSync(file)) continue;
       const name = path.basename(file);
@@ -41,9 +60,13 @@ export function fakeDen(fault = null) {
     remove: () => (state = null),
     line: (text) => {
       screen = JSON.parse(`"${text.slice("/print ".length)}"`);
-      log.push({ k: "input", v: text });
+      note("input", text);
+      note("print", text);
     },
-    mcp: (_tool, args) => watched.push(args.file),
+    mcp: (_tool, args) => {
+      if (fault === "no-watch" && !asked++) return;
+      pending.push({ file: args.file, wait: fault === "late-watch" ? 2 : 0 });
+    },
     shq: (cmd) => {
       slashed = true;
       fs.writeFileSync(/printf x > '([^']+)'/.exec(cmd)[1], "x");
@@ -55,16 +78,24 @@ export function fakeDen(fault = null) {
     focus: async () => undefined,
   };
   const ctx = {
-    now: () => Date.now(),
-    sleep: async () => step(),
-    until: async (pred) => (step(), pred() ? 1 : null),
+    now: () => clock,
+    sleep: async (ms) => step(ms),
+    until: async (pred) => {
+      for (let i = 0; i < 8; i++) {
+        step();
+        if (await pred()) return 1;
+      }
+      return null;
+    },
     agent: () => agent,
     stub: { socket: () => undefined },
-    stubLog: (_id, o) => log.filter((x) => x.k === o.k),
+    stubLog: (_id, o) =>
+      log.filter((x) => x.k === o.k && (!o.since || x.t >= o.since)),
     readBed: () => JSON.stringify({ "gate-3458-idle": outbox }),
     transcriptPath: () => transcript,
     goto: async () => undefined,
-    page: {
+    page: null,
+    newPage: () => ({
       getByRole: () => found,
       keyboard: {
         type: async (text) => {
@@ -73,7 +104,7 @@ export function fakeDen(fault = null) {
         },
         press: async () => undefined,
       },
-    },
+    }),
   };
   return {
     ctx,
