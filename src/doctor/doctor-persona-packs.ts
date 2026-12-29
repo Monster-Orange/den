@@ -1,7 +1,7 @@
 import type { DenConfig } from "../shared/den-config.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
-export const PERSONA_PACKS_SETTINGS_LINK = "/settings?q=hub";
+export const PERSONA_PACKS_SETTINGS_LINK = "/settings#hub";
 
 export function personaPacksRow(config: DenConfig | null): {
   checks: OnboardCheck[];

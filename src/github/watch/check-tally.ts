@@ -105,6 +105,7 @@ export function summary(
   counts: CheckCounts,
   failed: { name: string; url: string }[],
   cancelled: { name: string; url: string }[],
+  runs: { name: string; id: number; conclusion: string }[] = [],
 ): { sum: string; lists: string } {
   const sum =
     `${counts.pass} passed, ${counts.fail} failed, ${counts.skip} skipped` +
@@ -113,8 +114,10 @@ export function summary(
     l.map((f) => `${f.name} (${f.url})`).join("; ");
   const lists =
     (failed.length ? ` Failed: ${list(failed)}.` : "") +
-      (cancelled.length ? ` Cancelled, not passed: ${list(cancelled)}.` : "") ||
-    " All passed.";
+      (cancelled.length ? ` Cancelled, not passed: ${list(cancelled)}.` : "") +
+      (runs.length
+        ? ` Workflow runs that did not succeed: ${runs.map((r) => `${r.name} (run ${r.id}, ${r.conclusion})`).join("; ")}.`
+        : "") || " All passed.";
   return { sum, lists };
 }
 

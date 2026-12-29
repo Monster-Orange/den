@@ -2117,6 +2117,7 @@
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/sign-out-everywhere.browser.test.ts",
@@ -2355,6 +2356,7 @@
         "tests/unit/server/settings-hub-link-all.browser.test.ts",
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-q-focus-2945.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
@@ -2764,6 +2766,7 @@
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
@@ -3264,6 +3267,7 @@
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
@@ -3636,6 +3640,7 @@
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
@@ -3945,6 +3950,7 @@
         "tests/unit/server/settings-hub-review.test.ts",
         "tests/unit/server/term-input.test.ts",
         "tests/unit/server/update-security.test.ts",
+        "tests/unit/shared/github-watch/runs-owed-3462.test.ts",
         "tests/unit/shared/github-watch/watcher.test.ts",
         "tests/unit/test-infra/brittle-prose-2208.test.ts",
         "tests/unit/test-infra/brittle-ratchet.test.ts",
@@ -4258,6 +4264,7 @@
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
@@ -7604,6 +7611,11 @@
         "src/ui/server/keep-running-routes.ts"
       ],
       "run": ["tests/unit/server/settings-token-go.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/known-refusals.ts"],
+      "run": ["tests/unit/server/settings-word-links-3493.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
