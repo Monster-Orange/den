@@ -3332,6 +3332,8 @@
       "Rehearse a database rollback of {service} ({stack}, {project}) on a throwaway copy?",
     "ap.do.image_rollback_keep":
       "Keep {service}'s current image ({stack}, {project}) as a rollback image?",
+    "ap.do.service_try.worktree":
+      "Run {service} from its own worktree",
     "ap.do.service_try": "Start {service}",
     "ap.do.den_restart": "Restart Den ({reason})",
     "ap.do.den_update": "Update Den to {version} ({reason})",
@@ -5686,6 +5688,21 @@
     "svc.none.how": "{cmd} to add a repo.",
     "svc.pin": "Pin {id}",
     "svc.unpin": "Unpin {id}",
+    "svc.wt.from":
+      "From {agent}'s worktree, instead of the main checkout. Ends by {time}.",
+    "svc.wt.fromIdle": "From {agent}'s worktree. Ends by {time}.",
+    "svc.wt.starting": "Starting from {agent}'s worktree…",
+    "svc.wt.restoring": "Starting the main checkout again…",
+    "svc.wt.end": "End run",
+    "svc.wt.ended": "The worktree run of {service} has ended.",
+    "svc.wt.endFailed":
+      "The worktree run of {service} could not be ended: {error}",
+    "svc.wt.noStartBack":
+      "{service} didn't start from {agent}'s worktree ({error}). The main checkout runs again.",
+    "svc.wt.noStart":
+      "{service} didn't start from {agent}'s worktree ({error}).",
+    "svc.wt.mainDown":
+      "The main checkout of {service} didn't start again ({error}).",
     "svc.logs": "logs",
     "svc.notCloned.note": "not cloned yet — run Sync in Projects",
     "svc.sub.note": "managed by its system",

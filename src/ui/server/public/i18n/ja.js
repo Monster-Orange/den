@@ -2542,6 +2542,8 @@
       "{service}（{stack}、{project}）のデータベースのロールバックを使い捨てのコピーで試しますか？",
     "ap.do.image_rollback_keep":
       "{service}（{stack}、{project}）の現在のイメージをロールバック用に残しますか？",
+    "ap.do.service_try.worktree":
+      "{service} を自分の worktree から実行する",
     "ap.do.service_try": "{service} を起動",
     "ap.do.den_restart": "Den を再起動 ({reason})",
     "ap.do.den_update": "Den を {version} に更新 ({reason})",
@@ -5993,6 +5995,17 @@
     "svc.none.how": "{cmd} でリポジトリを追加します。",
     "svc.pin": "{id} を固定",
     "svc.unpin": "{id} の固定を解除",
+    "svc.wt.from": "メインのチェックアウトの代わりに、{agent} の worktree から実行中。{time} までに終了します。",
+    "svc.wt.fromIdle": "{agent} の worktree から実行中。{time} までに終了します。",
+    "svc.wt.starting": "{agent} の worktree から起動中…",
+    "svc.wt.restoring": "メインのチェックアウトを再起動中…",
+    "svc.wt.end": "実行を終了",
+    "svc.wt.ended": "{service} の worktree 実行は終了しました。",
+    "svc.wt.endFailed": "{service} の worktree 実行を終了できませんでした: {error}",
+    "svc.wt.noStartBack":
+      "{service} は {agent} の worktree から起動できませんでした（{error}）。メインのチェックアウトは再び動いています。",
+    "svc.wt.noStart": "{service} は {agent} の worktree から起動できませんでした（{error}）。",
+    "svc.wt.mainDown": "{service} のメインのチェックアウトは再起動できませんでした（{error}）。",
     "svc.logs": "ログ",
     "svc.notCloned.note":
       "まだクローンされていません — プロジェクトで同期を実行してください",

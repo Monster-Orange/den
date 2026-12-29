@@ -3764,6 +3764,7 @@
     var key =
       "ap.do." +
       a.action +
+      (p.folder && a.action === "service_try" ? ".worktree" : "") +
       (p.newText ? ".text" : "") +
       (p.isNew
         ? ".new"
@@ -3877,6 +3878,11 @@
     ap.dlg = d;
     return d;
   }
+  window.denApOpen = function (id) {
+    delete ap.later[id];
+    ap.want = id;
+    apPoll();
+  };
   function apLater() {
     if (ap.shown) ap.later[ap.shown.id] = 1;
     apClose();
@@ -3906,9 +3912,12 @@
     var note = $("den-ap-note");
     note.hidden = !a.note;
     note.textContent = a.note ? t("ap.says") + " “" + a.note + "”" : "";
-    $("den-ap-det").textContent = apDetailLines(a).join("\n"); import("/card-lines.js").then(function (m) { if (ap.shown === a) m.fillCardLines($("den-ap-det"), a, apDetailLines); }).catch(function () {});
+    var wt = a.action === "service_try" && !!(a.params || {}).folder;
+    var lines = apDetailLines(a);
+    $("den-ap-det").textContent = (wt ? lines.slice(0, 3) : lines).join("\n");
+    if (!wt) import("/card-lines.js").then(function (m) { if (ap.shown === a) m.fillCardLines($("den-ap-det"), a, apDetailLines); }).catch(function () {});
     var own = a.ownMode || [];
-    $("den-ap-own").hidden = !own.length;
+    $("den-ap-own").hidden = !own.length && !wt;
     $("den-ap-own-h").textContent = own.length ? t("ap.own.h") : "";
     var ol = $("den-ap-own-list");
     ol.textContent = "";
@@ -3917,10 +3926,14 @@
       li.textContent = t("ap.own.item", { agent: o.agent, mode: o.mode });
       ol.appendChild(li);
     });
+    (wt ? lines.slice(3, -1) : []).forEach(function (l) {
+      ol.appendChild(document.createElement("li")).textContent = l;
+    });
+    $("den-ap-review").hidden = wt;
     $("den-ap-follow-row").hidden = (a.choices || []).indexOf("follow") < 0;
     $("den-ap-follow-l").textContent = t("ap.own.follow");
     if (!same) $("den-ap-follow").checked = false;
-    $("den-ap-waits").textContent = t("ap.waits", {
+    $("den-ap-waits").textContent = (wt ? lines[lines.length - 1] + " " : "") + t("ap.waits", {
       time: localTime(a.expiresAt),
     });
     var moreEl = $("den-ap-more");
@@ -3929,7 +3942,7 @@
     $("den-ap-deny").textContent = t("ap.deny");
     $("den-ap-allow").textContent = t("ap.allow");
     if (!same) {
-      $("den-ap-det").hidden = true;
+      $("den-ap-det").hidden = !wt;
       $("den-ap-review").textContent = t("ap.review");
       $("den-ap-review").setAttribute("aria-expanded", "false");
       $("den-ap-err").hidden = true;
@@ -4121,7 +4134,12 @@
           return !ap.later[a.id] && !ap.answered[a.id];
         });
         if (!open.length) return apClose();
+        var want = ap.want;
+        ap.want = null;
         var cur =
+          open.filter(function (a) {
+            return a.id === want;
+          })[0] ||
           (ap.shown &&
             open.filter(function (a) {
               return a.id === ap.shown.id;

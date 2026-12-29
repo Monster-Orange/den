@@ -49,8 +49,20 @@ export interface WorktreeServerDeps {
   now?: () => number;
 }
 
+export interface RunFailure {
+  id: string;
+  kind: "start" | "restore";
+  address: string;
+  agent: string;
+  error: string;
+  mainBack: boolean | null;
+}
+
+const TOLD_MS = 60_000;
+
 export interface WorktreeServer extends WorktreeRunDeps {
   end: (address: string) => Promise<Ended>;
+  failures: () => RunFailure[];
   sweep: () => Promise<void>;
   runs: () => WorktreeRun[];
 }
@@ -96,6 +108,12 @@ export function worktreeServer(s: WorktreeServerDeps): WorktreeServer {
       : { ok: false, error: r.error ?? r.lines.at(-1) ?? "it failed" };
   };
 
+  const failed = new Map<string, RunFailure & { at: number }>();
+  const note = (
+    f: Omit<RunFailure, "id"> & { id?: string },
+    at = (s.now ?? Date.now)(),
+  ) => failed.set(f.address, { id: `${f.address}@${at}`, ...f, at });
+
   let ended: ReadonlyMap<string, unknown> = new Map();
   const deps: RunDeps = {
     now: s.now ?? Date.now,
@@ -106,7 +124,18 @@ export function worktreeServer(s: WorktreeServerDeps): WorktreeServer {
       if (!resolved) return false;
       return (await checkServiceHealth(resolved, "local")).health === "ok";
     },
-    up: (run, folder) => step(run, "up", folder),
+    up: async (run, folder) => {
+      const r = await step(run, "up", folder);
+      if (!folder && !r.ok)
+        note({
+          kind: "restore",
+          address: run.address,
+          agent: run.agent,
+          error: r.error ?? "it failed",
+          mainBack: false,
+        });
+      return r;
+    },
     down: (run) => step(run, "down", false),
   };
 
@@ -154,7 +183,16 @@ export function worktreeServer(s: WorktreeServerDeps): WorktreeServer {
   return {
     target,
     start: async (ask) => {
+      failed.delete(ask.address);
       const r = await startRun(deps, ask);
+      if (!r.ok && r.code === "failed")
+        note({
+          kind: "start",
+          address: ask.address,
+          agent: ask.agent,
+          error: r.error,
+          mainBack: r.mainBack,
+        });
       const resolved = resolveService(ask.address, ask.workspace);
       const url = resolved ? s.urlFor(resolved) : null;
       if (r.ok)
@@ -181,5 +219,15 @@ export function worktreeServer(s: WorktreeServerDeps): WorktreeServer {
       await sweepRuns(deps);
     },
     runs: listRuns,
+    failures: () => {
+      const now = (s.now ?? Date.now)();
+      for (const [address, f] of failed)
+        if (
+          (f.mainBack !== false && now - f.at > TOLD_MS) ||
+          (f.mainBack === false && isRunning(address))
+        )
+          failed.delete(address);
+      return [...failed.values()].map(({ at: _, ...f }) => f);
+    },
   };
 }

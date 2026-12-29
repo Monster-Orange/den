@@ -283,6 +283,29 @@
         border-color: var(--border);
         font-family: var(--mono);
       }
+      .wt-note {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: baseline;
+        margin: 0 0 8px;
+      }
+      .wt-line,
+      .wt-red {
+        margin: 0;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .wt-red {
+        color: var(--err);
+        margin-bottom: 8px;
+      }
+      @media (max-width: 480px) {
+        [data-wt="end"],
+        [data-wt] ~ .logs-btn {
+          min-height: 44px;
+        }
+      }
       .cmd-row {
         display: flex;
         flex-wrap: wrap;
@@ -356,6 +379,7 @@
         import { ownersLabel } from "/workspace-picker.js";
         // issue 133: Den's own dialogs, never the browser's confirm().
         import { askConfirm } from "/page-kit/ui/dialog-den.js";
+        import { watchRuns } from "/services-worktree.js";
         // The page's words (issue 171): shell.js's catalog, "svc.*".
         const t = (k, v) => window.denShell?.t?.(k, v) ?? k;
 
@@ -387,6 +411,7 @@
             initChangelog(),
           ]);
           initLogBadge();
+          watchRuns(document.getElementById("services-pane"));
         }
 
         document.getElementById("env-sel").addEventListener("change", () => {

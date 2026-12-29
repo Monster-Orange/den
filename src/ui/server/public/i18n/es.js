@@ -2626,6 +2626,8 @@
       "¿Ensayar una reversión de base de datos de {service} ({stack}, {project}) en una copia desechable?",
     "ap.do.image_rollback_keep":
       "¿Guardar la imagen actual de {service} ({stack}, {project}) como imagen de reversión?",
+    "ap.do.service_try.worktree":
+      "Ejecutar {service} desde su propio worktree",
     "ap.do.service_try": "Iniciar {service}",
     "ap.do.den_restart": "Reiniciar Den ({reason})",
     "ap.do.den_update": "Actualizar Den a {version} ({reason})",
@@ -6198,6 +6200,22 @@
     "svc.none.how": "Usa {cmd} para añadir un repo.",
     "svc.pin": "Fijar {id}",
     "svc.unpin": "Dejar de fijar {id}",
+    "svc.wt.from":
+      "Desde el worktree de {agent}, en lugar de la copia principal. Termina antes de las {time}.",
+    "svc.wt.fromIdle":
+      "Desde el worktree de {agent}. Termina antes de las {time}.",
+    "svc.wt.starting": "Arrancando desde el worktree de {agent}…",
+    "svc.wt.restoring": "Arrancando de nuevo la copia principal…",
+    "svc.wt.end": "Terminar ejecución",
+    "svc.wt.ended": "La ejecución de {service} desde el worktree ha terminado.",
+    "svc.wt.endFailed":
+      "No se pudo terminar la ejecución de {service} desde el worktree: {error}",
+    "svc.wt.noStartBack":
+      "{service} no arrancó desde el worktree de {agent} ({error}). La copia principal vuelve a ejecutarse.",
+    "svc.wt.noStart":
+      "{service} no arrancó desde el worktree de {agent} ({error}).",
+    "svc.wt.mainDown":
+      "La copia principal de {service} no volvió a arrancar ({error}).",
     "svc.logs": "registros",
     "svc.notCloned.note": "aún sin clonar — usa Sincronizar en Proyectos",
     "svc.sub.note": "lo gestiona su sistema",

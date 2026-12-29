@@ -61,7 +61,10 @@ export async function handleWorktreeRunRoutes(
 ): Promise<void> {
   const answer = (a: Answer) => o.send(a.body, a.status);
   if (pathname === "/api/worktree-runs" && req.method === "GET")
-    return answer({ status: 200, body: { ok: true, runs: o.server.runs() } });
+    return answer({
+      status: 200,
+      body: { ok: true, runs: o.server.runs(), failures: o.server.failures() },
+    });
   if (pathname === "/api/worktree-runs" || req.method !== "POST")
     return answer(refuse(405, "method", "method not allowed"));
   let service = "";
