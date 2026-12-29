@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getStateDir } from "../../shared/paths.js";
 
 export interface WorktreeRun {
@@ -29,11 +30,7 @@ export function listRuns(): WorktreeRun[] {
 }
 
 function write(runs: WorktreeRun[]): void {
-  const to = file();
-  fs.mkdirSync(path.dirname(to), { recursive: true });
-  const next = `${to}.${process.pid}.tmp`;
-  fs.writeFileSync(next, JSON.stringify(runs), { mode: 0o600 });
-  fs.renameSync(next, to);
+  writeFileAtomic(file(), JSON.stringify(runs), { mode: 0o600 });
 }
 
 export const runHolding = (address: string): WorktreeRun | undefined =>

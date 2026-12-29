@@ -2824,7 +2824,7 @@
     "ap.det.service_try.folder": "Carpeta: {folder}",
     "ap.det.service_try.branch": "Rama: {branch}",
     "ap.det.service_try.outside":
-      "Se ejecuta fuera del sandbox, en este equipo, como tú. El agente puede cambiar el código mientras se ejecuta.",
+      "Se ejecuta fuera del sandbox, en este ordenador, como tú. El agente puede cambiar el código mientras se ejecuta.",
     "ap.det.service_try.takes":
       "Ocupa el lugar de la copia principal en {url} hasta que termine.",
     "ap.det.service_try.takes_no_url":
