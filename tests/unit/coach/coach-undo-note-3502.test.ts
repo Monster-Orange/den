@@ -32,6 +32,9 @@ describe("issue 3502: the note under a refused Undo", () => {
     const both = note({ remove: ["<x-a>"], change: ["x-model"] });
     expect(both).toContain('data-lines="remove"><code>&lt;x-a&gt;</code>');
     expect(both).toContain('data-lines="change"><code>x-model</code>');
-    expect(note({ remove: [], change: [] })).not.toContain("data-lines");
+    expect(both).not.toContain("co.ap.changeBack");
+    const none = note({ remove: [], change: [] });
+    expect(none).not.toContain("data-lines");
+    expect(none).toContain("co.ap.changeBack");
   });
 });

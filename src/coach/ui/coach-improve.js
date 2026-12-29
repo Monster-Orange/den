@@ -161,7 +161,9 @@ export function undoRefusedNote(f) {
   if (code !== "cant_rebuild")
     return `<p ${head}>${esc(t("co.ap.undoRefused"))} ${link}</p>`;
   const left = f.applied.undoLeft;
-  return `<div ${head}><p>${esc(t("co.ap.undoLost"))}</p>${leftLines(left, "remove", "co.ap.removeThese")}${leftLines(left, "change", "co.ap.changeThis")}${link}</div>`;
+  const lines = `${leftLines(left, "remove", "co.ap.removeThese")}${leftLines(left, "change", "co.ap.changeThis")}`;
+  const todo = lines || `<p>${esc(t("co.ap.changeBack"))}</p>`;
+  return `<div ${head}><p>${esc(t("co.ap.undoLost"))}</p>${todo}${link}</div>`;
 }
 
 export function applyParts(f, wide) {
