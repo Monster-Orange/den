@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { afterAll, beforeEach, describe, expect, it } from "@jest/globals";
 import {
   RUN_MS,
   endRun,
@@ -45,6 +45,7 @@ const ask = {
 };
 
 beforeEach(() => dropRun("shop/web"));
+afterAll(() => dropRun("shop/web"));
 
 describe("issue 3420: one worktree run, from start to end", () => {
   it("stops main, starts the worktree, and records one hour", async () => {
@@ -86,6 +87,19 @@ describe("issue 3420: one worktree run, from start to end", () => {
       code: "failed",
       mainBack: null,
     });
+  });
+
+  it("starts main again only once what still answers has gone", async () => {
+    const f = fakes();
+    let answering = true;
+    f.deps.mainRunning = async () => answering;
+    f.deps.down = async () => ({ ok: false, error: "x", stillAnswers: true });
+    expect(await startRun(f.deps, ask)).toMatchObject({ mainBack: null });
+    await new Promise((r) => setTimeout(r, 600));
+    expect(f.calls).toEqual([]);
+    answering = false;
+    await new Promise((r) => setTimeout(r, 600));
+    expect(f.calls).toEqual(["up:main"]);
   });
 
   it("brings main back when the worktree's command fails", async () => {

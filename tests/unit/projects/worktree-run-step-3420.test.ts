@@ -90,6 +90,7 @@ beforeEach(() => {
   records.length = 0;
   health = "ok";
   command = "npm run dev";
+  dropRun("shop/web");
 });
 afterAll(() => clearSudoShims());
 

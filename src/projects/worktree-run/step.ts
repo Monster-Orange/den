@@ -93,6 +93,7 @@ export async function stopMain(s: StepDeps, run: WorktreeRun): Promise<Step> {
   if (await stops(() => mainIsRunning(run.address, run.workspace))) return down;
   return {
     ok: false,
-    error: `${run.address} still answers its health check after the main checkout was stopped; Den did not start what answers, so nothing was started`,
+    stillAnswers: true,
+    error: `${run.address} still answers its health check after the main checkout was stopped, so nothing was started. If it stops within 2 minutes, Den starts the main checkout again`,
   };
 }

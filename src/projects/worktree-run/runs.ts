@@ -8,10 +8,13 @@ import {
 } from "./store.js";
 
 export const RUN_MS = 60 * 60 * 1000;
+const GONE_WAIT_MS = 2 * 60 * 1000;
+const GONE_POLL_MS = 250;
 
 export interface Step {
   ok: boolean;
   error?: string;
+  stillAnswers?: boolean;
 }
 
 export interface RunDeps {
@@ -64,6 +67,18 @@ async function finish(d: RunDeps, run: WorktreeRun): Promise<Ended> {
     : { ok: true, mainBack: false, error: up.error };
 }
 
+async function restoreWhenGone(d: RunDeps, run: WorktreeRun): Promise<void> {
+  for (let waited = 0; waited < GONE_WAIT_MS; waited += GONE_POLL_MS) {
+    await new Promise((done) => setTimeout(done, GONE_POLL_MS).unref());
+    if (runHolding(run.address)) return;
+    if (await d.mainRunning(run.address, run.workspace)) continue;
+    await inTurn(run.address, async () => {
+      if (!runHolding(run.address)) await tried(() => d.up(run, false));
+    });
+    return;
+  }
+}
+
 export function startRun(d: RunDeps, ask: RunAsk): Promise<Started> {
   return inTurn(ask.address, async (): Promise<Started> => {
     const holder = runHolding(ask.address);
@@ -94,6 +109,8 @@ export function startRun(d: RunDeps, ask: RunAsk): Promise<Started> {
       const down = await tried(() => d.down(run));
       if (!down.ok) {
         dropRun(run.address);
+        if (down.stillAnswers)
+          void restoreWhenGone(d, run).catch(() => undefined);
         return {
           ok: false,
           code: "failed",
