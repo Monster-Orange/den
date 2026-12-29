@@ -1,7 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { changelogView } from "../../../packages/den-ui/src/whatsnew.js";
+import {
+  buildRichHtml,
+  changelogView,
+} from "../../../packages/den-ui/src/whatsnew.js";
 
 const entries = [
   { version: "0.3.0" },
@@ -63,5 +66,24 @@ describe("changelogView", () => {
       "utf-8",
     );
     expect(assets).toMatch(/"whatsnew\.js"/);
+  });
+});
+
+describe("issue 3515: Copy for Slack", () => {
+  const at = "/settings#agents.hub_skills";
+  const li = (text: string) =>
+    buildRichHtml({
+      version: "9.9.9",
+      date: "2026-12-29",
+      sections: { Fixed: [{ text, sub: [] }] },
+    }).match(/<li>(.*)<\/li>/)?.[1];
+
+  it.each([
+    [`[w](${at}) (\`${at}\`)`, `w (<code>${at}</code>)`],
+    [`[w](${at})`, `w (<code>${at}</code>)`],
+    [`[w](${at}) (\`/other\`)`, `w (<code>${at}</code>) (<code>/other</code>)`],
+    ["[w](//host.test/x)", "[w](//host.test/x)"],
+  ])("keeps the label and the path of %s as text", (text, html) => {
+    expect(li(text)).toBe(html);
   });
 });

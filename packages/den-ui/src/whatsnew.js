@@ -140,7 +140,7 @@ const escHtml = (s) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const INSIDE = /^\/(?![/\\])[^\\<>]*$/;
 const code = (s) => s.replace(/`([^`]+)`/g, "<code>$1</code>");
-const renderItem = (s) =>
+const renderItem = (s, asText) =>
   escHtml(s)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(
@@ -148,6 +148,7 @@ const renderItem = (s) =>
       (all, label, href, path) => {
         if (label === undefined || !INSIDE.test(href)) return code(all);
         const also = path && path !== href ? ` (<code>${path}</code>)` : "";
+        if (asText) return `${code(label)} (<code>${href}</code>)${also}`;
         return `<a href="${href.replace(/"/g, "&quot;")}">${code(label)}</a>${also}`;
       },
     );
@@ -325,8 +326,8 @@ export function buildRichHtml(entry) {
   const sections = Object.entries(entry.sections ?? {})
     .map(([sec, items]) => {
       const li = items.flatMap((it) => [
-        `<li>${renderItem(it.text)}</li>`,
-        ...(it.sub ?? []).map((s) => `<li>${renderItem(s)}</li>`),
+        `<li>${renderItem(it.text, true)}</li>`,
+        ...(it.sub ?? []).map((s) => `<li>${renderItem(s, true)}</li>`),
       ]);
       return `<p><strong>${escHtml(sec)}</strong></p><ul>${li.join("")}</ul>`;
     })
