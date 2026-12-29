@@ -300,8 +300,9 @@ function lastTurnBusy(lines: string[]): TurnRead {
     const r = parse(line);
     if (!r || r.isSidechain === true) continue;
     if (r.type === "system" && r.subtype === "local_command") {
-      if (LOCAL_OUTPUT_RE.test(String(r.content ?? "").trimStart()))
-        localCommand = true;
+      const content = String(r.content ?? "").trimStart();
+      if (LOCAL_OUTPUT_RE.test(content)) localCommand = true;
+      else if (content.startsWith("<command-name>")) localCommand = false;
       continue;
     }
     if (r.type !== "user" && r.type !== "assistant") continue;
