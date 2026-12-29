@@ -16,6 +16,8 @@ const ARRIVE_MS = 75000;
 const SETTLE_MS = 5000;
 const DRAW_MS = 15000;
 const SHOWN_MS = 1000;
+const KEYS_MS = 3000;
+const TRIES = 20;
 const WATCH_MS = 30000;
 const WORDS = "run the tests";
 const SUGGESTED = "commit this change";
@@ -77,19 +79,43 @@ async function draw(ctx, a, screen) {
   await ctx.sleep(SHOWN_MS);
 }
 
+const startRow = (ctx) =>
+  (ctx.stubLog(ID, { k: "start" }) ?? []).findLast((x) => x?.v?.filesDir);
+
+const quote = (text) => `'${String(text).replaceAll("'", "'\\''")}'`;
+
+// The bed's a.mcp() names no actor, so Den refuses a watch from it.
+function agentMcpCommand(ctx) {
+  const argv = startRow(ctx)?.v.argv ?? [];
+  const given = argv[argv.indexOf("--mcp-config") + 1] ?? "";
+  const config = parse(
+    given.startsWith("{") ? given : fs.readFileSync(given, "utf8"),
+  );
+  const den = Object.values(config?.mcpServers ?? {}).find((s) =>
+    s.args?.includes("--actor"),
+  );
+  if (!den)
+    throw new Error(
+      `no agent MCP command in the stub's --mcp-config: ${JSON.stringify(argv)}`,
+    );
+  const env = Object.entries(den.env ?? {}).map(([k, v]) => `${k}=${quote(v)}`);
+  return ["env", ...env, ...[den.command, ...den.args].map(quote)].join(" ");
+}
+
 async function watch(ctx, a, dir, name) {
   const file = path.join(dir, name);
   const from = since(ctx);
+  const marker = `: ${name};`;
   const answer = () =>
-    logged(ctx, "sh", from).find((x) =>
-      String(x.v?.cmd).includes("--call github_watch"),
-    )?.v;
-  a.mcp("github_watch", { file });
+    logged(ctx, "sh", from).find((x) => String(x.v?.cmd).startsWith(marker))?.v;
+  a.shq(
+    `${marker} ${agentMcpCommand(ctx)} --call github_watch ${quote(JSON.stringify({ file }))}`,
+  );
   await ctx.until(() => !!answer(), WATCH_MS);
   const got = answer();
   if (got?.status === 0 && /\bfw-[0-9a-f]{8}\b/.test(got.out)) return file;
   const why = got
-    ? `exit ${got.status} ${got.err || got.out}`
+    ? `exit ${got.status} out=${got.out ?? ""} err=${got.err ?? ""}`
     : "no answer from github_watch";
   throw Object.assign(new Error(`watch not made: ${why}`), {
     code: "watch_not_made",
@@ -139,21 +165,33 @@ async function words(ctx, a, dir, stamp) {
   return { ...r, screen: `> ${WORDS}`, submitted: sent.length };
 }
 
+const pageState = (page) =>
+  page.evaluate(() => ({
+    dialogs: [...document.querySelectorAll("dialog[open]")].map(
+      (d) => d.id || d.getAttribute("aria-label") || "dialog",
+    ),
+    focused:
+      document.activeElement?.getAttribute("aria-label") ??
+      document.activeElement?.tagName ??
+      null,
+  }));
+
+// What's new is only hidden on the bed: left open, it makes the page inert.
+const closeDialogs = (page) =>
+  page.evaluate(() => {
+    for (const d of document.querySelectorAll("dialog[open]")) d.close();
+  });
+
 async function typeAsPerson(ctx, a) {
   const from = since(ctx);
   const page = ctx.page;
+  const sockets = [];
+  page.on("websocket", (s) => sockets.push(s));
   await ctx.goto(
     page,
     `/agents?project=${encodeURIComponent(a.workspace)}&agent=${encodeURIComponent(ID)}`,
   );
   const terminal = page.getByRole("textbox", { name: "Terminal input" });
-  await terminal.waitFor({ state: "attached", timeout: 30000 });
-  await terminal.focus();
-  await ctx.sleep(1000);
-  await page.keyboard.type(DRAFT, { delay: 100 });
-  await page.keyboard.press("Escape");
-  await ctx.sleep(200);
-  await page.keyboard.press("Escape");
   const typed = () => {
     const keys = a
       .typed({ since: from })
@@ -161,15 +199,45 @@ async function typeAsPerson(ctx, a) {
       .join("");
     return keys.includes("z") && keys.includes("q");
   };
-  const got = await ctx.until(typed, DRAW_MS);
+  const closed = new Set();
+  let landed = false;
+  for (let i = 0; i < TRIES && !landed; i++) {
+    for (const d of (await pageState(page)).dialogs) closed.add(d);
+    await closeDialogs(page);
+    if (await terminal.count()) await terminal.focus();
+    if ((await pageState(page)).focused !== "Terminal input") {
+      await ctx.sleep(SHOWN_MS);
+      continue;
+    }
+    await page.keyboard.type(DRAFT, { delay: 100 });
+    landed = (await ctx.until(typed, KEYS_MS)) != null;
+  }
+  const saw = landed
+    ? null
+    : {
+        ...(await pageState(page)),
+        closed: [...closed],
+        terminals: await terminal.count(),
+        sockets: sockets.map((s) => ({
+          path: new URL(s.url()).pathname,
+          closed: s.isClosed(),
+        })),
+      };
+  if (landed) {
+    await page.keyboard.press("Escape");
+    await ctx.sleep(200);
+    await page.keyboard.press("Escape");
+    await ctx.sleep(SHOWN_MS);
+  }
   await ctx.goto(page, "/");
-  return got != null;
+  return saw;
 }
 
 async function draft(ctx, a, dir, stamp) {
   const name = `g3458-draft-${stamp}`;
   await draw(ctx, a, SCREENS.empty);
-  if (!(await typeAsPerson(ctx, a))) return { notTyped: true };
+  const notTyped = await typeAsPerson(ctx, a);
+  if (notTyped) return { notTyped };
   await draw(ctx, a, SCREENS.suggested);
   const file = await watch(ctx, a, dir, name);
   const from = since(ctx);
@@ -231,17 +299,15 @@ export async function run(ctx, state) {
   const a = ctx.agent(ID);
   a.start("tester");
   if ((await a.running(60000)) == null) return { notStarted: true };
-  const started = () =>
-    (ctx.stubLog(ID, { k: "start" }) ?? []).findLast((x) => x?.v?.filesDir);
-  await ctx.until(() => !!started(), DRAW_MS);
-  const dir = started()?.v.filesDir;
+  await ctx.until(() => !!startRow(ctx), DRAW_MS);
+  const dir = startRow(ctx)?.v.filesDir;
   if (!dir) return { notStarted: true };
   const stamp = ctx.now().toString(36);
   const out = {};
   for (const [key, step] of Object.entries({ words, draft, slash }))
     out[key] = await step(ctx, a, dir, stamp).catch((e) => ({
       ...(e?.code ? { code: e.code } : {}),
-      error: String(e?.message ?? e).slice(0, 200),
+      error: String(e?.message ?? e).slice(0, 500),
     }));
   return out;
 }

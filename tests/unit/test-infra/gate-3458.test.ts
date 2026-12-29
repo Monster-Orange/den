@@ -81,6 +81,20 @@ describe("gate/3458: each clause passes on a sound Den and fails on its planted 
     expect(oks("twice")).toEqual([false, false, false]);
   });
 
+  it("types again when the terminal drops the first keys", () => {
+    expect(oks("slow-socket")).toEqual([true, true, true]);
+  });
+
+  it("says what the page showed when no key arrives", () => {
+    const rows = bed("keys-dropped").rows;
+    expect(rows.map((r) => r.ok)).toEqual([true, false, true]);
+    const { notTyped } = JSON.parse(rows[1].detail);
+    expect([notTyped.focused, notTyped.closed]).toEqual([
+      "Terminal input",
+      ["cl-overlay"],
+    ]);
+  });
+
   it("draws screens Den reads as the stub would show them", () => {
     const { words, suggested, empty } = bed(null).screens;
     const rt = getRuntime("den-claude");
