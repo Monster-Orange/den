@@ -436,6 +436,7 @@ export const ROUTE_SINCE: Readonly<Record<string, string>> = {
   "/api/agents/self/view": "0.4.82",
   "/api/agents/self/issue-write": "0.4.81",
   "/api/agents/self/review-ok": "0.4.119",
+  "/api/agents/self/worktree-runs/end": "0.4.132",
 };
 
 export function versionBefore(a: string, b: string): boolean {

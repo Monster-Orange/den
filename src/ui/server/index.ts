@@ -1,5 +1,9 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
 import { worktreeServer } from "../../projects/worktree-run/server.js";
+import {
+  handleWorktreeRunRoutes,
+  isWorktreeRunPath,
+} from "../../projects/worktree-run-routes.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
@@ -5846,6 +5850,13 @@ async function handleRequest(
   const noApi = (body: object) => sendJson(res, body, 404);
   const noPage = () => sendNotFound(req, res, pathname, requestId);
   if (guard.ok && featureRefused(pathname, noApi, noPage)) return;
+  if (guard.ok && isWorktreeRunPath(pathname))
+    return handleWorktreeRunRoutes(req, pathname, {
+      server: worktrees,
+      principal: guard.principal,
+      readBody,
+      send: (body, status) => sendJson(res, body, status),
+    });
   if (guard.ok && pathname === "/api/agents/self/view") {
     if (req.method !== "POST") return sendMethodNotAllowed(res);
     return handleAgentViewRequest(req, res, guard);

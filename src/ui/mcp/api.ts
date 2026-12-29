@@ -139,6 +139,7 @@ const ACTION_ROUTES: Record<string, string> = {
   "/api/agents/self/attention": "POST",
   "/api/notifications/withdraw": "POST",
   "/api/agents/self/view": "POST",
+  "/api/agents/self/worktree-runs/end": "POST",
   "/api/agents/self/issue-write": "POST",
   "/api/agents/self/review-ok": "POST",
   "/api/verify/plan": "POST",

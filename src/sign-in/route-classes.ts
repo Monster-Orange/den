@@ -818,6 +818,17 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/agents/self/app-feeds/:name",
     "issue 459: an agent's own app feed's events, capped per call (its own token only)",
   ),
+  R("/api/worktree-runs", "issue 3420: the services running from a worktree"),
+  M(
+    ["POST"],
+    "/api/worktree-runs/end",
+    "issue 3420: the person ends a worktree run; the main checkout starts again",
+  ),
+  M(
+    ["POST"],
+    "/api/agents/self/worktree-runs/end",
+    "issue 3420: an agent (its own token only) ends its own worktree run",
+  ),
   M(
     ["POST"],
     "/api/agents/self/view",
