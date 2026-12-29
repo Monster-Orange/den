@@ -11,7 +11,12 @@ import {
 
 const ROOT = path.resolve(__dirname, "../../..");
 
-type Row = { clause: string; ok: boolean | null; detail: string };
+type Row = {
+  clause: string;
+  ok: boolean | null;
+  detail: string;
+  skip?: string;
+};
 type Out = {
   rows?: Row[];
   error?: string;
@@ -94,6 +99,25 @@ describe("gate/3458: each clause passes on a sound Den and fails on its planted 
       ["cl-overlay"],
     ]);
   });
+
+  it("reports the draft clause as not run, never as passed, when Den refuses the test person the terminal", () => {
+    const rows = bed("terminal-refused").rows;
+    expect(rows.map((r) => r.ok)).toEqual([true, null, true]);
+    expect(rows[1].skip).toBe("needs-person-terminal");
+    expect(rows[1].detail).toContain("1 refused, fixture_scope");
+  });
+
+  it.each([
+    "keys-dropped",
+    "other-refusal",
+    "refused-before",
+    "other-agent-refused",
+  ])(
+    "still fails the draft clause when no key arrives for another reason: %s",
+    (fault) => {
+      expect(oks(fault)).toEqual([true, false, true]);
+    },
+  );
 
   it("tells a socket that opened from one that never did", () => {
     const socket = (fault: string) =>

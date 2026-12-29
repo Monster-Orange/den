@@ -201,8 +201,39 @@ const closeDialogs = (page) =>
     for (const d of document.querySelectorAll("dialog[open]")) d.close();
   });
 
+const auditRows = (ctx) =>
+  String(ctx.readBed("state:audit.jsonl") ?? "")
+    .split("\n")
+    .filter(Boolean)
+    .map(parse);
+
+const terminalPath = (socket) => new URL(socket.url()).pathname;
+
+function terminalRefusals(rows, sockets) {
+  const tried = new Set(
+    sockets.flatMap((s) => {
+      const [, id] =
+        /^\/api\/sessions\/([^/]+)\/io$/.exec(terminalPath(s)) ?? [];
+      return id
+        ? [id, ...(/^\d+$/.test(id) ? [":id"] : [])].map(
+            (x) => `WS /api/sessions/${x}/io`,
+          )
+        : [];
+    }),
+  );
+  return rows.filter(
+    (e) =>
+      e?.principal === "fixture:person" &&
+      e.verb === "fixture-scope" &&
+      e.outcome === "refused" &&
+      e.reason === "fixture_scope" &&
+      tried.has(e.detail),
+  ).length;
+}
+
 async function typeAsPerson(ctx, a) {
   const from = since(ctx);
+  const auditedBefore = auditRows(ctx).length;
   const page = ctx.page;
   const sockets = [];
   page.on("websocket", (s) => sockets.push(s));
@@ -237,11 +268,12 @@ async function typeAsPerson(ctx, a) {
   const saw = landed
     ? null
     : {
+        refused: terminalRefusals(auditRows(ctx).slice(auditedBefore), sockets),
         ...(await pageState(page)),
         closed: [...closed],
         terminals: await terminal.count(),
         sockets: sockets.map((s) => ({
-          path: new URL(s.url()).pathname,
+          path: terminalPath(s),
           closed: s.isClosed(),
         })),
       };
@@ -372,7 +404,14 @@ export function expect(cells) {
         w.submitted === 0,
       w,
     ),
-    row(clauses[1], d.reads === 1, d),
+    d.notTyped?.refused > 0
+      ? {
+          clause: clauses[1],
+          ok: null,
+          skip: "needs-person-terminal",
+          detail: `not run: the test person can't open an agent's terminal (Den's audit: ${d.notTyped.refused} refused, fixture_scope)`,
+        }
+      : row(clauses[1], d.reads === 1, d),
     row(clauses[2], s.reads === 1, s),
   ];
 }
