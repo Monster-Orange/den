@@ -32,6 +32,8 @@ import {
   markSelfUpdate,
   noteDontAsk,
 } from "../../../src/approvals/card-extras.js";
+import { GATE_LIMITS, GATE_TEXT } from "../../../src/gate/store.js";
+import { settingKind } from "../../../src/ui/cli/setting-change.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
@@ -476,6 +478,48 @@ describe("issue 3131: don't ask again for a kind of write", () => {
       error,
     );
     expect(store.list().map((n) => n.msg)).toEqual([{ key, vars }]);
+  });
+
+  it("every gate setting is in the limits group, which is what a press saves", () => {
+    const keys = [...Object.keys(GATE_LIMITS), ...Object.keys(GATE_TEXT)];
+    expect(keys.length).toBeGreaterThan(20);
+    expect(
+      keys.filter((k) => settingKind(`gate.${k}`).category !== "limits"),
+    ).toEqual([]);
+  });
+
+  const gateCard = (personOnly: boolean) =>
+    judgeAsk(
+      { policy, dontAsk },
+      {
+        agent: true,
+        askAnyway: false,
+        action: "gate_settings_set",
+        project: undefined,
+        mode: "strict",
+        args: {},
+        checked: {
+          category: "limits",
+          ...(personOnly ? { personOnly: true } : {}),
+        },
+      },
+    );
+
+  it("a gate settings change offers its group's choice", () => {
+    install = {};
+    project = undefined;
+    const r = gateCard(false);
+    expect(r.choices).toEqual(["dont_ask"]);
+    expect(r.dontAskAt).toEqual({ category: "limits" });
+  });
+
+  it("a loosening gate change still asks with the group on auto, with no button", () => {
+    install = { settings: { limits: "auto" } };
+    project = undefined;
+    const r = gateCard(true);
+    expect(r.ran).toBeNull();
+    expect(r.choices).toEqual([]);
+    expect(r.why?.code).toBe("always");
   });
 
   it("with no saved choice, ask: true waits and offers one", async () => {

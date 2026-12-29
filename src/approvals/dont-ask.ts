@@ -107,7 +107,6 @@ export function dontAskDeps(o: {
   };
   return {
     offered(action, project, widens, ask) {
-      if (action === "gate_settings_set") return null;
       try {
         const at = scopeOf(action, project, ask.category);
         const next = chosen(action, at);
