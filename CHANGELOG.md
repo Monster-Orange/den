@@ -22,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Settings links given by Doctor and the agents' instructions open the row they are about (issue 3493): the 1Password token, the agents' GitHub token and Hub. A `?q=` word that names no single setting fills the Settings search box with that word instead of opening another pane.
 - A message from Den is no longer held without end on an idle agent because of unsent words in its input box, when the agent is reached over its message socket: nothing is typed into the box. It still waits while a turn runs, a dialog is open or you're typing (issue 3458).
 - On a Mac, finding which process is calling Den no longer holds up other requests while `lsof` and `ps` start (issue 3469).
 - On a phone, every button at the foot of a kit dialog or pop-over (Report, Cancel, Save, Close) is 44 px tall; the approval sheet at the bottom of the screen keeps its 32 px look (issue 2376).
