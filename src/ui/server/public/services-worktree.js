@@ -1,21 +1,17 @@
+import { formatTime } from "/kit/time.js";
+
 const MAIN = ["up", "down", "restart"];
 const told = new Set();
 const ending = new Set();
 
 const t = (k, v) => window.denShell?.t?.(k, v) ?? k;
 
-const time = (ms) =>
-  new Date(ms).toLocaleTimeString(document.documentElement.lang || undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-
 export function runLine(run) {
   if (ending.has(run.address)) return t("svc.wt.restoring");
   if (run.starting) return t("svc.wt.starting", { agent: run.agent });
   return t(run.mainRan ? "svc.wt.from" : "svc.wt.fromIdle", {
     agent: run.agent,
-    time: time(run.endsAt),
+    time: formatTime(new Date(run.endsAt).toISOString(), { style: "time" }),
   });
 }
 
@@ -33,23 +29,24 @@ const el = (tag, className, text) =>
     textContent: text,
   });
 
-async function end(address, repaint) {
+async function end(address, button, repaint) {
   ending.add(address);
-  repaint();
-  const r = await fetch("/api/worktree-runs/end", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ service: address }),
-  })
-    .then((x) => x.json())
-    .catch((e) => ({ ok: false, error: e.message }));
-  ending.delete(address);
-  window.denShell?.toast?.(
-    r.ok
-      ? t("svc.wt.ended", { service: address })
-      : t("svc.wt.endFailed", { service: address, error: r.error }),
-  );
-  repaint();
+  try {
+    await window.denShell.busyAction(
+      "worktree-end",
+      (headers) =>
+        window.denShell.api(
+          "POST",
+          "/api/worktree-runs/end",
+          { service: address },
+          { headers },
+        ),
+      { button, vars: { service: address } },
+    );
+  } finally {
+    ending.delete(address);
+    repaint();
+  }
 }
 
 export function paintRuns(pane, runs, failures, repaint) {
@@ -78,7 +75,7 @@ export function paintRuns(pane, runs, failures, repaint) {
     stop.type = "button";
     stop.dataset.wt = "end";
     stop.disabled = ending.has(run.address) || !!run.starting;
-    stop.addEventListener("click", () => end(run.address, repaint));
+    stop.addEventListener("click", () => end(run.address, stop, repaint));
     row.prepend(stop);
   }
   for (const f of failures) {

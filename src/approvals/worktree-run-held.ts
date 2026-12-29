@@ -38,13 +38,12 @@ const fingerprint = (t: Target): string =>
     .slice(0, 32);
 
 function placeLine(t: Target) {
-  const vars = t.url ? { url: t.url } : undefined;
   if (t.mainRunning)
     return t.url
       ? line(
           `It takes the main checkout's place at ${t.url} until it ends.`,
           "ap.det.service_try.takes",
-          vars,
+          { url: t.url },
         )
       : line(
           "It takes the main checkout's place until it ends. It has no address to open.",
@@ -54,7 +53,7 @@ function placeLine(t: Target) {
     ? line(
         `The main checkout isn't running it now. It will be at ${t.url}.`,
         "ap.det.service_try.idle",
-        vars,
+        { url: t.url },
       )
     : line(
         "The main checkout isn't running it now. It has no address to open.",

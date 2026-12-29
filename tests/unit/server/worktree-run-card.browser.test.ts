@@ -198,13 +198,15 @@ const shot = async (p: Page, name: string) => {
   if (dir) await p.screenshot({ path: path.join(dir, `${name}.png`) });
 };
 
+const SIZES: [number, "light" | "dark"][] = [
+  [390, "light"],
+  [390, "dark"],
+  [1280, "light"],
+  [1280, "dark"],
+];
+
 describe("issue 3420: the Services card and the bell", () => {
-  it.each([
-    [390, "light"],
-    [390, "dark"],
-    [1280, "light"],
-    [1280, "dark"],
-  ] as const)(
+  it.each(SIZES)(
     "a running run has End run in place of up, down and restart (%i %s)",
     async (width, theme) => {
       if (!browser) return;
@@ -224,12 +226,7 @@ describe("issue 3420: the Services card and the bell", () => {
     60_000,
   );
 
-  it.each([
-    [390, "light"],
-    [390, "dark"],
-    [1280, "light"],
-    [1280, "dark"],
-  ] as const)(
+  it.each(SIZES)(
     "shows both errors (%i %s)",
     async (width, theme) => {
       if (!browser) return;
@@ -255,12 +252,7 @@ describe("issue 3420: the Services card and the bell", () => {
     60_000,
   );
 
-  it.each([
-    [390, "light"],
-    [390, "dark"],
-    [1280, "light"],
-    [1280, "dark"],
-  ] as const)(
+  it.each(SIZES)(
     "the bell offers only Review, which opens the card (%i %s)",
     async (width, theme) => {
       if (!browser) return;

@@ -828,6 +828,10 @@
     "busy.startF": "No se pudo iniciar {name}.",
     "busy.termW": "Abriendo una terminal…",
     "busy.termS": "Terminal abierta.",
+    "busy.wtEndW": "Arrancando de nuevo la copia principal…",
+    "busy.wtEndS": "La ejecución de {service} desde el worktree ha terminado.",
+    "busy.wtEndF":
+      "No se pudo terminar la ejecución de {service} desde el worktree",
     "busy.schAllowW": "Permitiendo la programación…",
     "busy.schAllowS": "Permitida. Corre en su próxima hora.",
     "busy.schAllowF": "No se pudo permitir la programación.",
@@ -6207,9 +6211,6 @@
     "svc.wt.starting": "Arrancando desde el worktree de {agent}…",
     "svc.wt.restoring": "Arrancando de nuevo la copia principal…",
     "svc.wt.end": "Terminar ejecución",
-    "svc.wt.ended": "La ejecución de {service} desde el worktree ha terminado.",
-    "svc.wt.endFailed":
-      "No se pudo terminar la ejecución de {service} desde el worktree: {error}",
     "svc.wt.noStartBack":
       "{service} no arrancó desde el worktree de {agent} ({error}). La copia principal vuelve a ejecutarse.",
     "svc.wt.noStart":

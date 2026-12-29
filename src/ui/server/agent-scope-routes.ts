@@ -56,7 +56,6 @@ export const AGENT_SCOPE_ROUTES: Readonly<Record<string, AgentScopeEntry>> = {
     "on strict, the focused project in scope",
   ),
   "GET /api/agents/restart-status": e("handler", "a person's only"),
-  "POST /api/worktree-runs/end": e("handler", "a person's only"),
   "GET /api/service/logs": e("handler", "on strict, its projects' repos"),
   "GET /api/service/taillog": e("handler", "on strict, its projects' repos"),
   "GET /api/service/history": e("handler", "on strict, its projects' repos"),

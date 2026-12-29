@@ -682,6 +682,7 @@ export const AGENT_READ_ONLY: readonly string[] = [
 ];
 
 export const AGENT_PERSON_WRITES: readonly string[] = [
+  "/api/worktree-runs/end",
   "/api/approvals/:id/decide",
   "/api/verify/schedules/allow",
   "/api/verify/schedules/run",

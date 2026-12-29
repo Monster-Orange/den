@@ -40,6 +40,8 @@ const AGENTS_MAY: Record<string, string> = {
   "POST /api/approvals/:id/withdraw":
     "takes back its own held write (issue 142); another's is refused, nothing runs",
   "POST /api/activity": "an agent's report of a refused call, appended only",
+  "POST /api/agents/self/worktree-runs/end":
+    "issue 3420: ends the agent's own worktree run only; the main checkout starts again",
   "POST /api/audit/cli":
     "issue 1369: an agent's den command's audit entry, appended only, recorded as the agent",
   "GET /api/service/exec":

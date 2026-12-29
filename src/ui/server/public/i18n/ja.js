@@ -797,6 +797,9 @@
     "busy.startF": "{name} を開始できませんでした。",
     "busy.termW": "ターミナルを開いています…",
     "busy.termS": "ターミナルを開きました。",
+    "busy.wtEndW": "メインのチェックアウトを再起動中…",
+    "busy.wtEndS": "{service} の worktree 実行は終了しました。",
+    "busy.wtEndF": "{service} の worktree 実行を終了できませんでした",
     "busy.schAllowW": "スケジュールを許可しています…",
     "busy.schAllowS": "許可しました。次の時刻に実行されます。",
     "busy.schAllowF": "スケジュールを許可できませんでした。",
@@ -6000,8 +6003,6 @@
     "svc.wt.starting": "{agent} の worktree から起動中…",
     "svc.wt.restoring": "メインのチェックアウトを再起動中…",
     "svc.wt.end": "実行を終了",
-    "svc.wt.ended": "{service} の worktree 実行は終了しました。",
-    "svc.wt.endFailed": "{service} の worktree 実行を終了できませんでした: {error}",
     "svc.wt.noStartBack":
       "{service} は {agent} の worktree から起動できませんでした（{error}）。メインのチェックアウトは再び動いています。",
     "svc.wt.noStart": "{service} は {agent} の worktree から起動できませんでした（{error}）。",

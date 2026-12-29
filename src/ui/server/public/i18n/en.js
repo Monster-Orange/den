@@ -1732,6 +1732,9 @@
     "busy.startF": "Couldn't start {name}.",
     "busy.termW": "Opening a terminal…",
     "busy.termS": "Terminal open.",
+    "busy.wtEndW": "Starting the main checkout again…",
+    "busy.wtEndS": "The worktree run of {service} has ended.",
+    "busy.wtEndF": "The worktree run of {service} could not be ended",
     "busy.schAllowW": "Allowing the schedule…",
     "busy.schAllowS": "Allowed. It runs at its next time.",
     "busy.schAllowF": "Couldn't allow the schedule.",
@@ -5694,9 +5697,6 @@
     "svc.wt.starting": "Starting from {agent}'s worktree…",
     "svc.wt.restoring": "Starting the main checkout again…",
     "svc.wt.end": "End run",
-    "svc.wt.ended": "The worktree run of {service} has ended.",
-    "svc.wt.endFailed":
-      "The worktree run of {service} could not be ended: {error}",
     "svc.wt.noStartBack":
       "{service} didn't start from {agent}'s worktree ({error}). The main checkout runs again.",
     "svc.wt.noStart":
