@@ -246,4 +246,19 @@ describe("issue 3502: Undo on a persona file a person has edited", () => {
     expect(readRecord(stateDir, "worker")?.allow).toEqual(["ls"]);
     expect((await finding()).applied).toBeUndefined();
   });
+
+  it("an older apply it can't rebuild says so, not that someone edited", async () => {
+    await applied([]);
+    const file = path.join(stateDir, "coach", "applies.json");
+    const links = JSON.parse(fs.readFileSync(file, "utf-8"));
+    const u = links[ID].undo;
+    u.before = null;
+    delete u.seed;
+    delete u.rules;
+    delete u.relies;
+    fs.writeFileSync(file, JSON.stringify(links));
+    fs.appendFileSync(personaFile, `${HAND}\n`);
+    const r = await undo();
+    expect([r.status, r.body.code]).toEqual([409, "cant_rebuild"]);
+  });
 });

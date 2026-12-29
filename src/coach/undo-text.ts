@@ -37,6 +37,11 @@ export function addedBlock(base: PersonaText, after: PersonaText): string {
   return trimmed(after.body.slice(base.body.length));
 }
 
+export function rebuilds(base: PersonaText, after: PersonaText): boolean {
+  const block = addedBlock(base, after);
+  return block.startsWith(MARK) && block === lastMarkedBlock(after);
+}
+
 export function lastMarkedBlock(after: PersonaText): string {
   const at = after.body.lastIndexOf(MARK);
   return at < 0 ? "" : after.body.slice(at);
@@ -64,8 +69,27 @@ export interface TakeBack {
   model?: { from: string | null; to: string };
 }
 
+function readable(front: string | null, t: TakeBack): boolean {
+  if (!t.rules.length && !t.model) return true;
+  if (front === null) return false;
+  let fm: unknown;
+  try {
+    fm = yaml.parse(front);
+  } catch {
+    return false;
+  }
+  if (!fm || typeof fm !== "object" || Array.isArray(fm)) return false;
+  const { allowed_commands: rules, subagent_model: model } = fm as Record<
+    string,
+    unknown
+  >;
+  if (t.rules.length && rules != null && !Array.isArray(rules)) return false;
+  return !t.model || model == null || typeof model === "string";
+}
+
 export function takeBack(current: string, t: TakeBack): string | null {
   const now = personaText(current);
+  if (!readable(now.front, t)) return null;
   let body = now.body;
   for (const block of t.blocks) {
     const next = withoutBlock(body, block);

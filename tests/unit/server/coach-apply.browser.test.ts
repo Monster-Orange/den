@@ -29,6 +29,7 @@ function seed(stateDir: string, persona: string) {
     [
       "---",
       `name: ${persona}`,
+      "display_name: Builder",
       "role: sde",
       "category: engineering",
       "description: Builds.",
@@ -146,13 +147,13 @@ describe("Coach Apply", () => {
       const report = JSON.parse(fs.readFileSync(latest, "utf-8"));
       report.ranAt = new Date(Date.now() + 60_000).toISOString();
       fs.writeFileSync(latest, JSON.stringify(report));
+      const undo = p.locator(`${scope} [data-act="coach-unapply"]`);
       const file = path.join(s!.stateDir, "personas", `${persona}.md`);
       const edited = fs
         .readFileSync(file, "utf-8")
         .replace("subagent_model: sonnet", "subagent_model: haiku");
       fs.writeFileSync(file, edited);
       await p.reload();
-      const undo = p.locator(`${scope} [data-act="coach-unapply"]`);
       await undo.waitFor({ timeout: 20_000 });
       await p.locator(`${scope} [data-improved]`).waitFor();
       const shots = process.env.SHOTS_DIR;
@@ -186,6 +187,13 @@ describe("Coach Apply", () => {
         undefined,
         { timeout: 20_000 },
       );
+      expect(
+        await p.evaluate(() =>
+          [...document.querySelectorAll("dialog[open] input")].some(
+            (x) => (x as HTMLInputElement).value === "Builder",
+          ),
+        ),
+      ).toBe(true);
       expect(new URL(p.url()).searchParams.has("persona")).toBe(false);
       if (shots) await p.screenshot({ path: `${shots}/persona-${width}.png` });
       await p.context().close();

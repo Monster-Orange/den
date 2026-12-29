@@ -3,7 +3,7 @@ import * as path from "path";
 import { approverAllowed } from "../approvals/approvals.js";
 import type { ApprovalQueue } from "../approvals/approvals.js";
 import { resolveAgentsDeps } from "../agents/deps-cli.js";
-import { personaDetail } from "../agents/personas-cli.js";
+import { personaDetail, personaUnderLocal } from "../agents/personas-cli.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import { localPersonasDir } from "../shared/agents/persona-store.js";
@@ -163,11 +163,11 @@ function lookups(host: CoachWebHost) {
 
   function coachPersonaSource(persona: string, ws: string): string | null {
     try {
-      return personaDetail(
+      return personaUnderLocal(
         host.agents(),
         persona,
         coachProjectExists(ws) ? ws : undefined,
-      ).source;
+      );
     } catch {
       return null;
     }

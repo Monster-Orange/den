@@ -6,6 +6,7 @@ import {
   addedBlock,
   lastMarkedBlock,
   personaText,
+  rebuilds,
   takeBack,
   type TakeBack,
 } from "./undo-text.js";
@@ -40,6 +41,7 @@ export interface CoachUndo {
     relies?: string[],
   ): ApplyUndo;
   stands(u: ApplyUndo): boolean;
+  lost?(u: ApplyUndo, id?: string): boolean;
   run(u: ApplyUndo, id?: string): boolean;
 }
 
@@ -94,7 +96,23 @@ export function coachUndo(
     });
   }
 
+  const needsBase = (u: ApplyUndo, id: string) =>
+    /^(denials|subagent_opus):/.test(id) || !!u.record?.added.length;
+
+  function baseOf(u: ApplyUndo, id: string): string | undefined {
+    const kept = u.before ?? u.seed;
+    if (kept !== undefined) return kept;
+    if (!needsBase(u, id) || u.after === null) return undefined;
+    const source = deps.sourceOf?.(u.persona, u.workspace);
+    const shipped = source ? readText(source) : null;
+    return shipped !== null &&
+      rebuilds(personaText(shipped), personaText(u.after))
+      ? shipped
+      : undefined;
+  }
+
   return {
+    lost: (u, id = "") => needsBase(u, id) && baseOf(u, id) === undefined,
     start: (persona, workspace) => {
       const before = readText(fileOf(persona, workspace));
       const source =
@@ -129,16 +147,14 @@ export function coachUndo(
         return next;
       };
 
-      const text = u.before ?? u.seed;
+      const text = baseOf(u, id);
       const base = text === undefined ? null : personaText(text);
       const after = u.after === null ? null : personaText(u.after);
-      const risky =
-        /^(denials|subagent_opus):/.test(id) || !!u.record?.added.length;
       const block = !after
         ? ""
         : base
           ? addedBlock(base, after)
-          : risky
+          : needsBase(u, id)
             ? ""
             : lastMarkedBlock(after);
       const rules =

@@ -260,3 +260,74 @@ describe("issue 3502: what an apply relies on", () => {
     expect(coachRelies(f as never, now)).toEqual(["`curl`"]);
   });
 });
+
+describe("issue 3502: front matter Undo can't read", () => {
+  it.each([
+    ["is broken", (t: string) => t.replace("name: be-dev", "d: a: b: c")],
+    [
+      "has the rules as plain text",
+      (t: string) =>
+        t.replace(
+          /allowed_commands:\n(?: {2}- .+\n)+/,
+          "allowed_commands: gh pr\n",
+        ),
+    ],
+    ["is gone", (t: string) => t.slice(t.indexOf("Do the work."))],
+  ])("refuses and changes nothing when it %s", (_w, broken) => {
+    apply("polling", { block: A, rules: ["gh pr"] });
+    const hand = broken(read());
+    expect(hand).not.toBe(read());
+    fs.writeFileSync(file, hand);
+    expect(takeBack("polling")).toBe(false);
+    expect(read()).toBe(hand);
+    expect(applyLinkOf(dir, "polling")).toBeTruthy();
+    expect(agentAllow()).toEqual(["ls", "gh pr"]);
+  });
+
+  it("refuses when the model line is no longer text", () => {
+    apply("subagent_opus:a", { model: "sonnet" });
+    fs.writeFileSync(file, read().replace("sonnet", "[sonnet]"));
+    expect(takeBack("subagent_opus:a")).toBe(false);
+  });
+});
+
+describe("issue 3502: an older apply that made the copy", () => {
+  const D = "<!-- coach:denials -->\n- Stop asking for `gh pr`.";
+  const shipped = (text: string) => {
+    const from = path.join(dir, "shipped.md");
+    fs.writeFileSync(from, text);
+    return coachUndo(dir, () => file, { sourceOf: () => from });
+  };
+  const made = (id: string, c: Change) => {
+    fs.rmSync(file);
+    apply(id, { ...c, old: true });
+    fs.appendFileSync(file, "\n- Mine.\n");
+  };
+
+  it.each([
+    ["denials:a", { block: D, rules: ["gh pr"] }],
+    ["subagent_opus:a", { block: A, model: "sonnet" }],
+  ])("is rebuilt from the shipped persona: %s", (id, c) => {
+    made(id, c);
+    const u = shipped(persona("Do the work.", []));
+    expect(u.lost!(applyLinkOf(dir, id)!.undo!, id)).toBe(false);
+    expect(takeBack(id, u)).toBe(true);
+    expect(read()).toBe(persona("Do the work.\n\n- Mine.", []));
+    expect(agentAllow()).toEqual(["ls"]);
+  });
+
+  it.each([
+    ["grew", "Do the work.\n\nNew."],
+    ["shrank", "Do the"],
+    ["changed", "Do other work."],
+  ])("can't be rebuilt once the shipped persona %s", (_w, now) => {
+    made("denials:a", { block: D, rules: ["gh pr"] });
+    const u = shipped(persona(now, []));
+    const before = read();
+    expect(u.lost!(applyLinkOf(dir, "denials:a")!.undo!, "denials:a")).toBe(
+      true,
+    );
+    expect(takeBack("denials:a", u)).toBe(false);
+    expect(read()).toBe(before);
+  });
+});

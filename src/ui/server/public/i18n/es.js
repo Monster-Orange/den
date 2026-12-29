@@ -4405,7 +4405,8 @@
     "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
     "co.ap.undo": "Deshacer",
     "co.ap.undoRefused": "Deshacer no cambió nada: alguien editó las líneas que añadió este cambio.",
-    "co.ap.openPersona": "Abrir {persona}",
+    "co.ap.openPersona": "Abrir la persona {persona}",
+    "co.ap.undoLost": "Deshacer no cambió nada: un Den anterior hizo este cambio y no guardó lo que decía antes la persona. Quita sus líneas en la persona.",
     "pe.gone": "Ya no existe ninguna persona llamada {persona}.",
     "co.ap.undoFail":
       "No se pudo deshacer. Puede que la persona haya cambiado.",

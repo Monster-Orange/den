@@ -4246,7 +4246,8 @@
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
     "co.ap.undo": "元に戻す",
     "co.ap.undoRefused": "元に戻しませんでした：この変更で追加された行が編集されています。",
-    "co.ap.openPersona": "{persona} を開く",
+    "co.ap.openPersona": "ペルソナ {persona} を開く",
+    "co.ap.undoLost": "元に戻しませんでした：古い Den が行った変更で、変更前のペルソナが保存されていません。ペルソナで追加された行を削除してください。",
     "pe.gone": "{persona} というペルソナはもうありません。",
     "co.ap.undoFail":
       "元に戻せませんでした。ペルソナが変更された可能性があります。",

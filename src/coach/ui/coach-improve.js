@@ -148,7 +148,7 @@ export function undoRefusedNote(f) {
     persona: f.persona,
     personaIn: f.workspace,
   });
-  return `<p class="co-fail" role="alert" data-note="coach-undo-refused">${esc(t("co.ap.undoRefused"))} <a class="co-link" href="/settings?${esc(String(at))}#agents.personas">${esc(t("co.ap.openPersona", { persona: f.persona }))}</a></p>`;
+  return `<p class="co-fail" role="alert" data-note="coach-undo-refused" data-code="${esc(f.applied.undoRefused)}">${esc(t(f.applied.undoRefused === "cant_rebuild" ? "co.ap.undoLost" : "co.ap.undoRefused"))} <a class="co-link" href="/settings?${esc(String(at))}#agents.personas">${esc(t("co.ap.openPersona", { persona: f.persona }))}</a></p>`;
 }
 
 export function applyParts(f, wide) {
@@ -348,8 +348,8 @@ export function improveActions(c) {
       return;
     }
     const applied = c.data?.()?.findings?.find((x) => x.id === id)?.applied;
-    if (code === "changed_since" && applied) {
-      applied.undoRefused = true;
+    if ((code === "changed_since" || code === "cant_rebuild") && applied) {
+      applied.undoRefused = code;
       c.paint(
         `[data-finding="${CSS.escape(id)}"] [data-note="coach-undo-refused"] a`,
       );
