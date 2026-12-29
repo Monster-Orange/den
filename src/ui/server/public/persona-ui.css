@@ -536,19 +536,19 @@
 .den-ap-dlg .den-ap-follow[hidden] {
   display: none;
 }
-.den-ap-dlg #den-ap-why,
-.den-ap-dlg #den-ap-covers,
-.den-ap-dlg #den-ap-review,
-.den-ap-dlg #den-ap-waits {
+p#den-ap-why,
+p#den-ap-covers,
+button#den-ap-review,
+p#den-ap-waits {
   margin-block: 10px 0;
 }
-.den-ap-dlg #den-ap-why {
+p#den-ap-why {
   padding: 9px 11px;
   border-radius: 8px;
   background: var(--sunken);
   color: var(--text);
 }
-.den-ap-dlg #den-ap-why[data-why="always"]::before {
+p#den-ap-why[data-why="always"]::before {
   content: "";
   display: inline-block;
   width: 14px;
