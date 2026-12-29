@@ -4915,7 +4915,7 @@
     "co.ap.openPersona": "Open the persona {persona}",
     "co.ap.undoLost": "Undo changed nothing: an older Den made this change and didn’t keep what the persona said before. Change it back in the persona.",
     "co.ap.removeThese": "Remove these lines:",
-    "co.ap.changeThis": "Change this line back:",
+    "co.ap.changeThis": "Remove this line, and the persona goes back to its default model:",
     "pe.gone": "There is no persona called {persona} any more.",
     "co.ap.undoFail": "Couldn't undo. The persona may have changed since.",
     "co.unap.w": "Undoing",
