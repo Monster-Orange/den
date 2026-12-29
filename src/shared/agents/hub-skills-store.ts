@@ -27,6 +27,8 @@ export interface HubSkill {
   description: string;
   hasCode: boolean;
   codeHash: string | null;
+  codeApproved?: string | null;
+  url?: string;
   from: HubSkillFrom[];
   also?: HubSkillFrom[];
   files: HubSkillFile[];

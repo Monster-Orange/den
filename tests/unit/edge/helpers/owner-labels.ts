@@ -5,6 +5,12 @@ const EDGE_TRUST =
 const EDGE_IDLE =
   /^ {6}- --serversTransport\.forwardingTimeouts\.idleConnTimeout=\d+s\n/m;
 
+const EDGE_ENTRYPOINT = /^ {6}- --entrypoints\.([a-z]+)\.address=/gm;
+const EDGE_READ =
+  /^ {6}- --entrypoints\.([a-z]+)\.transport\.respondingTimeouts\.readTimeout=600s\n/gm;
+const names = (text: string, line: RegExp): string =>
+  [...text.matchAll(line)].map((m) => m[1]).join();
+
 export function withoutOwnerLabels(compose: string): string {
   if (!OWNER_LABELS.test(compose))
     throw new Error("the edge's owner labels are missing");
@@ -12,7 +18,10 @@ export function withoutOwnerLabels(compose: string): string {
     throw new Error("the edge's forwarded-header trust is missing");
   if (!EDGE_IDLE.test(compose))
     throw new Error("the edge's upstream idle limit is missing");
+  if (names(compose, EDGE_READ) !== names(compose, EDGE_ENTRYPOINT))
+    throw new Error("an entrypoint's 600s read limit is missing");
   return compose
+    .replace(EDGE_READ, "")
     .replace(OWNER_LABELS, "")
     .replace(EDGE_TRUST, "")
     .replace(EDGE_IDLE, "");

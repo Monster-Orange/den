@@ -23,6 +23,19 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A Den set up with projects before anyone opened it no longer runs with no server agent and no word of it (issue 2257). Doctor warns when the server agent was never started (`server_agent`), and Settings › Updates starts with a server agent row: its state, and Start or Open on its page. Only a person can start it, as before. The server agent coming back after Den restarts is now under test.
+- A link to a Den page in a release note now shows in What's new as a link you can follow, instead of raw text (issue 3515).
+- Copy for Slack in What's new keeps a release note link's words and path as text, so the path still reads in Slack (issue 3515).
+- A slow upload through the edge is no longer cut off after 60 seconds (issue 3459): the edge now gives a whole request 10 minutes to arrive, unless `edge.args` sets its own `readTimeout`. The edge restarts once to pick this up.
+- On a phone, the Gate label on the Agents page no longer turns into an oval or runs into the count line; its text stays inside it (issue 3495).
+- On a Mac, a stuck "who is calling" lookup no longer holds up every later one until Den restarts (issue 3489).
+- In a dialog's or pop-over's foot, Report's label is now the same size as the other buttons' (issue 3474).
+- A GitHub watch on a pull request no longer says "All passed" when a workflow run on its head ended cancelled, failed or timed out although every job reported success (issue 3462). The notice names each run that did not succeed, with its id and how it ended. A run replaced by a newer run of the same workflow on the same head is still left out.
+- Settings links given by Doctor and the agents' instructions open the row they are about (issue 3493): the 1Password token, the agents' GitHub token and Hub. A `?q=` word that names no single setting fills the Settings search box with that word instead of opening another pane.
+- A message from Den is no longer held without end on an idle agent because of unsent words in its input box, when the agent is reached over its message socket: nothing is typed into the box. It still waits while a turn runs, a dialog is open or you're typing (issue 3458).
+- On a phone, Report in Den's own dialogs is now as tall as the other buttons, 44 px (issue 3485).
+- On a Mac, finding which process is calling Den no longer holds up other requests while `lsof` and `ps` start (issue 3469).
+- On a phone, every button at the foot of a kit dialog or pop-over (Report, Cancel, Save, Close) is 44 px tall; the approval sheet at the bottom of the screen keeps its 32 px look (issue 2376).
+- On a phone, the buttons of a pop-up message (Undo, Retry, Copy details, ✕) are a full 44 px to tap, and the error message now spans the screen with its buttons under the text (issue 1216).
 - Den reads Hub's inbox far less (issue 3452): while the delivery stream is healthy and Hub says it carries comments and decisions, each agent's inbox is a backstop read about every 10 minutes; the end-of-turn check is answered from Den's own read when it can be; and a Hub that offers one read per install is asked once for all agents. A `hub.inbox_poll_seconds` of your own still sets the pace.
 - `service_restart`, `service_up` and `service_down` find a service in any of a repo's stacks, not only the first; when two stacks list it, the refusal names both (issue 3450).
 - An idle agent no longer reads as still working after a slash command such as `/reload-plugins`, or keeps a cleared draft held because of the grey suggested text on its input line (issue 2976).
@@ -45,15 +58,22 @@ config and manifest changes a distribution must make to move to it under
 - After you press Disconnect in Settings › Hub, Personas shows the unlinked state with "Link to Hub", and new agents are no longer offered the personas read from that Hub (issue 3396). Agents already running keep their text. A token that can't be read for a moment clears nothing.
 - A skill turned off for an agent stays off when its pack is renamed (issue 3394)
 
-## [0.4.129] - unreleased
+## [0.4.129] - 2026-12-28
+
+### Changed
+
+- Skills from Hub is now on by default on a Den linked to a Hub. If you'd turned it off before, turn it off again (turning it off used to save nothing, so it is on now) in [Skills from Hub](/settings#agents.hub_skills) (`/settings#agents.hub_skills`); a saved `hub.skills: false` stays off. A version that carries code is given only once an Owner or Admin approved it on Hub.
 
 ### Added
 
+- Skills from Hub whose code your company's Owner or Admin approved on Hub reach agents with their files, with no second approval in Den (issue 2788). Other code stays held, with a link to the skill on Hub
 - "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use `agents personas copy-to-hub` (add `--dry-run` to only list, `--json` for scripts), or the MCP tool `persona_copy_all`. An agent can ask for it; only your Allow runs it.
 - A project's lead agent can restart its own project's agents and keep their conversations (issue 3156): `agent_restart`, a held write that follows the approval policy. One Allow covers the whole list and shows each agent, the reason and whether it is mid-turn. An agent that is mid-turn restarts when its turn ends.
 
 ### Fixed
 
+- After upgrading, a Den fetches Hub's skill list in full once, so approved code isn't left held by the list an older Den kept (issue 2788)
+- On Linux, finding which process is calling Den no longer holds up other requests while it reads the list of processes.
 - Starting an agent waits for a slow disk about half as often (issue 3397): Den still forces the agent's record, session, conversations and token list to disk, but no longer the files it makes again at every start.
 - `den_ask` reaches an agent in a project with no lead role (issue 3388). A project with one running agent gets the ask; with several, the refusal lists them. A new `agent` field names a running agent, for example the one that asked. Both Dens need this version to name an agent.
 - Coach counts a persona's subagent calls only from when its subagent model was changed, and counts fork subagents apart, since a fork always runs on its parent's model; when forks make up the Opus share it offers a line telling the persona to use a general-purpose subagent for searches and checks (issue 3380)
@@ -86,6 +106,10 @@ config and manifest changes a distribution must make to move to it under
 - The settings test helper no longer counts a request the browser cancelled while leaving the page as an error (issue 2422) (den-ui 0.40.1).
 - A test now holds the bell's 99+ count inside its 44 px tap area on a phone's top bar (issue 3279).
 - Opening `/settings` no longer crashes the network process of Playwright's Linux WebKit, which left the page loading for good (issue 2450). The page redirects at once, and now asks for its icons and web app manifest only after the redirect
+
+### Known issues
+
+- 653 (an agent's terminal over the https edge) was not proven on the bed for this release.
 
 ## [0.4.128] - 2026-12-21
 
