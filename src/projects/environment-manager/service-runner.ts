@@ -1,4 +1,5 @@
 import { rememberSecretValues } from "../../secrets/secret-values.js";
+import { runHolding } from "../worktree-run/store.js";
 import { requireProject } from "./require-project.js";
 import { repoHasRuntime } from "../repo-kind.js";
 import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
@@ -1031,6 +1032,8 @@ export interface RunCommandOptions {
   explicit?: boolean;
   onDownOutcome?: (outcome: DownOutcome) => void;
   restartStep?: "up" | "after-adopt";
+  folder?: { dir: string; command: string };
+  ownRun?: string;
 }
 
 export type DownOutcome =
@@ -1622,6 +1625,15 @@ export function runServiceCommand(
   const { repoPath, subsystem } = resolved;
   if (resolved.stack)
     return runStackCommand(resolved.stack, { ...options, workspace, env });
+  const held = runHolding(resolved.address);
+  if (held && held.id !== options.ownRun) {
+    onLine(
+      `Error: ${resolved.address} is running from ${held.agent}'s worktree until ${new Date(held.endsAt).toISOString()}; "${command}" is refused until that run ends`,
+    );
+    closeAsync(1);
+    return dummy();
+  }
+  const folder = command === "up" ? options.folder : undefined;
   reconcileDaemonAddress(resolved);
   const explicit = options.explicit ?? true;
   const reportDown = (outcome: DownOutcome): void =>
@@ -1699,6 +1711,11 @@ export function runServiceCommand(
       unregisterDaemon(resolved.address);
       existing = undefined;
     }
+    if (folder && (existing || findDaemonConflict(resolved))) {
+      onLine(`Error: ${resolved.address} is already running; not starting it`);
+      closeAsync(1);
+      return dummy();
+    }
     if (
       existing &&
       sameDaemonIdentity(existing, resolved.repoPath, resolved.branch)
@@ -1731,7 +1748,7 @@ export function runServiceCommand(
         closeAsync(1);
         return dummy();
       }
-      const adopted = adoptRunningContainers(resolved, workspace);
+      const adopted = folder ? [] : adoptRunningContainers(resolved, workspace);
       if (adopted.length > 0) {
         onLine(
           `adopted already-running containers (${adopted.join(", ")}) — owners: [${workspace}] at ${resolved.repoPath}`,
@@ -1747,6 +1764,10 @@ export function runServiceCommand(
           onLine,
           `${resolved.address} not started`,
         );
+        if (holder === "adopted" && folder) {
+          closeAsync(1);
+          return dummy();
+        }
         if (holder === "adopted") {
           if (options.restartStep === "up") {
             onLine(`restarting the adopted process for ${resolved.address}`);
@@ -1887,6 +1908,8 @@ export function runServiceCommand(
     }
   }
 
+  if (folder) cmdDef = folder.command;
+
   if (!cmdDef) {
     const viaRepo = repoStartedFallback(resolved, command, workspace);
     if (viaRepo?.address) {
@@ -1908,12 +1931,15 @@ export function runServiceCommand(
     return dummy();
   }
 
-  const cmdString = rewriteLegacyOpctlKillCommand(
-    command,
-    commandDefToString(cmdDef),
-    resolved,
-    onLine,
-  );
+  const cmdString =
+    folder?.command ??
+    rewriteLegacyOpctlKillCommand(
+      command,
+      commandDefToString(cmdDef),
+      resolved,
+      onLine,
+    );
+  const runDir = folder?.dir ?? repoPath;
 
   let secretEnv: Record<string, string> = {};
   if (startsService(command)) {
@@ -1943,7 +1969,7 @@ export function runServiceCommand(
     onLine(
       `${resolved.address} has secret_env: running as a daemon, not in a tab, to keep the values out of the tab's shell`,
     );
-  const useTab = runtime === "tab" && !hasSecrets;
+  const useTab = runtime === "tab" && !hasSecrets && !folder;
 
   if (command === "down" && isOpctlContainerDownCommand(cmdString)) {
     const bases = [
@@ -2158,7 +2184,7 @@ export function runServiceCommand(
         runEnv,
         onLine,
         wrappedOnClose,
-        repoPath,
+        runDir,
         detachable,
         logPath,
         serviceExited,
@@ -2170,7 +2196,7 @@ export function runServiceCommand(
         runEnv,
         onLine,
         wrappedOnClose,
-        repoPath,
+        runDir,
         detachable,
         logPath,
         onServiceExit,

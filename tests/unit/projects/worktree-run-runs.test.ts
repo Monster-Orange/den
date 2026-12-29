@@ -1,0 +1,125 @@
+import { beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  RUN_MS,
+  endRun,
+  startRun,
+  sweepRuns,
+  type RunDeps,
+} from "../../../src/projects/worktree-run/runs.js";
+import { dropRun, listRuns } from "../../../src/projects/worktree-run/store.js";
+
+function fakes(mainRunning = true) {
+  const calls: string[] = [];
+  const state = { now: 1_000, live: true, fail: "" };
+  const deps: RunDeps = {
+    now: () => state.now,
+    agentLive: () => state.live,
+    mainRunning: async () => mainRunning,
+    up: async (_run, folder) => {
+      const what = folder ? "up:tree" : "up:main";
+      calls.push(what);
+      return state.fail === what ? { ok: false, error: "boom" } : { ok: true };
+    },
+    down: async () => {
+      calls.push("down");
+      return state.fail === "down"
+        ? { ok: false, error: "stuck" }
+        : { ok: true };
+    },
+  };
+  return { deps, calls, state };
+}
+
+const ask = {
+  address: "shop/web",
+  workspace: "p",
+  agent: "a-1",
+  dir: "/w/feature",
+  branch: "w/feature",
+  command: "npm run dev",
+};
+
+beforeEach(() => dropRun("shop/web"));
+
+describe("issue 3420: one worktree run, from start to end", () => {
+  it("stops main, starts the worktree, and records one hour", async () => {
+    const f = fakes();
+    expect((await startRun(f.deps, ask)).ok).toBe(true);
+    expect(f.calls).toEqual(["down", "up:tree"]);
+    expect(listRuns()).toMatchObject([
+      { agent: "a-1", mainRan: true, endsAt: 1_000 + RUN_MS },
+    ]);
+    expect(RUN_MS).toBe(3_600_000);
+  });
+
+  it("refuses a second run of the service and names the holder", async () => {
+    const f = fakes();
+    await startRun(f.deps, ask);
+    const second = await startRun(f.deps, { ...ask, agent: "a-2" });
+    expect(second).toMatchObject({
+      ok: false,
+      code: "held",
+      holder: { agent: "a-1", endsAt: 1_000 + RUN_MS },
+    });
+    expect(f.calls).toEqual(["down", "up:tree"]);
+  });
+
+  it("starts nothing back when main wasn't running", async () => {
+    const f = fakes(false);
+    await startRun(f.deps, ask);
+    await endRun(f.deps, "shop/web");
+    expect(f.calls).toEqual(["up:tree", "down"]);
+    expect(listRuns()).toEqual([]);
+  });
+
+  it("brings main back when the worktree's command fails", async () => {
+    const f = fakes();
+    f.state.fail = "up:tree";
+    expect(await startRun(f.deps, ask)).toMatchObject({
+      ok: false,
+      code: "failed",
+      mainBack: true,
+    });
+    expect(f.calls).toEqual(["down", "up:tree", "down", "up:main"]);
+    expect(listRuns()).toEqual([]);
+  });
+
+  it("ends at the hour, and when the agent stops, and not before", async () => {
+    for (const end of ["hour", "agent"]) {
+      const f = fakes();
+      await startRun(f.deps, ask);
+      await sweepRuns(f.deps);
+      expect(listRuns()).toHaveLength(1);
+      if (end === "hour") f.state.now += RUN_MS;
+      else f.state.live = false;
+      await sweepRuns(f.deps);
+      expect(f.calls).toEqual(["down", "up:tree", "down", "up:main"]);
+      expect(listRuns()).toEqual([]);
+    }
+  });
+
+  it("ends a run whose hour ran out while Den was down", async () => {
+    const before = fakes();
+    await startRun(before.deps, ask);
+    const after = fakes(false);
+    after.state.now = 1_000 + RUN_MS + 1;
+    await sweepRuns(after.deps);
+    expect(after.calls).toEqual(["down", "up:main"]);
+  });
+
+  it("two ends at once stop it once", async () => {
+    const f = fakes();
+    await startRun(f.deps, ask);
+    await Promise.all([endRun(f.deps, "shop/web"), endRun(f.deps, "shop/web")]);
+    expect(f.calls).toEqual(["down", "up:tree", "down", "up:main"]);
+  });
+
+  it("keeps the hold, and starts no main, when it can't be stopped", async () => {
+    const f = fakes();
+    await startRun(f.deps, ask);
+    f.state.fail = "down";
+    expect((await endRun(f.deps, "shop/web")).ok).toBe(false);
+    expect(f.calls).toEqual(["down", "up:tree", "down"]);
+    expect(listRuns()).toHaveLength(1);
+  });
+});
