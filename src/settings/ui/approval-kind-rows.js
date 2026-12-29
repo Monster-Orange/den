@@ -1,0 +1,121 @@
+import { whyOf } from "./approval-why.js";
+import { WRITE_GROUPS, WRITE_KINDS } from "./write-kinds.js";
+
+const KINDS = [...WRITE_KINDS, ["agents", "agent_restart"]].sort(
+  ([a], [b]) => WRITE_GROUPS.indexOf(a) - WRITE_GROUPS.indexOf(b),
+);
+
+const WIDENS = new Set([
+  "project_mode",
+  "project_agent_cap",
+  "agent_mode",
+  "agent_sandbox_set",
+  "agent_create",
+  "agent_import",
+  "report",
+]);
+
+const BY_GROUP = new Set(["setting_change", "gate_settings_set"]);
+
+const shown = (kind, ctx) =>
+  kind !== "verify_run" ||
+  !!ctx.shell.orderedNav?.()?.some((n) => n.id === "verify");
+
+function foldLabel(group, ctx, own) {
+  const kinds = KINDS.filter(([g, k]) => g === group && shown(k, ctx));
+  const locked = ctx.data.approvals_writes_locked ?? [];
+  return ctx.shell.t("crit.kind.fold", {
+    group: ctx.shell.t(`crit.g.${group}`),
+    n: kinds.length,
+    set: kinds.filter(([, k]) => own[k]).length,
+    locked: kinds.filter(([, k]) => locked.includes(k)).length,
+  });
+}
+
+const choiceOf = (v) => (v === "notify" ? "auto" : v);
+
+const source = (ctx, here) => (here ? ctx.wsSettings : ctx.data) ?? {};
+
+function inForce(ctx, kind, here) {
+  const from = source(ctx, here);
+  return choiceOf(
+    from.approvals_writes?.[kind] ?? from.approvals_writes_now?.[kind] ?? "ask",
+  );
+}
+
+function rowShell(kind, group, here) {
+  return (ctx, row) => {
+    if (!shown(kind, ctx)) return [];
+    const t = (k) => ctx.shell.t(k);
+    const own = source(ctx, here).approvals_writes ?? {};
+    const base = {
+      id: row.id,
+      label: t(`crit.k.${kind}`),
+      heading: t("crit.kind.head"),
+      fold: foldLabel(group, ctx, own),
+    };
+    if (BY_GROUP.has(kind))
+      return {
+        ...base,
+        kind: "action",
+        help: t("crit.kind.byGroup"),
+        buttons: [
+          {
+            label: t("crit.kind.byGroup.link"),
+            href: "/?settings=agents.settings_limits",
+          },
+        ],
+      };
+    if ((ctx.data.approvals_writes_locked ?? []).includes(kind))
+      return {
+        ...base,
+        kind: "text",
+        readOnly: true,
+        value: t("crit.kind.locked"),
+        help: t(`crit.why.${whyOf(kind)}`),
+      };
+    const help = [
+      own[kind] ? t("crit.kind.set") : "",
+      WIDENS.has(kind) ? t("crit.kind.widens") : "",
+    ];
+    return {
+      ...base,
+      kind: "picker",
+      style: "seg",
+      help: help.filter(Boolean).join(" "),
+      value: inForce(ctx, kind, here),
+      options: [
+        ...["ask", "auto"].map((v) => ({
+          value: v,
+          label: t(`crit.kind.o.${v}`),
+        })),
+        ...(own[kind] ? [{ value: "same", label: t("crit.kind.follow") }] : []),
+      ],
+    };
+  };
+}
+
+function row(group, kind, here) {
+  const value = (v) => ({ [kind]: v === "same" ? null : v });
+  return {
+    id: `${here ? "workspace" : "agents"}.approvals_writes.${kind}`,
+    category: here ? "project-agents" : "defaults",
+    label: kind.replaceAll("_", " "),
+    description:
+      "Whether this kind of agent write asks you first or just runs.",
+    keywords: ["approval", "allow", "ask", "kind", kind],
+    scope: here ? "workspace" : "user",
+    ...(here ? {} : { keys: ["approvals_writes"] }),
+    control: { type: "seg", options: [] },
+    shell: rowShell(kind, group, here),
+    read: (ctx) => inForce(ctx, kind, here),
+    write: (v, ctx) =>
+      here
+        ? ctx.saveWorkspace({ approvals_writes: value(v) })
+        : ctx.post({ approvals_writes: value(v) }),
+  };
+}
+
+export const APPROVAL_KIND_ROWS = [false, true].flatMap((here) =>
+  KINDS.map(([group, kind]) => row(group, kind, here)),
+);

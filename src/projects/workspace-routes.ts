@@ -1247,12 +1247,7 @@ export async function handleWorkspaceRoutes(
           );
           if (!h.ok) return send400(res, h.error);
         }
-        if (
-          body.approvals_policy !== undefined ||
-          body.approvals_watch !== undefined ||
-          body.approvals_critical !== undefined ||
-          body.approvals_writes !== undefined
-        ) {
+        if (policyKeys.some((k) => k.startsWith("approvals_"))) {
           const a = patchApprovals(
             ws.approvals,
             {

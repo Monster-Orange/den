@@ -1,0 +1,121 @@
+import { showToast } from "/kit/toast.js";
+import { whyOf } from "/settings/ui/approval-why.js";
+
+const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const rowHref = ({ kind, project }) =>
+  project
+    ? `/?settings=workspace.approvals_writes.${kind}&project=${encodeURIComponent(project)}`
+    : `/?settings=agents.approvals_writes.${kind}`;
+
+const settingsHref = (id, project) =>
+  project
+    ? `/?settings=workspace.${id}&project=${encodeURIComponent(project)}`
+    : `/?settings=agents.${id}`;
+
+function whyHref(a) {
+  const { code, project, category } = a.why;
+  if (code === "watched") return settingsHref("approvals_watch");
+  if (code === "critical") return settingsHref("approvals_critical", project);
+  if (code === "project" || code === "all")
+    return settingsHref("approvals_policy", project);
+  if (code === "setting") return `/?settings=agents.settings_${category}`;
+  if (code === "always" || code === "pinned") return null;
+  const own = project ?? a.dontAskAt?.project;
+  return settingsHref(`approvals_writes.${a.action}`, own);
+}
+
+function line(dlg, id, text) {
+  const p = document.createElement("p");
+  p.id = id;
+  p.className = "help";
+  p.textContent = text;
+  dlg.querySelector("#den-ap-what").after(p);
+  return p;
+}
+
+function whyLine(dlg, a, t) {
+  dlg.querySelector("#den-ap-why")?.remove();
+  if (!a.why) return;
+  const { code, item, area, project } = a.why;
+  const reason =
+    code === "always"
+      ? area
+        ? t(`ap.every.${area}`)
+        : t(`crit.why.${whyOf(a.action)}`)
+      : t(`ap.why.${code}`, {
+          agent: a.agent,
+          item: item?.replace(/^[a-z]+:/, ""),
+          project,
+          kind: t(`crit.k.${a.action}`),
+        });
+  const tail = code === "always" ? ` ${t("ap.askedEvery")}` : "";
+  const p = line(dlg, "den-ap-why", `${t("ap.why")} ${reason}${tail}`);
+  p.dataset.why = code;
+  const href = whyHref(a);
+  if (!href) return;
+  const link = document.createElement("a");
+  link.href = href;
+  link.textContent = t("ap.why.change");
+  p.append(" ", link);
+}
+
+export function paintChoice(dlg, a, t, decide) {
+  dlg.querySelector("#den-ap-covers")?.remove();
+  dlg.querySelector("#den-ap-next")?.remove();
+  whyLine(dlg, a, t);
+  if (!(a.choices ?? []).includes("dont_ask")) return;
+  const allow = dlg.querySelector("#den-ap-allow");
+  const project = a.dontAskAt?.project;
+  const covers = line(
+    dlg,
+    "den-ap-covers",
+    project ? t("ap.dontAsk.in", { project }) : t("ap.dontAsk.every"),
+  );
+  dlg.querySelector("#den-ap-why")?.after(covers);
+  const next = document.createElement("button");
+  next.type = "button";
+  next.id = "den-ap-next";
+  next.className = dlg.querySelector("#den-ap-deny").className;
+  next.textContent = t("ap.dontAsk");
+  next.addEventListener("click", () => decide("allow", { dont_ask: true }));
+  allow.before(next);
+}
+
+function doneWords(res, t, what) {
+  const out = [t("ap.done", { what })];
+  if (res?.following?.length)
+    out.push(t("ap.res.following", { list: res.following.join(", ") }));
+  if (res?.ownMode?.length)
+    out.push(
+      t("ap.res.own", {
+        list: res.ownMode
+          .map((o) => t("ap.own.item", { agent: o.agent, mode: o.mode }))
+          .join(", "),
+      }),
+    );
+  return out.join(" ");
+}
+
+export function said(reply, a, t, what, toast) {
+  if (!reply.dontAsk) return toast(doneWords(reply.result, t, what));
+  const { kind, ok, error, project } = reply.dontAsk;
+  const label = t(`crit.k.${kind}`);
+  const where = project
+    ? t("ap.dontAsk.in", { project })
+    : t("ap.dontAsk.every");
+  const said = showToast({
+    id: "dont-ask",
+    kind: ok ? "ok" : "error",
+    ms: ok ? 10_000 : 0,
+    text: ok
+      ? t("ap.dontAsk.done", { what, kind: lowerFirst(label), where })
+      : t("ap.dontAsk.failed", { error }),
+  });
+  const link = document.createElement("a");
+  link.href = a.dontAskAt?.category
+    ? settingsHref(`settings_${a.dontAskAt.category}`)
+    : settingsHref(`approvals_writes.${kind}`, project);
+  link.setAttribute("data-settings-row", kind);
+  link.textContent = t("ap.dontAsk.link", { kind: label });
+  said.el.append(link);
+}

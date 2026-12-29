@@ -23,7 +23,10 @@ import {
   handleApprovalRoutes,
   type HeldActions,
 } from "../../../src/approvals/approval-routes.js";
-import { dontAskDeps, type PolicyAsk } from "../../../src/approvals/dont-ask.js";
+import {
+  dontAskDeps,
+  type PolicyAsk,
+} from "../../../src/approvals/dont-ask.js";
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   setPrincipal,
@@ -61,6 +64,13 @@ const held = (action: string) => ({
 const actions = {
   agent_create: held("agent_create"),
   approval_policy: held("approval_policy"),
+  setting_change: {
+    ...held("setting_change"),
+    check: (a: Record<string, unknown>) => ({
+      ...held("setting_change").check(a),
+      category: "look" as const,
+    }),
+  },
 } as unknown as HeldActions;
 const queue = createApprovalQueue(actions, () => stateDir);
 
@@ -70,22 +80,24 @@ const policy = (
   widens: boolean,
   ask: PolicyAsk | undefined,
   over?: PolicySetting,
+  own?: PolicySetting,
 ) =>
   policyFor(action, {
     widens,
     areas: ask?.areas,
     install: over ?? readPolicySetting(install),
-    project,
+    project: own ?? project,
+    ...(ask?.category ? { setting: { category: ask.category } } : {}),
     targets: writeTargets(action, ask?.args ?? {}, workspace),
   });
 
 const dontAsk = dontAskDeps({
-  stateDir: () => stateDir,
   policy,
-  read: () => install,
-  write: (next) => {
+  read: (name) => (name ? project : install),
+  write: (next, name) => {
     if (saveFails) throw new Error("disk full");
-    install = next;
+    if (name) project = next;
+    else install = next;
   },
   note: (a) => notes.push(a.action),
 });
@@ -161,6 +173,8 @@ interface View {
   id: string;
   state: string;
   choices?: string[];
+  why?: { code: string; area?: string; project?: string };
+  askedBecause?: string;
   dontAsk?: { kind: string; ok: boolean; error?: string };
 }
 
@@ -206,15 +220,14 @@ describe("issue 3131: don't ask again for a kind of write", () => {
     expect(a.choices).toEqual(["dont_ask"]);
   });
 
-  it("choosing it allows, saves notify, and the next one runs unasked", async () => {
+  it("choosing it allows, saves auto, and the next one runs unasked", async () => {
     const first = await ask({ name: "one" });
     const done = await decide(first.id, "allow");
     expect(done.state).toBe("done");
     expect(done.dontAsk).toEqual({ kind: "agent_create", ok: true });
     expect(ran).toEqual([{ name: "one" }]);
-    expect(install.writes).toEqual({ agent_create: "notify" });
+    expect(install.writes).toEqual({ agent_create: "auto" });
     expect(notes).toEqual(["agent_create"]);
-    expect(dontAsk.marks().agent_create).toEqual(expect.any(String));
 
     const next = await ask({ name: "two" });
     expect(next.state).toBe("done");
@@ -298,9 +311,33 @@ describe("issue 3131: don't ask again for a kind of write", () => {
     },
   );
 
-  it("no choice where the project's own policy decides", async () => {
-    project = { policy: "ask" };
-    expect((await ask()).choices).toBeUndefined();
+  it.each([
+    ["its own policy", { policy: "ask" }],
+    ["its own row for the kind", { writes: { agent_create: "ask" } }],
+  ] as [string, PolicySetting][])(
+    "a project with %s keeps the choice, and the next one runs",
+    async (_name, own) => {
+      project = own;
+      const first = await ask({ name: "one" });
+      const done = await decide(first.id, "allow");
+      expect(done.dontAsk).toEqual({
+        kind: "agent_create",
+        ok: true,
+        project: "north",
+      });
+      expect(project?.writes).toEqual({ agent_create: "auto" });
+      expect(install.writes).toBeUndefined();
+      expect((await ask({ name: "two" })).state).toBe("done");
+    },
+  );
+
+  it("a settings change saves its group's row, and ask: true runs too", async () => {
+    const o = { action: "setting_change" };
+    const first = await ask({}, o);
+    expect(first.choices).toEqual(["dont_ask"]);
+    await decide(first.id, "allow");
+    expect(install.settings).toEqual({ look: "auto" });
+    expect((await ask({}, { ...o, anyway: true })).state).toBe("done");
   });
 
   it("a saved choice wins over ask: true, and is in the audit", async () => {
@@ -309,6 +346,23 @@ describe("issue 3131: don't ask again for a kind of write", () => {
     expect(a.state).toBe("done");
     expect(trail()).toContain("(approvals.writes.agent_create)");
   });
+
+  it.each([
+    ["all projects set to ask", { policy: "ask" }, false, "all"],
+    ["the kind's row", { writes: { agent_create: "ask" } }, false, "kind"],
+    ["a watched target", { watch: ["project:north"] }, false, "watched"],
+    ["the critical list", { critical: ["agent_create"] }, false, "critical"],
+    ["only the agent", { policy: "notify" }, true, "agent"],
+    ["the policy, though the agent asked too", { policy: "ask" }, true, "all"],
+  ] as [string, PolicySetting, boolean, string][])(
+    "the card says why: %s",
+    async (_name, set, anyway, code) => {
+      install = set;
+      const a = await ask({}, { anyway });
+      expect(a.why?.code).toBe(code);
+      expect(a.askedBecause).toEqual(expect.any(String));
+    },
+  );
 
   it("with no saved choice, ask: true waits and offers one", async () => {
     install = { policy: "notify" };

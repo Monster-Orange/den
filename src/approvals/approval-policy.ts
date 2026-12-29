@@ -550,6 +550,19 @@ export function policyFor(
   return { kind: DEFAULT_POLICY, from: "default" };
 }
 
+export function writesNow(
+  mode: InstallMode,
+  install: PolicySetting | undefined,
+  project?: PolicySetting,
+): Record<string, "ask" | "auto"> {
+  return Object.fromEntries(
+    Object.keys(HELD_WRITE_RISK).map((action) => {
+      const p = policyFor(action, { mode, install, project });
+      return [action, p.kind === "ask" ? "ask" : "auto"];
+    }),
+  );
+}
+
 export function patchApprovals(
   current: unknown,
   patch: {

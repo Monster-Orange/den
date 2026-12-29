@@ -1,5 +1,3 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
 import {
   readPolicySetting,
   type CriticalArea,
@@ -9,8 +7,7 @@ import {
 } from "./approval-policy.js";
 
 export const DONT_ASK = "dont_ask";
-export const DONT_ASK_WRITES: PolicyKind = "notify";
-const MARKS_FILE = "approval-popup-choices.json";
+export const DONT_ASK_WRITES: PolicyKind = "auto";
 
 export interface PolicyAsk {
   args?: Record<string, unknown>;
@@ -18,11 +15,41 @@ export interface PolicyAsk {
   category?: SettingCategory;
 }
 
+export interface CardWhy {
+  code:
+    | "agent"
+    | "watched"
+    | "pinned"
+    | "project"
+    | "all"
+    | "kind"
+    | "critical"
+    | "always"
+    | "strict"
+    | "setting";
+  item?: string;
+  area?: string;
+  project?: string;
+  category?: SettingCategory;
+}
+
+export interface DontAskAt {
+  project?: string;
+  category?: SettingCategory;
+}
+
 export function isKindRow(action: string, from: string): boolean {
   return (
     from === `approvals.writes.${action}` ||
-    from === `project approvals.writes.${action}`
+    from === `project approvals.writes.${action}` ||
+    from.startsWith("approvals.settings.")
   );
+}
+
+interface Stopped {
+  action: string;
+  id: string;
+  dontAskAt?: DontAskAt;
 }
 
 export interface DontAsk {
@@ -31,81 +58,77 @@ export interface DontAsk {
     project: string | undefined,
     widens: boolean,
     ask: PolicyAsk,
-  ): boolean;
-  stop(a: {
-    action: string;
-    id: string;
-    agent?: string;
-    summary: string;
-  }): { kind: string; ok: boolean; error?: string };
-  marks(): Record<string, string>;
-  forget(kinds: readonly string[]): void;
+  ): DontAskAt | null;
+  stop(a: Stopped): {
+    kind: string;
+    ok: boolean;
+    project?: string;
+    error?: string;
+  };
 }
 
 export function dontAskDeps(o: {
-  stateDir: () => string;
   policy: (
     action: string,
     project: string | undefined,
     widens: boolean,
     ask: PolicyAsk,
     install: PolicySetting,
+    own?: PolicySetting,
   ) => { kind: PolicyKind; from: string };
-  read: () => unknown;
-  write: (next: PolicySetting) => void;
-  note: (a: {
-    action: string;
-    id: string;
-    agent?: string;
-    summary: string;
-  }) => void;
+  read: (project?: string) => unknown;
+  write: (next: PolicySetting, project?: string) => void;
+  note: (a: Stopped) => void;
 }): DontAsk {
-  const file = () => path.join(o.stateDir(), MARKS_FILE);
-  const marks = (): Record<string, string> => {
-    try {
-      return JSON.parse(fs.readFileSync(file(), "utf8")) as Record<
-        string,
-        string
-      >;
-    } catch {
-      return {};
-    }
+  const current = (project?: string): PolicySetting =>
+    readPolicySetting(o.read(project)) ?? {};
+  const chosen = (action: string, at: DontAskAt): PolicySetting => {
+    const cur = current(at.project);
+    return at.category
+      ? { ...cur, settings: { ...cur.settings, [at.category]: "auto" } }
+      : { ...cur, writes: { ...cur.writes, [action]: DONT_ASK_WRITES } };
   };
-  const save = (m: Record<string, string>) =>
-    fs.writeFileSync(file(), JSON.stringify(m), { mode: 0o600 });
-  const withRow = (action: string): PolicySetting => {
-    const cur = readPolicySetting(o.read()) ?? {};
-    return { ...cur, writes: { ...cur.writes, [action]: DONT_ASK_WRITES } };
+  const scopeOf = (
+    action: string,
+    project: string | undefined,
+    category: SettingCategory | undefined,
+  ): DontAskAt => {
+    if (category) return { category };
+    const own = project ? current(project) : {};
+    return own.policy || own.writes?.[action] ? { project } : {};
   };
   return {
     offered(action, project, widens, ask) {
+      if (action === "gate_settings_set") return null;
       try {
-        const p = o.policy(action, project, widens, ask, withRow(action));
-        return p.kind === DONT_ASK_WRITES && p.from === `approvals.writes.${action}`;
+        const at = scopeOf(action, project, ask.category);
+        const next = chosen(action, at);
+        const p = at.project
+          ? o.policy(action, project, widens, ask, current(), next)
+          : o.policy(action, project, widens, ask, next);
+        if (p.kind === "ask") return null;
+        if (at.category) return at;
+        const row = `approvals.writes.${action}`;
+        return p.from === (at.project ? `project ${row}` : row) ? at : null;
       } catch {
-        return false;
+        return null;
       }
     },
     stop(a) {
+      const at = a.dontAskAt ?? {};
+      const where = at.project ? { project: at.project } : {};
       try {
-        o.write(withRow(a.action));
+        o.write(chosen(a.action, at), at.project);
       } catch (e) {
-        return { kind: a.action, ok: false, error: (e as Error).message };
+        const error = (e as Error).message;
+        return { kind: a.action, ok: false, ...where, error };
       }
       try {
-        save({ ...marks(), [a.action]: new Date().toISOString() });
         o.note(a);
       } catch {
         /* empty */
       }
-      return { kind: a.action, ok: true };
-    },
-    marks,
-    forget(kinds) {
-      const m = marks();
-      if (!kinds.some((k) => k in m)) return;
-      for (const k of kinds) delete m[k];
-      save(m);
+      return { kind: a.action, ok: true, ...where };
     },
   };
 }

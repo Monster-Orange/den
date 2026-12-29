@@ -1,4 +1,5 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { noteDontAsk } from "../../approvals/card-extras.js";
 import { dontAskDeps, type DontAsk, type PolicyAsk } from "../../approvals/dont-ask.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
@@ -1374,7 +1375,6 @@ import {
   handleApprovalRoutes,
   isApprovalPath,
   notePolicyRun,
-  noteDontAsk,
   type HeldActions,
   type HeldCheck,
 } from "../../approvals/approval-routes.js";
@@ -1431,6 +1431,7 @@ import {
 import {
   approvalsView,
   patchApprovals,
+  writesNow,
   lockedWrites,
   pinsAsWatched,
   policyFor,
@@ -4790,6 +4791,7 @@ const heldPolicy = (
   widens: boolean,
   ask: PolicyAsk | undefined,
   install?: PolicySetting,
+  own?: PolicySetting,
 ): { kind: PolicyKind; from: string } => {
   const user = readUserConfig();
   if (selfUpdateAsks(action, readServerAgentConfig))
@@ -4800,16 +4802,18 @@ const heldPolicy = (
     ...(ask?.category ? { setting: { category: ask.category } } : {}),
     areas: ask?.areas,
     install: install ?? readPolicySetting(user.approvals),
-    project: project ? projectPolicy(project) : undefined,
+    project: own ?? (project ? projectPolicy(project) : undefined),
     targets: writeTargets(action, ask?.args ?? {}, project),
     pins: pinsAsWatched(pinnedItems(shellPrefs(user.shell).pins)),
   });
 };
 const dontAsk = dontAskDeps({
-  stateDir: () => getStateDir(),
   policy: heldPolicy,
-  read: () => readUserConfig().approvals,
-  write: (next) => writeUserConfig({ ...readUserConfig(), approvals: next }),
+  read: (project) =>
+    project
+      ? readWorkspacesFile().workspaces?.[project]?.approvals
+      : readUserConfig().approvals,
+  write: (next, project) => writeApprovals(project, { ...next }),
   note: (a) =>
     noteDontAsk(notificationDeps().store, a, heldProjectOf(a as Approval)),
 });
@@ -4965,6 +4969,7 @@ export function approvalsSettings(
   approvals_settings: ReturnType<typeof approvalsView>["settings"];
   approvals_writes: Record<string, string>;
   approvals_writes_locked: string[];
+  approvals_writes_now: Record<string, string>;
 } {
   const v = approvalsView(raw, mode);
   return {
@@ -4974,6 +4979,10 @@ export function approvalsSettings(
     approvals_settings: v.settings,
     approvals_writes: v.writes,
     approvals_writes_locked: lockedWrites(mode),
+    approvals_writes_now: writesNow(
+      installModeOf(readUserConfig()),
+      readPolicySetting(readUserConfig().approvals),
+    ),
   };
 }
 
@@ -9108,7 +9117,6 @@ async function handleRequest(
         agents_mode_overrides: workspacesOverridingAgentMode(),
         ...serverAgentSettings(),
         ...approvalsSettings(user.approvals, installModeOf(user)),
-        approvals_writes_marks: dontAsk.marks(),
         install_mode: installModeOf(user),
         install_mode_from: resolveInstallMode(user, denModeConfig()).from,
         feedback_enabled: (() => {
@@ -9329,7 +9337,6 @@ async function handleRequest(
           if (!a.ok) return send400(res, a.error);
           if (a.value) user.approvals = a.value;
           else delete user.approvals;
-          dontAsk.forget(Object.keys(Object(body.approvals_writes)));
         }
         if (body.install_mode !== undefined) {
           const v = body.install_mode;
@@ -9555,7 +9562,6 @@ async function handleRequest(
           ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
-          approvals_writes_marks: dontAsk.marks(),
           install_mode: installModeOf(user),
           install_mode_from: resolveInstallMode(user, denModeConfig()).from,
           editor: user.editor ?? null,

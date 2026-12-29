@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.130] - unreleased
 
+### Added
+
+- An Allow card now has "Allow, and just do it next time". After that, Den runs that kind of write without a card; each one is in the audit. Secrets, deletes, money, anything that widens what an agent may do and watched things still ask every time. Each kind has its own row in [Settings](/?settings=agents.approvals_writes.agent_create), and every card says why it asks (issue 3131).
+
 ### Fixed
 
 - A message from Den is no longer held without end on an idle agent because of unsent words in its input box, when the agent is reached over its message socket: nothing is typed into the box. It still waits while a turn runs, a dialog is open or you're typing (issue 3458).

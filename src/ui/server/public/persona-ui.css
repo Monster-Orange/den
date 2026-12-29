@@ -552,6 +552,9 @@
   #den-ap-allow {
     order: 1;
   }
+  #den-ap-next {
+    order: 2;
+  }
   #den-ap-deny {
     order: 2;
   }
