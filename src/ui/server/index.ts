@@ -4384,7 +4384,9 @@ function approvalDeps(): ApprovalDeps {
           ok: false,
           error: `Den doesn't know a service "${service}"${ws ? ` in project "${ws}"` : ""}; the services tool lists what it runs`,
         };
-      const held = worktrees.runs().find((r) => r.address === resolved.address);
+      const held = worktrees
+        .runs()
+        .find((r) => r.address === resolved.address);
       if (held)
         return {
           ok: false,
