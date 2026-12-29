@@ -425,8 +425,7 @@ export async function askHeld(
       principalOf(req),
     );
     if (r.ok) a = r.approval;
-    const failed = (a.result as { ok?: unknown } | undefined)?.ok === false;
-    if (r.ok && ran && !failed)
+    if (r.ok && ran)
       try {
         deps.notify?.(a, project, ran.from);
       } catch {
@@ -815,16 +814,35 @@ export function notePolicyRun(
   project: string | undefined,
 ): void {
   const name = a.agent ?? "An agent";
-  const undoable =
-    UNDOABLE_ACTIONS.has(a.action ?? "") &&
-    (a.result as { ok?: unknown } | undefined)?.ok === true;
+  const result = a.result as { ok?: unknown; error?: unknown } | undefined;
+  const undo =
+    UNDOABLE_ACTIONS.has(a.action ?? "") && result?.ok === true
+      ? { undo: { approval: a.id } }
+      : {};
+  const error = String(result?.error ?? "");
+  const line: {
+    text: string;
+    msg: { key: string; vars: Record<string, string> };
+  } =
+    result?.ok === false
+      ? {
+          text: `Tried for you, and it failed: ${a.summary} (${name}). ${error}`,
+          msg: {
+            key: "bell.m.policyFailed",
+            vars: { name, what: a.summary, error },
+          },
+        }
+      : {
+          text: `Done for you: ${a.summary} (${name})`,
+          msg: { key: "bell.m.policyRan", vars: { name, what: a.summary } },
+        };
   store.add({
-    ...(undoable ? { undo: { approval: a.id } } : {}),
+    ...undo,
+    ...line,
+    read: true,
     kind: "service",
     subject: `record:approval-${a.id}`,
     scope: `workspace/${project ?? "den-server"}`,
-    text: `Done for you: ${a.summary} (${name})`,
-    msg: { key: "bell.m.policyRan", vars: { name, what: a.summary } },
     link: "/agents",
   });
 }

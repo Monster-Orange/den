@@ -72,6 +72,43 @@ describe("issue 3512: what already ran never interrupts", () => {
   });
 });
 
+describe("issue 3512: nothing to dismiss, and failures are listed", () => {
+  const listed = (id: string, ok: boolean) => {
+    const own = fs.mkdtempSync(path.join(os.tmpdir(), "den-3512-f-"));
+    const store = new NotificationStore(own);
+    notePolicyRun(
+      store,
+      {
+        id,
+        agent: "lead",
+        summary: "s",
+        action: "setting_change",
+        result: ok ? { ok } : { ok, error: "boom" },
+      },
+      "north",
+    );
+    const items = store.list();
+    fs.rmSync(own, { recursive: true, force: true });
+    return items;
+  };
+
+  it("the line is stored already read", () => {
+    expect(listed("dddddddddddddddd", true).map((n) => n.read)).toEqual([true]);
+  });
+
+  it("a failed action has its own line, read, with no Undo", () => {
+    const [n] = listed("eeeeeeeeeeeeeeee", false);
+    expect(n).toMatchObject({
+      read: true,
+      msg: {
+        key: "bell.m.policyFailed",
+        vars: { name: "lead", what: "s", error: "boom" },
+      },
+    });
+    expect(n?.undo).toBeUndefined();
+  });
+});
+
 describe("issue 3512: every kind that may run, under auto and notify", () => {
   const routine = Object.keys(HELD_WRITE_RISK).filter(
     (a) =>
@@ -179,6 +216,23 @@ describe("issue 3512: every kind that may run, under auto and notify", () => {
       expect(bellView(store.list(), bellPrefs(null)).unread).toBe(0);
     },
   );
+
+  it("an action that fails still gets its line", async () => {
+    policy = "auto";
+    const held = actions[routine[0]!]!;
+    const run = held.run;
+    held.run = async () => ({ ok: false, error: "boom" });
+    const r = (await fetch(`${base}/api/approvals`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: routine[0] }),
+    }).then((x) => x.json())) as { id: string };
+    held.run = run;
+    expect(
+      store.list().find((n) => n.subject === `record:approval-${r.id}`)?.msg
+        ?.key,
+    ).toBe("bell.m.policyFailed");
+  });
 
   it("a slow action waits on nobody while it runs", async () => {
     policy = "auto";

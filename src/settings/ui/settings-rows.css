@@ -268,3 +268,9 @@
 :where(.dn-k) .set-push-result.set-note {
   color: var(--muted);
 }
+
+@media (max-width: 600px) {
+  [data-follow-all] {
+    min-height: 44px;
+  }
+}

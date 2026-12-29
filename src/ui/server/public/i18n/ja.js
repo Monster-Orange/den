@@ -3692,6 +3692,7 @@
     "bell.m.trustDeclined":
       "{name}: 開始しませんでした: このフォルダは信頼されていません。再開して Yes を選んでください。",
     "bell.m.policyRan": "代わりに実行しました: {what}（{name}）",
+    "bell.m.policyFailed": "代わりに実行しましたが失敗しました: {what}（{name}）。{error}",
     "bell.m.heldAllow": "{name} があなたの許可を待っています: {what}",
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",

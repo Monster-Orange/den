@@ -4357,6 +4357,7 @@
     "bell.m.trustDeclined":
       "{name}: Didn't start: this folder isn't trusted. Resume and choose Yes.",
     "bell.m.policyRan": "Done for you: {what} ({name})",
+    "bell.m.policyFailed": "Tried for you, and it failed: {what} ({name}). {error}",
     "bell.m.heldAllow": "{name} waits for your Allow: {what}",
     "bell.m.heldWithdrawn":
       "{name} withdrew its request: {what}. Withdrawn: {reason}",

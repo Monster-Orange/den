@@ -8,7 +8,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { notePolicyRun } from "../../../src/approvals/approval-routes.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { signIn } from "./helpers/signed-in.js";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import { openSettingRow, pressFooterSave } from "./helpers/settings-popup.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
 
@@ -52,6 +52,21 @@ describe("issue 3512: two choices on the install and project rows", () => {
         },
         "north",
       );
+      for (const [id, result] of [
+        ["ffffffffffffffff", { ok: true }],
+        ["1111111111111111", { ok: false, error: "no such service" }],
+      ] as const)
+        notePolicyRun(
+          new NotificationStore(s.stateDir),
+          {
+            id,
+            agent: "lead",
+            summary: "set Agents at once to 6",
+            action: "setting_change",
+            result,
+          },
+          "north",
+        );
       const ctx = await browser.newContext({
         viewport: { width, height: 844 },
         colorScheme: theme,
@@ -66,6 +81,7 @@ describe("issue 3512: two choices on the install and project rows", () => {
       await pop.locator('[data-bell="updates"]').click();
       const line = pop.getByText("close PR 531 on acme/notes");
       await line.waitFor();
+      expect(await pop.locator('[data-bell="all"]').count()).toBe(0);
       if (process.env.SHOTS_DIR)
         await p.screenshot({
           path: `${process.env.SHOTS_DIR}/bell-${width}-${theme}.png`,
@@ -104,6 +120,7 @@ describe("issue 3512: two choices on the install and project rows", () => {
         ).toBe("auto");
         if (project)
           expect(await row.locator("[data-follow-all]").count()).toBe(0);
+        if (project) expect(await row.locator(".dn-k-src").count()).toBe(0);
         if (process.env.SHOTS_DIR) {
           await row.scrollIntoViewIfNeeded();
           await p.screenshot({
@@ -111,6 +128,43 @@ describe("issue 3512: two choices on the install and project rows", () => {
           });
         }
       }
+      await ctx.close();
+    },
+  );
+
+  it.each(CELLS)(
+    "$width $theme: a project's own choice offers Follow all projects",
+    async ({ width, theme }) => {
+      if (!browser || !s) return;
+      const ctx = await browser.newContext({
+        viewport: { width, height: 844 },
+        colorScheme: theme,
+        reducedMotion: "reduce",
+      });
+      await signIn(ctx, s.stateDir, s.base);
+      await seeWhatsNew(ctx, s.base);
+      const p = await ctx.newPage();
+      const key = "workspace.approvals_policy";
+      let row = await openSettingRow(p, s.base, key, { project: "north" });
+      if (!(await row.locator("[data-follow-all]").count())) {
+        await row.locator('input[type="radio"][value="ask"]').check({
+          force: true,
+        });
+        await pressFooterSave(p);
+      }
+      row = await openSettingRow(p, s.base, key, { project: "north" });
+      const follow = row.locator("[data-follow-all]");
+      await follow.waitFor();
+      if (width === 390)
+        expect((await follow.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (process.env.SHOTS_DIR) {
+        await row.scrollIntoViewIfNeeded();
+        await p.screenshot({
+          path: `${process.env.SHOTS_DIR}/set-${width}-${theme}.png`,
+        });
+      }
+      await follow.click();
+      await follow.waitFor({ state: "detached" });
       await ctx.close();
     },
   );

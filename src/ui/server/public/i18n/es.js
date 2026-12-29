@@ -3796,6 +3796,7 @@
     "bell.m.trustDeclined":
       "{name}: No se inició: esta carpeta no es de confianza. Reanuda y elige Yes.",
     "bell.m.policyRan": "Hecho por ti: {what} ({name})",
+    "bell.m.policyFailed": "Se intentó por ti y falló: {what} ({name}). {error}",
     "bell.m.heldAllow": "{name} espera tu permiso: {what}",
     "bell.m.heldWithdrawn":
       "{name} retiró su solicitud: {what}. Retirada: {reason}",
