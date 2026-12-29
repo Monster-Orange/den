@@ -1,4 +1,5 @@
 import * as yaml from "yaml";
+import { dropRules, setModel } from "./undo-front.js";
 
 export interface PersonaText {
   front: string | null;
@@ -55,18 +56,18 @@ export function blockOf(after: PersonaText, kind: string): string {
   return trimmed(after.body.slice(at, next < 0 ? undefined : next));
 }
 
-function withoutBlock(body: string, block: string): string | null {
+function withoutBlock(rest: string, block: string): string | null {
   for (
-    let at = body.indexOf(block);
+    let at = rest.indexOf(block);
     at >= 0;
-    at = body.indexOf(block, at + 1)
+    at = rest.indexOf(block, at + 1)
   ) {
     const end = at + block.length;
-    if (at > 0 && body[at - 1] !== "\n") continue;
-    if (end < body.length && body[end] !== "\n") continue;
-    return [body.slice(0, at).trimEnd(), trimmed(body.slice(end))]
-      .filter(Boolean)
-      .join("\n\n");
+    if (at > 0 && rest[at - 1] !== "\n") continue;
+    if (end < rest.length && rest[end] !== "\n") continue;
+    const head = rest.slice(0, at);
+    const tail = rest.slice(end).replace(/^\n+/, "");
+    return tail.trim() ? head + tail : `${head.replace(/\n+$/, "")}\n`;
   }
   return null;
 }
@@ -98,32 +99,22 @@ function readable(front: string | null, t: TakeBack): boolean {
 export function takeBack(current: string, t: TakeBack): string | null {
   const now = personaText(current);
   if (!readable(now.front, t)) return null;
-  let body = now.body;
+  const lf = current.replace(/\r\n/g, "\n");
+  let rest =
+    now.front === null ? lf : lf.slice("---\n\n---".length + now.front.length);
   for (const block of t.blocks) {
-    const next = withoutBlock(body, block);
+    const next = withoutBlock(rest, block);
     if (next === null) return null;
-    body = next;
+    rest = next;
   }
   if (t.rules.some((r) => !now.allowed.includes(r))) return null;
-  let model: TakeBack["model"];
-  if (t.model && now.model !== t.model.from) {
-    if (now.model !== t.model.to) return null;
-    model = t.model;
-  }
   let front = now.front;
-  if (front !== null && (t.rules.length || model)) {
-    const doc = yaml.parseDocument(front);
-    if (t.rules.length) {
-      const left = now.allowed.filter((r) => !t.rules.includes(r));
-      if (left.length) doc.set("allowed_commands", left);
-      else doc.delete("allowed_commands");
-    }
-    if (model) {
-      if (model.from === null) doc.delete("subagent_model");
-      else doc.set("subagent_model", model.from);
-    }
-    front = doc.toString().trimEnd();
+  if (front !== null && t.rules.length) front = dropRules(front, t.rules);
+  if (t.model && now.model !== t.model.from) {
+    if (now.model !== t.model.to || front === null) return null;
+    front = setModel(front, t.model.from);
   }
-  const out = `${front === null ? "" : `---\n${front}\n---\n\n`}${body}\n`;
+  if (now.front !== null && front === null) return null;
+  const out = front === null ? rest : `---\n${front}\n---${rest}`;
   return current.includes("\r\n") ? out.replace(/\n/g, "\r\n") : out;
 }
