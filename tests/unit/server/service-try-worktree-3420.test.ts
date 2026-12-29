@@ -1,8 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import {
-  heldActions,
-  type HeldActionDeps,
-} from "../../../src/approvals/held-actions.js";
+import { heldActionsPlus } from "../../../src/agents/agent-stop-held.js";
+import type { HeldActionDeps } from "../../../src/approvals/held-actions.js";
 
 function fakes() {
   const target = {
@@ -29,7 +27,8 @@ function fakes() {
       },
     },
   } as unknown as HeldActionDeps;
-  return { action: heldActions(deps).service_try, target, started };
+  const action = heldActionsPlus(() => undefined, deps).service_try;
+  return { action, target, started };
 }
 
 const who = { agent: "a-1", project: "p" };
