@@ -36,6 +36,12 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/draft-delivery-3458.browser.test.ts": [
+      "src/hub-link/hub-delivery-loop.ts",
+      "src/hub-link/hub-delivery-work.ts",
+      "src/outbox/record-reader.ts",
+      "src/outbox/outbox.ts"
+    ],
     "tests/unit/server/agents-phone-list-height-3376.browser.test.ts": [
       "src/ui/server/public/agents.html"
     ],
@@ -1700,6 +1706,7 @@
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
@@ -1998,6 +2005,7 @@
         "tests/unit/server/default-label-2729.browser.test.ts",
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
         "tests/unit/server/first-agent-2753.browser.test.ts",
@@ -2397,6 +2405,7 @@
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
@@ -2616,6 +2625,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
@@ -2815,6 +2825,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
@@ -3091,6 +3102,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -3453,6 +3465,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -4064,6 +4077,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -6431,6 +6445,16 @@
     {
       "when": ["src/page-kit/ui/dialog-den.js"],
       "run": ["tests/unit/server/dialogs-fit-ipad.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/hub-link/hub-delivery-loop.ts",
+        "src/hub-link/hub-delivery-work.ts",
+        "src/outbox/outbox.ts",
+        "src/outbox/record-reader.ts"
+      ],
+      "run": ["tests/unit/server/draft-delivery-3458.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

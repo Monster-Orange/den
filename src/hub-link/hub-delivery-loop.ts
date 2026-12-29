@@ -58,7 +58,6 @@ const LATE = Symbol("late");
 
 const SHORT_LIFE_MS = 5_000;
 const HEALTH_EVERY_MS = 60_000;
-
 interface Active {
   ids: string[];
   artifact?: string;
@@ -68,8 +67,6 @@ interface Active {
   typedAt: number;
   lastBeat: number;
 }
-
-const NO_START_MS = 2 * 60_000;
 
 export class DeliveryLoop {
   private readonly queue = new Map<string, Delivery[]>();
@@ -778,12 +775,6 @@ export class DeliveryLoop {
     return [why, why ?? (away ? "not_at_prompt" : "busy")];
   }
 
-  private async turnOver(agent: string, act: Active, now: number) {
-    if (act.sawBusy || now - act.typedAt >= NO_START_MS) return true;
-    const read = this.d.agents.turnEnded?.(agent, act.said ?? [], act.typedAt);
-    return (await read) === true;
-  }
-
   private noteBusy(agent: string, n: number, why: HeldCode | null): void {
     const reason = this.d.agents.busyReason?.(agent) ?? why ?? "busy";
     if (this.busySaid.get(agent) !== reason) {
@@ -834,7 +825,7 @@ export class DeliveryLoop {
         }
         return;
       }
-      if (s === "idle" && (await this.turnOver(agent, act, now))) {
+      if (s === "idle" && (await this.age.turnOver(this.d, agent, act))) {
         this.active.delete(agent);
         for (const id of act.ids) this.note(id, "done");
         for (const id of act.ids) await this.ack(id, "done");
