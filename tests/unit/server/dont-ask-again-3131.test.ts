@@ -27,7 +27,11 @@ import {
   dontAskDeps,
   type PolicyAsk,
 } from "../../../src/approvals/dont-ask.js";
-import { judgeAsk, noteDontAsk } from "../../../src/approvals/card-extras.js";
+import {
+  judgeAsk,
+  markSelfUpdate,
+  noteDontAsk,
+} from "../../../src/approvals/card-extras.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
@@ -433,6 +437,16 @@ describe("issue 3131: don't ask again for a kind of write", () => {
       "north",
     );
     expect(store.list().map((n) => n.msg)).toEqual([{ key, vars }]);
+  });
+
+  it("while new versions are set to Ask, update and restart take no choice", () => {
+    const now = { den_update: "ask", den_restart: "auto", pr_close: "auto" };
+    expect(markSelfUpdate({ ...now }, (a) => a !== "pr_close")).toEqual({
+      den_update: "self_update",
+      den_restart: "self_update",
+      pr_close: "auto",
+    });
+    expect(markSelfUpdate({ ...now }, () => false)).toEqual(now);
   });
 
   it("with no saved choice, ask: true waits and offers one", async () => {

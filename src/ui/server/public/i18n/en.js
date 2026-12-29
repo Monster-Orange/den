@@ -2330,9 +2330,9 @@
     "set.agents.runtimes": "Runtimes",
     "set.server.self_update": "New versions",
     "set.server.self_update.d":
-      "When a new __DEN_TITLE__ is out. Ask: an update waits in the bell for your Allow. Auto: __DEN_TITLE__ updates at a quiet moment, and goes back by itself if the new version doesn't come up.",
-    "set.server.self_update.o.ask": "Ask",
-    "set.server.self_update.o.auto": "Auto",
+      "When a new __DEN_TITLE__ is out. Ask me first: the update waits in the bell for your Allow. Update by itself: __DEN_TITLE__ updates at a quiet moment, and goes back if the new version doesn't come up.",
+    "set.server.self_update.o.ask": "Ask me first",
+    "set.server.self_update.o.auto": "Update by itself",
     "set.server.update_check": "Update checks",
     "set.server.update_check.d":
       "Where the New versions choice comes from, and when __DEN_TITLE__ last looked for a new version and looks next.",
@@ -4021,7 +4021,7 @@
     "crit.why.image_rollback_keep": "It can remove an older rollback image.",
     "crit.why.embed_key_create": "It lets a web app message an agent and read its state.",
     "crit.why.embed_key_revoke": "It cuts off a web app that uses the key.",
-    "ap.why.self_update": "new versions are set to Ask.",
+    "ap.why.self_update": "new versions are set to Ask me first.",
     "ap.why.changeKind": "Change it for this kind",
     "ap.why.changeSetting": "Change that setting",
     "ap.why.changeWatch": "Change your watch list",

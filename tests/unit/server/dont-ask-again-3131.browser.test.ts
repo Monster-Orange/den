@@ -183,6 +183,51 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
     await p.context().close();
   }, 120_000);
 
+  it("new versions set to Ask: the card and the rows say so, with no choice", async () => {
+    if (skip()) return;
+    const p = await page(width, height, scheme);
+    await setPolicy(p);
+    const setUpdate = (v: string) =>
+      p.evaluate(async (value) => {
+        const csrf = document.cookie.match(/den_csrf=([^;]+)/)?.[1] ?? "";
+        const r = await fetch("/api/settings", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-den-csrf": csrf,
+          },
+          body: JSON.stringify({ server_agent_self_update: value }),
+        });
+        return r.status;
+      }, v);
+    expect(await setUpdate("ask")).toBe(200);
+    await p.goto(`${s!.base}/`);
+    const asked = await asAgent({
+      action: "den_restart",
+      args: { reason: "a new build" },
+    });
+    expect(asked.state).toBe("pending");
+    await p.waitForSelector('#den-ap-why[data-why="self_update"]', {
+      timeout: 20_000,
+    });
+    expect(await p.locator("#den-ap-next").count()).toBe(0);
+    await shot(p, `${size}-7-update-card`);
+    await p.click("#den-ap-deny");
+    await p.locator("#den-ap-dlg").waitFor({ state: "hidden" });
+    await p.goto(`${s!.base}/?settings=agents.approvals_writes.den_restart`);
+    const row = p.locator(
+      'dialog#dn-settings[open] [data-entry="agents.approvals_writes|den_restart"]',
+    );
+    await row.waitFor({ state: "visible", timeout: 20_000 });
+    expect(await row.locator('input[type="radio"]').count()).toBe(0);
+    expect(await row.locator("a[href]").getAttribute("href")).toBe(
+      "/?settings=server.self_update",
+    );
+    await shot(p, `${size}-8-update-row`);
+    expect(await setUpdate("auto")).toBe(200);
+    await p.context().close();
+  }, 120_000);
+
   it("Settings lists the kinds in folds, locked ones without a picker", async () => {
     if (skip()) return;
     const p = await page(width, height, scheme);

@@ -159,6 +159,15 @@ const rowLink = (action: string, at: DontAskAt): string =>
       ? `/?settings=workspace.approvals_writes.${action}&project=${encodeURIComponent(at.project)}`
       : `/?settings=agents.approvals_writes.${action}`;
 
+export function markSelfUpdate(
+  now: Record<string, string>,
+  asks: (action: string) => boolean,
+): Record<string, string> {
+  for (const action of ["den_update", "den_restart"])
+    if (asks(action)) now[action] = "self_update";
+  return now;
+}
+
 export function decidedDetail(
   decision: string,
   r: {

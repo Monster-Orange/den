@@ -64,6 +64,18 @@ function kindRow(ctx, row, here, [group, kind]) {
         },
       ],
     };
+  if (ctx.data.approvals_writes_now?.[kind] === "self_update")
+    return {
+      ...base,
+      kind: "action",
+      help: `${t("ap.why")} ${t("ap.why.self_update")}`,
+      buttons: [
+        {
+          label: t("ap.why.changeSetting"),
+          href: "/?settings=server.self_update",
+        },
+      ],
+    };
   if ((ctx.data.approvals_writes_locked ?? []).includes(kind))
     return {
       ...base,

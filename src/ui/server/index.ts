@@ -1,5 +1,5 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
-import { noteDontAsk } from "../../approvals/card-extras.js";
+import { markSelfUpdate, noteDontAsk } from "../../approvals/card-extras.js";
 import { dontAskDeps, type DontAsk, type PolicyAsk } from "../../approvals/dont-ask.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
@@ -4984,9 +4984,12 @@ export function approvalsSettings(
     approvals_settings: v.settings,
     approvals_writes: v.writes,
     approvals_writes_locked: lockedWrites(mode),
-    approvals_writes_now: writesNow(
-      installModeOf(readUserConfig()),
-      readPolicySetting(readUserConfig().approvals),
+    approvals_writes_now: markSelfUpdate(
+      writesNow(
+        installModeOf(readUserConfig()),
+        readPolicySetting(readUserConfig().approvals),
+      ),
+      (action) => selfUpdateAsks(action, readServerAgentConfig),
     ),
   };
 }
