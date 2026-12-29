@@ -92,7 +92,7 @@ describe("issue 3512: two choices on the install and project rows", () => {
       ] as const) {
         const row = await openSettingRow(p, s.base, key, { project });
         const radios = row.locator('[role="radiogroup"] input[type="radio"]');
-        await radios.first().waitFor({ state: "attached" });
+        await row.locator('[role="radiogroup"]').waitFor({ state: "attached" });
         const values = await radios.evaluateAll((all) =>
           all.map((r) => (r as unknown as { value: string }).value),
         );
