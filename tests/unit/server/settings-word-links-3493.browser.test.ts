@@ -145,11 +145,13 @@ async function landed(p: Page) {
     const d = document.querySelector("dialog#dn-settings") as HTMLElement;
     return {
       pane: d.dataset.dnCurrent ?? null,
-      search: (d.querySelector(".dn-q") as HTMLInputElement | null)?.value,
-      hits: [...d.querySelectorAll<HTMLElement>(".dn-hit")].map(
+      search: (
+        d.querySelector('[role="search"] input') as HTMLInputElement | null
+      )?.value,
+      hits: [...d.querySelectorAll<HTMLElement>("a[data-entry]")].map(
         (h) => h.dataset.entry,
       ),
-      empty: d.querySelectorAll(".dn-empty").length,
+      empty: d.querySelectorAll("[data-dn-none]:not([hidden])").length,
     };
   });
 }
@@ -171,7 +173,7 @@ async function check(b: (typeof BROWSERS)[number], at: string, want: Place) {
       await p.waitForFunction(
         (q) =>
           document.querySelector<HTMLInputElement>(
-            "dialog#dn-settings[open] .dn-q",
+            'dialog#dn-settings[open] [role="search"] input',
           )?.value === q,
         want.search,
         { timeout: 20_000 },
