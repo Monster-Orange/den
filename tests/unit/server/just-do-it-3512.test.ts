@@ -96,6 +96,26 @@ describe("issue 3512: nothing to dismiss, and failures are listed", () => {
     expect(listed("dddddddddddddddd", true).map((n) => n.read)).toEqual([true]);
   });
 
+  it("a long or multi-line error is one short line in the bell", () => {
+    const own = fs.mkdtempSync(path.join(os.tmpdir(), "den-3512-e-"));
+    const store = new NotificationStore(own);
+    notePolicyRun(
+      store,
+      {
+        id: "2222222222222222",
+        agent: "lead",
+        summary: "s",
+        action: "repo_clone",
+        result: { ok: false, error: `${"x".repeat(400)}\nsecond-line` },
+      },
+      "north",
+    );
+    const error = String(store.list()[0]?.msg?.vars.error);
+    fs.rmSync(own, { recursive: true, force: true });
+    expect(error.length).toBeLessThanOrEqual(120);
+    expect(error).not.toContain("second-line");
+  });
+
   it("a failed action has its own line, read, with no Undo", () => {
     const [n] = listed("eeeeeeeeeeeeeeee", false);
     expect(n).toMatchObject({
@@ -217,11 +237,19 @@ describe("issue 3512: every kind that may run, under auto and notify", () => {
     },
   );
 
-  it("an action that fails still gets its line", async () => {
+  it.each([
+    ["returns ok: false", async () => ({ ok: false, error: "boom" })],
+    [
+      "throws",
+      async () => {
+        throw new Error("boom");
+      },
+    ],
+  ])("an action that %s still gets its line", async (_how, failing) => {
     policy = "auto";
     const held = actions[routine[0]!]!;
     const run = held.run;
-    held.run = async () => ({ ok: false, error: "boom" });
+    held.run = failing;
     const r = (await fetch(`${base}/api/approvals`, {
       method: "POST",
       headers: { "content-type": "application/json" },

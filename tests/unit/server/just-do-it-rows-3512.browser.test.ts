@@ -8,6 +8,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { notePolicyRun } from "../../../src/approvals/approval-routes.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { signIn } from "./helpers/signed-in.js";
+import { enCatalog } from "./helpers/en-catalog.js";
 import { openSettingRow, pressFooterSave } from "./helpers/settings-popup.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
@@ -120,7 +121,12 @@ describe("issue 3512: two choices on the install and project rows", () => {
         ).toBe("auto");
         if (project)
           expect(await row.locator("[data-follow-all]").count()).toBe(0);
-        if (project) expect(await row.locator(".dn-k-src").count()).toBe(0);
+        if (project)
+          expect(
+            await row
+              .getByText(enCatalog()["set.ui.defaultIs"]!.split("{")[0]!)
+              .count(),
+          ).toBe(0);
         if (process.env.SHOTS_DIR) {
           await row.scrollIntoViewIfNeeded();
           await p.screenshot({
