@@ -37,6 +37,7 @@ export type Ended =
   | { ok: false; error: string };
 
 const busy = new Map<string, Promise<unknown>>();
+const inHand = new Set<string>();
 
 function inTurn<T>(address: string, work: () => Promise<T>): Promise<T> {
   const next = (busy.get(address) ?? Promise.resolve()).then(work, work);
@@ -73,6 +74,7 @@ export function startRun(d: RunDeps, ask: RunAsk): Promise<Started> {
       mainRan,
       starting: true,
     };
+    inHand.add(run.id);
     saveRun(run);
     const failed = async (error: string): Promise<Started> => {
       const back = await finish(d, run);
@@ -111,7 +113,9 @@ export function endRun(d: RunDeps, address: string): Promise<Ended> {
 }
 
 export async function sweepRuns(d: RunDeps): Promise<void> {
-  for (const run of listRuns())
-    if (d.now() >= run.endsAt || !d.agentLive(run))
+  for (const run of listRuns()) {
+    const leftHalfStarted = run.starting && !inHand.has(run.id);
+    if (leftHalfStarted || d.now() >= run.endsAt || !d.agentLive(run))
       await endRun(d, run.address);
+  }
 }

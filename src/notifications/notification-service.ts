@@ -113,7 +113,7 @@ export function agentEnded(
   return ended && ended >= started ? "stopped" : null;
 }
 
-async function endedAgents(
+export async function endedAgents(
   agents: readonly string[],
 ): Promise<Map<string, "stopped" | "exited">> {
   let live: Map<string, string> | null = null;

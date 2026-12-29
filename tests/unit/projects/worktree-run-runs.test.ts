@@ -6,7 +6,11 @@ import {
   sweepRuns,
   type RunDeps,
 } from "../../../src/projects/worktree-run/runs.js";
-import { dropRun, listRuns } from "../../../src/projects/worktree-run/store.js";
+import {
+  dropRun,
+  listRuns,
+  saveRun,
+} from "../../../src/projects/worktree-run/store.js";
 
 function fakes(mainRunning = true) {
   const calls: string[] = [];
@@ -103,6 +107,34 @@ describe("issue 3420: one worktree run, from start to end", () => {
     await startRun(before.deps, ask);
     const after = fakes(false);
     after.state.now = 1_000 + RUN_MS + 1;
+    await sweepRuns(after.deps);
+    expect(after.calls).toEqual(["down", "up:main"]);
+  });
+
+  it("ends a start Den was killed in the middle of, not one in hand", async () => {
+    const f = fakes();
+    let release = () => {};
+    const up = f.deps.up;
+    f.deps.up = (run, folder) =>
+      folder
+        ? new Promise((done) => (release = () => done(up(run, folder))))
+        : up(run, folder);
+    const starting = startRun(f.deps, ask);
+    await new Promise((r) => setTimeout(r, 10));
+    const sweeping = sweepRuns(f.deps);
+    release();
+    await Promise.all([starting, sweeping]);
+    expect(listRuns()).toHaveLength(1);
+    dropRun("shop/web");
+    saveRun({
+      ...ask,
+      id: "left",
+      startedAt: 1_000,
+      endsAt: 1_000 + RUN_MS,
+      mainRan: true,
+      starting: true,
+    });
+    const after = fakes();
     await sweepRuns(after.deps);
     expect(after.calls).toEqual(["down", "up:main"]);
   });

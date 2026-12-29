@@ -1,4 +1,5 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { worktreeServer } from "../../projects/worktree-run/server.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
@@ -4328,6 +4329,34 @@ function webUrlSetDeps(): Parameters<typeof webUrlSetAction>[0] {
   };
 }
 
+const worktrees = worktreeServer({
+  urlFor: (resolved) => {
+    const manifest = readManifest(resolved.repoPath);
+    if (!manifest) return null;
+    const health = manifest.services?.[resolved.subsystem]?.health?.local;
+    return openUrlFor({
+      manifest,
+      subsystem: resolved.subsystem,
+      repoName: resolved.repoName,
+      env: "local",
+      healthUrl: health && "url" in health ? health.url : null,
+      ...stackEdgeLink(),
+    });
+  },
+  env: () => getSudoEnv(),
+  prewarm: () => prewarmSudo(),
+  endedAgents: async (agents) =>
+    (
+      await import("../../notifications/notification-service.js")
+    ).endedAgents(agents),
+});
+
+function sweepWorktreeRuns(): void {
+  void worktrees
+    .sweep()
+    .catch((e) => serverLog(`worktree runs: ${(e as Error).message}`));
+}
+
 function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
   const actions = heldActionsPlus(() => approvals?.queue, {
@@ -4379,6 +4408,7 @@ function approvalDeps(): ApprovalDeps {
         ...(command ? { command } : {}),
       };
     },
+    worktreeRun: worktrees,
     tryService: async (address, ws) => {
       const resolved = resolveService(address, ws);
       if (!resolved)
@@ -10101,6 +10131,8 @@ function sweepEdgeAccess(): void {
 }
 sweepEdgeAccess();
 setInterval(sweepEdgeAccess, EDGE_ACCESS_SWEEP_MS).unref();
+setInterval(sweepWorktreeRuns, 15_000).unref();
+sweepWorktreeRuns();
 
 try {
   if (dropStaleEnvTokenRecord({ stateDir: getStateDir() }))
