@@ -306,10 +306,11 @@ export async function agentInputState(
   id: string,
   waiting: ReadonlySet<string> = new Set(),
   quietMs = 3000,
+  o: { overSocket?: boolean } = {},
 ): Promise<"missing" | "stopped" | "busy" | "idle"> {
   const rec = readRecord(d.stateDir(), id);
   if (!rec || isServerScope(rec.workspace)) return "missing";
-  return inputState(d, rec, waiting, quietMs);
+  return inputState(d, rec, waiting, quietMs, o);
 }
 
 export async function serverAgentInputState(
@@ -347,7 +348,7 @@ export async function inputState(
   rec: AgentRecord,
   waiting: ReadonlySet<string>,
   quietMs: number,
-  o: { promptCheck?: boolean } = {},
+  o: { promptCheck?: boolean; overSocket?: boolean } = {},
 ): Promise<"missing" | "stopped" | "busy" | "idle"> {
   const id = rec.id;
   try {
@@ -405,7 +406,8 @@ export async function inputState(
     if (
       o.promptCheck !== false &&
       !ours &&
-      inputLineWords(out, getRuntime(rec.runtime), true)
+      inputLineWords(out, getRuntime(rec.runtime), true) &&
+      !(o.overSocket && turn === false)
     ) {
       notAtPrompt.add(id);
       return busy(id, "not_at_prompt");
