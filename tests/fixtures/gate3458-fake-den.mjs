@@ -21,6 +21,7 @@ export function fakeDen(fault = null) {
       },
     }),
   );
+  if (fault === "socket-silent") note("socket", "listening");
   note("start", { argv: ["--mcp-config", config], filesDir: dir });
   let dialogs = ["cl-overlay"];
   let focused = "BODY";
@@ -72,7 +73,10 @@ export function fakeDen(fault = null) {
         outbox.push((row = { id, text: name, state: "waiting" }));
       }
       if (held()) continue;
-      Object.assign(row, { state: "delivered", route: "socket" });
+      Object.assign(row, {
+        state: "delivered",
+        route: fault === "socket-silent" ? "typing" : "socket",
+      });
       rec({ type: "user", message: { content: `[den:${row.id}] ${name}` } });
       if (fault === "twice")
         rec({ type: "user", message: { content: `[den:${row.id}] ${name}` } });

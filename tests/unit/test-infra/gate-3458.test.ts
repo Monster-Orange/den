@@ -95,6 +95,13 @@ describe("gate/3458: each clause passes on a sound Den and fails on its planted 
     ]);
   });
 
+  it("tells a socket that opened from one that never did", () => {
+    const socket = (fault: string) =>
+      JSON.parse(bed(fault).rows[0].detail).stubSocket;
+    expect(socket("words-hold")).toBe("none");
+    expect(socket("socket-silent")).toEqual([{ k: "socket", v: "listening" }]);
+  });
+
   it("draws screens Den reads as the stub would show them", () => {
     const { words, suggested, empty } = bed(null).screens;
     const rt = getRuntime("den-claude");

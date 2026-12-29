@@ -151,6 +151,21 @@ async function seen(ctx, a, name, since) {
   };
 }
 
+const SOCKET_KINDS = [
+  "socket",
+  "socket-error",
+  "socket-refused",
+  "socket-enqueue",
+  "socket-read",
+];
+
+function socketRows(ctx) {
+  const rows = SOCKET_KINDS.flatMap((k) =>
+    (ctx.stubLog(ID, { k }) ?? []).slice(-3).map((x) => ({ k, v: x.v })),
+  );
+  return rows.length ? rows : "none";
+}
+
 async function words(ctx, a, dir, stamp) {
   const name = `g3458-words-${stamp}`;
   await draw(ctx, a, SCREENS.words);
@@ -161,7 +176,13 @@ async function words(ctx, a, dir, stamp) {
   const sent = (ctx.stubLog(ID, { since: from, k: "input" }) ?? [])
     .map((x) => String(x.v))
     .filter((t) => t.includes(WORDS) && !t.startsWith("/print"));
-  return { ...r, screen: `> ${WORDS}`, submitted: sent.length };
+  const overSocket = r.reads === 1 && r.row?.route === "socket";
+  return {
+    ...(overSocket ? {} : { stubSocket: socketRows(ctx) }),
+    ...r,
+    screen: `> ${WORDS}`,
+    submitted: sent.length,
+  };
 }
 
 const pageState = (page) =>
