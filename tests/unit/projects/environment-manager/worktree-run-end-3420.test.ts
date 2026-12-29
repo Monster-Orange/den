@@ -43,7 +43,6 @@ const main = path.join(tmp, "repo"),
   tree = path.join(tmp, "tree");
 for (const d of [main, tree]) fs.mkdirSync(d);
 const daemon = path.join(tmp, "daemon.js");
-// like `docker compose up -d` / pm2: starts something that outlives the command, remembered per folder
 fs.writeFileSync(
   daemon,
   `const c=require("child_process").spawn(process.execPath,["-e","setInterval(()=>{},1000)"],{detached:true,stdio:"ignore"});require("fs").writeFileSync("run.pid",String(c.pid));c.unref();`,
