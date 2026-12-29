@@ -291,6 +291,11 @@
     center / contain no-repeat;
 }
 
+[data-kind-why] {
+  display: block;
+  flex-basis: 100%;
+}
+
 [data-kind-follow] {
   margin-inline-start: 6px;
 }

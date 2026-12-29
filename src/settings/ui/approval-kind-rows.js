@@ -86,7 +86,7 @@ function kindRow(ctx, row, here, [group, kind]) {
       html:
         `<span class="dn-k-l">${base.label}</span>` +
         `<span class="den-kind-lock" data-kind-lock>${t("crit.kind.locked")}</span>` +
-        `<span class="dn-k-h">${t(`crit.why.${whyOf(kind)}`)}</span>`,
+        `<span class="dn-k-h" data-kind-why>${t(`crit.why.${whyOf(kind)}`)}</span>`,
     };
   const same = source(ctx, here).approvals_writes_same?.[kind] ?? "ask";
   return {

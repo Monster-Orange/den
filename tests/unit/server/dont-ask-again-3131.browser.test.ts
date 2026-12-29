@@ -218,6 +218,16 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
       "ask",
     );
     expect(await row.locator('[data-kind-line="same"]').count()).toBe(1);
+    expect(
+      await row
+        .locator("input:checked")
+        .evaluate((n) => n === document.activeElement),
+    ).toBe(true);
+    const tag = await row.locator("[data-dn-tag]").textContent();
+    const want = await p.evaluate(
+      'import("/kit/strings.js").then((m) => m.kitT(document.documentElement.lang, "kit.dn.notSaved"))',
+    );
+    expect(tag).toBe(want);
     await shot(p, `${size}-12-own-follow`);
     await pressFooterSave(p);
     await p.waitForFunction(
@@ -236,6 +246,50 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
       await post(p, "/api/workspaces/settings", {
         workspace: "north",
         approvals_policy: null,
+      }),
+    ).toBe(200);
+    await p.context().close();
+  }, 120_000);
+
+  it("following and then picking the row's own choice again keeps it", async () => {
+    if (skip()) return;
+    const p = await page(width, height, scheme);
+    await setPolicy(p);
+    const north = (body: Record<string, unknown>) =>
+      post(p, "/api/workspaces/settings", { workspace: "north", ...body });
+    expect(
+      await north({
+        approvals_policy: "ask",
+        approvals_writes: { agent_create: "auto" },
+      }),
+    ).toBe(200);
+    await p.goto(
+      `${s!.base}/?settings=workspace.approvals_writes.agent_create&project=north`,
+    );
+    const row = p.locator(
+      'dialog#dn-settings[open] [data-entry="workspace.approvals_writes|agent_create"]',
+    );
+    await row.waitFor({ state: "visible", timeout: 20_000 });
+    await row.locator("[data-kind-follow]").click();
+    await row.locator('input[value="auto"]').check({ force: true });
+    await pressFooterSave(p);
+    await p.waitForFunction(
+      () => !document.querySelector("#dn-settings [data-dn-tag]"),
+      undefined,
+      { timeout: 20_000 },
+    );
+    const kept = await p.evaluate(async () => {
+      const r = await fetch("/api/workspaces/settings?workspace=north");
+      const body = (await r.json()) as {
+        approvals_writes?: Record<string, string>;
+      };
+      return body.approvals_writes?.agent_create;
+    });
+    expect(kept).toBe("auto");
+    expect(
+      await north({
+        approvals_policy: null,
+        approvals_writes: { agent_create: null },
       }),
     ).toBe(200);
     await p.context().close();
@@ -343,6 +397,9 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
     await row.waitFor({ state: "visible", timeout: 20_000 });
     expect(await row.locator('input[type="radio"]').count()).toBe(0);
     expect(await row.locator("[data-kind-lock]").count()).toBe(1);
+    const lock = (await row.locator("[data-kind-lock]").boundingBox())!;
+    const why = (await row.locator("[data-kind-why]").boundingBox())!;
+    expect(why.y).toBeGreaterThanOrEqual(lock.y + lock.height);
     expect(await row.locator("input").count()).toBe(0);
     await shot(p, `${size}-6-locked`);
     await p.context().close();

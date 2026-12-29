@@ -3974,7 +3974,7 @@
     "ap.group.integrations": "Integrations",
     "ap.group.network": "Network and access",
     "ap.group.agent_powers": "Agent powers",
-    "bell.m.dontAskGroup": "You stopped Den asking to change {group} settings. It just does it now, in every project that doesn't set its own.",
+    "bell.m.dontAskGroup": "You stopped Den asking to change {group} settings. It just does it now, in every project.",
     "bell.m.dontAskFailedGroup": "Den couldn't save “just do it next time” to change {group} settings: {error}. It will ask again.",
     "crit.kind.foldNone": "{group} · {n} kinds · {locked} always ask",
     "crit.kind.followProject": "Follow this project's choice",
