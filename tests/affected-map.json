@@ -80,6 +80,10 @@
       "src/ui/server/public/term-touch.js",
       "src/ui/server/public/agents-panes.js"
     ],
+    "tests/unit/server/just-do-it-rows-3512.browser.test.ts": [
+      "src/settings/ui/write-choice.js",
+      "src/settings/ui/settings-rows-pages.js"
+    ],
     "tests/unit/server/settings-react-agents-2947.browser.test.ts": [
       "src/settings/ui/settings-popup.js",
       "src/ui/islands/settings/pane.tsx",
