@@ -97,6 +97,7 @@ function makeFrame() {
     if (body) body.scrollTop = 0;
   });
   d.addEventListener("click", (e) => {
+    if (e.target.closest("#cl-body a[href]") && plainClick(e)) closeWhatsNew();
     if (e.target !== d) return;
     const r = d.getBoundingClientRect();
     if (
@@ -137,10 +138,23 @@ const CHECK_ICON =
 
 const escHtml = (s) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const renderItem = (s) =>
+const INSIDE = /^\/(?![/\\])[^\\<>]*$/;
+const code = (s) => s.replace(/`([^`]+)`/g, "<code>$1</code>");
+const renderItem = (s, asText) =>
   escHtml(s)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/`([^`]+)`/g, "<code>$1</code>");
+    .replace(
+      /`[^`]+`|\[([^\]]+)\]\(([^()\s]+)\)(?: \(`([^`]+)`\))?/g,
+      (all, label, href, path) => {
+        if (label === undefined || !INSIDE.test(href)) return code(all);
+        const also = path && path !== href ? ` (<code>${path}</code>)` : "";
+        if (asText) return `${code(label)} (<code>${href}</code>)${also}`;
+        return `<a href="${href.replace(/"/g, "&quot;")}">${code(label)}</a>${also}`;
+      },
+    );
+
+const plainClick = (e) =>
+  e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 export function renderBody() {
   const body = document.getElementById("cl-body");
@@ -312,8 +326,8 @@ export function buildRichHtml(entry) {
   const sections = Object.entries(entry.sections ?? {})
     .map(([sec, items]) => {
       const li = items.flatMap((it) => [
-        `<li>${renderItem(it.text)}</li>`,
-        ...(it.sub ?? []).map((s) => `<li>${renderItem(s)}</li>`),
+        `<li>${renderItem(it.text, true)}</li>`,
+        ...(it.sub ?? []).map((s) => `<li>${renderItem(s, true)}</li>`),
       ]);
       return `<p><strong>${escHtml(sec)}</strong></p><ul>${li.join("")}</ul>`;
     })
