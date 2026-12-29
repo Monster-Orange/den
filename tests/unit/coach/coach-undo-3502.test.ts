@@ -380,3 +380,71 @@ describe("issue 3502: an older apply that made the copy", () => {
     expect(read()).toBe(before);
   });
 });
+
+describe("issue 3502: a copy a second finding relies on", () => {
+  const D = "<!-- coach:denials -->\n- x-deny `gh pr`.";
+  const needs = { rules: ["gh pr"], texts: [] as string[] };
+  const asking = (texts: string[], from?: string) =>
+    coachUndo(dir, () => file, {
+      asksOf: () => ({ ...needs, texts }),
+      ...(from ? { sourceOf: () => from } : {}),
+    });
+  const two = (id: string, block: string, rules: string[]) => {
+    fs.rmSync(file);
+    apply(`${id}:a`, { block, rules, old: true });
+    apply(`${id}:b`, { old: true });
+  };
+
+  it("keeps the copy for polling until the second is undone", () => {
+    two("polling", A, []);
+    const u = asking(["<!-- coach:polling -->"]);
+    expect(takeBack("polling:a", u)).toBe(true);
+    expect(body()).toBe(`x-base\n\n${A}`);
+    expect(takeBack("polling:b", u)).toBe(true);
+    expect(body()).toBe("x-base");
+  });
+
+  it("refuses for denials when what was added can't be told", () => {
+    two("denials", D, ["gh pr"]);
+    const before = read();
+    const u = asking(["`gh pr`"]);
+    expect(u.lost!(applyLinkOf(dir, "denials:a")!.undo!, "denials:a")).toBe(
+      true,
+    );
+    expect(takeBack("denials:a", u)).toBe(false);
+    expect(read()).toBe(before);
+  });
+
+  it("keeps the shared lines for denials when the shipped persona tells", () => {
+    two("denials", D, ["gh pr"]);
+    const from = path.join(dir, "shipped.md");
+    fs.writeFileSync(from, persona("x-base", []));
+    expect(takeBack("denials:a", asking(["`gh pr`"], from))).toBe(true);
+    expect(body()).toBe(`x-base\n\n${D}`);
+    expect(allow()).toEqual(["gh pr"]);
+  });
+});
+
+describe("issue 3502: what is left to take out by hand", () => {
+  const D = "<!-- coach:denials -->\n- x-deny `gh pr`.";
+  const left = (id: string) =>
+    undo().leftovers!(applyLinkOf(dir, id)!.undo!, id);
+
+  it("lists the added lines and the apply's own rule", () => {
+    fs.rmSync(file);
+    apply("denials:a", { block: D, rules: ["gh pr"], old: true });
+    expect(left("denials:a")).toEqual({
+      remove: [...D.split("\n"), "allowed_commands: gh pr"],
+      change: [],
+    });
+  });
+
+  it("names the model line, and no other finding's lines", () => {
+    apply("polling:a", { block: A });
+    apply("subagent_opus:a", { model: "sonnet", old: true });
+    expect(left("subagent_opus:a")).toEqual({
+      remove: [],
+      change: ["subagent_model: sonnet"],
+    });
+  });
+});

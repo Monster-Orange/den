@@ -47,6 +47,14 @@ export function lastMarkedBlock(after: PersonaText): string {
   return at < 0 ? "" : after.body.slice(at);
 }
 
+export function blockOf(after: PersonaText, kind: string): string {
+  const mark = `${MARK}${kind} -->`;
+  const at = after.body.lastIndexOf(mark);
+  if (at < 0) return "";
+  const next = after.body.indexOf(MARK, at + mark.length);
+  return trimmed(after.body.slice(at, next < 0 ? undefined : next));
+}
+
 function withoutBlock(body: string, block: string): string | null {
   for (
     let at = body.indexOf(block);

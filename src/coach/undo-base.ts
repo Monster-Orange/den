@@ -1,6 +1,11 @@
 import * as fs from "fs";
-import { personaText, rebuilds, type PersonaText } from "./undo-text.js";
-import type { ApplyUndo, UndoDeps } from "./undo-types.js";
+import {
+  blockOf,
+  personaText,
+  rebuilds,
+  type PersonaText,
+} from "./undo-text.js";
+import type { ApplyUndo, Left, UndoDeps } from "./undo-types.js";
 
 export function readText(file: string): string | null {
   try {
@@ -49,4 +54,35 @@ function rebuilt(
   if (isModelApply(id)) return setModel ? shipped : null;
   if (same && !extra.length) return null;
   return { ...shipped, model: after.model };
+}
+
+export function leftovers(
+  u: ApplyUndo,
+  id: string,
+  current: string | null,
+  deps: UndoDeps,
+): Left {
+  if (u.after === null || current === null) return { remove: [], change: [] };
+  const after = personaText(u.after);
+  const now = personaText(current);
+  const own = new Set([
+    ...(deps.asksOf?.(id)?.rules ?? []),
+    ...(u.record?.added ?? []),
+  ]);
+  const source = deps.sourceOf?.(u.persona, u.workspace);
+  const text = source ? readText(source) : null;
+  const shipped = text === null ? [] : personaText(text).allowed;
+  const rules = now.allowed.filter(
+    (r) => own.has(r) && after.allowed.includes(r) && !shipped.includes(r),
+  );
+  return {
+    remove: [
+      ...blockOf(after, id.split(":")[0]!)
+        .split("\n")
+        .filter((l) => l.trim()),
+      ...rules.map((r) => `allowed_commands: ${r}`),
+    ],
+    change:
+      isModelApply(id) && now.model ? [`subagent_model: ${now.model}`] : [],
+  };
 }

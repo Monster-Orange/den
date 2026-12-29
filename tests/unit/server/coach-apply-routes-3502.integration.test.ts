@@ -260,5 +260,6 @@ describe("issue 3502: Undo on a persona file a person has edited", () => {
     fs.appendFileSync(personaFile, `${HAND}\n`);
     const r = await undo();
     expect([r.status, r.body.code]).toEqual([409, "cant_rebuild"]);
+    expect(r.body.remove).toContain("<!-- coach:denials -->");
   });
 });

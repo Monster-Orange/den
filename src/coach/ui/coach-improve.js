@@ -143,12 +143,25 @@ export function improvedLine(i) {
   return `<p class="co-apl" data-improved="${esc(i.moved ?? "pending")}">${esc(t(`co.im.done.${i.moved ?? "pending"}`, vars))}</p>`;
 }
 
+function leftLines(left, kind, label) {
+  const lines = left?.[kind];
+  return lines?.length
+    ? `<p>${esc(t(label))}</p><pre class="co-lines" data-lines="${kind}"><code>${esc(lines.join("\n"))}</code></pre>`
+    : "";
+}
+
 export function undoRefusedNote(f) {
   const at = new URLSearchParams({
     persona: f.persona,
     personaIn: f.workspace,
   });
-  return `<p class="co-fail" role="alert" data-note="coach-undo-refused" data-code="${esc(f.applied.undoRefused)}">${esc(t(f.applied.undoRefused === "cant_rebuild" ? "co.ap.undoLost" : "co.ap.undoRefused"))} <a class="co-link" href="/settings?${esc(String(at))}#agents.personas">${esc(t("co.ap.openPersona", { persona: f.persona }))}</a></p>`;
+  const code = f.applied.undoRefused;
+  const link = `<a class="co-link" href="/settings?${esc(String(at))}#agents.personas">${esc(t("co.ap.openPersona", { persona: f.persona }))}</a>`;
+  const head = `class="co-fail" role="alert" data-note="coach-undo-refused" data-code="${esc(code)}"`;
+  if (code !== "cant_rebuild")
+    return `<p ${head}>${esc(t("co.ap.undoRefused"))} ${link}</p>`;
+  const left = f.applied.undoLeft;
+  return `<div ${head}><p>${esc(t("co.ap.undoLost"))}</p>${leftLines(left, "remove", "co.ap.removeThese")}${leftLines(left, "change", "co.ap.changeThis")}${link}</div>`;
 }
 
 export function applyParts(f, wide) {
@@ -331,12 +344,13 @@ export function improveActions(c) {
   async function unapply(button) {
     const id = button.dataset.id;
     let code = null;
+    let left = null;
     const done = await c.write(
       "coach-unapply",
       "/api/coach/unapply",
       { id },
       button,
-      (e) => (code = e.code),
+      (e) => ((code = e.code), (left = e.data)),
     );
     if (done) {
       await c.load();
@@ -350,6 +364,7 @@ export function improveActions(c) {
     const applied = c.data?.()?.findings?.find((x) => x.id === id)?.applied;
     if ((code === "changed_since" || code === "cant_rebuild") && applied) {
       applied.undoRefused = code;
+      applied.undoLeft = left;
       c.paint(
         `[data-finding="${CSS.escape(id)}"] [data-note="coach-undo-refused"] a`,
       );

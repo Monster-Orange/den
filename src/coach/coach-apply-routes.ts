@@ -288,18 +288,26 @@ function unapply(
   };
   if (!link?.undo)
     return fail(404, "no_undo", "That finding has nothing to undo.");
-  if (!d.undo.run(link.undo, id))
-    return d.undo.lost?.(link.undo, id)
-      ? fail(
-          409,
-          "cant_rebuild",
+  if (!d.undo.run(link.undo, id)) {
+    if (!d.undo.lost?.(link.undo, id))
+      return fail(
+        409,
+        "changed_since",
+        "The persona changed since this was applied: edit it instead.",
+      );
+    d.sendJson(
+      res,
+      {
+        ok: false,
+        code: "cant_rebuild",
+        error:
           "An older Den applied this and kept no copy of the persona: edit it instead.",
-        )
-      : fail(
-          409,
-          "changed_since",
-          "The persona changed since this was applied: edit it instead.",
-        );
+        ...d.undo.leftovers?.(link.undo, id),
+      },
+      409,
+    );
+    return true;
+  }
   d.unlink(id);
   d.audit(req, {
     verb: "coach-unapply",

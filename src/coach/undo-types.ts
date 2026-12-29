@@ -19,6 +19,11 @@ export interface Asks {
   texts: string[];
 }
 
+export interface Left {
+  remove: string[];
+  change: string[];
+}
+
 export interface UndoDeps {
   sourceOf?: (persona: string, workspace: string) => string | null;
   asksOf?: (finding: string) => Asks | null;

@@ -250,6 +250,9 @@ describe("Coach Apply", () => {
         .waitFor({ timeout: 15_000 });
       expect(fs.readFileSync(file, "utf-8")).toBe(edited);
       if (width < 600) expect(await under44(p, scope)).toEqual([]);
+      expect(
+        await p.locator(`${scope} [data-lines="change"]`).textContent(),
+      ).toBe("subagent_model: haiku");
       await shoot("lost");
       await link.click();
       await p.waitForFunction(

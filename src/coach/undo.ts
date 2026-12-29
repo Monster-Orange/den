@@ -2,7 +2,7 @@ import * as fs from "fs";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { readRecord, writeRecord } from "../shared/agents/records.js";
 import { readApplyLinks, updateApplyUndo } from "./applies.js";
-import { baseOf, needsBase, readText } from "./undo-base.js";
+import { baseOf, leftovers, needsBase, readText } from "./undo-base.js";
 import {
   addedBlock,
   lastMarkedBlock,
@@ -10,7 +10,13 @@ import {
   takeBack,
   type TakeBack,
 } from "./undo-text.js";
-import type { ApplyUndo, Asks, UndoDeps, UndoStart } from "./undo-types.js";
+import type {
+  ApplyUndo,
+  Asks,
+  Left,
+  UndoDeps,
+  UndoStart,
+} from "./undo-types.js";
 
 export type { ApplyUndo, Asks, UndoDeps, UndoStart } from "./undo-types.js";
 
@@ -24,6 +30,7 @@ export interface CoachUndo {
   ): ApplyUndo;
   stands(u: ApplyUndo): boolean;
   lost?(u: ApplyUndo, id?: string): boolean;
+  leftovers?(u: ApplyUndo, id: string): Left;
   run(u: ApplyUndo, id?: string): boolean;
 }
 
@@ -82,7 +89,7 @@ function ownChange(ctx: Ctx, u: ApplyUndo, id: string) {
     base && after?.model && after.model !== base.model
       ? { from: base.model, to: after.model }
       : undefined;
-  return { based: !!base, block, rules, model };
+  return { after, based: !!base, block, rules, model };
 }
 
 function planOf(ctx: Ctx, u: ApplyUndo, id: string) {
@@ -127,7 +134,13 @@ function planOf(ctx: Ctx, u: ApplyUndo, id: string) {
       next.record.added.push(r);
     }
   }
-  return { own, drop, shared, passed, unrecorded };
+  const relied = all.some(
+    (x) =>
+      x.sameFile &&
+      (x.needs.texts.some((t) => own.after?.body.includes(t)) ||
+        x.needs.rules.some((r) => own.after?.allowed.includes(r))),
+  );
+  return { own, drop, shared, relied, passed, unrecorded };
 }
 
 type Plan = ReturnType<typeof planOf>;
@@ -137,7 +150,8 @@ function restoreFile(ctx: Ctx, u: ApplyUndo, plan: Plan): boolean {
   const current = readText(file);
   const { own, drop, shared } = plan;
   const held = !!u.held?.blocks.length || !!u.held?.rules.length;
-  if (current === u.after && !held && (!shared || !own.based)) {
+  const inUse = u.before === null && !own.based && plan.relied;
+  if (current === u.after && !held && !inUse && (!shared || !own.based)) {
     if (u.before === null) fs.rmSync(file, { force: true });
     else writeFileAtomic(file, u.before);
     return true;
@@ -175,6 +189,8 @@ export function coachUndo(
   const ctx = { stateDir, fileOf, deps };
   return {
     lost: (u, id = "") => needsBase(u, id) && !baseOf(u, id, deps),
+    leftovers: (u, id) =>
+      leftovers(u, id, readText(fileOf(u.persona, u.workspace)), deps),
     start: (persona, workspace) => {
       const before = readText(fileOf(persona, workspace));
       const source =

@@ -18,4 +18,20 @@ describe("issue 3502: the note under a refused Undo", () => {
     expect(note("cant_rebuild")).toContain("co.ap.undoLost");
     expect(note("changed_since")).toContain("co.ap.undoRefused");
   });
+
+  it("shows the lines to remove and to change as code", async () => {
+    const { undoRefusedNote } =
+      await import("../../../src/coach/ui/coach-improve.js");
+    const note = (undoLeft: unknown) =>
+      undoRefusedNote({
+        id: "denials:a",
+        persona: "be-dev",
+        workspace: "shop",
+        applied: { undoRefused: "cant_rebuild", undoLeft },
+      });
+    const both = note({ remove: ["<x-a>"], change: ["x-model"] });
+    expect(both).toContain('data-lines="remove"><code>&lt;x-a&gt;</code>');
+    expect(both).toContain('data-lines="change"><code>x-model</code>');
+    expect(note({ remove: [], change: [] })).not.toContain("data-lines");
+  });
 });
