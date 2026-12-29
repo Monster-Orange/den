@@ -3782,21 +3782,16 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
   window.denApWhat = apWhat;
-  function apDoneWords(a, res) {
-    var out = [t("ap.done", { what: apWhat(a) })];
-    if (res && res.following && res.following.length)
-      out.push(t("ap.res.following", { list: res.following.join(", ") }));
-    if (res && res.ownMode && res.ownMode.length)
-      out.push(
-        t("ap.res.own", {
-          list: res.ownMode
-            .map(function (o) {
-              return t("ap.own.item", { agent: o.agent, mode: o.mode });
-            })
-            .join(", "),
-        }),
-      );
-    return out.join(" ");
+  var apChoice;
+  function choiceUi() {
+    return (apChoice =
+      apChoice || import("/page-frame/ui/allow-choice.js"));
+  }
+  function apSaid(b, a) {
+    var what = apWhat(a);
+    choiceUi().then(function (c) {
+      c.said(b, a, t, what, toast);
+    });
   }
   var kitDialog = null;
   function kitDlg() {
@@ -3919,6 +3914,9 @@
     });
     $("den-ap-follow-row").hidden = (a.choices || []).indexOf("follow") < 0;
     $("den-ap-follow-l").textContent = t("ap.own.follow");
+    choiceUi().then(function (c) {
+      if (ap.shown && ap.shown.id === a.id) c.paintChoice(d, a, t, apDecide);
+    });
     if (!same) $("den-ap-follow").checked = false;
     $("den-ap-waits").textContent = t("ap.waits", {
       time: localTime(a.expiresAt),
@@ -3944,7 +3942,7 @@
     e.textContent = msg;
     e.hidden = false;
   }
-  function apDecide(decision) {
+  function apDecide(decision, choices) {
     var a = ap.shown;
     if (!a || ap.busy) return;
     ap.busy = true;
@@ -3964,11 +3962,10 @@
     fetch("/api/approvals/" + encodeURIComponent(a.id) + "/decide", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
-        follow
-          ? { decision: decision, choices: { follow: true } }
-          : { decision: decision },
-      ),
+      body: JSON.stringify({
+        decision: decision,
+        choices: Object.assign(follow ? { follow: true } : {}, choices),
+      }),
     })
       .then(function (r) {
         return r.json().then(
@@ -3988,9 +3985,10 @@
           }
           ap.answered[a.id] = 1;
           var res = x.b.result;
-          if (decision === "allow" && res && res.ok === false)
+          if (decision === "allow" && res && res.ok === false) {
             toast(t("ap.failed", { error: res.error || "?" }));
-          else if (decision === "allow" && res && res.restarting) {
+            if (x.b.dontAsk) apSaid(x.b, a);
+          } else if (decision === "allow" && res && res.restarting) {
             apClose();
             (window.denRestart
               ? Promise.resolve(window.denRestart)
@@ -4035,7 +4033,7 @@
                 toast(t("ap.failed", { error: (e && e.message) || "?" }));
               });
             return;
-          } else if (decision === "allow") toast(apDoneWords(a, res));
+          } else if (decision === "allow") apSaid(x.b, a);
           if (decision === "allow" && res && res.ok !== false)
             window.dispatchEvent(
               new CustomEvent("den:approval-done", {

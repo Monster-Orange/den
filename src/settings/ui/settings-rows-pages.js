@@ -1,5 +1,6 @@
 import { criticalShell, isWriteKind, listAct } from "./write-kinds.js";
 import { watchShell } from "./watch-picks.js";
+import { APPROVAL_KIND_ROWS } from "./approval-kind-rows.js";
 import {
   renderRuntimes,
   runtimesAct,
@@ -965,4 +966,5 @@ export const PAGE_ROWS = [
     read: (ctx) => ctx.data.held_writes?.wait_minutes ?? 1440,
     write: (v, ctx) => ctx.post({ held_writes: { wait_minutes: v } }),
   },
+  ...APPROVAL_KIND_ROWS,
 ];

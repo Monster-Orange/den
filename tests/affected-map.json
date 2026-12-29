@@ -1553,6 +1553,11 @@
       "src/ui/server/public/phone-screen.js",
       "src/ui/server/public/agents-page.js"
     ],
+    "tests/unit/server/dont-ask-again-3131.browser.test.ts": [
+      "src/page-frame/ui/allow-choice.js",
+      "src/settings/ui/approval-kind-rows.js",
+      "src/approvals/card-extras.ts"
+    ],
     "tests/unit/server/ask-sheet-302.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "src/ui/server/public/persona-ui.css"
@@ -2003,6 +2008,7 @@
         "tests/unit/server/default-label-2729.browser.test.ts",
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
+        "tests/unit/server/dont-ask-again-3131.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
         "tests/unit/server/first-agent-2753.browser.test.ts",
@@ -2622,6 +2628,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/dont-ask-again-3131.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
@@ -3097,6 +3104,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/dont-ask-again-3131.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -3246,7 +3254,10 @@
         "src/page-kit/ui/tab-count.js",
         "src/page-kit/ui/value-words.js",
         "src/settings/ui/account-rows.js",
+        "src/settings/ui/approval-kind-rows.js",
+        "src/settings/ui/approval-why.js",
         "src/settings/ui/keyring-note.js",
+        "src/settings/ui/kind-follow.js",
         "src/settings/ui/settings-common.js",
         "src/settings/ui/settings-kit-editor.js",
         "src/settings/ui/settings-kit-keep.js",
@@ -3459,6 +3470,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/dont-ask-again-3131.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -3880,6 +3892,7 @@
         "tests/unit/scripts/release-dry-run.test.ts",
         "tests/unit/scripts/release-tree.test.ts",
         "tests/unit/scripts/review-ok.test.ts",
+        "tests/unit/server/dont-ask-again-3131.browser.test.ts",
         "tests/unit/test-infra/release-promote.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts",
         "tests/unit/version-sync.test.ts"
@@ -4070,6 +4083,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/dont-ask-again-3131.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -6446,6 +6460,15 @@
     {
       "when": ["src/page-kit/ui/dialog-den.js"],
       "run": ["tests/unit/server/dialogs-fit-ipad.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/approvals/card-extras.ts",
+        "src/page-frame/ui/allow-choice.js",
+        "src/settings/ui/approval-kind-rows.js"
+      ],
+      "run": ["tests/unit/server/dont-ask-again-3131.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
