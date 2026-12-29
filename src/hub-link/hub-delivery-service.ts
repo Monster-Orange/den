@@ -1,3 +1,4 @@
+import { deliveryState } from "../outbox/reach.js";
 import {
   agentLinks,
   agentPagePath,
@@ -478,15 +479,15 @@ export const typeFor =
       ...(sender ? { sender } : {}),
     });
 
-function heldItemsFor(
+export function heldItemsFor(
   ops: typeof import("../agents/agent-ops.js"),
   d: Parameters<typeof ops.agentInputState>[0],
   o: StartOpts,
 ): HeldItems {
   return new HeldItems({
-    file: path.join(getStateDir(), "hub", "held-told.json"),
-    exists: (id) => !!readRecord(getStateDir(), id),
-    state: (id) => ops.agentInputState(d, id, o.waiting()),
+    file: path.join(d.stateDir(), "hub", "held-told.json"),
+    exists: (id) => !!readRecord(d.stateDir(), id),
+    state: (id) => deliveryState(d, id, o.waiting()),
     type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
     log: o.log,
   });
@@ -532,7 +533,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       },
     },
     agents: {
-      state: (id) => ops.agentInputState(d, id, o.waiting()),
+      state: (id) => deliveryState(d, id, o.waiting()),
       type: typeFor(ops, d),
       route: lastRoute,
       ...heldOps(ops),

@@ -217,6 +217,7 @@ describe("issue 1279: a check superseded on the same head", () => {
       conclusion: "success",
       suite: 5,
     });
+    wfRun(5, 72, "completed", "success");
     await rounds(w, 3);
     expect(told(r.watch.id)).toHaveLength(1);
     expect(told(r.watch.id)[0]!.text).toContain("1 passed, 0 failed");
