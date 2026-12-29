@@ -43,79 +43,80 @@ function inForce(ctx, kind, here) {
   );
 }
 
-function rowShell(kind, group, here) {
-  return (ctx, row) => {
-    if (!shown(kind, ctx)) return [];
-    const t = (k) => ctx.shell.t(k);
-    const own = source(ctx, here).approvals_writes ?? {};
-    const base = {
-      id: row.id,
-      label: t(`crit.k.${kind}`),
-      heading: t("crit.kind.head"),
-      fold: foldLabel(group, ctx, own),
-    };
-    if (BY_GROUP.has(kind))
-      return {
-        ...base,
-        kind: "action",
-        help: t("crit.kind.byGroup"),
-        buttons: [
-          {
-            label: t("crit.kind.byGroup.link"),
-            href: "/?settings=agents.settings_limits",
-          },
-        ],
-      };
-    if ((ctx.data.approvals_writes_locked ?? []).includes(kind))
-      return {
-        ...base,
-        kind: "text",
-        readOnly: true,
-        value: t("crit.kind.locked"),
-        help: t(`crit.why.${whyOf(kind)}`),
-      };
-    const help = [
-      own[kind] ? t("crit.kind.set") : "",
-      WIDENS.has(kind) ? t("crit.kind.widens") : "",
-    ];
+function kindRow(ctx, row, here, [group, kind]) {
+  const t = (k) => ctx.shell.t(k);
+  const own = source(ctx, here).approvals_writes ?? {};
+  const base = {
+    id: `${row.id}|${kind}`,
+    label: t(`crit.k.${kind}`),
+    heading: t("crit.kind.head"),
+    fold: foldLabel(group, ctx, own),
+  };
+  if (BY_GROUP.has(kind))
     return {
       ...base,
-      kind: "picker",
-      style: "seg",
-      help: help.filter(Boolean).join(" "),
-      value: inForce(ctx, kind, here),
-      options: [
-        ...["ask", "auto"].map((v) => ({
-          value: v,
-          label: t(`crit.kind.o.${v}`),
-        })),
-        ...(own[kind] ? [{ value: "same", label: t("crit.kind.follow") }] : []),
+      kind: "action",
+      help: t("crit.kind.byGroup"),
+      buttons: [
+        {
+          label: t("crit.kind.byGroup.link"),
+          href: "/?settings=agents.settings_limits",
+        },
       ],
     };
+  if ((ctx.data.approvals_writes_locked ?? []).includes(kind))
+    return {
+      ...base,
+      kind: "text",
+      readOnly: true,
+      value: t("crit.kind.locked"),
+      help: t(`crit.why.${whyOf(kind)}`),
+    };
+  const help = [
+    own[kind] ? t("crit.kind.set") : "",
+    WIDENS.has(kind) ? t("crit.kind.widens") : "",
+  ];
+  return {
+    ...base,
+    kind: "picker",
+    style: "seg",
+    help: help.filter(Boolean).join(" "),
+    value: inForce(ctx, kind, here),
+    options: [
+      ...["ask", "auto"].map((v) => ({
+        value: v,
+        label: t(`crit.kind.o.${v}`),
+      })),
+      ...(own[kind] ? [{ value: "same", label: t("crit.kind.follow") }] : []),
+    ],
   };
 }
 
-function row(group, kind, here) {
-  const value = (v) => ({ [kind]: v === "same" ? null : v });
+function scopeRow(here) {
   return {
-    id: `${here ? "workspace" : "agents"}.approvals_writes.${kind}`,
+    id: `${here ? "workspace" : "agents"}.approvals_writes`,
     category: here ? "project-agents" : "defaults",
-    label: kind.replaceAll("_", " "),
+    label: here ? "Each kind of write here" : "Each kind of write",
     description:
-      "Whether this kind of agent write asks you first or just runs.",
-    keywords: ["approval", "allow", "ask", "kind", kind],
+      "Whether each kind of agent write asks you first or just runs.",
+    keywords: ["approval", "allow", "ask", ...KINDS.map(([, kind]) => kind)],
     scope: here ? "workspace" : "user",
     ...(here ? {} : { keys: ["approvals_writes"] }),
-    control: { type: "seg", options: [] },
-    shell: rowShell(kind, group, here),
-    read: (ctx) => inForce(ctx, kind, here),
-    write: (v, ctx) =>
-      here
-        ? ctx.saveWorkspace({ approvals_writes: value(v) })
-        : ctx.post({ approvals_writes: value(v) }),
+    control: { type: "keyed" },
+    shell: (ctx, row) =>
+      KINDS.filter(([, kind]) => shown(kind, ctx)).map((k) =>
+        kindRow(ctx, row, here, k),
+      ),
+    read: (ctx) => source(ctx, here).approvals_writes ?? {},
+    write: (patch, ctx) => {
+      const approvals_writes = Object.fromEntries(
+        Object.entries(patch).map(([k, v]) => [k, v === "same" ? null : v]),
+      );
+      return here
+        ? ctx.saveWorkspace({ approvals_writes })
+        : ctx.post({ approvals_writes });
+    },
   };
 }
 
-export const APPROVAL_KIND_ROWS = [false, true].flatMap((here) =>
-  KINDS.map(([group, kind]) => row(group, kind, here)),
-);
+export const APPROVAL_KIND_ROWS = [scopeRow(false), scopeRow(true)];

@@ -1548,6 +1548,11 @@
       "src/ui/server/public/phone-screen.js",
       "src/ui/server/public/agents-page.js"
     ],
+    "tests/unit/server/dont-ask-again-3131.browser.test.ts": [
+      "src/page-frame/ui/allow-choice.js",
+      "src/settings/ui/approval-kind-rows.js",
+      "src/approvals/card-extras.ts"
+    ],
     "tests/unit/server/ask-sheet-302.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "src/ui/server/public/persona-ui.css"

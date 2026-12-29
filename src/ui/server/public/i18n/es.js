@@ -1704,6 +1704,10 @@
     "set.workspace.approvals_critical": "Crítico aquí",
     "set.workspace.approvals_critical.d":
       "Tipos de escritura de agentes que siempre te preguntan en este proyecto. Separados por comas, por ejemplo repo_clone, service_try.",
+    "set.agents.approvals_writes": "Cada tipo de escritura",
+    "set.agents.approvals_writes.d": "Si cada tipo de escritura de agente pregunta antes o se ejecuta sin más.",
+    "set.workspace.approvals_writes": "Cada tipo de escritura aquí",
+    "set.workspace.approvals_writes.d": "Si cada tipo de escritura de agente pregunta antes o se ejecuta sin más.",
     "set.agents.approvals_policy": "Escrituras de agentes",
     "set.agents.approvals_policy.d":
       "Lo que un agente puede hacer sin tu Permitir. Ejecutar y avisarme: se ejecuta y tus novedades lo dicen. Una escritura que amplía lo que un agente puede hacer, toca secretos, borra datos o gasta dinero siempre pregunta, igual que una sobre algo que vigilas o fijaste.",

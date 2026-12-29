@@ -1642,6 +1642,10 @@
     "set.workspace.approvals_critical": "このプロジェクトの重要な書き込み",
     "set.workspace.approvals_critical.d":
       "このプロジェクトで常に確認するエージェントの書き込みの種類。カンマ区切り、例: repo_clone, service_try。",
+    "set.agents.approvals_writes": "書き込みの種類ごと",
+    "set.agents.approvals_writes.d": "エージェントの書き込みの種類ごとに、先に確認するか、そのまま実行するか。",
+    "set.workspace.approvals_writes": "ここでの書き込みの種類ごと",
+    "set.workspace.approvals_writes.d": "エージェントの書き込みの種類ごとに、先に確認するか、そのまま実行するか。",
     "set.agents.approvals_policy": "エージェントの書き込み",
     "set.agents.approvals_policy.d":
       "エージェントがあなたの許可なしにできること。実行して知らせる: 実行し、お知らせに表示します。エージェントの権限を広げる書き込み、シークレットに触れる書き込み、データを削除する書き込み、お金を使う書き込みは常に確認します。ウォッチ中やピン留めしたものへの書き込みも同じです。",

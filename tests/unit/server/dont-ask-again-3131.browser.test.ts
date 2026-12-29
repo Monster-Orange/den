@@ -23,6 +23,7 @@ const SIZES: Size[] = [
 ];
 const SHOTS = process.env.SHOTS_3131;
 const ROW = "agents.approvals_writes.agent_create";
+const ENTRY = "agents.approvals_writes|agent_create";
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
 let token = "";
@@ -131,7 +132,7 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
     expect((await asAgent(createArgs)).state).toBe("done");
 
     await link.click();
-    const row = p.locator(`dialog#dn-settings[open] [data-entry="${ROW}"]`);
+    const row = p.locator(`dialog#dn-settings[open] [data-entry="${ENTRY}"]`);
     await row.waitFor({ state: "visible", timeout: 20_000 });
     expect(await row.locator("input:checked").getAttribute("value")).toBe(
       "auto",
@@ -189,7 +190,7 @@ describe.each(SIZES)("issue 3131 at %s", (size, width, height, scheme) => {
       `${s!.base}/?settings=agents.approvals_writes.approval_policy`,
     );
     const row = p.locator(
-      'dialog#dn-settings[open] [data-entry="agents.approvals_writes.approval_policy"]',
+      'dialog#dn-settings[open] [data-entry="agents.approvals_writes|approval_policy"]',
     );
     await row.waitFor({ state: "visible", timeout: 20_000 });
     expect(await row.locator('input[type="radio"]').count()).toBe(0);

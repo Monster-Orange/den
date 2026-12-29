@@ -89,6 +89,12 @@
       "approvals_watch"
     ]
   },
+  "agents.approvals_writes": {
+    "scope": "user",
+    "keys": [
+      "approvals_writes"
+    ]
+  },
   "agents.coach": {
     "scope": "user",
     "keys": [
@@ -1454,6 +1460,10 @@
     "keys": []
   },
   "workspace.approvals_watch": {
+    "scope": "workspace",
+    "keys": []
+  },
+  "workspace.approvals_writes": {
     "scope": "workspace",
     "keys": []
   },

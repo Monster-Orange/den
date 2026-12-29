@@ -2730,6 +2730,10 @@
     "set.workspace.approvals_critical": "Critical here",
     "set.workspace.approvals_critical.d":
       "Kinds of agent write that always ask you in this project. Comma-separated, for example repo_clone, service_try.",
+    "set.agents.approvals_writes": "Each kind of write",
+    "set.agents.approvals_writes.d": "Whether each kind of agent write asks you first or just runs.",
+    "set.workspace.approvals_writes": "Each kind of write here",
+    "set.workspace.approvals_writes.d": "Whether each kind of agent write asks you first or just runs.",
     "set.agents.approvals_policy": "Agent writes",
     "set.agents.approvals_policy.d":
       "What an agent may do without your Allow. Run and tell me: it runs, and your updates say so. A write that widens what an agent may do, touches secrets, deletes data or spends money always asks, as does one on something you watch or pinned.",
