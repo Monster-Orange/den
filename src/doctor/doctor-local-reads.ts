@@ -6,7 +6,7 @@ import { sessionHostLines } from "./doctor-signin-host.js";
 import { containerRuntimeOnPath } from "../projects/environment-manager/restore-on-boot.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
-const SETTINGS_LINK = "/settings?q=web.local_reads";
+const SETTINGS_LINK = "/settings#access.local_reads_need_proof";
 
 export function localReadsLines(
   on: boolean,

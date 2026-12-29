@@ -233,7 +233,7 @@ describe("issue 2472: doctor, manifest commands that use op", () => {
       id: "manifest-1password",
       status: "warn",
       code: "no_token",
-      settings: "/settings?q=1password",
+      settings: "/settings#cli.op_token",
     });
     expect(row.detail).toContain("repo/api");
     expect(row.detail).not.toContain("repo/web");
