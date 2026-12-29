@@ -272,7 +272,8 @@
   .dk-frm > .dk-ft > .dk-ft-s:not(:empty) {
     flex: 1 1 100%;
   }
-  .dk-ft .den-btn {
+  .dk-ft .den-btn,
+  .dk-ft .den-rb {
     min-height: var(--tap);
   }
 }

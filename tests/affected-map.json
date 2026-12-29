@@ -40,6 +40,10 @@
       "packages/den-ui/src/dialog.css",
       "src/page-kit/ui/dialog-den.js"
     ],
+    "tests/unit/server/report-tap-3485.browser.test.ts": [
+      "packages/den-ui/src/dialog.css",
+      "src/page-kit/ui/dialog-den.js"
+    ],
     "tests/unit/server/compose-container-log-3418.integration.test.ts": [
       "src/projects/environment-manager/compose-container.ts",
       "src/projects/environment-manager/service-container.ts",
@@ -2228,6 +2232,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/report-tap-3485.browser.test.ts",
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
@@ -2921,6 +2926,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/report-tap-3485.browser.test.ts",
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
@@ -3227,6 +3233,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/report-tap-3485.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
@@ -3599,6 +3606,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/report-tap-3485.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
@@ -4223,6 +4231,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/report-tap-3485.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
@@ -7172,6 +7181,14 @@
         "src/reports/ui/report-den.js"
       ],
       "run": ["tests/unit/server/report-shot-filing.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/dialog.css",
+        "src/page-kit/ui/dialog-den.js"
+      ],
+      "run": ["tests/unit/server/report-tap-3485.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
