@@ -184,7 +184,7 @@ describe("issue 3420: ending a run stops what it started", () => {
       agentLive: () => true,
       mainRunning: async () => false,
       up: async () => ({ ok: true }),
-      down: async (r) => ({ ok: true }),
+      down: async () => ({ ok: true }),
       stop: async (r) => {
         if (r.address === "x/x" && slow) {
           slow = false;
