@@ -447,4 +447,24 @@ describe("issue 3502: what is left to take out by hand", () => {
       change: ["subagent_model: sonnet"],
     });
   });
+
+  it.each([
+    ["changed", "haiku"],
+    ["removed", null],
+  ])("leaves a model line a person has %s: that is an edit", (_w, to) => {
+    apply("subagent_opus:a", { model: "sonnet", old: true });
+    const link = applyLinkOf(dir, "subagent_opus:a")!.undo!;
+    link.before = null;
+    fs.writeFileSync(
+      file,
+      read().replace(
+        "subagent_model: sonnet\n",
+        to ? `subagent_model: ${to}\n` : "",
+      ),
+    );
+    const u = undo();
+    expect(u.lost!(link, "subagent_opus:a")).toBe(false);
+    expect(u.run(link, "subagent_opus:a")).toBe(false);
+    expect(u.leftovers!(link, "subagent_opus:a").change).toEqual([]);
+  });
 });

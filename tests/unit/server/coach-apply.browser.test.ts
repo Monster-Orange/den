@@ -243,16 +243,25 @@ describe("Coach Apply", () => {
       old[ID].undo.before = null;
       delete old[ID].undo.seed;
       fs.writeFileSync(applies, JSON.stringify(old));
-      await p.reload();
-      await undo.click();
-      await p
-        .locator(`${scope} [data-code="cant_rebuild"]`)
-        .waitFor({ timeout: 15_000 });
-      expect(fs.readFileSync(file, "utf-8")).toBe(edited);
+      const refusedAs = async (code: string) => {
+        await p.reload();
+        await undo.click();
+        await p
+          .locator(`${scope} [data-code="${code}"]`)
+          .waitFor({ timeout: 15_000 });
+      };
+      await refusedAs("changed_since");
+      const coachs = fs
+        .readFileSync(file, "utf-8")
+        .replace("subagent_model: haiku", "subagent_model: sonnet")
+        .concat("\nx-mine\n");
+      fs.writeFileSync(file, coachs);
+      await refusedAs("cant_rebuild");
+      expect(fs.readFileSync(file, "utf-8")).toBe(coachs);
       if (width < 600) expect(await under44(p, scope)).toEqual([]);
       expect(
         await p.locator(`${scope} [data-lines="change"]`).textContent(),
-      ).toBe("subagent_model: haiku");
+      ).toBe("subagent_model: sonnet");
       await shoot("lost");
       await link.click();
       await p.waitForFunction(

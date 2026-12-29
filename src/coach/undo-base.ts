@@ -56,6 +56,22 @@ function rebuilt(
   return { ...shipped, model: after.model };
 }
 
+function coachModel(u: ApplyUndo, current: string | null): string | null {
+  if (u.after === null || current === null) return null;
+  const now = personaText(current).model;
+  return now && now === personaText(u.after).model ? now : null;
+}
+
+export const isLost = (
+  u: ApplyUndo,
+  id: string,
+  current: string | null,
+  deps: UndoDeps,
+): boolean =>
+  needsBase(u, id) &&
+  !baseOf(u, id, deps) &&
+  (!isModelApply(id) || coachModel(u, current) !== null);
+
 export function leftovers(
   u: ApplyUndo,
   id: string,
@@ -65,6 +81,7 @@ export function leftovers(
   if (u.after === null || current === null) return { remove: [], change: [] };
   const after = personaText(u.after);
   const now = personaText(current);
+  const model = isModelApply(id) ? coachModel(u, current) : null;
   const own = new Set([
     ...(deps.asksOf?.(id)?.rules ?? []),
     ...(u.record?.added ?? []),
@@ -82,7 +99,6 @@ export function leftovers(
         .filter((l) => l.trim()),
       ...rules.map((r) => `allowed_commands: ${r}`),
     ],
-    change:
-      isModelApply(id) && now.model ? [`subagent_model: ${now.model}`] : [],
+    change: model ? [`subagent_model: ${model}`] : [],
   };
 }

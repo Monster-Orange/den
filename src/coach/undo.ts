@@ -2,7 +2,7 @@ import * as fs from "fs";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { readRecord, writeRecord } from "../shared/agents/records.js";
 import { readApplyLinks, updateApplyUndo } from "./applies.js";
-import { baseOf, leftovers, needsBase, readText } from "./undo-base.js";
+import { baseOf, isLost, leftovers, needsBase, readText } from "./undo-base.js";
 import {
   addedBlock,
   lastMarkedBlock,
@@ -188,7 +188,8 @@ export function coachUndo(
 ): CoachUndo {
   const ctx = { stateDir, fileOf, deps };
   return {
-    lost: (u, id = "") => needsBase(u, id) && !baseOf(u, id, deps),
+    lost: (u, id = "") =>
+      isLost(u, id, readText(fileOf(u.persona, u.workspace)), deps),
     leftovers: (u, id) =>
       leftovers(u, id, readText(fileOf(u.persona, u.workspace)), deps),
     start: (persona, workspace) => {
