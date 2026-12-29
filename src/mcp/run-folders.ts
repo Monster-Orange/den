@@ -32,7 +32,7 @@ export async function runFolders(
   return {
     folders: [...new Set(found)].map((p) => p.replace(UNSAFE, "?")),
     worktrees: false,
-    note: "These tools run the folders listed here. To run your own worktree's branch, call service_try with worktree (one service, for at most 1 hour; your person is asked every time). Stacks can't run a worktree yet.",
+    note: "The folders listed here are the main checkouts, which these tools run. service_try with worktree runs your own worktree's branch instead, only after your person's Allow (one service, for at most 1 hour). Stacks can't run a worktree yet.",
   };
 }
 
