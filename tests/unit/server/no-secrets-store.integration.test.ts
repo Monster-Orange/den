@@ -63,13 +63,6 @@ function withoutMacNoServiceRow(doctorOut: string): string {
   return doctorOut.replace(MAC_NO_SERVICE_ROW, "");
 }
 
-const NEVER_STARTED_ROW = /^ *⚠ +[^\n]*\/server-agent[^\n]*\n/m;
-
-function withoutNeverStartedAgentRow(doctorOut: string): string {
-  expect(doctorOut).toMatch(NEVER_STARTED_ROW);
-  return doctorOut.replace(NEVER_STARTED_ROW, "");
-}
-
 function fixture(
   label: string,
   secretsBlock: "none" | "absent",
@@ -194,6 +187,10 @@ function fixture(
     DEN_FORCE_TABS: "0",
   });
   fs.mkdirSync(path.join(tmp, "home"));
+  const agents = path.join(tmp, "acme-home", "agents");
+  fs.mkdirSync(agents, { recursive: true, mode: 0o700 });
+  const server = { id: "server", workspace: "den-server", persona: "server" };
+  fs.writeFileSync(path.join(agents, "server.json"), JSON.stringify(server));
 
   const run = (cmd: string, args: string[], cwd = dist): Run => {
     const r = spawnSync(cmd, args, {
@@ -279,9 +276,7 @@ describe.each([
         : /secrets +doppler \(implicit\) +✓ available/,
     );
     expect(d.out).toMatch(/tls +none +✓ available: http only/);
-    expect(
-      withoutNeverStartedAgentRow(withoutMacNoServiceRow(d.out)),
-    ).not.toMatch(/⚠|deprecated/);
+    expect(withoutMacNoServiceRow(d.out)).not.toMatch(/⚠|deprecated/);
     expect(d.code).toBe(0);
   }, 120_000);
 

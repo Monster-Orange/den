@@ -1,4 +1,3 @@
-import type { OnboardCheck } from "./doctor-onboard.js";
 import { getStateDir } from "../shared/paths.js";
 import { product } from "../shared/product.js";
 
@@ -26,15 +25,4 @@ export async function routeAgentsRows() {
   } catch {
     return { lines: [] as string[], check: null };
   }
-}
-
-export const AGENT_ROW_SOURCES = [routeAgentsRows, serverAgentRows];
-
-export async function agentRowChecks(): Promise<OnboardCheck[]> {
-  const checks: OnboardCheck[] = [];
-  for (const row of AGENT_ROW_SOURCES) {
-    const found = (await row()).check;
-    if (found) checks.push(found);
-  }
-  return checks;
 }

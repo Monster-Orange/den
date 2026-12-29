@@ -43,9 +43,7 @@ describe("issue 2257: doctor names a missing server agent", () => {
       "Acme",
       "https://den.example.test/",
     );
-    expect(r.check?.detail).toContain(
-      "https://den.example.test/server-agent",
-    );
+    expect(r.check?.detail).toContain("https://den.example.test/server-agent");
   });
 
   it("a server agent on record: no row", () => {
@@ -64,9 +62,11 @@ describe("issue 2257: doctor names a missing server agent", () => {
     });
   });
 
-  it("doctor's checks list holds the server agent row", async () => {
-    const { AGENT_ROW_SOURCES } =
-      await import("../../../src/doctor/doctor-command.js");
-    expect(AGENT_ROW_SOURCES.map((f) => f.name)).toContain("serverAgentRows");
+  it("doctor shows the row in its report and its text", () => {
+    const src = fs.readFileSync(
+      path.resolve("src/doctor/doctor-command.ts"),
+      "utf8",
+    );
+    expect(src.match(/await serverAgentRows\(\)/g)?.length).toBe(2);
   });
 });

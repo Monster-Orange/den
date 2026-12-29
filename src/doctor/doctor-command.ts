@@ -121,12 +121,7 @@ import {
   type CheckState,
 } from "../updates/update-check-state.js";
 import { product } from "../shared/product.js";
-import {
-  agentRowChecks,
-  routeAgentsRows,
-  serverAgentRows,
-} from "./doctor-agent-rows.js";
-export { AGENT_ROW_SOURCES } from "./doctor-agent-rows.js";
+import { routeAgentsRows, serverAgentRows } from "./doctor-agent-rows.js";
 import { listRecords, type AgentRecord } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
@@ -2569,7 +2564,10 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       const vm = await gateVmRows();
       if (vm.lines.length) r.checks.push(vm.check);
       r.checks.push((await throwawayRows()).check);
-      for (const c of await agentRowChecks()) r.checks.push(c);
+      const ra = await routeAgentsRows();
+      if (ra.check) r.checks.push(ra.check);
+      const sa = await serverAgentRows();
+      if (sa.check) r.checks.push(sa.check);
       const gw = await githubWatchRow();
       if (gw.check) r.checks.push(gw.check);
     }
