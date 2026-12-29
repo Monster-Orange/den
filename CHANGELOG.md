@@ -22,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- On a phone, the Gate label on the Agents page no longer turns into an oval or runs into the count line; its text stays inside it (issue 3495).
 - On a Mac, a stuck "who is calling" lookup no longer holds up every later one until Den restarts (issue 3489).
 - In a dialog's or pop-over's foot, Report's label is now the same size as the other buttons' (issue 3474).
 - A GitHub watch on a pull request no longer says "All passed" when a workflow run on its head ended cancelled, failed or timed out although every job reported success (issue 3462). The notice names each run that did not succeed, with its id and how it ended. A run replaced by a newer run of the same workflow on the same head is still left out.
