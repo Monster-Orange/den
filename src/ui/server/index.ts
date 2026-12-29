@@ -1,6 +1,6 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
-import { markSelfUpdate, noteDontAsk } from "../../approvals/card-extras.js";
-import { dontAskDeps, type DontAsk, type PolicyAsk } from "../../approvals/dont-ask.js";
+import type { DontAsk } from "../../approvals/dont-ask.js";
+import { heldPolicyDeps } from "./held-policy.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
@@ -785,7 +785,6 @@ import {
   mergeShellPrefs,
   prunedFixturePins,
   writeFixturePins,
-  pinnedItems,
   shellPrefs,
   storedShell,
   pinProjectsOf,
@@ -1429,16 +1428,9 @@ import {
   type GateSettingsSetDeps,
 } from "../../gate/settings-set.js";
 import {
-  approvalsView,
   patchApprovals,
-  writesNow,
-  lockedWrites,
-  pinsAsWatched,
   policyFor,
   readPolicySetting,
-  writeTargets,
-  type PolicyKind,
-  type PolicySetting,
 } from "../../approvals/approval-policy.js";
 import { alertSettings, patchAlerts } from "../../notifications/alerts.js";
 import {
@@ -4767,8 +4759,8 @@ function approvalDeps(): ApprovalDeps {
     autoAllow: (action, agent, workspace) =>
       selfUpdateAutoAllow(action, agent, workspace, selfUpdateAuto),
     installMode: () => installModeOf(readUserConfig()),
-    policy: heldPolicy,
-    dontAsk,
+    policy: held.policy,
+    dontAsk: held.dontAsk,
     notify: (a, project) => notePolicyRun(notificationDeps().store, a, project),
     held: (agent, project) =>
       void alertFeed().needs({ agent, workspace: project ?? "", why: "allow" }),
@@ -4785,42 +4777,13 @@ function approvalDeps(): ApprovalDeps {
   };
   return approvals;
 }
-const heldPolicy = (
-  action: string,
-  project: string | undefined,
-  widens: boolean,
-  ask: PolicyAsk | undefined,
-  install?: PolicySetting,
-  own?: PolicySetting,
-): { kind: PolicyKind; from: string } => {
-  const user = readUserConfig();
-  if (selfUpdateAsks(action, readServerAgentConfig))
-    return { kind: "ask", from: "server_agent.self_update: ask" };
-  return policyFor(action, {
-    widens,
-    mode: installModeOf(user),
-    ...(ask?.category ? { setting: { category: ask.category } } : {}),
-    areas: ask?.areas,
-    install: install ?? readPolicySetting(user.approvals),
-    project: own ?? (project ? projectPolicy(project) : undefined),
-    targets: writeTargets(action, ask?.args ?? {}, project),
-    pins: pinsAsWatched(pinnedItems(shellPrefs(user.shell).pins)),
-  });
-};
-const dontAsk = dontAskDeps({
-  policy: heldPolicy,
-  read: (project) =>
-    project
-      ? readWorkspacesFile().workspaces?.[project]?.approvals
-      : readUserConfig().approvals,
-  write: (next, project) => writeApprovals(project, { ...next }),
-  note: (a, error) =>
-    noteDontAsk(
-      notificationDeps().store,
-      a,
-      heldProjectOf(a as Approval),
-      error,
-    ),
+const held = heldPolicyDeps({
+  installMode: (user) => installModeOf(user),
+  selfUpdateAsks: (a) => selfUpdateAsks(a, readServerAgentConfig),
+  projectPolicy: (project) => projectPolicy(project),
+  write: (project, next) => writeApprovals(project, next),
+  projectOf: (a) => heldProjectOf(a),
+  store: () => notificationDeps().store,
 });
 function syncHeldWrites(): void {
   try {
@@ -4964,36 +4927,6 @@ function startHeldWritesBell(): void {
     shown = n > 0;
   }, 5000).unref();
 }
-export function approvalsSettings(
-  raw: unknown,
-  mode: InstallMode = "strict",
-): {
-  approvals_policy: string | null;
-  approvals_watch: string[];
-  approvals_critical: string[];
-  approvals_settings: ReturnType<typeof approvalsView>["settings"];
-  approvals_writes: Record<string, string>;
-  approvals_writes_locked: string[];
-  approvals_writes_now: Record<string, string>;
-} {
-  const v = approvalsView(raw, mode);
-  return {
-    approvals_policy: v.policy,
-    approvals_watch: v.watch,
-    approvals_critical: v.critical,
-    approvals_settings: v.settings,
-    approvals_writes: v.writes,
-    approvals_writes_locked: lockedWrites(mode),
-    approvals_writes_now: markSelfUpdate(
-      writesNow(
-        installModeOf(readUserConfig()),
-        readPolicySetting(readUserConfig().approvals),
-      ),
-      (action) => selfUpdateAsks(action, readServerAgentConfig),
-    ),
-  };
-}
-
 function denModeConfig(): Pick<DenConfig, "install_mode"> {
   try {
     return { install_mode: readDenConfig().install_mode };
@@ -9124,7 +9057,7 @@ async function handleRequest(
         ...hubDeliveryData(user),
         agents_mode_overrides: workspacesOverridingAgentMode(),
         ...serverAgentSettings(),
-        ...approvalsSettings(user.approvals, installModeOf(user)),
+        ...held.settings(user.approvals, installModeOf(user)),
         install_mode: installModeOf(user),
         install_mode_from: resolveInstallMode(user, denModeConfig()).from,
         feedback_enabled: (() => {
@@ -9569,7 +9502,7 @@ async function handleRequest(
           ...agentData(user),
           ...hubDeliveryData(user),
           ...serverAgentSettings(),
-          ...approvalsSettings(user.approvals, installModeOf(user)),
+          ...held.settings(user.approvals, installModeOf(user)),
           install_mode: installModeOf(user),
           install_mode_from: resolveInstallMode(user, denModeConfig()).from,
           editor: user.editor ?? null,

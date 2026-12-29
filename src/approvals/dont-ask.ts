@@ -102,7 +102,7 @@ export function dontAskDeps(o: {
     try {
       o.note(a, error);
     } catch {
-      /* empty */
+      return;
     }
   };
   return {
