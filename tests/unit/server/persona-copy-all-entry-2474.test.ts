@@ -92,6 +92,57 @@ describe("2474: the CLI command", () => {
     expect(r.out.slice(0, 2)).toEqual(["helper\tcopy", "other\tskip_match"]);
   });
 
+  it("--dry-run --json prints the plan's items, in either order", async () => {
+    const items = [{ id: "helper", action: "copy", name: "Helper" }];
+    for (const args of [
+      ["--dry-run", "--json"],
+      ["--json", "--dry-run"],
+    ]) {
+      const r = await run(args, { ok: true, items });
+      expect(r.code).toBe(0);
+      expect(r.calls.map((c) => c.slice(0, 2))).toEqual([
+        ["GET", "/api/hub/personas/copy-all"],
+      ]);
+      expect(JSON.parse(r.out.join("\n"))).toEqual({ ok: true, items });
+    }
+  });
+
+  it("--json prints a refusal's code and exits 1", async () => {
+    const out: string[] = [];
+    const code = await copyPersonasToHub(
+      ["--dry-run", "--json"],
+      (s) => out.push(s),
+      async () => ({
+        status: 409,
+        data: { code: "hub_unlinked", error: "no" },
+      }),
+    );
+    expect(code).toBe(1);
+    expect(JSON.parse(out.join("\n"))).toEqual({
+      ok: false,
+      code: "hub_unlinked",
+    });
+  });
+
+  it("--json without --dry-run prints the request and its list", async () => {
+    const r = await run(["--json"], {
+      id: ID,
+      params: { plan: "helper:copy other:skip_match" },
+    });
+    expect(r.code).toBe(0);
+    expect(r.calls.map((c) => c.slice(0, 2))).toEqual([
+      ["POST", "/api/approvals"],
+    ]);
+    expect(JSON.parse(r.out.join("\n"))).toEqual({
+      ok: true,
+      request: ID,
+      items: [
+        { id: "helper", action: "copy" },
+        { id: "other", action: "skip_match" },
+      ],
+    });
+  });
+
   it("refuses an argument it doesn't know", async () => {
     const r = await run(["--yes"], {});
     expect(r.code).toBe(2);

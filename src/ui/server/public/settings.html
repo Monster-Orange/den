@@ -29,11 +29,14 @@
           import("/settings/ui/account-rows.js"),
         ]).then(
           function (m) {
+            var rows = ask ? m[0].DEN_SETTINGS : [];
+            var named = rows.filter(function (r) {
+              return (r.keywords || []).includes(ask);
+            });
             var hit =
-              ask &&
-              m[0].DEN_SETTINGS.find(function (r) {
-                return r.id === ask || (r.keywords || []).includes(ask);
-              });
+              rows.find(function (r) {
+                return r.id === ask;
+              }) || (named.length === 1 && named[0]);
             if (hit) return go(hit.id, false, true);
             var h = "";
             try {

@@ -131,7 +131,7 @@ describe("the PROXY protocol from a trusted front proxy", () => {
 
 describe("edge up detects the drift (the one recreate 0.4.5 needs)", () => {
   it("a running edge from 0.4.3 (no trust, insecure args): says it recreates it, and why", () => {
-    const old = [
+    const from043 = [
       "--entrypoints.web.address=:80",
       "--entrypoints.websecure.address=:443",
       "--providers.file.directory=/etc/edge/live",
@@ -145,14 +145,31 @@ describe("edge up detects the drift (the one recreate 0.4.5 needs)", () => {
       ...edge,
       args: ["--entrypoints.websecure.forwardedHeaders.insecure=true"],
     };
+    const readLimits = edgeCommand(cfg).filter((a) => /readTimeout=/.test(a));
+    const old = [...from043, ...readLimits];
     expect(edgeCommandDrift(old, edgeCommand(cfg))).toEqual([
       "forwarded-header trust",
       "upstream idle limit",
       "API off",
     ]);
+    const drift = edgeCommandDrift(from043, edgeCommand(cfg));
+    expect(drift).toEqual([
+      "forwarded-header trust",
+      "upstream idle limit",
+      "request read limit",
+      "API off",
+    ]);
+    expect(edgeUpNotices(cfg, from043)[1]).toContain(drift.join(", "));
     expect(edgeUpNotices(cfg, old)[1]).toBe(
       "acme-edge's settings changed (forwarded-header trust, upstream idle limit, API off): recreating it once. Routes drop only while it restarts.",
     );
+  });
+
+  it("issue 3459: an edge from before the read limit: recreated once, saying so", () => {
+    const now = edgeCommand(edge);
+    const before = now.filter((a) => !/readTimeout=/.test(a));
+    expect(before.length).toBeLessThan(now.length);
+    expect(edgeCommandDrift(before, now)).toEqual(["request read limit"]);
   });
 
   it("#67: an edge from before the default idle limit: recreated once, saying so", () => {

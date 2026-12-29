@@ -1626,6 +1626,12 @@ hub:
   Hub sees the state: queued, delivered, working (again every
   `hub.delivery_heartbeat_seconds`, default 15), done, or failed. The
   agent's card says "Working on N Hub comments · <artifact>".
+- Den reads Hub's inbox less while the delivery stream is healthy and Hub
+  carries comments and decisions (0.4.130): each agent is then read about
+  every 10 minutes, the end-of-turn check is answered from a read of Den's
+  no older than one poll (any delivery outdates it),
+  and a Hub listing `inbox.install` is read once for all agents. A
+  `hub.inbox_poll_seconds` you set yourself keeps that pace.
 - Hub's inbox reaches the agent (0.4.51). One watcher per install reads
   Hub's inbox (`GET /api/inbox`, once per agent) every
   `hub.inbox_poll_seconds` (default 30) and types each new item (an
@@ -2895,6 +2901,11 @@ user, and the CLI does that for you:
   5s. A refused entry fails the config read, so the edge page, doctor,
   stacks and the server's edge checks all stop on it until it is removed;
   the line says which entry.
+- **A request may take 10 minutes to arrive.** Den sets
+  `respondingTimeouts.readTimeout=600s` on web and websecure (Traefik's own
+  default is 60s, which cuts off a slow upload). An `edge.args` `readTimeout`
+  for an entrypoint replaces Den's for that entrypoint. The edge restarts
+  once, the first time it gets the flag.
 - **A TCP passthrough in front of the edge** (a gateway that publishes
   `:443` and passes TLS through) hides the client: the edge sees the
   gateway's address. Have the gateway send the PROXY protocol, and list it

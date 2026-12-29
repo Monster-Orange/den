@@ -1,6 +1,11 @@
 import * as fs from "fs";
-import { execFile, spawnSync } from "child_process";
-import { lookup, lookupTimeouts, LookupTimeoutError } from "../shared/proc-lookup.js";
+import { spawnSync } from "child_process";
+import {
+  lookup,
+  lookupTimeouts,
+  LookupTimeoutError,
+} from "../shared/proc-lookup.js";
+import { execOffLoop, type ExecFailure } from "./off-loop-exec.js";
 
 export const DARWIN_LSOF = "/usr/sbin/lsof";
 export const DARWIN_PS = "/bin/ps";
@@ -110,15 +115,39 @@ function linuxPeer(
   to: number | undefined,
   o: ReturnType<typeof defaults>,
 ): number | null {
-  const f = linuxPids(port, to, o);
-  return f.miss ? null : one(f.pids);
+  const scan = linuxScan(port, to, o);
+  let step = scan.next();
+  while (!step.done) step = scan.next();
+  return step.value.miss ? null : one(step.value.pids);
 }
 
-function linuxPids(
+const SCAN_SLICE_MS = 4;
+
+async function linuxPids(
   port: number,
   to: number | undefined,
   o: ReturnType<typeof defaults>,
-): { pids: Set<number>; miss?: "none" | "several" } {
+): Promise<LinuxFound> {
+  const scan = linuxScan(port, to, o);
+  let since = performance.now();
+  let step = scan.next();
+  while (!step.done) {
+    if (performance.now() - since >= SCAN_SLICE_MS) {
+      await new Promise<void>((r) => setImmediate(r));
+      since = performance.now();
+    }
+    step = scan.next();
+  }
+  return step.value;
+}
+
+type LinuxFound = { pids: Set<number>; miss?: "none" | "several" };
+
+function* linuxScan(
+  port: number,
+  to: number | undefined,
+  o: ReturnType<typeof defaults>,
+): Generator<void, LinuxFound> {
   const hex4 = (n: number) => n.toString(16).toUpperCase().padStart(4, "0");
   const hex = hex4(port);
   const toHex = to === undefined ? undefined : hex4(to);
@@ -147,6 +176,7 @@ function linuxPids(
   const want = `socket:[${[...inodes][0]}]`;
   const found = new Set<number>();
   for (const name of o.readdir("/proc")) {
+    yield;
     if (!/^\d+$/.test(name)) continue;
     const pid = Number(name);
     if (pid === o.self) continue;
@@ -157,6 +187,7 @@ function linuxPids(
       continue;
     }
     for (const fd of fds) {
+      yield;
       try {
         if (o.readlink(`/proc/${name}/fd/${fd}`) === want) {
           found.add(pid);
@@ -280,19 +311,15 @@ export async function runAsync(
   timeouts: readonly number[] = lookupTimeouts(),
 ): Promise<string> {
   for (const timeout of timeouts) {
-    const r = await new Promise<{ out: string; timedOut: boolean }>((res) => {
-      execFile(cmd, args, { encoding: "utf8", timeout }, (err, stdout) => {
-        const e = err as (NodeJS.ErrnoException & { killed?: boolean }) | null;
-        res({
-          out: e ? "" : stdout,
-          timedOut: !!e && (e.killed === true || e.code === "ETIMEDOUT"),
-        });
-      });
-    });
-    if (!r.timedOut) return r.out;
+    const { stdout, failure } = await execOffLoop(cmd, args, timeout);
+    if (!failure) return stdout;
+    if (!timedOut(failure)) return "";
   }
   return "";
 }
+
+const timedOut = (f: ExecFailure): boolean =>
+  f.killed === true || f.code === "ETIMEDOUT";
 
 export async function runAsyncStrict(
   cmd: string,
@@ -300,20 +327,11 @@ export async function runAsyncStrict(
   timeouts: readonly number[] = lookupTimeouts(),
 ): Promise<string> {
   for (const timeout of timeouts) {
-    const r = await new Promise<
-      { out: string } | { timedOut: true } | { error: Error }
-    >((res) => {
-      execFile(cmd, args, { encoding: "utf8", timeout }, (err, stdout) => {
-        if (!err) return res({ out: stdout });
-        const { killed, code } = err as { killed?: boolean; code?: unknown };
-        if (killed === true || code === "ETIMEDOUT")
-          return res({ timedOut: true });
-        if (typeof code === "number") return res({ out: stdout ?? "" });
-        res({ error: err });
-      });
-    });
-    if ("out" in r) return r.out;
-    if ("error" in r) throw r.error;
+    const { stdout, failure } = await execOffLoop(cmd, args, timeout);
+    if (!failure) return stdout;
+    if (timedOut(failure)) continue;
+    if (typeof failure.code === "number") return stdout;
+    throw Object.assign(new Error(failure.message), { code: failure.code });
   }
   throw new LookupTimeoutError(cmd);
 }
@@ -371,7 +389,7 @@ export async function loopbackPeerFind(
   if (platform === "linux") {
     try {
       const o = defaults({ ...d, run: () => "" });
-      const f = linuxPids(port, to, o);
+      const f = await linuxPids(port, to, o);
       if (f.miss) return { miss: f.miss };
       if (!f.pids.size) return { miss: "none" };
       if (f.pids.size > 1)
