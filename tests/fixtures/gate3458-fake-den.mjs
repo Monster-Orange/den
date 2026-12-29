@@ -120,6 +120,7 @@ export function fakeDen(fault = null) {
   };
   const found = {
     count: async () => 1,
+    evaluate: async () => focused === "Terminal input",
     focus: async () => {
       if (!dialogs.length) focused = "Terminal input";
     },

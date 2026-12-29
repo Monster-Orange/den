@@ -84,7 +84,6 @@ const startRow = (ctx) =>
 
 const quote = (text) => `'${String(text).replaceAll("'", "'\\''")}'`;
 
-// The bed's a.mcp() names no actor, so Den refuses a watch from it.
 function agentMcpCommand(ctx) {
   const argv = startRow(ctx)?.v.argv ?? [];
   const given = argv[argv.indexOf("--mcp-config") + 1] ?? "";
@@ -176,7 +175,6 @@ const pageState = (page) =>
       null,
   }));
 
-// What's new is only hidden on the bed: left open, it makes the page inert.
 const closeDialogs = (page) =>
   page.evaluate(() => {
     for (const d of document.querySelectorAll("dialog[open]")) d.close();
@@ -205,7 +203,10 @@ async function typeAsPerson(ctx, a) {
     for (const d of (await pageState(page)).dialogs) closed.add(d);
     await closeDialogs(page);
     if (await terminal.count()) await terminal.focus();
-    if ((await pageState(page)).focused !== "Terminal input") {
+    const ready =
+      (await terminal.count()) &&
+      (await terminal.evaluate((el) => el === document.activeElement));
+    if (!ready) {
       await ctx.sleep(SHOWN_MS);
       continue;
     }
