@@ -181,4 +181,30 @@ describe("issue 3420: running a service's up from a worktree", () => {
     const own = await run("down", { ownRun: "r1" });
     expect(own.out).not.toContain("a-1");
   });
+
+  it("stops the command's child processes when the run is ended", async () => {
+    const pidFile = path.join(tmp, "child");
+    const child = `node -e "setInterval(()=>{},1000)"`;
+    await new Promise<void>((done) => {
+      const r = runServiceCommand({
+        address: "repo/repo",
+        command: "up",
+        onLine: () => {},
+        onClose: () => {},
+        secretEnv: { TOKEN: "t" },
+        folder: {
+          dir: tree,
+          command: `${child} & echo $! > ${pidFile}; wait`,
+        },
+      });
+      procs.push(r.proc);
+      setTimeout(done, 1500);
+    });
+    const pid = Number(fs.readFileSync(pidFile, "utf-8"));
+    expect(pid).toBeGreaterThan(1);
+    expect(() => process.kill(pid, 0)).not.toThrow();
+    await run("down");
+    await new Promise((r) => setTimeout(r, 500));
+    expect(() => process.kill(pid, 0)).toThrow();
+  }, 30_000);
 });

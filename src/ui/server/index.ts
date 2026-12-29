@@ -4384,6 +4384,12 @@ function approvalDeps(): ApprovalDeps {
           ok: false,
           error: `Den doesn't know a service "${service}"${ws ? ` in project "${ws}"` : ""}; the services tool lists what it runs`,
         };
+      const held = worktrees.runs().find((r) => r.address === resolved.address);
+      if (held)
+        return {
+          ok: false,
+          error: `${resolved.address} is running from ${held.agent}'s worktree: it can be started again when that run ends`,
+        };
       const manifest = readManifest(resolved.repoPath);
       const refusal = placementRefusal(
         resolved.address,
