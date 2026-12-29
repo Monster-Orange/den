@@ -3,6 +3,7 @@ import type { ResolvedService } from "../../shared/types/index.js";
 import type { WorktreeRunDeps } from "../../approvals/worktree-run-held.js";
 import { runFailures, type RunFailure } from "./failures.js";
 import { isRunning, mainIsRunning, runStep } from "./step.js";
+import { stopRun } from "./stop.js";
 import { worktreeTarget } from "./target.js";
 import {
   endRun,
@@ -51,6 +52,7 @@ export function worktreeServer(s: WorktreeServerDeps): WorktreeServer {
       return r;
     },
     down: (run) => runStep(s, run, "down", false),
+    stop: (run) => stopRun(s, run),
   };
 
   return {

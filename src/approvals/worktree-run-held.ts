@@ -1,9 +1,5 @@
 import { createHash } from "node:crypto";
-import type {
-  HeldAction,
-  HeldAsker,
-  HeldCheck,
-} from "./approval-routes.js";
+import type { HeldAction, HeldAsker, HeldCheck } from "./approval-routes.js";
 import type { AskedBy } from "./approvals.js";
 import { line, reviewLines } from "./review-lines.js";
 import type { RunAsk } from "../projects/worktree-run/runs.js";
@@ -125,6 +121,9 @@ export async function worktreeCard(
   const worktree = text(a.worktree);
   if (!service || !worktree)
     return no("give service and worktree (a folder or a branch)");
+  const named = text(a.workspace);
+  if (!o?.again && named && named !== who.project)
+    return no("an agent runs only its own project's services");
   const t = await d.target(
     service,
     text(a.workspace) || who.project,

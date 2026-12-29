@@ -8,6 +8,7 @@ import {
   runServiceCommand,
 } from "../environment-manager/service-runner.js";
 import { getAskingSudoEnv } from "../../secrets/sudo-store.js";
+import { RUN_MARK } from "./marked.js";
 import type { Step } from "./runs.js";
 import type { WorktreeRun } from "./store.js";
 
@@ -36,16 +37,17 @@ export const runStep = async (
       resolved,
       cmd,
       workspace: run.workspace,
-      env: { E2E_ENVIRONMENT: "local", ...(folder ? getAskingSudoEnv() : s.env()) },
+      env: {
+        E2E_ENVIRONMENT: "local",
+        ...(folder ? { ...getAskingSudoEnv(), [RUN_MARK]: run.id } : s.env()),
+      },
     },
     {
       run: (options) =>
         runServiceCommand({
           ...options,
           ownRun: run.id,
-          ...(folder
-            ? { folder: { dir: run.dir, command: run.command } }
-            : {}),
+          ...(folder ? { folder: { dir: run.dir, command: run.command } } : {}),
           ...(cmd === "down" ? { force: true } : {}),
         }),
       health: (service) => checkServiceHealth(service, "local"),

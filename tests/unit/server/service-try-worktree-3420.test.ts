@@ -90,4 +90,17 @@ describe("issue 3420: service_try with a worktree", () => {
       expect(f.started).toEqual([]);
     },
   );
+
+  it("refuses a project that isn't the asking agent's", async () => {
+    const f = fakes();
+    const other = { ...args, workspace: "another" };
+    expect((await f.action.check(other, who)).ok).toBe(false);
+    expect((await f.action.check({ ...args, workspace: "p" }, who)).ok).toBe(
+      true,
+    );
+    expect((await f.action.run(other, asked)) as { ok: boolean }).toMatchObject(
+      { ok: false },
+    );
+    expect(f.started).toEqual([]);
+  });
 });

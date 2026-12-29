@@ -49,8 +49,9 @@ jest.mock("../../../src/projects/manifest/placement.js", () => ({
 jest.mock("../../../src/projects/worktree-run/checkout.js", () => ({
   findWorktree: () => ({ ok: true, dir: "/w/feature", branch: "w/feature" }),
 }));
+let command = "npm run dev";
 jest.mock("../../../src/projects/worktree-run/command.js", () => ({
-  commandIn: () => ({ ok: true, command: "npm run dev" }),
+  commandIn: () => ({ ok: true, command }),
 }));
 jest.mock("../../../src/shared/agents/records.js", () => ({
   listRecords: () => records,
@@ -88,6 +89,7 @@ beforeEach(() => {
   seen.length = 0;
   records.length = 0;
   health = "ok";
+  command = "npm run dev";
 });
 afterAll(() => clearSudoShims());
 
@@ -147,5 +149,24 @@ describe("issue 3420: what the pages and tools are told", () => {
 
   it("dates the self-end route to the release it ships in", () => {
     expect(ROUTE_SINCE["/api/agents/self/worktree-runs/end"]).toBe("0.4.133");
+  });
+});
+
+describe("issue 3420: a command Den couldn't stop again", () => {
+  it.each([
+    "docker compose up -d",
+    "cd web && docker-compose up",
+    "podman run web",
+    "opctl run",
+  ])("is refused before anything starts (%s)", async (cmd) => {
+    command = cmd;
+    const r = await worktreeTarget(
+      () => null,
+      "shop/web",
+      "p",
+      "w/feature",
+      "a-1",
+    );
+    expect(r.ok).toBe(false);
   });
 });

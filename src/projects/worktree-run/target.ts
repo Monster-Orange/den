@@ -40,6 +40,9 @@ const within = (tree: string, cwd: string): boolean => {
   return at !== ".." && !at.startsWith(`..${path.sep}`) && !path.isAbsolute(at);
 };
 
+const STARTS_CONTAINERS =
+  /(^|[\s;&|/(])(docker|docker-compose|podman|opctl)([\s;&|)]|$)/;
+
 export const worktreeTarget = async (
   urlFor: (resolved: ResolvedService) => string | null,
   service: string,
@@ -68,12 +71,18 @@ export const worktreeTarget = async (
   if (refusal) return no(refusal);
   const tree = findWorktree(resolved.repoPath, worktree);
   if (!tree.ok) return no(`${worktree}: ${REFUSED[tree.code]}`);
-  const other = listRecords(getStateDir()).filter((r) => within(tree.dir, r.cwd));
+  const other = listRecords(getStateDir()).filter((r) =>
+    within(tree.dir, r.cwd),
+  );
   const owner = other.find((r) => r.id !== agent);
   if (owner && !other.some((r) => r.id === agent))
     return no(`${tree.dir} is ${owner.id}'s folder, not yours`);
   const command = commandIn(tree.dir, resolved.subsystem);
   if (!command.ok) return no(`${tree.dir}: ${REFUSED[command.code]}`);
+  if (STARTS_CONTAINERS.test(command.command))
+    return no(
+      `${tree.dir}: a command that starts containers can't run from a worktree yet: Den couldn't stop them`,
+    );
   return {
     ok: true,
     address: resolved.address,

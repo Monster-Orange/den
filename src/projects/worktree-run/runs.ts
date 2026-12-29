@@ -20,6 +20,7 @@ export interface RunDeps {
   mainRunning: (address: string, workspace: string) => Promise<boolean>;
   up: (run: WorktreeRun, folder: boolean) => Promise<Step>;
   down: (run: WorktreeRun) => Promise<Step>;
+  stop: (run: WorktreeRun) => Promise<Step>;
 }
 
 export type RunAsk = Pick<
@@ -52,9 +53,9 @@ const tried = (step: () => Promise<Step>): Promise<Step> =>
   step().catch((e: Error) => ({ ok: false, error: e.message }));
 
 async function finish(d: RunDeps, run: WorktreeRun): Promise<Ended> {
-  const down = await tried(() => d.down(run));
-  if (!down.ok)
-    return { ok: false, error: down.error ?? "it could not be stopped" };
+  const stopped = await tried(() => d.stop(run));
+  if (!stopped.ok)
+    return { ok: false, error: stopped.error ?? "it could not be stopped" };
   dropRun(run.address);
   if (!run.mainRan) return { ok: true, mainBack: null };
   const up = await tried(() => d.up(run, false));
@@ -109,10 +110,16 @@ export function startRun(d: RunDeps, ask: RunAsk): Promise<Started> {
   });
 }
 
-export function endRun(d: RunDeps, address: string): Promise<Ended> {
+export function endRun(
+  d: RunDeps,
+  address: string,
+  id?: string,
+): Promise<Ended> {
   return inTurn(address, async (): Promise<Ended> => {
     const run = runHolding(address);
-    return run ? finish(d, run) : { ok: true, mainBack: null };
+    return run && (!id || run.id === id)
+      ? finish(d, run)
+      : { ok: true, mainBack: null };
   });
 }
 
@@ -120,6 +127,6 @@ export async function sweepRuns(d: RunDeps): Promise<void> {
   for (const run of listRuns()) {
     const leftHalfStarted = run.starting && !inHand.has(run.id);
     if (leftHalfStarted || d.now() >= run.endsAt || !d.agentLive(run))
-      await endRun(d, run.address).catch(() => undefined);
+      await endRun(d, run.address, run.id).catch(() => undefined);
   }
 }

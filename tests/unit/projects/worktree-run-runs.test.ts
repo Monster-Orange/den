@@ -30,6 +30,7 @@ function fakes(mainRunning = true) {
         ? { ok: false, error: "stuck" }
         : { ok: true };
     },
+    stop: (run) => deps.down(run),
   };
   return { deps, calls, state };
 }

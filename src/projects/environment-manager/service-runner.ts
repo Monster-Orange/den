@@ -1072,11 +1072,11 @@ function isLinuxStart(v: unknown): v is LinuxStart {
   );
 }
 
-function hasProcessGroup(d: DaemonRecord | undefined): d is GroupRecord {
+export function hasProcessGroup(d: DaemonRecord | undefined): d is GroupRecord {
   return !!d && typeof d.pgid === "number" && !!d.pgidStartedAt;
 }
 
-async function stopDaemonProcessGroup(
+export async function stopDaemonProcessGroup(
   record: GroupRecord,
   onLine: (line: string) => void,
 ): Promise<DownOutcome> {
