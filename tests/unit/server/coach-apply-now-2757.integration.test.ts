@@ -317,6 +317,6 @@ describe("Coach Apply is a person's one press", () => {
     });
     expect([r.status, r.body.code]).toEqual([409, "changed_since"]);
     expect(personaText()).toBe(edited);
-    expect((await finding()).applied?.undo).toBeUndefined();
+    expect((await finding()).applied?.undo).toBe(true);
   });
 });
