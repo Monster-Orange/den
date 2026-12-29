@@ -291,14 +291,32 @@ describe("Coach Apply is a person's one press", () => {
     expect((await finding()).applied).toBeUndefined();
   });
 
-  it("won't undo over a later edit", async () => {
+  it("undoes around a later edit on another line, which survives", async () => {
     expect((await apply(await person())).status).toBe(200);
     fs.appendFileSync(personaFile, HAND);
     const r = await call("POST", "/api/coach/unapply", await person(), {
       id: ID,
     });
-    expect([r.status, r.body.code]).toEqual([409, "changed_since"]);
+    expect(r.status).toBe(200);
     expect(personaText()).toContain(HAND);
+    expect(personaText()).not.toContain(`- ${RULE}`);
+    fs.writeFileSync(personaFile, before);
+  });
+
+  it("won't undo over a later edit", async () => {
+    expect((await apply(await person())).status).toBe(200);
+    const was = new Set(before.split("\n"));
+    const lines = personaText().split("\n");
+    const added = lines.findIndex((l) => !was.has(l) && l.includes(RULE));
+    expect(added).toBeGreaterThan(-1);
+    lines[added] += " x-by-hand";
+    const edited = lines.join("\n");
+    fs.writeFileSync(personaFile, edited);
+    const r = await call("POST", "/api/coach/unapply", await person(), {
+      id: ID,
+    });
+    expect([r.status, r.body.code]).toEqual([409, "changed_since"]);
+    expect(personaText()).toBe(edited);
     expect((await finding()).applied?.undo).toBeUndefined();
   });
 });

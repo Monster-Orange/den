@@ -262,4 +262,17 @@ describe("issue 3502: Undo on a persona file a person has edited", () => {
     expect([r.status, r.body.code]).toEqual([409, "cant_rebuild"]);
     expect(r.body.remove).toContain("<!-- coach:denials -->");
   });
+
+  it("an edit on the added allow rule: 409, the file untouched, the agent keeps it", async () => {
+    await applied(["gh pr"]);
+    const edited = personaText().replace("- gh pr", "- gh pr x-mine");
+    expect(edited).not.toBe(personaText());
+    fs.writeFileSync(personaFile, edited);
+    const allow = readRecord(stateDir, "worker")?.allow;
+    const r = await undo();
+    expect([r.status, r.body.code]).toEqual([409, "changed_since"]);
+    expect(personaText()).toBe(edited);
+    expect(readRecord(stateDir, "worker")?.allow).toEqual(allow);
+    expect((await finding()).applied?.undo).toBe(true);
+  });
 });

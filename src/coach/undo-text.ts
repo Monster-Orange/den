@@ -104,17 +104,17 @@ export function takeBack(current: string, t: TakeBack): string | null {
     if (next === null) return null;
     body = next;
   }
-  const dropped = t.rules.filter((r) => now.allowed.includes(r));
+  if (t.rules.some((r) => !now.allowed.includes(r))) return null;
   let model: TakeBack["model"];
   if (t.model && now.model !== t.model.from) {
     if (now.model !== t.model.to) return null;
     model = t.model;
   }
   let front = now.front;
-  if (front !== null && (dropped.length || model)) {
+  if (front !== null && (t.rules.length || model)) {
     const doc = yaml.parseDocument(front);
-    if (dropped.length) {
-      const left = now.allowed.filter((r) => !dropped.includes(r));
+    if (t.rules.length) {
+      const left = now.allowed.filter((r) => !t.rules.includes(r));
       if (left.length) doc.set("allowed_commands", left);
       else doc.delete("allowed_commands");
     }
