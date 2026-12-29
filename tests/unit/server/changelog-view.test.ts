@@ -71,12 +71,15 @@ describe("changelogView", () => {
 
 describe("issue 3515: Copy for Slack", () => {
   const at = "/settings#agents.hub_skills";
-  const li = (text: string) =>
-    buildRichHtml({
-      version: "9.9.9",
-      date: "2026-12-29",
-      sections: { Fixed: [{ text, sub: [] }] },
-    }).match(/<li>(.*)<\/li>/)?.[1];
+  const items = (text: string) =>
+    Array.from(
+      buildRichHtml({
+        version: "9.9.9",
+        date: "2026-12-29",
+        sections: { Fixed: [{ text, sub: [text] }] },
+      }).matchAll(/<li>(.*?)<\/li>/g),
+      (m) => m[1],
+    );
 
   it.each([
     [`[w](${at}) (\`${at}\`)`, `w (<code>${at}</code>)`],
@@ -84,6 +87,6 @@ describe("issue 3515: Copy for Slack", () => {
     [`[w](${at}) (\`/other\`)`, `w (<code>${at}</code>) (<code>/other</code>)`],
     ["[w](//host.test/x)", "[w](//host.test/x)"],
   ])("keeps the label and the path of %s as text", (text, html) => {
-    expect(li(text)).toBe(html);
+    expect(items(text)).toEqual([html, html]);
   });
 });
