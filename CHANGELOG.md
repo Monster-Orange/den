@@ -9,6 +9,10 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - An Allow card now has "Allow, and just do it next time". After that, Den runs that kind of write without a card; each one is in the audit. Secrets, deletes, money, anything that widens what an agent may do and watched things still ask every time. Each kind has its own row in [Settings](/settings#agents.approvals_writes.agent_create) (`/settings#agents.approvals_writes.agent_create`), and every card says why it asks (issue 3131).
+### Fixed
+
+- Coach keeps Undo on every applied finding, and Undo takes back only what that apply added. If someone has edited those lines, it changes nothing and links to the persona (issue 3502).
+- Coach shows "Worse since your change" in the warning colour, not green (issue 3502).
 
 ## [0.4.130] - unreleased
 
