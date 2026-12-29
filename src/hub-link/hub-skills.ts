@@ -291,7 +291,8 @@ export async function syncHubSkills(
           Accept: "application/json",
           ...(before.etag &&
           before.packIds &&
-          (opts.askFirst || !before.waiting?.length)
+          (opts.askFirst || !before.waiting?.length) &&
+          before.skills.every((s) => s.codeApproved !== undefined)
             ? { "If-None-Match": before.etag }
             : {}),
         },
