@@ -2,7 +2,26 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
+const REFUSED = {
+  ts: "2026-12-29T02:48:42.818Z",
+  actor: "user",
+  principal: "fixture:person",
+  verb: "fixture-scope",
+  detail: "WS /api/sessions/16f0d015/io",
+  outcome: "refused",
+  reason: "fixture_scope",
+};
+const NO_KEYS = [
+  "keys-dropped",
+  "terminal-refused",
+  "other-refusal",
+  "refused-before",
+  "other-agent-refused",
+];
+
 export function fakeDen(fault = null) {
+  const sockets = [];
+  const audit = fault === "refused-before" ? [REFUSED] : [];
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate3458-"));
   const transcript = path.join(dir, "t.jsonl");
   let clock = 1_800_000_000_000;
@@ -143,21 +162,37 @@ export function fakeDen(fault = null) {
     stub: { socket: () => undefined },
     stubLog: (_id, o) =>
       log.filter((x) => x.k === o.k && (!o.since || x.t >= o.since)),
-    readBed: () =>
-      JSON.stringify({ "gate-3458-idle": outbox }).replace(
-        /\b[A-Z0-9]{3,4}-[A-Z0-9]{3,4}\b/g,
-        "XXXX-XXXX",
-      ),
+    readBed: (name) =>
+      name === "state:audit.jsonl"
+        ? audit.map((x) => JSON.stringify(x)).join("\n")
+        : JSON.stringify({ "gate-3458-idle": outbox }).replace(
+            /\b[A-Z0-9]{3,4}-[A-Z0-9]{3,4}\b/g,
+            "XXXX-XXXX",
+          ),
     transcriptPath: () => transcript,
-    goto: async () => undefined,
+    goto: async (_page, to) => {
+      if (!to.startsWith("/agents?")) return;
+      for (const heard of sockets)
+        heard({
+          url: () => "ws://127.0.0.1:4000/api/sessions/16f0d015/io",
+          isClosed: () => true,
+        });
+      if (fault === "terminal-refused") audit.push(REFUSED);
+      if (fault === "other-agent-refused")
+        audit.push({ ...REFUSED, detail: "WS /api/sessions/aa11bb22/io" });
+      if (fault === "other-refusal")
+        audit.push({ ...REFUSED, detail: "/api/settings" });
+    },
     page: null,
     newPage: () => ({
-      on: () => undefined,
+      on: (event, heard) => {
+        if (event === "websocket") sockets.push(heard);
+      },
       evaluate: async (fn) => fn(),
       getByRole: () => found,
       keyboard: {
         type: async (text) => {
-          if (dialogs.length || fault === "keys-dropped") return;
+          if (dialogs.length || NO_KEYS.includes(fault)) return;
           if (fault === "slow-socket" && !dropped++) return;
           drafted = true;
           keys = [{ text }];

@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import { notATurn } from "../shared/agents/conversations.js";
 
 const TAIL_BYTES = 2 * 1024 * 1024;
 
@@ -230,4 +231,66 @@ export const recordQueuedText = (file: string, text: string, sinceMs: number): n
   } finally {
     if (fd !== undefined) fs.closeSync(fd);
   }
+};
+
+const FINISHED = new Set(["end_turn", "stop_sequence", "max_tokens"]);
+const plain = (s: string): string => s.replace(/\r\n?/g, "\n").trim();
+
+type TurnLine = Record<string, unknown> & {
+  message?: { stop_reason?: unknown; content?: unknown };
+};
+
+const turnLine = (line: string): TurnLine | null => {
+  try {
+    return JSON.parse(line) as TurnLine;
+  } catch {
+    return null;
+  }
+};
+
+const finishes = (o: TurnLine): boolean => {
+  const content = o.message?.content;
+  const calls =
+    Array.isArray(content) &&
+    content.some((b: { type?: unknown }) => b.type === "tool_use");
+  return !calls && FINISHED.has(String(o.message?.stop_reason));
+};
+
+const readSince = (
+  line: string,
+  o: TurnLine,
+  sinceMs: number,
+): string | null => {
+  if (
+    o.queueTranscriptOnly === true ||
+    o.isVisibleInTranscriptOnly === true ||
+    o.isCompactSummary === true
+  )
+    return null;
+  return Date.parse(String(o.timestamp)) >= sinceMs ? inboundText(line) : null;
+};
+
+export const recordTurnEnded = (
+  file: string,
+  said: readonly string[],
+  sinceMs: number,
+): boolean => {
+  const text = tail(file);
+  if (!said.length || !text?.endsWith("\n")) return false;
+  const unread = new Set(said.map(plain));
+  let ended = false;
+  for (const line of text.split("\n")) {
+    if (!line) continue;
+    const o = turnLine(line);
+    if (!o) ended = false;
+    if (!o || o.isSidechain === true) continue;
+    if (o.type === "assistant") ended = finishes(o);
+    if (o.type !== "user") continue;
+    const got = readSince(line, o, sinceMs);
+    const held =
+      got === null ? [] : [...unread].filter((s) => plain(got).includes(s));
+    for (const s of held) unread.delete(s);
+    if (held.length || !notATurn(o)) ended = false;
+  }
+  return ended && unread.size === 0;
 };
