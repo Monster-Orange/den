@@ -64,6 +64,7 @@ interface Active {
   artifact?: string;
   url?: string;
   sawBusy: boolean;
+  said?: string[];
   typedAt: number;
   lastBeat: number;
 }
@@ -380,6 +381,7 @@ export class DeliveryLoop {
         ...(typeof a.artifact === "string" ? { artifact: a.artifact } : {}),
         ...(typeof a.url === "string" ? { url: a.url } : {}),
         sawBusy: a.sawBusy === true,
+        ...(Array.isArray(a.said) ? { said: a.said.map(String) } : {}),
         typedAt,
         lastBeat: this.now(),
       });
@@ -776,6 +778,12 @@ export class DeliveryLoop {
     return [why, why ?? (away ? "not_at_prompt" : "busy")];
   }
 
+  private async turnOver(agent: string, act: Active, now: number) {
+    if (act.sawBusy || now - act.typedAt >= NO_START_MS) return true;
+    const read = this.d.agents.turnEnded?.(agent, act.said ?? [], act.typedAt);
+    return (await read) === true;
+  }
+
   private noteBusy(agent: string, n: number, why: HeldCode | null): void {
     const reason = this.d.agents.busyReason?.(agent) ?? why ?? "busy";
     if (this.busySaid.get(agent) !== reason) {
@@ -826,7 +834,7 @@ export class DeliveryLoop {
         }
         return;
       }
-      if (s === "idle" && (act.sawBusy || now - act.typedAt >= NO_START_MS)) {
+      if (s === "idle" && (await this.turnOver(agent, act, now))) {
         this.active.delete(agent);
         for (const id of act.ids) this.note(id, "done");
         for (const id of act.ids) await this.ack(id, "done");
@@ -937,6 +945,7 @@ export class DeliveryLoop {
       artifact: batch[0].thread.artifact,
       url: batch[0].thread.url || undefined,
       sawBusy: false,
+      said: texts.map(cleanBody),
       typedAt: now,
       lastBeat: now,
     });
