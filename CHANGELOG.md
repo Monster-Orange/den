@@ -22,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A slow upload through the edge is no longer cut off after 60 seconds (issue 3459): the edge now gives a whole request 10 minutes to arrive, unless `edge.args` sets its own `readTimeout`. The edge restarts once to pick this up.
 - On a phone, the Gate label on the Agents page no longer turns into an oval or runs into the count line; its text stays inside it (issue 3495).
 - On a Mac, a stuck "who is calling" lookup no longer holds up every later one until Den restarts (issue 3489).
 - In a dialog's or pop-over's foot, Report's label is now the same size as the other buttons' (issue 3474).
