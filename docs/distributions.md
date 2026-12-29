@@ -2901,6 +2901,11 @@ user, and the CLI does that for you:
   5s. A refused entry fails the config read, so the edge page, doctor,
   stacks and the server's edge checks all stop on it until it is removed;
   the line says which entry.
+- **A request may take 10 minutes to arrive.** Den sets
+  `respondingTimeouts.readTimeout=600s` on web and websecure (Traefik's own
+  default is 60s, which cuts off a slow upload). An `edge.args` `readTimeout`
+  for an entrypoint replaces Den's for that entrypoint. The edge restarts
+  once, the first time it gets the flag.
 - **A TCP passthrough in front of the edge** (a gateway that publishes
   `:443` and passes TLS through) hides the client: the edge sees the
   gateway's address. Have the gateway send the PROXY protocol, and list it

@@ -250,6 +250,10 @@
 .dk-ft > :first-child:not(.dk-btn) {
   margin-right: auto;
 }
+.dk-ft button,
+.dk-ft .den-btn {
+  font-size: var(--fs-s);
+}
 .dk-frm {
   display: contents;
 }
@@ -268,7 +272,8 @@
   .dk-frm > .dk-ft > .dk-ft-s:not(:empty) {
     flex: 1 1 100%;
   }
-  .dk-ft .den-btn {
+  .dk-ft .den-btn,
+  .dk-ft .den-rb {
     min-height: var(--tap);
   }
 }
