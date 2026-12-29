@@ -758,7 +758,7 @@
               ? `<span class="badge no-runtime" title="${esc(t("svc.runsNothing.title"))}">${esc(t("svc.noRuntime"))}</span>`
               : "";
             const branchBadge = s.branch
-              ? `<span class="badge branch">${s.branch}</span>`
+              ? `<span class="badge branch" data-branch>${s.branch}</span>`
               : "";
             // Which manifest layers built this card: repo or held, + override.
             const layersBadge =

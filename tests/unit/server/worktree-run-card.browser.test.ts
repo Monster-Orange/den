@@ -408,17 +408,17 @@ describe("issue 3420: a run on the Services page", () => {
         ],
         failures: [],
       });
-      await p.locator('[data-wt="end"]').nth(0).waitFor();
+      await p.waitForFunction(
+        () => document.querySelectorAll('[data-wt="end"]').length === 2,
+      );
       await p.evaluate(`document.dispatchEvent(new CustomEvent(
         "__DEN_CLI__:health-update",
         { detail: [{ repo: "web", service: "web", ok: true,
           openUrl: "https://web.shop.example.test" }] }))`);
       for (const name of ["web", "jobs"]) {
-        const card = p.locator(".service-card", {
-          has: p.locator(`[data-svpanel-open="${name}"]`),
-        });
+        const card = p.locator(`#repo-${name}`);
         expect(
-          await card.locator(".badge.branch:visible").allTextContents(),
+          await card.locator("[data-branch]:visible").allTextContents(),
         ).toEqual(["w/42-new-total"]);
         expect(await card.locator('[data-wt="no-address"]').count()).toBe(
           name === "jobs" ? 1 : 0,
@@ -443,10 +443,10 @@ describe("issue 3420: a run on the Services page", () => {
     });
     await p.route(/\/api\/worktree-runs\/end$/, () => {});
     await p.locator('[data-wt="end"]').click();
-    const line = p.locator(".wt-line").first();
+    const line = p.locator('[data-wt="line"]');
     const ending = await words(p, "svc.wt.ending");
     await p.waitForFunction(
-      (t) => document.querySelector(".wt-line")?.textContent === t,
+      (t) => document.querySelector('[data-wt="line"]')?.textContent === t,
       ending,
     );
     expect(await line.textContent()).toBe(ending);

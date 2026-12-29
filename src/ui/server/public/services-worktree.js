@@ -83,14 +83,17 @@ export function paintRuns(pane, runs, failures, repaint) {
     const note = el("div", "wt-note", "");
     note.dataset.wt = run.starting ? "starting" : "running";
     const branch = el("span", "badge branch", run.branch);
-    const main = card.querySelector(".badge.branch");
+    branch.dataset.branch = "";
+    const main = card.querySelector("[data-branch]");
     if (main) {
       main.hidden = true;
       main.dataset.wtHidden = "1";
       branch.dataset.wt = "branch";
       main.after(branch);
     } else note.append(branch);
-    note.append(el("p", "wt-line", runLine(run)));
+    const line = el("p", "wt-line", runLine(run));
+    line.dataset.wt = "line";
+    note.append(line);
     if (!run.url && !run.starting) {
       const none = el("p", "wt-line", t("svc.wt.noAddress"));
       none.dataset.wt = "no-address";
