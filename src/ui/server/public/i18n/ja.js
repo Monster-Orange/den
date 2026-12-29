@@ -2731,6 +2731,20 @@
       "再起動はしません。Den は {service} のロールバック用イメージを新しい順に {count} 個残します。",
     "ap.det.image_rollback_keep.removes": "削除: {tag}",
     "ap.det.service_try.command": "コマンド: {command}",
+    "ap.det.service_try.folder": "フォルダ: {folder}",
+    "ap.det.service_try.branch": "ブランチ: {branch}",
+    "ap.det.service_try.outside":
+      "サンドボックスの外で、このコンピューター上で、あなたとして実行されます。実行中もエージェントはコードを変更できます。",
+    "ap.det.service_try.takes": "終了するまで、{url} でメインのチェックアウトの代わりに動きます。",
+    "ap.det.service_try.takes_no_url":
+      "終了するまで、メインのチェックアウトの代わりに動きます。開けるアドレスはありません。",
+    "ap.det.service_try.idle": "メインのチェックアウトは現在これを実行していません。{url} で開けます。",
+    "ap.det.service_try.idle_no_url":
+      "メインのチェックアウトは現在これを実行していません。開けるアドレスはありません。",
+    "ap.det.service_try.ends": "エージェントが終了したとき、エージェントが停止したとき、または1時間後に終了します。",
+    "ap.det.service_try.ends_restart":
+      "エージェントが終了したとき、エージェントが停止したとき、または1時間後に終了します。その後、メインのチェックアウトが再び起動します。",
+    "ap.det.service_try.every": "Den は毎回あなたに確認します。",
     "ap.det.service_try.reports":
       "Den は終了コードと出力の最後の数行を伝えます。",
     "ap.det.den_restart.restart":

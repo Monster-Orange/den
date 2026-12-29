@@ -3515,6 +3515,23 @@
       "Nothing restarts. Den keeps the newest {count} rollback images of {service}.",
     "ap.det.image_rollback_keep.removes": "Removes: {tag}",
     "ap.det.service_try.command": "Command: {command}",
+    "ap.det.service_try.folder": "Folder: {folder}",
+    "ap.det.service_try.branch": "Branch: {branch}",
+    "ap.det.service_try.outside":
+      "It runs outside the sandbox, on this computer, as you. The agent can change the code while it runs.",
+    "ap.det.service_try.takes":
+      "It takes the main checkout's place at {url} until it ends.",
+    "ap.det.service_try.takes_no_url":
+      "It takes the main checkout's place until it ends. It has no address to open.",
+    "ap.det.service_try.idle":
+      "The main checkout isn't running it now. It will be at {url}.",
+    "ap.det.service_try.idle_no_url":
+      "The main checkout isn't running it now. It has no address to open.",
+    "ap.det.service_try.ends":
+      "It ends when the agent ends it, when the agent stops, or after 1 hour.",
+    "ap.det.service_try.ends_restart":
+      "It ends when the agent ends it, when the agent stops, or after 1 hour. Then the main checkout starts again.",
+    "ap.det.service_try.every": "Den asks you every time.",
     "ap.det.service_try.reports":
       "Den reports the exit code and the last lines of its output.",
     "ap.det.den_restart.restart":

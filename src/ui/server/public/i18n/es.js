@@ -2815,6 +2815,23 @@
       "Nada se reinicia. Den guarda las {count} imágenes de reversión más recientes de {service}.",
     "ap.det.image_rollback_keep.removes": "Borra: {tag}",
     "ap.det.service_try.command": "Comando: {command}",
+    "ap.det.service_try.folder": "Carpeta: {folder}",
+    "ap.det.service_try.branch": "Rama: {branch}",
+    "ap.det.service_try.outside":
+      "Se ejecuta fuera del sandbox, en este equipo, como tú. El agente puede cambiar el código mientras se ejecuta.",
+    "ap.det.service_try.takes":
+      "Ocupa el lugar de la copia principal en {url} hasta que termine.",
+    "ap.det.service_try.takes_no_url":
+      "Ocupa el lugar de la copia principal hasta que termine. No tiene dirección que abrir.",
+    "ap.det.service_try.idle":
+      "La copia principal no lo está ejecutando ahora. Estará en {url}.",
+    "ap.det.service_try.idle_no_url":
+      "La copia principal no lo está ejecutando ahora. No tiene dirección que abrir.",
+    "ap.det.service_try.ends":
+      "Termina cuando el agente lo detiene, cuando el agente se detiene o al cabo de 1 hora.",
+    "ap.det.service_try.ends_restart":
+      "Termina cuando el agente lo detiene, cuando el agente se detiene o al cabo de 1 hora. Después la copia principal vuelve a arrancar.",
+    "ap.det.service_try.every": "Den te pregunta cada vez.",
     "ap.det.service_try.reports":
       "Den informa del código de salida y de las últimas líneas de su salida.",
     "ap.det.den_restart.restart":
