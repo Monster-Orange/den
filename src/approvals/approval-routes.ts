@@ -823,7 +823,7 @@ export function notePolicyRun(
     kind: "service",
     subject: `record:approval-${a.id}`,
     scope: `workspace/${project ?? "den-server"}`,
-    text: `Done for you: ${name} ${a.summary}`,
+    text: `Done for you: ${a.summary} (${name})`,
     msg: { key: "bell.m.policyRan", vars: { name, what: a.summary } },
     link: "/agents",
   });

@@ -10,6 +10,7 @@ import {
   notePolicyRun,
   type HeldActions,
 } from "../../../src/approvals/approval-routes.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
 import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   setPrincipal,
@@ -165,10 +166,42 @@ describe("issue 3512: every kind that may run, under auto and notify", () => {
         expect(queue.pending()).toEqual([]);
         expect([
           action,
-          store.list().some((n) => n.subject === `record:approval-${r.id}`),
-        ]).toEqual([action, true]);
+          store.list().filter((n) => n.subject === `record:approval-${r.id}`)
+            .length,
+        ]).toEqual([action, 1]);
+        expect([
+          action,
+          recentActions().filter(
+            (e) => e.verb === "approval-decide" && e.detail.includes(r.id),
+          ).length,
+        ]).toEqual([action, 1]);
       }
       expect(bellView(store.list(), bellPrefs(null)).unread).toBe(0);
     },
   );
+
+  it("a slow action waits on nobody while it runs", async () => {
+    policy = "auto";
+    const slow = routine[0]!;
+    let release = () => {};
+    let started = () => {};
+    const running = new Promise<void>((r) => (started = r));
+    const held = actions[slow]!;
+    const run = held.run;
+    held.run = async () => {
+      started();
+      await new Promise<void>((r) => (release = r));
+      return { ok: true };
+    };
+    const reply = fetch(`${base}/api/approvals`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: slow }),
+    });
+    await running;
+    expect(queue.pending()).toEqual([]);
+    release();
+    await reply;
+    held.run = run;
+  });
 });

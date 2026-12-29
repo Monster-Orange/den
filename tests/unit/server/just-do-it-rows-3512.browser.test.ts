@@ -5,6 +5,8 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
+import { notePolicyRun } from "../../../src/approvals/approval-routes.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { signIn } from "./helpers/signed-in.js";
 import { openSettingRow } from "./helpers/settings-popup.js";
 import { launchBrowser } from "../helpers/browser.js";
@@ -35,6 +37,43 @@ const CELLS = [1280, 390].flatMap((width) =>
 );
 
 describe("issue 3512: two choices on the install and project rows", () => {
+  it.each(CELLS)(
+    "$width $theme: the history line is in the bell, counting nothing",
+    async ({ width, theme }) => {
+      if (!browser || !s) return;
+      notePolicyRun(
+        new NotificationStore(s.stateDir),
+        {
+          id: "cccccccccccccccc",
+          agent: "lead",
+          summary: "close PR 531 on acme/notes",
+          action: "pr_close",
+          result: { ok: true },
+        },
+        "north",
+      );
+      const ctx = await browser.newContext({
+        viewport: { width, height: 844 },
+        colorScheme: theme,
+        reducedMotion: "reduce",
+      });
+      await signIn(ctx, s.stateDir, s.base);
+      await seeWhatsNew(ctx, s.base);
+      const p = await ctx.newPage();
+      await p.goto(`${s.base}/`);
+      await p.click("#den-bell");
+      const pop = p.locator("#den-bell-pop");
+      await pop.locator('[data-bell="updates"]').click();
+      const line = pop.getByText("close PR 531 on acme/notes");
+      await line.waitFor();
+      if (process.env.SHOTS_DIR)
+        await p.screenshot({
+          path: `${process.env.SHOTS_DIR}/bell-${width}-${theme}.png`,
+        });
+      await ctx.close();
+    },
+  );
+
   it.each(CELLS)(
     "$width $theme: a stored notify shows Just do it (auto), of two choices",
     async ({ width, theme }) => {
