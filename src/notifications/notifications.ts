@@ -519,7 +519,7 @@ export class NotificationStore {
       text: string;
       msg?: NoteMsg;
       links?: Notification["links"];
-      read?: true;
+      read?: boolean;
     } & NoteActs,
   ): Notification | null {
     if (this.muted(n.subject, n.scope)) return null;
