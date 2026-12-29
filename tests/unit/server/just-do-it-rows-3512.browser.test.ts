@@ -33,6 +33,9 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: s ? [s] : [] });
 });
 
+const { "set.ui.defaultIs": defaultIs = "?" } = enCatalog();
+const DEFAULT_IS = defaultIs.replace("{value}", "");
+
 const CELLS = [1280, 390].flatMap((width) =>
   (["light", "dark"] as const).map((theme) => ({ width, theme })),
 );
@@ -121,12 +124,7 @@ describe("issue 3512: two choices on the install and project rows", () => {
         ).toBe("auto");
         if (project)
           expect(await row.locator("[data-follow-all]").count()).toBe(0);
-        if (project)
-          expect(
-            await row
-              .getByText(enCatalog()["set.ui.defaultIs"]!.split("{")[0]!)
-              .count(),
-          ).toBe(0);
+        if (project) expect(await row.getByText(DEFAULT_IS).count()).toBe(0);
         if (process.env.SHOTS_DIR) {
           await row.scrollIntoViewIfNeeded();
           await p.screenshot({
@@ -169,8 +167,24 @@ describe("issue 3512: two choices on the install and project rows", () => {
           path: `${process.env.SHOTS_DIR}/set-${width}-${theme}.png`,
         });
       }
+      const posts: string[] = [];
+      p.on("request", (r) => {
+        if (r.method() === "POST") posts.push(new URL(r.url()).pathname);
+      });
       await follow.click();
+      const changed = p.locator("dialog[open] [data-dn-changed]");
+      await changed.locator("[data-dn-tag]").waitFor();
+      await p
+        .locator("dialog[open] [data-dn-removing]")
+        .waitFor({ state: "detached" });
+      expect(posts).toEqual([]);
+      if (process.env.SHOTS_DIR)
+        await p.screenshot({
+          path: `${process.env.SHOTS_DIR}/unsaved-${width}-${theme}.png`,
+        });
+      await pressFooterSave(p);
       await follow.waitFor({ state: "detached" });
+      expect(posts.length).toBeGreaterThan(0);
       await ctx.close();
     },
   );

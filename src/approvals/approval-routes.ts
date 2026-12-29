@@ -819,7 +819,9 @@ export function notePolicyRun(
     UNDOABLE_ACTIONS.has(a.action ?? "") && result?.ok === true
       ? { undo: { approval: a.id } }
       : {};
-  const error = String(result?.error ?? "");
+  const error = String(result?.error ?? "")
+    .split("\n")[0]!
+    .slice(0, 120);
   const line: {
     text: string;
     msg: { key: string; vars: Record<string, string> };
