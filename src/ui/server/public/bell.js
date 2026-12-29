@@ -1,4 +1,4 @@
-import { cardLines } from "./card-lines.js";
+import { allowButtons, bellLines } from "./card-lines.js";
 import { formatTime, formatTitle } from "/kit/time.js";
 import { bellPanelHtml } from "/kit/shell-html.js";
 import { clickLike, hydrateBell } from "/kit/shell-client.js";
@@ -214,7 +214,7 @@ function allowRowHtml(w, open) {
         })
       : "";
   const lines = window.denApDetailLines
-    ? cardLines(w, window.denApDetailLines)
+    ? bellLines(w, window.denApDetailLines)
     : [];
   const det = `den-bell-det-${w.id}`;
   const review = lines.length
@@ -232,8 +232,7 @@ function allowRowHtml(w, open) {
     `<div class="den-bell-row den-bell-allow" data-kind="allow" data-ap-row="${esc(w.id)}">` +
     `<span class="den-dot warn" aria-hidden="true"></span>` +
     `<span class="den-bell-t">${esc(text)}${waits ? `<span class="den-bell-sub">${esc(waits)}</span>` : ""}${review}</span>` +
-    `<button type="button" class="den-btn primary" data-bell="allow" data-ap="${esc(w.id)}">${esc(tr("bell.ap.allow"))}</button>` +
-    `<button type="button" class="den-btn" data-bell="deny" data-ap="${esc(w.id)}">${esc(tr("bell.ap.deny"))}</button>` +
+    allowButtons(w, tr, esc) +
     `</div>`
   );
 }

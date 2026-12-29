@@ -527,6 +527,13 @@
   font: 13px/1.5 var(--sans);
   overflow-wrap: anywhere;
 }
+.den-ap-dlg .help {
+  font-size: 13px;
+  color: var(--muted);
+}
+.den-ap-dlg #den-ap-lines {
+  margin-top: 10px;
+}
 .den-ap-dlg .den-ap-follow {
   display: flex;
   gap: 8px;

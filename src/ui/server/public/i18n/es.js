@@ -828,6 +828,11 @@
     "busy.startF": "No se pudo iniciar {name}.",
     "busy.termW": "Abriendo una terminal…",
     "busy.termS": "Terminal abierta.",
+    "busy.wtEndIdleW": "Terminando la ejecución…",
+    "busy.wtEndW": "Arrancando de nuevo la copia principal…",
+    "busy.wtEndS": "La ejecución de {service} desde el worktree ha terminado.",
+    "busy.wtEndF":
+      "No se pudo terminar la ejecución de {service} desde el worktree",
     "busy.schAllowW": "Permitiendo la programación…",
     "busy.schAllowS": "Permitida. Corre en su próxima hora.",
     "busy.schAllowF": "No se pudo permitir la programación.",
@@ -2626,6 +2631,8 @@
       "¿Ensayar una reversión de base de datos de {service} ({stack}, {project}) en una copia desechable?",
     "ap.do.image_rollback_keep":
       "¿Guardar la imagen actual de {service} ({stack}, {project}) como imagen de reversión?",
+    "ap.do.service_try.worktree":
+      "Ejecutar {service} desde su propio worktree",
     "ap.do.service_try": "Iniciar {service}",
     "ap.do.den_restart": "Reiniciar Den ({reason})",
     "ap.do.den_update": "Actualizar Den a {version} ({reason})",
@@ -2815,6 +2822,23 @@
       "Nada se reinicia. Den guarda las {count} imágenes de reversión más recientes de {service}.",
     "ap.det.image_rollback_keep.removes": "Borra: {tag}",
     "ap.det.service_try.command": "Comando: {command}",
+    "ap.det.service_try.folder": "Carpeta: {folder}",
+    "ap.det.service_try.branch": "Rama: {branch}",
+    "ap.det.service_try.outside":
+      "Se ejecuta fuera del sandbox, en este ordenador, como tú. El agente puede cambiar el código mientras se ejecuta.",
+    "ap.det.service_try.takes":
+      "Ocupa el lugar de la copia principal en {url} hasta que termine.",
+    "ap.det.service_try.takes_no_url":
+      "Ocupa el lugar de la copia principal hasta que termine. No tiene dirección que abrir.",
+    "ap.det.service_try.idle":
+      "La copia principal no lo está ejecutando ahora. Estará en {url}.",
+    "ap.det.service_try.idle_no_url":
+      "La copia principal no lo está ejecutando ahora. No tiene dirección que abrir.",
+    "ap.det.service_try.ends":
+      "Termina cuando el agente lo detiene, cuando el agente se detiene o al cabo de 1 hora.",
+    "ap.det.service_try.ends_restart":
+      "Termina cuando el agente lo detiene, cuando el agente se detiene o al cabo de 1 hora. Después la copia principal vuelve a arrancar.",
+    "ap.det.service_try.every": "Den te pregunta cada vez.",
     "ap.det.service_try.reports":
       "Den informa del código de salida y de las últimas líneas de su salida.",
     "ap.det.den_restart.restart":
@@ -6181,6 +6205,25 @@
     "svc.none.how": "Usa {cmd} para añadir un repo.",
     "svc.pin": "Fijar {id}",
     "svc.unpin": "Dejar de fijar {id}",
+    "svc.wt.from":
+      "Desde el worktree de {agent}, en lugar de la copia principal. Termina antes de las {time}.",
+    "svc.wt.fromIdle":
+      "Desde el worktree de {agent}. Termina antes de las {time}.",
+    "svc.wt.starting": "Arrancando desde el worktree de {agent}…",
+    "svc.wt.restoring": "Arrancando de nuevo la copia principal…",
+    "svc.wt.ending": "Terminando la ejecución…",
+    "svc.wt.runs": "{service} se ejecuta desde el worktree de {agent}.",
+    "svc.wt.open": "Abrir",
+    "svc.wt.logs": "Registros",
+    "svc.wt.noAddress":
+      "No hay dirección que abrir: lee su salida en los registros.",
+    "svc.wt.end": "Terminar ejecución",
+    "svc.wt.noStartBack":
+      "{service} no arrancó desde el worktree de {agent} ({error}). La copia principal vuelve a ejecutarse.",
+    "svc.wt.noStart":
+      "{service} no arrancó desde el worktree de {agent} ({error}).",
+    "svc.wt.mainDown":
+      "La copia principal no volvió a arrancar ({error}). Lee su salida en los registros y pulsa up.",
     "svc.logs": "registros",
     "svc.notCloned.note": "aún sin clonar — usa Sincronizar en Proyectos",
     "svc.sub.note": "lo gestiona su sistema",

@@ -138,6 +138,7 @@ export const AGENT_SCOPE_ROUTES: Readonly<Record<string, AgentScopeEntry>> = {
   "GET /api/hub/connect-review": e("person-strict", "projects to connect"),
   "GET /api/hub/names-check": e("person-strict", "project names"),
   "GET /api/gate-slots/runners": e("person-strict", "runners"),
+  "GET /api/worktree-runs": e("person-strict", "runs, by project"),
   "GET /api/gate-slots/runner-entries": e(
     "person-strict",
     "runner entries, by repo",
@@ -153,6 +154,7 @@ export const AGENT_SCOPE_ROUTES: Readonly<Record<string, AgentScopeEntry>> = {
   "GET /api/agents/self/app-feeds": OWN("its own"),
   "GET /api/agents/self/app-feeds/:name": OWN("its own"),
   "POST /api/agents/self/view": OWN("its own view"),
+  "POST /api/agents/self/worktree-runs/end": OWN("its own run only"),
   "POST /api/agents/self/attention": OWN("its own"),
   "POST /api/agents/self/issue-write": OWN("its own"),
   "POST /api/agents/self/review-ok": OWN("its own"),

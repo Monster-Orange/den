@@ -283,6 +283,32 @@
         border-color: var(--border);
         font-family: var(--mono);
       }
+      .badge[hidden] {
+        display: none;
+      }
+      .wt-note {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: baseline;
+        margin: 0 0 8px;
+      }
+      .wt-line,
+      .wt-red {
+        margin: 0;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .wt-red {
+        color: var(--bad);
+        margin-bottom: 8px;
+      }
+      @media (max-width: 480px) {
+        [data-wt="end"],
+        [data-wt] ~ .logs-btn {
+          min-height: 44px;
+        }
+      }
       .cmd-row {
         display: flex;
         flex-wrap: wrap;
@@ -356,6 +382,8 @@
         import { ownersLabel } from "/workspace-picker.js";
         // issue 133: Den's own dialogs, never the browser's confirm().
         import { askConfirm } from "/page-kit/ui/dialog-den.js";
+        import "/islands/query.js";
+        import { watchRuns } from "/services-worktree.js";
         // The page's words (issue 171): shell.js's catalog, "svc.*".
         const t = (k, v) => window.denShell?.t?.(k, v) ?? k;
 
@@ -387,6 +415,7 @@
             initChangelog(),
           ]);
           initLogBadge();
+          watchRuns(document.getElementById("services-pane"));
         }
 
         document.getElementById("env-sel").addEventListener("change", () => {
@@ -730,7 +759,7 @@
               ? `<span class="badge no-runtime" title="${esc(t("svc.runsNothing.title"))}">${esc(t("svc.noRuntime"))}</span>`
               : "";
             const branchBadge = s.branch
-              ? `<span class="badge branch">${s.branch}</span>`
+              ? `<span class="badge branch" data-branch>${s.branch}</span>`
               : "";
             // Which manifest layers built this card: repo or held, + override.
             const layersBadge =

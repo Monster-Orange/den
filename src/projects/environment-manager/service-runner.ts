@@ -1,4 +1,6 @@
 import { rememberSecretValues } from "../../secrets/secret-values.js";
+import { runHolding } from "../worktree-run/store.js";
+import { serviceTab } from "./service-tab.js";
 import { requireProject } from "./require-project.js";
 import { repoHasRuntime } from "../repo-kind.js";
 import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
@@ -19,11 +21,9 @@ import {
 } from "../../shared/process/spawn-streaming.js";
 import { isProductionEnv, readUserConfig } from "../../shared/den-config.js";
 import { placementRefusal, servicePlacement } from "../manifest/placement.js";
-import { lookupTab, recordTab, forgetTab } from "../../sessions/cli-tabs.js";
+import { lookupTab, forgetTab } from "../../sessions/cli-tabs.js";
 import {
   closeTab,
-  openTab,
-  resolveTerminalApp,
   shellQuote,
 } from "../../sessions/terminal/tabs.js";
 import { readCatalog } from "./catalog.js";
@@ -1031,6 +1031,8 @@ export interface RunCommandOptions {
   explicit?: boolean;
   onDownOutcome?: (outcome: DownOutcome) => void;
   restartStep?: "up" | "after-adopt";
+  folder?: { dir: string; command: string };
+  ownRun?: string;
 }
 
 export type DownOutcome =
@@ -1070,11 +1072,11 @@ function isLinuxStart(v: unknown): v is LinuxStart {
   );
 }
 
-function hasProcessGroup(d: DaemonRecord | undefined): d is GroupRecord {
+export function hasProcessGroup(d: DaemonRecord | undefined): d is GroupRecord {
   return !!d && typeof d.pgid === "number" && !!d.pgidStartedAt;
 }
 
-async function stopDaemonProcessGroup(
+export async function stopDaemonProcessGroup(
   record: GroupRecord,
   onLine: (line: string) => void,
 ): Promise<DownOutcome> {
@@ -1622,6 +1624,15 @@ export function runServiceCommand(
   const { repoPath, subsystem } = resolved;
   if (resolved.stack)
     return runStackCommand(resolved.stack, { ...options, workspace, env });
+  const held = runHolding(resolved.address);
+  if (held && held.id !== options.ownRun) {
+    onLine(
+      `Error: ${resolved.address} is running from ${held.agent}'s worktree until ${new Date(held.endsAt).toISOString()}; "${command}" is refused until that run ends`,
+    );
+    closeAsync(1);
+    return dummy();
+  }
+  const folder = command === "up" ? options.folder : undefined;
   reconcileDaemonAddress(resolved);
   const explicit = options.explicit ?? true;
   const reportDown = (outcome: DownOutcome): void =>
@@ -1699,6 +1710,11 @@ export function runServiceCommand(
       unregisterDaemon(resolved.address);
       existing = undefined;
     }
+    if (folder && (existing || findDaemonConflict(resolved))) {
+      onLine(`Error: ${resolved.address} is already running; not starting it`);
+      closeAsync(1);
+      return dummy();
+    }
     if (
       existing &&
       sameDaemonIdentity(existing, resolved.repoPath, resolved.branch)
@@ -1731,7 +1747,7 @@ export function runServiceCommand(
         closeAsync(1);
         return dummy();
       }
-      const adopted = adoptRunningContainers(resolved, workspace);
+      const adopted = folder ? [] : adoptRunningContainers(resolved, workspace);
       if (adopted.length > 0) {
         onLine(
           `adopted already-running containers (${adopted.join(", ")}) — owners: [${workspace}] at ${resolved.repoPath}`,
@@ -1747,6 +1763,10 @@ export function runServiceCommand(
           onLine,
           `${resolved.address} not started`,
         );
+        if (holder === "adopted" && folder) {
+          closeAsync(1);
+          return dummy();
+        }
         if (holder === "adopted") {
           if (options.restartStep === "up") {
             onLine(`restarting the adopted process for ${resolved.address}`);
@@ -1887,6 +1907,8 @@ export function runServiceCommand(
     }
   }
 
+  if (folder) cmdDef = folder.command;
+
   if (!cmdDef) {
     const viaRepo = repoStartedFallback(resolved, command, workspace);
     if (viaRepo?.address) {
@@ -1908,12 +1930,15 @@ export function runServiceCommand(
     return dummy();
   }
 
-  const cmdString = rewriteLegacyOpctlKillCommand(
-    command,
-    commandDefToString(cmdDef),
-    resolved,
-    onLine,
-  );
+  const cmdString =
+    folder?.command ??
+    rewriteLegacyOpctlKillCommand(
+      command,
+      commandDefToString(cmdDef),
+      resolved,
+      onLine,
+    );
+  const runDir = folder?.dir ?? repoPath;
 
   let secretEnv: Record<string, string> = {};
   if (startsService(command)) {
@@ -1943,7 +1968,7 @@ export function runServiceCommand(
     onLine(
       `${resolved.address} has secret_env: running as a daemon, not in a tab, to keep the values out of the tab's shell`,
     );
-  const useTab = runtime === "tab" && !hasSecrets;
+  const useTab = runtime === "tab" && !hasSecrets && !folder;
 
   if (command === "down" && isOpctlContainerDownCommand(cmdString)) {
     const bases = [
@@ -1986,48 +2011,14 @@ export function runServiceCommand(
     return { proc, detachable: false, interactive: true };
   }
 
-  const closeExistingTab = (): void => {
-    const existing = lookupTab(resolved.address);
-    if (!existing) return;
-    try {
-      closeTab(existing.tabId, existing.terminalApp);
-      forgetTab(resolved.address);
-    } catch (error) {
-      onLine(`Warning: ${(error as Error).message}`);
-    }
-  };
-
-  const openCommandInTab = (commandToOpen: string): RunCommandResult => {
-    try {
-      const terminalApp = resolveTerminalApp(readUserConfig().terminal);
-      const tab = openTab({
-        cmd: commandToOpen,
-        cwd: repoPath,
-        label: resolved.address,
-        terminalApp,
-        env: tabEnv,
-      });
-      recordTab(resolved.address, {
-        ...tab,
-        cwd: repoPath,
-        command: commandToOpen,
-      });
-      onLine(
-        `-> opened ${tab.terminalApp === "iterm2" ? "iTerm2" : "Terminal"} tab for ${resolved.address}`,
-      );
-      closeAsync(0);
-      return {
-        proc: new EventEmitter() as unknown as ChildProcess,
-        detachable: false,
-        interactive: false,
-        tab,
-      };
-    } catch (error) {
-      onLine(`Error: ${(error as Error).message}`);
-      closeAsync(1);
-      return dummy();
-    }
-  };
+  const { closeExistingTab, openCommandInTab } = serviceTab({
+    address: resolved.address,
+    cwd: repoPath,
+    env: tabEnv,
+    onLine,
+    closeAsync,
+    dummy,
+  });
 
   if (useTab && command === "up") {
     return openCommandInTab(cmdString);
@@ -2158,7 +2149,7 @@ export function runServiceCommand(
         runEnv,
         onLine,
         wrappedOnClose,
-        repoPath,
+        runDir,
         detachable,
         logPath,
         serviceExited,
@@ -2170,7 +2161,7 @@ export function runServiceCommand(
         runEnv,
         onLine,
         wrappedOnClose,
-        repoPath,
+        runDir,
         detachable,
         logPath,
         onServiceExit,

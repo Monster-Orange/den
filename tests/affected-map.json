@@ -36,6 +36,13 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/worktree-run-card.browser.test.ts": [
+      "src/approvals/worktree-run-held.ts",
+      "src/ui/server/public/card-lines.js",
+      "src/ui/server/public/bell.js",
+      "src/ui/server/public/services-worktree.js",
+      "src/page-frame/ui/shell.js"
+    ],
     "tests/unit/server/foot-label-3474.browser.test.ts": [
       "packages/den-ui/src/dialog.css",
       "src/page-kit/ui/dialog-den.js"
@@ -2140,6 +2147,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/worktree-run-card.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "local-dev.html"
@@ -2251,7 +2259,10 @@
       "why": "server-agent.html"
     },
     {
-      "when": ["src/ui/server/public/services.html"],
+      "when": [
+        "src/ui/server/public/services-worktree.js",
+        "src/ui/server/public/services.html"
+      ],
       "run": [
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -2306,7 +2317,8 @@
         "tests/unit/server/untrusted-reports.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
-        "tests/unit/server/workspaces-page.browser.test.ts"
+        "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/worktree-run-card.browser.test.ts"
       ],
       "why": "services.html"
     },
@@ -2806,6 +2818,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/worktree-run-card.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "agents.html, local-dev.html"
@@ -3315,6 +3328,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/worktree-run-card.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "loaded by 11 pages"
@@ -3689,6 +3703,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/worktree-run-card.browser.test.ts",
         "tests/unit/sign-in/session-cookie-lax.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
@@ -4315,6 +4330,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/worktree-run-card.browser.test.ts",
         "tests/unit/sign-in/session-cookie-lax.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts",
         "tests/unit/cli/cli-page-controls.test.ts",
@@ -8020,6 +8036,17 @@
         "src/ui/server/public/server-agent.html"
       ],
       "run": ["tests/unit/server/workspaces-page.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/approvals/worktree-run-held.ts",
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/bell.js",
+        "src/ui/server/public/card-lines.js",
+        "src/ui/server/public/services-worktree.js"
+      ],
+      "run": ["tests/unit/server/worktree-run-card.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

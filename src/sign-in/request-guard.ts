@@ -682,6 +682,7 @@ export const AGENT_READ_ONLY: readonly string[] = [
 ];
 
 export const AGENT_PERSON_WRITES: readonly string[] = [
+  "/api/worktree-runs/end",
   "/api/approvals/:id/decide",
   "/api/verify/schedules/allow",
   "/api/verify/schedules/run",
@@ -896,6 +897,7 @@ function readsOnly(method: string, cls: RouteClass): boolean {
 }
 
 export const STRICT_PERSON_READS: readonly string[] = [
+  "/api/worktree-runs",
   "/api/hub/personas",
   "/api/hub/personas/copy-all",
   "/api/hub/skills/offered",

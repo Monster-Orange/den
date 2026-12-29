@@ -1,4 +1,13 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import {
+  declaredCommand,
+  serviceTarget,
+} from "../../projects/service-target.js";
+import { startWorktreeRuns } from "./worktree-runs-wiring.js";
+import {
+  handleWorktreeRunRoutes,
+  isWorktreeRunPath,
+} from "../../projects/worktree-run-routes.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
@@ -4166,18 +4175,6 @@ async function handleClaim(
 const LOGIN_WAIT_PATH = /^\/api\/web\/logins\/([A-Za-z0-9_-]{16,64})$/;
 const LOGIN_WAITS = new LoginWaits();
 
-function declaredCommand<T>(
-  commands: Record<string, Record<string, T> | undefined> | undefined,
-  env: string,
-  cmd: string,
-): T | undefined {
-  const own = (o: object | undefined, k: string) =>
-    o !== undefined && Object.prototype.hasOwnProperty.call(o, k);
-  if (!own(commands, env)) return undefined;
-  const forEnv = commands![env];
-  return own(forEnv, cmd) ? forEnv![cmd] : undefined;
-}
-
 function reportRouteDeps(): ReportRouteDeps {
   return {
     settings: () =>
@@ -4328,6 +4325,8 @@ function webUrlSetDeps(): Parameters<typeof webUrlSetAction>[0] {
   };
 }
 
+const worktrees = startWorktreeRuns(serverLog);
+
 function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
   const actions = heldActionsPlus(() => approvals?.queue, {
@@ -4344,41 +4343,8 @@ function approvalDeps(): ApprovalDeps {
         name,
       ),
     defaultWorkspace: requireProject,
-    serviceTarget: (service, ws) => {
-      const resolved = resolveService(service, ws);
-      if (!resolved)
-        return {
-          ok: false,
-          error: `Den doesn't know a service "${service}"${ws ? ` in project "${ws}"` : ""}; the services tool lists what it runs`,
-        };
-      const manifest = readManifest(resolved.repoPath);
-      const refusal = placementRefusal(
-        resolved.address,
-        servicePlacement(manifest, resolved.subsystem, "local"),
-        (e) => isProductionEnv(e),
-        "up",
-      );
-      if (refusal) return { ok: false, error: refusal };
-      const def = manifest
-        ? declaredCommand(
-            manifest.services?.[resolved.subsystem]?.commands,
-            "local",
-            "up",
-          )
-        : undefined;
-      if (def && isInteractiveServiceCommand(def))
-        return {
-          ok: false,
-          error: `"up" for ${resolved.address} needs an interactive terminal, which Den's tools don't have: its "up" can't be run from here`,
-        };
-      const command =
-        def === undefined ? undefined : typeof def === "string" ? def : def.cmd;
-      return {
-        ok: true,
-        address: resolved.address,
-        ...(command ? { command } : {}),
-      };
-    },
+    serviceTarget: (service, ws) => serviceTarget(service, ws, worktrees),
+    worktreeRun: worktrees,
     tryService: async (address, ws) => {
       const resolved = resolveService(address, ws);
       if (!resolved)
@@ -5816,6 +5782,13 @@ async function handleRequest(
   const noApi = (body: object) => sendJson(res, body, 404);
   const noPage = () => sendNotFound(req, res, pathname, requestId);
   if (guard.ok && featureRefused(pathname, noApi, noPage)) return;
+  if (guard.ok && isWorktreeRunPath(pathname))
+    return handleWorktreeRunRoutes(req, pathname, {
+      server: worktrees,
+      principal: guard.principal,
+      readBody,
+      send: (body, status) => sendJson(res, body, status),
+    });
   if (guard.ok && pathname === "/api/agents/self/view") {
     if (req.method !== "POST") return sendMethodNotAllowed(res);
     return handleAgentViewRequest(req, res, guard);

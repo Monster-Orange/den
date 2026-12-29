@@ -72,6 +72,7 @@ export const UI_MODULES: readonly string[] = [
   "/view-scope.js",
   "/server-agent-page.js",
   "/svc-panel.js",
+  "/services-worktree.js",
   "/log-source.js",
   "/pane-keys.js",
   "/pane-reconnect.js",

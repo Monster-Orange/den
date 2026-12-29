@@ -1060,3 +1060,30 @@ describe("issue 565: report", () => {
     }
   });
 });
+
+describe("issue 3420: service_try end: true", () => {
+  it("ends the agent's own worktree run without asking the person", async () => {
+    const calls: Call[] = [];
+    const api = {
+      ...fakeApi([]).api,
+      async get(path, query, method, body) {
+        assertAllowedRequest(method ?? "GET", path, query ?? {});
+        calls.push({ path, method, body });
+        return { ok: true, ran: true };
+      },
+    } as DenApi;
+    const r = await callTool(
+      "service_try",
+      { service: "shop/web", end: true },
+      ctx(api),
+    );
+    expect(r.isError).toBeFalsy();
+    expect(calls.filter((c) => c.path !== "/api/activity")).toEqual([
+      {
+        path: "/api/agents/self/worktree-runs/end",
+        method: "POST",
+        body: { service: "shop/web" },
+      },
+    ]);
+  });
+});

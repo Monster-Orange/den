@@ -797,6 +797,10 @@
     "busy.startF": "{name} を開始できませんでした。",
     "busy.termW": "ターミナルを開いています…",
     "busy.termS": "ターミナルを開きました。",
+    "busy.wtEndIdleW": "実行を終了しています…",
+    "busy.wtEndW": "メインのチェックアウトを再起動中…",
+    "busy.wtEndS": "{service} の worktree 実行は終了しました。",
+    "busy.wtEndF": "{service} の worktree 実行を終了できませんでした",
     "busy.schAllowW": "スケジュールを許可しています…",
     "busy.schAllowS": "許可しました。次の時刻に実行されます。",
     "busy.schAllowF": "スケジュールを許可できませんでした。",
@@ -2542,6 +2546,8 @@
       "{service}（{stack}、{project}）のデータベースのロールバックを使い捨てのコピーで試しますか？",
     "ap.do.image_rollback_keep":
       "{service}（{stack}、{project}）の現在のイメージをロールバック用に残しますか？",
+    "ap.do.service_try.worktree":
+      "{service} を自分の worktree から実行する",
     "ap.do.service_try": "{service} を起動",
     "ap.do.den_restart": "Den を再起動 ({reason})",
     "ap.do.den_update": "Den を {version} に更新 ({reason})",
@@ -2731,6 +2737,20 @@
       "再起動はしません。Den は {service} のロールバック用イメージを新しい順に {count} 個残します。",
     "ap.det.image_rollback_keep.removes": "削除: {tag}",
     "ap.det.service_try.command": "コマンド: {command}",
+    "ap.det.service_try.folder": "フォルダ: {folder}",
+    "ap.det.service_try.branch": "ブランチ: {branch}",
+    "ap.det.service_try.outside":
+      "サンドボックスの外で、このコンピューター上で、あなたとして実行されます。実行中もエージェントはコードを変更できます。",
+    "ap.det.service_try.takes": "終了するまで、{url} でメインのチェックアウトの代わりに動きます。",
+    "ap.det.service_try.takes_no_url":
+      "終了するまで、メインのチェックアウトの代わりに動きます。開けるアドレスはありません。",
+    "ap.det.service_try.idle": "メインのチェックアウトは現在これを実行していません。{url} で開けます。",
+    "ap.det.service_try.idle_no_url":
+      "メインのチェックアウトは現在これを実行していません。開けるアドレスはありません。",
+    "ap.det.service_try.ends": "エージェントが終了したとき、エージェントが停止したとき、または1時間後に終了します。",
+    "ap.det.service_try.ends_restart":
+      "エージェントが終了したとき、エージェントが停止したとき、または1時間後に終了します。その後、メインのチェックアウトが再び起動します。",
+    "ap.det.service_try.every": "Den は毎回あなたに確認します。",
     "ap.det.service_try.reports":
       "Den は終了コードと出力の最後の数行を伝えます。",
     "ap.det.den_restart.restart":
@@ -5979,6 +5999,21 @@
     "svc.none.how": "{cmd} でリポジトリを追加します。",
     "svc.pin": "{id} を固定",
     "svc.unpin": "{id} の固定を解除",
+    "svc.wt.from": "メインのチェックアウトの代わりに、{agent} の worktree から実行中。{time} までに終了します。",
+    "svc.wt.fromIdle": "{agent} の worktree から実行中。{time} までに終了します。",
+    "svc.wt.starting": "{agent} の worktree から起動中…",
+    "svc.wt.restoring": "メインのチェックアウトを再起動中…",
+    "svc.wt.ending": "実行を終了しています…",
+    "svc.wt.runs": "{service} は {agent} の worktree から実行中です。",
+    "svc.wt.open": "開く",
+    "svc.wt.logs": "ログ",
+    "svc.wt.noAddress": "開くアドレスはありません。出力はログで確認してください。",
+    "svc.wt.end": "実行を終了",
+    "svc.wt.noStartBack":
+      "{service} は {agent} の worktree から起動できませんでした（{error}）。メインのチェックアウトは再び動いています。",
+    "svc.wt.noStart": "{service} は {agent} の worktree から起動できませんでした（{error}）。",
+    "svc.wt.mainDown":
+      "メインのチェックアウトが再起動できませんでした（{error}）。ログで出力を確認してから up を押してください。",
     "svc.logs": "ログ",
     "svc.notCloned.note":
       "まだクローンされていません — プロジェクトで同期を実行してください",

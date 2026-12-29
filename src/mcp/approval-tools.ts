@@ -937,11 +937,16 @@ export const APPROVAL_TOOLS: DenTool[] = [
     name: "service_try",
     title: "Start one service",
     description:
-      "Start one service locally (`up`, as the Services page does) and report how it went: the exit code and the last lines of output. A `workspace` that is not active is activated on the same Allow." +
+      "Start one service locally (`up`, as the Services page does) and report how it went: the exit code and the last lines of output. A `workspace` that is not active is activated on the same Allow. With `worktree` (its folder or branch) it runs your own worktree's `up` in place of the main checkout's, for at most 1 hour: the person is asked every time. `end: true` ends your run and starts the main checkout again." +
       HELD,
     action: true,
     shape: {
       service: z.string().describe("The service: <repo> or <repo>/<service>"),
+      worktree: z
+        .string()
+        .optional()
+        .describe("Your worktree's folder or branch, to run it instead"),
+      end: z.boolean().optional().describe("End your worktree run of it"),
       workspace: workspaceArg,
       note: noteArg,
       ask: askArg,
@@ -953,10 +958,14 @@ export const APPROVAL_TOOLS: DenTool[] = [
         "service",
         "<repo> or <repo>/<service>",
       );
+      if (a.end === true)
+        return ctx.api.get("/api/agents/self/worktree-runs/end", {}, "POST", {
+          service,
+        });
       return askPerson(
         "service_try",
         "service_try",
-        { service, workspace: str(a.workspace) },
+        { service, workspace: str(a.workspace), worktree: str(a.worktree) },
         a,
         ctx,
       );

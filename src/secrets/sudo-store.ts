@@ -276,12 +276,18 @@ export function clearSudoShims(): void {
   }
 }
 
-export function getSudoEnv(): NodeJS.ProcessEnv {
-  if (lockClosedHere()) return {};
-  const dir = _sudoDir ?? ensureAskDir();
+function shimEnv(dir: string | null): NodeJS.ProcessEnv {
   if (!dir) return {};
   const currentPath = process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin";
   return { PATH: `${dir}:${currentPath}` };
+}
+
+export function getSudoEnv(): NodeJS.ProcessEnv {
+  return lockClosedHere() ? {} : shimEnv(_sudoDir ?? ensureAskDir());
+}
+
+export function getAskingSudoEnv(): NodeJS.ProcessEnv {
+  return lockClosedHere() ? {} : shimEnv(ensureAskDir());
 }
 
 export interface NeedsSudo {

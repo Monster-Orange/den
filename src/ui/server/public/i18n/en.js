@@ -1732,6 +1732,10 @@
     "busy.startF": "Couldn't start {name}.",
     "busy.termW": "Opening a terminal…",
     "busy.termS": "Terminal open.",
+    "busy.wtEndIdleW": "Ending the run…",
+    "busy.wtEndW": "Starting the main checkout again…",
+    "busy.wtEndS": "The worktree run of {service} has ended.",
+    "busy.wtEndF": "The worktree run of {service} could not be ended",
     "busy.schAllowW": "Allowing the schedule…",
     "busy.schAllowS": "Allowed. It runs at its next time.",
     "busy.schAllowF": "Couldn't allow the schedule.",
@@ -3332,6 +3336,8 @@
       "Rehearse a database rollback of {service} ({stack}, {project}) on a throwaway copy?",
     "ap.do.image_rollback_keep":
       "Keep {service}'s current image ({stack}, {project}) as a rollback image?",
+    "ap.do.service_try.worktree":
+      "Run {service} from its own worktree",
     "ap.do.service_try": "Start {service}",
     "ap.do.den_restart": "Restart Den ({reason})",
     "ap.do.den_update": "Update Den to {version} ({reason})",
@@ -3515,6 +3521,23 @@
       "Nothing restarts. Den keeps the newest {count} rollback images of {service}.",
     "ap.det.image_rollback_keep.removes": "Removes: {tag}",
     "ap.det.service_try.command": "Command: {command}",
+    "ap.det.service_try.folder": "Folder: {folder}",
+    "ap.det.service_try.branch": "Branch: {branch}",
+    "ap.det.service_try.outside":
+      "It runs outside the sandbox, on this computer, as you. The agent can change the code while it runs.",
+    "ap.det.service_try.takes":
+      "It takes the main checkout's place at {url} until it ends.",
+    "ap.det.service_try.takes_no_url":
+      "It takes the main checkout's place until it ends. It has no address to open.",
+    "ap.det.service_try.idle":
+      "The main checkout isn't running it now. It will be at {url}.",
+    "ap.det.service_try.idle_no_url":
+      "The main checkout isn't running it now. It has no address to open.",
+    "ap.det.service_try.ends":
+      "It ends when the agent ends it, when the agent stops, or after 1 hour.",
+    "ap.det.service_try.ends_restart":
+      "It ends when the agent ends it, when the agent stops, or after 1 hour. Then the main checkout starts again.",
+    "ap.det.service_try.every": "Den asks you every time.",
     "ap.det.service_try.reports":
       "Den reports the exit code and the last lines of its output.",
     "ap.det.den_restart.restart":
@@ -5669,6 +5692,23 @@
     "svc.none.how": "{cmd} to add a repo.",
     "svc.pin": "Pin {id}",
     "svc.unpin": "Unpin {id}",
+    "svc.wt.from":
+      "From {agent}'s worktree, instead of the main checkout. Ends by {time}.",
+    "svc.wt.fromIdle": "From {agent}'s worktree. Ends by {time}.",
+    "svc.wt.starting": "Starting from {agent}'s worktree…",
+    "svc.wt.restoring": "Starting the main checkout again…",
+    "svc.wt.ending": "Ending the run…",
+    "svc.wt.runs": "{service} runs from {agent}'s worktree.",
+    "svc.wt.open": "Open",
+    "svc.wt.logs": "Logs",
+    "svc.wt.noAddress": "No address to open: read its output in logs.",
+    "svc.wt.end": "End run",
+    "svc.wt.noStartBack":
+      "{service} didn't start from {agent}'s worktree ({error}). The main checkout runs again.",
+    "svc.wt.noStart":
+      "{service} didn't start from {agent}'s worktree ({error}).",
+    "svc.wt.mainDown":
+      "The main checkout didn't start again ({error}). Read its output in logs, then press up.",
     "svc.logs": "logs",
     "svc.notCloned.note": "not cloned yet — run Sync in Projects",
     "svc.sub.note": "managed by its system",
