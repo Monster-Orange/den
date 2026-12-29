@@ -87,7 +87,7 @@ export function startRun(d: RunDeps, ask: RunAsk): Promise<Started> {
         ok: false,
         code: "failed",
         error,
-        mainBack: back.ok ? back.mainBack : false,
+        mainBack: back.ok ? back.mainBack : run.mainRan ? false : null,
       };
     };
     if (mainRan) {

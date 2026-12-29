@@ -17,6 +17,9 @@ export const isRunning = (address: string): boolean => {
   return !!record && !isDaemonVerifiablyDead(record);
 };
 
+const STOP_WAIT_MS = 5_000;
+const STOP_POLL_MS = 250;
+
 export interface StepDeps {
   env: () => NodeJS.ProcessEnv;
   prewarm: () => void;
@@ -67,4 +70,18 @@ export async function mainIsRunning(
   const resolved = resolveService(address, workspace);
   if (!resolved) return false;
   return (await checkServiceHealth(resolved, "local")).health === "ok";
+}
+
+export async function stopMain(s: StepDeps, run: WorktreeRun): Promise<Step> {
+  const down = await runStep(s, run, "down", false);
+  if (!down.ok) return down;
+  for (let waited = 0; ; waited += STOP_POLL_MS) {
+    if (!(await mainIsRunning(run.address, run.workspace))) return down;
+    if (waited >= STOP_WAIT_MS) break;
+    await new Promise((done) => setTimeout(done, STOP_POLL_MS));
+  }
+  return {
+    ok: false,
+    error: `${run.address} still answers its health check after the main checkout was stopped; Den did not start what answers, so nothing was started`,
+  };
 }

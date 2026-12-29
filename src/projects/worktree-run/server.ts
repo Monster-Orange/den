@@ -2,7 +2,7 @@ import { resolveService } from "../environment-manager/service-runner.js";
 import type { ResolvedService } from "../../shared/types/index.js";
 import type { WorktreeRunDeps } from "../../approvals/worktree-run-held.js";
 import { runFailures, type RunFailure } from "./failures.js";
-import { isRunning, mainIsRunning, runStep } from "./step.js";
+import { isRunning, mainIsRunning, runStep, stopMain } from "./step.js";
 import { stopRun } from "./stop.js";
 import { worktreeTarget } from "./target.js";
 import {
@@ -51,7 +51,7 @@ export function worktreeServer(s: WorktreeServerDeps): WorktreeServer {
         });
       return r;
     },
-    down: (run) => runStep(s, run, "down", false),
+    down: (run) => stopMain(s, run),
     stop: (run) => stopRun(s, run),
   };
 

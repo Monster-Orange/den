@@ -435,6 +435,32 @@ describe("issue 3420: a run on the Services page", () => {
     60_000,
   );
 
+  it("keeps the focus on End run, and the alert, across a poll", async () => {
+    if (!browser) return;
+    const p = await services(1280, "light", {
+      runs: [running("web")],
+      failures: [
+        {
+          id: "9",
+          address: "jobs",
+          agent: "a-1",
+          error: "exit 1",
+          kind: "restore",
+          mainBack: false,
+        },
+      ],
+    });
+    await p.locator('[data-wt="end"]').focus();
+    const red = await p.locator('[data-wt="main-down"]').elementHandle();
+    const polled = () =>
+      p.waitForResponse(/\/api\/worktree-runs$/, { timeout: 20_000 });
+    await polled();
+    await polled();
+    expect(await p.evaluate(`document.activeElement?.dataset.wt`)).toBe("end");
+    expect(await red!.evaluate((n) => n.isConnected)).toBe(true);
+    await closePage(p);
+  }, 60_000);
+
   it("doesn't say the main checkout starts when nothing ran before", async () => {
     if (!browser) return;
     const p = await services(1280, "light", {

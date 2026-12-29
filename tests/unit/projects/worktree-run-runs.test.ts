@@ -77,6 +77,17 @@ describe("issue 3420: one worktree run, from start to end", () => {
     expect(listRuns()).toEqual([]);
   });
 
+  it("doesn't report main down when it was not running and the start can't be stopped", async () => {
+    const f = fakes(false);
+    f.state.fail = "up:tree";
+    f.deps.stop = async () => ({ ok: false, error: "stuck" });
+    expect(await startRun(f.deps, ask)).toMatchObject({
+      ok: false,
+      code: "failed",
+      mainBack: null,
+    });
+  });
+
   it("brings main back when the worktree's command fails", async () => {
     const f = fakes();
     f.state.fail = "up:tree";

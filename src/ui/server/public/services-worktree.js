@@ -124,12 +124,27 @@ export function paintRuns(pane, runs, failures, repaint) {
   }
 }
 
+function painted(pane, { runs, failures }) {
+  const has = (address, part) => {
+    const card = cardOf(pane, address);
+    return !card || !!card.querySelector(`[data-wt="${part}"]`);
+  };
+  return (
+    runs.every((r) => has(r.address, "end")) &&
+    failures.every((f) => f.mainBack !== false || has(f.address, "main-down"))
+  );
+}
+
 export function watchRuns(pane) {
   let last = { runs: [], failures: [] };
   const repaint = () => paintRuns(pane, last.runs, last.failures, repaint);
+  let shown = "";
   const show = (r) => {
     if (!r?.ok) return;
     last = { runs: r.runs, failures: r.failures ?? [] };
+    const next = JSON.stringify(last);
+    if (next === shown && painted(pane, last)) return;
+    shown = next;
     repaint();
   };
   const poll = async () => {
