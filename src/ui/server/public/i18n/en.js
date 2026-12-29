@@ -2719,11 +2719,12 @@
     "addr.adopted": "Saved: {url} is the address now.",
     "set.workspace.approvals_policy": "Agents' writes here",
     "set.workspace.approvals_policy.d":
-      "What an agent in this project may do without your Allow, over Agent writes. A write that widens what an agent may do, touches secrets, deletes data or spends money always asks.",
-    "set.workspace.approvals_policy.o.install": "As everywhere",
-    "set.workspace.approvals_policy.o.auto": "Run, no note",
-    "set.workspace.approvals_policy.o.notify": "Run and tell me",
-    "set.workspace.approvals_policy.o.ask": "Ask me",
+      "Ask me first: a card waits for your Allow. Just do it: it's listed in the bell's history, and nothing pops up. Secrets, deletes, money and anything that gives an agent more power always ask.",
+    "set.workspace.approvals_policy.o.auto": "Just do it",
+    "set.workspace.approvals_policy.o.ask": "Ask me first",
+    "set.workspace.approvals_policy.here": "Set for this project.",
+    "set.workspace.approvals_policy.same": "Same as all projects.",
+    "set.workspace.approvals_policy.follow": "Follow all projects",
     "set.workspace.approvals_watch": "Watched here",
     "set.workspace.approvals_watch.d":
       "An agent's write on any of these asks you first, whatever its kind. Comma-separated: project:<name>, repo:<name>, service:<repo>/<name>, persona:<id>, agent:<id>, or a bare name.",
@@ -2732,10 +2733,9 @@
       "Kinds of agent write that always ask you in this project. Comma-separated, for example repo_clone, service_try.",
     "set.agents.approvals_policy": "Agent writes",
     "set.agents.approvals_policy.d":
-      "What an agent may do without your Allow. Run and tell me: it runs, and your updates say so. A write that widens what an agent may do, touches secrets, deletes data or spends money always asks, as does one on something you watch or pinned.",
-    "set.agents.approvals_policy.o.auto": "Run, no note",
-    "set.agents.approvals_policy.o.notify": "Run and tell me",
-    "set.agents.approvals_policy.o.ask": "Ask me",
+      "Ask me first: a card waits for your Allow. Just do it: it's listed in the bell's history, and nothing pops up. Secrets, deletes, money and anything that gives an agent more power always ask.",
+    "set.agents.approvals_policy.o.auto": "Just do it",
+    "set.agents.approvals_policy.o.ask": "Ask me first",
     "set.agents.approvals_watch": "Watched",
     "set.agents.approvals_watch.d":
       "An agent's write on any of these asks you first, whatever its kind; so does one on a repo or service you pinned. Comma-separated: project:<name>, repo:<name>, service:<repo>/<name>, persona:<id>, agent:<id>, or a bare name.",
@@ -4356,7 +4356,7 @@
       "{n} agent stopped on another login's conversation",
     "bell.m.trustDeclined":
       "{name}: Didn't start: this folder isn't trusted. Resume and choose Yes.",
-    "bell.m.policyRan": "{name} did this without your Allow: {what}",
+    "bell.m.policyRan": "Done for you: {name} {what}",
     "bell.m.heldAllow": "{name} waits for your Allow: {what}",
     "bell.m.heldWithdrawn":
       "{name} withdrew its request: {what}. Withdrawn: {reason}",

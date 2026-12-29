@@ -426,7 +426,7 @@ export async function askHeld(
     );
     if (r.ok) a = r.approval;
     const failed = (a.result as { ok?: unknown } | undefined)?.ok === false;
-    if (r.ok && ran?.kind === "notify" && !failed)
+    if (r.ok && ran && !failed)
       try {
         deps.notify?.(a, project, ran.from);
       } catch {
@@ -823,7 +823,7 @@ export function notePolicyRun(
     kind: "service",
     subject: `record:approval-${a.id}`,
     scope: `workspace/${project ?? "den-server"}`,
-    text: `${name} did this without your Allow: ${a.summary}`,
+    text: `Done for you: ${name} ${a.summary}`,
     msg: { key: "bell.m.policyRan", vars: { name, what: a.summary } },
     link: "/agents",
   });
