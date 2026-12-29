@@ -38,6 +38,12 @@ export interface CoachMountOptions {
 const KEY = ["coach", "page"] as const;
 const RECHECK_MS = 3000;
 
+const worsened = (kind: string, im: CoachImprovedShape): boolean =>
+  im.before !== null &&
+  im.after !== null &&
+  im.after !== im.before &&
+  im.after < im.before === (kind === "ask_r12");
+
 function changeText(
   o: CoachMountOptions,
   kind: string,
@@ -195,7 +201,10 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
           {t("co.pg.where", { agent: f.agent, project: f.project })}
         </small>
         {im && (
-          <p className="cp-im" data-improved="">
+          <p
+            className={worsened(f.kind, im) ? "cp-im cp-worse" : "cp-im"}
+            data-improved=""
+          >
             {changeText(o, f.kind, im)}
           </p>
         )}

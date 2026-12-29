@@ -148,6 +148,19 @@ describe("Coach Apply", () => {
       report.ranAt = new Date(Date.now() + 60_000).toISOString();
       fs.writeFileSync(latest, JSON.stringify(report));
       const undo = p.locator(`${scope} [data-act="coach-unapply"]`);
+      links[ID].was = 99;
+      fs.writeFileSync(applies, JSON.stringify(links));
+      await p.reload();
+      await undo.waitFor({ timeout: 20_000 });
+      const better = p.locator(`${scope} [data-improved]`);
+      await better.waitFor();
+      expect(
+        await better.evaluate((el) => el.classList.contains("cp-worse")),
+      ).toBe(false);
+      links[ID].was = 40;
+      fs.writeFileSync(applies, JSON.stringify(links));
+      await p.reload();
+      await undo.waitFor({ timeout: 20_000 });
       const file = path.join(s!.stateDir, "personas", `${persona}.md`);
       const edited = fs
         .readFileSync(file, "utf-8")
@@ -167,6 +180,54 @@ describe("Coach Apply", () => {
           });
         }
       };
+      const line = p.locator(`${scope} [data-improved]`);
+      const look = () =>
+        line.evaluate((el) => {
+          const rgb = (v: string) =>
+            v
+              .match(/[\d.]+/g)!
+              .slice(0, 3)
+              .map(Number);
+          const lum = (v: string) => {
+            const [r, g, b] = rgb(v).map((n) => {
+              const c = n / 255;
+              return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+          };
+          const probe = document.createElement("i");
+          el.append(probe);
+          const token = (name: string) => {
+            probe.style.color = `var(${name})`;
+            return getComputedStyle(probe).color;
+          };
+          const [warn, ok] = [token("--warn"), token("--ok")];
+          probe.remove();
+          let back: Element | null = el;
+          while (
+            back &&
+            /rgba\(.*, 0\)|transparent/.test(
+              getComputedStyle(back).backgroundColor,
+            )
+          )
+            back = back.parentElement;
+          const color = getComputedStyle(el).color;
+          const [hi, lo] = [
+            lum(color),
+            lum(getComputedStyle(back!).backgroundColor),
+          ].sort((x, y) => y - x);
+          return {
+            worse: el.classList.contains("cp-worse"),
+            is: color === warn ? "warn" : color === ok ? "ok" : color,
+            contrast: (hi! + 0.05) / (lo! + 0.05),
+          };
+        });
+      for (const theme of ["light", "dark"] as const) {
+        await p.emulateMedia({ colorScheme: theme });
+        const got = await look();
+        expect([got.worse, got.is]).toEqual([true, "warn"]);
+        expect(got.contrast).toBeGreaterThanOrEqual(4.5);
+      }
       await shoot("worse");
       await undo.click();
       const note = p.locator(`${scope} [data-note="coach-undo-refused"]`);

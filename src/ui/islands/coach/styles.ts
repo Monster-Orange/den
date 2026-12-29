@@ -18,6 +18,7 @@ export const COACH_CSS = `
 .cp-ft p{margin:2px 0}
 .cp-ft small{color:var(--muted);overflow-wrap:anywhere}
 .cp-im{color:var(--ok)}
+.cp-im.cp-worse{color:var(--warn)}
 .cp-fb{display:flex;gap:8px;flex:none;align-items:center}
 .cp-fb .den-btn{min-height:36px}
 .cp-said{color:var(--ok)}
