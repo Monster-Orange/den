@@ -65,12 +65,13 @@ async function open(
   e: Engine,
   viewport: { width: number; height: number },
   from: string,
+  entry: object = ENTRY,
 ): Promise<Page> {
   const ctx = await browsers[e]!.newContext({
     viewport,
     reducedMotion: "reduce",
   });
-  await ctx.route(/\/api\/changelog(\?|$)/, (r) => r.fulfill({ json: [ENTRY] }));
+  await ctx.route(/\/api\/changelog(\?|$)/, (r) => r.fulfill({ json: [entry] }));
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base, from);
   await p.waitForFunction("typeof window.openChangelog === 'function'");
@@ -135,6 +136,30 @@ describe("issue 3515: a link in a release note", () => {
         row,
       );
       expect(went).toContain(TARGET);
+      await p.context().close();
+    },
+    60_000,
+  );
+
+  it.each(CASES)(
+    "%s at %i: following a link to the same page closes the pop-up",
+    async (e, _w, viewport) => {
+      if (skip()) return;
+      const p = await open(e, viewport, "/", {
+        ...ENTRY,
+        sections: { Fixed: [{ text: "[h](/?ws=north#seen)", sub: [] }] },
+      });
+      await p.waitForFunction("location.search === '?ws=north'");
+      await p.evaluate("window.__same = true");
+      await p.click('dialog#cl-overlay a[href="/?ws=north#seen"]');
+      await p.waitForSelector("dialog#cl-overlay[open]", {
+        state: "detached",
+        timeout: 5_000,
+      });
+      expect(await p.evaluate("[window.__same, location.hash]")).toEqual([
+        true,
+        "#seen",
+      ]);
       await p.context().close();
     },
     60_000,
