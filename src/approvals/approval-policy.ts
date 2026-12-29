@@ -116,6 +116,11 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "critical",
     why: "gives a teammate's Hub persona its own mode and commands: only the person allows that (issue 2344)",
   },
+  hub_skill_allow: {
+    personal: "keep",
+    risk: "critical",
+    why: "gives agents a new version of a Hub skill, code included: only the person allows that (issue 2788)",
+  },
   persona_copy_all: {
     personal: "keep",
     risk: "critical",

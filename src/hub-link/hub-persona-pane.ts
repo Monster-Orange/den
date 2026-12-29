@@ -28,7 +28,7 @@ import {
 } from "./hub-personas.js";
 import { noteUnapproved } from "./hub-persona-notes.js";
 import { reportPersonaUse, type LinkedHub } from "./hub-persona-use.js";
-import { syncHubSkills } from "./hub-skills.js";
+import { syncHubSkills, type HubSkillsSync } from "./hub-skills.js";
 
 export interface HubPanePersona {
   version: number;
@@ -138,11 +138,16 @@ export async function refreshHubPersonas(): Promise<void> {
   const got = await onLinkedHub(syncAndReport, { disconnected: "clear" });
   if (got) noteUnapproved(getStateDir(), got);
 }
-export async function refreshHubSkills(): Promise<void> {
+export async function refreshHubSkills(): Promise<
+  HubSkillsSync | undefined
+> {
   const user = readUserConfig();
-  if (!skillsFromHubOn(user)) return clearHubSkills(getStateDir());
+  if (!skillsFromHubOn(user)) {
+    clearHubSkills(getStateDir());
+    return undefined;
+  }
   const askFirst = newTextVersionsMode(user) === "ask";
-  await onLinkedHub((dir, hub) => syncHubSkills(dir, hub, { askFirst }));
+  return onLinkedHub((dir, hub) => syncHubSkills(dir, hub, { askFirst }));
 }
 
 export interface CopySource {

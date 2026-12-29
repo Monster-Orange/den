@@ -838,12 +838,10 @@
     "busy.edgeW": "エッジを起動しています…",
     "busy.edgeS": "エッジを起動しました",
     "busy.edgeF": "エッジを起動できませんでした。",
-    "edge.adopted.title":
-      "この edge は den-edge が管理しています",
+    "edge.adopted.title": "この edge は den-edge が管理しています",
     "edge.adopted.line":
       "この edge は den-edge が管理しているため、Den は変更しません。戻すには、den-edge で引き継ぎを取り消してください。Den のサインイン用 Cookie は Web ポートごとの名前で、そのポートが変わることがあるため、もう一度サインインが必要になる場合があります。",
-    "edge.adopted.docs":
-      "取り消し方",
+    "edge.adopted.docs": "取り消し方",
     "busy.testPersonW": "テスト用の人物を設定しています…",
     "busy.testPersonS": "テスト用の人物を設定しました",
     "busy.testPersonF": "テスト用の人物を設定できませんでした。",
@@ -1975,10 +1973,10 @@
       "オンにすると、Hub に接続したプロジェクトで Den が起動するすべてのエージェントの指示にデリバリーループが入ります。要件ドキュメントは Hub に、issue は完全な形でリンク、レビューとフィードバックは Hub のスレッドで、ステータスは git から。オフにすると、プロジェクトがオンにしない限り、ここのすべてのプロジェクトで外れます。エージェントの次の起動から反映されます。",
     "set.agents.hub_skills": "Hub のスキル",
     "set.agents.hub_skills.d":
-      "オン（Hub を接続したときの既定）にすると、Den は Hub で承認されたスキルのコピーを保持し、Claude Code エージェントに次の起動時に渡します。コードを含むバージョンは、会社のオーナーまたは管理者が Hub で承認した場合にのみ渡されます。オフの場合、Den は何も取得せず、何も渡しません。",
-    "set.agents.hub_new_text_versions": "新しいテキストのバージョン",
+      "オン（Hub を接続したときの既定）にすると、Den は Hub で承認されたスキルのコピーを保持し、Claude Code エージェントに次の起動時に渡します。コードを含むバージョンは、オーナーまたは管理者が Hub でそのコードを承認するとエージェントに渡されます。オフの場合、Den は何も取得せず、何も渡しません。",
+    "set.agents.hub_new_text_versions": "新しいバージョン",
     "set.agents.hub_new_text_versions.d":
-      "共有ペルソナのテキストに、承認された新しいバージョンが出たときの Den の動作です。承認されたら使う: エージェントは次の起動で取り込みます。先に確認する: 新しいバージョンを許可するまで、Den はエージェントを今のバージョンのままにします。より多くの権限を求めるバージョンは、常にあなたの許可を待ちます。__DEN_CLI__ config hub.new_text_versions=auto",
+      "共有のペルソナやスキルに、承認された新しいバージョンが出たときの Den の動作です。承認されたら使う: エージェントは次の起動で取り込みます。先に確認する: テキストでもコードでも、新しいバージョンを許可するまでエージェントは今のバージョンを使い続けます。__DEN_CLI__ config hub.new_text_versions=auto",
     "set.agents.hub_new_text_versions.o.auto": "承認されたら使う",
     "set.agents.hub_new_text_versions.o.ask": "先に確認する",
     "set.agents.hub_delivery_max_queue_days": "Hub の項目を保持する日数",
@@ -3064,7 +3062,8 @@
     "set.workspace.agents_mode.d":
       "このプロジェクトのエージェントが動くモードで、Den 全体の既定より優先されます。優先順位: エージェント独自の設定、次にプロジェクト、次に Den 全体の既定、最後にペルソナ。下に各エージェントのモードとその出どころを示します。変更は実行中のエージェントにもターンの後で自動的に届きます。",
     "set.workspace.agent_reads": "各エージェントがほかに読めるもの",
-    "set.workspace.agent_reads.d": "サンドボックス内のエージェントは、このプロジェクトの主なフォルダーを読みます。ここにフォルダーを追加すると、そのエージェントも読めるようになります。Den 自身のファイル、鍵、シークレットは追加できません。エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
+    "set.workspace.agent_reads.d":
+      "サンドボックス内のエージェントは、このプロジェクトの主なフォルダーを読みます。ここにフォルダーを追加すると、そのエージェントも読めるようになります。Den 自身のファイル、鍵、シークレットは追加できません。エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
     "reads.none": "なし",
     "reads.count": "{n} 件を許可",
     "reads.coach": "{when} にあなたが許可（Coach から）",
@@ -3448,6 +3447,51 @@
     "pe.hub.empty": "まだ誰もペルソナを共有していません。",
     "pe.hub.new": "Hub で新規ペルソナ",
     "pe.hub.open": "Hub で開く",
+    "set.agents.hub_skill_waits": "待機中のスキルのバージョン",
+    "set.agents.hub_skill_waits.d":
+      "あなたの許可、または Hub での承認を待っている Hub のスキルのバージョンです。",
+    "set.hsw.on": "v{m} を使用中",
+    "set.hsw.waitOn.allow":
+      "バージョン {n} はあなたの許可を待っています。それまでエージェントはバージョン {m} を使います。",
+    "set.hsw.wait.allow": "バージョン {n} はあなたの許可を待っています。",
+    "set.hsw.waitOn.hub":
+      "バージョン {n} は、オーナーまたは管理者が Hub でコードを承認するのを待っています。それまでエージェントはバージョン {m} を使います。",
+    "set.hsw.wait.hub":
+      "バージョン {n} は、オーナーまたは管理者が Hub でコードを承認するのを待っています。",
+    "set.hsw.text": "テキストのみ。",
+    "set.hsw.approved":
+      "コードを追加します。Hub でオーナーまたは管理者が承認済みです。",
+    "set.hsw.code": "コードを追加します。",
+    "set.hsw.changed": "変更: {files}",
+    "set.hsw.added": "追加: {files}",
+    "set.hsw.more": "ほか {k} 件",
+    "set.hsw.allow": "許可…",
+    "set.hsw.open": "Hub で開く",
+    "set.hsw.approve": "Hub で承認",
+    "set.hsw.empty":
+      "待っているものはありません。エージェントは各スキルの承認済みの最新バージョンを使います。",
+    "set.hsw.loading": "読み込み中…",
+    "set.hsw.unreachable":
+      "Hub に接続できなかったため、この一覧は古い可能性があります。エージェントは現在のバージョンを使い続けます。",
+    "set.hsw.retry": "再試行",
+    "set.hsw.allowed":
+      "{name} v{n} を許可しました。エージェントは次の起動で取り込みます。",
+    "ap.do.hub_skill_allow": "{name} v{version} はコードを追加します",
+    "ap.do.hub_skill_allow.text":
+      "{name} v{version} に新しいテキストがあります",
+    "crit.k.hub_skill_allow": "Hub のスキルの新しいバージョンを許可",
+    "ap.det.hub_skill_allow.changed": "変更: {files}",
+    "ap.det.hub_skill_allow.added": "追加: {files}",
+    "ap.det.hub_skill_allow.changes": "Hub で変更を見る ↗",
+    "ap.det.hub_skill_allow.code":
+      "このコードはオーナーまたは管理者が Hub で承認しました。エージェントはスキルを使うときに実行できます。",
+    "ap.det.hub_skill_allow.text":
+      "変わるのはテキストだけです。コードは含まず、新しい権限も求めません。",
+    "ap.det.hub_skill_allow.until":
+      "許可するまでエージェントは v{on} を使います。許可すると、各エージェントは次の起動で v{version} を取り込みます。",
+    "ap.det.hub_skill_allow.then":
+      "許可すると、各エージェントは次の起動で v{version} を取り込みます。",
+    "ap.det.hub_skill_allow.here": "この Den だけで確認しています。",
     "pe.hub.onlyYou": "自分のみ",
     "pe.hub.team": "選んだ人",
     "pe.hub.everyone": "全員",
@@ -4311,12 +4355,16 @@
     "co.ap.will.allow":
       "{agent} が {rule} を確認なしで実行できるようにします。",
     "co.im.read": "{agent} に {path} の読み取りを許可する",
-    "co.im.read.file": "{agent} に {path} の読み取りを許可する（このファイルのみ）",
+    "co.im.read.file":
+      "{agent} に {path} の読み取りを許可する（このファイルのみ）",
     "co.im.read.link": "{agent} のサンドボックス設定",
-    "co.im.worktrees": "エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
-    "co.ap.will.read": "{agent} に {path} の読み取りを許可します。{agent} が読める範囲が広がるため、先にベルで許可を求めます。",
+    "co.im.worktrees":
+      "エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
+    "co.ap.will.read":
+      "{agent} に {path} の読み取りを許可します。{agent} が読める範囲が広がるため、先にベルで許可を求めます。",
     "co.ap.waiting.reads": "{paths} の読み取りはあなたの許可待ちです。",
-    "co.ap.waiting.reads.lines": "ペルソナの行は追加されました。{paths} の読み取りはあなたの許可待ちです。",
+    "co.ap.waiting.reads.lines":
+      "ペルソナの行は追加されました。{paths} の読み取りはあなたの許可待ちです。",
     "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
     "co.im.editLabel": "追加する文章",
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",

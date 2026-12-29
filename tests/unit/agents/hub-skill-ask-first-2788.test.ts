@@ -17,6 +17,7 @@ interface Offer {
   version: number;
   body: string;
   code?: boolean;
+  broken?: boolean;
 }
 
 const row = (o: Offer) => ({
@@ -37,7 +38,7 @@ function hub() {
     recalled: [] as { skill: string; version: number }[],
     fetch: (async (u: string, init: RequestInit) => {
       if (u.includes("/files/")) {
-        const o = h.offers.find((x) => u.endsWith(sha(x.body)));
+        const o = h.offers.find((x) => !x.broken && u.endsWith(sha(x.body)));
         return new Response(o?.body ?? "", { status: o ? 200 : 404 });
       }
       const tag = (init.headers as Record<string, string>)["If-None-Match"];
@@ -122,6 +123,31 @@ describe("2788: with Ask me first a new skill version waits for the person", () 
     h.recalled = [{ skill: "acme:ours", version: 1 }];
     await sync(h, true);
     expect([inUse(), waiting()]).toEqual([[], [3]]);
+    await sync(h, true);
+    h.offers = [{ version: 4, body: "four\n" }];
+    await sync(h, true);
+    expect([inUse(), waiting()]).toEqual([[], [4]]);
+  });
+
+  const BROKEN = { version: 3, body: "three\n", broken: true };
+  const recall = (version: number) => ({ skill: "acme:ours", version });
+
+  it("drops a waiting version Hub recalled, and refuses its Allow", async () => {
+    const h = await onV1();
+    const grant = hubSkillGrant(readHubSkills(d).waiting![0]);
+    h.offers = [BROKEN];
+    h.recalled = [recall(2)];
+    await sync(h, true);
+    expect([inUse(), waiting()]).toEqual([[1], []]);
+    expect(allowHubSkill(d, "acme:ours", grant)).toBe(false);
+  });
+
+  it("still asks after both versions it had are recalled", async () => {
+    const h = await onV1();
+    h.offers = [BROKEN];
+    h.recalled = [recall(1), recall(2)];
+    await sync(h, true);
+    expect([inUse(), waiting()]).toEqual([[], []]);
     await sync(h, true);
     h.offers = [{ version: 4, body: "four\n" }];
     await sync(h, true);

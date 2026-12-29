@@ -309,6 +309,13 @@
       "src/agents/hub-persona-routes.ts",
       "src/agents/hub-persona-copy-all.ts"
     ],
+    "tests/unit/server/hub-skill-waits-2788.browser.test.ts": [
+      "src/settings/ui/settings-ui-hub-skill-waits.js",
+      "src/settings/ui/settings-rows-agents.js",
+      "src/agents/hub-skill-waits.ts",
+      "src/hub-link/hub-skills.ts",
+      "src/ui/server/public/card-lines.js"
+    ],
     "tests/unit/server/persona-pane-2344.browser.test.ts": [
       "src/ui/server/public/persona-pane.js",
       "src/ui/server/public/persona-ui.js",

@@ -97,6 +97,7 @@ export interface HeldActionDeps extends host.HostHeldDeps {
   eventFeedRemove?: HeldOp;
   agentMode?: HeldOp;
   hubPersonaAllow?: HeldOp;
+  hubSkillAllow?: HeldOp;
   personaCopyAll?: HeldOp;
   agentSandbox?: HeldOp;
   agentRead?: HeldOp;
@@ -577,6 +578,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
   const hubConnect = op(d.hubAddress, "this Den can't set Hub's address here");
   const hubCreate = op(d.hubCreate, "this Den can't ask Hub for projects here");
   const hubAllow = op(d.hubPersonaAllow, "this Den can't allow this here");
+  const skillAllow = op(d.hubSkillAllow, "this Den can't allow this here");
   const copyAll = op(d.personaCopyAll, "this Den can't copy personas here");
   const hubLink: HeldAction = {
     check: (a, who) =>
@@ -1076,6 +1078,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     agent_folder: agentFolder,
     agent_mode: agentMode,
     persona_hub_allow: hubAllow,
+    hub_skill_allow: skillAllow,
     persona_copy_all: hubBound(copyAll),
     agent_sandbox_set: agentSandbox,
     agent_read_allow: agentRead,

@@ -867,12 +867,10 @@
     "busy.edgeW": "Iniciando el edge…",
     "busy.edgeS": "Edge iniciado",
     "busy.edgeF": "El edge no se inició.",
-    "edge.adopted.title":
-      "den-edge gestiona ahora este edge",
+    "edge.adopted.title": "den-edge gestiona ahora este edge",
     "edge.adopted.line":
       "den-edge gestiona ahora este edge, así que Den no lo cambia. Para devolverlo, deshaz el traspaso en den-edge. Puede que haya que volver a iniciar sesión, porque la cookie de inicio de sesión de Den lleva el nombre de su puerto web y ese puerto puede cambiar.",
-    "edge.adopted.docs":
-      "Cómo deshacerlo",
+    "edge.adopted.docs": "Cómo deshacerlo",
     "busy.testPersonW": "Configurando la persona de prueba…",
     "busy.testPersonS": "Persona de prueba configurada",
     "busy.testPersonF": "La persona de prueba no se configuró.",
@@ -2047,10 +2045,10 @@
       "Activado, cada agente que Den inicia en un proyecto conectado a Hub recibe el ciclo de entrega en sus instrucciones: documentos de requisitos en Hub, issues enlazados completos, revisión y comentarios en los hilos de Hub, estado desde git. Desactivado para todos los proyectos de aquí, salvo que un proyecto lo active. Llega a un agente en su próximo inicio.",
     "set.agents.hub_skills": "Habilidades desde Hub",
     "set.agents.hub_skills.d":
-      "Activado, que es lo predeterminado al enlazar un Hub: Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código solo se entrega cuando el propietario o un administrador de tu empresa la ha aprobado en Hub. Desactivado, Den no descarga ni entrega ninguna.",
-    "set.agents.hub_new_text_versions": "Versiones nuevas del texto",
+      "Activado, que es lo predeterminado al enlazar un Hub: Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión con código llega a los agentes cuando un propietario o administrador aprueba su código en Hub. Desactivado, Den no descarga ni entrega ninguna.",
+    "set.agents.hub_new_text_versions": "Versiones nuevas",
     "set.agents.hub_new_text_versions.d":
-      "Qué hace Den con una versión aprobada más nueva del texto de una persona compartida. Usarlas cuando se aprueban: un agente la toma en su próximo inicio. Preguntarme primero: Den mantiene al agente en la versión que tiene hasta que permitas la nueva. Una versión que pide más permisos siempre espera a que tú decidas. __DEN_CLI__ config hub.new_text_versions=auto",
+      "Qué hace Den con una versión aprobada más nueva de una persona o habilidad compartida. Usarlas cuando se aprueban: un agente la toma en su próximo inicio. Preguntarme primero: los agentes conservan la versión que tienen hasta que permitas la nueva, sea de texto o de código. __DEN_CLI__ config hub.new_text_versions=auto",
     "set.agents.hub_new_text_versions.o.auto": "Usarlas cuando se aprueban",
     "set.agents.hub_new_text_versions.o.ask": "Preguntarme primero",
     "set.agents.hub_delivery_max_queue_days":
@@ -3153,7 +3151,8 @@
     "set.workspace.agents_mode.d":
       "El modo en que funcionan los agentes de este proyecto, por encima del valor por defecto de todo Den. Cuál gana: el propio ajuste de un agente, luego el proyecto, luego el valor por defecto de todo Den, luego su persona. Cada agente dice abajo su modo y de dónde viene. Un cambio llega a los agentes en marcha después de su turno, solo.",
     "set.workspace.agent_reads": "Qué más puede leer cada agente",
-    "set.workspace.agent_reads.d": "Los agentes aislados leen las carpetas principales de este proyecto. Añade aquí una carpeta para que un agente también la lea. No se pueden añadir los archivos, claves ni secretos de Den. Los agentes pueden leer todos los árboles de trabajo de este proyecto.",
+    "set.workspace.agent_reads.d":
+      "Los agentes aislados leen las carpetas principales de este proyecto. Añade aquí una carpeta para que un agente también la lea. No se pueden añadir los archivos, claves ni secretos de Den. Los agentes pueden leer todos los árboles de trabajo de este proyecto.",
     "reads.none": "ninguna",
     "reads.count": "{n} permitidas",
     "reads.coach": "Permitido por ti, {when}, desde Coach",
@@ -3546,6 +3545,51 @@
     "pe.hub.empty": "Nadie ha compartido una persona contigo todavía.",
     "pe.hub.new": "Nueva persona en Hub",
     "pe.hub.open": "Abrir en Hub",
+    "set.agents.hub_skill_waits": "Versiones de habilidades en espera",
+    "set.agents.hub_skill_waits.d":
+      "Versiones de habilidades de Hub que esperan tu permiso o una aprobación en Hub.",
+    "set.hsw.on": "en v{m}",
+    "set.hsw.waitOn.allow":
+      "La versión {n} espera tu permiso. Hasta entonces los agentes usan la versión {m}.",
+    "set.hsw.wait.allow": "La versión {n} espera tu permiso.",
+    "set.hsw.waitOn.hub":
+      "La versión {n} espera a que un propietario o administrador apruebe su código en Hub. Hasta entonces los agentes usan la versión {m}.",
+    "set.hsw.wait.hub":
+      "La versión {n} espera a que un propietario o administrador apruebe su código en Hub.",
+    "set.hsw.text": "Solo texto.",
+    "set.hsw.approved":
+      "Añade código, aprobado en Hub por un propietario o administrador.",
+    "set.hsw.code": "Añade código.",
+    "set.hsw.changed": "Cambiados: {files}",
+    "set.hsw.added": "añadidos: {files}",
+    "set.hsw.more": "y {k} más",
+    "set.hsw.allow": "Permitir…",
+    "set.hsw.open": "Abrir en Hub",
+    "set.hsw.approve": "Aprobar en Hub",
+    "set.hsw.empty":
+      "No hay nada en espera. Los agentes usan la versión aprobada más reciente de cada habilidad.",
+    "set.hsw.loading": "Cargando…",
+    "set.hsw.unreachable":
+      "No se pudo contactar con Hub, así que esta lista puede estar desactualizada. Los agentes conservan las versiones que tienen.",
+    "set.hsw.retry": "Reintentar",
+    "set.hsw.allowed":
+      "{name} v{n} está permitida. Los agentes la toman en su próximo inicio.",
+    "ap.do.hub_skill_allow": "{name} v{version} añade código",
+    "ap.do.hub_skill_allow.text": "{name} v{version} tiene texto nuevo",
+    "crit.k.hub_skill_allow":
+      "Permitir una versión nueva de una habilidad de Hub",
+    "ap.det.hub_skill_allow.changed": "Cambiados: {files}.",
+    "ap.det.hub_skill_allow.added": "Añadidos: {files}.",
+    "ap.det.hub_skill_allow.changes": "Ver los cambios en Hub ↗",
+    "ap.det.hub_skill_allow.code":
+      "Un propietario o administrador aprobó este código en Hub. Los agentes pueden ejecutarlo al usar la habilidad.",
+    "ap.det.hub_skill_allow.text":
+      "Solo cambia el texto. No trae código ni pide permisos nuevos.",
+    "ap.det.hub_skill_allow.until":
+      "Hasta que la permitas, los agentes usan v{on}. Una vez permitida, cada agente toma v{version} en su próximo inicio.",
+    "ap.det.hub_skill_allow.then":
+      "Una vez permitida, cada agente toma v{version} en su próximo inicio.",
+    "ap.det.hub_skill_allow.here": "Se pregunta solo en este Den.",
     "pe.hub.onlyYou": "Solo tú",
     "pe.hub.team": "Gente elegida",
     "pe.hub.everyone": "Todos",
@@ -4464,10 +4508,13 @@
     "co.im.read": "Permitir que {agent} lea {path}",
     "co.im.read.file": "Permitir que {agent} lea {path} (solo este archivo)",
     "co.im.read.link": "Ajuste de aislamiento de {agent}",
-    "co.im.worktrees": "Los agentes pueden leer todos los árboles de trabajo de este proyecto.",
-    "co.ap.will.read": "Permitir que {agent} lea {path}. Primero te pide permiso en la campana, porque amplía lo que {agent} puede leer.",
+    "co.im.worktrees":
+      "Los agentes pueden leer todos los árboles de trabajo de este proyecto.",
+    "co.ap.will.read":
+      "Permitir que {agent} lea {path}. Primero te pide permiso en la campana, porque amplía lo que {agent} puede leer.",
     "co.ap.waiting.reads": "La lectura de {paths} espera tu permiso.",
-    "co.ap.waiting.reads.lines": "Las líneas de la persona ya están. La lectura de {paths} espera tu permiso.",
+    "co.ap.waiting.reads.lines":
+      "Las líneas de la persona ya están. La lectura de {paths} espera tu permiso.",
     "co.ap.will": "Aplicar hará esto:",
     "co.ap.will.line":
       "Añadir la línea de arriba a la persona {persona}. {agent} la sigue desde su próximo inicio.",

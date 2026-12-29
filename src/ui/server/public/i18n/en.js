@@ -1770,12 +1770,10 @@
     "busy.edgeW": "Starting the edge…",
     "busy.edgeS": "Edge started",
     "busy.edgeF": "The edge didn't start.",
-    "edge.adopted.title":
-      "den-edge runs this edge now",
+    "edge.adopted.title": "den-edge runs this edge now",
     "edge.adopted.line":
       "den-edge runs this edge now, so Den won't change it. To give it back, undo the takeover in den-edge. People may need to sign in again, because Den's sign-in cookie is named after its web port, and that port can change.",
-    "edge.adopted.docs":
-      "How to undo",
+    "edge.adopted.docs": "How to undo",
     "busy.testPersonW": "Setting up the test person…",
     "busy.testPersonS": "Test person set up",
     "busy.testPersonF": "The test person wasn't set up.",
@@ -3839,7 +3837,8 @@
     "set.workspace.agents_mode.d":
       "The mode this project's agents run in, over the Den-wide default. Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona. Each agent below says its mode and where it comes from. A change reaches running agents after their turn, on its own.",
     "set.workspace.agent_reads": "What each agent may also read",
-    "set.workspace.agent_reads.d": "Agents in the sandbox read this project's main folders. Add a folder here to let one agent read it too. Den's own files, keys and secrets can't be added. Agents can read every worktree of this project.",
+    "set.workspace.agent_reads.d":
+      "Agents in the sandbox read this project's main folders. Add a folder here to let one agent read it too. Den's own files, keys and secrets can't be added. Agents can read every worktree of this project.",
     "reads.none": "none",
     "reads.count": "{n} allowed",
     "reads.coach": "Allowed by you, {when}, from Coach",
@@ -4959,9 +4958,11 @@
     "co.im.read.file": "Let {agent} read {path} (this file only)",
     "co.im.read.link": "Sandbox setting for {agent}",
     "co.im.worktrees": "Agents can read every worktree of this project.",
-    "co.ap.will.read": "Let {agent} read {path}. This asks for your Allow in the bell first, because it widens what {agent} may read.",
+    "co.ap.will.read":
+      "Let {agent} read {path}. This asks for your Allow in the bell first, because it widens what {agent} may read.",
     "co.ap.waiting.reads": "Reading {paths} waits for your Allow.",
-    "co.ap.waiting.reads.lines": "The persona lines are in. Reading {paths} waits for your Allow.",
+    "co.ap.waiting.reads.lines":
+      "The persona lines are in. Reading {paths} waits for your Allow.",
     "co.ap.will": "Apply will:",
     "co.ap.will.line":
       "Add the line above to the {persona} persona. {agent} follows it from its next start.",
@@ -6019,6 +6020,49 @@
     "pe.hub.empty": "Nobody has shared a persona with you yet.",
     "pe.hub.new": "New persona in Hub",
     "pe.hub.open": "Open in Hub",
+    "set.agents.hub_skill_waits": "Skill versions waiting",
+    "set.agents.hub_skill_waits.d":
+      "Skill versions from Hub that wait for your Allow, or for approval on Hub.",
+    "set.hsw.on": "on v{m}",
+    "set.hsw.waitOn.allow":
+      "Version {n} waits for your Allow. Agents use version {m} until then.",
+    "set.hsw.wait.allow": "Version {n} waits for your Allow.",
+    "set.hsw.waitOn.hub":
+      "Version {n} waits for an Owner or Admin to approve its code on Hub. Agents use version {m} until then.",
+    "set.hsw.wait.hub":
+      "Version {n} waits for an Owner or Admin to approve its code on Hub.",
+    "set.hsw.text": "Text only.",
+    "set.hsw.approved": "Adds code, approved on Hub by an Owner or Admin.",
+    "set.hsw.code": "Adds code.",
+    "set.hsw.changed": "Changed {files}",
+    "set.hsw.added": "added {files}",
+    "set.hsw.more": "and {k} more",
+    "set.hsw.allow": "Allow…",
+    "set.hsw.open": "Open in Hub",
+    "set.hsw.approve": "Approve on Hub",
+    "set.hsw.empty":
+      "Nothing waits. Agents use the newest approved version of each skill.",
+    "set.hsw.loading": "Loading…",
+    "set.hsw.unreachable":
+      "Couldn't reach Hub, so this list may be out of date. Agents keep the versions they have.",
+    "set.hsw.retry": "Try again",
+    "set.hsw.allowed":
+      "{name} v{n} is allowed. Agents take it at their next start.",
+    "ap.do.hub_skill_allow": "{name} v{version} adds code",
+    "ap.do.hub_skill_allow.text": "{name} v{version} has new text",
+    "crit.k.hub_skill_allow": "Allow a new version of a Hub skill",
+    "ap.det.hub_skill_allow.changed": "Changed {files}.",
+    "ap.det.hub_skill_allow.added": "Added {files}.",
+    "ap.det.hub_skill_allow.changes": "See the changes on Hub ↗",
+    "ap.det.hub_skill_allow.code":
+      "An Owner or Admin approved this code on Hub. Agents can run it when they use the skill.",
+    "ap.det.hub_skill_allow.text":
+      "Only the text changes. It carries no code and asks for no new permission.",
+    "ap.det.hub_skill_allow.until":
+      "Until you allow it, agents use v{on}. Once allowed, each agent takes v{version} at its next start.",
+    "ap.det.hub_skill_allow.then":
+      "Once allowed, each agent takes v{version} at its next start.",
+    "ap.det.hub_skill_allow.here": "Asked on this Den only.",
     "pe.hub.onlyYou": "Only you",
     "pe.hub.team": "Chosen people",
     "pe.hub.everyone": "Everyone",
@@ -6208,10 +6252,10 @@
     "phm.healthBadMany": "Den’s health · {n} problems",
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
-      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is given only once your company's Owner or Admin has approved it on Hub. Off, Den fetches none and gives none.",
-    "set.agents.hub_new_text_versions": "New text versions",
+      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version with code reaches agents once an Owner or Admin approves its code on Hub. Off, Den fetches none and gives none.",
+    "set.agents.hub_new_text_versions": "New versions",
     "set.agents.hub_new_text_versions.d":
-      "What Den does with a newer approved version of a shared persona's text. Use them when they're approved: an agent takes it at its next start. Ask me first: Den holds the agent on the version it has until you allow the new one. A version that asks for more permission always waits for you. __DEN_CLI__ config hub.new_text_versions=auto",
+      "What Den does with a newer approved version of a shared persona or skill. Use them when they're approved: an agent takes it at its next start. Ask me first: agents keep the version they have until you allow the new one, text or code. __DEN_CLI__ config hub.new_text_versions=auto",
     "set.agents.hub_new_text_versions.o.auto": "Use them when they're approved",
     "set.agents.hub_new_text_versions.o.ask": "Ask me first",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",

@@ -72,7 +72,7 @@ const uncoveredFile = (s: HubSkill) =>
       (!f.code && !TEXT_FILE.test(f.path) && !PICTURE.test(f.path)),
   )?.path;
 
-const carriesCode = (s: HubSkill) =>
+export const carriesCode = (s: HubSkill) =>
   s.hasCode ||
   s.codeHash !== null ||
   s.files.some((f) => f.code || !TEXT_FILE.test(f.path) || hidesSkill(f.path));
@@ -125,6 +125,11 @@ function filesOf(
     ]);
   }
   return out;
+}
+
+export function heldForCode(stateDir: string, s: HubSkill): boolean {
+  const files = filesOf(stateDir, s);
+  return !Array.isArray(files) && files.why === "code";
 }
 
 const holds = (dir: string, files: Map<string, Buffer>) =>

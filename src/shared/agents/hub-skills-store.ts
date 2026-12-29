@@ -34,6 +34,7 @@ export interface HubSkill {
   also?: HubSkillFrom[];
   files: HubSkillFile[];
   key: string;
+  forCode?: true;
 }
 
 export interface HubSkills {
@@ -42,6 +43,7 @@ export interface HubSkills {
   etag?: string;
   packIds?: true;
   waiting?: HubSkill[];
+  known?: string[];
 }
 
 export const hubSkillId = (s: Pick<HubSkill, "pack" | "name">) =>
@@ -155,7 +157,7 @@ export function allowHubSkill(
   const next = kept.waiting?.find(
     (s) => hubSkillId(s) === id && hubSkillGrant(s) === grant,
   );
-  if (!next) return false;
+  if (!next || next.forCode) return false;
   writeHubSkills(stateDir, {
     ...kept,
     skills: [...kept.skills.filter((s) => hubSkillId(s) !== id), next],

@@ -1,5 +1,6 @@
 import { createHash } from "crypto";
 import * as fs from "fs";
+import { heldForCode } from "../agents/hub-skill-delivery.js";
 import { hubCall, HubCallError } from "./hub.js";
 import {
   clearHubSkills,
@@ -187,14 +188,6 @@ async function keepRows(
   const recalled = new Set(
     list(body.recalled).map((x) => `${record(x).skill}@${record(x).version}`),
   );
-  const before = readHubSkills(stateDir);
-  const byId = (skills: HubSkill[]) =>
-    new Map(skills.filter((s) => s.key === key).map((s) => [hubSkillId(s), s]));
-  const held = byId(
-    before.skills.filter((s) => !recalled.has(`${hubSkillId(s)}@${s.version}`)),
-  );
-  const had = byId(before.skills);
-  const waited = byId(before.waiting ?? []);
   const rows = list(body.skills).slice(0, MAX_SKILLS);
   const roundKey = `${stateDir}|${key}`;
   const results = new Map<
@@ -225,6 +218,14 @@ async function keepRows(
   }
   if (stopped) lastRound.set(roundKey, { slow, unreached });
   else lastRound.delete(roundKey);
+  const before = readHubSkills(stateDir);
+  const byId = (skills: HubSkill[]) =>
+    new Map(skills.filter((s) => s.key === key).map((s) => [hubSkillId(s), s]));
+  const gone = (s: HubSkill) => recalled.has(`${hubSkillId(s)}@${s.version}`);
+  const held = byId(before.skills.filter((s) => !gone(s)));
+  const had = byId(before.skills);
+  const waited = byId(before.waiting ?? []);
+  const known = new Set(before.known);
   const skills: HubSkill[] = [];
   const skipped: { skill: string; why: SkippedWhy }[] = [];
   const waiting: HubSkill[] = [];
@@ -240,27 +241,32 @@ async function keepRows(
     const id = String(record(row).skill ?? "");
     const last = held.get(id);
     if (!why) {
-      const used = had.get(id) ?? waited.get(id);
-      if (
-        !opts.askFirst ||
-        !used ||
-        (last && hubSkillGrant(last) === hubSkillGrant(skill!))
-      )
+      const same = last && hubSkillGrant(last) === hubSkillGrant(skill!);
+      const forCode = !same && heldForCode(stateDir, skill!);
+      const keeps = forCode && last && !heldForCode(stateDir, last);
+      const used = had.has(id) || waited.has(id) || known.has(id);
+      if (same || (!keeps && !(opts.askFirst && used)))
         return void skills.push(skill!);
-      waiting.push(skill!);
+      waiting.push(forCode ? { ...skill!, forCode: true } : skill!);
       if (last) skills.push(stay(last, skill!));
       return;
     }
     skipped.push({ skill: id, why });
     const asked = waited.get(id);
-    if (opts.askFirst && asked) waiting.push(asked);
+    if (asked && !gone(asked) && (opts.askFirst || asked.forCode))
+      waiting.push(asked);
     if (last) skills.push(skill ? stay(last, skill) : last);
   });
   const onlyPersonas = list(body.personas)
     .map(record)
     .filter((p) => p.only === true && typeof p.slug === "string")
     .map((p) => p.slug as string);
-  return { skills, onlyPersonas, waiting, skipped, failure };
+  const listed = new Set([...skills, ...waiting].map(hubSkillId));
+  const forgotten = rows
+    .map((row) => String(record(row).skill ?? ""))
+    .filter((id) => !listed.has(id))
+    .filter((id) => had.has(id) || waited.has(id) || known.has(id));
+  return { skills, onlyPersonas, waiting, forgotten, skipped, failure };
 }
 
 export async function syncHubSkills(
@@ -291,7 +297,7 @@ export async function syncHubSkills(
           Accept: "application/json",
           ...(before.etag &&
           before.packIds &&
-          (opts.askFirst || !before.waiting?.length) &&
+          (opts.askFirst || !before.waiting?.some((s) => !s.forCode)) &&
           before.skills.every((s) => s.codeApproved !== undefined)
             ? { "If-None-Match": before.etag }
             : {}),
@@ -300,18 +306,14 @@ export async function syncHubSkills(
       { ...opts, fetch: noteTag },
     );
     if (!Array.isArray(body.skills)) return { state: "unreachable" };
-    const { skills, onlyPersonas, waiting, skipped, failure } = await keepRows(
-      stateDir,
-      base,
-      hub,
-      body,
-      opts,
-    );
+    const kept = await keepRows(stateDir, base, hub, body, opts);
+    const { skills, onlyPersonas, waiting, forgotten, skipped, failure } = kept;
     writeHubSkills(stateDir, {
       skills,
       onlyPersonas,
       packIds: true,
       ...(waiting.length ? { waiting } : {}),
+      ...(forgotten.length ? { known: forgotten } : {}),
       ...(etag && !skipped.length ? { etag } : {}),
     });
     if (failure) throw failure;

@@ -268,3 +268,56 @@
 :where(.dn-k) .set-push-result.set-note {
   color: var(--muted);
 }
+[data-skill-wait] .den-lrow-why {
+  color: var(--text);
+  white-space: normal;
+  overflow: visible;
+}
+[data-skill-wait="allow"] .den-lrow-why {
+  font-weight: 600;
+}
+.set-skill-files {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+.set-skill-files code {
+  font-size: 11.5px;
+  background: var(--sunken);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+[data-entry="agents.hub_skill_waits|error"] button {
+  font-size: var(--fs-s);
+}
+@media (max-width: 600px) {
+  .dn-k-list .den-lrow[data-skill-wait] .den-lrow-a {
+    flex-basis: 100%;
+  }
+  .dn-k-list .den-lrow[data-skill-wait] .den-lrow-end {
+    margin: 0 0 var(--space-2);
+    align-self: flex-start;
+  }
+  .den-lrow[data-skill-wait] .den-lrow-end button {
+    min-height: 44px;
+  }
+}
+[data-entry="agents.hub_skill_waits"][data-dn-row="action"] .dn-k-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-entry="agents.hub_skill_waits"][data-dn-row="action"]::after {
+  content: "";
+  flex-basis: 100%;
+  width: 100%;
+  height: 116px;
+  border-radius: 6px;
+  background: linear-gradient(
+    var(--sunken) 54px,
+    transparent 54px 62px,
+    var(--sunken) 62px
+  );
+}
