@@ -38,7 +38,7 @@ function seed(stateDir: string, persona: string) {
       "permission_mode: ask",
       "---",
       "",
-      "Build it.",
+      "x-build",
       "",
     ].join("\n"),
     { mode: 0o600 },
@@ -239,11 +239,23 @@ describe("Coach Apply", () => {
         `/settings?persona=${persona}&personaIn=local#agents.personas`,
       );
       await shoot("refused");
+      const old = JSON.parse(fs.readFileSync(applies, "utf-8"));
+      old[ID].undo.before = null;
+      delete old[ID].undo.seed;
+      fs.writeFileSync(applies, JSON.stringify(old));
+      await p.reload();
+      await undo.click();
+      await p
+        .locator(`${scope} [data-code="cant_rebuild"]`)
+        .waitFor({ timeout: 15_000 });
+      expect(fs.readFileSync(file, "utf-8")).toBe(edited);
+      if (width < 600) expect(await under44(p, scope)).toEqual([]);
+      await shoot("lost");
       await link.click();
       await p.waitForFunction(
         () =>
           [...document.querySelectorAll("dialog[open] textarea")].some((x) =>
-            (x as HTMLTextAreaElement).value.includes("Build it."),
+            (x as HTMLTextAreaElement).value.includes("x-build"),
           ),
         undefined,
         { timeout: 20_000 },

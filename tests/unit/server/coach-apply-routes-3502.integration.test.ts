@@ -18,6 +18,7 @@ import {
 } from "../../../src/shared/agents/persona-store.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import { signedIn } from "./helpers/signed-in.js";
+import { personaText as parsed } from "../../../src/coach/undo-text.js";
 import { startDenServer, stopServer } from "../../child-servers.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
@@ -241,8 +242,7 @@ describe("issue 3502: Undo on a persona file a person has edited", () => {
     expect((await undo()).status).toBe(200);
     const body = (text: string) => text.split("\n---\n")[1].trim();
     expect(body(personaText())).toBe(`${body(before)}\n\n${HAND}`);
-    expect(personaText()).not.toContain("gh pr");
-    expect(personaText()).toContain("git push");
+    expect(parsed(personaText()).allowed).toEqual(["git push"]);
     expect(readRecord(stateDir, "worker")?.allow).toEqual(["ls"]);
     expect((await finding()).applied).toBeUndefined();
   });

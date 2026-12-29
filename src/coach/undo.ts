@@ -2,35 +2,17 @@ import * as fs from "fs";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { readRecord, writeRecord } from "../shared/agents/records.js";
 import { readApplyLinks, updateApplyUndo } from "./applies.js";
+import { baseOf, needsBase, readText } from "./undo-base.js";
 import {
   addedBlock,
   lastMarkedBlock,
   personaText,
-  rebuilds,
   takeBack,
   type TakeBack,
 } from "./undo-text.js";
+import type { ApplyUndo, Asks, UndoDeps, UndoStart } from "./undo-types.js";
 
-export interface UndoStart {
-  persona: string;
-  workspace: string;
-  before: string | null;
-  seed?: string;
-}
-
-export interface ApplyUndo extends UndoStart {
-  after: string | null;
-  record?: { agent: string; added: string[] };
-  agent?: string;
-  rules?: string[];
-  relies?: string[];
-  held?: { blocks: string[]; rules: string[] };
-}
-
-export interface Asks {
-  rules: string[];
-  texts: string[];
-}
+export type { ApplyUndo, Asks, UndoDeps, UndoStart } from "./undo-types.js";
 
 export interface CoachUndo {
   start(persona: string, workspace: string): UndoStart;
@@ -45,17 +27,12 @@ export interface CoachUndo {
   run(u: ApplyUndo, id?: string): boolean;
 }
 
-export interface UndoDeps {
-  sourceOf?: (persona: string, workspace: string) => string | null;
-  asksOf?: (finding: string) => Asks | null;
-}
+type FileOf = (persona: string, workspace: string) => string;
 
-function readText(file: string): string | null {
-  try {
-    return fs.readFileSync(file, "utf-8");
-  } catch {
-    return null;
-  }
+interface Ctx {
+  stateDir: string;
+  fileOf: FileOf;
+  deps: UndoDeps;
 }
 
 interface Other {
@@ -65,54 +42,139 @@ interface Other {
   needs: Asks;
 }
 
+function others(ctx: Ctx, u: ApplyUndo, id: string): Other[] {
+  const file = ctx.fileOf(u.persona, u.workspace);
+  return Object.entries(readApplyLinks(ctx.stateDir)).flatMap(([other, l]) => {
+    const o = l.undo;
+    if (!o || other === id) return [];
+    const asked =
+      o.rules && o.relies ? null : (ctx.deps.asksOf?.(other) ?? null);
+    return [
+      {
+        id: other,
+        undo: o,
+        sameFile: ctx.fileOf(o.persona, o.workspace) === file,
+        needs: {
+          rules: o.rules ?? [
+            ...(o.record?.added ?? []),
+            ...(asked?.rules ?? []),
+          ],
+          texts: o.relies ?? asked?.texts ?? [],
+        },
+      },
+    ];
+  });
+}
+
+function ownChange(ctx: Ctx, u: ApplyUndo, id: string) {
+  const base = baseOf(u, id, ctx.deps);
+  const after = u.after === null ? null : personaText(u.after);
+  const block = !after
+    ? ""
+    : base
+      ? addedBlock(base, after)
+      : needsBase(u, id)
+        ? ""
+        : lastMarkedBlock(after);
+  const rules =
+    base && after ? after.allowed.filter((r) => !base.allowed.includes(r)) : [];
+  const model =
+    base && after?.model && after.model !== base.model
+      ? { from: base.model, to: after.model }
+      : undefined;
+  return { based: !!base, block, rules, model };
+}
+
+function planOf(ctx: Ctx, u: ApplyUndo, id: string) {
+  const own = ownChange(ctx, u, id);
+  const all = others(ctx, u, id);
+  const passed = new Map<string, ApplyUndo>();
+  const pass = (o: Other) => {
+    const next = passed.get(o.id) ?? structuredClone(o.undo);
+    passed.set(o.id, next);
+    return next;
+  };
+  const drop: TakeBack = { blocks: [], rules: [], model: own.model };
+  let shared = false;
+  const share = (
+    kind: "blocks" | "rules",
+    value: string,
+    wants: (needs: Asks) => boolean,
+  ) => {
+    const o = all.find((x) => x.sameFile && wants(x.needs));
+    if (!o) return void drop[kind].push(value);
+    shared = true;
+    const next = pass(o);
+    next.held ??= { blocks: [], rules: [] };
+    next.held[kind].push(value);
+  };
+  const blocks = [...(u.held?.blocks ?? []), ...(own.block ? [own.block] : [])];
+  for (const b of blocks)
+    share("blocks", b, (n) => n.texts.some((t) => b.includes(t)));
+  for (const r of new Set([...(u.held?.rules ?? []), ...own.rules]))
+    share("rules", r, (n) => n.rules.includes(r));
+  const unrecorded: string[] = [];
+  for (const r of u.record?.added ?? []) {
+    const o = all.find(
+      (x) =>
+        (x.undo.agent ?? x.undo.record?.agent) === u.record!.agent &&
+        x.needs.rules.includes(r),
+    );
+    if (!o) unrecorded.push(r);
+    else {
+      const next = pass(o);
+      next.record ??= { agent: u.record!.agent, added: [] };
+      next.record.added.push(r);
+    }
+  }
+  return { own, drop, shared, passed, unrecorded };
+}
+
+type Plan = ReturnType<typeof planOf>;
+
+function restoreFile(ctx: Ctx, u: ApplyUndo, plan: Plan): boolean {
+  const file = ctx.fileOf(u.persona, u.workspace);
+  const current = readText(file);
+  const { own, drop, shared } = plan;
+  const held = !!u.held?.blocks.length || !!u.held?.rules.length;
+  if (current === u.after && !held && (!shared || !own.based)) {
+    if (u.before === null) fs.rmSync(file, { force: true });
+    else writeFileAtomic(file, u.before);
+    return true;
+  }
+  const known = !!(own.block || own.rules.length || own.model || held);
+  if (current === null || (!known && u.before !== u.after)) return false;
+  const next = takeBack(current, drop);
+  if (next === null) return false;
+  if (drop.blocks.length || drop.rules.length || drop.model)
+    writeFileAtomic(file, next);
+  return true;
+}
+
+function runUndo(ctx: Ctx, u: ApplyUndo, id: string): boolean {
+  const plan = planOf(ctx, u, id);
+  if (!restoreFile(ctx, u, plan)) return false;
+  const rec = plan.unrecorded.length
+    ? readRecord(ctx.stateDir, u.record!.agent)
+    : null;
+  if (rec?.allow)
+    writeRecord(ctx.stateDir, {
+      ...rec,
+      allow: rec.allow.filter((r) => !plan.unrecorded.includes(r)),
+    });
+  for (const [other, next] of plan.passed)
+    updateApplyUndo(ctx.stateDir, other, next);
+  return true;
+}
+
 export function coachUndo(
   stateDir: string,
-  fileOf: (persona: string, workspace: string) => string,
+  fileOf: FileOf,
   deps: UndoDeps = {},
 ): CoachUndo {
-  const stands = (u: ApplyUndo) =>
-    readText(fileOf(u.persona, u.workspace)) === u.after;
-
-  function others(u: ApplyUndo, id: string): Other[] {
-    const file = fileOf(u.persona, u.workspace);
-    return Object.entries(readApplyLinks(stateDir)).flatMap(([other, l]) => {
-      const o = l.undo;
-      if (!o || other === id) return [];
-      const asked = o.rules && o.relies ? null : (deps.asksOf?.(other) ?? null);
-      return [
-        {
-          id: other,
-          undo: o,
-          sameFile: fileOf(o.persona, o.workspace) === file,
-          needs: {
-            rules: o.rules ?? [
-              ...(o.record?.added ?? []),
-              ...(asked?.rules ?? []),
-            ],
-            texts: o.relies ?? asked?.texts ?? [],
-          },
-        },
-      ];
-    });
-  }
-
-  const needsBase = (u: ApplyUndo, id: string) =>
-    /^(denials|subagent_opus):/.test(id) || !!u.record?.added.length;
-
-  function baseOf(u: ApplyUndo, id: string): string | undefined {
-    const kept = u.before ?? u.seed;
-    if (kept !== undefined) return kept;
-    if (!needsBase(u, id) || u.after === null) return undefined;
-    const source = deps.sourceOf?.(u.persona, u.workspace);
-    const shipped = source ? readText(source) : null;
-    return shipped !== null &&
-      rebuilds(personaText(shipped), personaText(u.after))
-      ? shipped
-      : undefined;
-  }
-
+  const ctx = { stateDir, fileOf, deps };
   return {
-    lost: (u, id = "") => needsBase(u, id) && baseOf(u, id) === undefined,
+    lost: (u, id = "") => needsBase(u, id) && !baseOf(u, id, deps),
     start: (persona, workspace) => {
       const before = readText(fileOf(persona, workspace));
       const source =
@@ -135,99 +197,7 @@ export function coachUndo(
       writeRecord(stateDir, { ...rec, allow: [...rec.allow, ...added] });
       return { ...done, record: { agent, added } };
     },
-    stands,
-    run: (u, id = "") => {
-      const file = fileOf(u.persona, u.workspace);
-      const current = readText(file);
-      const all = others(u, id);
-      const passed = new Map<string, ApplyUndo>();
-      const pass = (o: Other) => {
-        const next = passed.get(o.id) ?? structuredClone(o.undo);
-        passed.set(o.id, next);
-        return next;
-      };
-
-      const text = baseOf(u, id);
-      const base = text === undefined ? null : personaText(text);
-      const after = u.after === null ? null : personaText(u.after);
-      const block = !after
-        ? ""
-        : base
-          ? addedBlock(base, after)
-          : needsBase(u, id)
-            ? ""
-            : lastMarkedBlock(after);
-      const rules =
-        base && after
-          ? after.allowed.filter((r) => !base.allowed.includes(r))
-          : [];
-      const model =
-        base && after?.model && after.model !== base.model
-          ? { from: base.model, to: after.model }
-          : undefined;
-
-      const drop: TakeBack = { blocks: [], rules: [], model };
-      let shared = false;
-      for (const b of [...(u.held?.blocks ?? []), ...(block ? [block] : [])]) {
-        const o = all.find(
-          (x) => x.sameFile && x.needs.texts.some((n) => b.includes(n)),
-        );
-        if (!o) drop.blocks.push(b);
-        else {
-          shared = true;
-          const next = pass(o);
-          next.held ??= { blocks: [], rules: [] };
-          next.held.blocks.push(b);
-        }
-      }
-      for (const r of new Set([...(u.held?.rules ?? []), ...rules])) {
-        const o = all.find((x) => x.sameFile && x.needs.rules.includes(r));
-        if (!o) drop.rules.push(r);
-        else {
-          shared = true;
-          const next = pass(o);
-          next.held ??= { blocks: [], rules: [] };
-          next.held.rules.push(r);
-        }
-      }
-      const unrecorded: string[] = [];
-      for (const r of u.record?.added ?? []) {
-        const o = all.find(
-          (x) =>
-            (x.undo.agent ?? x.undo.record?.agent) === u.record!.agent &&
-            x.needs.rules.includes(r),
-        );
-        if (!o) unrecorded.push(r);
-        else {
-          const next = pass(o);
-          next.record ??= { agent: u.record!.agent, added: [] };
-          next.record.added.push(r);
-        }
-      }
-
-      const held = !!u.held?.blocks.length || !!u.held?.rules.length;
-      if (current === u.after && !held && (!shared || !base)) {
-        if (u.before === null) fs.rmSync(file, { force: true });
-        else writeFileAtomic(file, u.before);
-      } else {
-        const known = !!(block || rules.length || model || held);
-        if (current === null || (!known && u.before !== u.after)) return false;
-        const next = takeBack(current, drop);
-        if (next === null) return false;
-        if (drop.blocks.length || drop.rules.length || drop.model)
-          writeFileAtomic(file, next);
-      }
-      const rec = unrecorded.length
-        ? readRecord(stateDir, u.record!.agent)
-        : null;
-      if (rec?.allow)
-        writeRecord(stateDir, {
-          ...rec,
-          allow: rec.allow.filter((r) => !unrecorded.includes(r)),
-        });
-      for (const [other, next] of passed)
-        updateApplyUndo(stateDir, other, next);
-      return true;
-    },
+    stands: (u) => readText(fileOf(u.persona, u.workspace)) === u.after,
+    run: (u, id = "") => runUndo(ctx, u, id),
   };
 }

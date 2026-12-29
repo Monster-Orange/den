@@ -16,7 +16,7 @@ let file = "";
 beforeEach(() => {
   dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-undo-")));
   file = path.join(dir, "worker.md");
-  fs.writeFileSync(file, persona("Do the work.", ["ls"]));
+  fs.writeFileSync(file, persona("x-base", ["ls"]));
   record(["ls"]);
 });
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -60,7 +60,7 @@ function apply(id: string, c: Change) {
   const u = undo();
   const start = u.start("be-dev", "shop");
   const was = start.before ?? "";
-  const text = was ? was.split("\n---\n")[1]!.trim() : "Do the work.";
+  const text = was ? was.split("\n---\n")[1]!.trim() : "x-base";
   const had = [...was.matchAll(/^ {2}- (.+)$/gm)].map((m) => m[1] as string);
   fs.writeFileSync(
     file,
@@ -86,8 +86,8 @@ function takeBack(id: string, u = undo()) {
   return ok;
 }
 
-const A = "<!-- coach:polling -->\n- Wait with Monitor.";
-const B = "<!-- coach:ask_r12 -->\n- Number every question.";
+const A = "<!-- coach:polling -->\n- x-poll";
+const B = "<!-- coach:ask_r12 -->\n- x-ask";
 
 describe("issue 3502: two applies on one persona file", () => {
   it.each([
@@ -97,11 +97,11 @@ describe("issue 3502: two applies on one persona file", () => {
     apply("polling", { block: A, rules: ["gh pr"] });
     apply("ask_r12", { block: B, rules: ["npm view"] });
     expect(takeBack(first)).toBe(true);
-    expect(body()).toBe(`Do the work.\n\n${block}`);
+    expect(body()).toBe(`x-base\n\n${block}`);
     expect(allow()).toEqual(["ls", rule === "npm view" ? "npm view" : "gh pr"]);
     expect(agentAllow()).toEqual(allow());
     expect(takeBack(other)).toBe(true);
-    expect(read()).toBe(persona("Do the work.", ["ls"]));
+    expect(read()).toBe(persona("x-base", ["ls"]));
     expect(agentAllow()).toEqual(["ls"]);
   });
 
@@ -115,7 +115,7 @@ describe("issue 3502: two applies on one persona file", () => {
     expect(allow()).toEqual(["ls", "gh pr"]);
     expect(agentAllow()).toEqual(["ls", "gh pr"]);
     expect(takeBack(y)).toBe(true);
-    expect(read()).toBe(persona("Do the work.", ["ls"]));
+    expect(read()).toBe(persona("x-base", ["ls"]));
     expect(agentAllow()).toEqual(["ls"]);
   });
 
@@ -125,7 +125,7 @@ describe("issue 3502: two applies on one persona file", () => {
     apply("ask_r12", { rules: ["gh pr"] });
     expect(read()).toBe(left);
     expect(takeBack("polling")).toBe(true);
-    expect(body()).toBe("Do the work.");
+    expect(body()).toBe("x-base");
     expect(allow()).toEqual(["ls", "gh pr"]);
     expect(agentAllow()).toEqual(["ls", "gh pr"]);
     expect(takeBack("ask_r12")).toBe(true);
@@ -143,17 +143,17 @@ describe("issue 3502: two applies on one persona file", () => {
   it("denials twice: the first one's lines stay while the second relies on them", () => {
     twice();
     expect(takeBack("denials:a")).toBe(true);
-    expect(body()).toBe(`Do the work.\n\n${first}\n\n${second}`);
+    expect(body()).toBe(`x-base\n\n${first}\n\n${second}`);
     expect(takeBack("denials:b")).toBe(true);
-    expect(body()).toBe("Do the work.");
+    expect(body()).toBe("x-base");
   });
 
   it("denials twice, second first: each takes back its own lines", () => {
     twice();
     expect(takeBack("denials:b")).toBe(true);
-    expect(body()).toBe(`Do the work.\n\n${first}`);
+    expect(body()).toBe(`x-base\n\n${first}`);
     expect(takeBack("denials:a")).toBe(true);
-    expect(body()).toBe("Do the work.");
+    expect(body()).toBe("x-base");
   });
 
   it.each([
@@ -166,9 +166,9 @@ describe("issue 3502: two applies on one persona file", () => {
       relies: ["<!-- coach:polling -->"],
     });
     expect(takeBack(x)).toBe(true);
-    expect(body()).toBe(`Do the work.\n\n${A}`);
+    expect(body()).toBe(`x-base\n\n${A}`);
     expect(takeBack(y)).toBe(true);
-    expect(body()).toBe("Do the work.");
+    expect(body()).toBe("x-base");
     expect(allow()).toEqual(["ls"]);
   });
 });
@@ -178,16 +178,16 @@ describe("issue 3502: a person's edits", () => {
     apply("polling", { block: A, rules: ["gh pr"] });
     fs.writeFileSync(
       file,
-      read().replace("Do the work.", "Do the work well.") + "\n- Mine.\n",
+      read().replace("x-base", "x-base-w") + "\n- x-mine\n",
     );
     expect(takeBack("polling")).toBe(true);
-    expect(body()).toBe("Do the work well.\n\n- Mine.");
+    expect(body()).toBe("x-base-w\n\n- x-mine");
     expect(allow()).toEqual(["ls"]);
   });
 
   it("refuses, changing nothing, when the added lines were edited", () => {
     apply("polling", { block: A, rules: ["gh pr"] });
-    fs.writeFileSync(file, read().replace("with Monitor", "with a monitor"));
+    fs.writeFileSync(file, read().replace("x-poll", "x-changed"));
     const edited = read();
     expect(takeBack("polling")).toBe(false);
     expect(read()).toBe(edited);
@@ -196,13 +196,13 @@ describe("issue 3502: a person's edits", () => {
 
   it("takes back the model line, and refuses once a person changed it", () => {
     apply("subagent_opus:a", { model: "sonnet" });
-    fs.writeFileSync(file, read().replace("Do the work.", "Do it."));
+    fs.writeFileSync(file, read().replace("x-base", "x-other"));
     const edited = read();
     fs.writeFileSync(file, edited.replace("sonnet", "haiku"));
     expect(takeBack("subagent_opus:a")).toBe(false);
     fs.writeFileSync(file, edited);
     expect(takeBack("subagent_opus:a")).toBe(true);
-    expect(read()).toBe(persona("Do it.", ["ls"]));
+    expect(read()).toBe(persona("x-other", ["ls"]));
   });
 });
 
@@ -211,7 +211,7 @@ describe("issue 3502: applies saved by 0.4.129 and 0.4.130", () => {
     apply("polling", { block: A, old: true });
     apply("ask_r12", { block: B, old: true });
     expect(takeBack("polling")).toBe(true);
-    expect(body()).toBe(`Do the work.\n\n${B}`);
+    expect(body()).toBe(`x-base\n\n${B}`);
   });
 
   it("keeps a rule another finding still asks for", () => {
@@ -232,7 +232,7 @@ describe("issue 3502: applies saved by 0.4.129 and 0.4.130", () => {
   ])("one that made the copy, changed since: %s", (id, extra, can) => {
     fs.rmSync(file);
     apply(id, { block: A, ...extra, old: true });
-    fs.appendFileSync(file, "\n- Mine.\n");
+    fs.appendFileSync(file, "\n- x-mine\n");
     expect(takeBack(id)).toBe(can);
   });
 
@@ -272,7 +272,7 @@ describe("issue 3502: front matter Undo can't read", () => {
           "allowed_commands: gh pr\n",
         ),
     ],
-    ["is gone", (t: string) => t.slice(t.indexOf("Do the work."))],
+    ["is gone", (t: string) => t.slice(t.indexOf("x-base"))],
   ])("refuses and changes nothing when it %s", (_w, broken) => {
     apply("polling", { block: A, rules: ["gh pr"] });
     const hand = broken(read());
@@ -292,7 +292,7 @@ describe("issue 3502: front matter Undo can't read", () => {
 });
 
 describe("issue 3502: an older apply that made the copy", () => {
-  const D = "<!-- coach:denials -->\n- Stop asking for `gh pr`.";
+  const D = "<!-- coach:denials -->\n- x-deny `gh pr`";
   const shipped = (text: string) => {
     const from = path.join(dir, "shipped.md");
     fs.writeFileSync(from, text);
@@ -301,7 +301,7 @@ describe("issue 3502: an older apply that made the copy", () => {
   const made = (id: string, c: Change) => {
     fs.rmSync(file);
     apply(id, { ...c, old: true });
-    fs.appendFileSync(file, "\n- Mine.\n");
+    fs.appendFileSync(file, "\n- x-mine\n");
   };
 
   it.each([
@@ -309,17 +309,66 @@ describe("issue 3502: an older apply that made the copy", () => {
     ["subagent_opus:a", { block: A, model: "sonnet" }],
   ])("is rebuilt from the shipped persona: %s", (id, c) => {
     made(id, c);
-    const u = shipped(persona("Do the work.", []));
+    const u = shipped(persona("x-base", []));
     expect(u.lost!(applyLinkOf(dir, id)!.undo!, id)).toBe(false);
     expect(takeBack(id, u)).toBe(true);
-    expect(read()).toBe(persona("Do the work.\n\n- Mine.", []));
+    expect(read()).toBe(persona("x-base\n\n- x-mine", []));
     expect(agentAllow()).toEqual(["ls"]);
   });
 
   it.each([
-    ["grew", "Do the work.\n\nNew."],
-    ["shrank", "Do the"],
-    ["changed", "Do other work."],
+    ["subagent_opus:a", { model: "sonnet" }],
+    ["denials:a", { rules: ["gh pr"] }],
+  ])("is rebuilt when it added no text: %s", (id, c) => {
+    made(id, c);
+    const u = shipped(persona("x-base", []));
+    expect(u.lost!(applyLinkOf(dir, id)!.undo!, id)).toBe(false);
+    expect(takeBack(id, u)).toBe(true);
+    expect(read()).toBe(persona("x-base\n\n- x-mine", []));
+    expect(agentAllow()).toEqual(["ls"]);
+  });
+
+  it("can't be rebuilt when a rule may be one the shipped persona dropped", () => {
+    fs.writeFileSync(file, persona("x-base", ["curl"]));
+    const before = persona("x-base", ["curl", "gh pr"]);
+    fs.rmSync(file);
+    apply("denials:a", { rules: ["gh pr"], old: true });
+    fs.writeFileSync(file, before);
+    const link = applyLinkOf(dir, "denials:a")!.undo!;
+    link.after = before;
+    fs.appendFileSync(file, "\n- x-mine\n");
+    const u = shipped(persona("x-base", []));
+    expect(u.lost!(link, "denials:a")).toBe(true);
+    expect(u.run(link, "denials:a")).toBe(false);
+    expect(allow()).toEqual(["curl", "gh pr"]);
+  });
+
+  it("takes back a rule its finding names, the agent having had it", () => {
+    record(["ls", "gh pr"]);
+    made("denials:a", { rules: ["gh pr"] });
+    const from = path.join(dir, "shipped.md");
+    fs.writeFileSync(from, persona("x-base", []));
+    const u = coachUndo(dir, () => file, {
+      sourceOf: () => from,
+      asksOf: () => ({ rules: ["gh pr"], texts: [] }),
+    });
+    expect(takeBack("denials:a", u)).toBe(true);
+    expect(allow()).toEqual([]);
+    expect(agentAllow()).toEqual(["ls", "gh pr"]);
+  });
+
+  it("can't be rebuilt when nothing says what it changed", () => {
+    made("subagent_opus:a", { model: "sonnet" });
+    const u = shipped(persona("x-base", [], "sonnet"));
+    const link = applyLinkOf(dir, "subagent_opus:a")!.undo!;
+    expect(u.lost!(link, "subagent_opus:a")).toBe(true);
+    expect(takeBack("subagent_opus:a", u)).toBe(false);
+  });
+
+  it.each([
+    ["grew", "x-base\n\nx-new"],
+    ["shrank", "x-bas"],
+    ["changed", "x-else"],
   ])("can't be rebuilt once the shipped persona %s", (_w, now) => {
     made("denials:a", { block: D, rules: ["gh pr"] });
     const u = shipped(persona(now, []));

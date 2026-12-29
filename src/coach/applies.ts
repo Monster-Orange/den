@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writePrivate, type AgentRecord } from "../shared/agents/records.js";
-import type { ApplyUndo } from "./undo.js";
+import type { ApplyUndo } from "./undo-types.js";
 import { redactSecrets } from "../secrets/redact.js";
 
 export interface ApplyLink {

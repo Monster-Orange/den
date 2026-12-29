@@ -13,8 +13,8 @@ export const clauses = [
 export const timeoutMs = 300000;
 
 const PERSONA = "g3502-worker";
-const A = "<!-- coach:polling -->\n- Wait with Monitor.";
-const B = "<!-- coach:ask_r12 -->\n- Number every question.";
+const A = "<!-- coach:polling -->\n- x-poll";
+const B = "<!-- coach:ask_r12 -->\n- x-ask";
 const D2S = [];
 
 const msg = (e) => String(e?.message ?? e).slice(0, 200);
@@ -38,7 +38,7 @@ function world(d2, mods) {
   const read = () => fs.readFileSync(file, "utf8");
   const reset = () => {
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-    fs.writeFileSync(file, text("Do the work.", ["ls"]), { mode: 0o600 });
+    fs.writeFileSync(file, text("x-base", ["ls"]), { mode: 0o600 });
     for (const id of ids) mods.applies.unlinkApply(state, id);
   };
   const apply = (id, block, rule) => {
@@ -79,10 +79,9 @@ function eachAlone(w) {
     w.apply(a, A, "gh pr");
     w.apply(b, B, "npm view");
     const one = w.takeBack(first);
-    const kept =
-      w.read() === text(`Do the work.\n\n${keptBlock}`, ["ls", keptRule]);
+    const kept = w.read() === text(`x-base\n\n${keptBlock}`, ["ls", keptRule]);
     const two = w.takeBack(other);
-    return { one, kept, two, back: w.read() === text("Do the work.", ["ls"]) };
+    return { one, kept, two, back: w.read() === text("x-base", ["ls"]) };
   });
 }
 
@@ -92,16 +91,16 @@ function shared(w) {
   w.apply(a, A, "gh pr");
   w.apply(b, B, "gh pr");
   const one = w.takeBack(a);
-  const kept = w.read() === text(`Do the work.\n\n${B}`, ["ls", "gh pr"]);
+  const kept = w.read() === text(`x-base\n\n${B}`, ["ls", "gh pr"]);
   const two = w.takeBack(b);
-  return { one, kept, two, back: w.read() === text("Do the work.", ["ls"]) };
+  return { one, kept, two, back: w.read() === text("x-base", ["ls"]) };
 }
 
 function edited(w) {
   const [a] = w.ids;
   w.reset();
   w.apply(a, A, "gh pr");
-  fs.writeFileSync(w.file, w.read().replace("with Monitor", "with a monitor"));
+  fs.writeFileSync(w.file, w.read().replace("x-poll", "x-changed"));
   const before = w.read();
   const undone = w.takeBack(a);
   return { undone, unchanged: w.read() === before };
@@ -115,7 +114,7 @@ async function linked(d2) {
   );
   const opened = () =>
     [...document.querySelectorAll("dialog[open] textarea")].filter((x) =>
-      x.value.includes("Do the work."),
+      x.value.includes("x-base"),
     ).length;
   await page
     .waitForFunction(opened, undefined, { timeout: 20000 })
