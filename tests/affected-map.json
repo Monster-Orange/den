@@ -85,6 +85,10 @@
       "src/ui/server/public/term-touch.js",
       "src/ui/server/public/agents-panes.js"
     ],
+    "tests/unit/server/just-do-it-rows-3512.browser.test.ts": [
+      "src/settings/ui/write-choice.js",
+      "src/settings/ui/settings-rows-pages.js"
+    ],
     "tests/unit/server/settings-react-agents-2947.browser.test.ts": [
       "src/settings/ui/settings-popup.js",
       "src/ui/islands/settings/pane.tsx",
@@ -2020,6 +2024,7 @@
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
+        "tests/unit/server/just-do-it-rows-3512.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/lk0-sudo.browser.test.ts",
@@ -2643,6 +2648,7 @@
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
+        "tests/unit/server/just-do-it-rows-3512.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/lk0-sudo.browser.test.ts",
@@ -3125,6 +3131,7 @@
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
+        "tests/unit/server/just-do-it-rows-3512.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/lk0-sudo.browser.test.ts",
@@ -3292,6 +3299,7 @@
         "src/settings/ui/settings-ui-web-view.js",
         "src/settings/ui/sign-out-confirm.js",
         "src/settings/ui/watch-picks.js",
+        "src/settings/ui/write-choice.js",
         "src/settings/ui/write-kinds.js",
         "src/updates/ui/restart-den.js",
         "src/updates/ui/restart-result.js",
@@ -3491,6 +3499,7 @@
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
+        "tests/unit/server/just-do-it-rows-3512.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/lk0-sudo.browser.test.ts",
@@ -4104,6 +4113,7 @@
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
+        "tests/unit/server/just-do-it-rows-3512.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/lk0-sudo.browser.test.ts",
@@ -6691,6 +6701,14 @@
     {
       "when": ["src/sign-in/signin-methods.ts"],
       "run": ["tests/unit/server/issue-868-signin-methods.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/settings-rows-pages.js",
+        "src/settings/ui/write-choice.js"
+      ],
+      "run": ["tests/unit/server/just-do-it-rows-3512.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

@@ -2,6 +2,11 @@ import { criticalShell, isWriteKind, listAct } from "./write-kinds.js";
 import { watchShell } from "./watch-picks.js";
 import { APPROVAL_KIND_ROWS } from "./approval-kind-rows.js";
 import {
+  projectWritesShell,
+  WRITE_CHOICES,
+  writeChoice,
+} from "./write-choice.js";
+import {
   renderRuntimes,
   runtimesAct,
   runtimesShell,
@@ -676,18 +681,20 @@ export const PAGE_ROWS = [
     category: "project-agents",
     label: "Agents' writes here",
     description:
-      "What an agent in this project may do without your Allow, over Agent writes. A write that widens what an agent may do, touches secrets, deletes data or spends money always asks.",
+      "Ask me first: a card waits for your Allow. Just do it: it's listed in the bell's history, and nothing pops up. Secrets, deletes, money and anything that gives an agent more power always ask.",
     keywords: ["approval", "allow", "policy", "notify", "ask", "auto"],
     scope: "workspace",
-    control: seg([
-      { value: "install", label: "As everywhere" },
-      { value: "auto", label: "Run, no note" },
-      { value: "notify", label: "Run and tell me" },
-      { value: "ask", label: "Ask me" },
-    ]),
-    read: (ctx) => ctx.wsSettings?.approvals_policy ?? "install",
-    write: (v, ctx) =>
-      ctx.saveWorkspace({ approvals_policy: v === "install" ? null : v }),
+    control: seg(WRITE_CHOICES),
+    shell: projectWritesShell,
+    act: (action, ctx, el, value) =>
+      ctx.saveWorkspace({
+        approvals_policy: action.endsWith("|follow") ? null : value,
+      }),
+    read: (ctx) =>
+      writeChoice(
+        ctx.wsSettings?.approvals_policy ?? ctx.data?.approvals_policy,
+      ),
+    write: (v, ctx) => ctx.saveWorkspace({ approvals_policy: v }),
   },
   {
     id: "workspace.approvals_watch",
@@ -772,16 +779,12 @@ export const PAGE_ROWS = [
     category: "defaults",
     label: "Agent writes",
     description:
-      "What an agent may do without your Allow. Run and tell me: it runs, and your updates say so. A write that widens what an agent may do, touches secrets, deletes data or spends money always asks, as does one on something you watch or pinned.",
+      "Ask me first: a card waits for your Allow. Just do it: it's listed in the bell's history, and nothing pops up. Secrets, deletes, money and anything that gives an agent more power always ask.",
     keywords: ["approval", "allow", "policy", "notify", "ask", "auto"],
     scope: "user",
     keys: ["approvals_policy"],
-    control: seg([
-      { value: "auto", label: "Run, no note" },
-      { value: "notify", label: "Run and tell me" },
-      { value: "ask", label: "Ask me" },
-    ]),
-    read: (ctx) => ctx.data.approvals_policy ?? "notify",
+    control: seg(WRITE_CHOICES),
+    read: (ctx) => writeChoice(ctx.data.approvals_policy),
     write: (v, ctx) => ctx.post({ approvals_policy: v }),
   },
   {

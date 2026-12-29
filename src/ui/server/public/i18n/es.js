@@ -1693,11 +1693,12 @@
     "addr.adopted": "Guardada: {url} es ahora la dirección.",
     "set.workspace.approvals_policy": "Escrituras de los agentes aquí",
     "set.workspace.approvals_policy.d":
-      "Lo que un agente de este proyecto puede hacer sin tu Permitir, por encima de Escrituras de agentes. Una escritura que amplía lo que un agente puede hacer, toca secretos, borra datos o gasta dinero siempre pregunta.",
-    "set.workspace.approvals_policy.o.install": "Como en todas partes",
-    "set.workspace.approvals_policy.o.auto": "Ejecutar sin aviso",
-    "set.workspace.approvals_policy.o.notify": "Ejecutar y avisarme",
-    "set.workspace.approvals_policy.o.ask": "Preguntarme",
+      "Preguntarme antes: una tarjeta espera tu permiso. Hazlo sin más: queda en el historial de la campana y no aparece nada. Los secretos, los borrados, el dinero y todo lo que dé más poder a un agente siempre se preguntan.",
+    "set.workspace.approvals_policy.o.auto": "Hazlo sin más",
+    "set.workspace.approvals_policy.o.ask": "Preguntarme antes",
+    "set.workspace.approvals_policy.here": "Definido para este proyecto.",
+    "set.workspace.approvals_policy.same": "Igual que en todos los proyectos.",
+    "set.workspace.approvals_policy.follow": "Seguir lo de todos los proyectos",
     "set.workspace.approvals_watch": "Vigilado aquí",
     "set.workspace.approvals_watch.d":
       "Una escritura de un agente sobre cualquiera de estos te pregunta primero, sea del tipo que sea. Separados por comas: project:<name>, repo:<name>, service:<repo>/<name>, persona:<id>, agent:<id>, o un nombre solo.",
@@ -1710,10 +1711,9 @@
     "set.workspace.approvals_writes.d": "Si cada tipo de escritura de agente pregunta antes o se ejecuta sin más.",
     "set.agents.approvals_policy": "Escrituras de agentes",
     "set.agents.approvals_policy.d":
-      "Lo que un agente puede hacer sin tu Permitir. Ejecutar y avisarme: se ejecuta y tus novedades lo dicen. Una escritura que amplía lo que un agente puede hacer, toca secretos, borra datos o gasta dinero siempre pregunta, igual que una sobre algo que vigilas o fijaste.",
-    "set.agents.approvals_policy.o.auto": "Ejecutar sin aviso",
-    "set.agents.approvals_policy.o.notify": "Ejecutar y avisarme",
-    "set.agents.approvals_policy.o.ask": "Preguntarme",
+      "Preguntarme antes: una tarjeta espera tu permiso. Hazlo sin más: queda en el historial de la campana y no aparece nada. Los secretos, los borrados, el dinero y todo lo que dé más poder a un agente siempre se preguntan.",
+    "set.agents.approvals_policy.o.auto": "Hazlo sin más",
+    "set.agents.approvals_policy.o.ask": "Preguntarme antes",
     "set.agents.approvals_watch": "Vigilado",
     "set.agents.approvals_watch.d":
       "Una escritura de un agente sobre cualquiera de estos te pregunta primero, sea del tipo que sea; también una sobre un repo o servicio que fijaste. Separados por comas: project:<name>, repo:<name>, service:<repo>/<name>, persona:<id>, agent:<id>, o un nombre solo.",
@@ -3888,7 +3888,8 @@
       "{n} agente detenido: conversación de otro inicio de sesión",
     "bell.m.trustDeclined":
       "{name}: No se inició: esta carpeta no es de confianza. Reanuda y elige Yes.",
-    "bell.m.policyRan": "{name} lo hizo sin pedirte permiso: {what}",
+    "bell.m.policyRan": "Hecho por ti: {what} ({name})",
+    "bell.m.policyFailed": "Se intentó por ti y falló: {what} ({name}). {error}",
     "bell.m.heldAllow": "{name} espera tu permiso: {what}",
     "bell.m.heldWithdrawn":
       "{name} retiró su solicitud: {what}. Retirada: {reason}",

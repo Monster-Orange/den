@@ -301,6 +301,7 @@
 }
 
 @media (max-width: 600px) {
+  [data-follow-all],
   [data-kind-follow] {
     min-height: 44px;
   }

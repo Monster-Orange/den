@@ -1631,11 +1631,12 @@
     "set.workspace.approvals_policy":
       "このプロジェクトでのエージェントの書き込み",
     "set.workspace.approvals_policy.d":
-      "このプロジェクトのエージェントがあなたの許可なしにできること。「エージェントの書き込み」より優先されます。エージェントの権限を広げる書き込み、シークレットに触れる書き込み、データを削除する書き込み、お金を使う書き込みは常に確認します。",
-    "set.workspace.approvals_policy.o.install": "全体と同じ",
-    "set.workspace.approvals_policy.o.auto": "実行、通知なし",
-    "set.workspace.approvals_policy.o.notify": "実行して知らせる",
-    "set.workspace.approvals_policy.o.ask": "確認する",
+      "先に確認する: カードが表示され、許可を待ちます。そのまま実行: ベルの履歴に残り、何もポップアップしません。秘密情報、削除、お金、エージェントの権限を広げる操作は常に確認します。",
+    "set.workspace.approvals_policy.o.auto": "そのまま実行",
+    "set.workspace.approvals_policy.o.ask": "先に確認する",
+    "set.workspace.approvals_policy.here": "このプロジェクト用に設定済み。",
+    "set.workspace.approvals_policy.same": "全プロジェクトと同じ。",
+    "set.workspace.approvals_policy.follow": "全プロジェクトに合わせる",
     "set.workspace.approvals_watch": "このプロジェクトのウォッチ",
     "set.workspace.approvals_watch.d":
       "これらへのエージェントの書き込みは、種類にかかわらず先に確認します。カンマ区切り: project:<name>、repo:<name>、service:<repo>/<name>、persona:<id>、agent:<id>、または名前だけ。",
@@ -1648,10 +1649,9 @@
     "set.workspace.approvals_writes.d": "エージェントの書き込みの種類ごとに、先に確認するか、そのまま実行するか。",
     "set.agents.approvals_policy": "エージェントの書き込み",
     "set.agents.approvals_policy.d":
-      "エージェントがあなたの許可なしにできること。実行して知らせる: 実行し、お知らせに表示します。エージェントの権限を広げる書き込み、シークレットに触れる書き込み、データを削除する書き込み、お金を使う書き込みは常に確認します。ウォッチ中やピン留めしたものへの書き込みも同じです。",
-    "set.agents.approvals_policy.o.auto": "実行、通知なし",
-    "set.agents.approvals_policy.o.notify": "実行して知らせる",
-    "set.agents.approvals_policy.o.ask": "確認する",
+      "先に確認する: カードが表示され、許可を待ちます。そのまま実行: ベルの履歴に残り、何もポップアップしません。秘密情報、削除、お金、エージェントの権限を広げる操作は常に確認します。",
+    "set.agents.approvals_policy.o.auto": "そのまま実行",
+    "set.agents.approvals_policy.o.ask": "先に確認する",
     "set.agents.approvals_watch": "ウォッチ",
     "set.agents.approvals_watch.d":
       "これらへのエージェントの書き込みは、種類にかかわらず先に確認します。ピン留めしたリポジトリやサービスへの書き込みも同じです。カンマ区切り: project:<name>、repo:<name>、service:<repo>/<name>、persona:<id>、agent:<id>、または名前だけ。",
@@ -3784,7 +3784,8 @@
     "bell.m.accountWaiting": "{n}件のエージェントが別ログインの会話で停止中",
     "bell.m.trustDeclined":
       "{name}: 開始しませんでした: このフォルダは信頼されていません。再開して Yes を選んでください。",
-    "bell.m.policyRan": "{name} が許可を求めずに実行しました: {what}",
+    "bell.m.policyRan": "代わりに実行しました: {what}（{name}）",
+    "bell.m.policyFailed": "代わりに実行しましたが失敗しました: {what}（{name}）。{error}",
     "bell.m.heldAllow": "{name} があなたの許可を待っています: {what}",
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",

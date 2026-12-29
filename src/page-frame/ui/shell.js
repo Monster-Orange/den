@@ -5021,7 +5021,7 @@
     "@media (max-width: 600px) { .den-bell-row.den-bell-coach { flex-wrap: wrap; }",
     "  .den-bell-coach .den-bell-cb { flex-direction: column; width: 100%; }",
     "  .den-bell-coach .den-bell-cb .den-btn { width: 100%; min-height: 44px; } }",
-    "@media (max-width: 600px) { .den-bell-rv { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px 0 0; } }",
+    "@media (max-width: 600px) { .den-bell-rv { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px 0 0; } } @media (pointer: coarse) { .den-bell-row > .den-btn { min-height: 44px; } }",
     ".den-bell-tw { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }",
     ".den-bell-t.long { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }",
     ".den-bell-row.rep { padding-left: 28px; }",

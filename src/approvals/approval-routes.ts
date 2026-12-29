@@ -19,7 +19,6 @@ import {
   type SettingCategory,
 } from "./approval-policy.js";
 import type { InstallMode } from "../shared/den-config.js";
-import type { NotificationStore } from "../notifications/notifications.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { autoDecision } from "./approval-auto.js";
 import type { DontAsk } from "./dont-ask.js";
@@ -442,8 +441,7 @@ export async function askHeld(
       principalOf(req),
     );
     if (r.ok) a = r.approval;
-    const failed = (a.result as { ok?: unknown } | undefined)?.ok === false;
-    if (r.ok && ran?.kind === "notify" && !failed)
+    if (r.ok && ran)
       try {
         deps.notify?.(a, project, ran.from);
       } catch {
@@ -781,29 +779,4 @@ export async function handleApprovalRoutes(
   return true;
 }
 
-export const UNDOABLE_ACTIONS: ReadonlySet<string> = new Set([
-  "setting_change",
-  "project_event_feed_add",
-  "project_event_feed_remove",
-]);
-
-export function notePolicyRun(
-  store: Pick<NotificationStore, "add">,
-  a: Pick<Approval, "id" | "agent" | "summary"> &
-    Partial<Pick<Approval, "action" | "result">>,
-  project: string | undefined,
-): void {
-  const name = a.agent ?? "An agent";
-  const undoable =
-    UNDOABLE_ACTIONS.has(a.action ?? "") &&
-    (a.result as { ok?: unknown } | undefined)?.ok === true;
-  store.add({
-    ...(undoable ? { undo: { approval: a.id } } : {}),
-    kind: "service",
-    subject: `record:approval-${a.id}`,
-    scope: `workspace/${project ?? "den-server"}`,
-    text: `${name} did this without your Allow: ${a.summary}`,
-    msg: { key: "bell.m.policyRan", vars: { name, what: a.summary } },
-    link: "/agents",
-  });
-}
+export { notePolicyRun, UNDOABLE_ACTIONS } from "./policy-note.js";
