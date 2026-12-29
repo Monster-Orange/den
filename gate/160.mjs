@@ -1,7 +1,7 @@
 /* eslint-env browser */
 export const issue = 160;
 export const clauses = [
-  "each kind of agent write has a policy: auto, notify or ask",
+  "each kind of agent write has a policy: Ask me first or Just do it",
   "ask only when the item is something the person watches or favorited, or it is big or critical",
   "agents decide when to escalate beyond the policy, and say why",
   "settings per install and per project, with permissive defaults",
@@ -93,7 +93,7 @@ export async function run(ctx, s) {
   return { ...s, rows };
 }
 
-const KINDS = ["auto", "notify", "ask"];
+const KINDS = ["ask", "auto"];
 export function expect(cells) {
   const all = (f) => cells.every(({ result }) => f(result));
   const r0 = cells[0].result;
@@ -103,10 +103,11 @@ export function expect(cells) {
   return [
     {
       clause: clauses[0],
-      ok: all((r) =>
-        KINDS.every((k) =>
-          r.rows["agents.approvals_policy"]?.options.includes(k),
-        ),
+      ok: all(
+        (r) =>
+          [...(r.rows["agents.approvals_policy"]?.options ?? [])]
+            .sort()
+            .join() === KINDS.join(),
       ),
       detail: cells
         .map(

@@ -4,11 +4,16 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.130] - unreleased
+## [0.4.131] - unreleased
 
 ### Fixed
 
 - Agent writes have two choices, "Ask me first" and "Just do it" (issue 3512). Under "Just do it" nothing pops up; the bell's history lists it as "Done for you". A saved "Run and tell me" or "Run, no note" shows as "Just do it".
+
+## [0.4.130] - unreleased
+
+### Fixed
+
 - A message from Den is no longer held without end on an idle agent because of unsent words in its input box, when the agent is reached over its message socket: nothing is typed into the box. It still waits while a turn runs, a dialog is open or you're typing (issue 3458).
 - An idle agent no longer reads as still working after a slash command such as `/reload-plugins`, or keeps a cleared draft held because of the grey suggested text on its input line (issue 2976).
 
