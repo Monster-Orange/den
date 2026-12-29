@@ -151,8 +151,16 @@ async function seen(ctx, a, name, since) {
   };
 }
 
+const SOCKET_KINDS = [
+  "socket",
+  "socket-error",
+  "socket-refused",
+  "socket-enqueue",
+  "socket-read",
+];
+
 function socketRows(ctx) {
-  const rows = ["socket", "socket-error"].flatMap((k) =>
+  const rows = SOCKET_KINDS.flatMap((k) =>
     (ctx.stubLog(ID, { k }) ?? []).slice(-3).map((x) => ({ k, v: x.v })),
   );
   return rows.length ? rows : "none";
