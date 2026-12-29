@@ -382,6 +382,7 @@
         import { ownersLabel } from "/workspace-picker.js";
         // issue 133: Den's own dialogs, never the browser's confirm().
         import { askConfirm } from "/page-kit/ui/dialog-den.js";
+        import "/islands/query.js";
         import { watchRuns } from "/services-worktree.js";
         // The page's words (issue 171): shell.js's catalog, "svc.*".
         const t = (k, v) => window.denShell?.t?.(k, v) ?? k;

@@ -14,7 +14,7 @@ const git = (dir: string, ...args: string[]) =>
   execFileSync(
     "git",
     ["-c", "user.email=a@b.c", "-c", "user.name=a", "-C", dir, ...args],
-    { stdio: ["ignore", "pipe", "ignore"] },
+    { stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 },
   )
     .toString()
     .trim();
@@ -35,7 +35,10 @@ beforeAll(() => {
   tree = path.join(root, "shop-feature");
   fs.mkdirSync(repo);
   git(repo, "init", "-q", "-b", "main");
-  fs.writeFileSync(path.join(repo, product().manifestYml), manifest("run main"));
+  fs.writeFileSync(
+    path.join(repo, product().manifestYml),
+    manifest("run main"),
+  );
   git(repo, "add", product().manifestYml);
   git(repo, "commit", "-q", "-m", "one");
   git(repo, "worktree", "add", "-q", "-b", "w/feature", tree);

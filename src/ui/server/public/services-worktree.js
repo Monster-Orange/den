@@ -32,11 +32,6 @@ const el = (tag, className, text) =>
 
 const KEY = ["worktree-runs"];
 
-async function queries() {
-  if (!window.denQuery) await import("/islands/query.js");
-  return window.denQuery;
-}
-
 const readRuns = () => window.denShell.api("GET", "/api/worktree-runs");
 
 async function end(run, button, repaint) {
@@ -44,7 +39,7 @@ async function end(run, button, repaint) {
   ending.add(address);
   repaint();
   try {
-    const q = await queries();
+    const q = window.denQuery;
     await q.save(KEY, async () => {
       await window.denShell.busyAction(
         run.mainRan ? "worktree-end" : "worktree-end-idle",
@@ -139,7 +134,7 @@ export function watchRuns(pane) {
   };
   const poll = async () => {
     if (document.hidden) return;
-    const q = await queries();
+    const q = window.denQuery;
     await q.client
       .fetchQuery({ queryKey: KEY, queryFn: readRuns, staleTime: 0 })
       .then(show, () => {});
@@ -147,7 +142,7 @@ export function watchRuns(pane) {
   new MutationObserver(() => {
     if (!pane.querySelector("[data-wt]")) repaint();
   }).observe(pane, { childList: true });
-  queries().then((q) => q.onChange(KEY, show));
+  window.denQuery.onChange(KEY, show);
   poll();
   setInterval(poll, 5_000);
 }
