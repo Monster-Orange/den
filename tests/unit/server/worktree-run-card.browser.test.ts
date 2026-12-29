@@ -89,6 +89,11 @@ const asked = {
   expiresAt: Date.now() + 600_000,
 };
 
+async function closePage(p: Page): Promise<void> {
+  await p.unrouteAll({ behavior: "ignoreErrors" });
+  await p.context().close();
+}
+
 async function open(
   width: number,
   theme: "light" | "dark" = "light",
@@ -140,7 +145,7 @@ describe("issue 3420: the Allow card for a worktree run", () => {
       expect(await p.locator("#den-ap-lines li").count()).toBe(3);
       expect(await p.locator("#den-ap-review").isVisible()).toBe(false);
       expect(await p.locator("#den-ap-allow").isVisible()).toBe(true);
-      await p.context().close();
+      await closePage(p);
     },
     60_000,
   );
@@ -221,7 +226,7 @@ describe("issue 3420: the Services card and the bell", () => {
       expect(await p.locator('[data-cmd="up"]:visible').count()).toBe(0);
       expect(await p.locator('[data-type="logs"]:visible').count()).toBe(2);
       await shot(p, `running-${width}-${theme}`);
-      await p.context().close();
+      await closePage(p);
     },
     60_000,
   );
@@ -247,7 +252,7 @@ describe("issue 3420: the Services card and the bell", () => {
       await p.locator('[data-wt="main-down"]').waitFor();
       await p.locator('[data-toast="action"]').waitFor();
       await shot(p, `errors-${width}-${theme}`);
-      await p.context().close();
+      await closePage(p);
     },
     60_000,
   );
@@ -267,7 +272,7 @@ describe("issue 3420: the Services card and the bell", () => {
       await shot(p, `bell-${width}-${theme}`);
       await row.locator('[data-bell="allow-card"]').click();
       await p.locator("#den-ap-dlg[open]").waitFor();
-      await p.context().close();
+      await closePage(p);
     },
     60_000,
   );
