@@ -401,4 +401,20 @@ describe("a message Den cannot confirm ends as could-not-confirm (issue 2886)", 
     expect(ty.typed).toHaveLength(7);
     expect(ty.typed[6]?.startsWith(`[den:${id} again]`)).toBe(true);
   });
+
+  it("a delivered message leaves no unlisted mark behind for the next one", async () => {
+    const ty = world();
+    const { o, t, later } = setup([ty.route]);
+    ty.w.lost = "unlisted";
+    const first = o.send(A, "one", FROM);
+    await o.tick(A);
+    ty.record.add(first);
+    await o.tick(A);
+    t.t += CONFIRM * 5;
+    const second = o.send(A, "two", FROM);
+    await o.tick(A);
+    ty.record.add(second);
+    await later();
+    expect(o.status(A).map((m) => m.state)).toEqual(["delivered", "delivered"]);
+  });
 });
