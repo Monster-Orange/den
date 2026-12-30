@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -219,10 +220,35 @@ function emptyStats(file: string): TranscriptStats {
   };
 }
 
+class Twins {
+  private readonly left = new Map<string, number>();
+
+  seen(form: "a" | "b", text: string): boolean {
+    const hash = createHash("sha256").update(text).digest("hex");
+    const other = `${form === "a" ? "b" : "a"}:${hash}`;
+    const waiting = this.left.get(other) ?? 0;
+    if (waiting) {
+      this.left.set(other, waiting - 1);
+      return true;
+    }
+    const own = `${form}:${hash}`;
+    this.left.set(own, (this.left.get(own) ?? 0) + 1);
+    return false;
+  }
+}
+
+const textOf = (content: unknown): string =>
+  Array.isArray(content)
+    ? content.map((c) => String(object(c).text ?? "")).join("\n")
+    : "";
+
 class Session {
   private readonly calls = new Map<string, Call>();
   private readonly waiting = new Map<number, Call>();
   private readonly polled = new Map<string, number>();
+  private readonly prompts = new Twins();
+  private readonly commands = new Twins();
+  private script = "exec_command";
   private model = "?";
   private total = "";
   private order = 0;
@@ -268,9 +294,40 @@ class Session {
 
   private event(type: string, p: Record<string, unknown>): void {
     if (type === "user_message" && p.kind !== "environment_context")
-      this.r.prompts++;
+      this.prompted("a", String(p.message ?? ""));
+    if (type === "item_completed") this.completed(object(p.item));
     if (type === "turn_aborted" && p.reason === "interrupted")
       this.r.interrupts++;
+  }
+
+  private prompted(form: "a" | "b", text: string): void {
+    if (!this.prompts.seen(form, text)) this.r.prompts++;
+  }
+
+  private completed(it: Record<string, unknown>): void {
+    if (it.type === "UserMessage") this.prompted("b", textOf(it.content));
+    if (it.type !== "CommandExecution") return;
+    const cmd = commandOf("shell", { command: it.command });
+    if (this.calls.has(String(it.id ?? "")) || this.commands.seen("b", cmd))
+      return;
+    const call = this.commanded(this.script, cmd);
+    if (typeof it.exit_code === "number")
+      this.finished(
+        call,
+        it.exit_code === 0,
+        String(it.aggregated_output ?? ""),
+      );
+  }
+
+  private commanded(name: string, cmd: string): Call {
+    const facts = cmd ? commandFacts(cmd) : undefined;
+    if (facts?.poll) this.r.polls++;
+    this.r.sleepSeconds += facts?.sleepSeconds ?? 0;
+    return {
+      name,
+      ...(facts?.test ? { test: this.order++ } : {}),
+      ...(facts ? { merge: facts.merge, creates: facts.creates } : {}),
+    };
   }
 
   private item(type: string, p: Record<string, unknown>): void {
@@ -313,15 +370,10 @@ class Session {
     const id = String(p.call_id ?? "");
     const args = record(String(p.arguments ?? "")) ?? {};
     if (name === "write_stdin") this.polled.set(id, Number(args.session_id));
+    if (name === "exec") this.script = name;
     const cmd = commandOf(name, args);
-    const facts = cmd ? commandFacts(cmd) : undefined;
-    if (facts?.poll) this.r.polls++;
-    this.r.sleepSeconds += facts?.sleepSeconds ?? 0;
-    this.calls.set(id, {
-      name,
-      ...(facts?.test ? { test: this.order++ } : {}),
-      ...(facts ? { merge: facts.merge, creates: facts.creates } : {}),
-    });
+    if (cmd && this.commands.seen("a", cmd)) this.calls.set(id, { name: "" });
+    else this.calls.set(id, this.commanded(name, cmd));
   }
 
   private answered(p: Record<string, unknown>): void {
@@ -331,7 +383,7 @@ class Session {
     const call =
       (session === undefined ? undefined : this.waiting.get(session)) ??
       this.calls.get(id);
-    if (!call) return;
+    if (!call?.name) return;
     if (out.running !== undefined) this.waiting.set(out.running, call);
     if (out.exit === undefined) return;
     if (session !== undefined) this.waiting.delete(session);

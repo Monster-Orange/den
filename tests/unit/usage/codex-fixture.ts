@@ -40,6 +40,27 @@ export const count = (s: number, last: Use, total: Use): Line =>
     },
   });
 
+export const done = (s: number, what: object): Line =>
+  event(s, "item_completed", { item: what });
+export const userItem = (s: number, text: string): Line =>
+  done(s, { type: "UserMessage", content: [{ type: "text", text }] });
+export const commandItem = (
+  s: number,
+  id: string,
+  command: string,
+  code: number,
+  text = "",
+): Line =>
+  done(s, {
+    type: "CommandExecution",
+    id,
+    command: ["/bin/zsh", "-lc", command],
+    exit_code: code,
+    aggregated_output: text,
+  });
+export const script = (s: number, id: string): Line =>
+  item(s, "custom_tool_call", { name: "exec", call_id: id, input: "..." });
+
 export const shell = (s: number, id: string, command: string[]): Line =>
   item(s, "function_call", {
     name: "shell",

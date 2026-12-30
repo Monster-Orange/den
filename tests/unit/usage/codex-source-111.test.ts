@@ -17,6 +17,10 @@ import {
   CODEX_T0,
   at,
   count,
+  userItem,
+  script,
+  done,
+  commandItem,
   event,
   exec,
   item,
@@ -269,6 +273,71 @@ describe("check 7: tools, errors, tests and pull requests", () => {
       first: CODEX_T0 + 10_000,
       last: CODEX_T0 + 17_000,
     });
+  });
+});
+
+describe("Codex 0.180: item_completed events", () => {
+  const session = async (lines: ReturnType<typeof oneCall>) => {
+    const w = world();
+    return src().mine(
+      writeSession(w.home, { id: "a", cwd: w.work, start: 10, lines }),
+    );
+  };
+
+  it("counts prompts, command results, tests and pull requests", async () => {
+    const url = "https://github.com/acme/notes/pull/8";
+    const s = await session([
+      userItem(11, "go"),
+      script(12, "1"),
+      commandItem(13, "exec-1", "false", 1),
+      script(14, "2"),
+      commandItem(15, "exec-2", "sleep 5 && npm test", 1),
+      commandItem(16, "exec-3", "gh pr create --fill", 0, url),
+      commandItem(17, "exec-4", "gh pr merge 8", 0),
+      done(18, { type: "AgentMessage", content: [] }),
+      userItem(19, "go"),
+    ]);
+    expect(s).toMatchObject({
+      prompts: 2,
+      tools: { exec: 2 },
+      toolErrors: { exec: 2 },
+      polls: 1,
+      sleepSeconds: 5,
+      testsGreen: false,
+      prOpened: url,
+      prMerges: [{ ref: "8" }],
+    });
+  });
+
+  it("counts each prompt and command once when both forms are there", async () => {
+    const s = await session([
+      event(11, "user_message", { message: "go" }),
+      userItem(11, "go"),
+      userItem(12, "more"),
+      event(12, "user_message", { message: "more" }),
+      exec(13, "call-1", "sleep 5 && npm test"),
+      commandItem(14, "call-1", "sleep 5 && npm test", 1),
+      newOutput(14, "call-1", 1),
+      shell(15, "call-2", ["bash", "-lc", "false"]),
+      commandItem(16, "exec-9", "false", 1),
+      oldOutput(16, "call-2", 1),
+    ]);
+    expect(s).toMatchObject({
+      prompts: 2,
+      tools: { exec_command: 1, shell: 1 },
+      toolErrors: { exec_command: 1, shell: 1 },
+      polls: 1,
+      sleepSeconds: 5,
+      testsGreen: false,
+    });
+  });
+
+  it("returns no prompt, command or output from them", async () => {
+    const s = await session([
+      userItem(11, "SECRET-PROMPT"),
+      commandItem(12, "exec-1", "npm test SECRET-COMMAND", 1, "SECRET-OUTPUT"),
+    ]);
+    expect(JSON.stringify(s)).not.toMatch(/SECRET/);
   });
 });
 
