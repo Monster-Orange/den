@@ -2,6 +2,10 @@ import type { AgentsResolved } from "../agents/deps-cli.js";
 import { agentHasDraft, agentInputState, serverAgentInputState, typeIntoAgent } from "../agents/input-cli.js";
 import { resumeRefusal } from "../agents/rows-cli.js";
 import { sessionOf } from "../agents/start-cli.js";
+import {
+  cannotResumeWords,
+  runtimeName,
+} from "../shared/agents/cannot-resume.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { readRecord } from "../shared/agents/records.js";
 import { SERVER_AGENT_ID } from "../shared/agents/server-agent.js";
@@ -43,7 +47,13 @@ export const typingDeps = (d: AgentsResolved): TypingDeps => ({
     }),
   resumable: (agent) => {
     const rec = readRecord(d.stateDir(), agent);
-    return rec ? resumeRefusal(rec) === null : false;
+    return rec ? !rec.cannotResume && resumeRefusal(rec) === null : false;
+  },
+  cannotResume: (agent) => {
+    const rec = readRecord(d.stateDir(), agent);
+    return rec?.cannotResume
+      ? cannotResumeWords(runtimeName(rec))
+      : undefined;
   },
   incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
 });

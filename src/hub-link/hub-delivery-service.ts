@@ -449,10 +449,22 @@ export function heldBell(
     .catch(() => undefined);
 }
 
-function ringGone(agent: string, n: number, why: GoneWhy) {
-  void import("../notifications/notification-service.js")
-    .then(({ notificationDeps }) =>
-      goneBell(agent, n, why, { store: notificationDeps().store }),
+function ringGone(
+  d: AgentsResolved,
+  agent: string,
+  n: number,
+  why: GoneWhy,
+) {
+  void Promise.all([
+    import("../notifications/notification-service.js"),
+    import("../agents/personas-cli.js"),
+  ])
+    .then(([{ notificationDeps }, { runtimeSetting }]) =>
+      goneBell(agent, n, why, {
+        store: notificationDeps().store,
+        projectSet: (rec) =>
+          runtimeSetting(d, rec.runtime, rec.workspace)?.source === "workspace",
+      }),
     )
     .catch(() => undefined);
 }
@@ -561,7 +573,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       },
     },
     testInstall: fixtureTestInstall,
-    gone: ringGone,
+    gone: (agent, n, why) => ringGone(d, agent, n, why),
     goneKeepMs,
     answered: (agent) => {
       void import("../notifications/notification-service.js")

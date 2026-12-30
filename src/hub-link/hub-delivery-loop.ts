@@ -132,8 +132,8 @@ export class DeliveryLoop {
   private readonly unclaimed = new Claims((id) =>
     this.ack(id, "queued", { code: "claim" }),
   );
-  private readonly gone = new GoneList((g) =>
-    this.ack(g.dv.id, "refused", { code: g.why, reason: ACK_WORDS[g.why] }),
+  private readonly gone = new GoneList((g, reason) =>
+    this.ack(g.dv.id, "refused", { code: g.why, reason }),
   );
   private readonly replaced = new Map<string, string[]>();
   private readonly typing = new Set<string>();

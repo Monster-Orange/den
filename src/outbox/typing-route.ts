@@ -14,6 +14,7 @@ export type TypingDeps = {
     deliveryId?: string,
   ): Promise<boolean | "not-ready">;
   resumable?(agent: string): boolean;
+  cannotResume?(agent: string): string | undefined;
   incarnation?(agent: string): string | undefined;
 };
 
@@ -35,7 +36,10 @@ export const typingRoute = (deps: TypingDeps): Route => ({
     if (state === "missing") return { ok: false, reason: "agent-removed" };
     if (state === "stopped") {
       return deps.resumable?.(agent) === false
-        ? { ok: false, reason: "agent-not-resumable" }
+        ? {
+            ok: false,
+            reason: deps.cannotResume?.(agent) ?? "agent-not-resumable",
+          }
         : { ok: false, reason: "agent-stopped", later: true };
     }
     if (await deps.waitingOnPerson?.(agent)) return { ok: false, reason: WAITING_ON_PERSON, later: true };

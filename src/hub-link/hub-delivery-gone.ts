@@ -2,6 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { agentPagePath } from "../shared/agent-links.js";
 import {
+  cannotResumeWords,
+  runtimeName,
+} from "../shared/agents/cannot-resume.js";
+import {
   readRecord,
   removedDir,
   type AgentRecord,
@@ -76,7 +80,9 @@ export class GoneList {
   private items: Gone[] = [];
   private toldAt = Number.NEGATIVE_INFINITY;
 
-  constructor(private readonly report: (g: Gone) => Promise<Reported>) {}
+  constructor(
+    private readonly report: (g: Gone, reason: string) => Promise<Reported>,
+  ) {}
 
   lost(state: AgentState, cannotResume?: boolean): GoneWhy | null {
     if (state === "missing") return "agent_removed";
@@ -93,7 +99,8 @@ export class GoneList {
   async tell(only?: Delivery[]): Promise<void> {
     for (const g of [...this.items]) {
       if (g.told || (only && !only.includes(g.dv))) continue;
-      if ((await this.report(g)) !== "failed") g.told = true;
+      const reason = goneWords(g.why, g.dv.agent);
+      if ((await this.report(g, reason)) !== "failed") g.told = true;
     }
   }
 
@@ -169,6 +176,12 @@ function lastRecord(id: string): AgentRecord | null {
   return JSON.parse(fs.readFileSync(file, "utf-8")) as AgentRecord;
 }
 
+export function goneWords(why: GoneWhy, agent: string): string {
+  if (why !== "cannot_resume") return ACK_WORDS[why];
+  const rec = lastRecord(agent);
+  return cannotResumeWords(rec ? runtimeName(rec) : undefined);
+}
+
 export function goneBell(
   agent: string,
   n: number,
@@ -176,17 +189,28 @@ export function goneBell(
   o: {
     store: Pick<NotificationStore, "add">;
     recOf?: (id: string) => AgentRecord | null;
+    projectSet?: (rec: AgentRecord) => boolean;
   },
 ): void {
   const rec = (o.recOf ?? lastRecord)(agent);
   const name = rec?.displayName || rec?.persona || agent;
+  const lost = why === "cannot_resume";
+  const runtime = lost && rec ? runtimeName(rec) : undefined;
+  const settings = new URLSearchParams({ runtime: rec?.runtime ?? "" });
+  if (rec && o.projectSet?.(rec)) settings.set("project", rec.workspace);
   o.store.add({
     kind: "service",
     subject: `record:delivery-gone:${agent}`,
     scope: rec ? `workspace/${rec.workspace}` : "den",
-    text: `Not delivered to ${name}: ${ACK_WORDS[why]} (${n})`,
-    msg: { key: `bell.m.deliveryGone.${why}`, vars: { name, n } },
-    link: agentPagePath(rec?.workspace, undefined),
+    text: `Not delivered to ${name}: ${lost ? cannotResumeWords(runtime) : ACK_WORDS[why]} (${n})`,
+    msg: {
+      key: `bell.m.deliveryGone.${why}${lost && !runtime ? "_unknown" : ""}`,
+      vars: { name, n, ...(runtime ? { runtime } : {}) },
+    },
+    link:
+      lost && rec
+        ? `/settings?${settings.toString()}#agents.runtimes`
+        : agentPagePath(rec?.workspace, undefined),
   });
 }
 

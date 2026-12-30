@@ -77,7 +77,7 @@ export const HELD_PERMISSION_ACK = "the agent is asking for permission";
 export const ACK_WORDS = {
   agent_removed: "the agent was removed before it got this",
   no_agent: "this install has no agent with that id",
-  cannot_resume: "the agent can't be resumed: its runtime was not found",
+  cannot_resume: "can't be resumed: Den can't find its runtime on this machine",
   stopped: "the agent stopped before it finished",
   noAnswer: "typed in; no answer yet",
 } as const;

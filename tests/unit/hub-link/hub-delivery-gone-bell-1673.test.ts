@@ -75,3 +75,28 @@ describe("issue 1673: hub.delivery_gone_keep_days", () => {
     expect(() => days(-1)).toThrow(/hub\.delivery_gone_keep_days/);
   });
 });
+
+describe("issue 2886: the bell for an agent that can't be resumed", () => {
+  const ring = (projectSet: boolean) => {
+    const added: (Added & { link: string })[] = [];
+    goneBell("ag-1", 2, "cannot_resume", {
+      store: {
+        add: (n: unknown) => added.push(n as Added & { link: string }),
+      } as never,
+      recOf: () =>
+        ({ id: "ag-1", workspace: "web", runtime: "den-claude" }) as never,
+      projectSet: () => projectSet,
+    });
+    return added[0]!.link;
+  };
+
+  it("opens the runtime's setting", () => {
+    expect(ring(false)).toBe("/settings?runtime=den-claude#agents.runtimes");
+  });
+
+  it("opens the project's setting when the project sets the runtime", () => {
+    expect(ring(true)).toBe(
+      "/settings?runtime=den-claude&project=web#agents.runtimes",
+    );
+  });
+});

@@ -1,7 +1,8 @@
+import { isCannotResumeWords } from "../shared/agents/cannot-resume.js";
 import type { OutboxMsg, Sender } from "./outbox.js";
 
 export const failureNotice = (agent: string, msg: OutboxMsg): string =>
-  `[den:${msg.id} failed] to ${agent}: ${msg.reason ?? "failed"}`;
+  `[den:${msg.id} failed] to ${agent}: ${isCannotResumeWords(msg.detail) ? msg.detail : (msg.reason ?? "failed")}`;
 
 export const noticeSender =
   (type: (agent: string, text: string) => Promise<unknown>) =>
