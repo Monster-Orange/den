@@ -56,6 +56,7 @@ export function attribute(
   const origin = (rec.origin ?? {}) as {
     kind?: unknown;
     name?: unknown;
+    from?: unknown;
     body?: unknown;
   };
   if (origin.kind === "task-notification") return null;
@@ -63,9 +64,16 @@ export function attribute(
   const mark = MARK.exec(inner);
   if (mark)
     return marked(mark[1], !!mark[2], inner.slice(mark[0].length), queue);
-  const own = [...queue]
-    .reverse()
-    .find((m) => m.sender.kind === "person" && m.text === inner);
+  const unnamed =
+    origin.kind !== "peer" ||
+    (!origin.name &&
+      (origin.from ?? "unknown") === "unknown" &&
+      !CROSS.test(inner));
+  const own = unnamed
+    ? [...queue]
+        .reverse()
+        .find((m) => m.sender.kind === "person" && m.text === inner)
+    : undefined;
   if (own) return { from: { kind: "you" }, text: inner, msg: own };
   if (origin.kind === "peer") {
     const cross = CROSS.exec(inner);

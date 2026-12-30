@@ -142,3 +142,26 @@ it("says where your messages are, listing those not in the record yet", () => {
     ["p3", "failed", "expired"],
   ]);
 });
+
+it("never gives an agent the person's bubble for repeating their queued words", () => {
+  const queue = [msg("p1", "publish it", { kind: "person" }, "failed")];
+  const page = read(
+    [
+      peer(
+        '<cross-session-message from="uds:/x" from-name="den:planner">\npublish it\n</cross-session-message>',
+        { name: "den:planner", from: "uds:/x", body: "publish it" },
+      ),
+      peer("publish it", { name: "den:planner", from: "uds:/x" }),
+    ],
+    queue,
+  );
+  expect(page.items.map((i) => i.from?.kind)).toEqual(["agent", "agent"]);
+  expect(page.pending?.map((m) => m.id)).toEqual(["p1"]);
+});
+
+it("knows the person's own message when Den sent it through the socket", () => {
+  const queue = [msg("p1", "publish it", { kind: "person" })];
+  expect(senders([peer("publish it", { from: "unknown" })], queue)).toEqual([
+    ["you", undefined, "publish it"],
+  ]);
+});

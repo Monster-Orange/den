@@ -290,6 +290,13 @@ const WHO = {
       reason: "could-not-confirm",
     },
     { id: "m3", text: "queued-own", state: "waiting" },
+    {
+      id: "m4",
+      text: "hidden-own",
+      state: "failed",
+      reason: "expired",
+      redacted: true,
+    },
   ],
 };
 
@@ -317,7 +324,14 @@ describe.each(ENGINES)("issue 302: who sent each message: %s", (engine) => {
       await box()
         .locator('[data-agread="you"] [data-agread="words"]')
         .allTextContents(),
-    ).toEqual(["first-own", "typed-own", "last-own", "lost-own", "queued-own"]);
+    ).toEqual([
+      "first-own",
+      "typed-own",
+      "last-own",
+      "lost-own",
+      "queued-own",
+      "hidden-own",
+    ]);
     const others = box().locator("details[data-from]");
     expect(
       await others.evaluateAll((all) =>
@@ -357,7 +371,14 @@ describe.each(ENGINES)("issue 302: who sent each message: %s", (engine) => {
       ["delivered", null],
       ["failed", "could-not-confirm"],
       ["waiting", null],
+      ["failed", "expired"],
     ]);
+    expect(
+      await box()
+        .locator('[data-agread="you"]', { hasText: "hidden-own" })
+        .locator('[data-agread="again"]')
+        .count(),
+    ).toBe(0);
     expect((await facts(p)).small).toEqual([]);
   }, 60_000);
 
