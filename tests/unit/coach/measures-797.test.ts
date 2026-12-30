@@ -229,6 +229,14 @@ describe("issue 797: a week's tokens and waiting, from real records", () => {
     },
   );
 
+  it("a damaged held-writes.json counts no waits on a person, not zero", async () => {
+    jsonl(transcript, [reply(at(28, 9), "a")]);
+    fs.writeFileSync(path.join(dir, "held-writes.json"), "{half");
+    const worker = (await collect()).weeks[THIS_WEEK].agents.worker;
+    expect(worker.tokens?.calls).toBe(1);
+    expect(worker.person).toBeUndefined();
+  });
+
   it("a Coach run succeeds when the measures can't be saved", async () => {
     fs.mkdirSync(path.join(dir, "coach", "measures.json"), { recursive: true });
     await expect(coachRun()).resolves.toMatchObject({ version: 1 });
