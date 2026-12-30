@@ -320,6 +320,14 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     await p.click('dialog#dn-account a[data-pane="appearance"]');
     expect(await shownPane(p)).toBe("appearance");
     await p.click('section[data-pane="appearance"] [data-dn-back]');
+    await p.waitForFunction(
+      () =>
+        [...document.querySelectorAll("dialog#dn-account section[data-pane]")].every(
+          (e) => (e as HTMLElement).offsetParent === null,
+        ),
+      undefined,
+      { timeout: 5_000 },
+    );
     expect(await shownPane(p)).toBeNull();
     expect(await dialogOpen(p)).toBe(true);
     const wide = await p.evaluate(

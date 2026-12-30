@@ -237,6 +237,28 @@ function hubRows(personas) {
   ];
 }
 
+async function openLinked() {
+  if (!globalThis.location?.href) return;
+  const at = new URL(globalThis.location.href);
+  const id = at.searchParams.get("persona");
+  if (!id) return;
+  const project = at.searchParams.get("personaIn") ?? undefined;
+  at.searchParams.delete("persona");
+  at.searchParams.delete("personaIn");
+  history.replaceState(history.state, "", at);
+  try {
+    const src = await personaDetail(id, project).catch((err) => {
+      if (project && err?.status === 404) return personaDetail(id);
+      throw err;
+    });
+    openPersonaEditor({ data, src, onSaved: refresh });
+  } catch (err) {
+    if (err?.status === 404)
+      showToast({ kind: "error", text: t("pe.gone", { persona: id }) });
+    else window.denShell?.errorToast?.(err);
+  }
+}
+
 export async function personasShell(ctx, row) {
   const invalid = (ctx?.shell ?? window.denShell)?.configInvalid?.() === true;
   const label = row?.label ?? t("set.agents.personas");
@@ -260,6 +282,7 @@ export async function personasShell(ctx, row) {
     agentCounts: pane.agentCounts ?? {},
     hub: pane.hub ?? { state: "unlinked", personas: {} },
   };
+  void openLinked();
   const fromHub = data.personas.filter((p) => p.origin === "hub");
   const own = data.personas.filter((p) => p.origin !== "hub");
   const linked = data.hub.state !== "unlinked";

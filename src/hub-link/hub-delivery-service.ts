@@ -1,3 +1,5 @@
+import * as os from "node:os";
+import { deliveryState } from "../outbox/reach.js";
 import {
   agentLinks,
   agentPagePath,
@@ -45,7 +47,9 @@ import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { embedSettings } from "../apps/embed-settings.js";
 import { deliveryMaxQueueDays, HUB_QUEUE_DAYS } from "./hub-loop.js";
+import { recordTurnEnded } from "../outbox/record-reader.js";
 import { lastRoute } from "../outbox/send.js";
+import { transcriptFile } from "../shared/agents/den-claude.js";
 import { fixtureTestInstall } from "../test-installs/fixture-projects.js";
 
 const PUMP_MS = 2000;
@@ -104,6 +108,15 @@ const heldOps = (
 async function ownsAgent(id: string, project: string): Promise<boolean> {
   const rec = readRecord(getStateDir(), id);
   return !!rec && (rec.workspace === project || rec.project === project);
+}
+
+function recordedTurn(id: string, said: readonly string[], since: number) {
+  const rec = readRecord(getStateDir(), id);
+  const file = transcriptFile(rec?.resumeToken, {
+    HOME: os.homedir(),
+    CLAUDE_CONFIG_DIR: rec?.claudeConfigDir ?? process.env.CLAUDE_CONFIG_DIR,
+  });
+  return file !== null && recordTurnEnded(file, said, since);
 }
 
 function agentDenLink(id: string): string | null {
@@ -471,15 +484,15 @@ export const typeFor =
       ...(sender ? { sender } : {}),
     });
 
-function heldItemsFor(
+export function heldItemsFor(
   ops: typeof import("../agents/agent-ops.js"),
   d: Parameters<typeof ops.agentInputState>[0],
   o: StartOpts,
 ): HeldItems {
   return new HeldItems({
-    file: path.join(getStateDir(), "hub", "held-told.json"),
-    exists: (id) => !!readRecord(getStateDir(), id),
-    state: (id) => ops.agentInputState(d, id, o.waiting()),
+    file: path.join(d.stateDir(), "hub", "held-told.json"),
+    exists: (id) => !!readRecord(d.stateDir(), id),
+    state: (id) => deliveryState(d, id, o.waiting()),
     type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
     log: o.log,
   });
@@ -519,9 +532,10 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       },
     },
     agents: {
-      state: (id) => ops.agentInputState(d, id, o.waiting()),
+      state: (id) => deliveryState(d, id, o.waiting()),
       type: typeFor(ops, d),
       route: lastRoute,
+      turnEnded: async (id, said, since) => recordedTurn(id, said, since),
       ...heldOps(ops),
       instance: agentInstance,
       owns: ownsAgent,

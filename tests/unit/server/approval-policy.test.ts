@@ -240,13 +240,15 @@ describe("issue 160: the approval policy", () => {
     expect(clones).toEqual(["o/r"]);
   });
 
-  it("auto runs it and tells no one; the trail still has it", async () => {
+  it("auto runs it and leaves one quiet history line; the trail still has it", async () => {
     await reset();
     install = { policy: "auto" };
     const r = await ask({ action: "repo_clone", args: { source: "o/a" } });
     expect(r.body.state).toBe("done");
     expect(clones).toEqual(["o/a"]);
-    expect(notified).toEqual([]);
+    expect(
+      store.list().filter((n) => n.subject === `record:approval-${r.body.id}`),
+    ).toMatchObject([{ read: true, msg: { key: "bell.m.policyRan" } }]);
   });
 
   it('a project setting of "ask" brings the Allow back', async () => {
