@@ -855,11 +855,9 @@ export class DeliveryLoop {
       if (!this.queue.get(agent)?.length) this.queue.delete(agent);
       return;
     }
-    if (s === "missing")
-      return this.giveUp(agent, [...waiting], "agent_removed");
+    const lost = this.gone.lost(s, this.d.agents.cannotResume?.(agent));
+    if (lost) return this.giveUp(agent, [...waiting], lost);
     if (s === "stopped") {
-      if (this.d.agents.cannotResume?.(agent))
-        return this.giveUp(agent, [...waiting], "cannot_resume");
       await this.ackHeld(waiting, "stopped");
       return;
     }

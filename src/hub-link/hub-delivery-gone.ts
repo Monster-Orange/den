@@ -16,7 +16,11 @@ import {
   type Delivery,
   type ReadOpts,
 } from "./hub-delivery.js";
-import { ACK_WORDS, type GoneWhy } from "./hub-delivery-types.js";
+import {
+  ACK_WORDS,
+  type AgentState,
+  type GoneWhy,
+} from "./hub-delivery-types.js";
 
 export interface NotDelivered {
   id: string;
@@ -73,6 +77,11 @@ export class GoneList {
   private toldAt = Number.NEGATIVE_INFINITY;
 
   constructor(private readonly report: (g: Gone) => Promise<Reported>) {}
+
+  lost(state: AgentState, cannotResume?: boolean): GoneWhy | null {
+    if (state === "missing") return "agent_removed";
+    return state === "stopped" && cannotResume ? "cannot_resume" : null;
+  }
 
   add(dvs: Delivery[], why: GoneWhy, at: number): number {
     for (const dv of dvs) this.items.push({ dv, why, at, told: false });
