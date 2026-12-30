@@ -8,10 +8,8 @@ import {
   type Delivery,
 } from "../../../src/hub-link/hub-delivery.js";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
-import {
-  holdsIn,
-  typeFor,
-} from "../../../src/hub-link/hub-delivery-service.js";
+import { typeFor } from "../../../src/hub-link/hub-delivery-service.js";
+import { holdsIn } from "../../../src/hub-link/hub-once.js";
 import { createOutbox, type Route } from "../../../src/outbox/outbox.js";
 import { fileStore } from "../../../src/outbox/outbox-file-store.js";
 import { throughOutbox } from "../../../src/outbox/send.js";
