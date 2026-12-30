@@ -3,6 +3,7 @@ import { TERM_KEYS, termKeySeq } from "/term-input.js";
 import { TWO_SCREENS, twoScreens, watchKeyboard } from "/phone-screen.js";
 import { refit } from "/agents-term.js";
 import { paintPhoneBar } from "/phone-bar.js";
+import { paintReading } from "/agent-read.js";
 import { PAGE } from "/agents-url.js";
 
 export const phoneHooks = { composer: null };
@@ -18,7 +19,10 @@ export function paintPhoneScreen() {
   if (!two) return;
   for (const id of st.open) {
     const r = rowOf(id);
-    if (r?.kind === "agent" && st.panes.get(id)) phoneHooks.composer?.(r);
+    const p = st.panes.get(id);
+    if (r?.kind !== "agent" || !p) continue;
+    phoneHooks.composer?.(r);
+    paintReading(r, p);
   }
 }
 
