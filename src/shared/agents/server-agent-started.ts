@@ -5,6 +5,8 @@ import {
   conversationsFile,
   listRemovedRecords,
   readRecord,
+  removeRecord,
+  restoreRecord,
 } from "./records.js";
 import {
   SERVER_AGENT_ID,
@@ -56,12 +58,24 @@ export function keepServerAgent(stateDir: string): void {
     writeFileAtomic(file, "1\n");
     if (hasRecord(stateDir) === false) forgetServerAgent(stateDir);
   } catch {
-    /* empty */
+    return;
   }
 }
 
 export function forgetServerAgent(stateDir: string): void {
   fs.rmSync(presentFile(stateDir), { force: true });
+}
+
+export function removeAndForget(stateDir: string, id: string): boolean {
+  const moved = removeRecord(stateDir, id);
+  if (id === SERVER_AGENT_ID) forgetServerAgent(stateDir);
+  return moved;
+}
+
+export function restoreAndKeep(stateDir: string, id: string): boolean {
+  const back = restoreRecord(stateDir, id);
+  if (back && id === SERVER_AGENT_ID) keepServerAgent(stateDir);
+  return back;
 }
 
 export function serverAgentGoneButKept(stateDir: string): boolean {
