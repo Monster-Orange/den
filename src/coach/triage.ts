@@ -25,10 +25,15 @@ export interface TriageDeps {
   writesLeft: () => number;
   running: () => Promise<boolean>;
   list: (repo: string) => Promise<TriageIssue[] | null>;
+  blocked: (repo: string) => Promise<TriageBlock | null>;
   tell: (text: string) => Promise<unknown>;
 }
 
+export type TriageBlock = "public_off" | "no_label";
+type Skipped = Record<string, TriageBlock | "github_failed">;
+
 export type TriageOutcome =
+  | TriageBlock
   | "sent"
   | "nothing"
   | "role_not_allowed"
@@ -43,6 +48,7 @@ export interface TriageRecord {
   at?: number;
   outcome?: TriageOutcome;
   sent?: Record<string, number>;
+  skipped?: Skipped;
 }
 
 const file = (stateDir: string) => path.join(stateDir, "coach-triage.json");
@@ -92,16 +98,20 @@ async function gather(
   d: TriageDeps,
   room: number,
   sent: Record<string, number>,
-): Promise<Batch[] | TriageOutcome> {
+): Promise<{ batches: Batch[]; skipped: Skipped } | "no_project"> {
   const repos = d
     .repos()
     .map((repo) => ({ repo, project: d.projectFor(repo) }))
     .filter((r): r is { repo: string; project: string } => !!r.project);
   if (!repos.length) return "no_project";
-  const out: Batch[] = [];
+  const batches: Batch[] = [];
+  const skipped: Skipped = {};
   for (const { repo, project } of repos) {
     const issues = await d.list(repo);
-    if (!issues) return "github_failed";
+    if (!issues) {
+      skipped[repo] = "github_failed";
+      continue;
+    }
     const numbers = issues
       .filter(
         (i) =>
@@ -112,10 +122,15 @@ async function gather(
       .map((i) => i.number)
       .slice(0, room);
     if (!numbers.length) continue;
+    const why = await d.blocked(repo);
+    if (why) {
+      skipped[repo] = why;
+      continue;
+    }
     room -= numbers.length;
-    out.push({ repo, project, numbers });
+    batches.push({ repo, project, numbers });
   }
-  return out;
+  return { batches, skipped };
 }
 
 async function send(d: TriageDeps): Promise<TriageOutcome> {
@@ -127,16 +142,18 @@ async function send(d: TriageDeps): Promise<TriageOutcome> {
   if (room < 1) return "cap_reached";
   if (!(await d.running())) return "not_running";
   const before = triageRecord(d.stateDir).sent ?? {};
-  const batches = await gather(d, room, before);
-  if (typeof batches === "string") return batches;
-  if (!batches.length) return "nothing";
+  const found = await gather(d, room, before);
+  if (typeof found === "string") return found;
+  const { batches, skipped } = found;
+  record(d.stateDir, { skipped });
+  if (!batches.length) return Object.values(skipped)[0] ?? "nothing";
+  const told = await d.tell(message(batches)).catch(() => undefined);
+  if (told !== "told") return "not_told";
   const sent = { ...before };
   for (const b of batches)
     for (const n of b.numbers) sent[`${b.repo}#${n}`] = d.now();
   record(d.stateDir, { sent });
-  if ((await d.tell(message(batches))) === "told") return "sent";
-  record(d.stateDir, { sent: before });
-  return "not_told";
+  return "sent";
 }
 
 export async function triageTick(d: TriageDeps): Promise<void> {

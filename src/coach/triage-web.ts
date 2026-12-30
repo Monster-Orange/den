@@ -12,9 +12,11 @@ import { readDenConfig, readUserConfig } from "../shared/den-config.js";
 import { getDistRoot, getEngineRoot, getStateDir } from "../shared/paths.js";
 import { product } from "../shared/product.js";
 import type { CoachSettings } from "./settings.js";
-import type { TriageDeps, TriageIssue } from "./triage.js";
+import type { TriageBlock, TriageDeps, TriageIssue } from "./triage.js";
 
-const LIST_LIMIT = 100;
+const LIST_LIMIT = 1000;
+const OPEN_REPORTS =
+  '"Reported from Den" in:body -label:triaged sort:created-asc';
 
 async function openReports(repo: string): Promise<TriageIssue[] | null> {
   const r = await runGh([
@@ -25,7 +27,7 @@ async function openReports(repo: string): Promise<TriageIssue[] | null> {
     "--state",
     "open",
     "--search",
-    "-label:triaged",
+    OPEN_REPORTS,
     "--json",
     "number,title,body,labels",
     "--limit",
@@ -40,6 +42,20 @@ async function openReports(repo: string): Promise<TriageIssue[] | null> {
   } catch {
     return null;
   }
+}
+
+const api = (...args: string[]) => runGh(["api", ...args]);
+
+export async function repoBlocked(
+  repo: string,
+  publicWrites: boolean,
+): Promise<TriageBlock | null> {
+  if (!publicWrites) {
+    const seen = await api(`repos/${repo}`, "--jq", ".visibility");
+    if (seen.stdout.trim() === "public") return "public_off";
+  }
+  const label = await api(`repos/${repo}/labels/triaged`);
+  return label.code === 0 ? null : "no_label";
 }
 
 const writes = () => issueWriteSettings(readUserConfig, readDenConfig);
@@ -69,6 +85,7 @@ export function triageDeps(
     writesLeft: () => issueWriteLimit.left(writes().perHour),
     running,
     list: openReports,
+    blocked: (repo) => repoBlocked(repo, writes().publicRepos),
     tell,
   };
 }
