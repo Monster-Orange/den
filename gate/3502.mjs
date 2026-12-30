@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -27,7 +28,15 @@ const text = (body, rules) =>
   }---\n\n${body}\n`;
 
 async function built(bed, file) {
-  return import(pathToFileURL(path.join(bed, "dist", "src", file)).href);
+  const den = path.join(bed, "node_modules", "@monster-orange", "den");
+  const api = createRequire(path.join(den, "package.json")).resolve(
+    "tsx/esm/api",
+  );
+  const { tsImport } = await import(pathToFileURL(api).href);
+  return tsImport(
+    pathToFileURL(path.join(den, "src", file)).href,
+    import.meta.url,
+  );
 }
 
 function world(d2, mods) {
@@ -107,7 +116,7 @@ function edited(w) {
 }
 
 async function linked(d2) {
-  const { page } = await d2.signedIn("chromium", 1280);
+  const { page } = await d2.signedOut("chromium", 1280);
   await d2.goto(
     page,
     `/settings?persona=${PERSONA}&personaIn=g3502#agents.personas`,
@@ -142,8 +151,8 @@ export async function run(_ctx, s) {
   if (s.skip) return s;
   const d2 = D2S[0];
   const mods = {
-    undo: await built(d2.o.bed, "coach/undo.js"),
-    applies: await built(d2.o.bed, "coach/applies.js"),
+    undo: await built(d2.o.bed, "coach/undo.ts"),
+    applies: await built(d2.o.bed, "coach/applies.ts"),
   };
   const w = world(d2, mods);
   const out = { alone: eachAlone(w), shared: shared(w), edited: edited(w) };
