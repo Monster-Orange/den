@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
-import { NotificationStore } from "../../../src/notifications/notifications.js";
-import { failedBell } from "../../../src/outbox/bell.js";
+import {
+  fileStore,
+  outboxFiles,
+} from "../../../src/outbox/outbox-file-store.js";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { signInPage } from "./helpers/signed-in.js";
@@ -65,22 +67,19 @@ beforeAll(async () => {
     sessionName: "acme-north:tester",
   });
   host.close();
-  failedBell(
-    "builder",
-    {
-      id: "m1",
-      text: FIRST_WORDS,
-      sender: { kind: "person" },
-      state: "failed",
-      reason: "expired",
-      handovers: 0,
-      createdAt: 1,
-    },
-    {
-      store: new NotificationStore(s.stateDir),
-      recOf: () => ({ displayName: "builder", workspace: "north" }) as never,
-    },
-  );
+  fileStore(outboxFiles(s.stateDir).messages).save({
+    builder: [
+      {
+        id: "m1",
+        text: FIRST_WORDS,
+        sender: { kind: "person" },
+        state: "waiting",
+        handovers: 0,
+        createdAt: 1,
+        expiresAt: 1,
+      },
+    ],
+  });
 }, 90_000);
 
 afterAll(async () => {

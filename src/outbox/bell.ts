@@ -15,6 +15,27 @@ const ACTIONABLE: ReadonlySet<string> = new Set([
 
 const PREVIEW_MAX = 200;
 
+function ownWords(msg: OutboxMsg): string {
+  if (msg.sender.kind !== "hub") return msg.text;
+  const lines = msg.text.split("\n");
+  const from = lines.findIndex((l) => l.startsWith("> "));
+  if (from < 0)
+    return lines
+      .filter((l) => !l.startsWith("from:"))
+      .join("\n")
+      .trim();
+  const quoted = lines.slice(from);
+  const end = quoted.findIndex((l) => !l.startsWith("> "));
+  return quoted
+    .slice(0, end < 0 ? undefined : end)
+    .map((l) => l.slice(2))
+    .join("\n")
+    .trim();
+}
+
+const preview = (msg: OutboxMsg): string =>
+  Array.from(ownWords(msg)).slice(0, PREVIEW_MAX).join("");
+
 export function failedBell(
   agent: string,
   msg: OutboxMsg,
@@ -37,7 +58,7 @@ export function failedBell(
     text: `A message to ${name} failed`,
     msg: {
       key: "bell.m.msgFailed",
-      vars: { name, from, preview: msg.text.slice(0, PREVIEW_MAX), ...why },
+      vars: { name, from, preview: preview(msg), ...why },
     },
     link: agentPagePath(rec.workspace, agent),
   });

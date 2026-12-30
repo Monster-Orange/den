@@ -11,6 +11,8 @@ export const CHOSEN_REASONS: ReadonlySet<string> = new Set([
   "declined",
 ]);
 
+const WENT: ReadonlySet<string> = new Set(["delivered", "sent-not-confirmed"]);
+
 export type RowMessages = {
   waiting?: number;
   failed?: { n: number; reason: string; runtime?: string };
@@ -34,7 +36,7 @@ export const messagesOf = (list: OutboxMsg[]): RowMessages | undefined => {
   const settled = (m: OutboxMsg): number => m.settledAt ?? m.createdAt;
   const arrived = Math.max(
     0,
-    ...list.filter((m) => m.state === "delivered").map(settled),
+    ...list.filter((m) => WENT.has(m.state)).map(settled),
   );
   const failed = list
     .filter(

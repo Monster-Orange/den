@@ -4,6 +4,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentsResolved } from "../../../src/agents/deps-cli.js";
 import { notificationDeps } from "../../../src/notifications/notification-service.js";
+import { parseDelivery } from "../../../src/hub-link/hub-delivery.js";
+import { typedText } from "../../../src/hub-link/typed-text.js";
 import { failedBell } from "../../../src/outbox/bell.js";
 import type { OutboxMsg } from "../../../src/outbox/outbox.js";
 import { messagesOf, rowMessages } from "../../../src/outbox/row.js";
@@ -111,6 +113,37 @@ describe("what an agent's row says about its messages (issue 2886)", () => {
   });
 });
 
+describe("what hides the line about an unconfirmed message (issue 2886)", () => {
+  const last = msg({
+    id: "z",
+    state: "sent-not-confirmed",
+    createdAt: 9,
+    settledAt: 10,
+  });
+
+  it("stays hidden while another message waits", () => {
+    expect(messagesOf([msg({ id: "a" }), last])).toEqual({ waiting: 1 });
+  });
+
+  it("stays hidden while another message has failed since", () => {
+    expect(
+      messagesOf([
+        msg({ id: "a", state: "failed", reason: "expired", settledAt: 20 }),
+        last,
+      ]),
+    ).toEqual({ failed: { n: 1, reason: "expired" } });
+  });
+
+  it("clears an earlier failure once a later message is sent", () => {
+    expect(
+      messagesOf([
+        msg({ id: "a", state: "failed", reason: "expired", settledAt: 5 }),
+        last,
+      ]),
+    ).toEqual({ unconfirmed: true });
+  });
+});
+
 describe("which failed messages ring the bell (issue 2886)", () => {
   const rung = (over: Partial<OutboxMsg>) => {
     const added: unknown[] = [];
@@ -158,6 +191,59 @@ describe("which failed messages ring the bell (issue 2886)", () => {
       rung({ reason: "no-route", detail: "agent-not-resumable" })[0],
     ).toMatchObject({ msg: { vars: { reason: "agent-not-resumable" } } });
     expect(rung({ reason: "no-route", detail: "agent-removed" })).toEqual([]);
+  });
+
+  const comment = (body: string, over: Record<string, unknown> = {}) =>
+    typedText(
+      parseDelivery({
+        id: "d1",
+        agent: "builder-1",
+        project: "web",
+        thread: {
+          kind: "comment",
+          id: "th_1",
+          url: "https://hub.example.test/a/doc#th_1",
+        },
+        author: {
+          id: "u_me",
+          login: "pat",
+          name: "Pat Example",
+          kind: "person",
+          verified: "hub_session",
+        },
+        body,
+        created_at: "2026-11-12T18:00:00Z",
+        ...over,
+      })!,
+      Date.parse("2026-11-12T18:01:00Z"),
+      { ownerId: "u_me" },
+    );
+  const previewOf = (text: string) =>
+    (
+      rung({ sender: { kind: "hub" }, text })[0] as {
+        msg: { vars: { preview: string } };
+      }
+    ).msg.vars.preview;
+
+  it("shows a Hub comment's own words, not the header typed to the agent", () => {
+    const body = "Please make the button green\nand ship it";
+    expect(previewOf(comment(body))).toBe(body);
+    expect(
+      previewOf(`2 Hub comments:\n\n---\n\n${comment(body)}\n\n---\n\nx`),
+    ).toBe(body);
+  });
+
+  it("shows a decision's note, and drops the from line when there is none", () => {
+    const decided = { kind: "request_changes", version: 2 };
+    expect(previewOf(comment("Use green", decided))).toBe("Use green");
+    expect(previewOf(comment("", decided)).startsWith("from:")).toBe(false);
+  });
+
+  it("never cuts a character in half", () => {
+    const text = `${"x".repeat(199)}\u{1F600} end`;
+    expect(rung({ text })[0]).toMatchObject({
+      msg: { vars: { preview: `${"x".repeat(199)}\u{1F600}` } },
+    });
   });
 
   it.each(["agent", "den"] as const)("stays quiet for a %s message", (kind) => {
