@@ -534,6 +534,14 @@ export function journalDelivery(e: Parameters<typeof appendJournal>[1]): void {
   appendJournal(path.join(getStateDir(), "hub", "deliveries.jsonl"), e);
 }
 
+function answeredBell(agent: string): void {
+  void import("../notifications/notification-service.js")
+    .then(({ notificationDeps }) =>
+      notificationDeps().attention.answered(agent),
+    )
+    .catch(() => undefined);
+}
+
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   if (loop && pumpTimer) return loop;
   const hub = await import("./hub.js");
@@ -587,13 +595,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     testInstall: fixtureTestInstall,
     gone: (agent, n, why) => ringGone(d, agent, n, why),
     goneKeepMs,
-    answered: (agent) => {
-      void import("../notifications/notification-service.js")
-        .then(({ notificationDeps }) =>
-          notificationDeps().attention.answered(agent),
-        )
-        .catch(() => undefined);
-    },
+    answered: answeredBell,
     approved: (dv) => {
       void Promise.all([
         import("../notifications/notification-service.js"),
