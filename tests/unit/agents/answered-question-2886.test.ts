@@ -5,6 +5,7 @@ import { getRuntime } from "../../../src/shared/agents/runtime.js";
 import "../../../src/shared/agents/runtimes.js";
 import {
   dialogKindOnScreen,
+  screenText,
   typingCheck,
 } from "../../../src/shared/agents/trust-prompt.js";
 
@@ -38,6 +39,19 @@ describe("issue 2886: a permission question that is still open", () => {
 
   it("is read while drawn whole", () => {
     expect(dialogKindOnScreen(open, rt())).toBe("permission");
+  });
+
+  it("is read with an answered one in the scrollback", () => {
+    expect(dialogKindOnScreen(`${screens.answered}${open}`, rt())).toBe(
+      "permission",
+    );
+  });
+
+  it("is read when its own row is no longer on the screen", () => {
+    const end = open.indexOf("?", asked) + 1;
+    const erased = `${open.slice(0, end)}\r\x1b[2K${open.slice(end)}`;
+    expect(screenText(erased)).not.toContain(question);
+    expect(dialogKindOnScreen(erased, rt())).toBe("permission");
   });
 
   it("is read when only its first choice is drawn", () => {

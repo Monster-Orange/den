@@ -238,14 +238,8 @@ export type TypingCheck = "ok" | "dialog" | "not_at_prompt";
 const matches = (re: RegExp, text: string): boolean =>
   new RegExp(re.source, re.flags.replace("g", "")).test(text);
 
-const answered = (
-  output: string,
-  rt: TypingScreen | undefined,
-  screen: string,
-): boolean =>
-  !!rt?.permissionPrompt &&
-  !matches(rt.permissionPrompt.match, screen) &&
-  typingCheck(output, rt) === "ok";
+const answered = (output: string, rt: TypingScreen | undefined): boolean =>
+  !!rt?.permissionPrompt && typingCheck(output, rt) === "ok";
 
 export function dialogKindOnScreen(
   output: string,
@@ -253,10 +247,7 @@ export function dialogKindOnScreen(
 ): "trust" | "permission" | null {
   if (promptOnScreen(output, rt?.trustPrompt)) return "trust";
   const screen = screenText(output);
-  if (
-    promptOnScreen(output, rt?.permissionPrompt) &&
-    !answered(output, rt, screen)
-  )
+  if (promptOnScreen(output, rt?.permissionPrompt) && !answered(output, rt))
     return "permission";
   if (rt?.trustPrompt && matches(rt.trustPrompt.match, screen)) return "trust";
   if (rt?.permissionPrompt && matches(rt.permissionPrompt.match, screen))
