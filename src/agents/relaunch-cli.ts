@@ -77,7 +77,14 @@ import { auditConfig } from "../logs-audit/config-audit.js";
 import { agentRecord, recordedInProject } from "./import-create-cli.js";
 import { syncCatalog, rotationOf } from "./personas-cli.js";
 import { checkHandoff } from "../shared/agents/handoff.js";
-import { isServerScope } from "../shared/agents/server-agent.js";
+import {
+  isServerScope,
+  SERVER_AGENT_ID,
+} from "../shared/agents/server-agent.js";
+import {
+  forgetServerAgent,
+  keepServerAgent,
+} from "../shared/agents/server-agent-started.js";
 import { personTimeZone } from "../shared/time-zone.js";
 import { revokeAgentTokens } from "../sign-in/actor-token.js";
 import { removeSessionTmp } from "../shared/agents/sandbox.js";
@@ -684,6 +691,7 @@ export async function removeRecords(
       removeSessionTmp(rec.sessionTmp, d.sessionTmpBase);
       d.forgetSandbox(rec.id);
       const moved = removeRecord(d.stateDir(), rec.id);
+      if (rec.id === SERVER_AGENT_ID) forgetServerAgent(d.stateDir());
       await d
         .hubAgentUnbind(rec.id)
         .catch((e) => noteHubUnbindFailed(d.stateDir(), rec.id, e));
@@ -721,7 +729,9 @@ export function restoreAgents(
   d: AgentsResolved,
   ids: readonly string[],
 ): string[] {
-  return ids.filter((id) => restoreRecord(d.stateDir(), id));
+  const back = ids.filter((id) => restoreRecord(d.stateDir(), id));
+  if (back.includes(SERVER_AGENT_ID)) keepServerAgent(d.stateDir());
+  return back;
 }
 
 export async function pruneStopped(

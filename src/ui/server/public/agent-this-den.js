@@ -6,7 +6,8 @@ const isDen = (r) => !!r && (r.server === true || r.workspace === SERVER_WS);
 export const neverStarted = (s) =>
   s?.state === "none" && s.neverStarted === true;
 
-const ranBefore = (s) => s?.state === "none" && s.neverStarted === false;
+const ranBefore = (s) =>
+  s?.state === "none" && s.neverStarted === false && s.kept === true;
 
 export const offersStart = (s) => neverStarted(s) || ranBefore(s);
 
