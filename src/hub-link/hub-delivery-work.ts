@@ -129,8 +129,13 @@ export class QueueAge {
     };
   }
 
-  rejoin(id: string, batch: unknown): void {
-    if (typeof batch === "string") this.batches.set(id, batch);
+  restore(
+    id: string,
+    agent: string,
+    was: { instance?: unknown; batch?: unknown },
+  ): void {
+    this.mark(id, agent, was.instance);
+    if (typeof was.batch === "string") this.batches.set(id, was.batch);
   }
 
   keepTogether(items: Delivery[]): void {

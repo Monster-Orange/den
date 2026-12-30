@@ -358,16 +358,8 @@ export class DeliveryLoop {
     }
     for (const [agent, list] of Object.entries(h.queue ?? {}))
       for (const r of Array.isArray(list) ? list : []) {
-        const x = r as {
-          id?: unknown;
-          unclaimed?: unknown;
-          instance?: unknown;
-          batch?: unknown;
-        };
-        if (typeof x?.id === "string") {
-          this.age.mark(x.id, agent, x.instance);
-          this.age.rejoin(x.id, x.batch);
-        }
+        const x = r as { id?: unknown; unclaimed?: unknown };
+        if (typeof x?.id === "string") this.age.restore(x.id, agent, x);
         if (x?.unclaimed === true && typeof x.id === "string")
           this.unclaimed.add(x.id);
       }
