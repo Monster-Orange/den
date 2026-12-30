@@ -1631,11 +1631,11 @@
     "set.agents.max_per_project": "Agentes por proyecto",
     "set.agents.max_per_project.d":
       "Cuántos agentes puede tener funcionando a la vez un proyecto. 0 significa sin límite más allá de Agentes a la vez. Un proyecto puede fijar un valor propio más bajo. Un inicio por encima de esto se rechaza, y dice qué límite lo frena. __DEN_CLI__ config agents.max_per_project=10",
-    "set.server.edge_server": "Servidor edge compartido",
+    "set.server.edge_server": "Edge compartido",
     "set.server.edge_server.d": "den-edge sirve la dirección de cada __DEN_TITLE__ en esta máquina. Cuando está activo: __DEN_TITLE__ lo usa. Nunca: __DEN_TITLE__ usa el suyo; elígelo solo para deshacer la toma de control de den-edge. Guardar no reinicia nada. Hasta que se deshaga la toma de control, las direcciones siguen funcionando, pero los stacks no se pueden iniciar ni cambiar. El puerto de __DEN_TITLE__ puede cambiar en su próximo reinicio.",
     "set.server.edge_server.o.auto": "Cuando está activo",
     "set.server.edge_server.o.off": "Nunca",
-    "set.server.edge_server.find": "edge den-edge compartido servidor toma de control",
+    "set.server.edge_server.find": "edge den-edge compartido toma de control",
     "set.server.edge_publish_addresses": "Direcciones del proxy",
     "set.server.edge_publish_addresses.d":
       "Direcciones IP, separadas por comas, en las que el proxy publica sus puertos, por ejemplo 127.0.0.1, 100.64.0.5. IPv6 va entre corchetes: [::1]. Conserva 127.0.0.1 para abrirlo en esta máquina. Vacío: todas las direcciones. Se aplica la próxima vez que se levante el proxy.",
