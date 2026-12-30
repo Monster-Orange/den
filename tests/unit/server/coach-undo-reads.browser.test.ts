@@ -91,9 +91,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
 });
-afterAll(async () => {
-  await closeBrowserSuite({ browsers: [browser], servers: [s] });
-});
 async function under44(p: Page, sel: string) {
   return p.evaluate((q) => {
     const out: string[] = [];

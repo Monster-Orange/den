@@ -1,6 +1,11 @@
 import * as fs from "fs";
 import * as path from "path";
-import { readGrants, removeReadGrant } from "../agents/read-grants.js";
+import {
+  readGrants,
+  realPath,
+  removeReadGrant,
+  type ReadGrant,
+} from "../agents/read-grants.js";
 import { writePrivate } from "../shared/agents/records.js";
 import type { ApplyLink, ReadAsk } from "./applies.js";
 
@@ -13,6 +18,8 @@ interface Asked {
 
 export interface UndoReadsDeps {
   stateDir: string;
+  home: string;
+  finding: (id: string) => { agent?: string; workspace?: string } | undefined;
   restart: (agent: string, project: string) => void;
   queue: () => {
     get: (id: string) => Asked | null | undefined;
@@ -38,14 +45,17 @@ type LeftRead = AskedFolder & { path: string };
 const GONE = new Set(["denied", "expired", "withdrawn", "lost"]);
 
 function targetOf(
-  stateDir: string,
+  d: UndoReadsDeps,
+  id: string,
   r: ReadAsk,
   a: Asked | null | undefined,
 ): LeftRead | null {
-  const kept = readStore<AskedFolder>(askedFile(stateDir))[r.approval];
-  const full = kept?.full ?? a?.args.path;
-  const agent = kept?.agent ?? a?.args.agent;
-  const workspace = kept?.workspace ?? a?.args.project;
+  const kept = readStore<AskedFolder>(askedFile(d.stateDir))[r.approval];
+  const f = kept || a ? undefined : d.finding(id);
+  const shown = f ? r.path.replace(/^~(?=\/)/, () => d.home) : undefined;
+  const full = kept?.full ?? a?.args.path ?? (shown && realPath(shown));
+  const agent = kept?.agent ?? a?.args.agent ?? f?.agent;
+  const workspace = kept?.workspace ?? a?.args.project ?? f?.workspace;
   return typeof full === "string" &&
     typeof agent === "string" &&
     typeof workspace === "string"
@@ -59,11 +69,16 @@ const sameFolder = (a: LeftRead, b: LeftRead | null) =>
   a.agent === b.agent &&
   a.workspace === b.workspace;
 
+const covers = (grants: readonly ReadGrant[], full: string) =>
+  grants.some(
+    (g) => g.path === full || (!g.file && full.startsWith(g.path + path.sep)),
+  );
+
 export async function takeBackReads(
   d: UndoReadsDeps,
   id: string,
   link: ApplyLink,
-  others: readonly ApplyLink[],
+  others: readonly (readonly [string, ApplyLink])[],
 ): Promise<ReadsUndone> {
   const out: ReadsUndone = { cut: [], back: [], still: [] };
   const left: LeftRead[] = [];
@@ -71,15 +86,15 @@ export async function takeBackReads(
   const queue = d.queue();
   for (const r of link.reads ?? []) {
     let asked = queue.get(r.approval);
-    const t = targetOf(d.stateDir, r, asked);
+    const t = targetOf(d, id, r, asked);
     if (!t) continue;
     const needed = () =>
-      others.some((o) =>
+      others.some(([other, o]) =>
         o.reads?.some((x) => {
           const q = queue.get(x.approval);
           return (
             (x.approval === r.approval ||
-              sameFolder(t, targetOf(d.stateDir, x, q))) &&
+              sameFolder(t, targetOf(d, other, x, q))) &&
             !GONE.has(q?.state ?? "")
           );
         }),
@@ -97,16 +112,16 @@ export async function takeBackReads(
       asked = queue.get(r.approval);
     }
     const grant = readGrants(d.stateDir, t).find((g) => g.path === t.full);
-    if (!grant) continue;
-    const brought = grant.by === "coach" && (!asked || asked.state === "done");
-    if (brought && !needed()) {
+    const brought =
+      grant?.by === "coach" && (!asked || asked.state === "done") && !needed();
+    if (brought) {
       removeReadGrant(d.stateDir, t, t.full);
-      out.cut.push(r.path);
       restart.set(`${t.workspace}/${t.agent}`, t);
-    } else {
+    }
+    if (covers(readGrants(d.stateDir, t), t.full)) {
       out.still.push(r.path);
       left.push(t);
-    }
+    } else if (brought) out.cut.push(r.path);
   }
   setReadsLeft(d.stateDir, id, left);
   for (const t of restart.values()) d.restart(t.agent, t.workspace);
@@ -161,7 +176,7 @@ export function setReadsLeft(
 export function readsLeft(stateDir: string, id: string): string[] {
   const all = readStore<LeftRead[]>(leftFile(stateDir));
   if (!Object.hasOwn(all, id) || !Array.isArray(all[id])) return [];
-  return all[id]!.filter((l) =>
-    readGrants(stateDir, l).some((g) => g.path === l.full),
-  ).map((l) => l.path);
+  return all[id]!.filter((l) => covers(readGrants(stateDir, l), l.full)).map(
+    (l) => l.path,
+  );
 }

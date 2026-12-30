@@ -1,4 +1,5 @@
 import type * as http from "http";
+import * as os from "os";
 import { approverAllowed } from "../approvals/approvals.js";
 import type { ApprovalQueue } from "../approvals/approvals.js";
 import { resolveAgentsDeps } from "../agents/deps-cli.js";
@@ -221,6 +222,9 @@ function takeBack(host: CoachWebHost, id: string, link: ApplyLink) {
   return takeBackReads(
     {
       stateDir: getStateDir(),
+      home: os.homedir(),
+      finding: (of) =>
+        readCoachReport(getStateDir())?.findings?.find((f) => f.id === of),
       queue: () => {
         const q = host.approvals().queue;
         return {
@@ -248,7 +252,7 @@ function takeBack(host: CoachWebHost, id: string, link: ApplyLink) {
     },
     id,
     link,
-    Object.values(readApplyLinks(getStateDir())),
+    Object.entries(readApplyLinks(getStateDir())),
   );
 }
 

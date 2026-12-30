@@ -332,7 +332,13 @@ function cardParts(f, wide) {
 export const denialsTitleKey = (n) =>
   n === 1 ? "co.pg.title.denialsOnce" : "co.pg.title.denials";
 
-const FITTED = ["ask_wait", "msg_repeat", "repeat_ask", "trivial_ask", "relay"];
+const FITTED = [
+  "ask_wait",
+  "msg_repeat",
+  "repeat_ask",
+  "trivial_ask",
+  "relay",
+];
 
 const improveTitle = (f) => {
   if (f.kind !== "denials")
