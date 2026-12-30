@@ -102,3 +102,37 @@ export const sessionStartedAt = (
   }
   return latest;
 };
+
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+};
+
+export const sessionLive = (
+  home: string,
+  sessionId: string,
+  env: NodeJS.ProcessEnv = {},
+): boolean => {
+  if (!sessionId) return false;
+  const dir = sessionsDir(home, env);
+  try {
+    return fs.readdirSync(dir).some((f) => {
+      if (!/^\d+\.json$/.test(f)) return false;
+      try {
+        const info = JSON.parse(readText(path.join(dir, f))) as {
+          pid?: unknown;
+          sessionId?: unknown;
+        };
+        return info.sessionId === sessionId && typeof info.pid === "number" && alive(info.pid);
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
+};

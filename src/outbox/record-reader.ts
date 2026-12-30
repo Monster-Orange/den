@@ -72,6 +72,13 @@ export const recordSeenId = (file: string | null, id: string): boolean | null =>
 
 const HANDOVER_SLACK_MS = 5000;
 
+export const recordStartsAfter = (file: string, sinceMs: number): boolean => {
+  const text = tail(file);
+  if (text === null || fs.statSync(file).size <= TAIL_BYTES) return false;
+  const first = /"timestamp":"([^"]+)"/.exec(text)?.[1];
+  return first === undefined || Date.parse(first) > sinceMs - HANDOVER_SLACK_MS;
+};
+
 const beforeHandover = (timestamp: unknown, sinceMs: number): boolean =>
   typeof timestamp === "string" && Date.parse(timestamp) < sinceMs - HANDOVER_SLACK_MS;
 

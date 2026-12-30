@@ -7,9 +7,9 @@ import { readUserConfig } from "../shared/den-config.js";
 import { failedBell } from "./bell.js";
 import { fileLedger, fileStore, outboxFiles } from "./outbox-file-store.js";
 import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
-import { recordCountId, recordCountText, recordSeenId, recordHeldId, recordQueuedId, recordQueuedText, recordTakenBackId } from "./record-reader.js";
+import { recordCountId, recordCountText, recordSeenId, recordHeldId, recordQueuedId, recordQueuedText, recordTakenBackId, recordStartsAfter } from "./record-reader.js";
 import { outboxRoutes } from "./routes.js";
-import { locateSessionById, sessionStartedAt } from "./session-files.js";
+import { locateSessionById, sessionLive, sessionStartedAt } from "./session-files.js";
 import { socketRouteEnabled } from "./socket-switch.js";
 import { typingRoute } from "./typing-route.js";
 import { noticeViaOutbox } from "./notice.js";
@@ -66,6 +66,14 @@ const build = (d: AgentsResolved, home: string) => {
     takenBack: async (agent: string, id: string) => {
       const file = transcript(agent);
       return file ? recordTakenBackId(file, id) : false;
+    },
+    lost: async (agent: string, sinceMs: number) => {
+      if (!record.looks(agent)) return null;
+      const file = transcript(agent);
+      if (file && recordStartsAfter(file, sinceMs)) return "past";
+      if (sessionLive(home, token(agent), claudeEnv(agent))) return null;
+      const state = await inputStateOf(d, agent);
+      return state === "idle" || state === "busy" ? "unlisted" : null;
     },
     held: async (agent: string, id: string, sinceMs?: number) => {
       const file = transcript(agent);

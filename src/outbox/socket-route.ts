@@ -1,5 +1,5 @@
 import * as net from "node:net";
-import type { HandOver, Route } from "./outbox.js";
+import type { HandOver, Route, Lost } from "./outbox.js";
 import type { SessionSocket } from "./session-files.js";
 
 export type SocketDeps = {
@@ -11,6 +11,7 @@ export type SocketDeps = {
   queuedText?(agent: string, text: string, sinceMs: number): Promise<number>;
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
+  lost?(agent: string, sinceMs: number): Promise<Lost>;
   running(agent: string): Promise<boolean>;
   idle?(agent: string): Promise<boolean>;
   settleMs?: number;
@@ -72,6 +73,7 @@ export const socketRoute = (deps: SocketDeps): Route => ({
           !(await deps.idle?.(agent)) && (await deps.queuedText!(agent, text, sinceMs)) > 0,
       }
     : {}),
+  ...(deps.lost ? { lost: (agent: string, sinceMs: number) => deps.lost!(agent, sinceMs) } : {}),
   ...(deps.takenBack ? { takenBack: (agent: string, id: string) => deps.takenBack!(agent, id) } : {}),
   ...(deps.held ? { held: (agent: string, id: string, sinceMs?: number) => deps.held!(agent, id, sinceMs) } : {}),
   ...(deps.queued ? { queued: (agent: string, id: string, sinceMs?: number) => deps.queued!(agent, id, sinceMs) } : {}),
