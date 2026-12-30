@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/settings-row-edge-server-2744.browser.test.ts": [
+      "src/settings/ui/settings-row-edge-server.js",
+      "src/ui/server/net-settings.ts",
+      "src/edge/server-mode.ts"
+    ],
     "tests/unit/server/coach-improve-dialog-2757.browser.test.ts": [
       "src/coach/ui/coach-improve.js",
       "src/ui/islands/coach/index.tsx"
@@ -1819,6 +1824,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
@@ -1864,6 +1870,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "edge.html"
@@ -1878,7 +1885,8 @@
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
-        "tests/unit/server/settings-edge-up.browser.test.ts"
+        "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts"
       ],
       "why": "embed-connect.html"
     },
@@ -1891,7 +1899,8 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
-        "tests/unit/server/settings-edge-up.browser.test.ts"
+        "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts"
       ],
       "why": "embed.html"
     },
@@ -1915,6 +1924,7 @@
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "environments.html"
@@ -1935,6 +1945,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts"
       ],
@@ -1955,6 +1966,7 @@
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts"
       ],
@@ -2142,6 +2154,7 @@
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
         "tests/unit/server/settings-react-panes-2947.browser.test.ts",
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/settings-word-links-3493.browser.test.ts",
@@ -2187,6 +2200,7 @@
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts"
       ],
@@ -2212,6 +2226,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "release.html"
@@ -2267,6 +2282,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/this-den-band-3137.browser.test.ts",
@@ -2324,6 +2340,7 @@
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
@@ -2388,6 +2405,7 @@
         "tests/unit/server/settings-hub-link-all.browser.test.ts",
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-q-focus-2945.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
@@ -2418,6 +2436,7 @@
         "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/verify-page.browser.test.ts",
         "tests/unit/server/verify-schedules.browser.test.ts"
       ],
@@ -2535,6 +2554,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
@@ -2799,6 +2819,7 @@
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
         "tests/unit/server/settings-react-panes-2947.browser.test.ts",
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/settings-word-links-3493.browser.test.ts",
@@ -2975,6 +2996,7 @@
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
@@ -3025,6 +3047,7 @@
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "environments.html, release.html"
@@ -3311,6 +3334,7 @@
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
         "tests/unit/server/settings-react-panes-2947.browser.test.ts",
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/settings-word-links-3493.browser.test.ts",
@@ -3378,6 +3402,7 @@
         "src/settings/ui/settings-layout.js",
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-rot-pick.js",
+        "src/settings/ui/settings-row-edge-server.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
         "src/settings/ui/settings-rows-coach.js",
@@ -3691,6 +3716,7 @@
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
         "tests/unit/server/settings-react-panes-2947.browser.test.ts",
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/settings-word-links-3493.browser.test.ts",
@@ -4324,6 +4350,7 @@
         "tests/unit/server/settings-react-agents-2947.browser.test.ts",
         "tests/unit/server/settings-react-panes-2947.browser.test.ts",
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/settings-word-links-3493.browser.test.ts",
@@ -7710,6 +7737,17 @@
       ],
       "run": [
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/edge/server-mode.ts",
+        "src/settings/ui/settings-row-edge-server.js",
+        "src/ui/server/net-settings.ts"
+      ],
+      "run": [
+        "tests/unit/server/settings-row-edge-server-2744.browser.test.ts"
       ],
       "why": "starts Den as a process: its subject"
     },

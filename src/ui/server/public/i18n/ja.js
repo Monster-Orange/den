@@ -1572,6 +1572,11 @@
     "set.agents.max_per_project": "プロジェクトごとのエージェント数",
     "set.agents.max_per_project.d":
       "1 つのプロジェクトで同時に動かせるエージェントの数です。0 は「同時に動かせるエージェント数」以外の上限なしです。プロジェクトは自分用にもっと低い値を設定できます。これを超える起動は拒否され、どの上限で止まったかが表示されます。",
+    "set.server.edge_server": "共有エッジ",
+    "set.server.edge_server.d": "den-edge はこのマシンにあるすべての __DEN_TITLE__ のアドレスを提供します。「動いているとき」: __DEN_TITLE__ はそれを使います。「使わない」: __DEN_TITLE__ は自分のエッジを使います。den-edge の引き継ぎを取り消すときだけ選んでください。保存しても何も再起動しません。引き継ぎを取り消すまで、アドレスは使えますが、スタックは開始も変更もできません。__DEN_TITLE__ のポートは次の再起動で変わることがあります。",
+    "set.server.edge_server.o.auto": "動いているとき",
+    "set.server.edge_server.o.off": "使わない",
+    "set.server.edge_server.find": "エッジ 共有 引き継ぎ den-edge",
     "set.server.edge_publish_addresses": "プロキシのアドレス",
     "set.server.edge_publish_addresses.d":
       "プロキシがポートを公開する IP アドレス（カンマ区切り）。例: 127.0.0.1, 100.64.0.5。IPv6 は角かっこで囲みます: [::1]。このマシンで開くには 127.0.0.1 を残してください。空欄: すべてのアドレス。次にプロキシを起動するときから有効になります。",
@@ -3583,6 +3588,7 @@
     "ag.band.thisDen": "この Den",
     "ag.thisDen.coach": "Coach: 実行する価値のある提案 {n} 件 ›",
     "ag.thisDen.neverState": "一度も起動していません",
+    "ag.thisDen.offState": "停止中",
     "ag.thisDen.what":
       "この __DEN_TITLE__ についての質問に答え、許可した変更を行います。",
     "ag.thisDen.start": "開始",
@@ -4087,6 +4093,8 @@
       "左のエージェントを選ぶとターミナルが開きます。複数開くと並べて表示します（最大 4）。",
     "ag.none.scope": "{scope} にはまだエージェントはありません",
     "ag.none.projects": "プロジェクトにはまだエージェントはありません",
+    "ag.none.picked":
+      "{ws} にはまだエージェントがいません。起動して {ws} の設定を頼みましょう。",
     "ag.detach": "ペインを閉じる",
     "ag.to": "宛先: {name} · {ws}",
     "ag.toName": "宛先: {name}",
