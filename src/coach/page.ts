@@ -49,9 +49,9 @@ const UNIT: Record<FindingKind, CoachCostUnit> = {
   ask_wait: "slow_answers",
   msg_repeat: "repeated_messages",
   msg_no_reply: "unanswered_messages",
-  repeat_ask: "wasted_asks",
-  trivial_ask: "wasted_asks",
-  relay: "wasted_asks",
+  repeat_ask: "repeated_asks",
+  trivial_ask: "small_asks",
+  relay: "passed_on",
 };
 
 const whole = (n: number) => Math.round(n);
