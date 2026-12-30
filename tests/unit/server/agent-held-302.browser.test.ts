@@ -198,9 +198,9 @@ describe.each(ENGINES)("issue 302: a held request: %s", (engine) => {
       const ctx = await browsers.get(engine)!.newContext();
       await seeWhatsNew(ctx, s.base);
       let asked = 0;
-      await ctx.route(/\/page-frame\/ui\/allow-choice\.js/, (r) => {
+      await ctx.route(/\/page-frame\/ui\/allow-choice\.js/, async (r) => {
         asked++;
-        if (how === "failing") return r.abort();
+        if (how === "failing") await r.abort();
       });
       const page = await ctx.newPage();
       await signInPage(page, s.stateDir, s.base, "/agents");
