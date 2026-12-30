@@ -32,9 +32,14 @@ function steps(items) {
   const d = node("details", "agread-steps");
   d.dataset.agread = "steps";
   d.dataset.id = items[0].id;
-  const n = { read: 0, changed: 0, ran: 0 };
-  for (const i of items) if (DID[i.tool]) n[DID[i.tool]] += 1;
-  const did = Object.entries(n).filter(([, count]) => count);
+  const seen = { read: new Set(), changed: new Set(), ran: new Set() };
+  for (const i of items) {
+    const k = DID[i.tool];
+    if (k) seen[k].add(k === "ran" ? i.id : i.text);
+  }
+  const did = Object.entries(seen)
+    .map(([k, all]) => [k, all.size])
+    .filter(([, count]) => count);
   for (const [k, count] of did) d.dataset[k] = String(count);
   d.dataset.steps = String(items.length);
   const said = did

@@ -369,21 +369,24 @@ describe.each(ENGINES)("issue 302: the mock's look: %s", (engine) => {
 
   it("folds lines with a mark between rules, and counts what the steps did", async () => {
     if (!browsers.size) return;
-    const tool = (id: string, name: string) => ({
+    const tool = (id: string, name: string, text: string) => ({
       id,
       kind: "tool",
       tool: name,
-      text: "src/cart/total.ts",
+      text,
     });
     await p.route(/\/agents\/scout\/conversation/, (r) =>
       r.fulfill({
         json: {
           ...CONVERSATION,
           items: [
-            tool("0.0", "Read"),
-            tool("1.0", "Read"),
-            tool("2.0", "Bash"),
-            tool("3.0", "Edit"),
+            tool("0.0", "Read", "src/cart/total.ts"),
+            tool("1.0", "Read", "src/cart/total.ts"),
+            tool("2.0", "Read", "src/cart/discount.ts"),
+            tool("3.0", "Bash", "npm test"),
+            tool("4.0", "Bash", "npm test"),
+            tool("5.0", "Edit", "src/cart/total.ts"),
+            tool("6.0", "Edit", "src/cart/total.ts"),
           ],
         },
       }),
@@ -392,7 +395,7 @@ describe.each(ENGINES)("issue 302: the mock's look: %s", (engine) => {
     await p.locator(`${pane()} details[data-read="2"]`).waitFor({
       timeout: 30_000,
     });
-    expect(await steps.getAttribute("data-ran")).toBe("1");
+    expect(await steps.getAttribute("data-ran")).toBe("2");
     expect(await steps.getAttribute("data-changed")).toBe("1");
     expect(
       await style('details[data-agread="steps"] summary', [
