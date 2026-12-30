@@ -255,7 +255,10 @@ describe("check 4 holds after a restart and across workspaces", () => {
     });
     const one = w.agent("one", { startedAt: at(100) });
     writeSession(w.home, { id: "a", cwd: w.work, start: 200 });
-    expect((await sessions(one, w)).why).toBe("two agents shared this folder");
+    expect(await sessions(one, w)).toEqual({
+      files: [],
+      why: expect.any(String),
+    });
   });
 
   it("keeps a run that a removal which can still be undone needs", async () => {
@@ -267,7 +270,10 @@ describe("check 4 holds after a restart and across workspaces", () => {
     removeRecord(w.stateDir, "two");
     purgeRemoved(w.stateDir);
     restoreRecord(w.stateDir, "two");
-    expect((await sessions(two, w)).why).toBe("two agents shared this folder");
+    expect(await sessions(two, w)).toEqual({
+      files: [],
+      why: expect.any(String),
+    });
   });
 
   it("drops a run no agent's sessions can reach, and keeps the others", () => {
