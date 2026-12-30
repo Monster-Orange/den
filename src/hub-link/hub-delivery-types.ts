@@ -27,6 +27,7 @@ export interface DeliveryAgents {
     deliveryId?: string,
     o?: { once: string; onSpent: () => void },
   ): Promise<boolean>;
+  holds?(agent: string, once: string): Promise<boolean>;
   route?(agent: string): string | undefined;
   turnEnded?(
     agent: string,

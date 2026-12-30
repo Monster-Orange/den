@@ -138,7 +138,21 @@ export class QueueAge {
     if (typeof was.batch === "string") this.batches.set(id, was.batch);
   }
 
-  keepTogether(items: Delivery[]): void {
+  async regroup(
+    agents: Pick<DeliveryAgents, "holds">,
+    agent: string,
+    batch: Delivery[],
+    queue: Delivery[],
+  ): Promise<void> {
+    const key = this.batchKey(batch);
+    const out = queue.filter(
+      (dv) => !batch.includes(dv) && this.batches.get(dv.id) === key,
+    );
+    if (out.length && !(await agents.holds?.(agent, key))) this.release(out);
+    this.keepTogether(batch);
+  }
+
+  private keepTogether(items: Delivery[]): void {
     const key = this.batchKey(items);
     for (const dv of items) this.batches.set(dv.id, key);
   }

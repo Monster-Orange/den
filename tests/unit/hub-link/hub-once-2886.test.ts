@@ -8,7 +8,10 @@ import {
   type Delivery,
 } from "../../../src/hub-link/hub-delivery.js";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
-import { typeFor } from "../../../src/hub-link/hub-delivery-service.js";
+import {
+  holdsIn,
+  typeFor,
+} from "../../../src/hub-link/hub-delivery-service.js";
 import { createOutbox, type Route } from "../../../src/outbox/outbox.js";
 import { fileStore } from "../../../src/outbox/outbox-file-store.js";
 import { throughOutbox } from "../../../src/outbox/send.js";
@@ -18,11 +21,13 @@ let dir = "";
 let record: { id: string; text: string }[];
 let acks: { id: string; state: unknown }[];
 let clock: number;
+let handingOver: boolean;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-once2886-"));
   record = [];
   acks = [];
+  handingOver = false;
   clock = Date.parse("2026-12-30T10:00:00Z");
 });
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -50,6 +55,7 @@ type Box = {
   state?: () => "idle" | "busy";
   hubTools?: boolean;
   owns?: (project: string) => boolean;
+  killed?: "before-send" | "after-send";
 };
 
 function den(o: Box = {}) {
@@ -77,6 +83,12 @@ function den(o: Box = {}) {
     () => true,
     async () => outbox,
   );
+  const real = typeFor({ typeIntoAgent: type as never }, {} as never);
+  const killed: typeof real = async (...a) => {
+    if (o.killed === "after-send") await real(...a);
+    handingOver = true;
+    return new Promise<boolean>(() => undefined);
+  };
   const loop = new DeliveryLoop({
     hub: {
       stream: () => {
@@ -90,7 +102,8 @@ function den(o: Box = {}) {
       hubTools: () => o.hubTools ?? true,
       owns: async (_a, project) => o.owns?.(project) ?? true,
       turnEnded: async () => true,
-      type: typeFor({ typeIntoAgent: type as never }, {} as never),
+      type: o.killed ? killed : real,
+      holds: holdsIn(async () => outbox),
     },
     owner: () => ({ ownerId: "u_me" }),
     seen: new SeenDeliveries(path.join(dir, "seen.json")),
@@ -129,6 +142,18 @@ async function killedWithBatch(first: unknown, second: Delivery | object) {
   state = "idle";
   void d.loop.pump();
   await handedOver();
+}
+
+async function killedMidSend(killed: "before-send" | "after-send") {
+  let state: "idle" | "busy" = "busy";
+  const d = den({ killed, refuses: 1, state: () => state });
+  await d.loop.take(dv("d1"));
+  await d.loop.takeLocal(local("n1") as Delivery);
+  state = "idle";
+  void d.loop.pump();
+  for (let i = 0; i < 200 && !handingOver; i++)
+    await new Promise((r) => setTimeout(r, 5));
+  expect([handingOver, record.length]).toEqual([true, 0]);
 }
 
 async function handedOver() {
@@ -219,4 +244,19 @@ describe("issue 2886: a saved batch that shrinks keeps its id", () => {
     expect(record).toHaveLength(1);
     expect([times("body-d1"), times("body-n1")]).toEqual([1, 1]);
   });
+
+  it.each([
+    ["the outbox never got it", "before-send" as const],
+    ["it failed before any hand-over", "after-send" as const],
+  ])(
+    "a member left out of a group sent anew is still sent: %s",
+    async (_, when) => {
+      await killedMidSend(when);
+      const without = den({ hubTools: false });
+      await without.settle();
+      const back = den();
+      await back.settle();
+      expect([times("body-d1"), times("body-n1")]).toEqual([1, 1]);
+    },
+  );
 });

@@ -358,7 +358,7 @@ export class DeliveryLoop {
     }
     for (const [agent, list] of Object.entries(h.queue ?? {}))
       for (const r of Array.isArray(list) ? list : []) {
-        const x = r as { id?: unknown; unclaimed?: unknown };
+        const x = r as Partial<Record<"id" | "unclaimed" | "instance", unknown>>;
         if (typeof x?.id === "string") this.age.restore(x.id, agent, x);
         if (x?.unclaimed === true && typeof x.id === "string")
           this.unclaimed.add(x.id);
@@ -894,7 +894,7 @@ export class DeliveryLoop {
             `${batch.length} ${relayed ? "messages" : "Hub comments"}:`,
             ...texts,
           ].join("\n\n---\n\n");
-    this.age.keepTogether(batch);
+    await this.age.regroup(this.d.agents, agent, batch, this.queue.get(agent)!);
     this.persist();
     const keep = (this.queue.get(agent) ?? []).filter(
       (dv) => !batch.includes(dv),
