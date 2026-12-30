@@ -57,7 +57,7 @@ describe.each(ENGINES)("issue 2744 in %s: the shared edge server row", (e) => {
     const p = await ctx.newPage();
     const row = await openSettingRow(p, s.base, "server.edge_server");
     const radios = row.locator('input[type="radio"]');
-    await radios.nth(1).waitFor();
+    await row.locator('input[value="off"]').waitFor();
     expect(await radios.count()).toBe(2);
     expect(await row.locator('input[value="auto"]').isChecked()).toBe(true);
     const shot = async (step: string) => {

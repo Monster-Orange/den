@@ -1592,7 +1592,7 @@ import {
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
-import { netData, netPatch } from "./net-settings.js";
+import { netData, netPatch, type NetBody } from "./net-settings.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
 import {
   watchEdgeContainer,
@@ -9013,9 +9013,6 @@ async function handleRequest(
           shell?: unknown;
           language?: unknown;
           time_zone?: unknown;
-          machine_name?: unknown;
-          edge_publish_addresses?: unknown;
-          edge_server?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           bell_kinds?: unknown;
@@ -9077,7 +9074,8 @@ async function handleRequest(
           approvals_critical?: unknown;
           approvals_settings?: unknown;
           install_mode?: unknown;
-        } & AgentPrefsBody;
+        } & AgentPrefsBody &
+          NetBody;
         if (
           Object.prototype.hasOwnProperty.call(body, "test_install") ||
           Object.prototype.hasOwnProperty.call(body, "web_test_install")
@@ -9266,7 +9264,7 @@ async function handleRequest(
           const e = patchEmbed(user, body.embed);
           if (!e.ok) return send400(res, e.error);
         }
-        const net = netPatch(user, body.machine_name, body.edge_publish_addresses, body.edge_server);
+        const net = netPatch(user, body);
         if (!net.ok) return send400(res, net.error);
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);

@@ -23,20 +23,27 @@ export const netData = (user: Parameters<typeof machineNameSetting>[0]) => ({
   machine_name: machineNameSetting(user),
 });
 
+export interface NetBody {
+  machine_name?: unknown;
+  edge_publish_addresses?: unknown;
+  edge_server?: unknown;
+}
+
 export function netPatch(
   user: object,
-  machineName: unknown,
-  addresses: unknown,
-  edgeServer?: unknown,
+  body: NetBody,
 ): { ok: true } | { ok: false; error: string } {
-  if (machineName !== undefined) {
-    const named = patchMachineName(user, machineName);
+  if (body.machine_name !== undefined) {
+    const named = patchMachineName(user, body.machine_name);
     if (!named.ok) return named;
   }
-  if (edgeServer !== undefined) {
-    const set = patchEdgeServer(user as Record<string, unknown>, edgeServer);
+  if (body.edge_server !== undefined) {
+    const set = patchEdgeServer(
+      user as Record<string, unknown>,
+      body.edge_server,
+    );
     if (!set.ok) return set;
   }
-  if (addresses === undefined) return { ok: true };
-  return patchPublishAddresses(user, addresses);
+  if (body.edge_publish_addresses === undefined) return { ok: true };
+  return patchPublishAddresses(user, body.edge_publish_addresses);
 }

@@ -241,6 +241,12 @@ export function configKeyNames(): string[] {
   ];
 }
 
+const isDottedKey = (k: string): boolean =>
+  Boolean(HUB_GROUPS[k]) ||
+  k === HUB_DAYS ||
+  k === HUB_NEW_TEXT ||
+  k === SERVER_KEY;
+
 function hubGroupsValue(name: string): string | undefined {
   if (name === HUB_DAYS) return String(deliveryMaxQueueDays(readUserConfig()));
   if (name === HUB_NEW_TEXT) return newTextVersionsMode(readUserConfig());
@@ -431,12 +437,7 @@ export async function cmdConfig(args: string[]): Promise<void> {
       console.log(chalk.green(`  ✓ Removed ${keyArg}`));
       return;
     }
-    if (
-      HUB_GROUPS[keyArg] ||
-      keyArg === HUB_DAYS ||
-      keyArg === HUB_NEW_TEXT ||
-      keyArg === SERVER_KEY
-    ) {
+    if (isDottedKey(keyArg)) {
       setDotted(keyArg, null);
       console.log(chalk.green(`  ✓ Removed ${keyArg}`));
       return;
@@ -508,12 +509,7 @@ export async function cmdConfig(args: string[]): Promise<void> {
     console.log(chalk.green(`  ✓ Set ${name}`));
     return;
   }
-  if (
-    HUB_GROUPS[name] ||
-    name === HUB_DAYS ||
-    name === HUB_NEW_TEXT ||
-    name === SERVER_KEY
-  ) {
+  if (isDottedKey(name)) {
     setDotted(name, parseValue(assignment.slice(eq + 1)));
     console.log(chalk.green(`  ✓ Set ${name}`));
     return;
