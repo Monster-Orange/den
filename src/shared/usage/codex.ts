@@ -4,7 +4,7 @@ import * as path from "path";
 import * as readline from "readline";
 import { agentFilesDir, type AgentRecord } from "../agents/records.js";
 import { PR_URL, commandFacts, type PrMergeClaim } from "./commands.js";
-import type { UsageSource } from "./sources.js";
+import type { UsageSource } from "./source-type.js";
 import type { TranscriptStats } from "./transcript.js";
 
 const SHARED_FOLDER = "two agents shared this folder";
@@ -38,6 +38,14 @@ function real(p: string): string {
   }
 }
 
+function changed(file: string, since: number): boolean {
+  try {
+    return fs.statSync(file).mtimeMs >= since;
+  } catch {
+    return false;
+  }
+}
+
 function rollouts(roots: readonly string[], since: number): string[] {
   const out = new Set<string>();
   const walk = (dir: string, depth: number) => {
@@ -45,13 +53,8 @@ function rollouts(roots: readonly string[], since: number): string[] {
       const p = path.join(dir, e.name);
       if (e.isDirectory()) {
         if (depth < 3) walk(p, depth + 1);
-      } else if (/^rollout-.*\.jsonl$/.test(e.name)) {
-        try {
-          if (fs.statSync(p).mtimeMs >= since) out.add(real(p));
-        } catch {
-          /* empty */
-        }
-      }
+      } else if (/^rollout-.*\.jsonl$/.test(e.name) && changed(p, since))
+        out.add(real(p));
     }
   };
   for (const root of roots) walk(real(root), 0);
@@ -194,11 +197,8 @@ const bump = (m: Record<string, number>, k: string) => {
   m[k] = (m[k] ?? 0) + 1;
 };
 
-async function mine(
-  file: string,
-  opts: { since?: number } = {},
-): Promise<TranscriptStats> {
-  const r: TranscriptStats = {
+function emptyStats(file: string): TranscriptStats {
+  return {
     file,
     subagent: false,
     calls: 0,
@@ -217,115 +217,153 @@ async function mine(
     activeSeconds: 0,
     prMerges: [],
   };
-  const since = opts.since ?? -Infinity;
-  const calls = new Map<string, Call>();
-  const waiting = new Map<number, Call>();
-  const polled = new Map<string, number>();
-  let model = "?";
-  let total = "";
-  let order = 0;
-  let lastTest: { at: number; green: boolean } | undefined;
-  let lastAt: number | undefined;
+}
 
-  const tokens = (info: Record<string, unknown>, counted: boolean) => {
+class Session {
+  private readonly calls = new Map<string, Call>();
+  private readonly waiting = new Map<number, Call>();
+  private readonly polled = new Map<string, number>();
+  private model = "?";
+  private total = "";
+  private order = 0;
+  private lastTest: { at: number; green: boolean } | undefined;
+  private lastAt: number | undefined;
+  private readonly r: TranscriptStats;
+
+  constructor(
+    file: string,
+    private readonly since: number,
+  ) {
+    this.r = emptyStats(file);
+  }
+
+  read(d: Record<string, unknown>): void {
+    const p = object(d.payload);
+    const at = time(d.timestamp);
+    const counted = !(at < this.since);
+    const type = String(p.type ?? "");
+    if (d.type === "turn_context" && typeof p.model === "string")
+      this.model = p.model;
+    if (d.type === "event_msg" && type === "token_count")
+      this.tokens(object(p.info), counted);
+    if (!counted) return;
+    if (Number.isFinite(at)) this.seenAt(at);
+    if (d.type === "compacted") this.r.compactions++;
+    else if (d.type === "event_msg") this.event(type, p);
+    else if (d.type === "response_item") this.item(type, p);
+  }
+
+  stats(): TranscriptStats {
+    if (this.lastTest) this.r.testsGreen = this.lastTest.green;
+    return this.r;
+  }
+
+  private seenAt(at: number): void {
+    this.r.first ??= at;
+    this.r.last = at;
+    const gap = at - (this.lastAt ?? at);
+    if (gap > 0 && gap < 300_000) this.r.activeSeconds += gap / 1000;
+    this.lastAt = at;
+  }
+
+  private event(type: string, p: Record<string, unknown>): void {
+    if (type === "user_message" && p.kind !== "environment_context")
+      this.r.prompts++;
+    if (type === "turn_aborted" && p.reason === "interrupted")
+      this.r.interrupts++;
+  }
+
+  private item(type: string, p: Record<string, unknown>): void {
+    if (
+      type === "function_call" ||
+      type === "custom_tool_call" ||
+      type in TOOL_CALLS
+    )
+      this.called(type, p);
+    else if (
+      type === "function_call_output" ||
+      type === "custom_tool_call_output"
+    )
+      this.answered(p);
+  }
+
+  private tokens(info: Record<string, unknown>, counted: boolean): void {
     const sum = object(info.total_token_usage);
     const last = object(info.last_token_usage);
     const n = (k: string) =>
       typeof last[k] === "number" ? (last[k] as number) : 0;
     if (!sum.total_tokens || !(n("input_tokens") + n("output_tokens"))) return;
     const now = JSON.stringify(sum);
-    if (now === total) return;
-    total = now;
+    if (now === this.total) return;
+    this.total = now;
     if (!counted) return;
-    r.calls++;
-    r.tokens.input += Math.max(0, n("input_tokens") - n("cached_input_tokens"));
-    r.tokens.cacheRead += n("cached_input_tokens");
-    r.tokens.output += n("output_tokens");
-    bump(r.models, model);
-  };
+    this.r.calls++;
+    this.r.tokens.input += Math.max(
+      0,
+      n("input_tokens") - n("cached_input_tokens"),
+    );
+    this.r.tokens.cacheRead += n("cached_input_tokens");
+    this.r.tokens.output += n("output_tokens");
+    bump(this.r.models, this.model);
+  }
 
-  const called = (type: string, p: Record<string, unknown>) => {
+  private called(type: string, p: Record<string, unknown>): void {
     const name = TOOL_CALLS[type] ?? String(p.name ?? "?");
-    bump(r.tools, name);
+    bump(this.r.tools, name);
     const id = String(p.call_id ?? "");
     const args = record(String(p.arguments ?? "")) ?? {};
-    if (name === "write_stdin") polled.set(id, Number(args.session_id));
+    if (name === "write_stdin") this.polled.set(id, Number(args.session_id));
     const cmd = commandOf(name, args);
     const facts = cmd ? commandFacts(cmd) : undefined;
-    if (facts?.poll) r.polls++;
-    r.sleepSeconds += facts?.sleepSeconds ?? 0;
-    calls.set(id, {
+    if (facts?.poll) this.r.polls++;
+    this.r.sleepSeconds += facts?.sleepSeconds ?? 0;
+    this.calls.set(id, {
       name,
-      ...(facts?.test ? { test: order++ } : {}),
+      ...(facts?.test ? { test: this.order++ } : {}),
       ...(facts ? { merge: facts.merge, creates: facts.creates } : {}),
     });
-  };
+  }
 
-  const answered = (p: Record<string, unknown>) => {
+  private answered(p: Record<string, unknown>): void {
     const id = String(p.call_id ?? "");
     const out = outputOf(p.output);
-    const session = polled.get(id);
+    const session = this.polled.get(id);
     const call =
-      (session === undefined ? undefined : waiting.get(session)) ??
-      calls.get(id);
+      (session === undefined ? undefined : this.waiting.get(session)) ??
+      this.calls.get(id);
     if (!call) return;
-    if (out.running !== undefined) waiting.set(out.running, call);
+    if (out.running !== undefined) this.waiting.set(out.running, call);
     if (out.exit === undefined) return;
-    if (session !== undefined) waiting.delete(session);
-    const ok = out.exit === 0;
-    if (!ok) bump(r.toolErrors, call.name);
-    if (call.test !== undefined && (!lastTest || call.test >= lastTest.at))
-      lastTest = { at: call.test, green: ok };
-    if (!ok) return;
-    if (call.merge) r.prMerges.push(call.merge);
-    const url = call.creates ? PR_URL.exec(out.text) : null;
-    if (url) r.prOpened = url[0];
-  };
+    if (session !== undefined) this.waiting.delete(session);
+    this.finished(call, out.exit === 0, out.text);
+  }
 
+  private finished(call: Call, ok: boolean, text: string): void {
+    if (!ok) bump(this.r.toolErrors, call.name);
+    const latest = !this.lastTest || (call.test ?? -1) >= this.lastTest.at;
+    if (call.test !== undefined && latest)
+      this.lastTest = { at: call.test, green: ok };
+    if (!ok) return;
+    if (call.merge) this.r.prMerges.push(call.merge);
+    const url = call.creates ? PR_URL.exec(text) : null;
+    if (url) this.r.prOpened = url[0];
+  }
+}
+
+async function mine(
+  file: string,
+  opts: { since?: number } = {},
+): Promise<TranscriptStats> {
+  const session = new Session(file, opts.since ?? -Infinity);
   const lines = readline.createInterface({
     input: fs.createReadStream(file, { encoding: "utf-8" }),
     crlfDelay: Infinity,
   });
   for await (const line of lines) {
     const d = record(line);
-    if (!d) continue;
-    const p = object(d.payload);
-    const at = time(d.timestamp);
-    const counted = !(at < since);
-    if (d.type === "turn_context" && typeof p.model === "string")
-      model = p.model;
-    if (d.type === "event_msg" && p.type === "token_count")
-      tokens(object(p.info), counted);
-    if (!counted) continue;
-    if (Number.isFinite(at)) {
-      r.first ??= at;
-      r.last = at;
-      if (lastAt !== undefined && at - lastAt > 0 && at - lastAt < 300_000)
-        r.activeSeconds += (at - lastAt) / 1000;
-      lastAt = at;
-    }
-    const type = String(p.type ?? "");
-    if (d.type === "compacted") r.compactions++;
-    else if (d.type === "event_msg") {
-      if (type === "user_message" && p.kind !== "environment_context")
-        r.prompts++;
-      if (type === "turn_aborted" && p.reason === "interrupted") r.interrupts++;
-    } else if (d.type === "response_item") {
-      if (
-        type === "function_call" ||
-        type === "custom_tool_call" ||
-        type in TOOL_CALLS
-      )
-        called(type, p);
-      else if (
-        type === "function_call_output" ||
-        type === "custom_tool_call_output"
-      )
-        answered(p);
-    }
+    if (d) session.read(d);
   }
-  if (lastTest) r.testsGreen = lastTest.green;
-  return r;
+  return session.stats();
 }
 
 export const codexSource: UsageSource = {
