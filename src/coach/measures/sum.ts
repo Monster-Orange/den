@@ -1,4 +1,11 @@
-import type { AgentWeek, Measures, Tokens, Waits } from "./types.js";
+import type {
+  AgentWeek,
+  Measures,
+  ReleaseFail,
+  ReleaseWeek,
+  Tokens,
+  Waits,
+} from "./types.js";
 
 export interface MeasureFilter {
   project?: string;
@@ -16,6 +23,8 @@ export interface Summary {
   person?: Waited;
   queue?: Waited;
   idle?: number;
+  releases?: { count: number; lead?: number };
+  releasesFailed?: ReleaseFail;
 }
 
 export interface MeasureRow extends Summary {
@@ -56,6 +65,28 @@ function total(agents: AgentWeek[]): Summary {
   };
 }
 
+function middle(all: number[]): number | undefined {
+  const s = [...all].sort((a, b) => a - b);
+  const half = s.length >> 1;
+  if (!s.length) return undefined;
+  return s.length % 2 ? s[half] : (s[half - 1]! + s[half]!) / 2;
+}
+
+function released(
+  repos: ReleaseWeek[],
+): Pick<Summary, "releases" | "releasesFailed"> {
+  if (!repos.length) return {};
+  const unread = repos.find((r) => r.count === undefined);
+  if (unread) return { releasesFailed: unread.failed ?? "unknown" };
+  const lead = middle(repos.flatMap((r) => r.leads ?? []));
+  return {
+    releases: {
+      count: repos.reduce((n, r) => n + r.count!, 0),
+      ...(lead === undefined ? {} : { lead }),
+    },
+  };
+}
+
 export function summarize(
   weeks: Measures["weeks"],
   week: string,
@@ -68,6 +99,13 @@ export function summarize(
   );
   return {
     ...total(chosen.map(([, a]) => a)),
+    ...(filter.agent
+      ? {}
+      : released(
+          Object.values(weeks[week]?.releases ?? {}).filter(
+            (r) => !filter.project || r.projects.includes(filter.project),
+          ),
+        )),
     rows: chosen.map(([agent, a]) => ({
       agent,
       project: a.project,

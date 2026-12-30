@@ -9,7 +9,14 @@ import { sourceFor, type UsageSource } from "../../shared/usage/sources.js";
 import type { AskStats } from "../asks.js";
 import { coachDir } from "../store.js";
 import { readTurns, type Turns } from "./turns.js";
-import type { AgentWeek, MeasuredWeek, Measures, Waits } from "./types.js";
+import type {
+  AgentWeek,
+  MeasuredWeek,
+  Measures,
+  ReleaseWeek,
+  RepoReleases,
+  Waits,
+} from "./types.js";
 import { heldWaits, outside, queueWaits, type Wait } from "./waits.js";
 import { addWeeks, weekKey, weekOf, weekStart } from "./week.js";
 
@@ -27,6 +34,7 @@ export interface CollectOptions {
   source?: (runtime: string) => UsageSource | undefined;
   files?: (rec: AgentRecord) => string[];
   asks?: (file: string, opts: { since: number }) => Promise<AskStats>;
+  releases?: (since: number) => Promise<RepoReleases>;
 }
 
 const measuresFile = (stateDir: string) =>
@@ -126,6 +134,28 @@ function idleIn(
     );
 }
 
+function releaseWeeks(
+  read: RepoReleases,
+  key: string,
+  kept: Record<string, ReleaseWeek> | undefined,
+): Record<string, ReleaseWeek> {
+  const out = { ...kept };
+  for (const [repo, { projects, releases, failed }] of Object.entries(read)) {
+    if (!releases) {
+      if (out[repo]?.count === undefined) out[repo] = { projects, failed };
+      continue;
+    }
+    const these = releases.filter((r) => weekOf(r.at) === key);
+    const leads = these.flatMap((r) => r.lead ?? []);
+    out[repo] = {
+      projects,
+      count: these.length,
+      ...(leads.length ? { leads } : {}),
+    };
+  }
+  return out;
+}
+
 export async function collectMeasures(o: CollectOptions): Promise<Measures> {
   const idleMinutes = o.idleMinutes ?? IDLE_MINUTES;
   const kept = readMeasures(o.stateDir);
@@ -151,8 +181,9 @@ export async function collectMeasures(o: CollectOptions): Promise<Measures> {
     for (const start of starts) {
       const key = weekKey(start);
       const tokens = turns.tokens.get(key);
+      const minutes = kept?.weeks[key]?.idleMinutes ?? idleMinutes;
       const idle = tokens
-        ? idleIn(turns, key, idleMinutes * 60_000, [...person, ...queued])
+        ? idleIn(turns, key, minutes * 60_000, [...person, ...queued])
         : undefined;
       (found[key] ??= {})[rec.id] = merged(
         kept?.weeks[key]?.agents[rec.id],
@@ -171,12 +202,22 @@ export async function collectMeasures(o: CollectOptions): Promise<Measures> {
       );
     }
   }
-  for (const [key, agents] of Object.entries(found))
+  const read = o.releases
+    ? await o.releases(since).catch(() => undefined)
+    : undefined;
+  if (read && Object.keys(read).length)
+    for (const start of starts) found[weekKey(start)] ??= {};
+  for (const [key, agents] of Object.entries(found)) {
+    const releases = read
+      ? releaseWeeks(read, key, weeks[key]?.releases)
+      : weeks[key]?.releases;
     weeks[key] = {
       at: new Date(o.now).toISOString(),
-      idleMinutes,
+      idleMinutes: kept?.weeks[key]?.idleMinutes ?? idleMinutes,
       agents: { ...weeks[key]?.agents, ...agents },
+      ...(releases ? { releases } : {}),
     };
+  }
   const out: Measures = { version: 1, weeks };
   writePrivate(measuresFile(o.stateDir), JSON.stringify(out) + "\n");
   return out;

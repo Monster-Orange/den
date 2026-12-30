@@ -14,6 +14,7 @@ const KEYS = {
   coach_counts: "agents.coach_counts",
   "coach.enabled": "agents.coach.enabled",
   "coach.run_at": "agents.coach.run_at",
+  "coach.idle_minutes": "agents.coach.idle_minutes",
   "coach.triage": "agents.coach.triage",
   "agents_shell.path_timeout_seconds": "agents.shell_path_timeout_seconds",
   "agents_draft.hold_max_minutes": "agents.draft_hold_max_minutes",

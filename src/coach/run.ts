@@ -6,6 +6,7 @@ import type { UsageSource } from "../shared/usage/sources.js";
 import { coachBreakdown, type CoachReport } from "./breakdown.js";
 import { coachFindings } from "./findings.js";
 import { collectMeasures } from "./measures/rollup.js";
+import type { RepoReleases } from "./measures/types.js";
 import type { CoachSettings } from "./settings.js";
 import {
   judgeSpentSince,
@@ -15,6 +16,7 @@ import {
 import { judgeReport, type ModelRun } from "./judge.js";
 
 export interface CoachRunOptions {
+  releases?: (since: number) => Promise<RepoReleases>;
   stateDir: string;
   gateDir?: string;
   settings: CoachSettings;
@@ -69,6 +71,8 @@ export async function runCoach(o: CoachRunOptions): Promise<CoachReport> {
     gateDir: o.gateDir ?? gateDir(),
     now,
     records,
+    idleMinutes: o.settings.idle_minutes,
+    ...(o.releases ? { releases: o.releases } : {}),
     ...(o.source ? { source: o.source } : {}),
   }).catch((e) =>
     console.warn(
