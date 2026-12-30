@@ -4226,6 +4226,10 @@
       "Den no pudo leer {file} ni apartarlo; la entrega sigue sin lo que guardaba.",
     "bell.m.deliveryGone.agent_removed":
       "No se entregó a {name}: se eliminó. Mensajes: {n}",
+    "bell.m.deliveryGone.cannot_resume":
+      "No se entregó a {name}: Den no encuentra {runtime} en esta máquina, así que no puede reanudarlo. Mensajes sin entregar: {n}. Instala {runtime} o indica dónde está en Ajustes › Runtimes; después reanuda {name} y envíalos de nuevo.",
+    "bell.m.deliveryGone.cannot_resume_unknown":
+      "No se entregó a {name}: Den no encuentra su entorno de ejecución en esta máquina, así que no puede reanudarlo. Mensajes sin entregar: {n}. Instala su entorno de ejecución o indica dónde está en Ajustes › Runtimes; después reanuda {name} y envíalos de nuevo.",
     "bell.m.deliveryGone.no_agent":
       "No se entregó a {name}: este Den no tiene ese agente. Mensajes: {n}",
     "bell.m.notAtPrompt":

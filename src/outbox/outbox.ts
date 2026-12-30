@@ -53,7 +53,9 @@ export type OutboxStore = {
   save(state: OutboxState): void;
 };
 
-export type HandOver = { ok: true } | { ok: false; reason: string; later?: true };
+export type HandOver =
+  | { ok: true }
+  | { ok: false; reason: string; later?: true; keepRoute?: true };
 
 export type Route = {
   id: string;
@@ -282,7 +284,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean):
       delete m.handedAt;
     });
     if (res.later) return;
-    broken.mark(agent, route.id, res.reason);
+    if (!res.keepRoute) broken.mark(agent, route.id, res.reason);
     lastReason = res.reason;
   }
   if (behind) return;
@@ -343,7 +345,8 @@ const sendAgain = async (
     });
     return;
   }
-  c.broken.mark(agent, route.id, res.reason);
+  if (!res.keepRoute) c.broken.mark(agent, route.id, res.reason);
+  else if (other) c.broken.for(agent).delete(first.id);
   c.book.fail(agent, msg.id, "could-not-confirm");
 };
 

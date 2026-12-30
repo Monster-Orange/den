@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { count, model, writeSession } from "./codex-fixture.js";
 import {
   writeRecord,
   type AgentRecord,
@@ -81,6 +82,24 @@ export interface UsageFixture {
   projects: string;
   stateDir: string;
   records: AgentRecord[];
+}
+
+export function writeCodexSample(codexHome: string): void {
+  const first = { input: 100, cached: 40, output: 10 };
+  writeSession(codexHome, {
+    id: "coder",
+    cwd: "/work/north",
+    start: 60,
+    lines: [
+      model(61, "gpt-test"),
+      count(62, first, first),
+      count(
+        63,
+        { input: 120, cached: 50, output: 20 },
+        { input: 220, cached: 90, output: 30 },
+      ),
+    ],
+  });
 }
 
 export function writeUsageFixture(root: string): UsageFixture {
