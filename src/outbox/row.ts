@@ -1,0 +1,31 @@
+import { fileStore, outboxFiles } from "./outbox-file-store.js";
+import type { OutboxMsg } from "./outbox.js";
+
+export const CHOSEN_REASONS: ReadonlySet<string> = new Set(["taken-back", "declined"]);
+
+export type RowMessages = {
+  waiting?: number;
+  failed?: { n: number; reason: string };
+  unconfirmed?: true;
+};
+
+export const messagesOf = (list: OutboxMsg[]): RowMessages | undefined => {
+  const settled = (m: OutboxMsg): number => m.settledAt ?? m.createdAt;
+  const arrived = Math.max(0, ...list.filter((m) => m.state === "delivered").map(settled));
+  const failed = list
+    .filter((m) => m.state === "failed" && !CHOSEN_REASONS.has(m.reason ?? "") && settled(m) > arrived)
+    .sort((a, b) => settled(a) - settled(b));
+  const waiting = list.filter((m) => m.state === "waiting" || m.state === "handed").length;
+  const newest = [...list].sort((a, b) => a.createdAt - b.createdAt).at(-1);
+  const out: RowMessages = {
+    ...(waiting ? { waiting } : {}),
+    ...(failed.length ? { failed: { n: failed.length, reason: failed.at(-1)!.reason ?? "failed" } } : {}),
+    ...(!waiting && !failed.length && newest?.state === "sent-not-confirmed" ? { unconfirmed: true as const } : {}),
+  };
+  return Object.keys(out).length ? out : undefined;
+};
+
+export const rowMessages = (stateDir: string): ((agent: string) => RowMessages | undefined) => {
+  const state = fileStore(outboxFiles(stateDir).messages).load();
+  return (agent) => messagesOf(state[agent] ?? []);
+};

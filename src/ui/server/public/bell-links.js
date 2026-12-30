@@ -33,6 +33,7 @@ const ROW_STYLES = [
   "[data-coach-note] [data-coach-icon] { flex: 0 0 16px; align-self: flex-start; margin-top: 2px; color: var(--accent-text); } [data-coach-note].read [data-coach-icon] { color: var(--muted); } [data-coach-icon] svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }",
   "[data-coach-note] a[data-bell=open] > time { display: block; margin: 2px 0 0; font-size: 12px; color: var(--muted); }",
   "#den-bell [data-coach-dot] { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-fill); }",
+  ".den-bell-row .den-bell-sub .pv { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: var(--text); } .den-bell-row .den-bell-sub .rs { display: block; margin-top: 2px; }",
   ".den-bell-row.multi { flex-wrap: wrap; }",
   ".den-bell-row.multi > [data-bell=open] { flex: 1 1 60%; min-width: 0; }",
   ".den-bell-acts { order: 1; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 16px; }",

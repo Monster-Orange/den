@@ -29,6 +29,7 @@ import {
 import { getStateDir } from "../shared/paths.js";
 import { product } from "../shared/product.js";
 import { revokedAgentIds } from "../sign-in/actor-token.js";
+import { rowMessages } from "../outbox/row.js";
 import { agentFilesDir, listRecords } from "../shared/agents/records.js";
 import { mcpLoadFailures } from "../shared/agents/hub-mcp-connect.js";
 import {
@@ -417,6 +418,7 @@ export interface ListedSession extends BlockedRow {
   endedAt?: string;
   interruptedAt?: string;
   tokenRevoked?: boolean;
+  messages?: import("../outbox/row.js").RowMessages;
   waiting?: boolean;
   waitingWhy?: string;
   activity?: "working" | "idle";
@@ -573,6 +575,7 @@ export function listedSessions(
   });
   const records = all.filter((r) => active.has(r.workspace));
   const revoked = revokedAgentIds(d.stateDir());
+  const messagesFor = rowMessages(d.stateDir());
   const toolsRestarting = hubToolsRestarting();
   const heldByDen = new Set(restartingKeys());
   const waiting = d.waitingAgents?.() ?? new Set<string>();
@@ -672,6 +675,10 @@ export function listedSessions(
       ...(r.handoffQueued ? { handoffQueued: r.handoffQueued } : {}),
       ...(r.lastRotation ? { lastRotation: r.lastRotation } : {}),
       ...(revoked.has(rec.id) && s && !s.exited ? { tokenRevoked: true } : {}),
+      ...(() => {
+        const messages = messagesFor(rec.id);
+        return messages ? { messages } : {};
+      })(),
       ...(waiting.has(rec.id) && s && !s.exited
         ? {
             waiting: true,
