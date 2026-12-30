@@ -398,20 +398,27 @@ function ruledBoxAt(screen: string, m: RegExpExecArray): number {
     : -1;
 }
 
-export function personDialogShown(
+export function inputBoxAndBelow(
   output: string,
   rt: TypingScreen | undefined,
-): boolean {
+): string | null {
   const screen = screenText(output);
   const ip = rt?.inputPrompt;
   const m = ip ? lastMatch(screen, ip.match) : null;
   const box = m ? ruledBoxAt(screen, m) : -1;
-  if (box < 0)
+  return box < 0 ? null : screen.slice(box);
+}
+
+export function personDialogShown(
+  output: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  const live = inputBoxAndBelow(output, rt);
+  if (live === null)
     return (
       promptOnScreen(output, rt?.permissionPrompt) ||
       promptOnScreen(output, rt?.trustPrompt)
     );
-  const live = screen.slice(box);
   return [rt?.permissionPrompt?.match, rt?.trustPrompt?.match].some(
     (re) => !!re && matches(re, live),
   );
