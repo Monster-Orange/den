@@ -89,6 +89,7 @@ export interface CoachReport {
     skipped: number;
     why?: string[];
   };
+  judged_kinds?: string[];
   findings?: CoachFinding[];
   managedFiles?: { missing: number; stale: number; at: string };
 }

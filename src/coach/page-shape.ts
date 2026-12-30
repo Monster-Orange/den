@@ -11,7 +11,9 @@ export type CoachCostUnit =
   | "fork_calls"
   | "compactions"
   | "megabytes"
-  | "wasted_asks";
+  | "repeated_asks"
+  | "small_asks"
+  | "passed_on";
 
 export interface CoachCost {
   count: number;

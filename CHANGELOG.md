@@ -9,11 +9,7 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - The Coach can hand open reports filed from Den to the Den agent once a day to triage: it comments on each and labels it `triaged`, and closes nothing (issue 801). Off unless `agents.coach.triage: true` is set in `user.yml`; it writes under `agents.issue_writes`.
-
-## [0.4.130] - unreleased
-
-### Added
-
+- The Coach's Improve button now also covers findings on repeated messages, long waits for an answer, repeated asks, asks an agent could decide itself, and requests passed on as its own (issue 2757). Each adds a short instruction to the agent's persona, which you can edit before you press Apply. Undo puts it back. On a phone, a finding's buttons stay on one line; "Start <agent>" reads "Start" there.
 - Copy all to Hub on Settings › Personas (issue 2474). It lists what will be copied, left alone or copied under another name, then copies after you press Copy. If one fails, it says which and why, with Try again. An agent's request still waits in the bell, and now names each persona.
 - An agent can rehearse a database rollback before a deploy (issue 3401): `db_rollback_rehearse`, a held write that always asks. It builds the service's new image, fills a throwaway Postgres from a dump, runs the apply SQL files and then the undo SQL files, checks the schema is as before, and starts the image the service runs now against that copy. The running stack is not touched, and everything made is removed, at the next start of Den too.
 - `image_rollback_keep`, a held write that always asks, tags the image a service runs now so a bad deploy can go back to it. Den keeps the newest 3 per service; the card names any older tag it would remove.
@@ -37,14 +33,12 @@ config and manifest changes a distribution must make to move to it under
 - In a dialog's or pop-over's foot, Report's label is now the same size as the other buttons' (issue 3474).
 - A GitHub watch on a pull request no longer says "All passed" when a workflow run on its head ended cancelled, failed or timed out although every job reported success (issue 3462). The notice names each run that did not succeed, with its id and how it ended. A run replaced by a newer run of the same workflow on the same head is still left out.
 - Settings links given by Doctor and the agents' instructions open the row they are about (issue 3493): the 1Password token, the agents' GitHub token and Hub. A `?q=` word that names no single setting fills the Settings search box with that word instead of opening another pane.
-- A message from Den is no longer held without end on an idle agent because of unsent words in its input box, when the agent is reached over its message socket: nothing is typed into the box. It still waits while a turn runs, a dialog is open or you're typing (issue 3458).
 - On a phone, Report in Den's own dialogs is now as tall as the other buttons, 44 px (issue 3485).
 - On a Mac, finding which process is calling Den no longer holds up other requests while `lsof` and `ps` start (issue 3469).
 - On a phone, every button at the foot of a kit dialog or pop-over (Report, Cancel, Save, Close) is 44 px tall; the approval sheet at the bottom of the screen keeps its 32 px look (issue 2376).
 - On a phone, the buttons of a pop-up message (Undo, Retry, Copy details, ✕) are a full 44 px to tap, and the error message now spans the screen with its buttons under the text (issue 1216).
 - Den reads Hub's inbox far less (issue 3452): while the delivery stream is healthy and Hub says it carries comments and decisions, each agent's inbox is a backstop read about every 10 minutes; the end-of-turn check is answered from Den's own read when it can be; and a Hub that offers one read per install is asked once for all agents. A `hub.inbox_poll_seconds` of your own still sets the pace.
 - `service_restart`, `service_up` and `service_down` find a service in any of a repo's stacks, not only the first; when two stacks list it, the refusal names both (issue 3450).
-- An idle agent no longer reads as still working after a slash command such as `/reload-plugins`, or keeps a cleared draft held because of the grey suggested text on its input line (issue 2976).
 - A gate slot ask skipped for 10 minutes because Den can't reach its agent now tells the agent why, once, and `gate_slot_status` shows `waitingWhy` instead of an expected start (issue 2976).
 - `agents rotate <id> --show` lists every rotation setting with its value and source, and takes `--json`. The audit log no longer hides the value of the context size limit (issue 2492).
 - `logs_search` and `logs_tail` now read the log of a running compose service whose container has a name of its own (issue 3418). Den finds it by the folder Compose started it from, never by name alone. When no container matches, the answer says which names and folder Den looked for.
@@ -63,6 +57,14 @@ config and manifest changes a distribution must make to move to it under
 - When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.130 on: an update into 0.4.130 still uses the older watcher (issue 3405).
 - After you press Disconnect in Settings › Hub, Personas shows the unlinked state with "Link to Hub", and new agents are no longer offered the personas read from that Hub (issue 3396). Agents already running keep their text. A token that can't be read for a moment clears nothing.
 - A skill turned off for an agent stays off when its pack is renamed (issue 3394)
+
+## [0.4.130] - 2026-12-29
+
+### Fixed
+
+- A message Den sends an idle agent no longer waits 2 minutes behind one the agent answered at once: Den now reads in the agent's own record that the turn is over (issue 3458).
+- A message from Den is no longer held without end on an idle agent because of unsent words in its input box, when the agent is reached over its message socket: nothing is typed into the box. It still waits while a turn runs, a dialog is open or you're typing (issue 3458).
+- An idle agent no longer reads as still working after a slash command such as `/reload-plugins`, or keeps a cleared draft held because of the grey suggested text on its input line (issue 2976).
 
 ## [0.4.129] - 2026-12-28
 
