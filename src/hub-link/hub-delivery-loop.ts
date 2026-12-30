@@ -894,7 +894,7 @@ export class DeliveryLoop {
             `${batch.length} ${relayed ? "messages" : "Hub comments"}:`,
             ...texts,
           ].join("\n\n---\n\n");
-    await this.age.regroup(this.d.agents, agent, batch, this.queue.get(agent)!);
+    await this.age.regroup(this.d.agents, agent, batch, this.queue.get(agent) ?? []);
     this.persist();
     const keep = (this.queue.get(agent) ?? []).filter(
       (dv) => !batch.includes(dv),

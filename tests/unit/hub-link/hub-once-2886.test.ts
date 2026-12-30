@@ -54,6 +54,7 @@ type Box = {
   hubTools?: boolean;
   owns?: (project: string) => boolean;
   killed?: "before-send" | "after-send";
+  ack?: (id: string, body: Record<string, unknown>) => Promise<void>;
 };
 
 function den(o: Box = {}) {
@@ -93,7 +94,10 @@ function den(o: Box = {}) {
         throw Object.assign(new Error("no stream"), { kind: "refused" });
       },
       list: async () => [],
-      ack: async (id, body) => void acks.push({ id, state: body.state }),
+      ack: async (id, body) => {
+        acks.push({ id, state: body.state });
+        await o.ack?.(id, body);
+      },
     },
     agents: {
       state: async () => o.state?.() ?? "idle",
@@ -257,4 +261,26 @@ describe("issue 2886: a saved batch that shrinks keeps its id", () => {
       expect([times("body-d1"), times("body-n1")]).toEqual([1, 1]);
     },
   );
+});
+
+describe("issue 2886: every waiting message withdrawn during a claim", () => {
+  it("still finishes the delivery it had started", async () => {
+    let state: "stopped" | "idle" = "stopped";
+    const d = den({
+      state: () => state as "idle",
+      ack: async (_id, body) => {
+        if (state !== "idle") return;
+        if (body.code === "claim") return void (await d.loop.take(dv("d1")));
+        if (body.state === "queued")
+          throw Object.assign(new Error("gone"), {
+            status: 410,
+            body: { superseded_by: "withdrawn" },
+          });
+      },
+    });
+    await d.loop.take(dv("d1"));
+    state = "idle";
+    await d.loop.pump();
+    expect(times("body-d1")).toBe(1);
+  });
 });
