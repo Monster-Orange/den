@@ -165,3 +165,16 @@ it("knows the person's own message when Den sent it through the socket", () => {
     ["you", undefined, "publish it"],
   ]);
 });
+
+it("does not repeat Den's name in a note that already starts with it", () => {
+  const queue = [msg("d1", "Den: watch finished", { kind: "den" })];
+  expect(
+    senders(
+      [typed("Den: checks are green"), typed("[den:d1] Den: watch finished")],
+      queue,
+    ),
+  ).toEqual([
+    ["den", undefined, "checks are green"],
+    ["den", undefined, "watch finished"],
+  ]);
+});
