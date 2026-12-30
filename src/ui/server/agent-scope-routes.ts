@@ -201,6 +201,7 @@ export const AGENT_SCOPE_ROUTES: Readonly<Record<string, AgentScopeEntry>> = {
   "GET /api/release/runs": OPEN("release runs by repo"),
   "GET /api/coach": OPEN("suggestions, by project"),
   "GET /api/coach/page": OPEN("suggestions, by project"),
+  "GET /api/coach/measures": OPEN("usage numbers, by project"),
   "GET /api/coach/worth": OPEN("finding ids, every project's"),
   "GET /api/scope": OPEN("the person's view scope: project names"),
   "GET /api/settings": OPEN("settings, project rows among them"),
