@@ -30,7 +30,7 @@ import {
 } from "./typed-box-cli.js";
 import { freshCheck, heldBeforeText, pressTyped } from "./last-look-cli.js";
 import {
-  promptOnScreen,
+  personDialogShown,
   type TypingCheck,
   typingCheck,
   typedCheck,
@@ -109,11 +109,7 @@ export function instructionBytes(
 }
 
 export function personDialogOnScreen(runtime: string, screen: string): boolean {
-  const rt = getRuntime(runtime);
-  return (
-    promptOnScreen(screen, rt?.permissionPrompt) ||
-    promptOnScreen(screen, rt?.trustPrompt)
-  );
+  return personDialogShown(screen, getRuntime(runtime));
 }
 
 export function agentScreenCheck(

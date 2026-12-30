@@ -398,6 +398,25 @@ function ruledBoxAt(screen: string, m: RegExpExecArray): number {
     : -1;
 }
 
+export function personDialogShown(
+  output: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  const screen = screenText(output);
+  const ip = rt?.inputPrompt;
+  const m = ip ? lastMatch(screen, ip.match) : null;
+  const box = m ? ruledBoxAt(screen, m) : -1;
+  if (box < 0)
+    return (
+      promptOnScreen(output, rt?.permissionPrompt) ||
+      promptOnScreen(output, rt?.trustPrompt)
+    );
+  const live = screen.slice(box);
+  return [rt?.permissionPrompt?.match, rt?.trustPrompt?.match].some(
+    (re) => !!re && matches(re, live),
+  );
+}
+
 export function typingCheck(
   output: string,
   rt: TypingScreen | undefined,
