@@ -1,4 +1,6 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import type { DontAsk } from "../../approvals/dont-ask.js";
+import { heldPolicyDeps } from "./held-policy.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
@@ -194,7 +196,6 @@ import { getRunDonePayload } from "../../gate/perf-report.js";
 import { oldKindWarning } from "../../gate/run-outcome.js";
 import {
   readCatalog,
-  resolveRepoGhSlug,
 } from "../../projects/environment-manager/catalog.js";
 import {
   getActiveWorkspace,
@@ -781,7 +782,6 @@ import {
   mergeShellPrefs,
   prunedFixturePins,
   writeFixturePins,
-  pinnedItems,
   shellPrefs,
   storedShell,
   pinProjectsOf,
@@ -1336,7 +1336,6 @@ import {
   type ErrorPageData,
 } from "./http-errors.js";
 import {
-  githubOrgFor,
   readOrgContext,
   resolveAllWorkspaceOrgs,
   withOrgMembership,
@@ -1372,7 +1371,7 @@ import { bellGateOverruns } from "../../gate/gate-overrun-bell.js";
 import type { IssueWriteDeps } from "../../github/issue-write-routes.js";
 import { handleAgentGithubWrites } from "./agent-github-routes.js";
 import {
-  IssueWriteLimit,
+  issueWriteLimit,
   issueWriteSettings,
   ISSUE_WRITES_VISIBILITY_MINUTES,
 } from "../../github/issue-write.js";
@@ -1409,12 +1408,9 @@ import {
   type GateSettingsSetDeps,
 } from "../../gate/settings-set.js";
 import {
-  approvalsView,
   patchApprovals,
-  pinsAsWatched,
   policyFor,
   readPolicySetting,
-  writeTargets,
 } from "../../approvals/approval-policy.js";
 import { alertSettings, patchAlerts } from "../../notifications/alerts.js";
 import {
@@ -1592,7 +1588,7 @@ import {
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
-import { netData, netPatch } from "./net-settings.js";
+import { netData, netPatch, type NetBody } from "./net-settings.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
 import {
   watchEdgeContainer,
@@ -1615,6 +1611,7 @@ import {
 import { stackEdgeLink } from "../../edge/edge-link.js";
 
 import { product } from "../../shared/product.js";
+import { projectGhSlugs } from "../../projects/project-gh-slugs.js";
 import {
   fdIsFile,
   stdoutLine,
@@ -2411,8 +2408,6 @@ function printedCli(): string {
   return CLI_PREFIX;
 }
 
-const issueWriteLimit = new IssueWriteLimit();
-
 async function repoVisibilityFor(
   repo: string,
   maxAgeMs: number,
@@ -2483,23 +2478,7 @@ function issueWriteDeps(req: http.IncomingMessage): IssueWriteDeps {
     },
     projectExists: (p) =>
       Object.hasOwn(readWorkspacesFile().workspaces ?? {}, p),
-    projectRepos: (p) => {
-      const ws = (readWorkspacesFile().workspaces ?? {})[p];
-      if (!ws) return [];
-      const names = new Set<string>([
-        ...Object.keys(ws.services ?? {}).map((a) => a.split("/")[0]),
-        ...Object.keys(ws.repos ?? {}),
-      ]);
-      const catalog = readCatalog();
-      const out: string[] = [];
-      for (const n of names)
-        try {
-          out.push(resolveRepoGhSlug(n, catalog, () => githubOrgFor(p)));
-        } catch {
-          /* empty */
-        }
-      return out.sort();
-    },
+    projectRepos: projectGhSlugs,
     settings: () =>
       issueWriteSettings(
         () => readUserConfig(),
@@ -4240,6 +4219,7 @@ type ApprovalDeps = {
   ) => string | null;
   policy: NonNullable<Parameters<typeof handleApprovalRoutes>[4]["policy"]>;
   installMode: () => InstallMode;
+  dontAsk: DontAsk;
   notify: NonNullable<Parameters<typeof handleApprovalRoutes>[4]["notify"]>;
   held: NonNullable<Parameters<typeof handleApprovalRoutes>[4]["held"]>;
   changed: () => void;
@@ -4699,21 +4679,8 @@ function approvalDeps(): ApprovalDeps {
     autoAllow: (action, agent, workspace) =>
       selfUpdateAutoAllow(action, agent, workspace, selfUpdateAuto),
     installMode: () => installModeOf(readUserConfig()),
-    policy: (action, project, widens, ask) => {
-      const user = readUserConfig();
-      if (selfUpdateAsks(action, readServerAgentConfig))
-        return { kind: "ask", from: "server_agent.self_update: ask" };
-      return policyFor(action, {
-        widens,
-        mode: installModeOf(user),
-        ...(ask?.category ? { setting: { category: ask.category } } : {}),
-        areas: ask?.areas,
-        install: readPolicySetting(user.approvals),
-        project: project ? projectPolicy(project) : undefined,
-        targets: writeTargets(action, ask?.args ?? {}, project),
-        pins: pinsAsWatched(pinnedItems(shellPrefs(user.shell).pins)),
-      });
-    },
+    policy: held.policy,
+    dontAsk: held.dontAsk,
     notify: (a, project) => notePolicyRun(notificationDeps().store, a, project),
     held: (agent, project) =>
       void alertFeed().needs({ agent, workspace: project ?? "", why: "allow" }),
@@ -4730,6 +4697,14 @@ function approvalDeps(): ApprovalDeps {
   };
   return approvals;
 }
+const held = heldPolicyDeps({
+  installMode: (user) => installModeOf(user),
+  selfUpdateAsks: (a) => selfUpdateAsks(a, readServerAgentConfig),
+  projectPolicy: (project) => projectPolicy(project),
+  write: (project, next) => writeApprovals(project, next),
+  projectOf: (a) => heldProjectOf(a),
+  store: () => notificationDeps().store,
+});
 function syncHeldWrites(): void {
   try {
     syncHeldBell(
@@ -4848,24 +4823,6 @@ function startHeldWritesBell(): void {
     shown = n > 0;
   }, 5000).unref();
 }
-export function approvalsSettings(
-  raw: unknown,
-  mode: InstallMode = "strict",
-): {
-  approvals_policy: string | null;
-  approvals_watch: string[];
-  approvals_critical: string[];
-  approvals_settings: ReturnType<typeof approvalsView>["settings"];
-} {
-  const v = approvalsView(raw, mode);
-  return {
-    approvals_policy: v.policy,
-    approvals_watch: v.watch,
-    approvals_critical: v.critical,
-    approvals_settings: v.settings,
-  };
-}
-
 function denModeConfig(): Pick<DenConfig, "install_mode"> {
   try {
     return { install_mode: readDenConfig().install_mode };
@@ -8963,7 +8920,7 @@ async function handleRequest(
         ...hubDeliveryData(user),
         agents_mode_overrides: workspacesOverridingAgentMode(),
         ...serverAgentSettings(),
-        ...approvalsSettings(user.approvals, installModeOf(user)),
+        ...held.settings(user.approvals, installModeOf(user)),
         install_mode: installModeOf(user),
         install_mode_from: resolveInstallMode(user, denModeConfig()).from,
         feedback_enabled: (() => {
@@ -9013,8 +8970,6 @@ async function handleRequest(
           shell?: unknown;
           language?: unknown;
           time_zone?: unknown;
-          machine_name?: unknown;
-          edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           bell_kinds?: unknown;
@@ -9075,8 +9030,10 @@ async function handleRequest(
           approvals_watch?: unknown;
           approvals_critical?: unknown;
           approvals_settings?: unknown;
+          approvals_writes?: unknown;
           install_mode?: unknown;
-        } & AgentPrefsBody;
+        } & AgentPrefsBody &
+          NetBody;
         if (
           Object.prototype.hasOwnProperty.call(body, "test_install") ||
           Object.prototype.hasOwnProperty.call(body, "web_test_install")
@@ -9170,13 +9127,15 @@ async function handleRequest(
           body.approvals_policy !== undefined ||
           body.approvals_watch !== undefined ||
           body.approvals_critical !== undefined ||
-          body.approvals_settings !== undefined
+          body.approvals_settings !== undefined ||
+          body.approvals_writes !== undefined
         ) {
           const a = patchApprovals(user.approvals, {
             policy: body.approvals_policy,
             watch: body.approvals_watch,
             critical: body.approvals_critical,
             settings: body.approvals_settings,
+            writes: body.approvals_writes,
           });
           if (!a.ok) return send400(res, a.error);
           if (a.value) user.approvals = a.value;
@@ -9265,7 +9224,7 @@ async function handleRequest(
           const e = patchEmbed(user, body.embed);
           if (!e.ok) return send400(res, e.error);
         }
-        const net = netPatch(user, body.machine_name, body.edge_publish_addresses);
+        const net = netPatch(user, body.machine_name, body.edge_publish_addresses, body.edge_server);
         if (!net.ok) return send400(res, net.error);
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);
@@ -9405,7 +9364,7 @@ async function handleRequest(
           ...agentData(user),
           ...hubDeliveryData(user),
           ...serverAgentSettings(),
-          ...approvalsSettings(user.approvals, installModeOf(user)),
+          ...held.settings(user.approvals, installModeOf(user)),
           install_mode: installModeOf(user),
           install_mode_from: resolveInstallMode(user, denModeConfig()).from,
           editor: user.editor ?? null,

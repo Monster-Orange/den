@@ -1,8 +1,21 @@
-import { esc, fmtDate, numbersHead, sh, t, turnOn, when } from "./coach-base.js";
+import {
+  esc,
+  fmtDate,
+  numbersHead,
+  sh,
+  t,
+  turnOn,
+  when,
+} from "./coach-base.js";
 import { markCoachSeen } from "./coach-count.js";
 import { agentOf, findingWords, words } from "./coach-words.js";
 export { findingWords };
-import { applyParts, improveActions, improvedLine } from "./coach-improve.js";
+import {
+  applyParts,
+  improveActions,
+  improvedLine,
+  undoRefusedNote,
+} from "./coach-improve.js";
 
 export { improveDialogBody, previewAdd } from "./coach-improve.js";
 export { boxText, willItems } from "./coach-improve.js";
@@ -595,11 +608,17 @@ async function runNow(button) {
 
 const UNDO_MS = 8000;
 
-async function write(name, url, body, button) {
+async function write(name, url, body, button, failed) {
   try {
     const res = await sh().busyAction(
       name,
-      (headers) => sh().api("POST", url, body, { headers }),
+      (headers) =>
+        sh()
+          .api("POST", url, body, { headers })
+          .catch((e) => {
+            failed?.(e);
+            throw e;
+          }),
       {
         button,
         toastFast: false,
@@ -763,6 +782,10 @@ export async function mountCoachTab(root) {
     start: (button, agent, project) => startAgent(button, agent, project),
     improve: (button) => void improve(button),
     extra: applyExtra,
+    refusal: (id) => {
+      const f = data?.findings?.find((x) => x.id === id);
+      return f?.applied?.undoRefused ? undoRefusedNote(f) : "";
+    },
     foot: () => findingsFoot(data, view),
     subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
     version: () => rev,
