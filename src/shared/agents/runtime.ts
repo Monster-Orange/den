@@ -205,6 +205,7 @@ export interface Runtime {
   ): import("./context-watch.js").InstructionFile[];
   helpers?(rec: AgentRecord, opts?: HelperReadOptions): Helper[];
   helpersStamp?(rec: AgentRecord, env?: NodeJS.ProcessEnv): string;
+  conversationFile?(rec: AgentRecord, env?: NodeJS.ProcessEnv): string | null;
   helperTranscript?(
     rec: AgentRecord,
     id: string,

@@ -155,6 +155,7 @@ function projectListHtml(ctx) {
 }
 
 const has = (v) => v != null && v !== "" && !(Array.isArray(v) && !v.length);
+const OWN_DEFAULT_LINE = new Set(["workspace.approvals_policy"]);
 const OVERRIDES = [
   [
     "workspace.hub_delivery_loop",
@@ -223,7 +224,10 @@ async function overrideCounts(made) {
 function addNotes(body, cat, ctx, counts) {
   const all = levelLabel("projects");
   for (const [own, def] of OVERRIDES) {
-    if (cat === "project-agents" || cat === "workspace") {
+    if (
+      (cat === "project-agents" || cat === "workspace") &&
+      !OWN_DEFAULT_LINE.has(own)
+    ) {
       const el = body.querySelector(`[data-setting="${own}"]`);
       const d = rowById(def);
       if (!el || !d) continue;
@@ -297,7 +301,7 @@ function scoped(row, r, ctx) {
 
 function sourceOf(r, cat, ctx, counts) {
   for (const [own, def] of OVERRIDES) {
-    if (r.id === own && cat !== "defaults") {
+    if (r.id === own && cat !== "defaults" && !OWN_DEFAULT_LINE.has(own)) {
       const d = rowById(def);
       const v = d && valueText(d, ctx);
       return `${v ? t("set.ui.defaultIs", { value: v }) : t("set.ui.defaultNone")} (${levelLabel("projects")})`;
@@ -751,6 +755,15 @@ function paneFor(pane, level) {
   return cats[0] ?? null;
 }
 
+function rowNamed(rows, head, tail) {
+  const row = rows.find((r) => r.id === head);
+  if (row) return { row, key: tail };
+  const many = rows.find(
+    (r) => r.control?.type === "keyed" && head.startsWith(`${r.id}.`),
+  );
+  return { row: many, key: many && head.slice(many.id.length + 1) };
+}
+
 export async function openSettings(pane, opener, o = {}) {
   const { ctx } = await ready();
   let project = o.project !== undefined ? o.project : here().project;
@@ -758,11 +771,9 @@ export async function openSettings(pane, opener, o = {}) {
   const [head, tail] = reads
     ? ["workspace.agent_reads", reads[1]]
     : String(pane ?? "").split("|");
-  const row = shell()
-    .settings()
-    .find((r) => r.id === head);
+  const { row, key } = rowNamed(shell().settings(), head, tail);
   if (row) pane = row.category;
-  const entry = row && tail ? `${row.id}|${tail}` : row?.id;
+  const entry = key ? `${row.id}|${key}` : row?.id;
   let level = levelOf(pane, project);
   if (level === "project") {
     if (!ctx.workspaces.includes(project)) {

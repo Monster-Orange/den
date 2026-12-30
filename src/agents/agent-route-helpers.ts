@@ -41,6 +41,9 @@ import {
   sendStarted,
 } from "./agent-route-base.js";
 
+import { methodNotAllowed, safeDecode } from "./route-reply.js";
+export { methodNotAllowed, safeDecode };
+
 export async function forgetWait(id: string): Promise<void> {
   const { agentGone } =
     await import("../notifications/notification-service.js");
@@ -484,23 +487,6 @@ export function guard(actor: Actor): void {
       "an agent can't start, stop or resume agents from the page: to add one, ask with the MCP tool agent_create, which waits for the person's Allow",
       { status: 403 },
     );
-}
-
-export function safeDecode(s: string): string {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
-}
-
-export function methodNotAllowed(
-  res: http.ServerResponse,
-  allow: string,
-): true {
-  res.setHeader("Allow", allow);
-  sendJson(res, { ok: false, error: "method not allowed" }, 405);
-  return true;
 }
 
 export async function hubAnswers(): Promise<(() => Promise<boolean>) | null> {

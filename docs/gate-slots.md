@@ -825,6 +825,35 @@ switch, or the nav inventory's references) without the tag. They also fail
 a record that isn't `linux/amd64` at the pinned Chromium build, and
 references whose own note of their browser disagrees with their record.
 
+### A box's Playwright server: start it with pw-front
+
+A plain `playwright run-server` keeps a run's browsers alive after the run
+goes away (issue 3540): on one box they held 21 GB for two weeks. Start a
+box's server with `scripts/pw-front.mjs` instead. It gives each connection
+its own Playwright server and ends that server's browsers when the
+connection closes, or stops answering pings (60 s and 3 missed pings).
+
+```sh
+docker run -d --name pw-gate-box --init --ipc host --restart unless-stopped \
+  -p <box address>:3931:3931 -v <path to pw-front.mjs>:/front/pw-front.mjs:ro \
+  mcr.microsoft.com/playwright:v1.61.1-noble \
+  node /front/pw-front.mjs --port 3931 --pw-version 1.61.1
+```
+
+- **Start the container with `--init`.** pw-front is not pid 1 then, and
+  the browsers it ends are reaped, not left as zombies.
+- **A test that blocks its own process for a minute or more, with a
+  browser open, is cut.** Its client can't answer pings, so pw-front ends
+  its browsers. Await instead of blocking, or close the browser first.
+- **Nothing else may run browsers in that container.** Inside a container
+  pw-front also sweeps browsers no connection owns, so it kills them. Give
+  another server (another Playwright version, a person's debugging) its own
+  container.
+- Check a box after a change: `node scripts/pw-front-check.mjs
+  ws://<box>:3931/ -- <a command that prints the container's browser
+  count>`. It runs a few connections, drops them, and passes when the
+  count is back where it started and the keeper pages still answer.
+
 ### Checking a box
 
 A box is checked only when a slot on it is about to be given, never on a
