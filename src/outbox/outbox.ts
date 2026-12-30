@@ -345,7 +345,8 @@ const sendAgain = async (
     });
     return;
   }
-  c.broken.mark(agent, route.id, res.reason);
+  if (!res.keepRoute) c.broken.mark(agent, route.id, res.reason);
+  else if (other) c.broken.for(agent).delete(first.id);
   c.book.fail(agent, msg.id, "could-not-confirm");
 };
 
