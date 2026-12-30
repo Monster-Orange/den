@@ -49,6 +49,12 @@ export const COACH_CSS = `
 @media (max-width:640px){
 .cp-pick label{flex:1 1 100%}
 .cp-pick select{flex:1}
+.cp-ms{grid-template-columns:1fr}
+.cp-ms>div{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-content:start}
+.cp-ms dt{grid-area:1/1;color:var(--text);font-size:14px}
+.cp-ms dd{grid-column:1/-1}
+.cp-ms dt+dd{grid-area:1/2;text-align:right}
+.cp-ms dt+dd b{font-size:16px}
 .cp-t,.cp-t tbody,.cp-t tr,.cp-t th,.cp-t td{display:block}
 .cp-t thead{display:none}
 .cp-t tr{padding:6px 0;border-top:1px solid var(--border)}

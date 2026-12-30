@@ -160,6 +160,12 @@ describe("issue 797: the Measures view", () => {
       expect(
         (await p.locator(sel).boundingBox())!.height,
       ).toBeGreaterThanOrEqual(44);
+    const lefts = await p
+      .locator("[data-measure]")
+      .evaluateAll((all) => [
+        ...new Set(all.map((e) => Math.round(e.getBoundingClientRect().left))),
+      ]);
+    expect(lefts).toHaveLength(1);
     expect(errors).toEqual([]);
     await p.context().close();
   });
