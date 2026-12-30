@@ -8,7 +8,7 @@ export const neverStarted = (s) =>
 
 const ranBefore = (s) => s?.state === "none" && s.neverStarted === false;
 
-const offersStart = (s) => neverStarted(s) || ranBefore(s);
+export const offersStart = (s) => neverStarted(s) || ranBefore(s);
 
 export function splitThisDen(rows) {
   const list = rows ?? [];

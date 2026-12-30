@@ -5,6 +5,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { until } from "../helpers/find.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -191,6 +192,19 @@ describe("a start that is refused or shows nothing", () => {
   }, 90_000);
 });
 
+async function pickScope(p: Page, scope: string) {
+  const status = await p.evaluate(async (scope) => {
+    const csrf = document.cookie.match(/den_csrf=([^;]+)/)?.[1] ?? "";
+    const r = await fetch("/api/scope", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-den-csrf": csrf },
+      body: JSON.stringify({ scope }),
+    });
+    return r.status;
+  }, scope);
+  expect(status).toBe(200);
+}
+
 async function statusSays(p: Page, over: Record<string, unknown>) {
   await p.route("**/api/server-agent", async (r) => {
     if (r.request().method() !== "GET") return r.continue();
@@ -270,7 +284,25 @@ describe("2257: the Den agent ran before and has no row", () => {
         .locator('[data-empty="agents"] [data-act="new-agent"]')
         .getAttribute("class"),
     ).toContain("primary");
+    expect(
+      await p.locator('[data-empty="agents"] p').textContent(),
+    ).toBe(
+      await p.evaluate(
+        `import("/agents-core.js").then((m) => m.t("ag.none.picked", { ws: "north" }))`,
+      ),
+    );
     await shots(p, "off");
+    await pickScope(p, "all");
+    await p.goto(`${den.s().base}/agents`);
+    await p.locator('[data-empty="agents"] p').waitFor({ timeout: 20_000 });
+    await until(
+      "the all-projects sentence",
+      async () =>
+        (await p.locator('[data-empty="agents"] p').textContent()) ===
+        (await p.evaluate(
+          `import("/agents-core.js").then((m) => m.t("ag.none.projects"))`,
+        )),
+    );
     expect(den.s().made).toHaveLength(0);
     await p.context().close();
   }, 90_000);
@@ -283,8 +315,8 @@ describe("2257: Open in Agents with a project picked", () => {
     if (!browser) return;
     const p = await open(den.s(), "/");
     await p.waitForSelector("#sa-pane [data-id]", { timeout: 20_000 });
-    await p.goto(`${den.s().base}/agents?project=north`);
-    await p.goto(`${den.s().base}/server-agent?project=north`);
+    await pickScope(p, "north");
+    await p.goto(`${den.s().base}/server-agent`);
     const link = p.locator("#sa-open");
     await link.waitFor({ timeout: 20_000 });
     const id = new URL(
@@ -301,6 +333,11 @@ describe("2257: Open in Agents with a project picked", () => {
       timeout: 40_000,
     });
     expect(await pane.isVisible()).toBe(true);
+    const scope = await p.evaluate(async () => {
+      const r = await fetch("/api/scope");
+      return ((await r.json()) as { scope?: string }).scope;
+    });
+    expect(scope).toBe("north");
     expect(new URL(p.url()).searchParams.get("open")).toContain(id);
     await shots(p, "open-in-agents");
     await p.context().close();
