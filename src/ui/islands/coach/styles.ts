@@ -18,6 +18,7 @@ export const COACH_CSS = `
 .cp-ft p{margin:2px 0}
 .cp-ft small{color:var(--muted);overflow-wrap:anywhere}
 .cp-im{color:var(--ok)}
+.cp-im.cp-worse{color:var(--warn)}
 .cp-fb{display:flex;gap:8px;flex:none;align-items:center}
 .cp-fb .den-btn{min-height:36px}
 .cp-narrow{display:none}
@@ -28,6 +29,8 @@ export const COACH_CSS = `
 .cp-early+.cp-early{border-top:1px solid var(--border)}
 .cp-n{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:0 14px}
 .cp-n summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:20px}
+.cp-f .co-fail p{margin:2px 0}
+.cp-f .co-lines{margin:4px 0;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);font:12.5px var(--mono,monospace);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
 @media (max-width:640px){
 .cp-f{flex-direction:column;align-items:stretch}
 .cp-fb{justify-content:flex-end}
@@ -40,5 +43,6 @@ export const COACH_CSS = `
 .cp-fb .den-btn{min-height:44px;min-width:44px;padding-inline:10px}
 .cp-run .den-btn{min-height:44px}
 .cp-said .co-link{min-height:44px;min-width:44px}
+.cp-f .co-fail .co-link{display:flex;width:fit-content;align-items:center;min-height:44px;min-width:44px}
 }
 `;

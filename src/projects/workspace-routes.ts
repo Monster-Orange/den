@@ -1191,6 +1191,7 @@ export async function handleWorkspaceRoutes(
           approvals_policy?: unknown;
           approvals_watch?: unknown;
           approvals_critical?: unknown;
+          approvals_writes?: unknown;
           hub_delivery_loop?: unknown;
           hub_delivery_loop_extra?: unknown;
           agents_max_per_project?: unknown;
@@ -1205,6 +1206,7 @@ export async function handleWorkspaceRoutes(
             "approvals_policy",
             "approvals_watch",
             "approvals_critical",
+            "approvals_writes",
             "hub_delivery_loop",
             "hub_delivery_loop_extra",
             "agents_max_per_project",
@@ -1245,17 +1247,14 @@ export async function handleWorkspaceRoutes(
           );
           if (!h.ok) return send400(res, h.error);
         }
-        if (
-          body.approvals_policy !== undefined ||
-          body.approvals_watch !== undefined ||
-          body.approvals_critical !== undefined
-        ) {
+        if (policyKeys.some((k) => k.startsWith("approvals_"))) {
           const a = patchApprovals(
             ws.approvals,
             {
               policy: body.approvals_policy,
               watch: body.approvals_watch,
               critical: body.approvals_critical,
+              writes: body.approvals_writes,
             },
             `workspaces.${wsName}.approvals`,
           );

@@ -6,6 +6,7 @@ import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
 import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
 import { agentLinks, focusKey, multiClass, safeLink } from "/bell-links.js";
 import { coachDot, coachNotesHtml } from "/bell-coach.js";
+import { allowWhat, heldWhat, localVars } from "/bell-words.js";
 
 const POLL_MS = 5000;
 
@@ -56,35 +57,6 @@ const groupName = (g) =>
     ?.flatMap((s) => s.items ?? [])
     .find((n) => typeof n.scopeName === "string" && n.scopeName)?.scopeName ??
   "";
-
-function localVars(vars) {
-  const since = vars?.since;
-  if (typeof since !== "string" || Number.isNaN(Date.parse(since))) return vars;
-  return { ...vars, since: formatTime(since) };
-}
-
-function heldWhat(vars) {
-  const words = window.denApWhat;
-  if (typeof vars?.action !== "string" || typeof words !== "function")
-    return vars;
-  let params = {};
-  try {
-    params = vars.params ? JSON.parse(String(vars.params)) : {};
-  } catch {
-    params = {};
-  }
-  return {
-    ...vars,
-    what: words({ action: vars.action, params, summary: vars.what }),
-  };
-}
-
-function allowWhat(w) {
-  const words = window.denApWhat;
-  return typeof words === "function"
-    ? String(words({ action: w.action, params: w.params, summary: w.what }))
-    : String(w.what ?? w.action ?? "");
-}
 
 export function noteText(n) {
   const m = n?.msg;
@@ -406,8 +378,7 @@ export function bellPanel(b, ui = {}) {
     titleId: "den-bell-h",
     actions,
     lead:
-      (u.ask ? askHtml(u.ask) : "") +
-      coachNotesHtml(b, { tr, esc, noteText }),
+      (u.ask ? askHtml(u.ask) : "") + coachNotesHtml(b, { tr, esc, noteText }),
   };
   const off = (b?.off ?? []).map(switchName);
   const updatesHtml = updates.count

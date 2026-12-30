@@ -4,6 +4,7 @@ import type * as http from "http";
 import type { ApplyLink, ReadAsk, ApplyState } from "./applies.js";
 import {
   coachApplyFor,
+  coachRelies,
   type CoachFinding,
   type PersonaOf,
 } from "./findings.js";
@@ -252,6 +253,7 @@ async function applyNow(
   const id = f.id;
   const persona = String(apply.args.id);
   const start = d.undo.start(persona, f.workspace);
+  const relies = coachRelies(f, d.personaOf);
   const r = await d.ask(
     req,
     {
@@ -286,7 +288,7 @@ async function applyNow(
     approval,
     at,
     measureOf(f),
-    d.undo.finish(start, f.agent, rules),
+    d.undo.finish(start, f.agent, rules, relies),
     ...(asked.length ? [asked] : []),
   );
   d.audit(req, {
@@ -366,12 +368,26 @@ function unapply(
   };
   if (!link?.undo)
     return fail(404, "no_undo", "That finding has nothing to undo.");
-  if (!d.undo.run(link.undo))
-    return fail(
+  if (!d.undo.run(link.undo, id)) {
+    if (!d.undo.lost?.(link.undo, id))
+      return fail(
+        409,
+        "changed_since",
+        "The persona changed since this was applied: edit it instead.",
+      );
+    d.sendJson(
+      res,
+      {
+        ok: false,
+        code: "cant_rebuild",
+        error:
+          "An older Den applied this and kept no copy of the persona: edit it instead.",
+        ...d.undo.leftovers?.(link.undo, id),
+      },
       409,
-      "changed_since",
-      "The persona changed since this was applied: edit it instead.",
     );
+    return true;
+  }
   d.unlink(id);
   d.audit(req, {
     verb: "coach-unapply",
