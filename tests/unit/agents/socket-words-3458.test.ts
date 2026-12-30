@@ -162,7 +162,7 @@ async function idleAgent(screen: string, transcript = done) {
     fs.readFileSync(path.join(r.stateDir, "agents", "planner.json"), "utf-8"),
   ).session.id as string;
   const outcomes: string[] = [];
-  const loop = new DeliveryLoop({
+  const start = () => new DeliveryLoop({
     hub: {
       stream: () => {
         throw Object.assign(new Error("no Hub"), { kind: "refused" });
@@ -178,6 +178,8 @@ async function idleAgent(screen: string, transcript = done) {
     owner: () => null,
     seen: new SeenDeliveries(path.join(r.dir, "seen.json")),
   });
+  let loop = start();
+  const restart = () => (loop = start());
   const send = (id: string, text: string) =>
     loop.takeLocal(
       embedDelivery({
@@ -205,7 +207,7 @@ async function idleAgent(screen: string, transcript = done) {
   const overSocket = () => got.join("").includes(MARK);
   return {
     ...{ r, d, sid, run, written, overSocket, copies, file },
-    ...{ send, pumps, ended },
+    ...{ send, pumps, ended, restart },
   };
 }
 
@@ -318,6 +320,18 @@ describe("issue 3458: words in the box don't hold a notice sent over the socket"
     expect(t.ended()).toEqual(["no-answer"]);
     await t.pumps(1, 29 * 60_000);
     expect(t.ended()).toEqual(["no-answer", "no-answer"]);
+  });
+
+  it("keeps each message's 30 minutes across a Den restart", async () => {
+    const t = await idleAgent(WORDS, ask);
+    queuesIn = t.file;
+    await t.run();
+    await t.pumps(1, 24 * 60_000);
+    await t.send("github-watch-3458-second", "Den GitHub watch: second-3458");
+    await t.pumps(1, 1000);
+    t.restart();
+    await t.pumps(1, 2 * 60_000);
+    expect(t.ended()).toEqual(["no-answer"]);
   });
 
   it("hands a second message over during the same turn", async () => {
