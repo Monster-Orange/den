@@ -228,6 +228,35 @@ with "If you didn't ask an agent to do this, Deny." under it.
 | `repo_add`         | `repo add <path> --json`, a local folder inside home                                                                                           |
 | `service_try`      | `up` for one service, as the Services page's Start does; an inactive project is activated first ("Start <service> (this activates <project>)") |
 
+### Rollback rehearsal and rollback images
+
+`db_rollback_rehearse` and `image_rollback_keep` are held writes that always
+ask. Both name a stack's service as `<stack>/<service>`.
+
+- The rehearsal needs a service that is built from a folder in the stack's
+  repo, is running, and has a health check (the compose file's, or the
+  stack's `healthchecks`). The database is `compose.database.service`, or the
+  `database` argument.
+- `dump`, `apply` and `undo` are files inside the repo. The SQL files run
+  through `psql`: a migrator that does more than run SQL is not rehearsed
+  exactly.
+- `role` names the database role the apply and undo files run as. The copy
+  gets the roles the dump names, and the login in the service's own settings.
+  Role memberships and roles named only inside functions are not made.
+- Containers must carry this stack's owner label and compose file; restart the
+  stack if it was started by an older Den.
+- Needs Docker 28 or newer, whose isolated gateway keeps the copy off this
+  machine. A setting that names the host, or has a line break, is refused.
+- The build folder's contents are not bound to the card, only its path.
+- The build gets no build arguments and none of the service's settings.
+- The copy runs on an internal network with no published port and none of the
+  stack's volumes. It gets the running containers' settings, passwords
+  included.
+- Everything it makes is labelled with the rehearsal and this Den's state
+  folder, and only that is removed.
+- `image_rollback_keep` records each tag it makes in `rollback-images.json`
+  in the state folder, and removes only tags listed there.
+
 - **Den writes the dialog.** Its line and its Review come from the action
   and its arguments, never from the agent. `repo_add`'s Review is its dry
   run: the folder, the project (new or not) and the side-car Den would
@@ -398,10 +427,10 @@ agent's held write into one of two groups.
   approval's line says which (`critical: deletes`).
 
 - **Routine: the policy.** Everything else, and a mode that gets
-  stricter. The policy is one of `auto` (runs at once; the activity
-  trail has it), `notify` (runs at once; the trail has it, and the
-  person's updates say "<agent> did this without your Allow: …") or
-  `ask` (waits for the Allow, as before). The default is `notify`.
+  stricter. The policy is `ask` ("Ask me first": waits for the Allow) or
+  `auto` or `notify` ("Just do it": runs at once, the activity trail has
+  it, and the bell's history keeps one read line, "Done for you: …").
+  The default is `notify`.
 - **Where it is set.** The install's in the person's
   `config/local/user.yml`; a project's in `config/local/workspaces.yml`
   under the project, over the install's:
@@ -1597,6 +1626,12 @@ hub:
   Hub sees the state: queued, delivered, working (again every
   `hub.delivery_heartbeat_seconds`, default 15), done, or failed. The
   agent's card says "Working on N Hub comments · <artifact>".
+- Den reads Hub's inbox less while the delivery stream is healthy and Hub
+  carries comments and decisions (0.4.132): each agent is then read about
+  every 10 minutes, the end-of-turn check is answered from a read of Den's
+  no older than one poll (any delivery outdates it),
+  and a Hub listing `inbox.install` is read once for all agents. A
+  `hub.inbox_poll_seconds` you set yourself keeps that pace.
 - Hub's inbox reaches the agent (0.4.51). One watcher per install reads
   Hub's inbox (`GET /api/inbox`, once per agent) every
   `hub.inbox_poll_seconds` (default 30) and types each new item (an
@@ -2866,6 +2901,11 @@ user, and the CLI does that for you:
   5s. A refused entry fails the config read, so the edge page, doctor,
   stacks and the server's edge checks all stop on it until it is removed;
   the line says which entry.
+- **A request may take 10 minutes to arrive.** Den sets
+  `respondingTimeouts.readTimeout=600s` on web and websecure (Traefik's own
+  default is 60s, which cuts off a slow upload). An `edge.args` `readTimeout`
+  for an entrypoint replaces Den's for that entrypoint. The edge restarts
+  once, the first time it gets the flag.
 - **A TCP passthrough in front of the edge** (a gateway that publishes
   `:443` and passes TLS through) hides the client: the edge sees the
   gateway's address. Have the gateway send the PROXY protocol, and list it

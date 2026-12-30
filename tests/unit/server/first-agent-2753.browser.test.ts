@@ -5,6 +5,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { until } from "../helpers/find.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -45,6 +46,22 @@ async function open(s: AgentsPageServer, at: string): Promise<Page> {
   p.on("pageerror", (e) => errors.push(e.message));
   await signInPage(p, s.stateDir, s.base, at);
   return p;
+}
+
+async function shots(p: Page, name: string) {
+  const dir = process.env.SHOTS_2257;
+  if (!dir) return;
+  for (const [size, width, height] of [
+    ["1280", 1280, 860],
+    ["390", 390, 844],
+  ] as const) {
+    await p.setViewportSize({ width, height });
+    for (const theme of ["light", "dark"] as const) {
+      await p.emulateMedia({ colorScheme: theme });
+      await p.screenshot({ path: `${dir}/${name}-${size}-${theme}.png` });
+    }
+  }
+  await p.setViewportSize({ width: 1280, height: 860 });
 }
 
 const shellPage = (p: Page) =>
@@ -175,6 +192,19 @@ describe("a start that is refused or shows nothing", () => {
   }, 90_000);
 });
 
+async function pickScope(p: Page, scope: string) {
+  const status = await p.evaluate(async (scope) => {
+    const csrf = document.cookie.match(/den_csrf=([^;]+)/)?.[1] ?? "";
+    const r = await fetch("/api/scope", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-den-csrf": csrf },
+      body: JSON.stringify({ scope }),
+    });
+    return r.status;
+  }, scope);
+  expect(status).toBe(200);
+}
+
 async function statusSays(p: Page, over: Record<string, unknown>) {
   await p.route("**/api/server-agent", async (r) => {
     if (r.request().method() !== "GET") return r.continue();
@@ -229,6 +259,87 @@ describe("Den agent opened from the menu or the Agents list", () => {
     await p.waitForSelector('[data-none]');
     expect(await p.locator('[data-state="never"]').count()).toBe(0);
     expect(den.s().made).toHaveLength(0);
+    await p.context().close();
+  }, 90_000);
+});
+
+describe("2257: the Den agent ran before and has no row", () => {
+  const den = withServer({ serverAgent: "never" });
+
+  it("Agents, a project picked: not running, with Start beside the one primary New agent", async () => {
+    if (!browser) return;
+    const p = await open(den.s(), "/agents");
+    await statusSays(p, { state: "none", neverStarted: false, kept: true });
+    await p.goto(`${den.s().base}/agents?project=north`);
+    const row = p.locator('[data-band="this-den"] [data-state="off"]');
+    await row.waitFor({ timeout: 20_000 });
+    expect(
+      await row.locator('[data-act="start-this-den"]').isVisible(),
+    ).toBe(true);
+    expect(
+      await row.locator('[data-act="start-this-den"]').getAttribute("class"),
+    ).not.toContain("primary");
+    expect(
+      await p
+        .locator('[data-empty="agents"] [data-act="new-agent"]')
+        .getAttribute("class"),
+    ).toContain("primary");
+    expect(
+      await p.locator('[data-empty="agents"] p').textContent(),
+    ).toBe(
+      await p.evaluate(
+        `import("/agents-core.js").then((m) => m.t("ag.none.picked", { ws: "north" }))`,
+      ),
+    );
+    await shots(p, "off");
+    await pickScope(p, "all");
+    await p.goto(`${den.s().base}/agents`);
+    await p.locator('[data-empty="agents"] p').waitFor({ timeout: 20_000 });
+    await until(
+      "the all-projects sentence",
+      async () =>
+        (await p.locator('[data-empty="agents"] p').textContent()) ===
+        (await p.evaluate(
+          `import("/agents-core.js").then((m) => m.t("ag.none.projects"))`,
+        )),
+    );
+    expect(den.s().made).toHaveLength(0);
+    await p.context().close();
+  }, 90_000);
+});
+
+describe("2257: Open in Agents with a project picked", () => {
+  const den = withServer({ serverAgent: "never" });
+
+  it("opens the Den agent's pane and it stays open", async () => {
+    if (!browser) return;
+    const p = await open(den.s(), "/");
+    await p.waitForSelector("#sa-pane [data-id]", { timeout: 20_000 });
+    await pickScope(p, "north");
+    await p.goto(`${den.s().base}/server-agent`);
+    const link = p.locator("#sa-open");
+    await link.waitFor({ timeout: 20_000 });
+    const id = new URL(
+      (await link.getAttribute("href"))!,
+      den.s().base,
+    ).searchParams.get("open")!;
+    await link.click();
+    const pane = p.locator(`section[data-id="${id}"]`);
+    await pane.waitFor({ timeout: 20_000 });
+    await p.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await p.waitForResponse((r) => r.url().includes("/api/sessions"), {
+      timeout: 40_000,
+    });
+    expect(await pane.isVisible()).toBe(true);
+    const scope = await p.evaluate(async () => {
+      const r = await fetch("/api/scope");
+      return ((await r.json()) as { scope?: string }).scope;
+    });
+    expect(scope).toBe("north");
+    expect(new URL(p.url()).searchParams.get("open")).toContain(id);
+    await shots(p, "open-in-agents");
     await p.context().close();
   }, 90_000);
 });

@@ -184,7 +184,7 @@ async function page(
     }),
     findings: () => ({ open, dismissed: [], improved: {} }),
     tracker: createRunTracker(),
-    told: { read: () => told },
+    told: { read: () => told, waiting: () => ({}), arrived: () => undefined },
     running: async (agent: string) => !stopped.includes(agent),
   } as unknown as CoachRouteDeps;
   await handleCoachRoute(

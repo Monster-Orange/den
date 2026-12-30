@@ -76,6 +76,22 @@ describe("the Linux peer scan lets other work run", () => {
     expect(refusedWhenFired).toBeLessThan(refused);
   });
 
+  it("a timer fires while it reads one process with many files", async () => {
+    const f = fake([]);
+    const files = FDS * PROCS;
+    f.deps.readdir = (p: string) =>
+      p === "/proc"
+        ? ["1000"]
+        : Array.from({ length: files }, (_, i) => String(i));
+    let linksWhenFired = -1;
+    const timer = setTimeout(() => (linksWhenFired = f.seen.links), 0);
+    await loopbackPeerFind(PORT, TO, f.deps);
+    clearTimeout(timer);
+    expect(f.seen.links).toBe(files);
+    expect(linksWhenFired).toBeGreaterThanOrEqual(0);
+    expect(linksWhenFired).toBeLessThan(files);
+  });
+
   it("still reads every process, so a second holder is not missed", async () => {
     const f = fake([1000, 1000 + PROCS - 1]);
     expect(await loopbackPeerFind(PORT, TO, f.deps)).toEqual({

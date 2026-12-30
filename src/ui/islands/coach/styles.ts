@@ -21,9 +21,9 @@ export const COACH_CSS = `
 .cp-im.cp-worse{color:var(--warn)}
 .cp-fb{display:flex;gap:8px;flex:none;align-items:center}
 .cp-fb .den-btn{min-height:36px}
+.cp-narrow{display:none}
 .cp-said{color:var(--ok)}
 .cp-said[data-told]{white-space:nowrap}
-.cp-why{color:var(--muted)}
 .cp-clear{margin:0 0 20px}
 .cp-early{padding:12px 14px;overflow-wrap:anywhere}
 .cp-early+.cp-early{border-top:1px solid var(--border)}
@@ -34,7 +34,13 @@ export const COACH_CSS = `
 @media (max-width:640px){
 .cp-f{flex-direction:column;align-items:stretch}
 .cp-fb{justify-content:flex-end}
-.cp-fb .den-btn{min-height:44px;min-width:44px}
+.cp-fb:has([data-act=start]){flex-wrap:wrap}
+.cp-fb:has([data-act=start]) .den-btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.cp-said[data-told]{white-space:normal}
+.cp-wide{display:none}
+.cp-narrow{display:inline}
+.cp-fb{gap:6px}
+.cp-fb .den-btn{min-height:44px;min-width:44px;padding-inline:10px}
 .cp-run .den-btn{min-height:44px}
 .cp-said .co-link{min-height:44px;min-width:44px}
 .cp-f .co-fail .co-link{display:flex;width:fit-content;align-items:center;min-height:44px;min-width:44px}

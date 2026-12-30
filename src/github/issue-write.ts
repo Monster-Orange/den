@@ -439,12 +439,20 @@ export class IssueWriteLimit {
   private readonly at: number[] = [];
   constructor(private readonly now: () => number = Date.now) {}
 
-  take(perHour: number): { ok: true } | { ok: false; waitMs: number } {
+  left(perHour: number): number {
     const t = this.now();
     while (this.at.length && t - this.at[0] >= 3_600_000) this.at.shift();
+    return Math.max(0, perHour - this.at.length);
+  }
+
+  take(perHour: number): { ok: true } | { ok: false; waitMs: number } {
+    const t = this.now();
+    this.left(perHour);
     if (this.at.length >= perHour)
       return { ok: false, waitMs: this.at[0] + 3_600_000 - t };
     this.at.push(t);
     return { ok: true };
   }
 }
+
+export const issueWriteLimit = new IssueWriteLimit();

@@ -14,6 +14,7 @@ import {
 import { edgeNames } from "../../edge/render.js";
 import type { StackServer } from "../../edge/server-routes.js";
 import type { EdgeConfig } from "../../edge/types.js";
+import { assertNotAdopted } from "../../edge/adopted-guard.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { stackApiRoutes } from "./api-routes.js";
 import { routeHeader } from "./claims.js";
@@ -65,6 +66,7 @@ export function writeStackRoutes(
     );
     return;
   }
+  assertNotAdopted(ctx.edge.stateDir);
   const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   if (!Object.keys(s.routes).length) {
     fs.rmSync(file, { force: true });

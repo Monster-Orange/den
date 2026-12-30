@@ -5,6 +5,7 @@ import {
   readRecord,
   listRecords,
 } from "../shared/agents/records.js";
+import { hubSkillsOffIn } from "../shared/agents/hub-skills-store.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentsResolved,
@@ -782,8 +783,13 @@ export function personaChangeRefusal(rec: AgentRecord): string | null {
 const sameSkills = (a: string[] = [], b: string[] = []) =>
   a.length === b.length && a.every((x) => b.includes(x));
 
-const skillsOffChanges = (rec: AgentRecord, req: PersonaRequest) =>
-  req.skillsOff !== undefined && !sameSkills(rec.skillsOff, req.skillsOff);
+const skillsOffChanges = (
+  stateDir: string,
+  rec: AgentRecord,
+  req: PersonaRequest,
+) =>
+  req.skillsOff !== undefined &&
+  !sameSkills(hubSkillsOffIn(stateDir)(rec.skillsOff ?? []), req.skillsOff);
 
 export async function changePersona(
   d: AgentsResolved,
@@ -802,7 +808,7 @@ export async function changePersona(
   if (
     req.persona === rec.persona &&
     req.model === undefined &&
-    !skillsOffChanges(rec, req)
+    !skillsOffChanges(d.stateDir(), rec, req)
   )
     throw usage(`${where}: agent ${rec.id} is already ${rec.persona}`);
   const why = personaChangeRefusal(rec);

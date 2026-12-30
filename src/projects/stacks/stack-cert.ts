@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { adoptedMark } from "../../edge/adopted-guard.js";
 import * as path from "path";
 import { atomicTempPath, writeFileAtomic } from "../../shared/atomic-write.js";
 import { must } from "../../edge/exec.js";
@@ -58,6 +59,6 @@ export function removeStackCertificate(
   edge: EdgeConfig,
   project: string,
 ): void {
-  if (!needsOwnCert(edge)) return;
+  if (!needsOwnCert(edge) || adoptedMark(edge.stateDir)) return;
   for (const f of certFiles(edge, project)) fs.rmSync(f, { force: true });
 }

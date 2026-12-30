@@ -5,7 +5,7 @@ import {
   agentPagePath,
   peopleWebUrl,
 } from "../shared/agent-links.js";
-import { setLineRelay } from "./queued-line.js";
+import { setLineRelay, setLineLanded } from "./queued-line.js";
 import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
 import path from "node:path";
@@ -14,6 +14,7 @@ import type * as AgentOps from "../agents/agent-ops.js";
 import type { AgentsResolved } from "../agents/agent-ops.js";
 import {
   deliveryAlert,
+  LOCAL_PREFIX,
   readDeliveryHealth,
   toolsHeldAck,
   SeenDeliveries,
@@ -41,8 +42,11 @@ import { hubToolsFailed } from "../shared/agents/hub-mcp-connect.js";
 import {
   feedKinds,
   InboxWatcher,
+  streamHealthy,
   type InboxSettings,
 } from "./hub-inbox-watch.js";
+import { inboxOutdateAll, setInboxSource } from "./hub-inbox-answers.js";
+import { inboxPollSetByPerson } from "./hub-inbox-config.js";
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { embedSettings } from "../apps/embed-settings.js";
@@ -70,6 +74,7 @@ let ownerAskedAt = 0;
 let ownerWanted: () => void = () => undefined;
 let feedCarries: ReadonlySet<string> = new Set();
 let ackHeldOn = false;
+let installInbox = false;
 interface StartOpts {
   heartbeatSeconds: number;
   pollSeconds: number;
@@ -226,6 +231,7 @@ export function dropDeliveryState(): void {
   pumpTimer = null;
   loop = null;
   inbox = null;
+  setInboxSource(null);
   streamUrl = null;
   heldSaid.clear();
 }
@@ -263,6 +269,7 @@ async function inboxSettings(): Promise<InboxSettings> {
       return {
         on: c.inboxWatch,
         pollSeconds: c.inboxPollSeconds,
+        pollSet: inboxPollSetByPerson(),
         backoffMaxSeconds: c.inboxBackoffMaxSeconds,
         readsPerSecond: c.inboxReadsPerSecond,
       };
@@ -498,6 +505,12 @@ export function heldItemsFor(
   });
 }
 
+export function journalDelivery(e: Parameters<typeof appendJournal>[1]): void {
+  if (e.outcome === "received" && !e.id.startsWith(LOCAL_PREFIX))
+    inboxOutdateAll();
+  appendJournal(path.join(getStateDir(), "hub", "deliveries.jsonl"), e);
+}
+
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   if (loop && pumpTimer) return loop;
   const hub = await import("./hub.js");
@@ -624,8 +637,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     heartbeatMs: o.heartbeatSeconds * 1000,
     pollMs: o.pollSeconds * 1000,
     log: o.log,
-    journal: (e) =>
-      appendJournal(path.join(getStateDir(), "hub", "deliveries.jsonl"), e),
+    journal: journalDelivery,
     onHealth: (h) => writeDeliveryHealth(healthFile(), h, streamUrl),
     health0: (() => {
       const h0 = readDeliveryHealth(healthFile());
@@ -668,6 +680,7 @@ export function noteWhoami(
 ): void {
   feedCarries = feedKinds(w?.features);
   ackHeldOn = toolsHeldAck(w?.features).state === "held";
+  installInbox = !!w?.features?.includes("inbox.install");
 }
 
 export function deliveryAckHeld(): boolean {
@@ -677,6 +690,7 @@ export function deliveryAckHeld(): boolean {
 export async function startDeliveries(o: StartOpts): Promise<void> {
   lastOpts = o;
   setLineRelay(relayMessage);
+  setLineLanded(relayLanded);
   stopDeliveries();
   const l = await ensureLoop(o);
   const at = await hubAndToken().catch(() => null);
@@ -728,11 +742,20 @@ export async function startDeliveries(o: StartOpts): Promise<void> {
     loop: l,
     owner: () => owner,
     feedCarries: () => feedCarries,
+    streamHealthy: () => streamHealthy(l.health(), Date.now()),
+    installRead: () => installInbox,
+    fetchInstall: async (after) => {
+      const a = await hubAndToken();
+      if (!a) throw new Error("not connected");
+      const { hubInboxInstall } = await import("./hub-inbox-install.js");
+      return hubInboxInstall(a.url, a.token, after);
+    },
     settings: () => settings,
     stateFile: path.join(getStateDir(), "hub", "inbox-watch.json"),
     log: o.log,
   });
   const w = inbox;
+  setInboxSource(w);
   inboxTimer = setInterval(() => {
     void inboxSettings()
       .then((v) => (settings = v))

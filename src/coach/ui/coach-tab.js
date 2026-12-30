@@ -542,7 +542,6 @@ const { improve, tellAgent, unapply } = improveActions({
   root: () => el,
   data: () => data,
   failed: (id) => (view.applyFailed = id),
-  title: (f) => words(f, data?.settings?.findings ?? {}).title,
 });
 
 const listeners = new Set();
@@ -632,6 +631,14 @@ async function write(name, url, body, button, failed) {
   } catch {
     return false;
   }
+}
+
+async function startAgent(button, agent, project) {
+  const url =
+    agent === "server"
+      ? "/api/server-agent/start"
+      : `/api/workspaces/${encodeURIComponent(project)}/agents/${encodeURIComponent(agent)}/resume`;
+  if (await write("coach-start", url, {}, button)) await load();
 }
 
 async function dismiss(button) {
@@ -772,6 +779,7 @@ export async function mountCoachTab(root) {
     turnOn,
     dismiss: (button) => dismiss(button),
     tell: (button) => tellAgent(button),
+    start: (button, agent, project) => startAgent(button, agent, project),
     improve: (button) => void improve(button),
     extra: applyExtra,
     refusal: (id) => {

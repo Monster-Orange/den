@@ -168,7 +168,7 @@ describe("tool registration", () => {
 
   it("approvalsState says which state is in effect", () => {
     expect(approvalsState(cfg())).toMatch(
-      /^held writes on: workspace_create, repo_add, hub_connect, den_restart_server, den_update, agent_create, persona_create, persona_update, persona_copy_all, repo_clone, project_mode, project_agent_cap, hub_project_create, hub_link, project_mcp_add, project_mcp_remove, project_mcp_update, project_event_feed_add, project_event_feed_remove, agent_folder, agent_mode, agent_sandbox_set, setting_change, gate_settings_set, gate_runner_token_create, gate_box_set, gate_box_remove, host_login_agent_install, host_login_agent_uninstall, host_restart, web_url_set, gate_runner_entry_set, service_try, verify_run, agent_import, approval_policy, pr_close, report, agent_stop, agent_restart follow the approval policy: one that widens what an agent may do runs only after the person's Allow/,
+      /^held writes on: workspace_create, repo_add, hub_connect, den_restart_server, den_update, agent_create, persona_create, persona_update, persona_copy_all, repo_clone, project_mode, project_agent_cap, hub_project_create, hub_link, project_mcp_add, project_mcp_remove, project_mcp_update, project_event_feed_add, project_event_feed_remove, agent_folder, agent_mode, agent_sandbox_set, setting_change, gate_settings_set, gate_runner_token_create, gate_box_set, gate_box_remove, host_login_agent_install, host_login_agent_uninstall, host_restart, web_url_set, gate_runner_entry_set, service_try, verify_run, agent_import, approval_policy, pr_close, report, agent_stop, agent_restart, db_rollback_rehearse, image_rollback_keep follow the approval policy: one that widens what an agent may do runs only after the person's Allow/,
     );
     expect(approvalsState(cfg({ approvals: false }))).toMatch(
       /^held writes off \(mcp\.approvals: false\)/,
@@ -200,6 +200,44 @@ describe("lifecycle guards", () => {
     expect(r.isError).toBe(true);
     expect(r.text).toMatch(/local only/i);
     expect(beyondReport(calls)).toEqual([]);
+  });
+
+  const twoStacks = (name: string, other: string[]) => (path: string) =>
+    path === "/api/stacks"
+      ? {
+          stacks: [
+            { name, repo: "shop", services: other },
+            { name: "shop-search", repo: "shop", services: ["search"] },
+          ],
+        }
+      : SERVICES;
+
+  it.each(["shop", "shop-web"])(
+    "restarts a service that only the repo's second stack lists (first: %s)",
+    async (first) => {
+      const { api, calls } = fakeApi({ get: twoStacks(first, ["web"]) });
+      await callTool(
+        "service_restart",
+        { repo: "shop", service: "search" },
+        ctx(api),
+      );
+      expect(streams(calls).map((c) => c.query)).toEqual([
+        expect.objectContaining({ repo: "shop-search", service: "search" }),
+      ]);
+    },
+  );
+
+  it("names both stacks when two of a repo's stacks list the service", async () => {
+    const { api, calls } = fakeApi({ get: twoStacks("shop-web", ["search"]) });
+    const r = await callTool(
+      "service_restart",
+      { repo: "shop", service: "search" },
+      ctx(api),
+    );
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("shop-web");
+    expect(r.text).toContain("shop-search");
+    expect(streams(calls)).toEqual([]);
   });
 
   it("refuses a service with no local up command", async () => {

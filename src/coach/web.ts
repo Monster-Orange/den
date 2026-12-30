@@ -6,6 +6,8 @@ import { personaDetail } from "../agents/personas-cli.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import { SERVER_AGENT_ID } from "../shared/agents/server-agent.js";
+import { startTriage } from "./triage.js";
+import { triageDeps } from "./triage-web.js";
 import { readAgentsConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
 import { patchCoachEnabled } from "./settings.js";
@@ -19,6 +21,7 @@ import {
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import {
   applyLinkOf,
+  type ApplyLink,
   applyStateOf,
   applyViewOf,
   linkApply,
@@ -51,8 +54,10 @@ import { markSeen, readSeen, runThenForget } from "./seen.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
 import { readCoachReport } from "./store.js";
 import { personaUndo } from "./persona-undo.js";
-import { markHidden } from "./hidden-paths.js";
+import { markHidden, offerReads } from "./hidden-paths.js";
+import { readGrants } from "../agents/read-grants.js";
 import { coachToldLog } from "./told.js";
+import { holdLine, lineLanded } from "../hub-link/queued-line.js";
 import type { RefusedAction } from "./findings.js";
 
 export interface CoachWebHost {
@@ -190,6 +195,39 @@ function lookups(host: CoachWebHost) {
 
 type Lookups = ReturnType<typeof lookups>;
 
+function readsView(look: Lookups, link: ApplyLink) {
+  if (!link.reads) return {};
+  const reads = link.reads.map((r) => ({
+    path: r.path,
+    state: look.coachHeldState(r.approval),
+  }));
+  return {
+    reads,
+    lines: !link.reads.some((r) => r.approval === link.approval),
+    ...(reads.some((r) => r.state === "waiting")
+      ? { state: "waiting" as const }
+      : {}),
+  };
+}
+
+function offersOf(
+  look: Lookups,
+  f: {
+    agent?: string;
+    workspace?: string;
+    refused?: RefusedAction[];
+  },
+) {
+  const { agent, workspace, refused } = f;
+  if (!agent || !workspace || !refused) return [];
+  return offerReads(
+    refused,
+    getStateDir(),
+    look.coachProjectDir(workspace),
+    readGrants(getStateDir(), { workspace, agent }),
+  );
+}
+
 function withApplyState<
   T extends {
     id: string;
@@ -212,8 +250,10 @@ function withApplyState<
     const apply = coachApplyFor(raw, look.coachProjectExists, personaOf);
     const covered =
       !apply && coachCovered(raw, look.coachProjectExists, personaOf);
+    const reads = offersOf(look, raw);
     const f = {
       ...rest,
+      ...(reads.length ? { reads } : {}),
       ...(apply ? { apply } : {}),
       ...(covered ? { covered: raw.persona } : {}),
       ...(raw.refused
@@ -231,6 +271,7 @@ function withApplyState<
           ...f,
           applied: {
             ...look.coachHeldView(links[f.id].approval),
+            ...readsView(look, links[f.id]),
             approval: links[f.id].approval,
             at: links[f.id].at,
             ...(links[f.id].undo ? { undo: true } : {}),
@@ -247,6 +288,7 @@ function coachImproved(look: Lookups) {
     look.coachHeldView,
     report?.ranAt,
     report?.findings ?? [],
+    report?.judged_kinds,
   );
 }
 
@@ -301,6 +343,7 @@ function routeDeps(look: Lookups): CoachRouteDeps {
     },
     running: look.coachAgentRunning,
     told: coachToldLog(getStateDir),
+    landed: lineLanded,
     nextAt: () =>
       nextRunAt(Date.now(), coachSettingsNow().run_at ?? DEFAULT_RUN_AT),
     turnOn: () => {
@@ -334,11 +377,13 @@ function applyDeps(
     linkOf: (id) => applyLinkOf(getStateDir(), id),
     stateOf: look.coachHeldState,
     ask: (req, body, o) => host.ask(req, body, o),
-    link: (id, approval, at, was, undo) =>
-      linkApply(getStateDir(), id, approval, at, was, undo),
+    link: (id, approval, at, was, undo, reads) =>
+      linkApply(getStateDir(), id, approval, at, was, undo, reads),
+    readOffers: (f) => offersOf(look, f),
     personaOf: look.coachPersonaOf,
     told: coachToldLog(getStateDir),
     running: look.coachAgentRunning,
+    hold: (agent, text) => holdLine(getStateDir(), agent, text),
     tell: (agent, text) =>
       host.tell(agent, text).catch((e) => {
         host.log(`  ⚠ Coach couldn't tell ${agent}: ${(e as Error).message}`);
@@ -351,6 +396,8 @@ function applyDeps(
         polling: t.polls_per_day,
         denials: t.denials_per_day,
         ask_r12: t.ask_r12_pass_pct,
+        ask_wait: t.ask_wait_min,
+        msg_repeat: t.sends_repeated,
       }[kind as "polling"];
     },
   };
@@ -373,6 +420,13 @@ export function createCoachWeb(host: CoachWebHost) {
     },
     startDaily(bell: DailyDeps["bell"]) {
       startDailyCoach(this.dailyDeps(bell));
+      startTriage(
+        triageDeps(
+          coachSettingsNow,
+          () => look.coachAgentRunning(SERVER_AGENT_ID),
+          (text) => host.tell(SERVER_AGENT_ID, text),
+        ),
+      );
     },
     dailyDeps: (bell: DailyDeps["bell"]): DailyDeps => {
       const deps = routeDeps(look);

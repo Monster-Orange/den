@@ -11,6 +11,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { nameResizeLoops } from "./helpers/resize-loop.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer;
@@ -102,6 +103,7 @@ async function page(phone: boolean, path: string): Promise<Page> {
     localStorage.setItem("den-changelog-seen", v);
     localStorage.setItem("acme-changelog-seen", v);
   }, newest?.version ?? "");
+  await nameResizeLoops(ctx, (line) => console.warn(line));
   const p = await ctx.newPage();
   await signInPage(p, s.stateDir, s.base, path);
   return p;

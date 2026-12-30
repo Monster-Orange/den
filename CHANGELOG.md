@@ -4,6 +4,66 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.132] - unreleased
+
+### Added
+
+- The Coach can hand open reports filed from Den to the Den agent once a day to triage: it comments on each and labels it `triaged`, and closes nothing (issue 801). Off unless `agents.coach.triage: true` is set in `user.yml`; it writes under `agents.issue_writes`.
+- Settings has a Shared edge row, and `edge.server` (`auto` or `off`) can be set with `config` and `setting_change`, so turning off the shared edge server needs no hand edit (issue 2744). A change an agent asks for always waits for your Allow.
+- The Coach's Improve button now also covers findings on repeated messages, long waits for an answer, repeated asks, asks an agent could decide itself, and requests passed on as its own (issue 2757). Each adds a short instruction to the agent's persona, which you can edit before you press Apply. Undo puts it back. On a phone, a finding's buttons stay on one line; "Start <agent>" reads "Start" there.
+- Copy all to Hub on Settings › Personas (issue 2474). It lists what will be copied, left alone or copied under another name, then copies after you press Copy. If one fails, it says which and why, with Try again. An agent's request still waits in the bell, and now names each persona.
+- An agent can rehearse a database rollback before a deploy (issue 3401): `db_rollback_rehearse`, a held write that always asks. It builds the service's new image, fills a throwaway Postgres from a dump, runs the apply SQL files and then the undo SQL files, checks the schema is as before, and starts the image the service runs now against that copy. The running stack is not touched, and everything made is removed, at the next start of Den too.
+- `image_rollback_keep`, a held write that always asks, tags the image a service runs now so a bad deploy can go back to it. Den keeps the newest 3 per service; the card names any older tag it would remove.
+- The test slot log now says when a waiting ask starts being skipped, with a reason code, and when it comes back (issue 2976).
+- Den can give an agent's conversation as text, with secrets hidden: the server part of reading an agent on a phone (issue 302). An agent can read its own only.
+
+### Changed
+
+- The line under each setting now says who changed it in plain words (issue 2979): "Changed by you just now" when you made the change, "Changed by <name> 2 minutes ago" for anyone else, and "Never changed" as before, in English, Spanish and Japanese. `/api/session` gives a signed-in person a new field `me`, the name a change made from this Den is stored under; the kit's history line (den-ui 0.41.0) takes a new `you` flag and the new words `kit.setrow.lastyou` and `kit.setrow.lastyounow`. Everyone signed in to this Den, also through GitHub, reads as "you" for changes made in the browser (issue 3446). Pointing at "just now" shows the exact time.
+- An agent's `services` reply, and its empty `stacks` reply, now name the folders these tools run and say they can't run a worktree's branch yet (issue 3420).
+- An agent's empty `stacks` reply now shows the smallest `compose:` block or `stacks:` entry that would add a stack, with a docs link for the block (issue 3420).
+- When the shared edge has taken over a Den's edge folder, Den leaves it alone (issue 2744): no route copy, no `edge up` or `edge down`, no new claim files. To undo the takeover, follow "Undo a takeover" in den-edge's README (https://github.com/Monster-Orange/den-edge#undo-a-takeover): a Den that registered with the shared edge also needs `edge.server: off` and a web server restart. Den marks its own claim files and route files so the shared edge can tell it is current. Restart Den's web server after upgrading.
+
+### Fixed
+
+- A message no longer waits for hours because an agent's own answer quoted a dialog's wording, such as Esc to cancel or a numbered list, above its input box (issue 2792).
+- After Den gives up on a restart, an agent whose old process is still running is listed as stopping, and nothing is typed into it (issue 241).
+- A stack's route file is no longer set aside when the edge reports a missing certificate that the file doesn't use, as could happen after undoing a shared-edge takeover (issue 2744).
+- On the Agents page, a Den agent that ran before but has no row now shows as "Not running" with Start, in place of an empty "This Den" band (issue 2257).
+- A Den set up with projects before anyone opened it no longer runs with no server agent and no word of it (issue 2257). Doctor warns when the server agent was never started (`server_agent`), and Settings › Updates starts with a server agent row: its state, and Start or Open on its page. Only a person can start it, as before. The server agent coming back after Den restarts is now under test.
+- A link to a Den page in a release note now shows in What's new as a link you can follow, instead of raw text (issue 3515).
+- Copy for Slack in What's new keeps a release note link's words and path as text, so the path still reads in Slack (issue 3515).
+- A slow upload through the edge is no longer cut off after 60 seconds (issue 3459): the edge now gives a whole request 10 minutes to arrive, unless `edge.args` sets its own `readTimeout`. The edge restarts once to pick this up.
+- On a phone, the Gate label on the Agents page no longer turns into an oval or runs into the count line; its text stays inside it (issue 3495).
+- On a Mac, a stuck "who is calling" lookup no longer holds up every later one until Den restarts (issue 3489).
+- In a dialog's or pop-over's foot, Report's label is now the same size as the other buttons' (issue 3474).
+- A GitHub watch on a pull request no longer says "All passed" when a workflow run on its head ended cancelled, failed or timed out although every job reported success (issue 3462). The notice names each run that did not succeed, with its id and how it ended. A run replaced by a newer run of the same workflow on the same head is still left out.
+- Settings links given by Doctor and the agents' instructions open the row they are about (issue 3493): the 1Password token, the agents' GitHub token and Hub. A `?q=` word that names no single setting fills the Settings search box with that word instead of opening another pane.
+- On a phone, Report in Den's own dialogs is now as tall as the other buttons, 44 px (issue 3485).
+- On a Mac, finding which process is calling Den no longer holds up other requests while `lsof` and `ps` start (issue 3469).
+- On a phone, every button at the foot of a kit dialog or pop-over (Report, Cancel, Save, Close) is 44 px tall; the approval sheet at the bottom of the screen keeps its 32 px look (issue 2376).
+- On a phone, the buttons of a pop-up message (Undo, Retry, Copy details, ✕) are a full 44 px to tap, and the error message now spans the screen with its buttons under the text (issue 1216).
+- Den reads Hub's inbox far less (issue 3452): while the delivery stream is healthy and Hub says it carries comments and decisions, each agent's inbox is a backstop read about every 10 minutes; the end-of-turn check is answered from Den's own read when it can be; and a Hub that offers one read per install is asked once for all agents. A `hub.inbox_poll_seconds` of your own still sets the pace.
+- `service_restart`, `service_up` and `service_down` find a service in any of a repo's stacks, not only the first; when two stacks list it, the refusal names both (issue 3450).
+- A gate slot ask skipped for 10 minutes because Den can't reach its agent now tells the agent why, once, and `gate_slot_status` shows `waitingWhy` instead of an expected start (issue 2976).
+- `agents rotate <id> --show` lists every rotation setting with its value and source, and takes `--json`. The audit log no longer hides the value of the context size limit (issue 2492).
+- `logs_search` and `logs_tail` now read the log of a running compose service whose container has a name of its own (issue 3418). Den finds it by the folder Compose started it from, never by name alone. When no container matches, the answer says which names and folder Den looked for.
+- An agent's `services` reply names the folders its tools run only for the local env, and gives each folder whole (issue 3420).
+- Coach's Improve dialog now shows the files an agent couldn't read and lets you allow the folders, each after your Allow in the bell; agents can read every worktree of their project; Settings lists what each agent may also read; and a Tell for an agent that isn't running waits for its next start, with a Start button on the row (issue 3379).
+- An agent's extra reads can't be widened by swapping an allowed folder for a link, or by pointing its repo at another project's worktrees; "Settings" on the Allow card is now a link to the agent's list (issue 3424).
+- An agent's extra reads go when the agent is removed, a Grep of the project's own checkout is no longer refused because an allowed folder contains it, a checkout swapped for a link opens nothing, and worktrees of a submodule or a `./.bare` project are readable again (issue 3424).
+- While an agent runs, its worktree reads stay with the checkout and git folder its project had when it started: changing either afterwards opens nothing (issue 3424).
+- After a restart that failed, the next one asks the shared edge for Den's port again instead of using the port it remembered.
+- A restart that moves Den to a new port no longer asks you to sign in again in the browser that asked for it.
+- A restart or update allowed in the bell, and a second restart during a move, also follow Den to a new port.
+- The page's restart Den now finds Den again when the shared edge moves its port.
+- `logs_search` and `logs_tail` now read the Den server's own log, including the rotated file (issue 3382). An agent sees only the lines of its own project and the fixed lines about Den itself, with a count of the lines withheld; lines written before this update are withheld from agents. The server now logs the first input that arrives on each terminal connection, so you can tell whether typing got through. When there is no log, the answer says where Den looked.
+- Just after a restart, Den no longer says nobody is waiting while the bell still holds an agent's question (issue 3377): the waiting list is read back from the store before the server answers. When Den can't yet tell, the notifications answer says `waitingPartial`
+- A Den that gets its first lease during an update now rolls back to its new port, not the old one (issue 3405).
+- When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.132 on: an update into 0.4.132 still uses the older watcher (issue 3405).
+- After you press Disconnect in Settings › Hub, Personas shows the unlinked state with "Link to Hub", and new agents are no longer offered the personas read from that Hub (issue 3396). Agents already running keep their text. A token that can't be read for a moment clears nothing.
+- A skill turned off for an agent stays off when its pack is renamed (issue 3394)
+
 ## [0.4.131] - 2026-12-29
 
 ### Added

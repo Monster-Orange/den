@@ -51,7 +51,7 @@
     var dk = (a && a.detailKeys) || [];
     return ((a && a.details) || []).map(function (l, i) {
       var k = dk[i];
-      return k && k.key ? t(k.key, k.vars || {}) : String(l);
+      var v = (k && k.vars) || {}; return k && k.key ? t(k.key, v.settings === "Settings" ? Object.assign({}, v, { settings: t("n.settings") }) : v) : String(l);
     });
   }
   window.denApDetailLines = apDetailLines;
@@ -3901,7 +3901,7 @@
     var note = $("den-ap-note");
     note.hidden = !a.note;
     note.textContent = a.note ? t("ap.says") + " “" + a.note + "”" : "";
-    $("den-ap-det").textContent = apDetailLines(a).join("\n");
+    $("den-ap-det").textContent = apDetailLines(a).join("\n"); import("/card-lines.js").then(function (m) { if (ap.shown === a) m.fillCardLines($("den-ap-det"), a, apDetailLines); }).catch(function () {});
     var own = a.ownMode || [];
     $("den-ap-own").hidden = !own.length;
     $("den-ap-own-h").textContent = own.length ? t("ap.own.h") : "";
@@ -3990,13 +3990,8 @@
             if (x.b.dontAsk) apSaid(x.b, a);
           } else if (decision === "allow" && res && res.restarting) {
             apClose();
-            (window.denRestart
-              ? Promise.resolve(window.denRestart)
-              : import("/updates/ui/restart-den.js").then(function (m) {
-                  return m.restartDen;
-                })
-            ).then(function (f) {
-              f({ post: false });
+            import("/updates/ui/restart-den.js").then(function (m) {
+              m.restartDen({ post: false, port: res.port });
             });
             return;
           } else if (
@@ -5012,7 +5007,7 @@
     "  color: var(--text); font-size: 12.5px; }",
     ".den-bell-det[hidden] { display: none; }",
     ".den-bell-row.den-bell-allow { align-items: flex-start; }",
-    ".den-bell-detl { overflow-wrap: anywhere; }",
+    ".den-bell-detl { overflow-wrap: anywhere; } .den-bell-detl a, .den-ap-det a { color: var(--accent-text); }",
     ".den-bell-cdl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0 0; font-size: 12.5px; }",
     ".den-bell-cr { display: contents; }",
     ".den-bell-cdl dt { color: var(--muted); }",
@@ -5040,6 +5035,9 @@
     ".den-bell-ask div { display: flex; gap: 8px; }",
     "@media (max-width: 480px) {",
     "  .den-bell-x, .den-bell-row .den-ib, .den-tbtn { min-height: 32px; min-width: 32px; } }",
+    "@media (pointer: coarse) and (max-width: 767px) { .den-toast .den-tbtn, .den-toast .den-tx { position: relative; }",
+    "  .den-toast .den-tbtn::after, .den-toast .den-tx::after { content: ''; position: absolute; left: 50%; top: 50%;",
+    "  width: 100%; height: 100%; min-width: var(--tap, 44px); min-height: var(--tap, 44px); transform: translate(-50%, -50%); } }",
     "#den-lock { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); }",
     ".den-dot.run { background: var(--accent); animation: den-pulse 1.2s infinite; }",
     ".den-dot.pending { background: var(--faint); animation: den-pulse 1.2s infinite; }",
@@ -5167,6 +5165,8 @@
     ".den-toast-err .den-te-ic { color: var(--bad); }",
     ".den-toast-err .den-te-msg { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }",
     ".den-toast-err .den-te-id { font: 11px var(--mono); color: var(--faint); }",
+    "@media (max-width: 480px) { .den-toast-err { flex-wrap: wrap; width: calc(100vw - 32px); box-sizing: border-box;",
+    "  row-gap: 4px; } .den-toast-err .den-te-msg { flex: 1 1 0; } .den-toast-err .den-tx { order: 1; } .den-toast-err::after { content: ''; order: 2; flex-basis: 100%; } .den-toast-err .den-tbtn { order: 3; flex: none; } }",
     ".den-tbtn { border: 1px solid var(--border); background: var(--surface); color: var(--text);",
     "  border-radius: var(--radius-button); padding: 2px 9px; font: 500 12.5px/1.45 var(--sans);",
     "  cursor: pointer; white-space: nowrap; }",

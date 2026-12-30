@@ -1,4 +1,5 @@
 import { L, maintainerText, seg, updateCheckText } from "./settings-common.js";
+import { edgeServerRow } from "./settings-row-edge-server.js";
 import {
   drawGateBoxes,
   drawGateOutside,
@@ -8,6 +9,7 @@ import {
 import { renderAddress } from "./settings-ui-address.js";
 import { drawRestart } from "./settings-ui-access.js";
 import { GITHUB_WATCH_ROWS } from "./settings-rows-github.js";
+import { drawServerAgent } from "./settings-ui-server-agent.js";
 import { GATE_HOLD_ROWS } from "./settings-rows-gate-hold.js";
 import { GATE_LOCK_ROWS } from "./settings-rows-gate.js";
 
@@ -1127,6 +1129,17 @@ export const SERVER_ROWS = [
     read: () => null,
   },
   {
+    id: "server.server_agent",
+    category: "updates",
+    label: "__DEN_TITLE__ agent",
+    description:
+      "__DEN_TITLE__'s own agent. It handles new versions and helps set __DEN_TITLE__ up. Only a person can start it.",
+    keywords: ["agent", "update", "start", "onboarding"],
+    scope: "user",
+    control: { type: "custom", render: drawServerAgent },
+    read: () => null,
+  },
+  {
     id: "server.self_update",
     category: "server",
     label: "New versions",
@@ -1226,6 +1239,7 @@ export const SERVER_ROWS = [
     control: { type: "custom", render: renderAddress },
     read: () => null,
   },
+  edgeServerRow,
   {
     id: "server.edge_publish_addresses",
     category: "server",

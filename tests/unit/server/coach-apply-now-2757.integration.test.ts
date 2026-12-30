@@ -26,6 +26,7 @@ let port = 0;
 let server: ChildProcess;
 let personaFile = "";
 let before = "";
+let logs = "";
 
 interface Reply {
   status: number;
@@ -118,6 +119,8 @@ beforeAll(async () => {
   );
   const repo = path.join(home, "code", "shop");
   fs.mkdirSync(repo, { recursive: true });
+  logs = path.join(home, "logs");
+  fs.mkdirSync(logs, { recursive: true });
   execFileSync("git", ["init", "-q", repo], {
     timeout: 90_000,
     killSignal: "SIGKILL",
@@ -170,6 +173,7 @@ beforeAll(async () => {
           refused: [
             { label: "gh pr", rule: "gh pr", n: 9 },
             { label: "git push", rule: "git push", n: 4 },
+            { label: "Read", n: 3, paths: [path.join(logs, "a.txt")] },
           ],
           window: {
             from: "2026-11-15T00:00:00.000Z",
@@ -177,6 +181,21 @@ beforeAll(async () => {
             days: 7,
           },
         },
+        ...["ask_wait", "trivial_ask"].map((kind) => ({
+          id: `${kind}:worker`,
+          kind,
+          agent: "worker",
+          workspace: "shop",
+          persona: "be-dev",
+          title: "t",
+          proposal: "p",
+          evidence: {},
+          window: {
+            from: "2026-11-15T00:00:00.000Z",
+            to: "2026-11-22T00:00:00.000Z",
+            days: 7,
+          },
+        })),
       ],
     } as never,
     5,
@@ -318,5 +337,51 @@ describe("Coach Apply is a person's one press", () => {
     expect([r.status, r.body.code]).toEqual([409, "changed_since"]);
     expect(personaText()).toBe(edited);
     expect((await finding()).applied?.undo).toBe(true);
+  });
+});
+
+describe("3502 with the Improve kinds of 2757: Undo takes back only its own lines", () => {
+  const press = async (verb: string, body: Record<string, unknown>) =>
+    call("POST", `/api/coach/${verb}`, await person(), body);
+  const HAND_EDIT = "\nx-by-hand\n";
+
+  it("two of the new kinds on one persona are undone one at a time, around a person's edit", async () => {
+    fs.writeFileSync(personaFile, before);
+    for (const kind of ["ask_wait", "trivial_ask"])
+      expect((await press("apply", { id: `${kind}:worker` })).status).toBe(200);
+    fs.appendFileSync(personaFile, HAND_EDIT);
+    expect((await press("unapply", { id: "ask_wait:worker" })).status).toBe(
+      200,
+    );
+    expect(personaText()).not.toContain("<!-- coach:ask_wait -->");
+    expect(personaText()).toContain("<!-- coach:trivial_ask -->");
+    expect((await press("unapply", { id: "trivial_ask:worker" })).status).toBe(
+      200,
+    );
+    const body = (t: string) => t.slice(t.indexOf("\n---\n"));
+    expect(body(personaText())).toBe(body(before) + HAND_EDIT);
+  });
+
+  it("with a folder read asked for too, Undo takes Coach's lines and leaves the person's", async () => {
+    fs.writeFileSync(personaFile, before);
+    const offers = (
+      (await call("GET", "/api/coach", await person())).body.findings as {
+        id: string;
+        reads?: { path: string }[];
+      }[]
+    ).find((f) => f.id === ID)!.reads!;
+    expect(offers.map((o) => o.path)).toHaveLength(1);
+    const applied = await press("apply", {
+      id: ID,
+      allow: ["gh pr"],
+      reads: [offers[0]!.path],
+    });
+    expect(applied.status).toBe(200);
+    fs.appendFileSync(personaFile, HAND_EDIT);
+    expect((await press("unapply", { id: ID })).status).toBe(200);
+    const body = (t: string) => t.slice(t.indexOf("\n---\n"));
+    const rules = (t: string) => t.match(/^ {2}- .+$/gm);
+    expect(body(personaText())).toBe(body(before) + HAND_EDIT);
+    expect(rules(personaText())).toEqual(rules(before));
   });
 });
