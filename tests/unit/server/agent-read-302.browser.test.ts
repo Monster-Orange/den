@@ -524,9 +524,11 @@ describe.each(ENGINES)("issue 302: a folded line that is cut: %s", (engine) => {
       older: null,
       items: [hub("0.0", "word ".repeat(30)), hub("10.0", "x".repeat(80))],
     });
-    const lines = p.locator(`${pane()} details[data-from="hub"] summary`);
-    await lines.nth(1).waitFor();
-    const [cut, whole] = await lines.allTextContents();
+    const line = (id: string) =>
+      p.locator(`${pane()} details[data-id="${id}"] summary`);
+    await line("10.0").waitFor();
+    const cut = (await line("0.0").textContent())!;
+    const whole = (await line("10.0").textContent())!;
     expect(cut.endsWith("\u2026")).toBe(true);
     expect(whole.endsWith("x".repeat(80))).toBe(true);
   }, 90_000);

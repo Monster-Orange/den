@@ -275,7 +275,7 @@ describe.each(ENGINES)("issue 302: a stopped agent: %s", (engine) => {
     });
     p = await ctx.newPage();
     await p.goto(`${s.base}/agents`);
-    await p.locator("#agl [data-stopped] .agr").tap();
+    await p.locator("#agl [data-stopped] [data-details]").tap();
     const stopped = p.locator('[data-agcard="card"][data-kind="stopped"]');
     await stopped.waitFor();
     expect(await p.locator('[data-agread="said"]').count()).toBe(1);
@@ -297,14 +297,14 @@ describe.each(ENGINES)("issue 302: a stopped agent: %s", (engine) => {
     const details = async (opener: string) => {
       await p.locator(opener).tap();
       await p.getByRole("menuitem", { name: "Details" }).tap();
-      await p.locator('.den-agd[role="dialog"]').waitFor();
-      await p.locator(".den-svp-scrim").tap({ position: { x: 10, y: 10 } });
-      await p.locator('.den-agd[role="dialog"]').waitFor({ state: "detached" });
+      await p.getByRole("dialog").waitFor();
+      await p.touchscreen.tap(10, 10);
+      await p.getByRole("dialog").waitFor({ state: "detached" });
     };
     await p.goto(`${s.base}/agents`);
-    await p.locator("#agl [data-stopped] .agr").waitFor();
+    await p.locator("#agl [data-stopped] [data-details]").waitFor();
     await details('#agl [data-stopped] [data-act="row-more"]');
-    await p.locator("#agl [data-stopped] .agr").tap();
+    await p.locator("#agl [data-stopped] [data-details]").tap();
     await details('section[data-id] [data-pane-bar] [data-act="more"]');
   }, 90_000);
 });
