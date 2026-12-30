@@ -3678,6 +3678,7 @@
     "ag.band.thisDen": "Este Den",
     "ag.thisDen.coach": "Coach: {n} que vale la pena hacer ›",
     "ag.thisDen.neverState": "Nunca se ha iniciado",
+    "ag.thisDen.offState": "No está en marcha",
     "ag.thisDen.what":
       "Responde preguntas sobre este __DEN_TITLE__ y hace los cambios que permitas.",
     "ag.thisDen.start": "Iniciar",

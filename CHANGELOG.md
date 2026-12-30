@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.132] - unreleased
+
+### Fixed
+
+- On the Agents page, a Den agent that ran before but has no row now shows as "Not running" with Start, in place of an empty "This Den" band (issue 2257).
+
 ## [0.4.130] - unreleased
 
 ### Added

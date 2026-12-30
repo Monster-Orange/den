@@ -103,6 +103,29 @@ describe("3137 Agents list: the Den agent's own band", () => {
     expect(html).toContain('href="/server-agent?tab=coach"');
   });
 
+  it("ran before and has no row: the same row, not running, with Start", () => {
+    const html = thisDenHtml({
+      den: null,
+      status: { state: "none", neverStarted: false, name: "Acme agent" },
+      worth: 0,
+      t,
+      esc,
+      rowHtml,
+    });
+    expect(html).toContain('data-band="this-den"');
+    expect(html).toContain('data-state="off"');
+    expect(html).toContain("ag.thisDen.offState");
+    expect(html).not.toContain("ag.thisDen.neverState");
+    expect(html).toContain('data-act="start-this-den"');
+  });
+
+  it("running, or status not read, with no row yet: no band", () => {
+    for (const status of [{ state: "running", neverStarted: false }, null])
+      expect(
+        thisDenHtml({ den: null, status, worth: 0, t, esc, rowHtml }),
+      ).toBe("");
+  });
+
   it("is drawn even when the status could not be read: the row stays first", () => {
     const html = thisDenHtml({ den, status: null, worth: 0, t, esc, rowHtml });
     expect(html).toContain('data-band="this-den"');

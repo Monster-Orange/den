@@ -47,6 +47,22 @@ async function open(s: AgentsPageServer, at: string): Promise<Page> {
   return p;
 }
 
+async function shots(p: Page, name: string) {
+  const dir = process.env.SHOTS_2257;
+  if (!dir) return;
+  for (const [size, width, height] of [
+    ["1280", 1280, 860],
+    ["390", 390, 844],
+  ] as const) {
+    await p.setViewportSize({ width, height });
+    for (const theme of ["light", "dark"] as const) {
+      await p.emulateMedia({ colorScheme: theme });
+      await p.screenshot({ path: `${dir}/${name}-${size}-${theme}.png` });
+    }
+  }
+  await p.setViewportSize({ width: 1280, height: 860 });
+}
+
 const shellPage = (p: Page) =>
   p.locator("#den-shell").getAttribute("data-page");
 
@@ -229,6 +245,64 @@ describe("Den agent opened from the menu or the Agents list", () => {
     await p.waitForSelector('[data-none]');
     expect(await p.locator('[data-state="never"]').count()).toBe(0);
     expect(den.s().made).toHaveLength(0);
+    await p.context().close();
+  }, 90_000);
+});
+
+describe("2257: the Den agent ran before and has no row", () => {
+  const den = withServer({ serverAgent: "never" });
+
+  it("Agents, a project picked: not running, with Start beside the one primary New agent", async () => {
+    if (!browser) return;
+    const p = await open(den.s(), "/agents");
+    await statusSays(p, { state: "none", neverStarted: false });
+    await p.goto(`${den.s().base}/agents?project=north`);
+    const row = p.locator('[data-band="this-den"] [data-state="off"]');
+    await row.waitFor({ timeout: 20_000 });
+    expect(
+      await row.locator('[data-act="start-this-den"]').isVisible(),
+    ).toBe(true);
+    expect(
+      await row.locator('[data-act="start-this-den"]').getAttribute("class"),
+    ).not.toContain("primary");
+    expect(
+      await p
+        .locator('[data-empty="agents"] [data-act="new-agent"]')
+        .getAttribute("class"),
+    ).toContain("primary");
+    await shots(p, "off");
+    expect(den.s().made).toHaveLength(0);
+    await p.context().close();
+  }, 90_000);
+});
+
+describe("2257: Open in Agents with a project picked", () => {
+  const den = withServer({ serverAgent: "never" });
+
+  it("opens the Den agent's pane and it stays open", async () => {
+    if (!browser) return;
+    const p = await open(den.s(), "/");
+    await p.waitForSelector("#sa-pane [data-id]", { timeout: 20_000 });
+    await p.goto(`${den.s().base}/agents?project=north`);
+    await p.goto(`${den.s().base}/server-agent?project=north`);
+    const link = p.locator("#sa-open");
+    await link.waitFor({ timeout: 20_000 });
+    const id = new URL(
+      (await link.getAttribute("href"))!,
+      den.s().base,
+    ).searchParams.get("open")!;
+    await link.click();
+    const pane = p.locator(`section.pane[data-id="${id}"]`);
+    await pane.waitFor({ timeout: 20_000 });
+    await p.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await p.waitForResponse((r) => r.url().includes("/api/sessions"), {
+      timeout: 40_000,
+    });
+    expect(await pane.isVisible()).toBe(true);
+    expect(new URL(p.url()).searchParams.get("open")).toContain(id);
+    await shots(p, "open-in-agents");
     await p.context().close();
   }, 90_000);
 });

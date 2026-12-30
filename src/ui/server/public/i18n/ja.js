@@ -3583,6 +3583,7 @@
     "ag.band.thisDen": "この Den",
     "ag.thisDen.coach": "Coach: 実行する価値のある提案 {n} 件 ›",
     "ag.thisDen.neverState": "一度も起動していません",
+    "ag.thisDen.offState": "停止中",
     "ag.thisDen.what":
       "この __DEN_TITLE__ についての質問に答え、許可した変更を行います。",
     "ag.thisDen.start": "開始",

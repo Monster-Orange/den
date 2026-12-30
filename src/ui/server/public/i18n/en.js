@@ -4246,6 +4246,7 @@
     "ag.band.thisDen": "This Den",
     "ag.thisDen.coach": "Coach: {n} worth doing ›",
     "ag.thisDen.neverState": "Never started",
+    "ag.thisDen.offState": "Not running",
     "ag.thisDen.what":
       "Answers questions about this __DEN_TITLE__, and makes changes you allow.",
     "ag.thisDen.start": "Start",
