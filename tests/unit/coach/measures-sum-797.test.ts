@@ -41,7 +41,7 @@ describe("issue 797: what the Measures view adds up", () => {
         a: { project: "north", tokens: { ...t(10, 80), cacheWrite: 10 } },
       }),
     };
-    expect(summarize(one, "2026-12-20", {}).hit).toBeCloseTo(0.8);
+    expect(summarize(one as never, "2026-12-20", {}).hit).toBeCloseTo(0.8);
   });
 
   it("all agents: sums, and one cache hit rate over all of them", () => {
