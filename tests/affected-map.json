@@ -36,6 +36,18 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-improve-dialog-2757.browser.test.ts": [
+      "src/coach/ui/coach-improve.js",
+      "src/ui/islands/coach/index.tsx"
+    ],
+    "tests/unit/server/coach-improve-title-2757.browser.test.ts": [
+      "src/coach/ui/coach-improve.js",
+      "src/ui/islands/coach/index.tsx"
+    ],
+    "tests/unit/server/coach-phone-row-2757.browser.test.ts": [
+      "src/ui/islands/coach/styles.ts",
+      "src/ui/islands/coach/index.tsx"
+    ],
     "tests/unit/server/whats-new-links-3515.browser.test.ts": [
       "packages/den-ui/src/whatsnew.js",
       "packages/den-ui/src/whatsnew.css"
@@ -6504,11 +6516,35 @@
     },
     {
       "when": [
+        "src/coach/ui/coach-improve.js",
+        "src/ui/islands/coach/index.tsx"
+      ],
+      "run": ["tests/unit/server/coach-improve-dialog-2757.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/ui/coach-improve.js",
+        "src/ui/islands/coach/index.tsx"
+      ],
+      "run": ["tests/unit/server/coach-improve-title-2757.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/coach/coach-routes.ts",
         "src/coach/ui/coach-count.js",
         "src/page-frame/ui/shell.js"
       ],
       "run": ["tests/unit/server/coach-menu-v4a.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/islands/coach/index.tsx",
+        "src/ui/islands/coach/styles.ts"
+      ],
+      "run": ["tests/unit/server/coach-phone-row-2757.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
