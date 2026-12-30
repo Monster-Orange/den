@@ -27,6 +27,7 @@ export interface DeliveryAgents {
     deliveryId?: string,
   ): Promise<boolean>;
   route?(agent: string): string | undefined;
+  unseen?: (agent: string) => Promise<boolean>;
   turnEnded?(
     agent: string,
     said: readonly string[],

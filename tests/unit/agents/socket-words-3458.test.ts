@@ -278,6 +278,26 @@ describe("issue 3458: words in the box don't hold a notice sent over the socket"
     expect([t.overSocket(), t.written()]).toEqual([true, ""]);
   });
 
+  it.each([
+    ["words Den saw the person type", done, true],
+    ["a running turn", ask, false],
+  ])(
+    "holds %s when the socket does not connect",
+    async (_name, transcript, typedByPerson) => {
+      const t = await idleAgent(WORDS, transcript);
+      if (typedByPerson) noteInput(t.sid, Buffer.from("half a thought"));
+      await refuse();
+      await t.run();
+      expect(await deliveryState(t.d, "planner", new Set())).toBe("busy");
+      expect(sharedOutbox(t.d).status("planner")).toEqual([]);
+      expect(t.written()).toBe("");
+      await listen();
+      await t.pumps(2);
+      expect([t.copies(), t.written()]).toEqual([1, ""]);
+      clearDraft(t.sid);
+    },
+  );
+
   it("holds with the socket route off", async () => {
     const t = await idleAgent(WORDS);
     process.env.DEN_OUTBOX_SOCKET_ROUTE = "off";

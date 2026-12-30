@@ -64,6 +64,20 @@ export const throughOutbox =
     return sent?.state !== "failed";
   };
 
+export async function handedUnseen(
+  d: AgentsResolved,
+  agent: string,
+): Promise<boolean> {
+  const queue = await (await import("./shared.js")).sharedOutbox(d);
+  const open = queue
+    .status(agent)
+    .filter((m) => m.state === "waiting" || m.state === "handed");
+  return (
+    open.length > 0 &&
+    open.every((m) => m.state === "handed" && m.route === "socket")
+  );
+}
+
 const through = throughOutbox(
   rawTypeIntoAgent as Typing,
   () => socketRouteEnabled(readUserConfig),

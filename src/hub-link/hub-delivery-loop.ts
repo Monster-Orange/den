@@ -849,7 +849,7 @@ export class DeliveryLoop {
             reason: ACK_WORDS.stopped,
           });
         return;
-      } else return;
+      } else if (!(await this.d.agents.unseen?.(agent))) return;
     }
     const waiting = await this.dropStale(agent, this.queue.get(agent) ?? []);
     if (!waiting?.length) {

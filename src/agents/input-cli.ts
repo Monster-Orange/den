@@ -382,7 +382,7 @@ export async function inputState(
       draftHeld.delete(id);
       return "stopped";
     }
-    if (o.overSocket) {
+    if (o.overSocket && o.handOver !== false) {
       draftHeld.delete(id);
       if (screen === "dialog") return busy(id, "dialog");
       if (waiting.has(id)) return busy(id, "waiting");
@@ -421,7 +421,8 @@ export async function inputState(
     if (
       o.promptCheck !== false &&
       !ours &&
-      inputLineWords(out, getRuntime(rec.runtime), true)
+      inputLineWords(out, getRuntime(rec.runtime), true) &&
+      !(o.overSocket && turn === false)
     ) {
       notAtPrompt.add(id);
       return busy(id, "not_at_prompt");
