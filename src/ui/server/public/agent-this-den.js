@@ -6,6 +6,11 @@ const isDen = (r) => !!r && (r.server === true || r.workspace === SERVER_WS);
 export const neverStarted = (s) =>
   s?.state === "none" && s.neverStarted === true;
 
+const ranBefore = (s) =>
+  s?.state === "none" && s.neverStarted === false && s.kept === true;
+
+export const offersStart = (s) => neverStarted(s) || ranBefore(s);
+
 export function splitThisDen(rows) {
   const list = rows ?? [];
   return {
@@ -21,12 +26,12 @@ export function thisDenHtml({ den, status, worth, t, esc, rowHtml }) {
       : "";
   let inner = "";
   if (den) inner = rowHtml(den) + coach;
-  else if (neverStarted(status))
+  else if (offersStart(status))
     inner =
-      `<div class="agnote" data-state="never" role="status"><b><span class="den-dot off hollow" data-ring aria-hidden="true"></span> <span translate="no">${esc(status.name ?? "")}</span></b>` +
-      `<small>${esc(t("ag.thisDen.neverState"))}</small>` +
+      `<div class="agnote" data-state="${neverStarted(status) ? "never" : "off"}" role="status"><b><span class="den-dot off hollow" data-ring aria-hidden="true"></span> <span translate="no">${esc(status.name ?? "")}</span></b>` +
+      `<small>${esc(t(neverStarted(status) ? "ag.thisDen.neverState" : "ag.thisDen.offState"))}</small>` +
       `<span>${esc(t("ag.thisDen.what"))}</span>` +
-      `<button type="button" class="den-btn primary sm" data-act="start-this-den">${esc(t("ag.thisDen.start"))}</button></div>` +
+      `<button type="button" class="den-btn${neverStarted(status) ? " primary" : ""} sm" data-act="start-this-den">${esc(t("ag.thisDen.start"))}</button></div>` +
       coach;
   if (!inner) return "";
   return (

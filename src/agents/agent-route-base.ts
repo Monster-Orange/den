@@ -1,14 +1,10 @@
 import * as http from "http";
 import { checkSkillsOff } from "./skills-at-launch.js";
 import { earlyExitAnswer } from "./early-exit.js";
-import {
-  AgentError,
-  NOT_IN_WORKSPACE,
-  checkRepoName,
-  resolveAgentsDeps,
-} from "./agent-ops.js";
+import { AgentError, checkRepoName, resolveAgentsDeps } from "./agent-ops.js";
 import type { AgentsDeps, AgentsResolved, Started } from "./agent-ops.js";
-import { HostError } from "../sessions/client.js";
+import { sendError } from "./route-reply.js";
+export { sendError };
 import { agentSessionName } from "../shared/agents/session-name.js";
 import {
   readWorkspacesFile,
@@ -94,47 +90,6 @@ export function webDeps(over: AgentsDeps = {}): AgentsResolved {
     err: () => undefined,
     ...over,
   });
-}
-
-export function sendError(
-  res: http.ServerResponse,
-  e: unknown,
-  ws?: string,
-): void {
-  if (e instanceof AgentError) {
-    const error =
-      e.code === NOT_IN_WORKSPACE && ws
-        ? `no agent here in project ${ws}`
-        : e.message;
-    sendJson(
-      res,
-      {
-        ok: false,
-        error,
-        ...(e.code && e.code !== NOT_IN_WORKSPACE ? { code: e.code } : {}),
-        ...(e.hints.length ? { hints: e.hints } : {}),
-        ...(e.running ? { running: e.running } : {}),
-        ...(e.job ? { job: e.job } : {}),
-        ...(e.quarantined ? { quarantined: e.quarantined } : {}),
-        ...(e.subject ? { subject: e.subject } : {}),
-      },
-      e.status,
-    );
-    return;
-  }
-  if (e instanceof HostError) {
-    sendJson(
-      res,
-      {
-        ok: false,
-        error: e.message,
-        code: e.code === "spawn" ? "pty_open" : "session_host",
-      },
-      e.code === "cap" ? 429 : 503,
-    );
-    return;
-  }
-  throw e;
 }
 
 function sessionTitleOf(

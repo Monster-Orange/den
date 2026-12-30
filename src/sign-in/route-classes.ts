@@ -176,6 +176,10 @@ export const ROUTES: readonly RouteEntry[] = [
     "AG-DROP-2: a file in an agent's project, cwd or uploads, as a download (audited)",
   ),
   R(
+    "/api/workspaces/:ws/agents/:id/conversation",
+    "issue 302: an agent's conversation as text, secrets hidden; an agent reads its own only, as with its terminal",
+  ),
+  R(
     "/api/workspaces/:ws/agents/:id/helpers",
     "D32: the helpers an agent started in its own session, read from the runtime's files (never written)",
   ),

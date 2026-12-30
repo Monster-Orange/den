@@ -159,7 +159,9 @@ export function rowState(
   s?: SessionInfo,
 ): string {
   if (s && !s.exited)
-    return rec?.stoppedAt && rec.stoppedAt >= s.startedAt
+    return [rec?.stoppedAt, rec?.restartFailed?.at].some(
+      (at) => at && at >= s.startedAt,
+    )
       ? "stopping"
       : "running";
   if (rec?.stoppedAt) return "stopped";

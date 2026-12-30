@@ -18,8 +18,10 @@ export const COACH_CSS = `
 .cp-ft p{margin:2px 0}
 .cp-ft small{color:var(--muted);overflow-wrap:anywhere}
 .cp-im{color:var(--ok)}
+.cp-im.cp-worse{color:var(--warn)}
 .cp-fb{display:flex;gap:8px;flex:none;align-items:center}
 .cp-fb .den-btn{min-height:36px}
+.cp-narrow{display:none}
 .cp-said{color:var(--ok)}
 .cp-said[data-told]{white-space:nowrap}
 .cp-clear{margin:0 0 20px}
@@ -27,6 +29,8 @@ export const COACH_CSS = `
 .cp-early+.cp-early{border-top:1px solid var(--border)}
 .cp-n{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:0 14px}
 .cp-n summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:20px}
+.cp-f .co-fail p{margin:2px 0}
+.cp-f .co-lines{margin:4px 0;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);font:12.5px var(--mono,monospace);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
 .cp-views{margin:0 0 16px}
 .cp-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 6px}
 .cp-pick .den-btn,.cp-pick select{min-height:44px;min-width:44px}
@@ -56,8 +60,12 @@ export const COACH_CSS = `
 .cp-fb:has([data-act=start]){flex-wrap:wrap}
 .cp-fb:has([data-act=start]) .den-btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .cp-said[data-told]{white-space:normal}
-.cp-fb .den-btn{min-height:44px;min-width:44px}
+.cp-wide{display:none}
+.cp-narrow{display:inline}
+.cp-fb{gap:6px}
+.cp-fb .den-btn{min-height:44px;min-width:44px;padding-inline:10px}
 .cp-run .den-btn{min-height:44px}
 .cp-said .co-link{min-height:44px;min-width:44px}
+.cp-f .co-fail .co-link{display:flex;width:fit-content;align-items:center;min-height:44px;min-width:44px}
 }
 `;

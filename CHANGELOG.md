@@ -8,11 +8,15 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- The Coach can hand open reports filed from Den to the Den agent once a day to triage: it comments on each and labels it `triaged`, and closes nothing (issue 801). Off unless `agents.coach.triage: true` is set in `user.yml`; it writes under `agents.issue_writes`.
+- Settings has a Shared edge row, and `edge.server` (`auto` or `off`) can be set with `config` and `setting_change`, so turning off the shared edge server needs no hand edit (issue 2744). A change an agent asks for always waits for your Allow.
+- The Coach's Improve button now also covers findings on repeated messages, long waits for an answer, repeated asks, asks an agent could decide itself, and requests passed on as its own (issue 2757). Each adds a short instruction to the agent's persona, which you can edit before you press Apply. Undo puts it back. On a phone, a finding's buttons stay on one line; "Start <agent>" reads "Start" there.
 - Coach has a second view, Measures, beside Findings (issue 797). Week by week, for all agents, one project or one agent, it shows tokens and the cache hit rate, and time spent waiting on a person, on the test queue, or idle. A number with no record says "No data yet". It is counted on this machine at each Coach run.
 - Copy all to Hub on Settings › Personas (issue 2474). It lists what will be copied, left alone or copied under another name, then copies after you press Copy. If one fails, it says which and why, with Try again. An agent's request still waits in the bell, and now names each persona.
 - An agent can rehearse a database rollback before a deploy (issue 3401): `db_rollback_rehearse`, a held write that always asks. It builds the service's new image, fills a throwaway Postgres from a dump, runs the apply SQL files and then the undo SQL files, checks the schema is as before, and starts the image the service runs now against that copy. The running stack is not touched, and everything made is removed, at the next start of Den too.
 - `image_rollback_keep`, a held write that always asks, tags the image a service runs now so a bad deploy can go back to it. Den keeps the newest 3 per service; the card names any older tag it would remove.
 - The test slot log now says when a waiting ask starts being skipped, with a reason code, and when it comes back (issue 2976).
+- Den can give an agent's conversation as text, with secrets hidden: the server part of reading an agent on a phone (issue 302). An agent can read its own only.
 
 ### Changed
 
@@ -23,6 +27,10 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A message no longer waits for hours because an agent's own answer quoted a dialog's wording, such as Esc to cancel or a numbered list, above its input box (issue 2792).
+- After Den gives up on a restart, an agent whose old process is still running is listed as stopping, and nothing is typed into it (issue 241).
+- A stack's route file is no longer set aside when the edge reports a missing certificate that the file doesn't use, as could happen after undoing a shared-edge takeover (issue 2744).
+- On the Agents page, a Den agent that ran before but has no row now shows as "Not running" with Start, in place of an empty "This Den" band (issue 2257).
 - A Den set up with projects before anyone opened it no longer runs with no server agent and no word of it (issue 2257). Doctor warns when the server agent was never started (`server_agent`), and Settings › Updates starts with a server agent row: its state, and Start or Open on its page. Only a person can start it, as before. The server agent coming back after Den restarts is now under test.
 - A link to a Den page in a release note now shows in What's new as a link you can follow, instead of raw text (issue 3515).
 - Copy for Slack in What's new keeps a release note link's words and path as text, so the path still reads in Slack (issue 3515).
@@ -53,9 +61,21 @@ config and manifest changes a distribution must make to move to it under
 - `logs_search` and `logs_tail` now read the Den server's own log, including the rotated file (issue 3382). An agent sees only the lines of its own project and the fixed lines about Den itself, with a count of the lines withheld; lines written before this update are withheld from agents. The server now logs the first input that arrives on each terminal connection, so you can tell whether typing got through. When there is no log, the answer says where Den looked.
 - Just after a restart, Den no longer says nobody is waiting while the bell still holds an agent's question (issue 3377): the waiting list is read back from the store before the server answers. When Den can't yet tell, the notifications answer says `waitingPartial`
 - A Den that gets its first lease during an update now rolls back to its new port, not the old one (issue 3405).
-- When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.130 on: an update into 0.4.130 still uses the older watcher (issue 3405).
+- When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.132 on: an update into 0.4.132 still uses the older watcher (issue 3405).
 - After you press Disconnect in Settings › Hub, Personas shows the unlinked state with "Link to Hub", and new agents are no longer offered the personas read from that Hub (issue 3396). Agents already running keep their text. A token that can't be read for a moment clears nothing.
 - A skill turned off for an agent stays off when its pack is renamed (issue 3394)
+
+## [0.4.131] - 2026-12-29
+
+### Added
+
+- An Allow card now has "Allow, and just do it next time". After that, Den runs that kind of write without a card; each one is in the audit. Secrets, deletes, money, anything that widens what an agent may do and watched things still ask every time. Each kind has its own row in [Settings](/settings#agents.approvals_writes.agent_create) (`/settings#agents.approvals_writes.agent_create`), and every card says why it asks (issue 3131).
+
+### Fixed
+
+- Agent writes have two choices, "Ask me first" and "Just do it" (issue 3512). Under "Just do it" nothing pops up; the bell's history lists it as "Done for you". A saved "Run and tell me" or "Run, no note" shows as "Just do it".
+- Coach keeps Undo on every applied finding, and Undo takes back only what that apply added. If someone has edited those lines, it changes nothing and links to the persona (issue 3502).
+- Coach shows "Worse since your change" in the warning colour, not green (issue 3502).
 
 ## [0.4.130] - 2026-12-29
 

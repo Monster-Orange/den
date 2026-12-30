@@ -26,3 +26,22 @@ export function edgeServerMode(root: string): EdgeServerMode {
   if (v !== "auto") throw new Error(`edge.server must be auto or off`);
   return "auto";
 }
+
+export const SERVER_KEY = "edge.server";
+
+export function patchEdgeServer(
+  user: Record<string, unknown>,
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  const mode = v === false || v === "false" ? "off" : v;
+  if (mode !== null && mode !== "auto" && mode !== "off")
+    return { ok: false, error: `${SERVER_KEY} must be auto or off` };
+  const edge = {
+    ...((user.edge as Record<string, unknown> | undefined) ?? {}),
+  };
+  if (mode === null) delete edge.server;
+  else edge.server = mode;
+  if (Object.keys(edge).length) user.edge = edge;
+  else delete user.edge;
+  return { ok: true };
+}

@@ -37,7 +37,7 @@ function at(day: Date, runAt: string): number {
   ).getTime();
 }
 
-function lastDue(now: number, runAt: string): number {
+export function lastDue(now: number, runAt: string): number {
   const today = at(new Date(now), runAt);
   if (today <= now) return today;
   const y = new Date(now);
