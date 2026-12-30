@@ -1,4 +1,6 @@
 /* eslint-env browser */
+import fs from "node:fs";
+
 export const issue = 160;
 export const clauses = [
   "each kind of agent write has a policy: Ask me first or Just do it",
@@ -48,11 +50,41 @@ const ROW = (id) =>
   `dialog[open] [data-entry="${id}"], dialog[open] [data-entry^="${id}|"]`;
 const ONE = (id) => `dialog[open] [data-entry="${id}"]`;
 
+function watchRequests(page) {
+  const start = Date.now();
+  const seen = new Map();
+  const events = {
+    request: (r) =>
+      seen.set(r, {
+        path: new URL(r.url()).pathname,
+        from: Date.now() - start,
+        to: null,
+      }),
+    requestfinished: (r) => end(r, "finished"),
+    requestfailed: (r) => end(r, "failed"),
+  };
+  function end(r, how) {
+    const q = seen.get(r);
+    if (q) Object.assign(q, { to: Date.now() - start, how });
+  }
+  for (const [name, on] of Object.entries(events)) page.on(name, on);
+  return (row) => {
+    for (const [name, on] of Object.entries(events)) page.off(name, on);
+    return { row, ms: Date.now() - start, requests: [...seen.values()] };
+  };
+}
+
 async function readRows(ctx, ids) {
+  const stop = watchRequests(ctx.page);
   await ctx.goto(ctx.page, `/?settings=${ids[0]}`);
-  await ctx.page
+  const drawn = await ctx.page
     .waitForSelector(ROW(ids[0]), { timeout: 15000 })
-    .catch(() => {});
+    .then(() => true)
+    .catch(() => false);
+  fs.writeFileSync(
+    ctx.evidence(`160-requests-${ids[0]}-${ctx.browser}.json`),
+    JSON.stringify(stop({ id: ids[0], drawn }), null, 2),
+  );
   return ctx.page.evaluate(
     (ids) =>
       Object.fromEntries(
