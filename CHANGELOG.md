@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.132] - unreleased
+
+### Fixed
+
+- A stack's route file is no longer set aside when the edge reports a missing certificate that the file doesn't use, as could happen after undoing a shared-edge takeover (issue 2744).
+
 ## [0.4.130] - unreleased
 
 ### Added
