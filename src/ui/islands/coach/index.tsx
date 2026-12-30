@@ -39,7 +39,7 @@ export interface CoachMountOptions {
     project: string,
   ) => Promise<unknown>;
   improve: (button: HTMLElement) => void;
-  tabs: {
+  tabs?: {
     tabsHtml: (model: object) => string;
     hydrateTabs: (
       el: HTMLElement | null,
@@ -467,7 +467,8 @@ function Views({
   choose: (v: View) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
-  const html = o.tabs.tabsHtml({
+  const kit = o.tabs!;
+  const html = kit.tabsHtml({
     kind: "switch",
     label: o.t("co.ms.views"),
     chosen: view,
@@ -479,11 +480,11 @@ function Views({
   });
   // effect: DOM event listeners of the kit's tabs
   useEffect(() => {
-    const tabs = o.tabs.hydrateTabs(el.current, {
+    const tabs = kit.hydrateTabs(el.current, {
       onChange: (id) => choose(id as View),
     });
     return () => tabs.destroy();
-  }, [html, choose, o.tabs]);
+  }, [html, choose, kit]);
   return (
     <div
       ref={el}
@@ -522,11 +523,11 @@ function CoachView({ o }: { o: CoachMountOptions }) {
       <h2>{t("co.pg.h")}</h2>
       <p className="cp-sub">{t("co.pg.sub")}</p>
       <RunLine d={d} o={o} />
-      {list && (
+      {list && o.tabs && (
         <Views o={o} view={view} count={d.worth.length} choose={choose} />
       )}
       {list && view === "measures" && (
-        <MeasuresView t={t} lang={o.lang} load={o.measures} />
+        <MeasuresView t={t} day={o.day} load={o.measures} />
       )}
       {list && view === "findings" && (
         <>
