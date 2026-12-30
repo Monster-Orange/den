@@ -321,3 +321,6 @@
     var(--sunken) 62px
   );
 }
+[data-entry="agents.hub_new_text_versions"] .dn-k-hint {
+  margin-inline-start: 6px;
+}

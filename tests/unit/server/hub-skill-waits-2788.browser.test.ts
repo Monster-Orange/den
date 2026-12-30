@@ -288,6 +288,8 @@ describe("2788: Settings, Skill versions waiting, in a browser", () => {
           ["#den-ap-review", false],
           ["#den-ap-who", false],
           ["#den-ap-what", false],
+          ["#den-ap-why", false],
+          ["#den-ap-next", false],
         ] as const)
           await expect(p.locator(sel).isVisible()).resolves.toBe(seen);
         await expect(

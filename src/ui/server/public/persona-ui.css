@@ -676,7 +676,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font: inherit;
+  font: 13px/1.4 var(--sans);
   white-space: normal;
 }
 .den-ap-plain p {
