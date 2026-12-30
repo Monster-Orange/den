@@ -360,6 +360,13 @@ export const patchCoachIdleMinutes = patchCoachValue(
   idleMinutes,
 );
 
+export const COACH_VALUE_KEYS = [
+  "agents.coach.enabled",
+  "agents.coach.run_at",
+  "agents.coach.idle_minutes",
+  "agents.coach.triage",
+] as const;
+
 export const COACH_RELEASE_KEYS = [
   "agents.coach.release_repos",
   "agents.coach.release_lead",
