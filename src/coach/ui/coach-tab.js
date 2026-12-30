@@ -12,6 +12,7 @@ import { agentOf, findingWords, words } from "./coach-words.js";
 export { findingWords };
 import {
   applyParts,
+  readNotes,
   improveActions,
   improvedLine,
   undoRefusedNote,
@@ -550,7 +551,10 @@ let rev = 0;
 function applyExtra(id) {
   const f = (data?.findings ?? []).find((x) => x.id === id);
   const state = f?.applied?.state ?? (f?.covered ? "applied" : null);
-  if (!state) return null;
+  if (!state) {
+    const html = f ? readNotes(f) : "";
+    return html ? { html } : null;
+  }
   const p = applyParts({ ...f, improved: undefined }, false);
   return { state, html: p.chip + p.line };
 }
@@ -608,13 +612,14 @@ async function runNow(button) {
 
 const UNDO_MS = 8000;
 
-async function write(name, url, body, button, failed) {
+async function write(name, url, body, button, failed, answered) {
   try {
     const res = await sh().busyAction(
       name,
       (headers) =>
         sh()
           .api("POST", url, body, { headers })
+          .then((r) => (answered?.(r), r))
           .catch((e) => {
             failed?.(e);
             throw e;
