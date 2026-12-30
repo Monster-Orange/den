@@ -121,6 +121,7 @@ import {
   type CheckState,
 } from "../updates/update-check-state.js";
 import { product } from "../shared/product.js";
+import { routeAgentsRows, serverAgentRows } from "./doctor-agent-rows.js";
 import { listRecords, type AgentRecord } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
@@ -2565,6 +2566,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       r.checks.push((await throwawayRows()).check);
       const ra = await routeAgentsRows();
       if (ra.check) r.checks.push(ra.check);
+      const sa = await serverAgentRows();
+      if (sa.check) r.checks.push(sa.check);
       const gw = await githubWatchRow();
       if (gw.check) r.checks.push(gw.check);
     }
@@ -2725,6 +2728,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     }
   }
   for (const l of (await githubWatchRow()).lines) console.log(l);
+  for (const l of (await serverAgentRows()).lines) console.log(l);
   {
     const { hubStatus } = await import("../hub-link/hub.js");
     const st = await hubStatus();
@@ -2902,16 +2906,6 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     found
     ? 1
     : 0;
-}
-
-async function routeAgentsRows() {
-  try {
-    const { routeAgentsRow } = await import("./doctor-route-agents.js");
-    const { GateStore } = await import("../gate/store.js");
-    return routeAgentsRow(new GateStore(), product().cli);
-  } catch {
-    return { lines: [] as string[], check: null };
-  }
 }
 
 async function gateVmRows() {

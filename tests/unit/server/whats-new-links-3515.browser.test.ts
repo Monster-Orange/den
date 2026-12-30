@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { settledPane } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -74,6 +75,12 @@ async function open(
   await ctx.route(/\/api\/changelog(\?|$)/, (r) => r.fulfill({ json: [entry] }));
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base, from);
+  if (from === "/settings") {
+    await p.waitForSelector("dialog#dn-settings[open]");
+    await settledPane(p);
+    await p.click('dialog#dn-settings button[data-dk="close"]');
+    await p.waitForSelector("dialog#dn-settings[open]", { state: "detached" });
+  }
   await p.waitForFunction("typeof window.openChangelog === 'function'");
   await p.evaluate("window.DenUI.whatsNew.load().then(window.openChangelog)");
   await p.waitForSelector("dialog#cl-overlay[open] #cl-body li");
