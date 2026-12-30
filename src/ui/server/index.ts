@@ -194,7 +194,6 @@ import { getRunDonePayload } from "../../gate/perf-report.js";
 import { oldKindWarning } from "../../gate/run-outcome.js";
 import {
   readCatalog,
-  resolveRepoGhSlug,
 } from "../../projects/environment-manager/catalog.js";
 import {
   getActiveWorkspace,
@@ -1336,7 +1335,6 @@ import {
   type ErrorPageData,
 } from "./http-errors.js";
 import {
-  githubOrgFor,
   readOrgContext,
   resolveAllWorkspaceOrgs,
   withOrgMembership,
@@ -1372,7 +1370,7 @@ import { bellGateOverruns } from "../../gate/gate-overrun-bell.js";
 import type { IssueWriteDeps } from "../../github/issue-write-routes.js";
 import { handleAgentGithubWrites } from "./agent-github-routes.js";
 import {
-  IssueWriteLimit,
+  issueWriteLimit,
   issueWriteSettings,
   ISSUE_WRITES_VISIBILITY_MINUTES,
 } from "../../github/issue-write.js";
@@ -1615,6 +1613,7 @@ import {
 import { stackEdgeLink } from "../../edge/edge-link.js";
 
 import { product } from "../../shared/product.js";
+import { projectGhSlugs } from "../../projects/project-gh-slugs.js";
 import {
   fdIsFile,
   stdoutLine,
@@ -2411,8 +2410,6 @@ function printedCli(): string {
   return CLI_PREFIX;
 }
 
-const issueWriteLimit = new IssueWriteLimit();
-
 async function repoVisibilityFor(
   repo: string,
   maxAgeMs: number,
@@ -2483,23 +2480,7 @@ function issueWriteDeps(req: http.IncomingMessage): IssueWriteDeps {
     },
     projectExists: (p) =>
       Object.hasOwn(readWorkspacesFile().workspaces ?? {}, p),
-    projectRepos: (p) => {
-      const ws = (readWorkspacesFile().workspaces ?? {})[p];
-      if (!ws) return [];
-      const names = new Set<string>([
-        ...Object.keys(ws.services ?? {}).map((a) => a.split("/")[0]),
-        ...Object.keys(ws.repos ?? {}),
-      ]);
-      const catalog = readCatalog();
-      const out: string[] = [];
-      for (const n of names)
-        try {
-          out.push(resolveRepoGhSlug(n, catalog, () => githubOrgFor(p)));
-        } catch {
-          /* empty */
-        }
-      return out.sort();
-    },
+    projectRepos: projectGhSlugs,
     settings: () =>
       issueWriteSettings(
         () => readUserConfig(),
