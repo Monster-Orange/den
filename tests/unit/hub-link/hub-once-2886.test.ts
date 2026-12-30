@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { SeenDeliveries } from "../../../src/hub-link/hub-delivery.js";
+import {
+  embedDelivery,
+  SeenDeliveries,
+  type Delivery,
+} from "../../../src/hub-link/hub-delivery.js";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
 import { typeFor } from "../../../src/hub-link/hub-delivery-service.js";
 import { createOutbox, type Route } from "../../../src/outbox/outbox.js";
@@ -12,10 +16,14 @@ import { throughOutbox } from "../../../src/outbox/send.js";
 const A = "ag-1";
 let dir = "";
 let record: { id: string; text: string }[];
+let acks: { id: string; state: unknown }[];
+let clock: number;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-once2886-"));
   record = [];
+  acks = [];
+  clock = Date.parse("2026-12-30T10:00:00Z");
 });
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -35,21 +43,34 @@ const dv = (id: string, body = `body-${id}`) => ({
   createdAt: "2026-12-30T09:59:00Z",
 });
 
-function den(o: { dies?: boolean } = {}) {
+type Box = {
+  dies?: boolean;
+  unseen?: boolean;
+  refuses?: number;
+  state?: () => "idle" | "busy";
+  hubTools?: boolean;
+  owns?: (project: string) => boolean;
+};
+
+function den(o: Box = {}) {
   const route: Route = {
     id: "r",
     canConfirm: true,
     ready: async () => true,
     handOver: async (_a, id, text) => {
+      if (o.refuses && o.refuses-- > 0) return { ok: false, reason: "down" };
       record.push({ id, text });
       if (o.dies) await new Promise(() => undefined);
       return { ok: true };
     },
-    seen: async (_a, id) => record.some((r) => r.id === id),
+    seen: async (_a, id) => !o.unseen && record.some((r) => r.id === id),
   };
   const outbox = createOutbox({
     store: fileStore(path.join(dir, "outbox.json")),
     routes: [route],
+    now: () => clock,
+    confirmMs: 1000,
+    brokenMs: 0,
   });
   const type = throughOutbox(
     async () => false,
@@ -62,23 +83,58 @@ function den(o: { dies?: boolean } = {}) {
         throw Object.assign(new Error("no stream"), { kind: "refused" });
       },
       list: async () => [],
-      ack: async () => undefined,
+      ack: async (id, body) => void acks.push({ id, state: body.state }),
     },
     agents: {
-      state: async () => "idle",
+      state: async () => o.state?.() ?? "idle",
+      hubTools: () => o.hubTools ?? true,
+      owns: async (_a, project) => o.owns?.(project) ?? true,
       turnEnded: async () => true,
       type: typeFor({ typeIntoAgent: type as never }, {} as never),
     },
     owner: () => ({ ownerId: "u_me" }),
     seen: new SeenDeliveries(path.join(dir, "seen.json")),
   });
+  const tick = async (ms: number) => {
+    clock += ms;
+    await outbox.tick(A);
+  };
   const settle = async () => {
     for (let i = 0; i < 3; i++) {
       await loop.pump();
       await outbox.tick(A);
     }
   };
-  return { loop, settle };
+  return { loop, settle, tick };
+}
+
+const inProject = (id: string, project: string) => ({ ...dv(id), project });
+
+const local = (id: string) =>
+  embedDelivery({
+    id,
+    agent: A,
+    project: "web",
+    origin: "Den",
+    text: `body-${id}`,
+    at: clock,
+  });
+
+async function killedWithBatch(first: unknown, second: Delivery | object) {
+  let state: "idle" | "busy" = "busy";
+  const d = den({ dies: true, state: () => state });
+  await d.loop.take(first);
+  if ("text" in second) await d.loop.takeLocal(second as Delivery);
+  else await d.loop.take(second);
+  state = "idle";
+  void d.loop.pump();
+  await handedOver();
+}
+
+async function handedOver() {
+  for (let i = 0; i < 200 && !record.length; i++)
+    await new Promise((r) => setTimeout(r, 5));
+  expect(record).toHaveLength(1);
 }
 
 const times = (body: string) =>
@@ -86,9 +142,7 @@ const times = (body: string) =>
 
 async function killedAfterHandOver() {
   void den({ dies: true }).loop.take(dv("d1"));
-  for (let i = 0; i < 200 && !record.length; i++)
-    await new Promise((r) => setTimeout(r, 5));
-  expect(record).toHaveLength(1);
+  await handedOver();
 }
 
 describe("issue 2886: Den killed after a Hub message was handed over", () => {
@@ -120,5 +174,49 @@ describe("issue 2886: Den killed after a Hub message was handed over", () => {
     expect(record).toHaveLength(2);
     expect(new Set(record.map((r) => r.id)).size).toBe(2);
     expect(record[1].text).toContain(body);
+  });
+});
+
+describe("issue 2886: two hand-overs at most", () => {
+  it("ends as failed, and Hub is told, when both are spent before the retry", async () => {
+    await killedAfterHandOver();
+    let state: "idle" | "busy" = "busy";
+    const again = den({ unseen: true, state: () => state });
+    await again.tick(2000);
+    await again.tick(2000);
+    state = "idle";
+    await again.settle();
+    await again.settle();
+    expect(record).toHaveLength(2);
+    expect(new Set(record.map((r) => r.id)).size).toBe(1);
+    expect(acks.filter((a) => a.id === "d1").at(-1)?.state).toBe("failed");
+  });
+
+  it("still retries a message that failed before any hand-over", async () => {
+    const d = den({ refuses: 1 });
+    await d.loop.take(dv("d1"));
+    await d.settle();
+    expect(record).toHaveLength(1);
+    expect(acks.map((a) => a.state)).not.toContain("failed");
+  });
+});
+
+describe("issue 2886: a saved batch that shrinks keeps its id", () => {
+  it("when a member is stale after the restart", async () => {
+    await killedWithBatch(dv("d1"), inProject("d2", "moved"));
+    const again = den({ owns: (p) => p !== "moved" });
+    await again.settle();
+    expect(record).toHaveLength(1);
+    expect(times("body-d1")).toBe(1);
+  });
+
+  it("when Hub's tools are missing and only Den's own notice goes", async () => {
+    await killedWithBatch(dv("d1"), local("n1"));
+    const without = den({ hubTools: false });
+    await without.settle();
+    const back = den();
+    await back.settle();
+    expect(record).toHaveLength(1);
+    expect([times("body-d1"), times("body-n1")]).toEqual([1, 1]);
   });
 });

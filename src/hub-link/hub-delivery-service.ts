@@ -480,6 +480,8 @@ function streamLimits(
   };
 }
 
+type Outcome = Parameters<DeliveryAgents["type"]>[4];
+
 const onceFor = (deliveryId: string): string =>
   `hub-${createHash("sha256").update(deliveryId).digest("hex").slice(0, 24)}`;
 
@@ -488,10 +490,19 @@ export const typeFor =
     ops: Pick<typeof import("../agents/agent-ops.js"), "typeIntoAgent">,
     d: Parameters<typeof ops.typeIntoAgent>[0],
   ) =>
-  (id: string, text: string, sender?: Sender, deliveryId?: string) =>
+  (
+    id: string,
+    text: string,
+    sender?: Sender,
+    deliveryId?: string,
+    o?: Outcome,
+  ) =>
     ops.typeIntoAgent(d, id, text, {
       onDraft: "refuse",
-      ...(deliveryId ? { deliveryId, onceId: onceFor(deliveryId) } : {}),
+      ...(deliveryId
+        ? { deliveryId, onceId: onceFor(o?.once ?? deliveryId) }
+        : {}),
+      ...(o ? { onSpent: o.onSpent } : {}),
       ...(lastOpts?.log ? { log: lastOpts.log } : {}),
       ...(sender ? { sender } : {}),
     });

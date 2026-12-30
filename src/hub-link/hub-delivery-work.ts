@@ -134,7 +134,14 @@ export class QueueAge {
   }
 
   keepTogether(items: Delivery[]): void {
-    for (const dv of items) this.batches.set(dv.id, items[0].id);
+    const key = this.batchKey(items);
+    for (const dv of items) this.batches.set(dv.id, key);
+  }
+
+  private batchKey(items: Delivery[]): string {
+    return (
+      this.batches.get(items[0].id) ?? items.map((dv) => dv.id).join("|")
+    );
   }
 
   release(items: Delivery[]): void {
@@ -162,19 +169,22 @@ export class QueueAge {
     agent: string,
     items: Delivery[],
     text: string,
-  ): Promise<boolean> {
+  ): Promise<boolean | "spent"> {
     if (this.replaced(agent, items)) return false;
     for (const dv of items) this.typingNow.add(dv.id);
     try {
       const sender: Sender = items.some((dv) => !dv.id.startsWith(EMBED_PREFIX))
         ? { kind: "hub" }
         : { kind: "den" };
+      let spent = false;
       const typed = await agents.type(
         agent,
         text,
         sender,
         items.map((dv) => dv.id).join("|"),
+        { once: this.batchKey(items), onSpent: () => (spent = true) },
       );
+      if (spent) return "spent";
       const route = typed ? agents.route?.(agent) : undefined;
       if (route) for (const dv of items) this.routes.set(dv.id, route);
       return typed;

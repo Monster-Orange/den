@@ -25,6 +25,7 @@ export interface DeliveryAgents {
     text: string,
     sender?: Sender,
     deliveryId?: string,
+    o?: { once: string; onSpent: () => void },
   ): Promise<boolean>;
   route?(agent: string): string | undefined;
   turnEnded?(
@@ -79,6 +80,7 @@ export const ACK_WORDS = {
   no_agent: "this install has no agent with that id",
   stopped: "the agent stopped before it finished",
   noAnswer: "typed in; no answer yet",
+  notConfirmed: "couldn't confirm that it reached the agent",
 } as const;
 
 export interface DeliveryLoopDeps {

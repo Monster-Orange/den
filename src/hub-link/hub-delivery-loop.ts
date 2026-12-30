@@ -910,7 +910,7 @@ export class DeliveryLoop {
     if (keep.length) this.queue.set(agent, keep);
     else this.queue.delete(agent);
     this.typing.add(agent);
-    let typed = false;
+    let typed: boolean | "spent" = false;
     try {
       typed = await this.age.type(this.d.agents, agent, batch, cleanBody(text));
     } finally {
@@ -920,6 +920,7 @@ export class DeliveryLoop {
         this.queue.set(agent, [...batch, ...(this.queue.get(agent) ?? [])]);
       }
     }
+    if (typed === "spent") return this.spent(batch);
     if (!typed) {
       const [, code] = await this.whyHeld(agent);
       await this.ackHeld(batch, code, false);
@@ -954,6 +955,15 @@ export class DeliveryLoop {
       } catch {
         /* empty */
       }
+    }
+  }
+
+  private async spent(batch: Delivery[]): Promise<void> {
+    for (const dv of batch) {
+      this.age.forget(dv.id);
+      this.heldReason.delete(dv.id);
+      this.note(dv.id, "failed", dv);
+      await this.ack(dv.id, "failed", { reason: ACK_WORDS.notConfirmed });
     }
   }
 
