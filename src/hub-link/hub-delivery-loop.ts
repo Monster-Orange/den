@@ -381,7 +381,7 @@ export class DeliveryLoop {
 
   private persist(): void {
     const queue: Record<string, unknown[]> = {};
-    for (const [a, q] of this.queue)
+    for (const [a, q] of this.age.withTyping(this.queue, this.superseded))
       if (q.length)
         queue[a] = q.map((dv) => {
           const why = this.heldReason.get(dv.id);
@@ -911,6 +911,7 @@ export class DeliveryLoop {
         this.age.release(batch);
         this.queue.set(agent, [...batch, ...(this.queue.get(agent) ?? [])]);
       }
+      this.age.typingOver(agent);
     }
     if (typed === "spent") return this.spent(batch);
     if (!typed) {

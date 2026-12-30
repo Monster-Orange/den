@@ -184,6 +184,24 @@ export class QueueAge {
   }
 
   private typingNow = new Set<string>();
+  private inHand = new Map<string, Delivery[]>();
+
+  typingOver(agent: string): void {
+    this.inHand.delete(agent);
+  }
+
+  withTyping(
+    queue: ReadonlyMap<string, Delivery[]>,
+    dropped: ReadonlySet<string>,
+  ): Map<string, Delivery[]> {
+    const all = new Map(queue);
+    for (const [agent, items] of this.inHand)
+      all.set(agent, [
+        ...items.filter((dv) => !dropped.has(dv.id)),
+        ...(queue.get(agent) ?? []),
+      ]);
+    return all;
+  }
 
   async type(
     agents: Pick<DeliveryAgents, "type" | "route">,
@@ -192,6 +210,7 @@ export class QueueAge {
     text: string,
   ): Promise<boolean | "spent"> {
     if (this.replaced(agent, items)) return false;
+    this.inHand.set(agent, items);
     for (const dv of items) this.typingNow.add(dv.id);
     try {
       const sender: Sender = items.some((dv) => !dv.id.startsWith(EMBED_PREFIX))

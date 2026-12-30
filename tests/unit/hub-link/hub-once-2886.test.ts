@@ -149,7 +149,10 @@ async function killedWithBatch(first: unknown, second: Delivery | object) {
   await handedOver();
 }
 
-async function killedMidSend(killed: "before-send" | "after-send") {
+async function killedMidSend(
+  killed: "before-send" | "after-send",
+  meanwhile?: (d: ReturnType<typeof den>) => Promise<void>,
+) {
   let state: "idle" | "busy" = "busy";
   const d = den({ killed, refuses: 1, state: () => state });
   await d.loop.take(dv("d1"));
@@ -159,6 +162,7 @@ async function killedMidSend(killed: "before-send" | "after-send") {
   for (let i = 0; i < 200 && !handingOver; i++)
     await new Promise((r) => setTimeout(r, 5));
   expect([handingOver, record.length]).toEqual([true, 0]);
+  await meanwhile?.(d);
 }
 
 async function handedOver() {
@@ -329,5 +333,16 @@ describe("issue 2886: the service asks the real outbox what it holds", () => {
     );
     expect(await agents.holds!(A, "d1|d2")).toBe(held);
     expect(await agents.holds!(A, "d3")).toBe(false);
+  });
+});
+
+describe("issue 2886: killed while a message is being typed", () => {
+  it("still has it after the restart, though Den saved state meanwhile", async () => {
+    await killedMidSend("before-send", async (d) => {
+      await d.loop.pump();
+    });
+    const back = den();
+    await back.settle();
+    expect([times("body-d1"), times("body-n1")]).toEqual([1, 1]);
   });
 });
