@@ -5719,6 +5719,9 @@
     "set.agents.coach_run_at": "Coach：毎日の実行時刻",
     "set.agents.coach_run_at.d":
       "Coach が 1 日 1 回、Coach ページに誰もいなくても自動で実行される現地時刻（HH:MM）。その時刻にこの __DEN_TITLE__ が止まっていた場合は、次に起動したときに実行されます。「今すぐ実行」は Coach ページにそのまま残ります。変更しなければ 06:00 です。",
+    "set.agents.coach_triage": "新しい報告を毎日仕分ける",
+    "set.agents.coach_triage.d":
+      "毎日の実行時刻に、Den エージェントが __DEN_TITLE__ から送られた新しい報告に、GitHub 上でコメントと 'triaged' ラベルを付けます。各報告のリポジトリに書き込み、エージェントが公開リポジトリに書き込める場合は公開リポジトリも含みます。報告を閉じたり編集したりはしません。",
     "set.agents.coach_counts": "Coach タブ：件数の表示",
     "set.agents.coach_counts.d":
       "合計は期間の件数を、1 日あたりは日数で割った件数を表示します。割合と平均は変わりません。Coach タブの切り替えでも変えられます。",
