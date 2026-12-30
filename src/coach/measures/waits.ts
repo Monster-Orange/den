@@ -19,14 +19,26 @@ const read = (file: string): string | null => {
 const agentOf = (s: unknown): string | null =>
   /(?:^|[\s·])agent:([\w.-]+)$/.exec(String(s ?? ""))?.[1] ?? null;
 
-export function heldWaits(stateDir: string): Wait[] {
+interface HeldFile {
+  items?: Record<string, unknown>[];
+  ended?: Record<string, unknown>[];
+}
+
+function heldRows(stateDir: string): Record<string, unknown>[] | null {
   const text = read(path.join(stateDir, "held-writes.json"));
   if (!text) return [];
-  const file = JSON.parse(text) as {
-    items?: Record<string, unknown>[];
-    ended?: Record<string, unknown>[];
-  };
-  return [...(file.items ?? []), ...(file.ended ?? [])].flatMap((a) => {
+  try {
+    const file = JSON.parse(text) as HeldFile;
+    return [...(file.items ?? []), ...(file.ended ?? [])];
+  } catch {
+    return null;
+  }
+}
+
+export function heldWaits(stateDir: string): Wait[] | null {
+  const rows = heldRows(stateDir);
+  if (!rows) return null;
+  return rows.flatMap((a) => {
     const agent = agentOf(a.actor);
     const from = a.requestedAt;
     const to = a.decidedAt;

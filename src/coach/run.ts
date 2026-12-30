@@ -70,6 +70,10 @@ export async function runCoach(o: CoachRunOptions): Promise<CoachReport> {
     now,
     records,
     ...(o.source ? { source: o.source } : {}),
-  });
+  }).catch((e) =>
+    console.warn(
+      `  ⚠ Coach didn't count this week's measures: ${(e as Error).message}`,
+    ),
+  );
   return report;
 }

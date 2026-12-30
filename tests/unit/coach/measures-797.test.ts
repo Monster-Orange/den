@@ -206,4 +206,31 @@ describe("issue 797: a week's tokens and waiting, from real records", () => {
     const week = readMeasures(dir)!.weeks[THIS_WEEK];
     expect(week.agents.worker).toEqual({ project: "north" });
   });
+
+  const coachRun = () =>
+    runCoach({
+      stateDir: dir,
+      gateDir: gate,
+      settings: { ...COACH_DEFAULTS },
+      now: NOW,
+      records: () => [record as unknown as AgentRecord],
+      source: () => undefined,
+    });
+
+  it.each(["{half", "null"])(
+    "a damaged held-writes.json (%s) leaves waiting on a person with no data",
+    async (text) => {
+      jsonl(transcript, [reply(at(28, 9), "a")]);
+      fs.writeFileSync(path.join(dir, "held-writes.json"), text);
+      await coachRun();
+      const worker = readMeasures(dir)!.weeks[THIS_WEEK].agents.worker;
+      expect(worker.project).toBe("north");
+      expect(worker.person).toBeUndefined();
+    },
+  );
+
+  it("a Coach run succeeds when the measures can't be saved", async () => {
+    fs.mkdirSync(path.join(dir, "coach", "measures.json"), { recursive: true });
+    await expect(coachRun()).resolves.toMatchObject({ version: 1 });
+  });
 });

@@ -144,7 +144,7 @@ export async function collectMeasures(o: CollectOptions): Promise<Measures> {
     const files = from.files.filter((f) => touched(f, since));
     const turns = await readTurns(files);
     const person = [
-      ...held.filter((w) => w.agent === rec.id),
+      ...(held ?? []).filter((w) => w.agent === rec.id),
       ...(await personWaits(from.asks, rec.id, files, since)),
     ];
     const queued = queue.waits.filter((w) => w.agent === rec.id);
@@ -161,10 +161,13 @@ export async function collectMeasures(o: CollectOptions): Promise<Measures> {
           ...(tokens ? { tokens, idle } : {}),
         },
         {
-          person: start >= o.now - APPROVALS_KEPT_MS,
+          person: !!held && start >= o.now - APPROVALS_KEPT_MS,
           queue: queue.since <= start,
         },
-        { person: inWeek(person, key), queue: inWeek(queued, key) },
+        {
+          person: held ? inWeek(person, key) : {},
+          queue: inWeek(queued, key),
+        },
       );
     }
   }
