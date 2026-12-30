@@ -4246,6 +4246,7 @@
     "ag.band.thisDen": "This Den",
     "ag.thisDen.coach": "Coach: {n} worth doing ›",
     "ag.thisDen.neverState": "Never started",
+    "ag.thisDen.offState": "Not running",
     "ag.thisDen.what":
       "Answers questions about this __DEN_TITLE__, and makes changes you allow.",
     "ag.thisDen.start": "Start",
@@ -4741,6 +4742,8 @@
       "Pick an agent on the left to open its terminal. Open more to tile them (up to 4).",
     "ag.none.scope": "No agents in {scope} yet",
     "ag.none.projects": "No agents in your projects yet",
+    "ag.none.picked":
+      "No agents in {ws} yet. Start one to ask it to set up {ws}.",
     "ag.detach": "Close pane",
     "ag.to": "To {name} · {ws}",
     "ag.toName": "To {name}",
@@ -6167,6 +6170,11 @@
     "set.server.address_check_timeout": "Address check wait",
     "set.server.address_check_timeout.d":
       "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
+    "set.server.edge_server": "Shared edge",
+    "set.server.edge_server.d": "den-edge serves every __DEN_TITLE__'s address on this machine. When it's running: __DEN_TITLE__ uses it. Never: __DEN_TITLE__ uses its own; choose it only to undo den-edge's takeover. Saving restarts nothing. Until the takeover is undone, addresses keep working but stacks can't start or change. __DEN_TITLE__'s port may change at its next restart.",
+    "set.server.edge_server.o.auto": "When it's running",
+    "set.server.edge_server.o.off": "Never",
+    "set.server.edge_server.find": "edge den-edge shared takeover",
     "set.server.edge_publish_addresses": "Proxy addresses",
     "set.server.edge_publish_addresses.d":
       "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect the next time the proxy is brought up.",
