@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writePrivate, type AgentRecord } from "../shared/agents/records.js";
-import type { ApplyUndo } from "./undo.js";
+import type { ApplyUndo } from "./undo-types.js";
 import { redactSecrets } from "../secrets/redact.js";
 
 export interface ApplyLink {
@@ -95,6 +95,17 @@ export function linkApply(
     ...(undo ? { undo } : {}),
     ...(reads?.length ? { reads } : {}),
   };
+  saveLinks(stateDir, links);
+}
+
+export function updateApplyUndo(
+  stateDir: string,
+  id: string,
+  undo: ApplyUndo,
+): void {
+  const links = readApplyLinks(stateDir);
+  if (!Object.hasOwn(links, id)) return;
+  links[id] = { ...links[id], undo };
   saveLinks(stateDir, links);
 }
 

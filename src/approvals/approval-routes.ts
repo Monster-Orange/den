@@ -15,16 +15,21 @@ import {
   type Decision,
 } from "./approvals.js";
 import {
-  criticalWhy,
   isCriticalWrite,
   type CriticalArea,
-  type PolicyKind,
   type SettingCategory,
 } from "./approval-policy.js";
 import type { InstallMode } from "../shared/den-config.js";
-import type { NotificationStore } from "../notifications/notifications.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { autoDecision } from "./approval-auto.js";
+import type { DontAsk } from "./dont-ask.js";
+import {
+  judgeAsk,
+  safeInstallMode,
+  decideAndStop,
+  decidedDetail,
+  type HeldPolicy,
+} from "./card-extras.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { allowLink } from "../shared/agent-links.js";
 import {
@@ -183,6 +188,8 @@ export function approvalView(
     ...(a.note ? { note: a.note } : {}),
     ...(a.ownMode ? { ownMode: a.ownMode } : {}),
     ...(a.choices ? { choices: a.choices } : {}),
+    ...(a.why ? { why: a.why } : {}),
+    ...(a.dontAskAt ? { dontAskAt: a.dontAskAt } : {}),
     ...(a.chosen ? { chosen: a.chosen } : {}),
     state: a.state,
     requestedAt: new Date(a.requestedAt).toISOString(),
@@ -254,6 +261,26 @@ const refuse = (
   code: string,
   error: string,
 ): void => sendJson(res, { ok: false, code, error }, status);
+
+export interface ApprovalRouteDeps {
+  queue: ApprovalQueue;
+  actions: HeldActions;
+  enabled?: () => boolean;
+  autoAllow?: (
+    action: string,
+    agent: string,
+    workspace: string | undefined,
+  ) => string | null;
+  policy?: HeldPolicy;
+  installMode?: () => InstallMode;
+  dontAsk?: DontAsk;
+  notify?: (a: Approval, project: string | undefined, from: string) => void;
+  held?: (agent: string, project: string | undefined) => void;
+  changed?: () => void;
+  withdrawn?: (a: Approval, reason: string, by: string) => void;
+  webUrl?: () => string | null;
+  testBedAsker?: (actor: string) => boolean;
+}
 
 export async function askHeld(
   req: http.IncomingMessage,
@@ -345,6 +372,21 @@ export async function askHeld(
   }
   const stored = { ...checked.args };
   for (const k of checked.choices ?? []) delete stored[k];
+  const project =
+    typeof stored.project === "string" ? stored.project : agent?.workspace;
+  const mode = safeInstallMode(deps.installMode);
+  const { ran, heldBy, askedBecause, choices, why, dontAskAt } = judgeAsk(
+    deps,
+    {
+      agent: !!agent,
+      askAnyway,
+      action,
+      project,
+      mode,
+      args: stored,
+      checked,
+    },
+  );
   const ticket = agent ? null : newApprovalTicket();
   let a: Approval;
   try {
@@ -360,7 +402,9 @@ export async function askHeld(
       details: checked.details,
       ...(checked.detailKeys?.length ? { detailKeys: checked.detailKeys } : {}),
       ...(checked.ownMode?.length ? { ownMode: checked.ownMode } : {}),
-      ...(checked.choices?.length ? { choices: checked.choices } : {}),
+      ...(choices.length ? { choices } : {}),
+      ...(why ? { why } : {}),
+      ...(dontAskAt ? { dontAskAt } : {}),
       note: typeof body.note === "string" ? body.note : undefined,
       ...(opts.coach ? { coach: opts.coach } : {}),
     });
@@ -372,34 +416,6 @@ export async function askHeld(
     { verb: "approval-ask", detail: `${action}: ${a.summary} [${a.id}]` },
     principalOf(req),
   );
-  const project =
-    typeof stored.project === "string" ? stored.project : agent?.workspace;
-  let ran: { kind: PolicyKind; from: string } | null = null;
-  let heldBy: string | undefined;
-  let mode: InstallMode = "strict";
-  try {
-    mode = deps.installMode?.() ?? "strict";
-  } catch {
-    mode = "strict";
-  }
-  if (
-    a.agent &&
-    !askAnyway &&
-    deps.policy &&
-    !isCriticalWrite(action, checked.personOnly === true, checked.areas, mode)
-  ) {
-    try {
-      const p = deps.policy(action, project, checked.personOnly === true, {
-        args: stored,
-        ...(checked.areas?.length ? { areas: checked.areas } : {}),
-        ...(checked.category ? { category: checked.category } : {}),
-      });
-      if (p.kind !== "ask") ran = p;
-      else heldBy = p.from;
-    } catch {
-      ran = null;
-    }
-  }
   const auto = autoDecision(deps, {
     ran,
     heldBy,
@@ -427,8 +443,7 @@ export async function askHeld(
       principalOf(req),
     );
     if (r.ok) a = r.approval;
-    const failed = (a.result as { ok?: unknown } | undefined)?.ok === false;
-    if (r.ok && ran?.kind === "notify" && !failed)
+    if (r.ok && ran)
       try {
         deps.notify?.(a, project, ran.from);
       } catch {
@@ -446,19 +461,7 @@ export async function askHeld(
     body: {
       ok: true,
       ...approvalView(a),
-      ...(a.state === "pending" && a.agent && !askAnyway
-        ? {
-            askedBecause:
-              heldBy ??
-              criticalWhy(
-                action,
-                checked.personOnly === true,
-                checked.areas,
-                mode,
-              ) ??
-              undefined,
-          }
-        : {}),
+      ...(a.state === "pending" && a.agent ? { askedBecause } : {}),
       ...(ticket ? { ticket: ticket.ticket } : {}),
       ...allowLinkOf(a, agent?.workspace, deps.webUrl),
     },
@@ -470,33 +473,7 @@ export async function handleApprovalRoutes(
   res: http.ServerResponse,
   pathname: string,
   guard: Extract<GuardResult, { ok: true }>,
-  deps: {
-    queue: ApprovalQueue;
-    actions: HeldActions;
-    enabled?: () => boolean;
-    autoAllow?: (
-      action: string,
-      agent: string,
-      workspace: string | undefined,
-    ) => string | null;
-    policy?: (
-      action: string,
-      project: string | undefined,
-      widens: boolean,
-      ask?: {
-        args: Record<string, unknown>;
-        areas?: CriticalArea[];
-        category?: SettingCategory;
-      },
-    ) => { kind: PolicyKind; from: string };
-    installMode?: () => InstallMode;
-    notify?: (a: Approval, project: string | undefined, from: string) => void;
-    held?: (agent: string, project: string | undefined) => void;
-    changed?: () => void;
-    withdrawn?: (a: Approval, reason: string, by: string) => void;
-    webUrl?: () => string | null;
-    testBedAsker?: (actor: string) => boolean;
-  },
+  deps: ApprovalRouteDeps,
 ): Promise<boolean> {
   if (!isApprovalPath(pathname)) return false;
   const method = (req.method ?? "GET").toUpperCase();
@@ -680,7 +657,7 @@ export async function handleApprovalRoutes(
       refuse(res, 400, "bad_choice", pick.error);
       return true;
     }
-    const r = await deps.queue.decide(
+    const r = await decideAndStop(deps)(
       dec[1],
       decision as Decision,
       who.session,
@@ -692,7 +669,7 @@ export async function handleApprovalRoutes(
         r.ok
           ? {
               verb: "approval-decide",
-              detail: `${decision} ${r.approval.action}: ${r.approval.summary} [${dec[1]}]`,
+              detail: decidedDetail(decision, r, dec[1]),
             }
           : {
               verb: "approval-decide",
@@ -705,7 +682,7 @@ export async function handleApprovalRoutes(
     changed(deps);
     if (r.ok) {
       carrySession(req, res, guard, r.approval.result);
-      sendJson(res, { ok: true, ...approvalView(r.approval) });
+      sendJson(res, { ok: true, ...approvalView(r.approval), ...r.stopped });
       forgetOnce(r.approval);
     } else
       refuse(
@@ -796,30 +773,4 @@ export async function handleApprovalRoutes(
   return true;
 }
 
-export const UNDOABLE_ACTIONS: ReadonlySet<string> = new Set([
-  "setting_change",
-  "project_event_feed_add",
-  "project_event_feed_remove",
-]);
-
-export function notePolicyRun(
-  store: Pick<NotificationStore, "add">,
-  a: Pick<Approval, "id" | "agent" | "summary"> &
-    Partial<Pick<Approval, "action" | "result">>,
-  project: string | undefined,
-): void {
-  const name = a.agent ?? "An agent";
-  const undoable =
-    UNDOABLE_ACTIONS.has(a.action ?? "") &&
-    (a.result as { ok?: unknown } | undefined)?.ok === true;
-  store.add({
-    ...(undoable ? { undo: { approval: a.id } } : {}),
-    kind: "service",
-    subject: `record:approval-${a.id}`,
-    scope: `workspace/${project ?? "den-server"}`,
-    text: `${name} did this without your Allow: ${a.summary}`,
-    msg: { key: "bell.m.policyRan", vars: { name, what: a.summary } },
-    link: "/agents",
-  });
-}
-export type ApprovalRouteDeps = Parameters<typeof handleApprovalRoutes>[4];
+export { notePolicyRun, UNDOABLE_ACTIONS } from "./policy-note.js";

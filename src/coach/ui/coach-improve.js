@@ -182,6 +182,29 @@ function waitingLine(a) {
   return esc(t(key, { paths: "\u0000" })).replace("\u0000", () => chips);
 }
 
+function leftLines(left, kind, label) {
+  const lines = left?.[kind];
+  return lines?.length
+    ? `<p>${esc(t(label))}</p><pre class="co-lines" data-lines="${kind}"><code>${esc(lines.join("\n"))}</code></pre>`
+    : "";
+}
+
+export function undoRefusedNote(f) {
+  const at = new URLSearchParams({
+    persona: f.persona,
+    personaIn: f.workspace,
+  });
+  const code = f.applied.undoRefused;
+  const link = `<a class="co-link" href="/settings?${esc(String(at))}#agents.personas">${esc(t("co.ap.openPersona", { persona: f.persona }))}</a>`;
+  const head = `class="co-fail" role="alert" data-note="coach-undo-refused" data-code="${esc(code)}"`;
+  if (code !== "cant_rebuild")
+    return `<p ${head}>${esc(t("co.ap.undoRefused"))} ${link}</p>`;
+  const left = f.applied.undoLeft;
+  const lines = `${leftLines(left, "remove", "co.ap.removeThese")}${leftLines(left, "change", "co.ap.changeThis")}`;
+  const todo = lines || `<p>${esc(t("co.ap.changeBack"))}</p>`;
+  return `<div ${head}><p>${esc(t("co.ap.undoLost"))}</p>${todo}${link}</div>`;
+}
+
 export function applyParts(f, wide) {
   const cls = (small) => (wide ? "co-fdis-wide" : small);
   const dismiss = `<button type="button" class="den-btn ${cls("sm co-fdis")}" data-act="coach-dismiss" data-id="${esc(f.id)}">${esc(t("co.f.dismiss"))}</button>`;
@@ -225,6 +248,7 @@ export function applyParts(f, wide) {
             note(
               `${esc(t("co.ap.done", v))} <button type="button" class="co-link" data-act="coach-unapply" data-id="${esc(f.id)}">${esc(t("co.ap.undo"))}</button>`,
             ) +
+            (a.undoRefused ? undoRefusedNote(f) : "") +
             done,
           chip: chip("ok", "co.ap.applied"),
           buttons: pair(tell + dismiss),
@@ -383,13 +407,31 @@ export function improveActions(c) {
 
   async function unapply(button) {
     const id = button.dataset.id;
-    if (await c.write("coach-unapply", "/api/coach/unapply", { id }, button)) {
+    let code = null;
+    let left = null;
+    const done = await c.write(
+      "coach-unapply",
+      "/api/coach/unapply",
+      { id },
+      button,
+      (e) => ((code = e.code), (left = e.data)),
+    );
+    if (done) {
       await c.load();
       c.root()
         .querySelector(
           `[data-act="coach-improve"][data-id="${CSS.escape(id)}"]`,
         )
         ?.focus();
+      return;
+    }
+    const applied = c.data?.()?.findings?.find((x) => x.id === id)?.applied;
+    if ((code === "changed_since" || code === "cant_rebuild") && applied) {
+      applied.undoRefused = code;
+      applied.undoLeft = left;
+      c.paint(
+        `[data-finding="${CSS.escape(id)}"] [data-note="coach-undo-refused"] a`,
+      );
       return;
     }
     sh()?.errorToast?.(t("co.ap.undoFail"));

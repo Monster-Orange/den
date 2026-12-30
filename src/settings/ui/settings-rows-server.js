@@ -1144,13 +1144,13 @@ export const SERVER_ROWS = [
     category: "server",
     label: "New versions",
     description:
-      "When a new __DEN_TITLE__ is out. Ask: an update waits in the bell for your Allow. Auto: __DEN_TITLE__ updates at a quiet moment, and goes back by itself if the new version doesn't come up.",
+      "When a new __DEN_TITLE__ is out. Ask me first: the update waits in the bell for your Allow. Update by itself: __DEN_TITLE__ updates at a quiet moment, and goes back if the new version doesn't come up.",
     keywords: ["update", "upgrade", "version", "npm", "self_update", "auto"],
     scope: "user",
     keys: ["server_agent_self_update"],
     control: seg([
-      { value: "ask", label: "Ask" },
-      { value: "auto", label: "Auto" },
+      { value: "ask", label: "Ask me first" },
+      { value: "auto", label: "Update by itself" },
     ]),
     read: (ctx) => ctx.data.server_agent_self_update ?? "ask",
     write: (v, ctx) => ctx.post({ server_agent_self_update: v }),

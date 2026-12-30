@@ -352,7 +352,7 @@ export async function inputState(
 ): Promise<"missing" | "stopped" | "busy" | "idle"> {
   const id = rec.id;
   try {
-    if (rec.stoppedAt) return "stopped";
+    if (rec.stoppedAt || rec.restartFailed) return "stopped";
     const c = await d.connectExisting();
     if (!c) return "stopped";
     let live = false;

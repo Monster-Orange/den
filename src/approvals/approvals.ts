@@ -1,3 +1,5 @@
+import type { SettingCategory } from "./approval-policy.js";
+import { DONT_ASK, type CardWhy } from "./dont-ask.js";
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -149,6 +151,8 @@ export interface Approval {
   note?: string;
   ownMode?: readonly { agent: string; mode: string }[];
   choices?: readonly string[];
+  why?: CardWhy;
+  dontAskAt?: { project?: string; category?: SettingCategory };
   coach?: CoachAsk;
   chosen?: Readonly<Record<string, true>>;
   requestedAt: number;
@@ -553,6 +557,8 @@ export class ApprovalQueue {
     note?: string;
     ownMode?: { agent: string; mode: string }[];
     choices?: string[];
+    dontAskAt?: Approval["dontAskAt"];
+    why?: CardWhy;
     coach?: unknown;
     ticketHash?: string;
     ttlMs?: number;
@@ -635,6 +641,8 @@ export class ApprovalQueue {
             ),
           }
         : {}),
+      ...(r.why ? { why: r.why } : {}),
+      ...(r.dontAskAt ? { dontAskAt: r.dontAskAt } : {}),
       ...(r.choices?.length
         ? { choices: Object.freeze(r.choices.slice(0, 8)) }
         : {}),
@@ -920,7 +928,7 @@ export class ApprovalQueue {
     this.persist();
     const on = Object.fromEntries(
       Object.keys(chosen)
-        .filter((k) => a.choices?.includes(k))
+        .filter((k) => a.choices?.includes(k) && k !== DONT_ASK)
         .map((k) => [k, true as const]),
     );
     if (Object.keys(on).length) a.chosen = Object.freeze(on);
