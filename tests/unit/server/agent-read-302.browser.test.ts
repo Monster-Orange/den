@@ -246,3 +246,126 @@ describe.each(
     expect(await p.locator(`${pane()} [data-read]`).count()).toBe(0);
   }, 60_000);
 });
+
+const own = (id: string, text: string, more: object = {}) => ({
+  id,
+  kind: "incoming",
+  text,
+  from: { kind: "you" },
+  ...more,
+});
+const WHO = {
+  supported: true,
+  older: null,
+  items: [
+    own("0.0", "first-own", { state: "delivered" }),
+    own("10.0", "typed-own"),
+    {
+      id: "20.0",
+      kind: "incoming",
+      text: "agent-words\nsecond line",
+      from: { kind: "agent", name: "planner" },
+    },
+    { id: "30.0", kind: "incoming", text: "hub-words", from: { kind: "hub" } },
+    { id: "40.0", kind: "incoming", text: "den-words", from: { kind: "den" } },
+    {
+      id: "50.0",
+      kind: "incoming",
+      text: "summary-words",
+      from: { kind: "summary" },
+    },
+    {
+      id: "60.0",
+      kind: "incoming",
+      text: "nobody-words",
+      from: { kind: "unknown" },
+    },
+    own("70.0", "last-own", { state: "delivered" }),
+  ],
+  pending: [
+    {
+      id: "m2",
+      text: "lost-own",
+      state: "failed",
+      reason: "could-not-confirm",
+    },
+    { id: "m3", text: "queued-own", state: "waiting" },
+  ],
+};
+
+describe.each(ENGINES)("issue 302: who sent each message: %s", (engine) => {
+  let p: Page;
+  const said: string[] = [];
+  beforeAll(async () => {
+    if (!browsers.size) return;
+    p = await openAgent(engine, 390, 664, WHO);
+    await p.context().route(/\/agents\/scout\/say/, (r) => {
+      said.push((r.request().postDataJSON() as { text: string }).text);
+      return r.fulfill({ json: { ok: true } });
+    });
+    await p.locator(`${pane()} [data-agread="you"]`).first().waitFor();
+  }, 60_000);
+  afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
+
+  const box = () => p.locator(`${pane()} [data-agread="box"]`);
+
+  it("keeps the bubble for the person's own words and folds every other sender", async () => {
+    if (!browsers.size) return;
+    expect(
+      await box()
+        .locator('[data-agread="you"] [data-agread="words"]')
+        .allTextContents(),
+    ).toEqual(["first-own", "typed-own", "last-own", "lost-own", "queued-own"]);
+    const others = box().locator("details[data-from]");
+    expect(
+      await others.evaluateAll((all) =>
+        all.map((d) => [
+          d.getAttribute("data-from"),
+          (d as HTMLDetailsElement).open,
+        ]),
+      ),
+    ).toEqual([
+      ["agent", false],
+      ["hub", false],
+      ["den", false],
+      ["summary", false],
+      ["unknown", false],
+    ]);
+    expect(await others.nth(0).locator("summary").textContent()).toContain(
+      "planner",
+    );
+  }, 60_000);
+
+  it("says where your last message is, and every one not delivered", async () => {
+    if (!browsers.size) return;
+    expect(
+      await box()
+        .locator('[data-agread="you"]')
+        .evaluateAll((all) =>
+          all.map((b) => {
+            const s = b.querySelector('[data-agread="state"]');
+            return s
+              ? [s.getAttribute("data-state"), s.getAttribute("data-why")]
+              : null;
+          }),
+        ),
+    ).toEqual([
+      null,
+      null,
+      ["delivered", null],
+      ["failed", "could-not-confirm"],
+      ["waiting", null],
+    ]);
+    expect((await facts(p)).small).toEqual([]);
+  }, 60_000);
+
+  it("sends a failed message again only on the tap", async () => {
+    if (!browsers.size) return;
+    expect(said).toEqual([]);
+    await Promise.all([
+      p.waitForRequest(/\/agents\/scout\/say/),
+      box().locator('[data-agread="again"]').tap(),
+    ]);
+    expect(said).toEqual(["lost-own"]);
+  }, 60_000);
+});
