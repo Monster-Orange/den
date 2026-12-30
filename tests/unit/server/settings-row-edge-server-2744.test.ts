@@ -45,10 +45,10 @@ describe("issue 2744: Settings has a row for the shared edge server", () => {
     const user: Record<string, unknown> = {
       edge: { aliases: ["a.localhost"] },
     };
-    expect(netPatch(user, { edge_server: "off" })).toEqual({ ok: true });
+    expect(netPatch(user, undefined, undefined, "off")).toEqual({ ok: true });
     expect(user.edge).toEqual({ aliases: ["a.localhost"], server: "off" });
-    expect(netPatch(user, { edge_server: "on" }).ok).toBe(false);
-    expect(netPatch(user, {})).toEqual({
+    expect(netPatch(user, undefined, undefined, "on").ok).toBe(false);
+    expect(netPatch(user, undefined, undefined)).toEqual({
       ok: true,
     });
     expect(user.edge).toEqual({ aliases: ["a.localhost"], server: "off" });
