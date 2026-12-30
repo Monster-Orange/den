@@ -36,6 +36,10 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agent-card-302.browser.test.ts": [
+      "src/ui/server/public/agent-card.js",
+      "src/ui/server/public/agents-phone.js"
+    ],
     "tests/unit/server/agent-read-302.browser.test.ts": [
       "src/ui/server/public/agent-read.js",
       "src/ui/server/public/safe-markdown.js",
@@ -5951,6 +5955,14 @@
     {
       "when": ["src/edge/proxy-route.ts"],
       "run": ["tests/unit/server/address-banner.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agent-card.js",
+        "src/ui/server/public/agents-phone.js"
+      ],
+      "run": ["tests/unit/server/agent-card-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

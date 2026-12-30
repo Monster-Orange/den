@@ -88,14 +88,16 @@ async function open(engine: Engine, state: { waiting: Waiting }) {
     await route.fulfill({ response: res, json: body });
   });
   const p = await ctx.newPage();
-  const sent: string[] = [];
+  const waiting = new Map<string, () => void>();
   p.on("websocket", (ws) =>
-    ws.on("framesent", (f) => sent.push(f.payload.toString())),
+    ws.on("framesent", (f) => waiting.get(f.payload.toString())?.()),
   );
+  const framed = (text: string) =>
+    new Promise<void>((done) => waiting.set(text, done));
   await p.goto(`${s.base}/agents`);
   await p.locator(`#agl [data-id="${sid}"]`).tap();
   await p.locator(`[data-id="${sid}"] form textarea`).waitFor();
-  return { p, sent };
+  return { p, framed };
 }
 
 const pane = () => `section[data-id="${sid}"]`;
@@ -169,7 +171,7 @@ describe.each(ENGINES)("issue 302: a request above the box: %s", (engine) => {
   it("opens the terminal with a row of keys for a request only the terminal can answer", async () => {
     if (!browsers.size) return;
     const state = { waiting: { why: "permission", what: "Bash" } as Waiting };
-    const { p, sent } = await open(engine, state);
+    const { p, framed } = await open(engine, state);
     contexts.push(p);
     const c = card(p, "terminal");
     await c.waitFor();
@@ -192,11 +194,9 @@ describe.each(ENGINES)("issue 302: a request above the box: %s", (engine) => {
         }),
       ),
     ).toBe(true);
-    await Promise.all([
-      p.waitForTimeout(500),
-      p.locator(`${pane()} [data-agcard="keys"] [data-key="2"]`).tap(),
-    ]);
-    expect(sent).toContain("2");
+    const two = framed("2");
+    await p.locator(`${pane()} [data-agcard="keys"] [data-key="2"]`).tap();
+    await two;
     state.waiting = null;
     await c.waitFor({ state: "detached" });
     expect(await p.locator(`${pane()} [data-agcard="keys"]`).count()).toBe(0);

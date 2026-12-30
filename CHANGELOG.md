@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 - Den can give an agent's conversation as text, with secrets hidden: the server part of reading an agent on a phone (issue 302). An agent can read its own only.
 - On a phone, an agent opens as its conversation: answers as formatted text, tool steps folded, with a button for the terminal (issue 302). An agent Den can't read stays on its terminal and says why.
 - In that view only your own words are in a bubble, and the last one says whether it arrived; a failed one has Send again (issue 302). Messages from another agent, Den or Hub fold to one line that says who sent them.
+- On a phone, a request that waits for you sits above the message box: Allow or Deny for one Den holds, and "Answer in the terminal" with a row of keys for one only the terminal can answer (issue 302).
 
 ### Changed
 

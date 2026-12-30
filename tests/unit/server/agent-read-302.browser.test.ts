@@ -442,9 +442,15 @@ describe.each(ENGINES)(
           send:
             window.innerWidth - box('form button[type="submit"]').right >= 8,
           more: window.innerWidth - box('[data-act="more"]').right >= 8,
-          dots: [...bar.querySelectorAll(".den-dot, .den-pc")].filter(
-            (d) => d.getBoundingClientRect().width > 0,
-          ).length,
+          dots: [...bar.querySelectorAll("*")].filter((d) => {
+            const r = d.getBoundingClientRect();
+            return (
+              r.width > 0 &&
+              r.width <= 12 &&
+              r.width === r.height &&
+              getComputedStyle(d).borderRadius === "50%"
+            );
+          }).length,
           rule: getComputedStyle(bar).borderBottomWidth,
         };
       }, pane());
