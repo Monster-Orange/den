@@ -705,6 +705,13 @@ export class DeliveryLoop {
     return "busy";
   }
 
+  private async turnOf(agent: string, s: AgentState): Promise<AgentState> {
+    const read = this.d.agents.turnState?.(agent);
+    if (!read) return s;
+    const turn = await this.within(read, this.stateMs);
+    return turn === LATE ? "busy" : turn;
+  }
+
   private async pumpAgent(agent: string, known?: AgentState): Promise<void> {
     if (this.inflight.has(agent)) return;
     this.inflight.add(agent);
@@ -793,7 +800,8 @@ export class DeliveryLoop {
   private async pumpOneNow(agent: string, s: AgentState): Promise<void> {
     const now = this.now();
     const act = this.active.get(agent);
-    if (act && now - act.typedAt >= this.answerMs && s !== "idle") {
+    const turn = act ? await this.turnOf(agent, s) : s;
+    if (act && now - act.typedAt >= this.answerMs && turn !== "idle") {
       this.active.delete(agent);
       for (const id of act.ids) this.note(id, "no-answer");
       const minutes = Math.round((now - act.typedAt) / 60_000);
@@ -817,15 +825,17 @@ export class DeliveryLoop {
         /* empty */
       }
     } else if (act) {
-      if (s === "busy") {
+      if (turn === "busy") {
         act.sawBusy = true;
         if (now - act.lastBeat >= this.hb) {
           act.lastBeat = now;
           for (const id of act.ids) await this.ack(id, "working");
         }
-        return;
-      }
-      if (s === "idle" && (await this.age.turnOver(this.d, agent, act))) {
+        if (s !== "idle") return;
+      } else if (
+        turn === "idle" &&
+        (await this.age.turnOver(this.d, agent, act))
+      ) {
         this.active.delete(agent);
         for (const id of act.ids) this.note(id, "done");
         for (const id of act.ids) await this.ack(id, "done");
@@ -840,7 +850,7 @@ export class DeliveryLoop {
         } catch {
           /* empty */
         }
-      } else if (s === "stopped" || s === "missing") {
+      } else if (turn === "stopped" || turn === "missing") {
         this.active.delete(agent);
         for (const id of act.ids) this.note(id, "failed");
         for (const id of act.ids)
@@ -931,14 +941,15 @@ export class DeliveryLoop {
     this.d.log?.(
       `hub delivery: typed ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent} (oldest waited ${waitedSeconds(batch, now)}s)`,
     );
+    const open = this.active.get(agent);
     this.active.set(agent, {
-      ids: batch.map((dv) => dv.id),
+      ids: [...(open?.ids ?? []), ...batch.map((dv) => dv.id)],
       artifact: batch[0].thread.artifact,
       url: batch[0].thread.url || undefined,
-      sawBusy: false,
-      said: texts.map(cleanBody),
-      typedAt: now,
-      lastBeat: now,
+      sawBusy: open?.sawBusy ?? false,
+      said: [...(open?.said ?? []), ...texts.map(cleanBody)],
+      typedAt: open?.typedAt ?? now,
+      lastBeat: open?.lastBeat ?? now,
     });
     for (const dv of batch) {
       this.waits.typed(dv.id, agent, now, this.d.log);

@@ -1,5 +1,5 @@
 import * as os from "node:os";
-import { deliveryState } from "../outbox/reach.js";
+import { deliveryState, turnState } from "../outbox/reach.js";
 import {
   agentLinks,
   agentPagePath,
@@ -546,6 +546,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     agents: {
       state: (id) => deliveryState(d, id, o.waiting()),
+      turnState: (id) => turnState(d, id, o.waiting()),
       type: typeFor(ops, d),
       route: lastRoute,
       turnEnded: async (id, said, since) => recordedTurn(id, said, since),

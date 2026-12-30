@@ -19,6 +19,7 @@ export interface DeliveryHub {
 
 export interface DeliveryAgents {
   state(agent: string): Promise<AgentState>;
+  turnState?(agent: string): Promise<AgentState>;
   type(
     agent: string,
     text: string,

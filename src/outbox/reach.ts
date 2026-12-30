@@ -23,5 +23,16 @@ export function deliveryState(
 ) {
   return agentInputState(d, id, waiting, undefined, {
     overSocket: reachedOverSocket(d, id),
+    handOver: true,
+  });
+}
+
+export function turnState(
+  d: AgentsResolved,
+  id: string,
+  waiting: ReadonlySet<string>,
+) {
+  return agentInputState(d, id, waiting, undefined, {
+    overSocket: reachedOverSocket(d, id),
   });
 }

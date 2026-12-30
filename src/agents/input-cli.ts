@@ -306,7 +306,7 @@ export async function agentInputState(
   id: string,
   waiting: ReadonlySet<string> = new Set(),
   quietMs = 3000,
-  o: { overSocket?: boolean } = {},
+  o: { overSocket?: boolean; handOver?: boolean } = {},
 ): Promise<"missing" | "stopped" | "busy" | "idle"> {
   const rec = readRecord(d.stateDir(), id);
   if (!rec || isServerScope(rec.workspace)) return "missing";
@@ -348,7 +348,11 @@ export async function inputState(
   rec: AgentRecord,
   waiting: ReadonlySet<string>,
   quietMs: number,
-  o: { promptCheck?: boolean; overSocket?: boolean } = {},
+  o: {
+    promptCheck?: boolean;
+    overSocket?: boolean;
+    handOver?: boolean;
+  } = {},
 ): Promise<"missing" | "stopped" | "busy" | "idle"> {
   const id = rec.id;
   try {
@@ -378,7 +382,7 @@ export async function inputState(
       draftHeld.delete(id);
       return "stopped";
     }
-    if (o.overSocket) {
+    if (o.overSocket && o.handOver) {
       draftHeld.delete(id);
       if (screen === "dialog") return busy(id, "dialog");
       if (waiting.has(id)) return busy(id, "waiting");
@@ -412,7 +416,8 @@ export async function inputState(
     if (
       o.promptCheck !== false &&
       !ours &&
-      inputLineWords(out, getRuntime(rec.runtime), true)
+      inputLineWords(out, getRuntime(rec.runtime), true) &&
+      !(o.overSocket && turn === false)
     ) {
       notAtPrompt.add(id);
       return busy(id, "not_at_prompt");
