@@ -241,6 +241,9 @@ describe.each(
       reason: "runtime",
     });
     await p.locator(`${pane()} [data-agread="why"]:not(:empty)`).waitFor();
+    const why = await p.locator(`${pane()} [data-agread="why"]`).textContent();
+    expect(why).toContain("Claude Code");
+    expect(why).not.toContain("den-claude");
     const f = await facts(p);
     expect([f.read, f.term]).toEqual([false, true]);
     expect(await p.locator(`${pane()} [data-read]`).count()).toBe(0);
