@@ -200,6 +200,39 @@ describe.each(
     expect(await high()).toBe(one);
   }, 60_000);
 
+  it("shows markup in every formatting position as text, adding no element", async () => {
+    if (!browsers.size) return;
+    const bad =
+      '<img src=x onerror="window.pwned=1"><script>window.pwned=1</script>';
+    const answer = [
+      `## ${bad}`,
+      bad,
+      `**${bad}** and \`${bad}\``,
+      `- ${bad}\n- **${bad}**`,
+      `| ${bad} | \`${bad}\` |\n|---|---|\n| **${bad}** | ${bad} |`,
+      `\`\`\`\n${bad}\n\`\`\``,
+      "markup-marker",
+    ].join("\n\n");
+    await p.context().route(/\/agents\/scout\/conversation/, (r) =>
+      r.fulfill({
+        json: {
+          ...PAGE_OF,
+          items: [
+            { id: "40.0", kind: "incoming", text: bad },
+            { id: "41.0", kind: "tool", tool: bad, text: bad },
+            { id: "42.0", kind: "text", text: answer },
+          ],
+        },
+      }),
+    );
+    const read = p.locator(`${pane()} [data-agread="box"]`);
+    await read.getByText("markup-marker").waitFor();
+    expect(await read.locator("img, script").count()).toBe(0);
+    expect(await p.evaluate("window.pwned")).toBeUndefined();
+    const shown = (await read.textContent())!.split(bad).length - 1;
+    expect(shown).toBeGreaterThanOrEqual(14);
+  }, 60_000);
+
   it("an agent Den can't read stays on its terminal, says why, and has no button", async () => {
     if (!browsers.size) return;
     await p.context().close();
