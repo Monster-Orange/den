@@ -84,6 +84,11 @@
       "src/edge/render.ts",
       "src/ui/server/public/term-pane.js"
     ],
+    "tests/unit/server/draft-delivery-3458.browser.test.ts": [
+      "src/hub-link/hub-delivery-work.ts",
+      "src/outbox/record-reader.ts",
+      "src/outbox/outbox.ts"
+    ],
     "tests/unit/server/agents-phone-list-height-3376.browser.test.ts": [
       "src/ui/server/public/agents.html"
     ],
@@ -1760,6 +1765,7 @@
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
@@ -2062,6 +2068,7 @@
         "tests/unit/server/default-label-2729.browser.test.ts",
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
         "tests/unit/server/first-agent-2753.browser.test.ts",
@@ -2474,6 +2481,7 @@
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
@@ -2697,6 +2705,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
@@ -2904,6 +2913,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
@@ -3191,6 +3201,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -3568,6 +3579,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -4200,6 +4212,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-delivery-3458.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -4438,6 +4451,7 @@
         "tests/unit/test-infra/gate-2567-clauses.test.ts",
         "tests/unit/test-infra/gate-2978-actor.test.ts",
         "tests/unit/test-infra/gate-340-runner.test.ts",
+        "tests/unit/test-infra/gate-3458.test.ts",
         "tests/unit/test-infra/gate-380-runner.test.ts",
         "tests/unit/test-infra/gate-402-clauses.test.ts",
         "tests/unit/test-infra/gate-415-runner.test.ts",
@@ -5129,6 +5143,11 @@
       "when": ["gate/340.mjs"],
       "run": ["tests/unit/test-infra/gate-340-runner.test.ts"],
       "why": "tests that load gate/340.mjs"
+    },
+    {
+      "when": ["gate/3458.mjs"],
+      "run": ["tests/unit/test-infra/gate-3458.test.ts"],
+      "why": "tests that load gate/3458.mjs"
     },
     {
       "when": ["gate/367.mjs"],
@@ -6612,6 +6631,15 @@
     {
       "when": ["src/page-kit/ui/dialog-den.js"],
       "run": ["tests/unit/server/dialogs-fit-ipad.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/hub-link/hub-delivery-work.ts",
+        "src/outbox/outbox.ts",
+        "src/outbox/record-reader.ts"
+      ],
+      "run": ["tests/unit/server/draft-delivery-3458.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

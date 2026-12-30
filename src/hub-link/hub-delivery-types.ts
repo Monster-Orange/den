@@ -26,6 +26,11 @@ export interface DeliveryAgents {
     deliveryId?: string,
   ): Promise<boolean>;
   route?(agent: string): string | undefined;
+  turnEnded?(
+    agent: string,
+    said: readonly string[],
+    since: number,
+  ): Promise<boolean>;
   notAtPrompt?(agent: string): boolean;
   busyReason?(agent: string): string | null;
   why?(agent: string): Promise<HeldCode | null>;

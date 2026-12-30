@@ -27,6 +27,8 @@ export function hubWorkOf(
   };
 }
 
+const NO_START_MS = 2 * 60_000;
+
 export class QueueAge {
   private at = new Map<string, number>();
   private born = new Map<string, string>();
@@ -81,6 +83,16 @@ export class QueueAge {
     } finally {
       for (const dv of items) this.typingNow.delete(dv.id);
     }
+  }
+
+  async turnOver(
+    d: { agents: Pick<DeliveryAgents, "turnEnded"> },
+    agent: string,
+    act: { sawBusy: boolean; said?: string[]; typedAt: number },
+  ): Promise<boolean> {
+    if (act.sawBusy || this.now() - act.typedAt >= NO_START_MS) return true;
+    const read = d.agents.turnEnded?.(agent, act.said ?? [], act.typedAt);
+    return (await read) === true;
   }
 
   routeOf(id: string): { route?: string } {
