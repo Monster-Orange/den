@@ -8,6 +8,8 @@ import {
 } from "../strategies/registry.js";
 import { mineTranscript, type TranscriptStats } from "./transcript.js";
 import { mineAsks, type AskStats } from "../../coach/asks.js";
+import type { AgentRecord } from "../agents/records.js";
+import { codexSource } from "./codex.js";
 
 export const USAGE_KIND = "usage";
 
@@ -16,7 +18,15 @@ export interface UsageSource {
   runtimes: readonly string[];
   root(env?: NodeJS.ProcessEnv): string;
   agentFiles(resumeToken: string, env?: NodeJS.ProcessEnv): string[];
-  files(since: number, env?: NodeJS.ProcessEnv): string[];
+  files(since: number, env?: NodeJS.ProcessEnv, stateDir?: string): string[];
+  agentSessions?(
+    rec: AgentRecord,
+    o: {
+      records: readonly AgentRecord[];
+      stateDir?: string;
+      env?: NodeJS.ProcessEnv;
+    },
+  ): Promise<{ files: string[]; why?: string }>;
   mine(file: string, opts?: { since?: number }): Promise<TranscriptStats>;
   asks?(
     file: string,
@@ -113,3 +123,4 @@ export function sourceFor(runtime: string): UsageSource | undefined {
 }
 
 registerUsageSource(claudeCodeSource);
+registerUsageSource(codexSource);
