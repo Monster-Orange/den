@@ -3889,7 +3889,6 @@
   }
   function apClose() {
     ap.shown = null;
-    ap.asked = null;
     if (ap.dlg && ap.dlg.open) ap.dlg.close("done");
   }
   function apShow(a, more) {
