@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { writePrivate } from "../shared/agents/records.js";
+import { writePrivate, type AgentRecord } from "../shared/agents/records.js";
 import type { ApplyUndo } from "./undo.js";
 import { redactSecrets } from "../secrets/redact.js";
 
@@ -9,6 +9,12 @@ export interface ApplyLink {
   at: string;
   was?: number;
   undo?: ApplyUndo;
+  reads?: ReadAsk[];
+}
+
+export interface ReadAsk {
+  approval: string;
+  path: string;
 }
 
 export type ApplyState = "waiting" | "applied" | "denied" | "failed";
@@ -22,6 +28,11 @@ const isLink = (v: unknown): v is ApplyLink =>
   typeof v === "object" &&
   typeof (v as ApplyLink).approval === "string" &&
   typeof (v as ApplyLink).at === "string";
+
+const isReadAsk = (v: unknown): v is ReadAsk =>
+  !!v &&
+  typeof (v as ReadAsk).approval === "string" &&
+  typeof (v as ReadAsk).path === "string";
 
 const isText = (v: unknown) => v === null || typeof v === "string";
 
@@ -56,6 +67,7 @@ export function readApplyLinks(stateDir: string): Record<string, ApplyLink> {
         at: v.at,
         ...(typeof v.was === "number" ? { was: v.was } : {}),
         ...(isUndo(v.undo) ? { undo: v.undo } : {}),
+        ...(Array.isArray(v.reads) ? { reads: v.reads.filter(isReadAsk) } : {}),
       };
   return out;
 }
@@ -72,6 +84,7 @@ export function linkApply(
   at: string,
   was?: number,
   undo?: ApplyUndo,
+  reads?: ReadAsk[],
 ): void {
   if (BAD_KEYS.has(id)) return;
   const links = readApplyLinks(stateDir);
@@ -80,6 +93,7 @@ export function linkApply(
     at,
     ...(was === undefined ? {} : { was }),
     ...(undo ? { undo } : {}),
+    ...(reads?.length ? { reads } : {}),
   };
   saveLinks(stateDir, links);
 }
@@ -137,4 +151,22 @@ export function applyViewOf(
   if (state === "failed" && typeof err === "string" && err.trim())
     v.reason = redactSecrets(err.trim()).slice(0, MAX_REASON);
   return v;
+}
+
+export function subagentModelChangedAt(
+  stateDir: string,
+  rec: Pick<AgentRecord, "persona" | "workspace" | "subagents">,
+): number | undefined {
+  const { model, from } = rec.subagents ?? {};
+  if (from !== "persona" || !model || model.includes("opus")) return undefined;
+  const times = Object.entries(readApplyLinks(stateDir))
+    .filter(
+      ([id, l]) =>
+        id.startsWith("subagent_opus:") &&
+        l.undo?.persona === rec.persona &&
+        l.undo?.workspace === rec.workspace,
+    )
+    .map(([, l]) => Date.parse(l.at))
+    .filter(Number.isFinite);
+  return times.length ? Math.max(...times) : undefined;
 }

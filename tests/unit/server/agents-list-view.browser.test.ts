@@ -313,6 +313,9 @@ describe("the agents page's list", () => {
           const m = await p.evaluate(() => {
             const list = document.getElementById("agl")!;
             list.scrollTop = 0;
+            list.scrollTop =
+              list.querySelector<HTMLElement>('[data-band="this-den"]')
+                ?.offsetHeight ?? 0;
             const box = list.getBoundingClientRect();
             const rows = Array.from(
               list.querySelectorAll("button[data-kind]"),
@@ -339,6 +342,9 @@ describe("the agents page's list", () => {
         const rows = await p.evaluate(() => {
           const list = document.getElementById("agl")!;
           list.scrollTop = 0;
+          list.scrollTop =
+            list.querySelector<HTMLElement>('[data-band="this-den"]')
+              ?.offsetHeight ?? 0;
           const box = list.getBoundingClientRect();
           return Array.from(list.querySelectorAll("button[data-kind]")).filter(
             (r) => {
@@ -394,6 +400,9 @@ describe("the agents page's list", () => {
             p.evaluate(() => {
               const list = document.getElementById("agl")!;
               list.scrollTop = 0;
+              list.scrollTop =
+                list.querySelector<HTMLElement>('[data-band="this-den"]')
+                  ?.offsetHeight ?? 0;
               const c = document.getElementById("den-content")!;
               c.scrollTop = c.scrollHeight;
               window.scrollTo(0, document.documentElement.scrollHeight);
@@ -453,6 +462,9 @@ describe("the agents page's list", () => {
         const m = await p.evaluate(() => {
           const list = document.getElementById("agl")!;
           list.scrollTop = 0;
+          list.scrollTop =
+            list.querySelector<HTMLElement>('[data-band="this-den"]')
+              ?.offsetHeight ?? 0;
           const box = list.getBoundingClientRect();
           const whole = Array.from(
             list.querySelectorAll('button[data-kind][data-state="running"]'),

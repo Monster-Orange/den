@@ -490,7 +490,7 @@ export class DenCliServices extends DenCliWorkspace {
             spinner.text = `${command} ${chalk.bold(address)}: ${chalk.gray(line.slice(0, 80))}`;
             const trimmed = line.trim();
             if (trimmed) {
-              lastLines.push(trimmed.slice(0, 160));
+              lastLines.push(trimmed.slice(0, 2000));
               if (lastLines.length > 3) lastLines.shift();
             }
           },

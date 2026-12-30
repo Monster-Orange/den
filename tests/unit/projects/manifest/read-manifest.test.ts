@@ -106,8 +106,14 @@ describe("read-manifest", () => {
 describe("Den-side manifests", () => {
   function checkout(remote: string): string {
     const dir = createTempRoot();
-    execFileSync("git", ["init", "-q", dir]);
-    execFileSync("git", ["-C", dir, "remote", "add", "origin", remote]);
+    execFileSync("git", ["init", "-q", dir], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
+    execFileSync("git", ["-C", dir, "remote", "add", "origin", remote], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     return dir;
   }
   function denManifests(files: Record<string, string>): void {
@@ -157,15 +163,15 @@ describe("manifest overrides", () => {
   function shopCheckout(): string {
     const dir = path.join(createTempRoot(), "checkout");
     fs.mkdirSync(dir);
-    execFileSync("git", ["init", "-q", dir]);
-    execFileSync("git", [
-      "-C",
-      dir,
-      "remote",
-      "add",
-      "origin",
-      "git@github.com:acme/shop.git",
-    ]);
+    execFileSync("git", ["init", "-q", dir], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
+    execFileSync(
+      "git",
+      ["-C", dir, "remote", "add", "origin", "git@github.com:acme/shop.git"],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
     return dir;
   }
   const OVERRIDE = [

@@ -90,6 +90,8 @@ describe("the always-on jobs' plists carry the token sign-in, never a token", ()
       const r = shimRig();
       const run = (mode: string) =>
         spawnSync("bash", [script, which], {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           encoding: "utf-8",
           env: { ...r.env, DEN_SERVICE_MODE: mode },
         });
@@ -109,6 +111,8 @@ describe("the always-on jobs' plists carry the token sign-in, never a token", ()
     () => {
       const r = shimRig();
       const out = spawnSync("bash", [script, "install"], {
+        timeout: 300_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
         env: { ...r.env, DEN_SERVICE_MODE: "always" },
       });

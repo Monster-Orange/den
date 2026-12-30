@@ -241,6 +241,8 @@ describe("the env_allow clause: a name the bed allows for one agent reaches it, 
     ];
     const js = `const g = await import("./gate/974.mjs"); process.stdout.write(JSON.stringify(${JSON.stringify(cases)}.map(g.allowConfigured)));`;
     const p = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf8",
     });
@@ -259,6 +261,8 @@ describe("Vision's three rules for the check", () => {
       process.stdout.write(JSON.stringify({ calls, error }));
     `;
     const p = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf8",
     });

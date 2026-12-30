@@ -2,6 +2,7 @@ import {
   INTENTS,
   categoryLabel,
   commandProblem,
+  hubNoteHtml,
   noHubPersonas,
   rolePreset,
 } from "./persona-model.js";
@@ -659,7 +660,7 @@ export function renderPersonasSettings(host, ctx) {
     bar?.destroy();
     host.innerHTML =
       `<div class="pe-set">` +
-      `<div class="pe-head"><p class="pe-what">${esc(t("pe.what"))}${noHubPersonas(data.personas) ? ` <span data-hub-personas="none">${esc(t("pe.noHub"))}</span>` : ""}</p>` +
+      `<div class="pe-head"><p class="pe-what">${esc(t("pe.what"))}${noHubPersonas(data.personas) ? ` <span data-hub-personas="none">${hubNoteHtml(data, t, esc)}</span>` : ""}</p>` +
       `<button type="button" class="${kit.buttonClass("secondary", "sm")}" data-x="new">${esc(t("ag.new.newP"))}</button></div>` +
       `<div class="pe-tools"><input type="search" class="dn-q pe-q" value="${esc(f.q)}" placeholder="${esc(t("pf.search"))}" aria-label="${esc(t("pf.search"))}" autocomplete="off" spellcheck="false"><div class="pe-bar"></div></div>` +
       `<div class="pe-list dn-k-list" role="group" aria-label="${esc(t("set.agents.personas"))}"></div></div>`;

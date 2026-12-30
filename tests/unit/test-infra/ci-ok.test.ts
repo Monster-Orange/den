@@ -55,6 +55,8 @@ function run(
     ),
   );
   return spawnSync(process.execPath, [SCRIPT], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
     env: { ...process.env, NEEDS },
   });
@@ -113,6 +115,8 @@ describe("issue 843: ci-ok, the merge queue's one required check", () => {
   });
   it("no NEEDS (run by hand, or a broken job): fails", () => {
     const p = spawnSync(process.execPath, [SCRIPT], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       env: { ...process.env, NEEDS: "" },
     });

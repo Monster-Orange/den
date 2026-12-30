@@ -13,11 +13,12 @@ import {
 } from "../../../src/gate/rules.js";
 import { GateStore, checkGatePatch, gateDir } from "../../../src/gate/store.js";
 import { PERSON_ONLY_SETTINGS } from "../../../src/shared/settings-cli-rows.js";
+import { endKids } from "./end-kids.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];
-afterEach(() => {
-  for (const k of kids.splice(0)) k.kill("SIGKILL");
+afterEach(async () => {
+  await endKids(kids);
   for (const d of tmps.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
 });
@@ -170,7 +171,10 @@ describe("the store", () => {
   });
 
   it("a real process that has exited holds nothing", () => {
-    const exited = spawnSync(process.execPath, ["-e", "0"]).pid!;
+    const exited = spawnSync(process.execPath, ["-e", "0"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    }).pid!;
     const s = new GateStore({ dir: tmp() });
     ask(s, "browser", exited);
     expect(s.list()).toEqual([]);

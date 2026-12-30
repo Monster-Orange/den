@@ -58,7 +58,7 @@ export async function disposeWorkspaceAgents(
       } else {
         void moveAgent(d, a.id, ws, to, "after-turn").catch(async () => {
           try {
-            await stopAgent(d, a.id, ws);
+            await stopAgent(d, a.id, ws, { swap: true });
             await moveAgent(d, a.id, ws, to, "now");
           } catch {
             /* empty */

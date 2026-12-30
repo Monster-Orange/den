@@ -13,10 +13,21 @@ import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { clearHubSkills } from "../shared/agents/hub-skills-store.js";
 import { skillsFromHubOn } from "./hub-loop.js";
-import { hubCall, HubCallError, readHubConfig, readHubToken } from "./hub.js";
+import {
+  hubCall,
+  HubCallError,
+  readHubConfig,
+  readHubToken,
+  type HubConfig,
+} from "./hub.js";
 import { readHubBinding } from "./hub-binding.js";
-import { PERSONAS_PATH, syncHubPersonas } from "./hub-personas.js";
+import {
+  PERSONAS_PATH,
+  syncHubPersonas,
+  type HubPersonasSync,
+} from "./hub-personas.js";
 import { noteUnapproved } from "./hub-persona-notes.js";
+import { reportPersonaUse, type LinkedHub } from "./hub-persona-use.js";
 import { syncHubSkills } from "./hub-skills.js";
 
 export interface HubPanePersona {
@@ -73,12 +84,14 @@ export function hubPane(
   };
 }
 
+const takenOut = (c: HubConfig) => !c.tokenRef && !c.tokenSource;
+
 export function currentHubPane(
   stateDir: string,
   cfg?: TextVersionCfg,
 ): HubPane {
   const hub = readHubConfig();
-  if (!hub) return hubPane(stateDir, null);
+  if (!hub || takenOut(hub)) return hubPane(stateDir, null);
   const company = readHubBinding(stateDir)?.company;
   return hubPane(
     stateDir,
@@ -87,7 +100,10 @@ export function currentHubPane(
   );
 }
 
-async function linkedHub(): Promise<{ url: string; token: string } | null> {
+export async function linkedHub(): Promise<{
+  url: string;
+  token: string;
+} | null> {
   const cfg = readHubConfig();
   if (!cfg) return null;
   const token = await readHubToken(cfg);
@@ -95,13 +111,12 @@ async function linkedHub(): Promise<{ url: string; token: string } | null> {
 }
 
 async function onLinkedHub<T>(
-  sync: (
-    stateDir: string,
-    hub: { url: string; token: string; company?: string } | null,
-  ) => Promise<T>,
+  sync: (stateDir: string, hub: LinkedHub | null) => Promise<T>,
+  opts: { disconnected?: "clear" } = {},
 ): Promise<T | undefined> {
   const at = await linkedHub();
-  if (!at && readHubConfig()) return undefined;
+  const cfg = at ? null : readHubConfig();
+  if (cfg && !(opts.disconnected && takenOut(cfg))) return undefined;
   const company = readHubBinding(getStateDir())?.company;
   return sync(
     getStateDir(),
@@ -109,8 +124,18 @@ async function onLinkedHub<T>(
   );
 }
 
+export async function syncAndReport(
+  stateDir: string,
+  hub: LinkedHub | null,
+  opts: { fetch?: typeof fetch; timeoutMs?: number } = {},
+): Promise<HubPersonasSync> {
+  const got = await syncHubPersonas(stateDir, hub, opts);
+  await reportPersonaUse(stateDir, hub, opts);
+  return got;
+}
+
 export async function refreshHubPersonas(): Promise<void> {
-  const got = await onLinkedHub(syncHubPersonas);
+  const got = await onLinkedHub(syncAndReport, { disconnected: "clear" });
   if (got) noteUnapproved(getStateDir(), got);
 }
 export async function refreshHubSkills(): Promise<void> {
@@ -152,8 +177,8 @@ export function hubSlugOf(id: string): string {
   return HUB_SLUG_RE.test(slug) ? slug : "persona";
 }
 
-function copyFailure(e: unknown): CopyResult {
-  const no = (code: CopyCode): CopyResult => ({ ok: false, code });
+export function copyFailure(e: unknown): CopyResult & { ok: false } {
+  const no = (code: CopyCode) => ({ ok: false as const, code });
   if (!(e instanceof HubCallError)) return no("hub_unreachable");
   if (e.kind === "rejected") return no("hub_rejected");
   if (e.status === 403) return no("persona_forbidden");
@@ -175,10 +200,10 @@ function copyFailure(e: unknown): CopyResult {
 export async function copyPersonaToHub(
   p: CopySource,
   hub: { url: string; token: string } | null,
-  opts: { fetch?: typeof fetch; timeoutMs?: number } = {},
+  opts: { fetch?: typeof fetch; timeoutMs?: number; slug?: string } = {},
 ): Promise<CopyResult> {
   if (!hub) return { ok: false, code: "hub_unlinked" };
-  const slug = hubSlugOf(p.id);
+  const slug = opts.slug ?? hubSlugOf(p.id);
   try {
     await hubCall(
       `${trimmed(hub.url)}${PERSONAS_PATH}`,

@@ -68,7 +68,18 @@ function parseFrom(v: unknown): HubSkillFrom[] {
   });
 }
 
-function parseRow(v: unknown, key: string): HubSkill | null {
+const sha = (v: unknown) => (typeof v === "string" && SHA.test(v) ? v : null);
+
+function pageOn(origin: string, v: unknown): { url?: string } {
+  try {
+    const url = new URL(typeof v === "string" ? v : "");
+    return url.origin === origin ? { url: url.href } : {};
+  } catch {
+    return {};
+  }
+}
+
+function parseRow(v: unknown, key: string, base: string): HubSkill | null {
   const r = record(v);
   const id = SKILL_ID.exec(typeof r.skill === "string" ? r.skill : "");
   if (!id || !Number.isSafeInteger(r.version)) return null;
@@ -80,15 +91,17 @@ function parseRow(v: unknown, key: string): HubSkill | null {
   if (!files.some((f) => f.path === "SKILL.md")) return null;
   return {
     pack: id[1],
+    ...(typeof r.packId === "string" && r.packId && r.packId.length <= 200
+      ? { packId: r.packId }
+      : {}),
     name: id[2],
     version: r.version as number,
     draft: r.draft === true,
     description: typeof r.description === "string" ? r.description : "",
     hasCode: r.hasCode === true,
-    codeHash:
-      typeof r.codeHash === "string" && SHA.test(r.codeHash)
-        ? r.codeHash
-        : null,
+    codeHash: sha(r.codeHash),
+    codeApproved: sha(r.codeApproved),
+    ...pageOn(new URL(base).origin, r.url),
     from: parseFrom(r.from),
     files,
     key,
@@ -186,7 +199,7 @@ async function keepRows(
   let slow = "";
   let stopped = false;
   for (const { row, at } of downloadOrder(rows, lastRound.get(roundKey))) {
-    const skill = parseRow(row, key);
+    const skill = parseRow(row, key, base);
     const id = String(record(row).skill ?? "");
     let why: SkippedWhy | null = "bad_row";
     if (skill)
@@ -216,7 +229,12 @@ async function keepRows(
     if (last)
       skills.push(
         skill
-          ? { ...last, from: skill.from, also: last.also ?? last.from }
+          ? {
+              ...last,
+              ...(skill.packId ? { packId: skill.packId } : {}),
+              from: skill.from,
+              also: last.also ?? last.from,
+            }
           : last,
       );
   });
@@ -253,7 +271,11 @@ export async function syncHubSkills(
         headers: {
           Authorization: `Bearer ${hub.token}`,
           Accept: "application/json",
-          ...(before.etag ? { "If-None-Match": before.etag } : {}),
+          ...(before.etag &&
+          before.packIds &&
+          before.skills.every((s) => s.codeApproved !== undefined)
+            ? { "If-None-Match": before.etag }
+            : {}),
         },
       },
       { ...opts, fetch: noteTag },
@@ -269,6 +291,7 @@ export async function syncHubSkills(
     writeHubSkills(stateDir, {
       skills,
       onlyPersonas,
+      packIds: true,
       ...(etag && !skipped.length ? { etag } : {}),
     });
     if (failure) throw failure;

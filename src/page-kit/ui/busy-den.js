@@ -53,6 +53,15 @@ export const DEN_ACTIONS = {
       failure: "busy.setUndoF",
     },
   },
+  "account-pair": {
+    who: "__DEN_TITLE__",
+    autoClose: true,
+    keys: {
+      working: "busy.pairW",
+      success: "busy.pairS",
+      failure: "busy.pairF",
+    },
+  },
   "agent-resume": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -324,6 +333,24 @@ export const DEN_ACTIONS = {
       failure: "co.undo.fail",
     },
   },
+  "coach-turn-on": {
+    who: "Den",
+    autoClose: true,
+    keys: {
+      working: "co.on.w",
+      success: "co.on.done",
+      failure: "co.on.fail",
+    },
+  },
+  "start-this-den": {
+    who: "Den",
+    autoClose: true,
+    keys: {
+      working: "ag.thisDen.startW",
+      success: "ag.thisDen.startS",
+      failure: "ag.thisDen.startF",
+    },
+  },
   "coach-counts": {
     who: "Den",
     autoClose: true,
@@ -551,9 +578,39 @@ export function setUpBusy() {
   });
 }
 
+const UNDO_DOCS = "https://github.com/Monster-Orange/den-edge#undo-a-takeover";
+
+function explainAdopted(err) {
+  if (err?.code !== "edge_adopted.stopped") throw err;
+  const line = t("edge.adopted.line");
+  err.message = line;
+  err.data = {
+    ...err.data,
+    help: {
+      kind: "setup",
+      title: t("edge.adopted.title"),
+      line,
+      actions: [
+        { label: t("edge.adopted.docs"), href: UNDO_DOCS, primary: true },
+      ],
+    },
+  };
+  throw err;
+}
+
 export function busyAction(name, run, opts = {}) {
   setUpBusy();
-  return kitBusy(name, run, opts);
+  return kitBusy(
+    name,
+    async (headers) => {
+      try {
+        return await run(headers);
+      } catch (err) {
+        return explainAdopted(err);
+      }
+    },
+    opts,
+  );
 }
 
 export { holdDots, holdRow } from "/kit/busy.js";

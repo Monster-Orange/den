@@ -58,6 +58,8 @@ function hook(
   } = {},
 ) {
   const r = spawnSync(process.execPath, [HOOK, ...(opts.args ?? [])], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: JSON.stringify({
       tool_name: "Bash",
       tool_input: { command },
@@ -270,11 +272,17 @@ describe("public repos only, asked once", () => {
   it("with no --repo, the cwd's remote decides", () => {
     const repo = path.join(dir, "checkout");
     fs.mkdirSync(repo, { recursive: true });
-    spawnSync("git", ["init", "-q"], { cwd: repo });
+    spawnSync("git", ["init", "-q"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      cwd: repo,
+    });
     spawnSync(
       "git",
       ["remote", "add", "origin", "git@github.com:acme/priv.git"],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: repo,
       },
     );
@@ -283,6 +291,8 @@ describe("public repos only, asked once", () => {
       "git",
       ["remote", "set-url", "origin", "https://github.com/acme/pub.git"],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: repo,
       },
     );

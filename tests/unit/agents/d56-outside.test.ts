@@ -243,7 +243,10 @@ describe("D56 item 8: never two writers on one conversation", () => {
   it("a dead pid, or a pid reused by another process (its start time differs), doesn't count", async () => {
     const s = await setup();
     conversation(s, s.home);
-    const gone = spawnSync(process.execPath, ["-e", "process.pid"]).pid!;
+    const gone = spawnSync(process.execPath, ["-e", "process.pid"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    }).pid!;
     sessionRecord(s, gone, TOKEN, "Thu Jan  1 00:00:00 1970");
     sessionRecord(s, process.pid, TOKEN, "Thu Jan  1 00:00:00 1970");
     expect(await bring(s, "--outside", s.home)).toBe(0);

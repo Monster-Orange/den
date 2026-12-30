@@ -64,13 +64,12 @@ async function listRows(r: Rig, ws: string, ...more: string[]) {
 }
 
 function persona(r: Rig, name: string, extra: string): void {
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, `${name}.md`),
     `---\nname: ${name}\n${extra}---\nYou work.\n`,
   );
-  r.config.personaPacks = ["personas"];
 }
 
 async function prompted(r: Rig, id = "planner"): Promise<string> {

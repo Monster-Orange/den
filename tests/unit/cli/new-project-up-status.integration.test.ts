@@ -51,7 +51,13 @@ function gitRepo(name: string, files: Record<string, string>): string {
         "gc.auto=0",
         ...args,
       ],
-      { cwd: dir, env, encoding: "utf-8" },
+      {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd: dir,
+        env,
+        encoding: "utf-8",
+      },
     );
     if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
   };

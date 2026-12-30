@@ -44,6 +44,9 @@ import type { EditorManager } from "./editor-manager.js";
 import type { GitHubService } from "../github/github-service.js";
 import { JETBRAINS_EDITORS } from "./editor-manager.js";
 import { stackNamespaceRows } from "./stacks/namespace.js";
+import { projectStackCount, stacksRefusal } from "./stacks/project-stop.js";
+import { hubLoopFields, projectApprovals } from "./project-row-fields.js";
+import { retireChoicesAfter } from "./stacks/retire-choices.js";
 import {
   readWorkspacesFile,
   writeWorkspacesFile,
@@ -147,33 +150,16 @@ import {
   principalOf,
 } from "../sign-in/request-guard.js";
 import { narrowByWorkspace } from "../shared/agents/scope-rule.js";
-import { approvalsView, patchApprovals } from "../approvals/approval-policy.js";
+import { patchApprovals } from "../approvals/approval-policy.js";
 
-function projectApprovals(raw: unknown): {
-  approvals_policy: string | null;
-  approvals_watch: string[];
-  approvals_critical: string[];
-} {
-  const v = approvalsView(raw);
-  return {
-    approvals_policy: v.policy,
-    approvals_watch: v.watch,
-    approvals_critical: v.critical,
-  };
-}
 import {
   GIT_REMOTE_TIMEOUT_MS,
   DETACH_WINDOW_MS,
 } from "../shared/constants.js";
 
 import { product } from "../shared/product.js";
-import { patchProjectHubLoop, projectHubLoop } from "../hub-link/hub-loop.js";
+import { patchProjectHubLoop } from "../hub-link/hub-loop.js";
 import { isRepoName } from "./repo-name.js";
-
-const hubLoopFields = (ws: unknown) => {
-  const l = projectHubLoop(ws);
-  return { hub_delivery_loop: l.on, hub_delivery_loop_extra: l.extra };
-};
 
 const ROOT = getDistRoot();
 
@@ -652,6 +638,7 @@ export async function handleWorkspaceRoutes(
           agents?: string;
           agentsTo?: string;
           cliDefault?: string;
+          stacksOnly?: boolean;
         };
         const { cleanupDirectory, cleanupDev, cleanupDen } = parsed;
         if (!parsed.name) return send400(res, "name required");
@@ -693,9 +680,17 @@ export async function handleWorkspaceRoutes(
           cleanupDen: cleanupDen === true,
           deleteUnpushed: tickedFrom(parsed.deleteUnpushed),
         };
+        if (parsed.stacksOnly === true) {
+          const held = await stacksRefusal(name);
+          return held
+            ? sendJson(res, held.body, held.status)
+            : sendJson(res, { ok: true });
+        }
         const targetsNow = () => computeCleanupTargets(name);
         const refused = await unpushedRefusal(name, targetsNow(), flags);
         if (refused) return sendJson(res, refused.body, refused.status);
+        const held = await stacksRefusal(name);
+        if (held) return sendJson(res, held.body, held.status);
         let agentsDone: Awaited<ReturnType<typeof disposeWorkspaceAgents>>;
         try {
           agentsDone = await disposeWorkspaceAgents(
@@ -722,10 +717,12 @@ export async function handleWorkspaceRoutes(
           );
         }
 
+        const retired = retireChoicesAfter(name);
         const failed = await removeChosen(name, targetsNow(), flags);
         if (failed) return sendJson(res, failed.body, failed.status);
 
         deleteWorkspaceConfig(name);
+        retired();
         if (cliDefault) setActiveWorkspace(cliDefault);
         auditProject(req, "delete", name);
         return sendJson(res, { ok: true, ...agentsDone });
@@ -823,6 +820,7 @@ export async function handleWorkspaceRoutes(
     const agents = await workspaceAgents(wsAgentsDeps(), name).catch(() => []);
     const targets = computeCleanupTargets(name);
     return sendJson(res, {
+      stacks: projectStackCount(name),
       ...targets,
       unpushed: await unpushedForDelete(name, targets),
       agents,

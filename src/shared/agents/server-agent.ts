@@ -6,6 +6,7 @@ export const SERVER_SCOPE = "den-server";
 
 export const SERVER_AGENT_ID = "server";
 export const SERVER_PERSONA_ID = "server";
+export const SERVER_AGENT_STARTED = path.join("server-agent", "started");
 
 export const SERVER_PACK_DIR = enginePath(
   "src",

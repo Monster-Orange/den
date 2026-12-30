@@ -50,7 +50,11 @@ afterAll(async () => {
       timeout: 60_000,
     });
   if (started)
-    spawnSync("docker", ["volume", "rm", "-f", VOL], { stdio: "ignore" });
+    spawnSync("docker", ["volume", "rm", "-f", VOL], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
   await new Promise<void>((r) => upstream.close(() => r()));
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
 }, 90_000);

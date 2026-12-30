@@ -90,6 +90,7 @@ export interface NotificationRouteDeps {
   doneAgents?: (person: string) => DoneAgent[];
   seenDone?: (person: string) => DoneAgent[];
   needsYou?: () => number | Promise<number>;
+  waitingPartial?: () => boolean;
 }
 
 const deviceView = (s: PushSubscription) => ({
@@ -485,7 +486,7 @@ export async function handleNotificationRoutes(
           };
         }),
       ],
-      groups: groupNotifications(v.recent),
+      coach: v.coach, groups: groupNotifications(v.recent), waitingPartial: deps.waitingPartial?.() || undefined,
       updates: {
         count: v.updates.length,
         unread: v.updates.filter((n) => !n.read).length,
@@ -660,7 +661,7 @@ export async function handleNotificationRoutes(
   const markShown = (keep: (x: { subject: string }) => boolean) => {
     const v = bellView(deps.store.list(), prefs);
     return deps.store.markReadMany(
-      [...v.recent, ...v.updates, ...v.older]
+      [...v.recent, ...v.coach, ...v.updates, ...v.older]
         .filter((x) => !x.read && keep(x))
         .map((x) => x.id),
     );
@@ -752,6 +753,7 @@ function recordProjects(): ReadonlyMap<string, string> {
 export function narrowBell<
   T extends {
     unread: number;
+    coach: { read: boolean }[];
     waiting: { agent?: string }[];
     groups: BellGroups;
     updates: { count: number; unread: number; groups: BellGroups };
@@ -778,6 +780,7 @@ export function narrowBell<
   const older = groups(bell.older.groups);
   return {
     ...bell,
+    coach: keep("den") ? bell.coach : [],
     unread: items(recent).filter((n) => !n.read).length,
     waiting: bell.waiting.filter((w) => reach(w.agent)),
     groups: recent,

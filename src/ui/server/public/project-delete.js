@@ -1,4 +1,5 @@
 import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
+import { stopStacks } from "/project-delete-stacks.js";
 import { askKeepOrDelete } from "/project-delete-step.js";
 
 const esc = (s) =>
@@ -10,7 +11,10 @@ const esc = (s) =>
       ],
   );
 
-export async function askDelete(ws, { others = [], agents, onAnswer } = {}) {
+export async function askDelete(
+  ws,
+  { others = [], agents, stacks, onAnswer } = {},
+) {
   const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
   const file = await fetch("/api/workspaces")
     .then((r) => r.json())
@@ -33,7 +37,10 @@ export async function askDelete(ws, { others = [], agents, onAnswer } = {}) {
     title: dT("dlg.delProjT", { ws }),
     body:
       `<p class="dk-text" data-what="${empty ? "empty" : "rest"}">` +
-      `${esc(dT(empty ? "dlg.delEmpty" : "dlg.delRest"))}</p>`,
+      `${esc(dT(empty ? "dlg.delEmpty" : "dlg.delRest"))}</p>` +
+      (stacks
+        ? `<p class="dk-text" data-what="stacks">${esc(dT("dlg.delStacks"))}</p>`
+        : ""),
     extra: pick,
     actions: [
       { label: dT("dlg.cancel"), value: "cancel" },
@@ -115,8 +122,9 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
   let cliChoice = {};
   let deleted = false;
   let tried = false;
-  const send = () => {
+  const send = async () => {
     tried = true;
+    if (preview.stacks && !(await stopStacks(name))) return;
     return window.denShell.busyAction(
       "delete-project",
       (headers) =>
@@ -144,6 +152,7 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
   const first = await askDelete(name, {
     others,
     agents: hasAgents,
+    stacks: preview.stacks,
     onAnswer:
       !hasAgents && !steps.length
         ? (yes, picked) => {

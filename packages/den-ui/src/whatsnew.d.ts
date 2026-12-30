@@ -1,5 +1,6 @@
 export interface ChangelogItem {
   text: string;
+  sub?: string[];
   items?: ChangelogItem[];
 }
 export interface ChangelogEntry {

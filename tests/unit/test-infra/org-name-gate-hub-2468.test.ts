@@ -20,9 +20,19 @@ function gate(file: string, text: string) {
   fs.mkdirSync(path.join(dir, path.dirname(file)), { recursive: true });
   fs.writeFileSync(path.join(dir, file), `${text}\n`);
   fs.writeFileSync(path.join(dir, "package.json"), "{}\n");
-  execFileSync("git", ["init", "-q"], { cwd: dir });
-  execFileSync("git", ["add", "-A"], { cwd: dir });
+  execFileSync("git", ["init", "-q"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: dir,
+  });
+  execFileSync("git", ["add", "-A"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: dir,
+  });
   const r = spawnSync("node", [GATE], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     encoding: "utf-8",
     env: { ...process.env, DEN_ORG_NAMES: listed },

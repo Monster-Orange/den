@@ -80,6 +80,8 @@ function rig(
 
 const run = (r: Rig, args: string[], env: Record<string, string> = {}) =>
   spawnSync("bash", [script, ...args], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
     env: { ...r.env, ...env },
   });
@@ -286,6 +288,8 @@ describe("the node the host copy comes from", () => {
       );
       const { DEN_SERVICE_NODE: _n, ...env } = r.env;
       const out = spawnSync("bash", [script, "install"], {
+        timeout: 300_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
         env: {
           ...env,
@@ -335,6 +339,8 @@ describe("keep running after logout: install follows the Setting", () => {
       run: (cmd, a, env) => {
         runs.push(a);
         const out = spawnSync(cmd, a, {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           encoding: "utf-8",
           env: { ...r.env, ...env },
         });

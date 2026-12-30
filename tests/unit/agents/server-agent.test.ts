@@ -15,6 +15,7 @@ import {
   type ServerAgentDeps,
 } from "../../../src/ui/cli/server-agent-ops.js";
 import {
+  SERVER_AGENT_STARTED,
   SERVER_SCOPE,
   serverAgentDir,
 } from "../../../src/shared/agents/server-agent.js";
@@ -134,6 +135,14 @@ describe("the server agent", () => {
     expect(p.args[p.args.indexOf("--permission-mode") + 1]).toBe("default");
     expect(p.args.some((a) => /Where are your repos\?/.test(a))).toBe(false);
     expect(fs.existsSync(r.ran)).toBe(false);
+  });
+
+  it("a start writes the started marker (issue 2753)", async () => {
+    const r = await rig();
+    const marker = path.join(r.stateDir, SERVER_AGENT_STARTED);
+    expect(fs.existsSync(marker)).toBe(false);
+    await startServerAgent(d(r), {}, server(false));
+    expect(fs.existsSync(marker)).toBe(true);
   });
 
   it("on a fresh Den, its first prompt is the onboarding one", async () => {

@@ -228,6 +228,7 @@ describe("#80: a project's view holds only its own", () => {
     const p = await open(`/agents?project=north&agent=scout`);
     const note = p.locator('#agl [data-note="switched"]');
     await note.waitFor();
+    await p.locator('[data-agd="close"]').click();
     await note.locator("button").click();
     await p.waitForFunction(
       () => new URLSearchParams(location.search).get("project") === "north",

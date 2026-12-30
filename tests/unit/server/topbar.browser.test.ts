@@ -360,7 +360,7 @@ describe("the status chip (R6)", () => {
 
   it("a chip with no room is listed whole behind the counted button", async () => {
     if (!browser) return;
-    const { p } = await mount({ width: 420 });
+    const { p } = await mount({ width: 360 });
     await p.waitForFunction(() =>
       document.getElementById("den-status")!.textContent!.includes("1 down"),
     );

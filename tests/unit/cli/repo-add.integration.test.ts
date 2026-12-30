@@ -47,7 +47,7 @@ function git(cwd: string, ...args: string[]): void {
       "gc.auto=0",
       ...args,
     ],
-    { cwd, env, encoding: "utf-8" },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd, env, encoding: "utf-8" },
   );
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
 }
@@ -224,6 +224,8 @@ describe("repo add", () => {
     expectUntouched(repo, before);
 
     const v = spawnSync(path.join(dist, "bin", "acme"), ["validate", repo], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: dist,
       env,
       encoding: "utf-8",
@@ -517,6 +519,8 @@ describe("doctor --json over the repos added above", () => {
       expect(byId["strategy:secrets"]).toMatchObject({ status: "ok" });
       expect(r.json.ok).toBe(false);
       const human = spawnSync(path.join(dist, "bin", "acme"), ["doctor"], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: dist,
         env,
         encoding: "utf-8",

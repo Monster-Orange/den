@@ -50,6 +50,7 @@ import {
 import { revokeAllActorTokens } from "../sign-in/actor-token.js";
 import { engineBin, engineModuleFile } from "../shared/engine.js";
 import { readEdgeConfig, readWebPort } from "./config.js";
+import { leasePort } from "./server-web-up.js";
 import { edgeDomains, edgeNames, webRouteHosts } from "./render.js";
 import { containerState } from "./runtime.js";
 import {
@@ -787,7 +788,7 @@ function runsFromRoot(pid: number, root: string): boolean {
   return samePath(cwd, root);
 }
 
-function isOurWebPid(pid: number, root: string): boolean {
+export function isOurWebPid(pid: number, root: string): boolean {
   const command = commandForPid(pid);
   return (
     !!command &&
@@ -1409,6 +1410,8 @@ async function runWeb(args: string[]): Promise<void> {
     setupBrowserAccess();
     return;
   }
+
+  await leasePort(options, isOurWebPid, readWebServerState, stopDenWebServer);
 
   const addr = readWebUrl();
   const shown = addr?.url ?? `(${notSetLine(product().cli)})`;

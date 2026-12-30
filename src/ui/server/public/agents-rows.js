@@ -68,6 +68,7 @@ function displayName(r) {
 }
 
 function nameHtml(r) {
+  if (r.server) return esc(displayName(r));
   const extra = sessionExtra(r);
   if (r.displayName)
     return `${esc(r.displayName)} <span class="id">${esc([r.persona, r.label, extra].filter(Boolean).join(" · "))}</span>`;

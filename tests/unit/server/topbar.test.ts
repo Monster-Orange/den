@@ -46,6 +46,17 @@ const down = (repo: string, service = repo): R => ({
 const row = (rows: R[]) => buildRow(rows, null);
 
 describe("the status chip (R6): the rail badge's rollup", () => {
+  it("counts the services that are down as problems, and none when all are healthy", () => {
+    const bad = statusChip(
+      statusSummary(
+        row([up("shop"), down("shop", "mailpit"), down("billing")]),
+      ),
+    );
+    expect(bad.problems).toBe(2);
+    const ok = statusChip(statusSummary(row([up("shop"), up("billing")])));
+    expect(ok.problems).toBeUndefined();
+  });
+
   it("reads All N healthy, N the checked services", () => {
     const sum = statusSummary(
       row([up("shop"), up("shop", "db"), up("billing")]),

@@ -131,6 +131,8 @@ export async function stopServer(
 export function describeGroup(pgid: number): string {
   try {
     const out = execFileSync("ps", ["-axo", "pid=,pgid=,command="], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       maxBuffer: 32 << 20,
     });
@@ -315,6 +317,18 @@ function readFrom(file: string, from: number): string {
   }
 }
 
+function markServerAgentStarted(env: NodeJS.ProcessEnv | undefined): void {
+  const home = env?.HOME ? path.join(env.HOME, ".acme") : undefined;
+  for (const state of [env?.ACME_HOME, env?.DEN_HOME, home]) {
+    if (!state) continue;
+    const under = path.relative(fs.realpathSync(os.tmpdir()), real(state));
+    if (under.startsWith("..") || path.isAbsolute(under)) continue;
+    const file = path.join(state, "server-agent", "started");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, "1\n");
+  }
+}
+
 export async function startDenServer(
   cmd: string,
   args: string[],
@@ -326,8 +340,11 @@ export async function startDenServer(
     pickPort?: () => Promise<number>;
     logFile?: string;
     edgeSettled?: boolean;
+    serverAgent?: "never" | "started";
   } = {},
 ): Promise<StartedServer> {
+  if (o.serverAgent !== "never" && opts.env?.DEN_TEST_INSTALL !== "1")
+    markServerAgentStarted(opts.env);
   const root = o.root ?? opts.env?.DEN_ROOT ?? String(opts.cwd ?? "");
   if (!root) throw new Error("startDenServer: no root to know it by");
   const want = real(root);

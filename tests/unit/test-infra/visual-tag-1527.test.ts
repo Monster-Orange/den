@@ -25,6 +25,8 @@ const COMPARES_STORED =
 
 function browserTests(): string[] {
   return execFileSync("git", ["ls-files", "tests/**/*.browser.test.ts"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     encoding: "utf-8",
   })
@@ -58,6 +60,8 @@ describe("visual-reference tests are tagged", () => {
 
   it("CI's visual job runs the same tagged tests the gate reads (scripts/visual-tests.mjs)", () => {
     const listed = execFileSync("node", ["scripts/visual-tests.mjs"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
     })

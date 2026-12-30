@@ -10,6 +10,8 @@ function call(expr: string): unknown {
     process.stdout.write(JSON.stringify(${expr}));
   `;
   const p = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     encoding: "utf8",
     env: { ...process.env, DEN_ROOT: ROOT },

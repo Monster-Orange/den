@@ -51,6 +51,8 @@ type Run = {
 let out: Record<"pass" | "throws" | "refused" | "stuck", Run>;
 beforeAll(() => {
   const p = spawnSync(process.execPath, ["--input-type=module", "-e", SCRIPT], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
   });
   expect(p.stderr).toBe("");

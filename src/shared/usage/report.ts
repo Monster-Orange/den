@@ -200,6 +200,7 @@ export interface UsageMetrics {
   prompts: number;
   correction_pct: number;
   subagent_opus_pct: number;
+  fork_opus_calls?: number;
   attributed_pct?: number;
   long_session_context_k: number;
   never_ending_reread_pct: number;
@@ -219,6 +220,27 @@ const round = (n: number, d = 0) => {
   const f = 10 ** d;
   return Math.round(n * f) / f;
 };
+
+export function subagentShare(stats: readonly TranscriptStats[]) {
+  let total = 0;
+  let opus = 0;
+  let forkOpus = 0;
+  for (const s of stats)
+    if (s.subagent)
+      for (const [m, n] of Object.entries(s.models)) {
+        const dear = m.includes("opus");
+        if (s.fork) {
+          if (dear) forkOpus += n;
+          continue;
+        }
+        total += n;
+        if (dear) opus += n;
+      }
+  return {
+    subagent_opus_pct: round((100 * opus) / Math.max(1, total)),
+    fork_opus_calls: forkOpus,
+  };
+}
 
 export function weeklyMetrics(
   stats: readonly TranscriptStats[],
@@ -244,14 +266,7 @@ export function weeklyMetrics(
   const errors = sum(stats, (s) =>
     Object.values(s.toolErrors).reduce((a, b) => a + b, 0),
   );
-  let subTotal = 0;
-  let subOpus = 0;
-  for (const s of stats)
-    if (s.subagent)
-      for (const [m, n] of Object.entries(s.models)) {
-        subTotal += n;
-        if (m.includes("opus")) subOpus += n;
-      }
+  const sub = subagentShare(stats);
   const prompts = sum(stats, (s) => s.prompts);
   const m: UsageMetrics = {
     calls,
@@ -275,7 +290,7 @@ export function weeklyMetrics(
       (100 * sum(stats, (s) => s.corrections)) / Math.max(1, prompts),
       1,
     ),
-    subagent_opus_pct: round((100 * subOpus) / Math.max(1, subTotal)),
+    ...sub,
     long_session_context_k: round(
       Math.max(0, ...main.map(contextPerCall)) / 1e3,
     ),

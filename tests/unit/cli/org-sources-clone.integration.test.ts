@@ -33,7 +33,13 @@ function env(): NodeJS.ProcessEnv {
 }
 
 function git(args: string[], cwd: string): string {
-  const r = spawnSync(GIT, args, { cwd, env: env(), encoding: "utf-8" });
+  const r = spawnSync(GIT, args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd,
+    env: env(),
+    encoding: "utf-8",
+  });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")} failed`);
   return r.stdout.trim();
 }

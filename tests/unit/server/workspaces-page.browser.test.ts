@@ -505,6 +505,8 @@ describe("R24d: one repo table", () => {
       })),
     );
     const cli = spawnSync(path.join(ENGINE, "bin", "den"), ["apps", "--json"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: root,
       encoding: "utf-8",
       env: envBase,
@@ -791,12 +793,12 @@ describe("the default project is named, never a bare glyph", () => {
       (e) => e.textContent!,
     );
     expect(row).not.toMatch(/[●•◉○]/);
-    expect(
-      await p.locator('[data-name="main"] [data-default]').count(),
-    ).toBe(1);
-    expect(
-      await p.locator('[data-name="side"] [data-default]').count(),
-    ).toBe(0);
+    expect(await p.locator('[data-name="main"] [data-default]').count()).toBe(
+      1,
+    );
+    expect(await p.locator('[data-name="side"] [data-default]').count()).toBe(
+      0,
+    );
     await p.click('.ws-item[data-name="side"]');
     await p.waitForSelector('[data-action="focus-ws"]');
     expect(

@@ -24,13 +24,12 @@ const doctor = (r: Rig, ...args: string[]) => {
 describe("agents doctor: subagents (den#3)", () => {
   it("the org's model and connectors, each persona that overrides it, and each agent as it last started", async () => {
     const r = await rig();
-    const packs = path.join(r.dir, "personas");
+    const packs = path.join(r.stateDir, "personas");
     fs.mkdirSync(packs, { recursive: true });
     fs.writeFileSync(
       path.join(packs, "scout.md"),
       "---\nname: scout\nsubagent_model: inherit\n---\nYou look.\n",
     );
-    r.config.personaPacks = ["personas"];
     r.config.subagents = { model: "haiku", claudeAiConnectors: true };
     expect(
       await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),

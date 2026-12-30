@@ -63,7 +63,7 @@ function run(dir: string, ...args: string[]) {
   const r = spawnSync(
     process.execPath,
     [SCRIPT, "--root", dir, "--json", ...args],
-    { encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf8" },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout) as {

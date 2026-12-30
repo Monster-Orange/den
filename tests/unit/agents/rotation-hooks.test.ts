@@ -11,7 +11,7 @@ import {
 } from "../../../src/shared/agents/guardrails.js";
 import { checkHandoff } from "../../../src/shared/agents/handoff.js";
 import { loadPersonas } from "../../../src/shared/agents/personas.js";
-import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
+import { STARTER_PERSONAS } from "./helpers/starter-personas.js";
 import {
   DEFAULT_ROTATE,
   readRotation,
@@ -37,6 +37,8 @@ function agent(after = 3) {
   ) as Record<string, { matcher?: string; hooks: { command: string }[] }[]>;
   const sh = (event: string, input: unknown) => {
     const r = spawnSync("/bin/sh", ["-c", hooks[event][0].hooks[0].command], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       input: JSON.stringify(input),
       encoding: "utf-8",
       env: { PATH: process.env.PATH ?? "", HOME: root },
@@ -135,7 +137,12 @@ describe("the PreCompact hook", () => {
     const r = spawnSync(
       "/bin/sh",
       ["-c", a.hooks.PreCompact[0].hooks[0].command],
-      { input: "not json", encoding: "utf-8" },
+      {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        input: "not json",
+        encoding: "utf-8",
+      },
     );
     expect(r.status).toBe(0);
     expect(r.stdout).toBe("");
@@ -337,7 +344,7 @@ describe("agents.rotate", () => {
   });
 
   it("standing: false keeps standing personas (planner) from rotating; others still do", () => {
-    const all = loadPersonas([], CAME_WITH_DEN_SOURCE);
+    const all = loadPersonas(STARTER_PERSONAS);
     const planner = all.get("planner")!;
     const dev = all.get("be-dev")!;
     expect(planner.standing).toBe(true);

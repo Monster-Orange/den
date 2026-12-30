@@ -77,7 +77,14 @@ let dist: string;
 const lines: string[] = [];
 const log = (l: string) => lines.push(l);
 const git = (...a: string[]) =>
-  execFileSync("git", a, { cwd: repo, stdio: "pipe" }).toString().trim();
+  execFileSync("git", a, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: repo,
+    stdio: "pipe",
+  })
+    .toString()
+    .trim();
 
 function writeTheme(dir: string, m: object): void {
   fs.mkdirSync(path.join(dir, "fonts"), { recursive: true });

@@ -36,7 +36,8 @@ import {
   type Principal,
 } from "../../../src/sign-in/request-guard.js";
 
-const ALL = "jest, vitest, tsc, playwright, npm test, npm run test*";
+const ALL =
+  "jest, vitest, tsc, playwright, npm test, npm run test*, node --test, eslint, npm run typecheck, npm run lint*";
 
 function deps(
   store: GateStore,

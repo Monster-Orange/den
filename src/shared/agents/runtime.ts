@@ -64,6 +64,8 @@ export interface LaunchInput {
   edgeKeyDirs?: string[];
   otherStateDirs?: string[];
   repoDirs?: string[];
+  worktreeRepos?: string[];
+  readGrants?: string[];
   playwrightAuthDir?: string;
   trailReadable?: boolean;
   testAnnounceDir?: string;
@@ -97,7 +99,12 @@ export interface LaunchInput {
   skillPacks?: { name: string; dir: string }[];
   hubSkills?: {
     plugins: { name: string; dir: string }[];
-    withheld: { id: string; why: "code" | "own_plugin" | "unreadable" }[];
+    withheld: {
+      id: string;
+      why: "code" | "uncovered" | "own_plugin" | "unreadable";
+      file?: string;
+      url?: string;
+    }[];
   };
 }
 

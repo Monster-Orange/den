@@ -180,3 +180,15 @@ export function startContextWatch(o: { log: (line: string) => void }): void {
   timer = setInterval(() => void beat(), CHECK_MS);
   timer.unref();
 }
+
+export function startAgentWatches(
+  cli: string,
+  serverLog: (line: string, kind: string) => void,
+): void {
+  const log = (l: string) => serverLog(`  ${l}`, "warn");
+  startContextWatch({ log });
+  void Promise.all([
+    import("../../agents/agent-routes.js"),
+    import("../../agents/den-ask-service.js"),
+  ]).then(([r, m]) => m.startDenAsk({ cli, log, deps: r.webDeps }));
+}

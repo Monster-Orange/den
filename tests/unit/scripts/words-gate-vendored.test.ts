@@ -12,7 +12,12 @@ const FLAGGED = 'export const X = ["waiting for user confirmation"];\n';
 
 let repo = "";
 const git = (...a: string[]) =>
-  spawnSync("git", a, { cwd: repo, encoding: "utf8" });
+  spawnSync("git", a, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: repo,
+    encoding: "utf8",
+  });
 
 beforeAll(() => {
   repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "words-")));
@@ -64,6 +69,8 @@ function gate(files: Record<string, string>) {
     "change",
   );
   const r = spawnSync(process.execPath, ["scripts/words-gate.mjs"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: repo,
     encoding: "utf8",
     env: { ...process.env, DEN_WORDS_BASE: base },

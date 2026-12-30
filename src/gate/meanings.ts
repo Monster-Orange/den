@@ -68,7 +68,7 @@ export const GATE_MEANINGS: Record<
     priority_pass_limit_minutes:
       "Minutes a waiting release run is protected from another release run (0: never)",
     release_pass_other_kind_minutes:
-      "Minutes an earlier run of the other kind may be passed by a waiting release run (0: never)",
+      "Queue order only: a waiting release run goes ahead of an earlier run of the other kind that has waited up to this many minutes (0: never)",
     priority_agents:
       "Who may ask for release priority (1: agents and people; 0: people only)",
     priority_runners:
@@ -136,7 +136,7 @@ export const GATE_MEANINGS: Record<
     priority_pass_limit_minutes:
       "Minutos que una ejecución de versión en espera está protegida de otra (0: nunca)",
     release_pass_other_kind_minutes:
-      "Minutos durante los que una ejecución de versión en espera puede pasar a una del otro tipo pedida antes (0: nunca)",
+      "Solo el orden de la cola: una ejecución de versión en espera pasa a una del otro tipo pedida antes que haya esperado hasta estos minutos (0: nunca)",
     priority_agents:
       "Quién puede pedir prioridad de versión (1: agentes y personas; 0: solo personas)",
     priority_runners:
@@ -201,7 +201,7 @@ export const GATE_MEANINGS: Record<
     priority_pass_limit_minutes:
       "待っているリリース実行が別のリリース実行に追い越されない時間（分、0: なし）",
     release_pass_other_kind_minutes:
-      "待機中のリリース実行が、先に頼まれた別の種類の実行を追い越せる時間（分、0: なし）",
+      "待ち行列の順番のみ: 待機中のリリース実行は、この分数まで待った、先に頼まれた別の種類の実行を追い越す（0: なし）",
     priority_agents:
       "リリース優先を頼めるのは誰か（1: エージェントと人、0: 人だけ）",
     priority_runners:
@@ -283,6 +283,15 @@ export const KEPT_PLACE_WORDS: Record<
       `以前の順番（${asked} に依頼）は ${at} に手放されました: 実行が ${m} 分なかったため`,
     kept: (until) => `実行なし、${until} まで順番を保持`,
   },
+};
+
+export const RELEASE_WAIT_WORDS: Record<
+  UiLanguage,
+  (ids: string, at: string) => string
+> = {
+  en: (ids, at) => `waits for ${ids} to end, about ${at}`,
+  es: (ids, at) => `espera a que termine ${ids}, hacia las ${at}`,
+  ja: (ids, at) => `${ids} の終了を待っています（${at} ごろ）`,
 };
 
 export const START_HOLD_WORDS: Record<

@@ -37,7 +37,7 @@ beforeAll(async () => {
       "-addext",
       `subjectAltName=DNS:${NAME}`,
     ],
-    { stdio: "ignore" },
+    { timeout: 90_000, killSignal: "SIGKILL", stdio: "ignore" },
   );
   cert = fs.readFileSync(path.join(dir, "cert.pem"), "utf-8");
   server = https.createServer(

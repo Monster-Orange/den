@@ -51,7 +51,6 @@ describe("gate/1217.mjs: an old-format pin never vanishes", () => {
     const r = runGate("good");
     expect(r.clauses).toHaveLength(5);
     expect(r.clauses.join(" ")).toMatch(/two or more projects/);
-    expect(r.clauses.join(" ")).toMatch(/doctor lists it as kept/);
   });
 
   it("a Den that keeps 1217's rule passes every clause it reaches, skips the hand-edit one by name, and puts the pins and view back", () => {
@@ -71,10 +70,20 @@ describe("gate/1217.mjs: an old-format pin never vanishes", () => {
     expect(row(r, 0)?.ok).toBe(true);
   });
 
-  it("a doctor that lists no kept pin fails the no-project clause", () => {
+  it("a pin converted on save, which doctor no longer lists, passes the no-project clause", () => {
     const r = runGate("no-doctor");
     expect(r.error).toBeNull();
-    expect(row(r, 2)?.ok).toBe(false);
+    expect(row(r, 2)?.ok).toBe(true);
     expect(row(r, 0)?.ok).toBe(true);
   });
+
+  it.each(["drops-unowned", "gives-unowned-a-project"])(
+    "a Den that %s fails the no-project clause",
+    (policy) => {
+      const r = runGate(policy);
+      expect(r.error).toBeNull();
+      expect(row(r, 2)?.ok).toBe(false);
+      expect(row(r, 0)?.ok).toBe(true);
+    },
+  );
 });

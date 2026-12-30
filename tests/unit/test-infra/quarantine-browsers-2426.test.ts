@@ -77,7 +77,7 @@ describe("issue 2426: scripts/quarantine-browsers.mjs", () => {
          });
          process.stdout.write("\\n" + JSON.stringify({ ...result, installed }));`,
       ],
-      { cwd: ROOT, encoding: "utf-8" },
+      { timeout: 300_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf-8" },
     );
     expect([r.status, r.stderr]).toEqual([0, ""]);
     return JSON.parse(r.stdout.split("\n").pop() ?? "") as {
@@ -137,6 +137,8 @@ describe("issue 2426: scripts/quarantine-browsers.mjs", () => {
         process.execPath,
         [SCRIPT, "--shard=1/1", "--no-install"],
         {
+          timeout: 300_000,
+          killSignal: "SIGKILL",
           cwd: ROOT,
           encoding: "utf-8",
           env: {

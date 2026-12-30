@@ -1,4 +1,6 @@
 import { apiOnlyNames } from "../shared/agents/api-only.js";
+import { hubSkillsOffIn } from "../shared/agents/hub-skills-store.js";
+import { typedAs } from "./sends-line.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
 import * as fs from "fs";
@@ -93,7 +95,7 @@ import {
 } from "../hub-link/hub-agent-tokens.js";
 import { hubToolsRestarting } from "../hub-link/hub-tools-service.js";
 import { restartingKeys } from "../ui/server/restart-live.js";
-import { terminalReportOnly } from "./terminal-reports.js";
+import { firstInput, terminalReportOnly, type InputSink } from "./input.js";
 import {
   clearDraft,
   draftPending,
@@ -122,7 +124,7 @@ function skillPacksOf(v: unknown): { skillPacks?: "off" | "on" | string[] } {
   return {};
 }
 
-export interface SessionRouteDeps {
+export interface SessionRouteDeps extends InputSink {
   stateDir?: () => string;
   dist?: () => string;
   connectExisting?: () => Promise<HostClient | null>;
@@ -179,7 +181,7 @@ interface Resolved {
   waitingAgents: () => ReadonlySet<string>;
   waitingWhy: () => ReadonlyMap<string, string>;
   activity: () => ReadonlyMap<string, "working" | "idle">;
-  typed: (id: string) => void;
+  typed: (id: string, sent: boolean, moved: boolean) => void;
   draftWaiting: (agent: string) => number;
   rotationPolicy?: SessionRouteDeps["rotationPolicy"];
   restartResume?: SessionRouteDeps["restartResume"];
@@ -250,9 +252,9 @@ function resolve(d: SessionRouteDeps = {}): Resolved {
     activity: d.activity ?? (() => new Map<string, "working" | "idle">()),
     typed:
       d.typed ??
-      ((id) =>
+      ((id, ...keys) =>
         void import("../notifications/notification-service.js")
-          .then((m) => m.personTyped(id))
+          .then((m) => m.personTyped(id, ...keys))
           .catch(() => undefined)),
     draftWaiting: d.draftWaiting ?? defaultDraftWaiting,
     hubNow: d.hubNow ?? (() => defaultHubNow()),
@@ -591,6 +593,7 @@ export function listedSessions(
   };
   const ownPacks = ownAgentsConfig();
   const marked = marksOf(d.stateDir());
+  const offNow = hubSkillsOffIn(d.stateDir());
   const policyOf = d.rotationPolicy?.();
   for (const r of agentRows(mine, records, d.stateDir(), policyOf)) {
     const rec = records.find((x) => x.id === r.agent)!;
@@ -644,7 +647,7 @@ export function listedSessions(
           : {};
       })(),
       ...skillPacksOf(ownPacks[rec.id]?.skillPacks),
-      ...(rec.skillsOff?.length ? { skillsOff: [...rec.skillsOff] } : {}),
+      ...(rec.skillsOff?.length ? { skillsOff: offNow(rec.skillsOff) } : {}),
       ...(rec.allow?.length ? { allow: [...rec.allow] } : {}),
       ...(rec.overrides?.length ? { overrides: [...rec.overrides] } : {}),
       ...(rec.resumeOnRestart !== undefined
@@ -1453,7 +1456,6 @@ export async function handleSessionUpgrade(
     client.close();
     return;
   }
-
   const s = info;
   const actor = auditActorOf(req);
   const principal = principalOf(req);
@@ -1536,13 +1538,14 @@ export async function handleSessionUpgrade(
     },
   });
   answerReplay(att.ready, ws, client, s.ref.id, d.stateDir);
+  firstInput(ws, deps.inputSeen, s.name, p.workspace);
   ws.on("message", (data: Buffer, binary: boolean) => {
     if (binary) {
       if (!exited && data.length) {
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id);
+          d.typed(s.ref.id, ...typedAs(data));
           noteInput(s.ref.id, data);
         }
       }
@@ -1579,7 +1582,7 @@ export async function handleSessionUpgrade(
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
         if (!terminalReportOnly(data)) {
-          d.typed(s.ref.id);
+          d.typed(s.ref.id, ...typedAs(data));
           noteInput(s.ref.id, data);
         }
       }
@@ -1666,7 +1669,10 @@ async function helpersRunning(
   let needs = 0;
   for (const r of keep ? rows.filter((x) => keep(x.workspace)) : rows)
     if (isNeedsYouRow(r)) needs += 1;
-  sendJson(res, { running: helpersRunningIn(rows, keep), needs });
+  const agents = listRecords(d.stateDir()).filter(
+    (r) => !isServerScope(r.workspace) && (!keep || keep(r.workspace)),
+  ).length;
+  sendJson(res, { running: helpersRunningIn(rows, keep), needs, agents });
   return true;
 }
 

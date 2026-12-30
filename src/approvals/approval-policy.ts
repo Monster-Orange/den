@@ -1,4 +1,3 @@
-
 import type { InstallMode } from "../shared/den-config.js";
 
 export type PolicyKind = "auto" | "notify" | "ask";
@@ -75,6 +74,11 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "widens",
     why: "an agent out of the sandbox can write Den's own files (issue 1328); back in only narrows",
   },
+  agent_read_allow: {
+    personal: "keep",
+    risk: "widens",
+    why: "an agent reads a folder or file outside its project (issue 3379)",
+  },
   project_mcp_add: {
     personal: "keep",
     risk: "critical",
@@ -112,6 +116,11 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "critical",
     why: "gives a teammate's Hub persona its own mode and commands: only the person allows that (issue 2344)",
   },
+  persona_copy_all: {
+    personal: "keep",
+    risk: "critical",
+    why: "publishes every persona's instructions to Hub as the person: only the person allows that (issue 2474)",
+  },
   hub_connect: {
     personal: "keep",
     risk: "critical",
@@ -144,6 +153,10 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "routine",
     why: "stops agents of the asker's own project; each stays resumable unless removed (issue 2125)",
   },
+  agent_restart: {
+    risk: "routine",
+    why: "restarts agents of the asker's own project on the same conversation, at the end of their turn",
+  },
   workspace_create: { risk: "routine", why: "adds an empty project" },
   repo_add: {
     risk: "critical",
@@ -167,6 +180,16 @@ export const HELD_WRITE_RISK: Readonly<
     why: "puts agents from before the agent sandbox into it: it narrows what they may do",
   },
   service_try: { risk: "routine", why: "starts a service locally" },
+  db_rollback_rehearse: {
+    personal: "keep",
+    risk: "critical",
+    why: "builds and runs a project's images against a copy of its data",
+  },
+  image_rollback_keep: {
+    personal: "keep",
+    risk: "critical",
+    why: "tags an image and may remove an older rollback tag",
+  },
   verify_run: {
     personal: "keep",
     risk: "critical",
@@ -215,6 +238,16 @@ export const HELD_WRITE_RISK: Readonly<
   host_restart: {
     risk: "critical",
     why: "restarts the terminal host every agent runs in; a turn still going when the wait runs out is cut",
+  },
+  host_login_agent_install: {
+    personal: "keep",
+    risk: "critical",
+    why: "installs a login item that runs a repo's script on this Mac outside the sandbox, at every login: a person's own Allow (CRITICAL_HELD_ACTIONS)",
+  },
+  host_login_agent_uninstall: {
+    personal: "keep",
+    risk: "critical",
+    why: "runs a repo's script on this Mac outside the sandbox to remove a login item: a person's own Allow (CRITICAL_HELD_ACTIONS)",
   },
   test_person_setup: {
     personal: "keep",

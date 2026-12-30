@@ -171,7 +171,13 @@ describe("issue 2193: never an empty list", () => {
     const r = spawnSync(
       process.execPath,
       [AFFECTED, "HEAD", "HEAD", "--out", out, "--map", map],
-      { cwd: ROOT, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 },
+      {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd: ROOT,
+        encoding: "utf-8",
+        maxBuffer: 64 * 1024 * 1024,
+      },
     );
     const list = fs.existsSync(out) ? fs.readFileSync(out, "utf-8") : "";
     return { status: r.status, stderr: r.stderr, list };
@@ -229,6 +235,8 @@ describe("issue 2193: an affected set is planned in short shards", () => {
         ...extra,
       ],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf-8",
         env: {
@@ -300,7 +308,7 @@ describe("issue 2193: browser tests get shards of their own, and only those inst
         "--affected",
         ...extra,
       ],
-      { cwd: ROOT, encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", cwd: ROOT, encoding: "utf-8" },
     ).trim();
   }
   const unit = Array.from({ length: 6 }, (_, i) => `tests/u${i}.test.ts`);
@@ -318,7 +326,7 @@ describe("issue 2193: browser tests get shards of their own, and only those inst
           "-e",
           `const p = require(${JSON.stringify(PLAN)}).plan({ files: ["a.browser.test.ts", "b.test.ts"], times: {}, maxShards: 1, minShards: 1, browser: new Set(["a.browser.test.ts"]) }); process.stdout.write(JSON.stringify(p));`,
         ],
-        { encoding: "utf-8" },
+        { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
       ),
     ) as { shards: string[][]; browser: boolean[] };
     expect(got.shards).toEqual([["a.browser.test.ts"], ["b.test.ts"]]);
@@ -359,7 +367,12 @@ describe("issue 2193: browser tests get shards of their own, and only those inst
           "--browser",
           "1",
         ],
-        { cwd: ROOT, encoding: "utf-8" },
+        {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+          cwd: ROOT,
+          encoding: "utf-8",
+        },
       ).trim(),
     ).toBe("true");
   });

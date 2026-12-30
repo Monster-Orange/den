@@ -133,8 +133,16 @@ function runEdge(cfg: EdgeConfig, oldSpec = false): number {
 }
 
 afterAll(() => {
-  spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
-  spawnSync("docker", ["volume", "rm", "-f", VOL], { stdio: "ignore" });
+  spawnSync("docker", ["rm", "-f", NAME], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    stdio: "ignore",
+  });
+  spawnSync("docker", ["volume", "rm", "-f", VOL], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    stdio: "ignore",
+  });
 });
 
 describe("the edge reads a volume that Den fills through exec (issue 2408)", () => {
@@ -149,7 +157,11 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
     fs.mkdirSync(dyn);
     fs.writeFileSync(path.join(dyn, "000-den.yml"), renderEdgeDynamic(cfg));
     fs.writeFileSync(path.join(dyn, "stack-first.yml"), route("first", up));
-    execFileSync("docker", ["volume", "create", VOL], { stdio: "ignore" });
+    execFileSync("docker", ["volume", "create", VOL], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     started = true;
     port = runEdge(cfg);
     expect(syncLiveRoutes(NAME, dir)).toBe("synced");
@@ -195,7 +207,11 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
     if (!started) return;
     let port = 0;
     const cfg = cfgFor(dir);
-    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "-f", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     port = runEdge(cfg);
     syncLiveRoutes(NAME, dir);
     expect(
@@ -206,7 +222,11 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
         20_000,
       ),
     ).toBeLessThan(20_000);
-    execFileSync("docker", ["stop", NAME], { stdio: "ignore" });
+    execFileSync("docker", ["stop", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     fs.writeFileSync(
       path.join(dir, "dynamic", "stack-while-stopped.yml"),
       route("whilestopped", 9),
@@ -215,7 +235,11 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
     expect(
       fs.existsSync(path.join(dir, "dynamic", "stack-while-stopped.yml")),
     ).toBe(true);
-    execFileSync("docker", ["start", NAME], { stdio: "ignore" });
+    execFileSync("docker", ["start", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     port = publishedPort(NAME, 80);
     syncLiveRoutes(NAME, dir);
     expect(
@@ -232,8 +256,16 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
     if (!started) return;
     let port = 0;
     const cfg = cfgFor(dir);
-    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
-    spawnSync("docker", ["volume", "rm", "-f", VOL], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "-f", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
+    spawnSync("docker", ["volume", "rm", "-f", VOL], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     port = runEdge(cfg, true);
     expect(
       await until(
@@ -244,8 +276,16 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
       ),
     ).toBeLessThan(20_000);
     const cut = Date.now();
-    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
-    execFileSync("docker", ["volume", "create", VOL], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "-f", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
+    execFileSync("docker", ["volume", "create", VOL], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     port = runEdge(cfg);
     const copyAt = Date.now();
     syncLiveRoutes(NAME, dir);
@@ -266,7 +306,11 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
     if (!started) return;
     let port = 0;
     const cfg = cfgFor(dir);
-    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "-f", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     port = runEdge(cfg);
     syncLiveRoutes(NAME, dir);
     const bad = "stack-bad2.yml";
@@ -293,7 +337,11 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
     if (!started) return;
     let port = 0;
     const cfg = cfgFor(dir);
-    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "-f", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     port = runEdge(cfg, true);
     expect(
       syncLiveRoutes(
@@ -319,7 +367,11 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
     if (!started) return;
     let port = 0;
     const cfg = cfgFor(dir);
-    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "-f", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     port = runEdge(cfg);
     fs.writeFileSync(path.join(dir, "dynamic", "stack-p1.yml"), route("p1", 1));
     fs.writeFileSync(path.join(dir, "dynamic", "stack-p2.yml"), route("p2", 2));
@@ -352,10 +404,18 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
     if (!started) return;
     let port = 0;
     const cfg = cfgFor(dir);
-    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "-f", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     port = runEdge(cfg);
     syncLiveRoutes(NAME, dir);
-    spawnSync("docker", ["stop", "-t", "1", NAME], { stdio: "ignore" });
+    spawnSync("docker", ["stop", "-t", "1", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     fs.writeFileSync(
       path.join(dir, "dynamic", "stack-late.yml"),
       route("late", 3),
@@ -368,7 +428,11 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
       () => edgeIsRunning(NAME),
     );
     expect(await retry()).toBe("none");
-    spawnSync("docker", ["start", NAME], { stdio: "ignore" });
+    spawnSync("docker", ["start", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
     port = publishedPort(NAME, 80);
     const began = Date.now();
     for (let i = 0; i < 40 && (await retry()) === "none"; i++)

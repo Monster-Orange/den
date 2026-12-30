@@ -6,6 +6,7 @@ import {
 } from "../../../src/ui/mcp/server.js";
 import {
   APPROVAL_TOOL_NAMES,
+  DEN_ASK_TOOL_NAMES,
   DIRECT_WRITE_TOOL_NAMES,
   HUB_FILE_TOOL_NAMES,
   READ_TOOL_NAMES,
@@ -96,6 +97,7 @@ describe("runOneShot", () => {
         ...READ_TOOL_NAMES,
         ...HUB_FILE_TOOL_NAMES,
         ...DIRECT_WRITE_TOOL_NAMES,
+        ...DEN_ASK_TOOL_NAMES,
         ...APPROVAL_TOOL_NAMES,
         "service_up",
       ].join("\n") + "\n",
@@ -115,6 +117,7 @@ describe("runOneShot", () => {
         ...READ_TOOL_NAMES,
         ...HUB_FILE_TOOL_NAMES,
         ...DIRECT_WRITE_TOOL_NAMES,
+        ...DEN_ASK_TOOL_NAMES,
       ].join("\n") + "\n",
     );
   });

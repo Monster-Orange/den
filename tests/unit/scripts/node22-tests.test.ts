@@ -15,6 +15,8 @@ function pick(lines: string[]): string[] {
     const list = path.join(dir, "affected.txt");
     fs.writeFileSync(list, `${lines.join("\n")}\n`);
     const r = spawnSync(process.execPath, [SCRIPT, list], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
     });

@@ -20,7 +20,12 @@ const MOVED_TEXT =
 
 let repo = "";
 const git = (...a: string[]) =>
-  spawnSync("git", a, { cwd: repo, encoding: "utf8" });
+  spawnSync("git", a, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: repo,
+    encoding: "utf8",
+  });
 const commit = (m: string) =>
   git(
     "-c",
@@ -74,6 +79,8 @@ function gateAfterMove(text: string, shim = false) {
     "HEAD",
   ).stdout.trim();
   const r = spawnSync(process.execPath, ["scripts/words-gate.mjs"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: repo,
     encoding: "utf8",
     env: { ...process.env, DEN_WORDS_BASE: base },

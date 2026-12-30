@@ -46,6 +46,8 @@ function ciOk(env: Record<string, string>, args: string[] = []) {
   const out = path.join(dir, "out");
   const summary = path.join(dir, "summary");
   const p = spawnSync(process.execPath, [SCRIPT, ...args], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
     env: {
       ...process.env,

@@ -14,7 +14,7 @@ const call = (fn: string, ...args: unknown[]) =>
         "-e",
         `const m = await import(${JSON.stringify(SCRIPT)}); process.stdout.write(JSON.stringify(m.${fn}(...${JSON.stringify(args)})));`,
       ],
-      { encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
     ),
   );
 const summarize = (parts: unknown[], root: string) =>
@@ -26,7 +26,11 @@ const summaryMarkdown = (r: unknown, label: string): string =>
   call("summaryMarkdown", r, label);
 const cli = (...args: string[]) =>
   JSON.parse(
-    execFileSync(process.execPath, [SCRIPT, ...args], { encoding: "utf-8" }),
+    execFileSync(process.execPath, [SCRIPT, ...args], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      encoding: "utf-8",
+    }),
   );
 
 const ROOT = "/home/runner/work/den/den";
@@ -258,17 +262,21 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
         return f;
       };
       const out = path.join(d, "out", "part-3.json");
-      execFileSync(process.execPath, [
-        SCRIPT,
-        "--merge",
-        "yes",
-        "--rest",
-        at("rest", rest),
-        "--docker",
-        at("docker", docker),
-        "--out",
-        out,
-      ]);
+      execFileSync(
+        process.execPath,
+        [
+          SCRIPT,
+          "--merge",
+          "yes",
+          "--rest",
+          at("rest", rest),
+          "--docker",
+          at("docker", docker),
+          "--out",
+          out,
+        ],
+        { timeout: 90_000, killSignal: "SIGKILL" },
+      );
       const made = fs.existsSync(out)
         ? JSON.parse(fs.readFileSync(out, "utf-8"))
         : null;

@@ -27,13 +27,12 @@ async function started(
   standing: boolean,
   hooks = true,
 ): Promise<string> {
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "planner.md"),
     `---\nname: planner\nstanding: ${standing}\nden_hooks: ${hooks}\n---\nYou plan.\n`,
   );
-  r.config.personaPacks = ["personas"];
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
   r.deps.stopWaitMs = 2000;
   expect(

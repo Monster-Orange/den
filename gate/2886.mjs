@@ -19,6 +19,7 @@ const AGAIN_MS = 420000;
 const SETTLE_MS = 30000;
 const AGAIN_MIN_MS = 100000;
 const AGAIN_MAX_MS = 300000;
+const WATCH_MS = 30000;
 
 const parse = (t) => {
   try {
@@ -71,27 +72,66 @@ const typed = (ctx, id, since, name) =>
     .join("")
     .includes(name);
 
+const startRow = (ctx, id) =>
+  (ctx.stubLog(id, { k: "start" }) ?? []).findLast((x) => x?.v?.filesDir);
+
+const quote = (text) => `'${String(text).replaceAll("'", "'\\''")}'`;
+
+function agentMcpCommand(ctx, id) {
+  const argv = startRow(ctx, id)?.v.argv ?? [];
+  const given = argv[argv.indexOf("--mcp-config") + 1] ?? "";
+  const config = parse(
+    given.startsWith("{") ? given : fs.readFileSync(given, "utf8"),
+  );
+  const den = Object.values(config?.mcpServers ?? {}).find((s) =>
+    s.args?.includes("--actor"),
+  );
+  if (!den)
+    throw new Error(
+      `no agent MCP command in the stub's --mcp-config: ${JSON.stringify(argv)}`,
+    );
+  const env = Object.entries(den.env ?? {}).map(([k, v]) => `${k}=${quote(v)}`);
+  return ["env", ...env, ...[den.command, ...den.args].map(quote)].join(" ");
+}
+
+function callTool(ctx, agent, id, marker, tool, args) {
+  const from = new Date(ctx.now()).toISOString();
+  agent.shq(
+    `${marker} ${agentMcpCommand(ctx, id)} --call ${tool} ${quote(JSON.stringify(args))}`,
+  );
+  return () =>
+    (ctx.stubLog(id, { since: from, k: "sh" }) ?? []).find((x) =>
+      String(x.v?.cmd).startsWith(marker),
+    )?.v;
+}
+
 async function watch(ctx, a, dir, name) {
   const file = path.join(dir, name);
-  a.mcp("github_watch", { file });
-  await ctx.sleep(3000);
-  await a.sh(`printf x > '${file}'`, 30000);
+  const answer = callTool(ctx, a, ID, `: ${name};`, "github_watch", { file });
+  await ctx.until(() => !!answer(), WATCH_MS);
+  const got = answer();
+  if (got?.status === 0 && /\bfw-[0-9a-f]{8}\b/.test(got.out)) return file;
+  const why = got
+    ? `exit ${got.status} out=${got.out ?? ""} err=${got.err ?? ""}`
+    : "no answer from github_watch";
+  throw Object.assign(new Error(`watch not made: ${why}`), {
+    code: "watch_not_made",
+  });
 }
+
+const fire = (file) => fs.writeFileSync(file, "x");
 
 async function start(ctx, a) {
   a.start("tester");
   if ((await a.running(60000)) == null) return null;
   await ctx.sleep(3000);
-  const st = (ctx.stubLog(ID, { k: "start" }) ?? []).findLast(
-    (x) => x?.v?.filesDir,
-  );
-  return st?.v?.filesDir ?? null;
+  return startRow(ctx, ID)?.v?.filesDir ?? null;
 }
 
 async function idle(ctx, a, dir, stamp) {
   const name = `g2886-idle-${stamp}`;
   const since = new Date(ctx.now()).toISOString();
-  await watch(ctx, a, dir, name);
+  fire(await watch(ctx, a, dir, name));
   await ctx.until(
     () => reads(ctx, ID, rowFor(ctx, ID, name)).length > 0,
     ARRIVE_MS,
@@ -108,10 +148,11 @@ async function idle(ctx, a, dir, stamp) {
 
 async function busy(ctx, a, dir, stamp) {
   const name = `g2886-busy-${stamp}`;
+  const file = await watch(ctx, a, dir, name);
   const busyAt = ctx.now();
   a.line(`/busy ${BUSY_S}`);
   await ctx.sleep(2000);
-  await watch(ctx, a, dir, name);
+  fire(file);
   await ctx.until(
     () => enqueued(ctx, ID, rowFor(ctx, ID, name)).length > 0,
     BUSY_S * 1000,
@@ -136,9 +177,11 @@ async function busy(ctx, a, dir, stamp) {
 
 async function lost(ctx, a, dir, stamp) {
   const names = [`g2886-first-${stamp}`, `g2886-behind-${stamp}`];
+  const files = [];
+  for (const name of names) files.push(await watch(ctx, a, dir, name));
   a.line(`/busy ${HELD_S}`);
   await ctx.sleep(2000);
-  for (const name of names) await watch(ctx, a, dir, name);
+  files.forEach(fire);
   const handed = () =>
     names.every((n) => enqueued(ctx, ID, rowFor(ctx, ID, n)).length > 0);
   await ctx.until(handed, ARRIVE_MS);
@@ -191,12 +234,20 @@ async function restart(ctx, state) {
   await ctx.sleep(5000);
   const before = await ctx.api("/api/server-info").catch(() => null);
   const since = ctx.now();
-  server.mcp("den_restart_server", { reason: "gate 2886: one note back" });
+  const asked = callTool(
+    ctx,
+    server,
+    "server",
+    ": gate-2886-restart;",
+    "den_restart_server",
+    { reason: "gate 2886: one note back" },
+  );
   const back = await ctx.until(async () => {
     const i = await ctx.api("/api/server-info").catch(() => null);
     return !!i && i.pid !== before?.pid;
   }, 180000);
-  if (back == null) return { serverRunning: true, back: false };
+  if (back == null)
+    return { serverRunning: true, back: false, asked: asked() ?? null };
   await ctx.until(
     () =>
       serverRows(ctx, since).some((m) => reads(ctx, "server", m).length > 0),
@@ -236,10 +287,17 @@ export async function run(ctx, state) {
   if (!dir) return { notStarted: true };
   const stamp = ctx.now().toString(36);
   const r = {};
-  r.idle = await idle(ctx, a, dir, stamp);
-  r.busy = await busy(ctx, a, dir, stamp);
-  r.lost = await lost(ctx, a, dir, stamp);
-  r.restart = await restart(ctx, state);
+  const steps = {
+    idle: () => idle(ctx, a, dir, stamp),
+    busy: () => busy(ctx, a, dir, stamp),
+    lost: () => lost(ctx, a, dir, stamp),
+    restart: () => restart(ctx, state),
+  };
+  for (const [key, step] of Object.entries(steps))
+    r[key] = await step().catch((e) => ({
+      ...(e?.code ? { code: e.code } : {}),
+      error: String(e?.message ?? e).slice(0, 500),
+    }));
   return r;
 }
 
@@ -255,7 +313,7 @@ export async function teardown(ctx, state) {
 const row = (clause, ok, facts) => ({
   clause,
   ok,
-  detail: JSON.stringify(facts ?? null).slice(0, 300),
+  detail: JSON.stringify(facts ?? null).slice(0, 600),
 });
 
 export function expect(r) {

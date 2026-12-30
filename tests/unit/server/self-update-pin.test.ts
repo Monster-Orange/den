@@ -39,7 +39,7 @@ const git = (cwd: string, ...args: string[]) =>
   execFileSync(
     "git",
     ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", ...args],
-    { cwd, env, encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd, env, encoding: "utf8" },
   ).replace(/\n+$/, "");
 
 const pkgJson = (v: string) =>
@@ -247,7 +247,7 @@ describe("#176: Den commits and pushes the pin after its self-update", () => {
     const kg = spawnSync(
       "ssh-keygen",
       ["-q", "-t", "ed25519", "-N", "", "-f", key, "-C", "agent"],
-      { env },
+      { timeout: 90_000, killSignal: "SIGKILL", env },
     );
     expect(kg.status).toBe(0);
     await selfUpdate();

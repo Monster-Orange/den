@@ -13,13 +13,20 @@ let names: string;
 let base: string;
 
 function git(...args: string[]): string {
-  const r = spawnSync("git", args, { cwd: repo, encoding: "utf-8" });
+  const r = spawnSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: repo,
+    encoding: "utf-8",
+  });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
   return r.stdout.trim();
 }
 
 function check(range: string) {
   return spawnSync("node", [SCRIPT, range], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: repo,
     encoding: "utf-8",
     env: { PATH: process.env.PATH ?? "", DEN_ORG_NAMES_FILE: names },

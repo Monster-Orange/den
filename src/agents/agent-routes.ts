@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as http from "http";
+import { currentHubPane } from "../hub-link/hub-persona-pane.js";
 import {
   AgentError,
   FRESH_NOTE,
@@ -55,6 +56,7 @@ import { agentResumeRefusal } from "../ui/server/agent-resume-grant.js";
 import { handoffRoute } from "./handoff-cli.js";
 import { clearAgentCompacting } from "../ui/server/context-watch-service.js";
 import { getStateDir } from "../shared/paths.js";
+import { accountPairDecideRoute, DECIDE_PATH } from "./account-pairs-route.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { resolveWorkspaceInput } from "../projects/environment-manager/workspaces.js";
@@ -115,6 +117,7 @@ const AGENTS_PATH =
   /^\/api\/workspaces\/([^/]+)\/agents(?:\/([^/]+)\/(stop|resume|fresh|relaunch|remove|name|paths|persona|keep|settings|mode|handoff|clear-helpers|compacting-clear|restart|link|move|folder|file|say|order))?$/;
 
 const MODES_PATH = /^\/api\/workspaces\/([^/]+)\/agent-modes$/;
+const READS_PATH = /^\/api\/workspaces\/([^/]+)\/agent-reads$/;
 const MCP_SERVERS_PATH = /^\/api\/workspaces\/([^/]+)\/mcp-servers$/;
 const EVENT_FEEDS_PATH = /^\/api\/workspaces\/([^/]+)\/event-feeds$/;
 const EVENT_FEED_PATH = /^\/api\/workspaces\/([^/]+)\/event-feeds\/([^/]+)$/;
@@ -145,10 +148,17 @@ export async function handleAgentRoutes(
     pathname === "/api/agents/clear-stopped" ||
     pathname === "/api/agents/restore" ||
     pathname === "/api/agents/resume-interrupted";
+  if (pathname === DECIDE_PATH && req.method === "POST")
+    return accountPairDecideRoute(req, res);
   if (pathname === "/api/agents/rotation")
     return rotationRoute(req, res, webDeps(deps.agents));
   const mp = MODES_PATH.exec(pathname);
   if (mp) return modesRoute(req, res, mp[1], webDeps(deps.agents));
+  const reads = READS_PATH.exec(pathname);
+  if (reads) {
+    const { handleAgentReads } = await import("./agent-reads-web.js");
+    return handleAgentReads(req, res, reads[1]!, webDeps(deps.agents));
+  }
   const mcpp = MCP_SERVERS_PATH.exec(pathname);
   if (mcpp) return mcpServersRoute(req, res, mcpp[1], webDeps(deps.agents));
   const efp = EVENT_FEEDS_PATH.exec(pathname);
@@ -271,7 +281,8 @@ export async function handleAgentRoutes(
       ? null
       : (deps.hubConnect ?? defaultConnect)?.lastResult();
     const { hubEditions } = await import("../hub-link/hub-editions.js");
-    const { readDenConfig, readUserConfig } = await import("../shared/den-config.js");
+    const { readDenConfig, readUserConfig } =
+      await import("../shared/den-config.js");
     let editions = null;
     try {
       editions = hubEditions(readDenConfig().hub_editions);
@@ -347,7 +358,13 @@ export async function handleAgentRoutes(
       const runtimes = await listRuntimes(d, ws);
       sendJson(res, {
         ...(pathname === "/api/personas"
-          ? { personas: listPersonas(d, ws), ...registries(d) }
+          ? {
+              personas: listPersonas(d, ws),
+              ...registries(d),
+              ...(currentHubPane(d.stateDir()).state === "unlinked"
+                ? { personasNote: "personas_connect_hub" }
+                : {}),
+            }
           : {}),
         ...(pathname === "/api/personas" && ws
           ? {
@@ -677,12 +694,9 @@ export async function handleAgentRoutes(
       sendStarted(res, s, d, instruction ? { instruction: "pending" } : {});
       if (instruction && !s.early) {
         const id = s.rec.id;
-        void (deps.firstInstruction ?? typeIntoAgent)(
-          d,
-          id,
-          instruction,
-          { sender: { kind: "person" } },
-        ).then((sent) =>
+        void (deps.firstInstruction ?? typeIntoAgent)(d, id, instruction, {
+          sender: { kind: "person" },
+        }).then((sent) =>
           recordAction(
             actor,
             {

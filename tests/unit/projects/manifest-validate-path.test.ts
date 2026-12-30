@@ -272,7 +272,12 @@ describe("validateAtPath", () => {
     const main = path.join(tempDir(), "main");
     fs.mkdirSync(main);
     const run = (args: string[]) =>
-      spawnSync("git", args, { cwd: main, encoding: "utf-8" }).status;
+      spawnSync("git", args, {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        cwd: main,
+        encoding: "utf-8",
+      }).status;
     expect(run(["init", "-q"])).toBe(0);
     expect(
       run(["remote", "add", "origin", "https://example.com/acme/store.git"]),

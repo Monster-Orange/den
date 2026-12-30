@@ -75,13 +75,12 @@ async function alwaysOn(store: MemStore): Promise<Rig> {
     path.join(r.stateDir, "sessions-host-job.json"),
     JSON.stringify({ label: "local.acme.sessions", mode: "always" }) + "\n",
   );
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "planner.md"),
     "---\nname: planner\n---\nYou plan.\n",
   );
-  r.config.personaPacks = ["personas"];
   return r;
 }
 

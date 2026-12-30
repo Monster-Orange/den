@@ -70,6 +70,8 @@ function check(world: World): Result {
     console.log(JSON.stringify(out));`;
   return JSON.parse(
     execFileSync(process.execPath, ["--input-type=module", "-e", js], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
     }),
@@ -207,7 +209,9 @@ describe("the workflows run the rule", () => {
       expect(s.run ?? "").not.toMatch(/npm view/);
       expect(s.run ?? "").not.toMatch(/Skipped/);
     }
-    for (const s of job.steps.filter((s) => s.run && s.id !== "ui"))
+    for (const s of job.steps.filter(
+      (s) => s.run && s.id !== "ui" && !s.if?.startsWith("steps.checkout-try-"),
+    ))
       expect(s.if).toBe("steps.ui.outputs.go == 'yes'");
   });
 

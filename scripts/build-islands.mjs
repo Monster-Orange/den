@@ -14,6 +14,7 @@ await build({
   entryPoints: {
     query: "src/ui/islands/query/entry.ts",
     settings: "src/ui/islands/settings/index.tsx",
+    coach: "src/ui/islands/coach/index.tsx",
   },
   outdir,
   bundle: true,

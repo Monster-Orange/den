@@ -52,6 +52,8 @@ function shop(env: Record<string, string>) {
        process.stdout.write(JSON.stringify(g.shop()));`,
     ],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: process.cwd(),
       encoding: "utf-8",
       env: {

@@ -90,13 +90,12 @@ describe("issue 2472: saving the 1Password token", () => {
 });
 
 function planner(r: Rig) {
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "planner.md"),
     "---\nname: planner\n---\nYou plan.\n",
   );
-  r.config.personaPacks = ["personas"];
 }
 
 async function startPlanner(source: () => string | undefined) {
@@ -204,7 +203,7 @@ describe("issue 2472: doctor", () => {
       id: "agents-1password",
       status: "warn",
       code: "no",
-      settings: "/settings?q=1password",
+      settings: "/settings#cli.op_token",
     });
     expect(opAccessCheck(false, false)).toMatchObject({
       status: "ok",

@@ -1,35 +1,20 @@
 import { line, reviewLines } from "../approvals/review-lines.js";
 import type * as http from "http";
-import {
-  expectedEnd,
-  expectedStart,
-  type GateEntry,
-} from "./rules.js";
-import {
-  RUNNER_NAME_RE,
-  type RunnerTokens,
-} from "./runner-tokens.js";
-import {
-  boxCouldServe,
-  checkBox,
-  type GateBox,
-} from "./boxes.js";
-import {
-  browserSlotCheckOn,
-  browserSlotRefusal,
-} from "./browser-container.js";
+import { expectedEnd, expectedStart, type GateEntry } from "./rules.js";
+import { RUNNER_NAME_RE, type RunnerTokens } from "./runner-tokens.js";
+import { boxCouldServe, checkBox, type GateBox } from "./boxes.js";
+import { browserSlotCheckOn, browserSlotRefusal } from "./browser-container.js";
 import { product } from "../shared/product.js";
 import {
   GateFullError,
   GateLockBusy,
+  gateRefusal,
+  GateSharedFolder,
   GatePriorityRefused,
   gateLocked,
   type GateStore,
 } from "./store.js";
-import {
-  checkRunnerEntry,
-  type RunnerEntry,
-} from "./runner-entries.js";
+import { checkRunnerEntry, type RunnerEntry } from "./runner-entries.js";
 import { gateView } from "./view.js";
 import { recordAction } from "../logs-audit/audit.js";
 import type { AskedBy } from "../approvals/approvals.js";
@@ -592,6 +577,7 @@ async function handleRunnerEntries(
     try {
       e = store.setRunnerEntry(body.entry);
     } catch (err) {
+      if (err instanceof GateSharedFolder) throw err;
       return sendJson(res, { ok: false, error: (err as Error).message }, 400);
     }
     audit(`runner entry ${e.repo} on ${e.box} set (${entryWords(e)})`);
@@ -692,7 +678,7 @@ export function gateRunnerEntryOp(d: {
       try {
         e = d.store().setRunnerEntry(a);
       } catch (err) {
-        return Promise.resolve({ ok: false, error: (err as Error).message });
+        return Promise.resolve(gateRefusal(err));
       }
       (d.audit ?? recordAction)(null, {
         verb: "gate-runner-entry",
@@ -777,6 +763,8 @@ export async function handleGateRoutes(
   try {
     await gateRoute(req, res, pathname, d);
   } catch (e) {
+    if (e instanceof GateSharedFolder && !res.headersSent)
+      return sendJson(res, gateRefusal(e), 409);
     if (!(e instanceof GateLockBusy) || res.headersSent) throw e;
     res.setHeader("Retry-After", "1");
     sendJson(
@@ -976,7 +964,7 @@ export function gateBoxOps(d: {
         );
         return { ok: true, box: b };
       } catch (e) {
-        return { ok: false, error: (e as Error).message };
+        return gateRefusal(e);
       }
     },
   };
@@ -1008,11 +996,15 @@ export function gateBoxOps(d: {
     },
     async run(a, asked) {
       const name = String(a.name);
-      return (await gateLocked(() =>
-        removeTestBox(d.store(), name, audit, by(asked)),
-      ))
-        ? { ok: true, name }
-        : { ok: false, error: `no test box ${name}` };
+      try {
+        return (await gateLocked(() =>
+          removeTestBox(d.store(), name, audit, by(asked)),
+        ))
+          ? { ok: true, name }
+          : { ok: false, error: `no test box ${name}` };
+      } catch (e) {
+        return gateRefusal(e);
+      }
     },
   };
   return { set, remove };

@@ -10,6 +10,8 @@ const NAMED =
 
 function shippedFiles(): string[] {
   return execFileSync("git", ["ls-files", "--", ...SHIPPED], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     encoding: "utf8",
   })

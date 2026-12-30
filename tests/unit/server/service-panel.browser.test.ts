@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
-import * as net from "net";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
@@ -16,6 +15,7 @@ import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { quietPort } from "../helpers/quiet-port.js";
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
@@ -38,11 +38,8 @@ beforeAll(async () => {
   stub = http.createServer((_q, r) => r.end("ok"));
   await new Promise<void>((r) => stub!.listen(0, "localhost", r));
   stubUrl = `http://localhost:${(stub.address() as AddressInfo).port}`;
-  const closed = net.createServer();
-  await new Promise<void>((r) => closed.listen(0, "127.0.0.1", r));
-  deadUrl = `http://127.0.0.1:${(closed.address() as AddressInfo).port}`;
-  await new Promise<void>((r) => closed.close(() => r()));
-  const port = new URL(deadUrl).port;
+  const port = await quietPort();
+  deadUrl = `http://127.0.0.1:${port}`;
   const code =
     `const s=require("http").createServer((q,r)=>{if(q.url==="/quit"){r.end("ok");process.exit(0)}setTimeout(()=>r.end("ok"),1000)});` +
     `setTimeout(()=>s.listen(${port},"127.0.0.1"),2000);setTimeout(()=>process.exit(0),300000)`;

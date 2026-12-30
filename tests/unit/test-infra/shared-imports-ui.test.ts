@@ -23,6 +23,8 @@ export function uiImports(file: string, text: string): string[] {
 
 function sharedEdges(): string[] {
   const files = execFileSync("git", ["ls-files", "src/shared"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     encoding: "utf8",
   })

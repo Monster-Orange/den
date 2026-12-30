@@ -36,6 +36,42 @@ describe("doctor: the edge's proof", () => {
     expect(r.check.detail).toMatch(/acme edge up/);
   });
 
+  it("a wrong edge.server value gives a warning line, not a throw", () => {
+    const r = edgeProofLines(
+      "Acme",
+      "acme",
+      () => dir,
+      undefined,
+      () => "edge.server must be auto or off",
+    );
+    expect(r.check).toMatchObject({
+      id: "edge_server_setting",
+      status: "warn",
+    });
+  });
+
+  it("the default lease lookup does not throw on a wrong value", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "den-badmode-"));
+    const prev = process.env.DEN_ROOT;
+    try {
+      fs.writeFileSync(path.join(home, "den.yml"), "");
+      fs.mkdirSync(path.join(home, "config", "local"), { recursive: true });
+      fs.writeFileSync(
+        path.join(home, "config", "local", "user.yml"),
+        "edge:\n  server: on\n",
+      );
+      process.env.DEN_ROOT = home;
+      expect(edgeProofLines("Acme", "acme", () => null).check).toMatchObject({
+        id: "edge_server_setting",
+        status: "warn",
+      });
+    } finally {
+      if (prev === undefined) delete process.env.DEN_ROOT;
+      else process.env.DEN_ROOT = prev;
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it("no edge set up here, or no edge config: says nothing", () => {
     expect(run().lines).toEqual([]);
     expect(edgeProofLines("Acme", "acme", () => null).lines).toEqual([]);

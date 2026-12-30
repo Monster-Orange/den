@@ -17,7 +17,7 @@ const ASK_MS = 15000;
 const DIALOG_MS = 10000;
 const TYPED_MS = 60000;
 const QUIET_MS = 15000;
-const REASON = "a permission question is on its screen";
+const REASON = "the agent is asking for permission";
 const PROMPT = "\\u001b[2J\\u001b[H> ";
 
 const parse = (b) => {

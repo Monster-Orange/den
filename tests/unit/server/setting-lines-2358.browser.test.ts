@@ -96,7 +96,15 @@ describe("issue 2358: Den's Settings say when a setting last changed", () => {
         [`${ROW}-meta`, earlier],
         { timeout: 10_000 },
       );
-      expect(await line(p).textContent()).toContain(os.userInfo().username);
+      expect(await line(p).textContent()).toContain(
+        kitT("en", "kit.setrow.lastyounow"),
+      );
+      expect(await line(p).textContent()).not.toContain(os.userInfo().username);
+      expect(
+        await p.evaluate(
+          `fetch("/api/session").then((r) => r.json()).then((b) => b.me)`,
+        ),
+      ).toBe(os.userInfo().username);
       expect(await box.getAttribute("aria-describedby")).toContain(
         `${ROW}-meta`,
       );
@@ -116,7 +124,9 @@ describe("issue 2358: Den's Settings say when a setting last changed", () => {
       const p = await open(width, true);
       expect(await entry(p).locator("input").isDisabled()).toBe(true);
       expect(
-        await p.evaluate(`[...document.querySelectorAll('dialog[open] .dn-pane:not([hidden]) [data-entry] button[type="submit"]')].filter((b) => b.offsetParent).map((b) => b.closest("[data-entry]").dataset.entry)`),
+        await p.evaluate(
+          `[...document.querySelectorAll('dialog[open] .dn-pane:not([hidden]) [data-entry] button[type="submit"]')].filter((b) => b.offsetParent).map((b) => b.closest("[data-entry]").dataset.entry)`,
+        ),
       ).toEqual([]);
       expect(await line(p).textContent()).toContain(
         kitT("en", "kit.setrow.who", { who: "|" }).split("|").pop(),

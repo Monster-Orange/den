@@ -109,6 +109,8 @@ describe("issue 2227: every Playwright cache is keyed on the runner image", () =
 
   it("the install script names the image beside the Playwright version", () => {
     const out = execFileSync("bash", ["scripts/ci-pw-install.sh", "version"], {
+      timeout: 300_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
       env: { ...process.env, ImageOS: "img", ImageVersion: "7" },

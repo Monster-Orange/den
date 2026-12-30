@@ -56,6 +56,7 @@ export interface CoachSettings {
   release_lead: string;
   findings: FindingThresholds;
   judge: JudgeSettings;
+  run_at: string;
 }
 
 export const COACH_ROW = "agents.coach";
@@ -70,6 +71,7 @@ export const COACH_DEFAULTS: Readonly<CoachSettings> = Object.freeze({
   release_lead: "",
   findings: FINDING_DEFAULTS,
   judge: JUDGE_DEFAULTS,
+  run_at: "06:00",
 });
 
 const JUDGE_KEYS = Object.keys(JUDGE_DEFAULTS) as (keyof JudgeSettings)[];
@@ -152,6 +154,15 @@ function wholeIn(key: string, v: unknown, lo: number, hi: number): number {
   return v;
 }
 
+const RUN_AT = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function runAt(v: unknown): string {
+  if (typeof v === "string" && RUN_AT.test(v)) return v;
+  throw new Error(
+    `agents.coach.run_at: a local time as HH:MM, 00:00 to 23:59 (got ${JSON.stringify(v)})`,
+  );
+}
+
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 
 function repoList(v: unknown): string[] {
@@ -178,13 +189,13 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
     };
   if (typeof raw !== "object" || Array.isArray(raw))
     throw new Error(
-      `agents.coach: a map of settings (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, findings, judge) (got ${JSON.stringify(raw)})`,
+      `agents.coach: a map of settings (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, run_at, findings, judge) (got ${JSON.stringify(raw)})`,
     );
   const r = raw as Record<string, unknown>;
   for (const k of Object.keys(r))
     if (!KEYS.has(k))
       throw new Error(
-        `agents.coach.${k}: not a Coach setting (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, findings, judge)`,
+        `agents.coach.${k}: not a Coach setting (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, run_at, findings, judge)`,
       );
   const out = {
     ...COACH_DEFAULTS,
@@ -208,6 +219,7 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
     out.release_repos = repoList(r.release_repos);
   if (r.release_lead !== undefined && r.release_lead !== null)
     out.release_lead = agentId(r.release_lead);
+  if (r.run_at !== undefined) out.run_at = runAt(r.run_at);
   return out;
 }
 
@@ -230,6 +242,9 @@ export function userCoach(
       ? { release_repos: repoList(own.release_repos) }
       : {}),
     ...(own.release_lead ? { release_lead: agentId(own.release_lead) } : {}),
+    ...(own.run_at !== undefined && own.run_at !== null
+      ? { run_at: runAt(own.run_at) }
+      : {}),
     judge: { ...base.judge, enabled: judgeOn },
   };
 }
@@ -284,6 +299,33 @@ export function patchCoachEnabled(
   return { ok: true };
 }
 
+export function patchCoachRunAt(
+  user: Record<string, unknown>,
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (v !== null)
+    try {
+      runAt(v);
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+  const agents = { ...((user.agents as object | undefined) ?? {}) } as Record<
+    string,
+    unknown
+  >;
+  const coach = { ...((agents.coach as object | undefined) ?? {}) } as Record<
+    string,
+    unknown
+  >;
+  if (v === null) delete coach.run_at;
+  else coach.run_at = v;
+  if (Object.keys(coach).length) agents.coach = coach;
+  else delete agents.coach;
+  if (Object.keys(agents).length) user.agents = agents;
+  else delete user.agents;
+  return { ok: true };
+}
+
 export const COACH_RELEASE_KEYS = [
   "agents.coach.release_repos",
   "agents.coach.release_lead",
@@ -291,6 +333,7 @@ export const COACH_RELEASE_KEYS = [
 
 export const COACH_FIELDS = [
   { key: "agents.coach.enabled", patch: patchCoachEnabled },
+  { key: "agents.coach.run_at", patch: patchCoachRunAt },
   ...(["release_repos", "release_lead"] as const).map((k) => ({
     key: `agents.coach.${k}`,
     patch: patchCoachRelease(k),

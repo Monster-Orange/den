@@ -124,6 +124,7 @@ function quarantineProblems(doc, today = new Date(), env = process.env) {
 
 const TEST_CALLS = new Set(["it", "test", "describe"]);
 const HOLE = "\u0000";
+const ANY_VALUE = "[^\u203a]+";
 
 function testNames(file) {
   const ts = require("typescript");
@@ -146,7 +147,9 @@ function testNames(file) {
     if (ts.isTemplateExpression(n))
       return [
         esc(n.head.text) +
-          n.templateSpans.map((sp) => `.+${esc(sp.literal.text)}`).join(""),
+          n.templateSpans
+            .map((sp) => `${ANY_VALUE}${esc(sp.literal.text)}`)
+            .join(""),
         n.head.text +
           n.templateSpans.map((sp) => `${HOLE}${sp.literal.text}`).join(""),
       ];
@@ -168,7 +171,7 @@ function testNames(file) {
       : "";
   const printf = (t) =>
     t && [
-      t[0].replace(/%[sdifjop#]/g, ".+"),
+      t[0].replace(/%[sdifjop#]/g, ANY_VALUE),
       t[1].replace(/%[sdifjop#]/g, HOLE),
     ];
   const visit = (n, groups) => {

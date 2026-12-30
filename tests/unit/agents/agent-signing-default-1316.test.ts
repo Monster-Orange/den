@@ -78,7 +78,11 @@ function person(gpgsign: boolean) {
   delete env.GIT_WORK_TREE;
   const repo = path.join(base, "work");
   fs.mkdirSync(repo);
-  spawnSync("git", ["init", "-q", repo], { env });
+  spawnSync("git", ["init", "-q", repo], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    env,
+  });
   return { home, env, repo, marker };
 }
 
@@ -170,6 +174,8 @@ describe("issue 1316: an agent's commit, in its sandbox, signs with the agents' 
         on: true,
       });
       const out = spawnSync(box.argv[0], box.argv.slice(1), {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         encoding: "utf8",
       }).stdout;
       expect(out).toMatch(/^read=0$/m);
@@ -202,7 +208,10 @@ describe("issue 1316: which key, and when", () => {
     const p = person(true);
     const ins = install();
     const own = path.join(base, "own_key");
-    spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", own]);
+    spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", own], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     const s = resolveAgentSigning({
       git: gitSigningBlock({ signing_key: own }),
       stateDir: ins.stateDir,
@@ -385,7 +394,10 @@ describe("issue 1316: a refused GPG signing gets its own note", () => {
 function keyInState(stateDir: string, rel: string) {
   const key = path.join(stateDir, rel);
   fs.mkdirSync(path.dirname(key), { recursive: true });
-  spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]);
+  spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
   return key;
 }
 const OWN_KEY = path.join("agent-signing", "mine", "den-agents_ed25519");
@@ -477,6 +489,8 @@ describe("issue 1316: agents.git.signing_key in the state dir", () => {
         { platform: "darwin", on: true },
       );
       const out = spawnSync(box.argv[0], box.argv.slice(1), {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         encoding: "utf8",
       }).stdout;
       bad.forEach((_, n) =>
@@ -512,6 +526,8 @@ describe("issue 1316: agents.git.signing_key in the state dir", () => {
       });
       const env = { ...p.env, ...agentGitEnv(s), ...box.env };
       const out = spawnSync(box.argv[0], box.argv.slice(1), {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: p.repo,
         env,
         encoding: "utf8",
@@ -545,6 +561,8 @@ describe("issue 1316: agents.git.signing_key in the state dir", () => {
         { platform: "darwin", on: true },
       );
       const r = spawnSync(box.argv[0], box.argv.slice(1), {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: p.repo,
         env: { ...p.env, ...agentGitEnv(s), ...box.env },
         encoding: "utf8",

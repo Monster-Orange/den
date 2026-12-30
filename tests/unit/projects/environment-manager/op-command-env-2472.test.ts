@@ -133,6 +133,8 @@ beforeEach(() => {
   });
   m(spawnStreaming).mockImplementation((...a: unknown[]) => {
     execFileSync("/bin/sh", ["-c", a[0] as string], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       env: a[2] as NodeJS.ProcessEnv,
     });
     (a[4] as (c: number) => void)(0);
@@ -231,7 +233,7 @@ describe("issue 2472: doctor, manifest commands that use op", () => {
       id: "manifest-1password",
       status: "warn",
       code: "no_token",
-      settings: "/settings?q=1password",
+      settings: "/settings#cli.op_token",
     });
     expect(row.detail).toContain("repo/api");
     expect(row.detail).not.toContain("repo/web");

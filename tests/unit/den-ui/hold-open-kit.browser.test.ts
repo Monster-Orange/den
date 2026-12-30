@@ -158,8 +158,11 @@ const framesToHold = (p: Page, container: string, button: string) =>
         let n = 0;
         const tick = () => {
           const el = document.querySelector(c);
-          const open = !!el && (!el.hasAttribute("popover") || el.matches(":popover-open"));
-          if ((open && document.activeElement?.id === b) || ++n > 5) return r(n);
+          const open =
+            !!el &&
+            (!el.hasAttribute("popover") || el.matches(":popover-open"));
+          if ((open && document.activeElement?.id === b) || ++n > 5)
+            return r(n);
           requestAnimationFrame(tick);
         };
         tick();
@@ -361,7 +364,31 @@ describe.each(["chromium", "webkit"])(
         () =>
           !(document.getElementById("d-other") as HTMLButtonElement).disabled,
       );
+      await p.locator("#dlg").evaluate((d) => {
+        const w = window as unknown as { seen: string[] };
+        w.seen = [];
+        window.addEventListener("keydown", (e) => w.seen.push(e.key), true);
+        d.addEventListener("cancel", (e) =>
+          w.seen.push(`cancel prevented=${e.defaultPrevented}`),
+        );
+        d.addEventListener("close", () => w.seen.push("close"));
+      });
       await p.keyboard.press("Escape");
+      const seen = () =>
+        p.evaluate(() => (window as unknown as { seen: string[] }).seen);
+      await p
+        .waitForFunction(
+          () =>
+            (window as unknown as { seen: string[] }).seen.includes("close"),
+          null,
+          { timeout: 5_000 },
+        )
+        .catch(() => {});
+      expect(await seen()).toEqual([
+        "Escape",
+        "cancel prevented=false",
+        "close",
+      ]);
       expect(
         await p.locator("#dlg").evaluate((d) => (d as HTMLDialogElement).open),
       ).toBe(false);
@@ -538,7 +565,9 @@ describe.each(["chromium", "webkit"])(
       await hold(p, '[aria-label="Card"]', "#k-go");
       await p.mouse.click(600, 700);
       await p.keyboard.press("Escape");
-      expect(await framesToHold(p, '[aria-label="Card"]', "#k-go")).toBeLessThanOrEqual(5);
+      expect(
+        await framesToHold(p, '[aria-label="Card"]', "#k-go"),
+      ).toBeLessThanOrEqual(5);
       expect(await p.locator('[aria-label="Card"]').count()).toBe(1);
       await expectHeld(p, "#k-go", "#k-other");
       await answer(p, true);

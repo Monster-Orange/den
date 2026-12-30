@@ -12,7 +12,7 @@ import {
   loadPersonas,
   type Persona,
 } from "../../../src/shared/agents/personas.js";
-import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
+import { STARTER_PERSONAS } from "./helpers/starter-personas.js";
 import {
   getRuntime,
   type LaunchInput,
@@ -65,7 +65,7 @@ function launch(
   };
 }
 
-const planner = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!;
+const planner = loadPersonas(STARTER_PERSONAS).get("planner")!;
 const bare: Persona = {
   ...planner,
   id: "bare",
@@ -155,6 +155,8 @@ describe("an agent from before the hold", () => {
           `export ${person}=den_pt_x GH_TOKEN=gh-kept; . ${file}; echo "\${${person}-gone} $GH_TOKEN"`,
         ],
         {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           encoding: "utf-8",
           env: { PATH: "/usr/bin:/bin", HOME: root, ZDOTDIR: root },
         },

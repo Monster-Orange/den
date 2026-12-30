@@ -43,6 +43,9 @@ export function denRouteTarget(
   };
 }
 import { product } from "../shared/product.js";
+import { ownEdgeNote } from "./server-peer.js";
+import { printSharedEdge } from "./server-status.js";
+import type { EdgeConfig } from "./types.js";
 
 export function routeFor(args: readonly string[]): string | null {
   for (let i = 0; i < args.length; i++) {
@@ -56,15 +59,19 @@ function includedUrl(r: IncludedRouter): string {
   return r.hosts.length ? routerUrls(r).join(", ") : r.name;
 }
 
+function publishedText(cfg: EdgeConfig, network: string): string {
+  if (!cfg.ports)
+    return `not published (reach it on Docker network ${network})`;
+  return cfg.tls.strategy === "none"
+    ? `host ${portText(cfg.publishAddresses, cfg.ports.http)} (http only)`
+    : `host ${portText(cfg.publishAddresses, cfg.ports.http)} / ${portText(cfg.publishAddresses, cfg.ports.https)}`;
+}
+
 export async function cmdEdge(args: string[]): Promise<void> {
   const sub = args[0] ?? "status";
   const cfg = readEdgeConfig();
   const n = edgeNames(cfg.org);
-  const published = cfg.ports
-    ? cfg.tls.strategy === "none"
-      ? `host ${portText(cfg.publishAddresses, cfg.ports.http)} (http only)`
-      : `host ${portText(cfg.publishAddresses, cfg.ports.http)} / ${portText(cfg.publishAddresses, cfg.ports.https)}`
-    : `not published (reach it on Docker network ${n.network})`;
+  const published = publishedText(cfg, n.network);
   switch (sub) {
     case "up": {
       const rotateProof = args.includes("--rotate-proof");
@@ -80,7 +87,7 @@ export async function cmdEdge(args: string[]): Promise<void> {
             .join(", ")}`,
         ),
       );
-      console.log(`  ports  ${published}`);
+      printPortsAndLease(published);
       if (rotateProof)
         console.log("  proof  rotated: the old one no longer works");
       if (certs.issued)
@@ -177,6 +184,7 @@ export async function cmdEdge(args: string[]): Promise<void> {
       return;
     }
     case "status": {
+      if (await printSharedEdge()) return;
       const st = await withHttpsServing(edgeStatus(cfg), cfg);
       console.log(chalk.bold(`${readBrand().name} edge — ${st.org}`));
       console.log(`  container  ${st.container}: ${st.state}`);
@@ -209,6 +217,12 @@ export async function cmdEdge(args: string[]): Promise<void> {
         `Unknown edge command "${sub}". Use: up [--take-over] [--rotate-proof] | down | status | trust | untrust | routes | route --for ${PROXIES.join("|")}`,
       );
   }
+}
+
+function printPortsAndLease(published: string): void {
+  console.log(`  ports  ${published}`);
+  const leased = ownEdgeNote();
+  if (leased) console.log(chalk.yellow(`  ! ${leased}`));
 }
 
 function printStatusWarnings(st: EdgeStatus): void {

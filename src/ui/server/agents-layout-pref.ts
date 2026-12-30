@@ -1,5 +1,5 @@
 import type { UserConfig } from "../../shared/den-config.js";
-import { patchCoachEnabled } from "../../coach/settings.js";
+import { patchCoachEnabled, patchCoachRunAt } from "../../coach/settings.js";
 
 export const AGENTS_LAYOUTS = ["focus", "tabs", "tile"] as const;
 export type AgentsLayout = (typeof AGENTS_LAYOUTS)[number];
@@ -123,11 +123,15 @@ export function patchCoachPrefs(
   c: unknown,
 ): { ok: true } | { ok: false; error: string } {
   if (c !== undefined) {
-    const { enabled, ...rest } = (c ?? {}) as Record<string, unknown>;
+    const { enabled, run_at, ...rest } = (c ?? {}) as Record<string, unknown>;
     if (c === null || typeof c !== "object" || Array.isArray(c))
-      return { ok: false, error: "coach is an object: enabled" };
+      return { ok: false, error: "coach is an object: enabled, run_at" };
     if (Object.keys(rest).length)
-      return { ok: false, error: "coach takes only enabled" };
+      return { ok: false, error: "coach takes only enabled and run_at" };
+    if (run_at !== undefined && run_at !== null) {
+      const r = patchCoachRunAt({}, run_at);
+      if (!r.ok) return r;
+    }
     if (
       enabled !== undefined &&
       enabled !== null &&
@@ -140,6 +144,11 @@ export function patchCoachPrefs(
     if (!r.ok) return r;
   }
   const on = (c as { enabled?: unknown } | undefined)?.enabled;
+  const at = (c as { run_at?: unknown } | undefined)?.run_at;
+  if (at !== undefined) {
+    const r = patchCoachRunAt(user as Record<string, unknown>, at);
+    if (!r.ok) return r;
+  }
   if (on === undefined) return { ok: true };
   return patchCoachEnabled(user as Record<string, unknown>, on);
 }
@@ -178,6 +187,7 @@ export type AgentPrefsBody = {
   agents_pins?: unknown;
   agents_mine?: unknown;
   coach_counts?: unknown;
+  agents_account_pairs?: unknown;
 };
 
 export function patchAgentPrefs(

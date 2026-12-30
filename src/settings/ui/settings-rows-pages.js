@@ -29,6 +29,7 @@ import {
   renderHubProject,
   renderProjectColour,
   renderProjectMcp,
+  AGENT_READS_ROW,
   renderProjectMode,
   renderProjectName,
   renderProjectOrder,
@@ -743,6 +744,7 @@ export const PAGE_ROWS = [
         approvals_critical: String(v ?? "").trim() || null,
       }),
   },
+  AGENT_READS_ROW,
   {
     id: "workspace.mcp_servers",
     category: "project-agents",

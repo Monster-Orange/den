@@ -88,46 +88,9 @@ describe("den-ui site head (issue 644)", () => {
     expect(readme).toContain("marks/den-16.svg");
   });
 
-  it("dark mode only: the mark's cream edge", () => {
-    expect(read(path.join(PKG, "src", "tokens.css"))).toMatch(
-      /--den-mark-edge:\s*rgba\(244,\s*239,\s*232,\s*0?\.18\);/,
-    );
+  it("the mark has no ring in either mode (issue 3091)", () => {
     const css = read(path.join(PKG, "src", "shell.css"));
-    const EDGE = /box-shadow:\s*0 0 0 1px var\(--den-mark-edge\)/;
-    const rules: { media: string; selector: string }[] = [];
-    let media = "";
-    let depth = 0;
-    for (const m of css
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .matchAll(/([^{}]*)\{|\}|([^{}]+)(?=\})/g)) {
-      if (m[1] !== undefined) {
-        const sel = m[1].trim();
-        if (sel.startsWith("@media")) media = sel;
-        else rules.push({ media: depth ? media : "", selector: sel });
-        depth++;
-        continue;
-      }
-      if (m[0] === "}") {
-        depth--;
-        if (depth === 0) media = "";
-        continue;
-      }
-      if (EDGE.test(m[2] ?? "")) rules[rules.length - 1]!.selector += " ⟵EDGE";
-    }
-    const edged = rules.filter((r) => r.selector.endsWith("⟵EDGE"));
-    expect(edged.length).toBeGreaterThan(0);
-    for (const r of edged) {
-      expect(r.selector).toMatch(/\.den-mark/);
-      const dark =
-        /\[data-mode="dark"\]/.test(r.selector) ||
-        (/prefers-color-scheme:\s*dark/.test(r.media) &&
-          /:not\(\[data-mode\]\)/.test(r.selector));
-      expect([r.selector, dark]).toEqual([r.selector, true]);
-      expect(r.selector).not.toMatch(/data-mode="light"/);
-    }
-    expect(edged.some((r) => /\[data-mode="dark"\]/.test(r.selector))).toBe(
-      true,
-    );
-    expect(edged.some((r) => /prefers-color-scheme/.test(r.media))).toBe(true);
+    expect(css).not.toMatch(/--den-mark-edge/);
+    expect(css).not.toMatch(/\.den-mark[^{}]*\{[^{}]*box-shadow:\s*0 0 0 1px/);
   });
 });

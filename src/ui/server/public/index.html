@@ -2430,6 +2430,7 @@
             if (stream !== execEs) return;
             if (started) {
               runs().set(execRun, { running: false, actions: [] });
+              setSvcDot(repo, service, "");
               document.getElementById("svc-status").textContent = t("tst.idle");
               execEs.close();
               execEs = null;

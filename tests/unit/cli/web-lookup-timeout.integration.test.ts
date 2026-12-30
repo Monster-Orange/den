@@ -25,6 +25,8 @@ for (const [tool, real] of [
   ["ps", "ps"],
 ] as const) {
   const found = spawnSync("sh", ["-c", `command -v ${real}`], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
   }).stdout.trim();
   write(

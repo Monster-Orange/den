@@ -12,6 +12,8 @@ describe("web UI LaunchAgent plist", () => {
       "bash",
       [path.join(root, "service", "install.sh"), "print"],
       {
+        timeout: 300_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
         env: {
           ...process.env,
@@ -50,6 +52,8 @@ describe("the node the LaunchAgent runs", () => {
       "bash",
       [path.join(root, "service", "install.sh"), "print"],
       {
+        timeout: 300_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
         env: {
           ...process.env,
@@ -137,6 +141,8 @@ describe("the node the LaunchAgent runs", () => {
         "bash",
         [path.join(root, "service", "install.sh"), "print"],
         {
+          timeout: 300_000,
+          killSignal: "SIGKILL",
           encoding: "utf-8",
           env: {
             ...process.env,
@@ -150,6 +156,8 @@ describe("the node the LaunchAgent runs", () => {
         "bash",
         [path.join(root, "service", "install.sh"), "status"],
         {
+          timeout: 300_000,
+          killSignal: "SIGKILL",
           encoding: "utf-8",
           env: {
             ...process.env,

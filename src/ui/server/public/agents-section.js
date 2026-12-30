@@ -124,7 +124,7 @@ function paint(ws, rows) {
   const body = sec.querySelector("#agent-table tbody");
   body.innerHTML = rows.length
     ? rows.map(rowHtml).join("")
-    : `<tr class="tbl-none"><td colspan="6">${esc(t("ag.none"))}</td></tr>`;
+    : `<tr class="tbl-none"><td colspan="6">${esc(t("ag.none"))} <a class="den-btn primary sm" data-act="new-agent" href="/agents?project=${encodeURIComponent(ws)}&amp;start=1">${esc(t("ag.new"))}</a></td></tr>`;
   const count = document.getElementById("ws-agents-count");
   if (count) {
     count.textContent = t("ag.count", { n: rows.length });

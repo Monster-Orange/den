@@ -15,7 +15,10 @@ describe("an agent's commits carry the agents' identity and key (issue 2541)", (
 
   const keygen = (name: string) => {
     const key = path.join(dir, name);
-    spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]);
+    spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     return key;
   };
   const git = (env: Record<string, string>, ...args: string[]) =>
@@ -53,7 +56,10 @@ describe("an agent's commits carry the agents' identity and key (issue 2541)", (
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2541-"));
     repo = path.join(dir, "repo");
-    spawnSync("git", ["init", "-q", repo]);
+    spawnSync("git", ["init", "-q", repo], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
     agentsKey = keygen("agents");
     personKey = keygen("person");
     for (const [k, v] of [

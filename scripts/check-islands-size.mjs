@@ -38,15 +38,18 @@ const gz = (set) =>
   );
 
 const client = closure("query.js");
-const island = new Set(
-  [...closure("settings.js")].filter((f) => !client.has(f)),
-);
-const sizes = { client: gz(client), island: gz(island) };
+const entries = ["settings.js", "coach.js"];
+const sizes = { client: gz(client) };
+for (const e of entries)
+  sizes[e.replace(/\.js$/, "")] = gz(
+    new Set([...closure(e)].filter((f) => !client.has(f))),
+  );
+const budgetOf = (k) => budgets[k] ?? budgets.island;
 
-const over = Object.keys(budgets).filter((k) => sizes[k] > budgets[k]);
+const over = Object.keys(sizes).filter((k) => sizes[k] > budgetOf(k));
 for (const k of over)
   console.error(
-    `islands: the ${k} is ${sizes[k]} bytes gzipped, over its ${budgets[k]} budget`,
+    `islands: the ${k} is ${sizes[k]} bytes gzipped, over its ${budgetOf(k)} budget`,
   );
 console.log(JSON.stringify(sizes));
 process.exit(over.length ? 1 : 0);

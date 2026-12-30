@@ -37,6 +37,19 @@ export function allowOf(raw: string): string {
   return `${u.hostname.toLowerCase()}:${u.port}`;
 }
 
+export function allowOfHub(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" || u.username || u.password) return null;
+  const host = u.hostname.toLowerCase();
+  return u.port ? `${host}:${u.port}` : `https://${host}`;
+}
+
 export function allowFromEnv(env: NodeJS.ProcessEnv): string[] {
   return (env.DEN_GATE_ALLOW ?? "")
     .split(",")
@@ -61,6 +74,12 @@ export function allowedUrl(
   if (u.protocol === "blob:") return allowedUrl(u.pathname, allow, ownPorts);
   if (!["http:", "https:", "ws:", "wss:"].includes(u.protocol)) return false;
   if (u.username || u.password) return false;
+  if (
+    !u.port &&
+    (u.protocol === "https:" || u.protocol === "wss:") &&
+    allow.includes(`https://${u.hostname.toLowerCase()}`)
+  )
+    return true;
   if (!u.port || u.port === "80" || u.port === "443") return false;
   const host = sameHost(u.hostname);
   const own = ownPorts?.has(Number(u.port)) ?? false;
@@ -102,6 +121,16 @@ interface Guard {
   ownPorts?: { has(port: number): boolean };
 }
 
+export const ROUTE_HANDLED = "Route is already handled";
+
+async function continueIfOpen(route: RouteLike): Promise<void> {
+  try {
+    await route.continue();
+  } catch (e) {
+    if (!(e instanceof Error) || !e.message.includes(ROUTE_HANDLED)) throw e;
+  }
+}
+
 async function routeThrough<C extends ContextLike>(
   ctx: C,
   guards: Guard[],
@@ -112,7 +141,7 @@ async function routeThrough<C extends ContextLike>(
     const url = route.request().url();
     const no = refusedBy(url);
     if (!no.length) {
-      await route.continue();
+      await continueIfOpen(route);
       return;
     }
     for (const g of no) g.onBlock(url);

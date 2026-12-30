@@ -50,10 +50,11 @@ exit 99
 function ensureIslands(root) {
   const built = path.join(root, "src/ui/server/public/islands/settings.js");
   if (fs.existsSync(built)) return;
-  execFileSync(process.execPath, [path.join(root, "scripts/build-islands.mjs")], {
-    cwd: root,
-    stdio: "inherit",
-  });
+  execFileSync(
+    process.execPath,
+    [path.join(root, "scripts/build-islands.mjs")],
+    { timeout: 300_000, killSignal: "SIGKILL", cwd: root, stdio: "inherit" },
+  );
 }
 
 export default function globalSetup() {

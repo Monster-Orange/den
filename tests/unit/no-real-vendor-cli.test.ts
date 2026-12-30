@@ -6,6 +6,8 @@ describe("the real PATH every spawn inherits", () => {
     "%s is an inert stand-in",
     (bin) => {
       const r = spawnSync("sh", ["-c", `command -v ${bin}`], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
       });
       expect(r.stdout.trim()).toMatch(/\/no-vendor-cli\//);

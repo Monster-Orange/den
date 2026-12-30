@@ -17,6 +17,28 @@ function repaintNames() {
   if (strip) paintTabs(strip);
 }
 
+const THIS_DEN_EVERY_MS = 30_000;
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function loadThisDen() {
+  st.thisDenAt = Date.now();
+  const api = window.denShell?.api;
+  if (!api) return;
+  const [status, worth] = await Promise.all([
+    api("GET", "/api/server-agent").catch(() => null),
+    api("GET", "/api/coach/worth").catch(() => null),
+  ]);
+  st.thisDen = status
+    ? {
+        state: status.state,
+        name: status.name,
+        neverStarted: status.neverStarted,
+      }
+    : null;
+  st.coachWorth = worth?.on && worth?.ranAt ? (worth.worth?.length ?? 0) : 0;
+  if (st.data) paintList();
+}
+
 async function refresh() {
   clearTimeout(st.timer);
   let listed = false;
@@ -75,6 +97,9 @@ async function refreshOnce() {
           if (changed) repaintNames();
         });
     }
+    if (!st.thisDenAt) await Promise.race([loadThisDen(), pause(1500)]);
+    else if (Date.now() - st.thisDenAt > THIS_DEN_EVERY_MS)
+      void loadThisDen();
     if (!st.groupsAt || Date.now() - st.groupsAt > GROUPS_EVERY_MS)
       void loadGroups();
     if (r.status === 401) {
@@ -139,22 +164,28 @@ const FOLLOW_FOR_MS = 15_000;
 function followAgents() {
   for (const p of [...st.panes.values()]) {
     const r = knowAgent(p);
-    if (!p.agent || p.closed || (r?.kind === "agent" && r.state === "running"))
+    const agent = p.agent ?? (r || p.wasShell ? undefined : p.label);
+    const ws = p.agent ? p.agentWs : p.workspace;
+    if (!agent || p.closed || (r?.kind === "agent" && r.state === "running"))
       continue;
     const next = st.data?.sessions?.find(
       (x) =>
         x.kind === "agent" &&
-        x.agent === p.agent &&
-        x.workspace === p.agentWs &&
+        x.agent === agent &&
+        x.workspace === ws &&
         x.id !== p.id &&
         x.state === "running",
     );
-    if (next && !st.panes.has(next.id)) retarget(p, next);
+    if (!next || st.panes.has(next.id)) continue;
+    p.agent = agent;
+    p.agentWs = ws;
+    retarget(p, next);
   }
 }
 
 function knowAgent(p) {
   const r = rowOf(p.id);
+  if (r?.kind === "session") p.wasShell = true;
   if (r?.kind === "agent" && r.agent) {
     p.agent = r.agent;
     p.agentWs = r.workspace;

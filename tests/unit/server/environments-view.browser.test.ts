@@ -164,9 +164,9 @@ describe("Environments (0.4.17)", () => {
       await p.goto(`${s!.base}/environments`);
       await p.waitForSelector('tr[data-svc="blog/blog"]');
       expect(await p.$('tr[data-svc="notes/notes"]')).toBeNull();
-      expect(
+      await until(() =>
         asked.some((u) => new URL(u).searchParams.get("workspace") === "south"),
-      ).toBe(true);
+      );
       const note =
         "Shows project south, as the top bar's View. Change it there.";
       expect(await p.textContent("#view-note")).toBe(note);

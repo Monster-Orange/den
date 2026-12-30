@@ -22,13 +22,12 @@ const record = (r: Rig) =>
 
 async function fromBefore(): Promise<Rig> {
   const r = await rig();
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "planner.md"),
     "---\nname: planner\n---\nYou plan.\n",
   );
-  r.config.personaPacks = ["personas"];
   r.deps.agentSandbox = (argv) => ({
     applied: true,
     tool: "test-box",

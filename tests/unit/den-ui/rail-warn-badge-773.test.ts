@@ -8,6 +8,7 @@ const item = (badge: {
   what?: "waiting";
   warn?: boolean;
   bad?: boolean;
+  ok?: boolean;
 }) =>
   navItemHtml(
     { id: "agents", label: "Agents", href: "/agents", group: "develop", badge },
@@ -22,6 +23,10 @@ describe("issue 773: a warn badge", () => {
     );
     expect(item({ n: 2 })).toContain('class="den-bdg"');
     expect(item({ n: 2, bad: true })).toContain('class="den-bdg bad"');
+  });
+
+  it("a badge with ok is .den-bdg.ok, the kit's green", () => {
+    expect(item({ n: 2, ok: true })).toContain('class="den-bdg ok"');
   });
 
   it("the kit's CSS fills it with the warn tone", () => {

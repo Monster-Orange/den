@@ -4,6 +4,7 @@ import {
   GATE_DEFAULTS,
   grants,
   passedBy,
+  queueOrder,
   type GateEntry,
 } from "../../../src/gate/rules.js";
 
@@ -52,17 +53,20 @@ describe("a waiting browser release run and a cpu ask made before it", () => {
     expect(grants([c0, rel], GATE_DEFAULTS, at(12))).toEqual(["rel"]);
   });
 
-  it("past the bound, the cpu ask keeps its place ahead of a release run that has waited less", () => {
+  it("past the bound, the cpu ask keeps its place in the queue but doesn't start", () => {
     const late = entry("late", "browser", 20, { release: true });
-    expect(grants([h1, c0, late], GATE_DEFAULTS, at(40))).toEqual(["c0"]);
+    const all = [h1, c0, late];
+    expect(queueOrder(all, GATE_DEFAULTS, at(40))[0]!.id).toBe("c0");
+    expect(grants(all, GATE_DEFAULTS, at(40))).toEqual([]);
   });
 
   it("issue 2695: once the release run has waited the bound too, no cpu run starts", () => {
     expect(grants([h1, c0, rel], GATE_DEFAULTS, at(40))).toEqual([]);
   });
 
-  it("at 0, today's order: the cpu ask goes first", () => {
-    expect(grants([h1, c0, rel], OFF, at(10))).toEqual(["c0"]);
+  it("at 0, the cpu ask is first in the queue and still doesn't start", () => {
+    expect(queueOrder([h1, c0, rel], OFF, at(10))[0]!.id).toBe("c0");
+    expect(grants([h1, c0, rel], OFF, at(10))).toEqual([]);
     expect(passedBy([h1, c0, rel], "rel", OFF, at(10))).toEqual([]);
   });
 
@@ -90,7 +94,9 @@ describe("a waiting browser release run and a cpu ask made before it", () => {
     });
     const late = entry("late", "cpu", 35);
     const r = entry("rel", "browser", 30, { release: true });
-    expect(grants([h1, old, r, late], GATE_DEFAULTS, at(40))).toEqual(["old"]);
+    const all = [h1, old, r, late];
+    expect(queueOrder(all, GATE_DEFAULTS, at(40))[0]!.id).toBe("old");
+    expect(grants(all, GATE_DEFAULTS, at(40))).toEqual([]);
   });
 });
 

@@ -72,11 +72,11 @@ describe("issue 1507: the OS sandbox keeps repos' secrets files and the cached s
 
   const onMac =
     process.platform === "darwin" &&
-    spawnSync("sandbox-exec", [
-      "-p",
-      "(version 1)(allow default)",
-      "/usr/bin/true",
-    ]).status === 0
+    spawnSync(
+      "sandbox-exec",
+      ["-p", "(version 1)(allow default)", "/usr/bin/true"],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    ).status === 0
       ? it
       : it.skip;
 
@@ -86,6 +86,8 @@ describe("issue 1507: the OS sandbox keeps repos' secrets files and the cached s
       const prof = macProfile(agentSandboxPolicy(input()));
       const run = (f: string) =>
         spawnSync("sandbox-exec", ["-p", prof, "/bin/cat", f], {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           cwd: repo,
           encoding: "utf8",
         });
@@ -93,6 +95,8 @@ describe("issue 1507: the OS sandbox keeps repos' secrets files and the cached s
       expect(run("./.STACK-SECRETS.YML").status).not.toBe(0);
       const sh = (cmd: string) =>
         spawnSync("sandbox-exec", ["-p", prof, "/bin/sh", "-c", cmd], {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
           cwd: repo,
           encoding: "utf8",
         });

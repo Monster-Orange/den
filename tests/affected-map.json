@@ -32,9 +32,87 @@
     "tests/unit/server/server-smoke.test.ts",
     "tests/unit/server/report-every-page.browser.test.ts",
     "tests/unit/server/ui-assets.test.ts",
-    "tests/unit/sign-in/route-classes.test.ts"
+    "tests/unit/sign-in/route-classes.test.ts",
+    "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/whats-new-links-3515.browser.test.ts": [
+      "packages/den-ui/src/whatsnew.js",
+      "packages/den-ui/src/whatsnew.css"
+    ],
+    "tests/unit/server/foot-label-3474.browser.test.ts": [
+      "packages/den-ui/src/dialog.css",
+      "src/page-kit/ui/dialog-den.js"
+    ],
+    "tests/unit/server/report-tap-3485.browser.test.ts": [
+      "packages/den-ui/src/dialog.css",
+      "src/page-kit/ui/dialog-den.js"
+    ],
+    "tests/unit/server/compose-container-log-3418.integration.test.ts": [
+      "src/projects/environment-manager/compose-container.ts",
+      "src/projects/environment-manager/service-container.ts",
+      "src/logs-audit/log-history.ts"
+    ],
+    "tests/unit/server/agent-reads-card-link-3424.browser.test.ts": [
+      "src/agents/read-allow-held.ts",
+      "src/ui/server/public/card-lines.js",
+      "src/ui/server/public/bell.js",
+      "src/page-frame/ui/shell.js"
+    ],
+    "tests/unit/server/agent-reads-row-3379.browser.test.ts": [
+      "src/agents/agent-reads-routes.ts",
+      "src/settings/ui/settings-ui-projects.js"
+    ],
+    "tests/unit/server/web-restart-3429.test.ts": [
+      "src/ui/server/web-restart.ts"
+    ],
+    "tests/unit/server/session-carry-3425.integration.test.ts": [
+      "src/sign-in/carry-session.ts",
+      "src/approvals/approval-routes.ts"
+    ],
+    "tests/unit/server/restart-moved-port-3408.browser.test.ts": [
+      "src/updates/ui/restart-den.js",
+      "src/ui/server/web-restart.ts"
+    ],
+    "tests/unit/server/den-own-log-3382.integration.test.ts": [
+      "src/logs-audit/den-own-log.ts",
+      "src/sessions/input.ts",
+      "src/mcp/read-tools.ts",
+      "src/ui/server/edge-proof-start.ts"
+    ],
+    "tests/unit/edge/edge-terminal-key.browser.test.ts": [
+      "src/edge/render.ts",
+      "src/ui/server/public/term-pane.js"
+    ],
+    "tests/unit/server/agents-phone-list-height-3376.browser.test.ts": [
+      "src/ui/server/public/agents.html"
+    ],
+    "tests/unit/server/coach-gaps-3137.integration.test.ts": [
+      "src/coach/web.ts",
+      "src/notifications/notification-routes.ts",
+      "src/notifications/notifications.ts"
+    ],
+    "tests/unit/server/account-pairs-2592.browser.test.ts": [
+      "src/ui/server/public/bell-row-acts.js",
+      "src/ui/server/public/bell-links.js",
+      "src/settings/ui/settings-ui-account-pairs.js"
+    ],
+    "tests/unit/server/account-pairs-web-2592.integration.test.ts": [
+      "src/agents/account-pairs.ts"
+    ],
+    "tests/unit/den-ui/menu-highlight-3228.browser.test.ts": [
+      "packages/den-ui/src/shell.css",
+      "src/page-frame/ui/shell.js"
+    ],
+    "tests/unit/server/agents-remove-dial-2224.browser.test.ts": [
+      "src/ui/server/public/agents-page.js",
+      "src/ui/server/public/agents-term.js"
+    ],
+    "tests/unit/server/page-load-2273.test.ts": [
+      "tests/unit/server/helpers/page-load.ts",
+      "tests/unit/server/helpers/signed-in.ts",
+      "tests/unit/server/helpers/settings-popup.ts"
+    ],
     "tests/unit/server/pane-keys-3168.browser.test.ts": [
       "src/ui/server/public/pane-keys.js",
       "src/ui/server/public/term-pane.js"
@@ -68,6 +146,11 @@
       "src/settings/ui/settings-popup.js",
       "src/ui/islands/**",
       "packages/den-ui/src/react/**"
+    ],
+    "tests/unit/den-ui/settings-styles-first.browser.test.ts": [
+      "src/settings/ui/popup-common.js",
+      "src/settings/ui/settings-popup.js",
+      "src/settings/ui/account-popup.js"
     ],
     "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
       "packages/den-ui/src/settings-shell.js",
@@ -218,6 +301,13 @@
       "src/shared/setting-changes.ts",
       "src/settings/ui/setting-lines.js",
       "src/settings/ui/settings-popup.js"
+    ],
+    "tests/unit/server/persona-copy-all-2474.browser.test.ts": [
+      "src/ui/server/public/persona-copy-all.js",
+      "src/ui/server/public/persona-pane.js",
+      "src/ui/server/public/persona-ui.css",
+      "src/agents/hub-persona-routes.ts",
+      "src/agents/hub-persona-copy-all.ts"
     ],
     "tests/unit/server/persona-pane-2344.browser.test.ts": [
       "src/ui/server/public/persona-pane.js",
@@ -501,6 +591,10 @@
     ],
     "tests/unit/den-ui/den-topbar-kit.browser.test.ts": [
       "src/page-frame/ui/header.js"
+    ],
+    "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts": [
+      "packages/den-ui/src/shell-html.js",
+      "packages/den-ui/src/shell.css"
     ],
     "tests/unit/edge/edge-proof-traefik.integration.test.ts": [
       "src/edge/proof.ts",
@@ -1077,7 +1171,8 @@
       "src/agents/agent-route-helpers.ts",
       "src/agents/agent-upkeep.ts",
       "src/agents/agent-config-routes.ts",
-      "src/shared/agents/runtime-search.ts"
+      "src/shared/agents/runtime-search.ts",
+      "src/hub-link/hub-persona-pane.ts"
     ],
     "tests/unit/server/start-prefill.browser.test.ts": [
       "src/ui/server/public/agents-page.js",
@@ -1203,6 +1298,9 @@
       "src/coach/coach-routes.ts",
       "src/ui/server/public/server-agent.html",
       "src/coach/ui/coach-tab.js"
+    ],
+    "tests/unit/server/toast-tap-1216.browser.test.ts": [
+      "src/page-frame/ui/shell.js"
     ],
     "tests/unit/server/toast-hold.browser.test.ts": [
       "src/page-frame/ui/shell.js"
@@ -1512,6 +1610,47 @@
     "tests/unit/server/ask-sheet-302.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "src/ui/server/public/persona-ui.css"
+    ],
+    "tests/unit/server/ask-terminal-1813.browser.test.ts": [
+      "src/sessions/session-routes.ts",
+      "src/sessions/sends-line.ts",
+      "src/ui/server/public/term-pane.js"
+    ],
+    "tests/unit/server/coach-menu-v4a.browser.test.ts": [
+      "src/coach/ui/coach-count.js",
+      "src/coach/coach-routes.ts",
+      "src/page-frame/ui/shell.js"
+    ],
+    "tests/unit/server/this-den-band-3137.browser.test.ts": [
+      "src/ui/server/public/agent-this-den.js",
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-data.js"
+    ],
+    "tests/unit/server/this-den-never-3137.browser.test.ts": [
+      "src/ui/server/public/agent-this-den.js",
+      "src/ui/server/public/server-agent-page.js"
+    ],
+    "tests/unit/server/phone-list-bar-302.browser.test.ts": [
+      "src/ui/server/public/phone-bar.js",
+      "src/page-frame/ui/phone-menu.js"
+    ],
+    "tests/unit/server/first-agent-2753.browser.test.ts": [
+      "src/ui/server/public/server-agent-page.js",
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-page.js",
+      "src/ui/server/public/agents-section.js",
+      "src/page-frame/ui/shell.js",
+      "src/ui/cli/server-agent-ops.ts",
+      "src/shared/agents/server-agent-problem.ts",
+      "src/sessions/session-routes.ts"
+    ],
+    "tests/unit/server/project-delete-stacks-3127.integration.test.ts": [
+      "src/projects/stacks/project-stop.ts",
+      "src/projects/workspace-routes.ts"
+    ],
+    "tests/unit/server/project-delete-stacks-3127.browser.test.ts": [
+      "src/ui/server/public/project-delete-stacks.js",
+      "src/ui/server/public/project-delete.js"
     ]
   },
   "subjectless": [],
@@ -1547,6 +1686,7 @@
         "src/ui/server/public/agents-term.js",
         "src/ui/server/public/agents-url.js",
         "src/ui/server/public/agents.html",
+        "src/ui/server/public/phone-bar.js",
         "src/ui/server/public/phone-screen.js",
         "src/ui/server/public/pty-refusal.js",
         "src/ui/server/public/term-drop.js",
@@ -1555,8 +1695,11 @@
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
+        "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -1588,9 +1731,11 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -1604,6 +1749,7 @@
         "tests/unit/server/agents-terminal.browser.test.ts",
         "tests/unit/server/agents-where.browser.test.ts",
         "tests/unit/server/alerts.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
@@ -1611,11 +1757,13 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -1632,18 +1780,22 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
@@ -1664,6 +1816,8 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
@@ -1690,6 +1844,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
@@ -1704,6 +1859,7 @@
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts"
       ],
       "why": "embed-connect.html"
@@ -1716,6 +1872,7 @@
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts"
       ],
       "why": "embed.html"
@@ -1736,6 +1893,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -1757,6 +1915,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts"
@@ -1774,6 +1933,7 @@
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -1835,6 +1995,7 @@
         "tests/unit/den-ui/report-visibility.browser.test.ts",
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-contract-aborted-2422.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
         "tests/unit/den-ui/settings-help-3183.browser.test.ts",
@@ -1848,20 +2009,27 @@
         "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
+        "tests/unit/den-ui/settings-tree-search-3375.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -1869,6 +2037,8 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
+        "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -1894,6 +2064,7 @@
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/graph-edges-flow.browser.test.ts",
         "tests/unit/server/graph-health-cards.browser.test.ts",
@@ -1912,7 +2083,9 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
+        "tests/unit/server/persona-copy-all-2474.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
@@ -1922,6 +2095,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
@@ -1951,6 +2125,7 @@
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/sign-out-everywhere.browser.test.ts",
@@ -1966,6 +2141,7 @@
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
@@ -1978,6 +2154,7 @@
       "run": [
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/kit-csp.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -1987,6 +2164,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2013,6 +2191,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
@@ -2021,8 +2200,10 @@
     {
       "when": [
         "src/coach/ui/coach-base.js",
+        "src/coach/ui/coach-count.js",
         "src/coach/ui/coach-improve.js",
         "src/coach/ui/coach-tab.js",
+        "src/coach/ui/coach-words.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
       ],
@@ -2033,14 +2214,18 @@
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-terminal.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/delete-default-2729.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
+        "tests/unit/server/foot-label-3474.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
@@ -2052,14 +2237,20 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/report-tap-3485.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
+        "tests/unit/server/toast-tap-1216.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts"
       ],
       "why": "server-agent.html"
@@ -2070,6 +2261,7 @@
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/alerts.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
@@ -2077,10 +2269,12 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/busy-popup.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
@@ -2099,6 +2293,7 @@
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/scope-retry-1051.browser.test.ts",
@@ -2128,6 +2323,8 @@
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -2147,6 +2344,7 @@
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/foot-label-3474.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
@@ -2157,6 +2355,7 @@
         "tests/unit/server/pair-unseen.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
@@ -2167,10 +2366,12 @@
         "tests/unit/server/settings-hub-link-all.browser.test.ts",
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-q-focus-2945.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
         "tests/unit/sign-in/session-cookie-lax.browser.test.ts"
       ],
@@ -2192,6 +2393,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/verify-page.browser.test.ts",
@@ -2204,8 +2406,11 @@
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
+        "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -2237,9 +2442,11 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2253,6 +2460,7 @@
         "tests/unit/server/agents-terminal.browser.test.ts",
         "tests/unit/server/agents-where.browser.test.ts",
         "tests/unit/server/alerts.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
@@ -2260,11 +2468,13 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -2281,18 +2491,22 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
@@ -2313,6 +2527,8 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
@@ -2348,6 +2564,7 @@
         "tests/unit/den-ui/list-bars-kit.browser.test.ts",
         "tests/unit/den-ui/list-row-kit.browser.test.ts",
         "tests/unit/den-ui/markdown-editor.browser.test.ts",
+        "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
         "tests/unit/den-ui/nav-inventory.browser.test.ts",
         "tests/unit/den-ui/pager-kit.browser.test.ts",
         "tests/unit/den-ui/panel-fold-switch-kit.browser.test.ts",
@@ -2362,6 +2579,7 @@
         "tests/unit/den-ui/report-visibility.browser.test.ts",
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-contract-aborted-2422.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
         "tests/unit/den-ui/settings-help-3183.browser.test.ts",
@@ -2375,25 +2593,246 @@
         "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
+        "tests/unit/den-ui/settings-tree-search-3375.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
+        "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-mode-page.browser.test.ts",
+        "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins-server.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
+        "tests/unit/server/agent-reads-row-3379.browser.test.ts",
+        "tests/unit/server/agent-runtimes.browser.test.ts",
+        "tests/unit/server/agent-screen-302.browser.test.ts",
+        "tests/unit/server/agent-start-ready.browser.test.ts",
+        "tests/unit/server/agent-view.browser.test.ts",
+        "tests/unit/server/agents-ag14.browser.test.ts",
+        "tests/unit/server/agents-calm-cards.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-2945.browser.test.ts",
+        "tests/unit/server/agents-cap-alert-language-3003.browser.test.ts",
+        "tests/unit/server/agents-compacting.browser.test.ts",
+        "tests/unit/server/agents-double-click.browser.test.ts",
+        "tests/unit/server/agents-drag.browser.test.ts",
+        "tests/unit/server/agents-drop.browser.test.ts",
+        "tests/unit/server/agents-exited-shell.browser.test.ts",
+        "tests/unit/server/agents-full-window.browser.test.ts",
+        "tests/unit/server/agents-helpers-badge.browser.test.ts",
+        "tests/unit/server/agents-helpers.browser.test.ts",
+        "tests/unit/server/agents-hub-work.browser.test.ts",
+        "tests/unit/server/agents-keep-issue-2619.browser.test.ts",
+        "tests/unit/server/agents-layout.browser.test.ts",
+        "tests/unit/server/agents-list-view.browser.test.ts",
+        "tests/unit/server/agents-mark-seen.browser.test.ts",
+        "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
+        "tests/unit/server/agents-order-error-width.browser.test.ts",
+        "tests/unit/server/agents-pane-pty-size.browser.test.ts",
+        "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
+        "tests/unit/server/agents-project-names.browser.test.ts",
+        "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
+        "tests/unit/server/agents-rotation-callout.browser.test.ts",
+        "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-scope.browser.test.ts",
+        "tests/unit/server/agents-signin.browser.test.ts",
+        "tests/unit/server/agents-states-773.browser.test.ts",
+        "tests/unit/server/agents-sub-stopped-2847.browser.test.ts",
+        "tests/unit/server/agents-subagents.browser.test.ts",
+        "tests/unit/server/agents-tab-strip.browser.test.ts",
+        "tests/unit/server/agents-tab.browser.test.ts",
+        "tests/unit/server/agents-term-size.browser.test.ts",
+        "tests/unit/server/agents-terminal.browser.test.ts",
+        "tests/unit/server/agents-where.browser.test.ts",
+        "tests/unit/server/alerts.browser.test.ts",
+        "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
+        "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
+        "tests/unit/server/ask-sheet-302.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
+        "tests/unit/server/bell-allow-review.browser.test.ts",
+        "tests/unit/server/bell-decide-746.browser.test.ts",
+        "tests/unit/server/bell-mark-all-1339.browser.test.ts",
+        "tests/unit/server/bell-needs-you.browser.test.ts",
+        "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
+        "tests/unit/server/bell-row.browser.test.ts",
+        "tests/unit/server/bell-v6.browser.test.ts",
+        "tests/unit/server/bell.browser.test.ts",
+        "tests/unit/server/bring-in.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
+        "tests/unit/server/config-invalid-page.browser.test.ts",
+        "tests/unit/server/confirm-busy.browser.test.ts",
+        "tests/unit/server/csrf-stream-restart.browser.test.ts",
+        "tests/unit/server/d17-claim.browser.test.ts",
+        "tests/unit/server/d67-remote-approve.browser.test.ts",
+        "tests/unit/server/default-label-2729.browser.test.ts",
+        "tests/unit/server/delete-default-2729.browser.test.ts",
+        "tests/unit/server/dialogs-centred.browser.test.ts",
+        "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
+        "tests/unit/server/draft-hold-1311.browser.test.ts",
+        "tests/unit/server/embed-frame.browser.test.ts",
+        "tests/unit/server/empty-project-2888.browser.test.ts",
+        "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
+        "tests/unit/server/fresh-create-ui.browser.test.ts",
+        "tests/unit/server/gate-chip.browser.test.ts",
+        "tests/unit/server/graph-edges-flow.browser.test.ts",
+        "tests/unit/server/graph-health-cards.browser.test.ts",
+        "tests/unit/server/graph-many-groups.browser.test.ts",
+        "tests/unit/server/graph-popout-837.browser.test.ts",
+        "tests/unit/server/i18n-layout.browser.test.ts",
+        "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
+        "tests/unit/server/kit-dialog.browser.test.ts",
+        "tests/unit/server/light-contrast.browser.test.ts",
+        "tests/unit/server/lk0-sudo.browser.test.ts",
+        "tests/unit/server/local-dev-output-panel.browser.test.ts",
+        "tests/unit/server/local-dev-room.browser.test.ts",
+        "tests/unit/server/mark-seen-gap-2905.browser.test.ts",
+        "tests/unit/server/mode-layers.browser.test.ts",
+        "tests/unit/server/my-reports.browser.test.ts",
+        "tests/unit/server/no-services-repo-projects.browser.test.ts",
+        "tests/unit/server/no-standing-view-2435.browser.test.ts",
+        "tests/unit/server/one-url-per-module.browser.test.ts",
+        "tests/unit/server/page-height-283.browser.test.ts",
+        "tests/unit/server/page-trace-2301.browser.test.ts",
+        "tests/unit/server/pane-ime.browser.test.ts",
+        "tests/unit/server/pane-keys-3168.browser.test.ts",
+        "tests/unit/server/pane-reconnect.browser.test.ts",
+        "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-copy-all-2474.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
+        "tests/unit/server/pin-tuple.browser.test.ts",
+        "tests/unit/server/poc-link-3117.browser.test.ts",
+        "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/popup-footer.browser.test.ts",
+        "tests/unit/server/project-colours.browser.test.ts",
+        "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
+        "tests/unit/server/project-mcp-row.browser.test.ts",
+        "tests/unit/server/project-mode.browser.test.ts",
+        "tests/unit/server/rail-lit.browser.test.ts",
+        "tests/unit/server/report-dialog.browser.test.ts",
+        "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/report-everywhere.browser.test.ts",
+        "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
+        "tests/unit/server/restart-all-queued-2878.browser.test.ts",
+        "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
+        "tests/unit/server/resume-always-2852.browser.test.ts",
+        "tests/unit/server/runs-bar-band-283.browser.test.ts",
+        "tests/unit/server/runtime-link-focus.browser.test.ts",
+        "tests/unit/server/sec1a-cross-origin.browser.test.ts",
+        "tests/unit/server/sec1b-signin.browser.test.ts",
+        "tests/unit/server/sec2a-github-steps.browser.test.ts",
+        "tests/unit/server/sec2a-identity.browser.test.ts",
+        "tests/unit/server/sec2a-pair.browser.test.ts",
+        "tests/unit/server/sec2a-signin.browser.test.ts",
+        "tests/unit/server/server-agent-links-1811.browser.test.ts",
+        "tests/unit/server/server-agent.browser.test.ts",
+        "tests/unit/server/service-panel.browser.test.ts",
+        "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
+        "tests/unit/server/settings-anchor.browser.test.ts",
+        "tests/unit/server/settings-cli-rows.browser.test.ts",
+        "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-hub-github.browser.test.ts",
+        "tests/unit/server/settings-hub-link-all.browser.test.ts",
+        "tests/unit/server/settings-hub-project.browser.test.ts",
+        "tests/unit/server/settings-hub-review.browser.test.ts",
+        "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
+        "tests/unit/server/settings-pressed.browser.test.ts",
+        "tests/unit/server/settings-project-name.browser.test.ts",
+        "tests/unit/server/settings-react-agents-2947.browser.test.ts",
+        "tests/unit/server/settings-react-panes-2947.browser.test.ts",
+        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
+        "tests/unit/server/settings-signin.browser.test.ts",
+        "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
+        "tests/unit/server/shell-close.browser.test.ts",
+        "tests/unit/server/shell-hub-rail.browser.test.ts",
+        "tests/unit/server/shell-poll-in-flight.browser.test.ts",
+        "tests/unit/server/shell-rail.browser.test.ts",
+        "tests/unit/server/sign-out-everywhere.browser.test.ts",
+        "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
+        "tests/unit/server/signin-this-machine.browser.test.ts",
+        "tests/unit/server/signin-token-nostore.browser.test.ts",
+        "tests/unit/server/signin-token.browser.test.ts",
+        "tests/unit/server/size-claim-1724.browser.test.ts",
+        "tests/unit/server/start-dialog-inputs-2827.browser.test.ts",
+        "tests/unit/server/start-dialog.browser.test.ts",
+        "tests/unit/server/start-prefill.browser.test.ts",
+        "tests/unit/server/start-resume-hold.browser.test.ts",
+        "tests/unit/server/start-skills-2763.browser.test.ts",
+        "tests/unit/server/start-skills-modes-2763.browser.test.ts",
+        "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stopped-names-2890.browser.test.ts",
+        "tests/unit/server/term-touch-302.browser.test.ts",
+        "tests/unit/server/terminal-rail.browser.test.ts",
+        "tests/unit/server/terminal-recent.browser.test.ts",
+        "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
+        "tests/unit/server/time-zone.browser.test.ts",
+        "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
+        "tests/unit/server/topbar.browser.test.ts",
+        "tests/unit/server/update-pill.browser.test.ts",
+        "tests/unit/server/view-switch-2869.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
+        "tests/unit/server/workspace-delete-agents.browser.test.ts",
+        "tests/unit/server/workspace-health-unfocused.browser.test.ts",
+        "tests/unit/server/workspaces-agents.browser.test.ts",
+        "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/test-infra/find-and-wait.browser.test.ts"
+      ],
+      "why": "agents.html, local-dev.html"
+    },
+    {
+      "when": ["src/ui/server/public/agent-this-den.js"],
+      "run": [
+        "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
+        "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
+        "tests/unit/den-ui/nav-inventory.browser.test.ts",
+        "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
+        "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
+        "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
+        "tests/unit/features/features-nav.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
+        "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -2425,9 +2864,11 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2441,12 +2882,8 @@
         "tests/unit/server/agents-terminal.browser.test.ts",
         "tests/unit/server/agents-where.browser.test.ts",
         "tests/unit/server/alerts.browser.test.ts",
-        "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
-        "tests/unit/server/approval-dialog.browser.test.ts",
-        "tests/unit/server/approve-over-settings.browser.test.ts",
-        "tests/unit/server/ask-sheet-302.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
-        "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row-modified-click-3004.browser.test.ts",
@@ -2454,37 +2891,28 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
-        "tests/unit/server/config-invalid-page.browser.test.ts",
-        "tests/unit/server/confirm-busy.browser.test.ts",
+        "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
+        "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
-        "tests/unit/server/d17-claim.browser.test.ts",
-        "tests/unit/server/d67-remote-approve.browser.test.ts",
-        "tests/unit/server/default-label-2729.browser.test.ts",
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/empty-project-2888.browser.test.ts",
-        "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
+        "tests/unit/server/foot-label-3474.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
-        "tests/unit/server/graph-edges-flow.browser.test.ts",
-        "tests/unit/server/graph-health-cards.browser.test.ts",
-        "tests/unit/server/graph-many-groups.browser.test.ts",
-        "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
-        "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
-        "tests/unit/server/lk0-sudo.browser.test.ts",
-        "tests/unit/server/local-dev-output-panel.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/mark-seen-gap-2905.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
-        "tests/unit/server/no-services-repo-projects.browser.test.ts",
         "tests/unit/server/no-standing-view-2435.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
@@ -2493,63 +2921,35 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
-        "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
-        "tests/unit/server/poc-link-3117.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
-        "tests/unit/server/project-mcp-row.browser.test.ts",
-        "tests/unit/server/project-mode.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
-        "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/report-tap-3485.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
-        "tests/unit/server/runtime-link-focus.browser.test.ts",
-        "tests/unit/server/sec1a-cross-origin.browser.test.ts",
-        "tests/unit/server/sec1b-signin.browser.test.ts",
-        "tests/unit/server/sec2a-github-steps.browser.test.ts",
-        "tests/unit/server/sec2a-identity.browser.test.ts",
-        "tests/unit/server/sec2a-pair.browser.test.ts",
-        "tests/unit/server/sec2a-signin.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
+        "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
+        "tests/unit/server/server-agent-theme-2750.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
-        "tests/unit/server/services-workspace-exec.browser.test.ts",
-        "tests/unit/server/setting-lines-2358.browser.test.ts",
-        "tests/unit/server/settings-anchor.browser.test.ts",
-        "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/settings-hub-github.browser.test.ts",
-        "tests/unit/server/settings-hub-link-all.browser.test.ts",
-        "tests/unit/server/settings-hub-project.browser.test.ts",
-        "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
-        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
-        "tests/unit/server/settings-pressed.browser.test.ts",
-        "tests/unit/server/settings-project-name.browser.test.ts",
-        "tests/unit/server/settings-react-agents-2947.browser.test.ts",
-        "tests/unit/server/settings-react-panes-2947.browser.test.ts",
-        "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
-        "tests/unit/server/settings-signin.browser.test.ts",
-        "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
-        "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
-        "tests/unit/server/sign-out-everywhere.browser.test.ts",
-        "tests/unit/server/signin-accounts.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
-        "tests/unit/server/signin-this-machine.browser.test.ts",
-        "tests/unit/server/signin-token-nostore.browser.test.ts",
-        "tests/unit/server/signin-token.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
         "tests/unit/server/start-dialog-inputs-2827.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
@@ -2563,18 +2963,17 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
+        "tests/unit/server/toast-tap-1216.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
-        "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
-        "tests/unit/server/workspace-health-unfocused.browser.test.ts",
-        "tests/unit/server/workspaces-agents.browser.test.ts",
-        "tests/unit/server/workspaces-page.browser.test.ts",
-        "tests/unit/test-infra/find-and-wait.browser.test.ts"
+        "tests/unit/server/workspaces-agents.browser.test.ts"
       ],
-      "why": "agents.html, local-dev.html"
+      "why": "agents.html, server-agent.html"
     },
     {
       "when": ["src/ui/server/public/view-scope.js"],
@@ -2594,6 +2993,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2604,12 +3004,15 @@
     {
       "when": [
         "src/page-frame/ui/header.js",
+        "src/page-frame/ui/phone-menu.js",
         "src/page-kit/ui/den-kit.js",
         "src/page-kit/ui/popover.js",
         "src/shared/health/rollup-rule.js",
+        "src/ui/server/public/bell-coach.js",
         "src/ui/server/public/bell-links.js",
         "src/ui/server/public/bell-row-acts.js",
         "src/ui/server/public/bell.js",
+        "src/ui/server/public/card-lines.js",
         "src/ui/server/public/health-fit.js",
         "src/ui/server/public/health-rollup.js",
         "src/ui/server/public/log-source.js",
@@ -2646,6 +3049,7 @@
         "tests/unit/den-ui/list-bars-kit.browser.test.ts",
         "tests/unit/den-ui/list-row-kit.browser.test.ts",
         "tests/unit/den-ui/markdown-editor.browser.test.ts",
+        "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
         "tests/unit/den-ui/nav-inventory.browser.test.ts",
         "tests/unit/den-ui/pager-kit.browser.test.ts",
         "tests/unit/den-ui/panel-fold-switch-kit.browser.test.ts",
@@ -2660,6 +3064,7 @@
         "tests/unit/den-ui/report-visibility.browser.test.ts",
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-contract-aborted-2422.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
         "tests/unit/den-ui/settings-help-3183.browser.test.ts",
@@ -2673,21 +3078,28 @@
         "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
+        "tests/unit/den-ui/settings-tree-search-3375.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -2698,6 +3110,8 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
+        "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -2723,9 +3137,11 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2743,6 +3159,7 @@
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/ask-sheet-302.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -2754,6 +3171,7 @@
         "tests/unit/server/bring-in.browser.test.ts",
         "tests/unit/server/busy-popup.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
@@ -2771,6 +3189,8 @@
         "tests/unit/server/environments-dead-host.browser.test.ts",
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
+        "tests/unit/server/foot-label-3474.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/graph-edges-flow.browser.test.ts",
@@ -2800,7 +3220,9 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-copy-all-2474.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -2809,6 +3231,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -2817,9 +3240,12 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/report-tap-3485.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
@@ -2855,6 +3281,7 @@
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
@@ -2878,8 +3305,11 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
+        "tests/unit/server/toast-tap-1216.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts",
@@ -2888,6 +3318,7 @@
         "tests/unit/server/verify-schedules.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
@@ -2917,6 +3348,7 @@
         "src/settings/ui/settings-rot-pick.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-coach.js",
         "src/settings/ui/settings-rows-gate-hold.js",
         "src/settings/ui/settings-rows-gate.js",
         "src/settings/ui/settings-rows-github.js",
@@ -2925,6 +3357,7 @@
         "src/settings/ui/settings-rows-server.js",
         "src/settings/ui/settings-rows-signin.js",
         "src/settings/ui/settings-ui-access.js",
+        "src/settings/ui/settings-ui-account-pairs.js",
         "src/settings/ui/settings-ui-address.js",
         "src/settings/ui/settings-ui-agents-kept.js",
         "src/settings/ui/settings-ui-devices.js",
@@ -2947,12 +3380,14 @@
         "src/ui/server/public/alerts.js",
         "src/ui/server/public/appearance.js",
         "src/ui/server/public/den-sw.js",
+        "src/ui/server/public/persona-copy-all.js",
         "src/ui/server/public/persona-form.js",
         "src/ui/server/public/persona-model.js",
         "src/ui/server/public/persona-pane.js",
         "src/ui/server/public/persona-ui.css",
         "src/ui/server/public/persona-ui.js",
         "src/ui/server/public/project-colour-picker.js",
+        "src/ui/server/public/project-delete-stacks.js",
         "src/ui/server/public/project-delete-step.js",
         "src/ui/server/public/project-delete.js",
         "src/ui/server/public/shell-pick.js",
@@ -2986,6 +3421,7 @@
         "tests/unit/den-ui/list-bars-kit.browser.test.ts",
         "tests/unit/den-ui/list-row-kit.browser.test.ts",
         "tests/unit/den-ui/markdown-editor.browser.test.ts",
+        "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
         "tests/unit/den-ui/nav-inventory.browser.test.ts",
         "tests/unit/den-ui/pager-kit.browser.test.ts",
         "tests/unit/den-ui/panel-fold-switch-kit.browser.test.ts",
@@ -3000,6 +3436,7 @@
         "tests/unit/den-ui/report-visibility.browser.test.ts",
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-contract-aborted-2422.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
         "tests/unit/den-ui/settings-help-3183.browser.test.ts",
@@ -3013,21 +3450,28 @@
         "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
+        "tests/unit/den-ui/settings-tree-search-3375.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -3038,6 +3482,8 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
+        "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -3063,9 +3509,11 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -3083,6 +3531,7 @@
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/ask-sheet-302.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -3095,6 +3544,7 @@
         "tests/unit/server/busy-popup.browser.test.ts",
         "tests/unit/server/busy-request-ledger.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
@@ -3112,6 +3562,8 @@
         "tests/unit/server/environments-dead-host.browser.test.ts",
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
+        "tests/unit/server/foot-label-3474.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/graph-edges-flow.browser.test.ts",
@@ -3142,7 +3594,9 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-copy-all-2474.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -3151,6 +3605,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -3159,9 +3614,12 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/report-tap-3485.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
@@ -3198,6 +3656,7 @@
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
@@ -3221,8 +3680,11 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
+        "tests/unit/server/toast-tap-1216.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts",
@@ -3231,6 +3693,7 @@
         "tests/unit/server/verify-schedules.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
@@ -3289,6 +3752,7 @@
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
@@ -3321,6 +3785,7 @@
         "tests/unit/agents/trust-prompt-wait.test.ts",
         "tests/unit/cli/config-keys-in-settings.test.ts",
         "tests/unit/coach/coach-on-by-default-801.test.ts",
+        "tests/unit/coach/denials-once-3379.test.ts",
         "tests/unit/gates/box-default-1033.test.ts",
         "tests/unit/gates/classes-803.test.ts",
         "tests/unit/gates/gate-cpu-hold-load-1009.test.ts",
@@ -3349,6 +3814,7 @@
         "tests/unit/server/issue-819-device-approval-words.test.ts",
         "tests/unit/server/issue-868-signin-methods.test.ts",
         "tests/unit/server/lead-routing.test.ts",
+        "tests/unit/server/page-load-2273.test.ts",
         "tests/unit/server/picker-no-cli-tag-897.test.ts",
         "tests/unit/server/project-wording.test.ts",
         "tests/unit/server/pty-refusal.test.ts",
@@ -3459,10 +3925,12 @@
         "tests/unit/cli/repo-add-no-run.integration.test.ts",
         "tests/unit/cli/repo-add.integration.test.ts",
         "tests/unit/cli/up-multi-service-dep.integration.test.ts",
+        "tests/unit/den-ask/den-ask-named-agent-3388.test.ts",
         "tests/unit/den-ui/attention-kit.test.ts",
         "tests/unit/den-ui/mock-template-2996.test.ts",
         "tests/unit/den-ui/site-head-kit.test.ts",
         "tests/unit/den-ui/sketch-theme-788.test.ts",
+        "tests/unit/edge/adopted-web-2744.test.ts",
         "tests/unit/edge/ca.test.ts",
         "tests/unit/gates/pw-guard-export-1010.test.ts",
         "tests/unit/hub-link/hub-binding.test.ts",
@@ -3499,10 +3967,12 @@
         "tests/unit/server/settings-hub-review.test.ts",
         "tests/unit/server/term-input.test.ts",
         "tests/unit/server/update-security.test.ts",
+        "tests/unit/shared/github-watch/runs-owed-3462.test.ts",
         "tests/unit/shared/github-watch/watcher.test.ts",
         "tests/unit/test-infra/brittle-prose-2208.test.ts",
         "tests/unit/test-infra/brittle-ratchet.test.ts",
         "tests/unit/test-infra/brittle-weekly-841.test.ts",
+        "tests/unit/test-infra/gate-1631-fold-runner.test.ts",
         "tests/unit/test-infra/gate-evidence.test.ts",
         "tests/unit/verify/verify-plan.test.ts"
       ],
@@ -3558,6 +4028,8 @@
         "tests/unit/den-ui/dialog-contract-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
+        "tests/unit/den-ui/foot-label-3474.browser.test.ts",
+        "tests/unit/den-ui/foot-tap-2376.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -3571,6 +4043,7 @@
         "tests/unit/den-ui/list-bars-kit.browser.test.ts",
         "tests/unit/den-ui/list-row-kit.browser.test.ts",
         "tests/unit/den-ui/markdown-editor.browser.test.ts",
+        "tests/unit/den-ui/menu-highlight-3228.browser.test.ts",
         "tests/unit/den-ui/nav-inventory.browser.test.ts",
         "tests/unit/den-ui/pager-kit.browser.test.ts",
         "tests/unit/den-ui/panel-fold-switch-kit.browser.test.ts",
@@ -3586,6 +4059,7 @@
         "tests/unit/den-ui/report-visibility.browser.test.ts",
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-contract-aborted-2422.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-footer-kinds-2946.browser.test.ts",
         "tests/unit/den-ui/settings-help-3183.browser.test.ts",
@@ -3601,22 +4075,29 @@
         "tests/unit/den-ui/settings-save-2946.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-styles-first.browser.test.ts",
+        "tests/unit/den-ui/settings-tree-search-3375.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/suggestions-menu-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/top-bar-phone-3091.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/edge/edge-terminal-key.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/gates/hub-origin-2623.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/coach-page-3137.browser.test.ts",
         "tests/unit/islands/pane-2947.browser.test.ts",
         "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/scripts/doc-shots-guard.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/account-settings-contract.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -3627,6 +4108,8 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
+        "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -3652,9 +4135,11 @@
         "tests/unit/server/agents-order-error-width.browser.test.ts",
         "tests/unit/server/agents-pane-pty-size.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/agents-remove-all-1086.browser.test.ts",
+        "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -3672,6 +4157,7 @@
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/ask-sheet-302.browser.test.ts",
+        "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -3684,6 +4170,7 @@
         "tests/unit/server/busy-popup.browser.test.ts",
         "tests/unit/server/busy-request-ledger.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
+        "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
@@ -3701,6 +4188,8 @@
         "tests/unit/server/environments-dead-host.browser.test.ts",
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/first-agent-2753.browser.test.ts",
+        "tests/unit/server/foot-label-3474.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/graph-edges-flow.browser.test.ts",
@@ -3731,7 +4220,9 @@
         "tests/unit/server/pane-keys-3168.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-copy-all-2474.browser.test.ts",
         "tests/unit/server/persona-pane-2344.browser.test.ts",
+        "tests/unit/server/phone-list-bar-302.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -3740,6 +4231,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-delete-keep-2871.browser.test.ts",
+        "tests/unit/server/project-delete-stacks-3127.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -3748,9 +4240,12 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/report-tap-3485.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resize-loop-log-3339.browser.test.ts",
         "tests/unit/server/restart-all-queued-2878.browser.test.ts",
         "tests/unit/server/restart-all-real-2878.browser.test.ts",
+        "tests/unit/server/restart-moved-port-3408.browser.test.ts",
         "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
@@ -3787,6 +4282,7 @@
         "tests/unit/server/settings-react-tests-pane-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/settings-word-links-3493.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
@@ -3810,8 +4306,11 @@
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/this-den-band-3137.browser.test.ts",
+        "tests/unit/server/this-den-never-3137.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
+        "tests/unit/server/toast-tap-1216.browser.test.ts",
         "tests/unit/server/topbar-names-2749.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
@@ -3821,6 +4320,7 @@
         "tests/unit/server/verify-schedules.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
+        "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
@@ -3854,6 +4354,7 @@
         "tests/unit/server/issue-1333-pair-dialog.test.ts",
         "tests/unit/server/issue-819-device-approval-words.test.ts",
         "tests/unit/server/issue-868-signin-methods.test.ts",
+        "tests/unit/server/page-load-2273.test.ts",
         "tests/unit/server/project-wording.test.ts",
         "tests/unit/server/public-tokens-parse.test.ts",
         "tests/unit/server/report-popups-static.test.ts",
@@ -3910,11 +4411,15 @@
         "tests/unit/test-infra/gate-142-runner.test.ts",
         "tests/unit/test-infra/gate-142-stubs.test.ts",
         "tests/unit/test-infra/gate-143-runner.test.ts",
+        "tests/unit/test-infra/gate-1631-fold-runner.test.ts",
         "tests/unit/test-infra/gate-1668-clauses.test.ts",
         "tests/unit/test-infra/gate-2276-clauses.test.ts",
+        "tests/unit/test-infra/gate-2451.test.ts",
         "tests/unit/test-infra/gate-252-runner.test.ts",
         "tests/unit/test-infra/gate-2567-clauses.test.ts",
         "tests/unit/test-infra/gate-2886.test.ts",
+        "tests/unit/test-infra/gate-2978-actor.test.ts",
+        "tests/unit/test-infra/gate-340-runner.test.ts",
         "tests/unit/test-infra/gate-380-runner.test.ts",
         "tests/unit/test-infra/gate-402-clauses.test.ts",
         "tests/unit/test-infra/gate-415-runner.test.ts",
@@ -3935,9 +4440,14 @@
         "tests/unit/test-infra/gate-701-659-runner.test.ts",
         "tests/unit/test-infra/gate-746-ask-inside.test.ts",
         "tests/unit/test-infra/gate-746-teardown-1293.test.ts",
+        "tests/unit/test-infra/gate-750-mark-runner.test.ts",
         "tests/unit/test-infra/gate-828.test.ts",
+        "tests/unit/test-infra/gate-93-1631-teardown.test.ts",
         "tests/unit/test-infra/gate-93-bell-state-1905.test.ts",
+        "tests/unit/test-infra/gate-93-open-runner.test.ts",
+        "tests/unit/test-infra/gate-93-peek-runner.test.ts",
         "tests/unit/test-infra/gate-93-pointer.test.ts",
+        "tests/unit/test-infra/gate-93-scroll-runner.test.ts",
         "tests/unit/test-infra/gate-974-probes.test.ts",
         "tests/unit/test-infra/gate-checks.test.ts",
         "tests/unit/test-infra/gate-cli-json-840.test.ts",
@@ -3946,13 +4456,18 @@
         "tests/unit/test-infra/gate-expect-shape.test.ts",
         "tests/unit/test-infra/gate-fixture-project-1215.test.ts",
         "tests/unit/test-infra/gate-json-fail-840.test.ts",
+        "tests/unit/test-infra/gate-legacy-default-dialog-2474.test.ts",
+        "tests/unit/test-infra/gate-persona-copy-2474.test.ts",
         "tests/unit/test-infra/gate-readonly-modules.test.ts"
       ],
       "why": "the live checks' own tests (runners, shape, clauses)"
     },
     {
       "when": ["tests/fixtures/agent-screens/**"],
-      "run": ["tests/unit/agents/screen-rules.test.ts"],
+      "run": [
+        "tests/unit/agents/question-screen-3182.test.ts",
+        "tests/unit/agents/screen-rules.test.ts"
+      ],
       "why": "tests that read tests/fixtures/agent-screens/"
     },
     {
@@ -3960,6 +4475,7 @@
       "run": [
         "tests/unit/agents/agent-input-state.test.ts",
         "tests/unit/agents/input-box-3168.test.ts",
+        "tests/unit/agents/question-screen-3182.test.ts",
         "tests/unit/agents/screen-rules.test.ts",
         "tests/unit/agents/trust-prompt-capture.test.ts"
       ],
@@ -3973,6 +4489,11 @@
         "tests/unit/server/agents-helpers.browser.test.ts"
       ],
       "why": "tests that read tests/fixtures/claude-helpers/"
+    },
+    {
+      "when": ["tests/fixtures/codex-screens/**"],
+      "run": ["tests/unit/agents/captured-screens-3210.test.ts"],
+      "why": "tests that read tests/fixtures/codex-screens/"
     },
     {
       "when": ["tests/fixtures/edge/**"],
@@ -4002,6 +4523,11 @@
         "tests/unit/hub-link/hub-project-sync.test.ts"
       ],
       "why": "tests that read tests/fixtures/hub-coverage/"
+    },
+    {
+      "when": ["tests/fixtures/outbox/**"],
+      "run": ["tests/unit/outbox/wrapped-text-3203.test.ts"],
+      "why": "tests that read tests/fixtures/outbox/"
     },
     {
       "when": ["tests/fixtures/plugins/**"],
@@ -4063,7 +4589,10 @@
     },
     {
       "when": ["scripts/build-islands.mjs"],
-      "run": ["tests/unit/islands/islands-build-2947.test.ts"],
+      "run": [
+        "tests/unit/islands/islands-build-2947.test.ts",
+        "tests/unit/server/coach-island-3137.test.ts"
+      ],
       "why": "tests that run scripts/build-islands.mjs"
     },
     {
@@ -4085,6 +4614,11 @@
       "why": "tests that run scripts/changelog-line.mjs"
     },
     {
+      "when": ["scripts/check-dev-tag-items.mjs"],
+      "run": ["tests/unit/scripts/check-dev-tag-items.test.ts"],
+      "why": "tests that run scripts/check-dev-tag-items.mjs"
+    },
+    {
       "when": ["scripts/check-islands-size.mjs"],
       "run": ["tests/unit/islands/islands-build-2947.test.ts"],
       "why": "tests that run scripts/check-islands-size.mjs"
@@ -4093,6 +4627,11 @@
       "when": ["scripts/check-no-raw-fetch.mjs"],
       "run": ["tests/unit/islands/no-raw-fetch-2947.test.ts"],
       "why": "tests that run scripts/check-no-raw-fetch.mjs"
+    },
+    {
+      "when": ["scripts/check-packed-islands.mjs"],
+      "run": ["tests/unit/distribution/pack-islands-3318.test.ts"],
+      "why": "tests that run scripts/check-packed-islands.mjs"
     },
     {
       "when": ["scripts/ci-force-all.mjs"],
@@ -4299,6 +4838,16 @@
       "why": "tests that run scripts/release-dry-run.mjs"
     },
     {
+      "when": ["scripts/release-gates-same.mjs"],
+      "run": ["tests/unit/test-infra/release-gates-same.test.ts"],
+      "why": "tests that run scripts/release-gates-same.mjs"
+    },
+    {
+      "when": ["scripts/release-pages-check.mjs"],
+      "run": ["tests/unit/test-infra/release-pages-check.test.ts"],
+      "why": "tests that run scripts/release-pages-check.mjs"
+    },
+    {
       "when": ["scripts/release-promote.sh"],
       "run": [
         "tests/unit/test-infra/release-promote-workflow.test.ts",
@@ -4310,6 +4859,7 @@
       "when": ["scripts/release-quarantine.mjs"],
       "run": [
         "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
+        "tests/unit/test-infra/release-gates-same.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts"
       ],
       "why": "tests that run scripts/release-quarantine.mjs"
@@ -4452,6 +5002,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/busy-kit.test.ts",
         "tests/unit/edge/address-455-parts.test.ts",
+        "tests/unit/edge/server-client-2744.test.ts",
         "tests/unit/scripts/words-gate-moves.test.ts",
         "tests/unit/scripts/words-gate-vendored.test.ts",
         "tests/unit/scripts/words.test.ts",
@@ -4493,6 +5044,14 @@
       "why": "tests that load gate/143.mjs"
     },
     {
+      "when": ["gate/1631.mjs"],
+      "run": [
+        "tests/unit/test-infra/gate-1631-fold-runner.test.ts",
+        "tests/unit/test-infra/gate-93-1631-teardown.test.ts"
+      ],
+      "why": "tests that load gate/1631.mjs"
+    },
+    {
       "when": ["gate/1668.mjs"],
       "run": ["tests/unit/test-infra/gate-1668-clauses.test.ts"],
       "why": "tests that load gate/1668.mjs"
@@ -4505,7 +5064,8 @@
     {
       "when": ["gate/2451.mjs"],
       "run": [
-        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts"
+        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
+        "tests/unit/test-infra/gate-2451.test.ts"
       ],
       "why": "tests that load gate/2451.mjs"
     },
@@ -4513,6 +5073,11 @@
       "when": ["gate/2465.mjs"],
       "run": ["tests/unit/gates/gate-2465-inspect-race.test.ts"],
       "why": "tests that load gate/2465.mjs"
+    },
+    {
+      "when": ["gate/2474.mjs"],
+      "run": ["tests/unit/test-infra/gate-persona-copy-2474.test.ts"],
+      "why": "tests that load gate/2474.mjs"
     },
     {
       "when": ["gate/252.mjs"],
@@ -4533,9 +5098,24 @@
       "why": "tests that load gate/2886.mjs"
     },
     {
+      "when": ["gate/2978.mjs"],
+      "run": ["tests/unit/test-infra/gate-2978-actor.test.ts"],
+      "why": "tests that load gate/2978.mjs"
+    },
+    {
+      "when": ["gate/3127.mjs"],
+      "run": ["tests/unit/gates/gate-3127-state.test.ts"],
+      "why": "tests that load gate/3127.mjs"
+    },
+    {
       "when": ["gate/335.mjs"],
       "run": ["tests/unit/test-infra/brittle-prose-2208.test.ts"],
       "why": "tests that load gate/335.mjs"
+    },
+    {
+      "when": ["gate/340.mjs"],
+      "run": ["tests/unit/test-infra/gate-340-runner.test.ts"],
+      "why": "tests that load gate/340.mjs"
     },
     {
       "when": ["gate/367.mjs"],
@@ -4662,7 +5242,8 @@
         "tests/unit/gates/gate-750-journal-2953.test.ts",
         "tests/unit/gates/gate-750-real-read.test.ts",
         "tests/unit/gates/gate-750-setup-timing.test.ts",
-        "tests/unit/gates/gate-750-view-switch.test.ts"
+        "tests/unit/gates/gate-750-view-switch.test.ts",
+        "tests/unit/test-infra/gate-750-mark-runner.test.ts"
       ],
       "why": "tests that load gate/750.mjs"
     },
@@ -4675,8 +5256,12 @@
       "when": ["gate/93.mjs"],
       "run": [
         "tests/unit/test-infra/gate-142-stubs.test.ts",
+        "tests/unit/test-infra/gate-93-1631-teardown.test.ts",
         "tests/unit/test-infra/gate-93-bell-state-1905.test.ts",
-        "tests/unit/test-infra/gate-93-pointer.test.ts"
+        "tests/unit/test-infra/gate-93-open-runner.test.ts",
+        "tests/unit/test-infra/gate-93-peek-runner.test.ts",
+        "tests/unit/test-infra/gate-93-pointer.test.ts",
+        "tests/unit/test-infra/gate-93-scroll-runner.test.ts"
       ],
       "why": "tests that load gate/93.mjs"
     },
@@ -4941,6 +5526,11 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": ["packages/den-ui/src/shell.css", "src/page-frame/ui/shell.js"],
+      "run": ["tests/unit/den-ui/menu-highlight-3228.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": [
         "src/page-frame/ui/header.js",
         "src/ui/server/theme-routes.ts",
@@ -4970,6 +5560,15 @@
     },
     {
       "when": [
+        "src/settings/ui/account-popup.js",
+        "src/settings/ui/popup-common.js",
+        "src/settings/ui/settings-popup.js"
+      ],
+      "run": ["tests/unit/den-ui/settings-styles-first.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "CHANGELOG.md",
         "src/page-frame/ui/header.js",
         "src/reports/ui/report-den.js"
@@ -4978,8 +5577,21 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "packages/den-ui/src/shell-html.js",
+        "packages/den-ui/src/shell.css"
+      ],
+      "run": ["tests/unit/den-ui/top-bar-phone-3091.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/edge/proof.ts", "src/edge/render.ts"],
       "run": ["tests/unit/edge/edge-proof-traefik.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/edge/render.ts", "src/ui/server/public/term-pane.js"],
+      "run": ["tests/unit/edge/edge-terminal-key.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -5151,6 +5763,20 @@
     },
     {
       "when": [
+        "src/settings/ui/settings-ui-account-pairs.js",
+        "src/ui/server/public/bell-links.js",
+        "src/ui/server/public/bell-row-acts.js"
+      ],
+      "run": ["tests/unit/server/account-pairs-2592.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/agents/account-pairs.ts"],
+      "run": ["tests/unit/server/account-pairs-web-2592.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "packages/den-ui/src/settings-shell.js",
         "src/settings/ui/account-popup.js",
         "src/settings/ui/account-rows.js",
@@ -5232,6 +5858,24 @@
     {
       "when": ["src/sessions/session-routes.ts", "src/shared/agents/pins.ts"],
       "run": ["tests/unit/server/agent-pins.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/read-allow-held.ts",
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/bell.js",
+        "src/ui/server/public/card-lines.js"
+      ],
+      "run": ["tests/unit/server/agent-reads-card-link-3424.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/agent-reads-routes.ts",
+        "src/settings/ui/settings-ui-projects.js"
+      ],
+      "run": ["tests/unit/server/agent-reads-row-3379.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -5485,6 +6129,13 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": ["src/ui/server/public/agents.html"],
+      "run": [
+        "tests/unit/server/agents-phone-list-height-3376.browser.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": [
         "src/hub-link/hub-project-names.ts",
         "src/ui/server/hub-names-routes.ts"
@@ -5508,6 +6159,14 @@
         "src/ui/server/public/agents.html"
       ],
       "run": ["tests/unit/server/agents-remove-all-1086.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-term.js"
+      ],
+      "run": ["tests/unit/server/agents-remove-dial-2224.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -5685,6 +6344,15 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/sessions/sends-line.ts",
+        "src/sessions/session-routes.ts",
+        "src/ui/server/public/term-pane.js"
+      ],
+      "run": ["tests/unit/server/ask-terminal-1813.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/shared/agents/guardrails/attention-hook.ts"],
       "run": ["tests/unit/server/bell-142.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5795,6 +6463,24 @@
     },
     {
       "when": [
+        "src/coach/web.ts",
+        "src/notifications/notification-routes.ts",
+        "src/notifications/notifications.ts"
+      ],
+      "run": ["tests/unit/server/coach-gaps-3137.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/coach-routes.ts",
+        "src/coach/ui/coach-count.js",
+        "src/page-frame/ui/shell.js"
+      ],
+      "run": ["tests/unit/server/coach-menu-v4a.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/coach/coach-routes.ts",
         "src/coach/findings.ts",
         "src/gate/pillars/security/findings.ts"
@@ -5809,6 +6495,17 @@
         "src/ui/server/public/server-agent.html"
       ],
       "run": ["tests/unit/server/coach-tab.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/logs-audit/log-history.ts",
+        "src/projects/environment-manager/compose-container.ts",
+        "src/projects/environment-manager/service-container.ts"
+      ],
+      "run": [
+        "tests/unit/server/compose-container-log-3418.integration.test.ts"
+      ],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -5885,6 +6582,16 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/logs-audit/den-own-log.ts",
+        "src/mcp/read-tools.ts",
+        "src/sessions/input.ts",
+        "src/ui/server/edge-proof-start.ts"
+      ],
+      "run": ["tests/unit/server/den-own-log-3382.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/page-kit/ui/dialog-den.js"],
       "run": ["tests/unit/server/dialogs-centred.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5948,6 +6655,28 @@
     {
       "when": ["src/projects/health-row.ts", "src/updates/release-service.ts"],
       "run": ["tests/unit/server/environments-view.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/page-frame/ui/shell.js",
+        "src/sessions/session-routes.ts",
+        "src/shared/agents/server-agent-problem.ts",
+        "src/ui/cli/server-agent-ops.ts",
+        "src/ui/server/public/agents-list.js",
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-section.js",
+        "src/ui/server/public/server-agent-page.js"
+      ],
+      "run": ["tests/unit/server/first-agent-2753.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/dialog.css",
+        "src/page-kit/ui/dialog-den.js"
+      ],
+      "run": ["tests/unit/server/foot-label-3474.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -6226,6 +6955,15 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "tests/unit/server/helpers/page-load.ts",
+        "tests/unit/server/helpers/settings-popup.ts",
+        "tests/unit/server/helpers/signed-in.ts"
+      ],
+      "run": ["tests/unit/server/page-load-2273.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/page-trace-2301.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -6274,6 +7012,17 @@
     },
     {
       "when": [
+        "src/agents/hub-persona-copy-all.ts",
+        "src/agents/hub-persona-routes.ts",
+        "src/ui/server/public/persona-copy-all.js",
+        "src/ui/server/public/persona-pane.js",
+        "src/ui/server/public/persona-ui.css"
+      ],
+      "run": ["tests/unit/server/persona-copy-all-2474.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/agents/hub-persona-routes.ts",
         "src/hub-link/hub-persona-pane.ts",
         "src/settings/ui/settings-rows-agents.js",
@@ -6281,6 +7030,14 @@
         "src/ui/server/public/persona-ui.js"
       ],
       "run": ["tests/unit/server/persona-pane-2344.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/page-frame/ui/phone-menu.js",
+        "src/ui/server/public/phone-bar.js"
+      ],
+      "run": ["tests/unit/server/phone-list-bar-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -6350,6 +7107,24 @@
         "src/ui/server/public/project-delete.js"
       ],
       "run": ["tests/unit/server/project-delete-keep-2871.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/project-delete-stacks.js",
+        "src/ui/server/public/project-delete.js"
+      ],
+      "run": ["tests/unit/server/project-delete-stacks-3127.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/projects/stacks/project-stop.ts",
+        "src/projects/workspace-routes.ts"
+      ],
+      "run": [
+        "tests/unit/server/project-delete-stacks-3127.integration.test.ts"
+      ],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -6425,6 +7200,14 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "packages/den-ui/src/dialog.css",
+        "src/page-kit/ui/dialog-den.js"
+      ],
+      "run": ["tests/unit/server/report-tap-3485.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/sign-in/request-guard.ts", "src/ui/server/http-errors.ts"],
       "run": ["tests/unit/server/request-methods.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -6454,6 +7237,11 @@
         "src/updates/ui/restart-result.js"
       ],
       "run": ["tests/unit/server/restart-all-real-2878.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/web-restart.ts", "src/updates/ui/restart-den.js"],
+      "run": ["tests/unit/server/restart-moved-port-3408.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -6635,6 +7423,9 @@
     },
     {
       "when": [
+        "src/agents/server-agent-screen.ts",
+        "src/shared/agents/server-agent-problem.ts",
+        "src/shared/agents/server-agent-started.ts",
         "src/shared/agents/server-agent.ts",
         "src/ui/cli/server-agent-ops.ts",
         "src/ui/server/server-agent-routes.ts"
@@ -6665,6 +7456,14 @@
         "src/projects/workspace-routes.ts"
       ],
       "run": ["tests/unit/server/services-workspace-exec.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/approvals/approval-routes.ts",
+        "src/sign-in/carry-session.ts"
+      ],
+      "run": ["tests/unit/server/session-carry-3425.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -6733,6 +7532,11 @@
     {
       "when": ["src/gate/settings-set.ts"],
       "run": ["tests/unit/server/settings-gate-lock-1395.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/settings-gate-save.ts"],
+      "run": ["tests/unit/server/settings-gate-save.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -6840,6 +7644,11 @@
         "src/ui/server/keep-running-routes.ts"
       ],
       "run": ["tests/unit/server/settings-token-go.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/known-refusals.ts"],
+      "run": ["tests/unit/server/settings-word-links-3493.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -6969,6 +7778,7 @@
         "src/agents/agent-route-helpers.ts",
         "src/agents/agent-routes.ts",
         "src/agents/agent-upkeep.ts",
+        "src/hub-link/hub-persona-pane.ts",
         "src/shared/agents/runtime-search.ts"
       ],
       "run": ["tests/unit/server/start-dialog.browser.test.ts"],
@@ -7110,6 +7920,23 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/ui/server/public/agent-this-den.js",
+        "src/ui/server/public/agents-data.js",
+        "src/ui/server/public/agents-list.js"
+      ],
+      "run": ["tests/unit/server/this-den-band-3137.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agent-this-den.js",
+        "src/ui/server/public/server-agent-page.js"
+      ],
+      "run": ["tests/unit/server/this-den-never-3137.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/shared/time-zone.ts", "src/ui/server/time-zone-pref.ts"],
       "run": ["tests/unit/server/time-zone.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -7117,6 +7944,11 @@
     {
       "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/toast-hold.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/page-frame/ui/shell.js"],
+      "run": ["tests/unit/server/toast-tap-1216.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -7168,6 +8000,14 @@
     {
       "when": ["CHANGELOG.md", "src/updates/changelog-parser.ts"],
       "run": ["tests/unit/server/whats-new-dialog.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/whatsnew.css",
+        "packages/den-ui/src/whatsnew.js"
+      ],
+      "run": ["tests/unit/server/whats-new-links-3515.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -7310,6 +8150,11 @@
       "when": ["src/test-installs/test-resolve.ts"],
       "run": ["tests/unit/test-installs/test-resolve.integration.test.ts"],
       "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/web-restart.ts"],
+      "run": ["tests/unit/server/web-restart-3429.test.ts"],
+      "why": "runs Den as a process (declared): its subject"
     },
     {
       "when": [

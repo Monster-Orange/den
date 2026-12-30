@@ -1,13 +1,19 @@
 import * as os from "os";
 import * as path from "path";
 import { readHubBinding } from "../hub-link/hub-bound.js";
+import { skillsFromHubOn } from "../hub-link/hub-loop.js";
 import { HUB_SKILL_RUNTIMES } from "../projects/skill-packs/converters.js";
-import { personOwnPlugins } from "../projects/skill-packs/launch.js";
+import {
+  agentSkillPacks,
+  personOwnPlugins,
+  readSkillPacksConfig,
+} from "../projects/skill-packs/launch.js";
 import { hubSkillsKey } from "../shared/agents/hub-skills-store.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { LaunchInput } from "../shared/agents/runtime.js";
 import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 import { hubSkillRows, hubSkillsFor } from "./hub-skill-delivery.js";
+import { AgentError } from "./agent-error.js";
 
 type Dirs = { stateDir: () => string; env?: NodeJS.ProcessEnv };
 
@@ -32,11 +38,9 @@ function hubSwitch(cfg: ResolvedAgentsConfig): { on: boolean; url: string } {
     url?: unknown;
     skills?: unknown;
   } | null)[];
-  const url = user?.url ?? den?.url;
-  return {
-    on: user?.skills === true,
-    url: typeof url === "string" ? url.trim() : "",
-  };
+  const set = user?.url ?? den?.url;
+  const url = typeof set === "string" ? set.trim() : "";
+  return { on: !!url && skillsFromHubOn({ hub: user }), url };
 }
 
 export function hubSkillsAtLaunch(
@@ -94,4 +98,37 @@ export function checkSkillsOff(v: unknown): string[] | undefined {
     );
   if (!ok) throw new Error("skillsOff must be a list of pack:name ids");
   return [...new Set(v as string[])];
+}
+
+export function skillPacksFor(
+  d: Dirs,
+  cfg: ResolvedAgentsConfig,
+  persona: Persona,
+  id: string,
+  runtimeId: string | undefined,
+): Pick<LaunchInput, "skillPacks"> {
+  if (!runtimeId) return {};
+  try {
+    const got = agentSkillPacks({
+      stateDir: d.stateDir(),
+      runtimeId,
+      install: readSkillPacksConfig(cfg.skillPacks?.den, cfg.skillPacks?.user),
+      persona: persona.skillPacks,
+      agent: cfg.agents[id]?.skillPacks,
+      claudeConfigDir: claudeConfigDir(d),
+    });
+    return got.packs.length ? { skillPacks: got.packs } : {};
+  } catch (e) {
+    throw new AgentError(`agent ${id}: ${(e as Error).message}`, {
+      status: 422,
+    });
+  }
+}
+
+export function keepConfigDir(
+  rec: { claudeConfigDir?: string },
+  env: Record<string, string>,
+): Record<string, string> {
+  rec.claudeConfigDir = env.CLAUDE_CONFIG_DIR ?? "";
+  return env;
 }

@@ -42,6 +42,7 @@ const NO_SHELL: Record<string, number> = {
 
 const BACKGROUND: Record<string, number> = {
   "alerts.js": 1,
+  "../../../coach/ui/coach-count.js": 1,
 };
 const WRITE =
   /api\(\s*"(?:POST|PUT|PATCH|DELETE)"|method:\s*"(?:POST|PUT|PATCH|DELETE)"/g;

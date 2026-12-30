@@ -8,6 +8,8 @@ const OUT = path.join(ROOT, "src/ui/server/public/islands");
 
 const run = (script: string, env: Record<string, string> = {}) =>
   spawnSync("node", [path.join(ROOT, "scripts", script)], {
+    timeout: 300_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     env: { ...process.env, ...env },
     encoding: "utf8",
@@ -19,20 +21,22 @@ describe("2947: the islands build", () => {
     expect(built.status).toBe(0);
   }, 120_000);
 
-  it("writes the shared client and the settings island as ES modules", () => {
-    for (const f of ["query.js", "settings.js"])
+  it("writes the shared client, the settings island and the Coach island as ES modules", () => {
+    for (const f of ["query.js", "settings.js", "coach.js"])
       expect(fs.existsSync(path.join(OUT, f))).toBe(true);
   });
 
-  it("the shared client is under its 10 KB gzipped budget, the settings island under 75 KB", () => {
+  it("the shared client is under its 10 KB gzipped budget, each island under 75 KB", () => {
     const ok = run("check-islands-size.mjs");
     expect(ok.status).toBe(0);
     const out = JSON.parse(ok.stdout) as {
       client: number;
-      island: number;
+      settings: number;
+      coach: number;
     };
     expect(out.client).toBeLessThan(10 * 1024);
-    expect(out.island).toBeLessThan(75 * 1024);
+    expect(out.settings).toBeLessThan(75 * 1024);
+    expect(out.coach).toBeLessThan(75 * 1024);
   });
 
   it("the check fails when a budget is exceeded, and names which", () => {
@@ -45,6 +49,7 @@ describe("2947: the islands build", () => {
       DEN_ISLANDS_BUDGET_ISLAND: "1000",
     });
     expect(island.status).not.toBe(0);
-    expect(island.stderr).toContain("island");
+    expect(island.stderr).toMatch(/\bsettings\b/);
+    expect(island.stderr).toMatch(/\bcoach\b/);
   });
 });

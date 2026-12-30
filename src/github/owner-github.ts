@@ -144,10 +144,25 @@ export interface PublicNameDeps {
   fake?: boolean;
   fetch?: typeof fetch;
   timeoutMs?: number;
+  retryDelayMs?: number;
   readOwner?: () => WebOwner | null;
   setOwnerName?: (login: string, name: string) => void;
   onSkip?: (why: string) => void;
   env?: NodeJS.ProcessEnv;
+}
+
+const RETRY_CODES = new Set(["ECONNREFUSED", "ECONNRESET", "EAI_AGAIN"]);
+
+function causeOf(err: unknown): { code?: string; message?: string } {
+  const c = (err as { cause?: unknown } | null)?.cause as
+    | { code?: unknown; message?: unknown }
+    | undefined;
+  if (!c || typeof c !== "object") return {};
+  return {
+    code: typeof c.code === "string" ? c.code.slice(0, 40) : undefined,
+    message:
+      typeof c.message === "string" ? c.message.slice(0, 120) : undefined,
+  };
 }
 
 export async function ownerNameFromGithub(
@@ -164,16 +179,23 @@ export async function ownerNameFromGithub(
       return skip("a test or CI run asks only a fake GitHub");
     const owner = (deps.readOwner ?? (() => readWebOwner()))();
     if (!owner || owner.name) return null;
-    const r = await (deps.fetch ?? fetch)(
-      `${deps.api}/users/${encodeURIComponent(owner.login)}`,
-      {
-        headers: {
-          accept: "application/vnd.github+json",
-          "x-github-api-version": "2022-11-28",
+    const ask = () =>
+      (deps.fetch ?? fetch)(
+        `${deps.api}/users/${encodeURIComponent(owner.login)}`,
+        {
+          headers: {
+            accept: "application/vnd.github+json",
+            "x-github-api-version": "2022-11-28",
+          },
+          signal: AbortSignal.timeout(timeoutMs),
         },
-        signal: AbortSignal.timeout(timeoutMs),
-      },
-    );
+      );
+    const r = await ask().catch(async (err: unknown) => {
+      const { code } = causeOf(err);
+      if (!code || !RETRY_CODES.has(code)) throw err;
+      await new Promise((ok) => setTimeout(ok, deps.retryDelayMs ?? 1000));
+      return ask();
+    });
     if (!r.ok) return skip(`GitHub answered ${r.status}`);
     const j = (await r.json()) as {
       id?: unknown;
@@ -197,10 +219,12 @@ export async function ownerNameFromGithub(
     return name;
   } catch (err) {
     const e = err as Error;
+    if (e?.name === "TimeoutError")
+      return skip(`GitHub didn't answer within ${timeoutMs / 1000} s`);
+    const { code, message } = causeOf(err);
+    const why = [code, message].filter(Boolean).join(": ");
     return skip(
-      e?.name === "TimeoutError"
-        ? `GitHub didn't answer within ${timeoutMs / 1000} s`
-        : `GitHub didn't answer: ${String(e?.message ?? err).slice(0, 120)}`,
+      `GitHub didn't answer: ${String(e?.message ?? err).slice(0, 120)}${why ? ` (${why})` : ""}`,
     );
   }
 }

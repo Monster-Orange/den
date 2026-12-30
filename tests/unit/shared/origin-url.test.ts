@@ -10,7 +10,12 @@ import {
 
 let tmp = "";
 const git = (cwd: string, args: string[]): string => {
-  const r = spawnSync("git", args, { cwd, encoding: "utf-8" });
+  const r = spawnSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd,
+    encoding: "utf-8",
+  });
   return r.status === 0 ? r.stdout.trim() : "";
 };
 const gitOrigin = (dir: string): string | null =>

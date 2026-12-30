@@ -144,7 +144,10 @@ beforeAll(async () => {
   };
   fs.mkdirSync(path.join(tmp, "home"));
   fs.mkdirSync(repo, { recursive: true });
-  spawnSync("git", ["init", "-q", repo]);
+  spawnSync("git", ["init", "-q", repo], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
   fs.writeFileSync(
     path.join(repo, "Makefile"),
     [
@@ -439,6 +442,9 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
     const seconds = (Date.now() - started) / 1000;
     expect(seconds).toBeLessThan(300);
 
+    const pageStarted = path.join(env.ACME_HOME!, "server-agent", "started");
+    fs.mkdirSync(path.dirname(pageStarted), { recursive: true });
+    fs.writeFileSync(pageStarted, "1\n");
     const after = await req("GET", "/", { ...browser, accept: "text/html" });
     expect(after.body).not.toContain('data-page="server-agent"');
 

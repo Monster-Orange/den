@@ -45,13 +45,16 @@ describe("issue 2358: the data each Settings row gets", () => {
 
   it("can change: the newest change among the row's keys", () => {
     const got = line({ "x.y": A, "x.z": B });
-    expect(got.last).toEqual(B);
+    expect(got.last).toEqual({ ...B, you: false });
     expect(got.who).toEqual([WHO]);
     expect(got.readOnly).toBeUndefined();
   });
 
   it("a key under a row's key counts; a look-alike doesn't", () => {
-    expect(line({ "x.y.python": A, "x.yy": B }).last).toEqual(A);
+    expect(line({ "x.y.python": A, "x.yy": B }).last).toEqual({
+      ...A,
+      you: false,
+    });
   });
 
   it("never changed: null", () => {
@@ -62,7 +65,7 @@ describe("issue 2358: the data each Settings row gets", () => {
     const got = line({ "x.y": A }, {}, { readOnly: true });
     expect(got.readOnly).toBe(true);
     expect(got.who).toEqual([WHO]);
-    expect(got.last).toEqual(A);
+    expect(got.last).toEqual({ ...A, you: false });
     expect(line({}, {}, { readOnly: true }).last).toBeNull();
   });
 
@@ -113,7 +116,7 @@ describe("issue 2358: the data each Settings row gets", () => {
       { data: { changed: {} }, wsSettings: { changed: { editor: B } } },
       { t, readOnly: false },
     ) as unknown as Record<string, unknown>;
-    expect(got.last).toEqual(B);
+    expect(got.last).toEqual({ ...B, you: false });
   });
 });
 
@@ -219,9 +222,9 @@ describe("issue 2358: each row reads the path its setting is written to", () => 
     ([id, r]) => storedAt({ id, ...r }, "north")?.paths ?? [],
   );
   const NO_ROW = [
-    "agents.account_pairs",
     "outbox.socket_route",
     "agents.*.grants",
+    "agents.accept_den_asks",
     "agents.*.sandbox",
     "agents.*.skill_packs",
     "agents.exited_shell_minutes",
@@ -324,6 +327,8 @@ describe("issue 2358: Den's server and CLI record each save", () => {
       path.join(ENGINE, "bin", "den"),
       ["config", "agents.max_per_project=5"],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: path.join(s.tmp, "dist"),
         env: {
           PATH: process.env.PATH,

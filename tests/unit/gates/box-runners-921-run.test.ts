@@ -167,7 +167,11 @@ describe("startBoxRunner: one runner per job, the token on stdin only", () => {
     );
     const line = f.calls[0]!.args.at(-1)!;
     expect(() =>
-      execFileSync("sh", ["-n", "-c", line], { stdio: "pipe" }),
+      execFileSync("sh", ["-n", "-c", line], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        stdio: "pipe",
+      }),
     ).not.toThrow();
   });
 

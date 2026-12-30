@@ -51,7 +51,7 @@
     var dk = (a && a.detailKeys) || [];
     return ((a && a.details) || []).map(function (l, i) {
       var k = dk[i];
-      return k && k.key ? t(k.key, k.vars || {}) : String(l);
+      var v = (k && k.vars) || {}; return k && k.key ? t(k.key, v.settings === "Settings" ? Object.assign({}, v, { settings: t("n.settings") }) : v) : String(l);
     });
   }
   window.denApDetailLines = apDetailLines;
@@ -360,6 +360,7 @@
     openLogs: 0,
     helpersRunning: 0,
     agentsNeedYou: 0,
+    coachNew: 0,
     hub: null,
     pins: [],
     collapsed: false,
@@ -926,7 +927,7 @@
           "</div>";
       else if (it.hr) html += '<div class="den-hr" role="separator"></div>';
       else if (it.note != null)
-        html += '<p class="den-mnote" role="status">' + esc(it.note) + "</p>";
+        html += '<p class="den-mnote' + (it.org ? ' den-menu-org" data-den-menu-org' : '"') + ' role="status">' + esc(it.note) + "</p>";
       else if (it.slot != null)
         html +=
           '<div class="den-mslot" data-slot="' +
@@ -1099,6 +1100,8 @@
           : null;
       },
     },
+    { id: "server-agent", label: "n.denAgent", icon: "assistant", group: "develop", order: 17.1, href: "/server-agent", keywords: ["agent", "update", "onboarding"] },
+    { id: "coach", label: "n.coach", icon: "coach", group: "develop", order: 17.2, href: "/server-agent?tab=coach", keywords: ["coach", "improve", "findings"], badge: function (s) { return s.coachNew > 0 ? { n: s.coachNew, ok: true } : null; } },
     {
       id: "terminal",
       label: "n.terminal",
@@ -1257,7 +1260,7 @@
     },
   });
   var nav = host.querySelector(".den-rail");
-  nav.innerHTML = "";
+  nav.innerHTML = ""; host.querySelector(".den-top").setAttribute("data-org-in-menu", "");
 
   var scopeMenus = {
     org: null,
@@ -1283,7 +1286,7 @@
   };
   function scopeMenu(kind) {
     var m = scopeMenus[kind];
-    return typeof m === "function" ? m() : m;
+    return DUI.withOrgMenu(kind, typeof m === "function" ? m() : m, host, scopeMenus.org, t(orgWord));
   }
   DUI.hydrateScope(host, {
     onOpen: function (key, b) {
@@ -3903,7 +3906,7 @@
     var note = $("den-ap-note");
     note.hidden = !a.note;
     note.textContent = a.note ? t("ap.says") + " “" + a.note + "”" : "";
-    $("den-ap-det").textContent = apDetailLines(a).join("\n");
+    $("den-ap-det").textContent = apDetailLines(a).join("\n"); import("/card-lines.js").then(function (m) { if (ap.shown === a) m.fillCardLines($("den-ap-det"), a, apDetailLines); }).catch(function () {});
     var own = a.ownMode || [];
     $("den-ap-own").hidden = !own.length;
     $("den-ap-own-h").textContent = own.length ? t("ap.own.h") : "";
@@ -3989,13 +3992,8 @@
             toast(t("ap.failed", { error: res.error || "?" }));
           else if (decision === "allow" && res && res.restarting) {
             apClose();
-            (window.denRestart
-              ? Promise.resolve(window.denRestart)
-              : import("/updates/ui/restart-den.js").then(function (m) {
-                  return m.restartDen;
-                })
-            ).then(function (f) {
-              f({ post: false });
+            import("/updates/ui/restart-den.js").then(function (m) {
+              m.restartDen({ post: false, port: res.port });
             });
             return;
           } else if (
@@ -4404,6 +4402,11 @@
       typeof rawFetch !== "function"
     )
       return;
+    function paintNewAgent(none) {
+      var a = document.getElementById("den-new-agent"), next = document.getElementById("den-status");
+      if (a && !none) a.remove();
+      else if (!a && none && next) next.insertAdjacentHTML("beforebegin", '<a class="den-btn sm' + (page === "server-agent" ? "" : " primary") + '" id="den-new-agent" style="white-space:nowrap" href="/agents?start=1">' + esc(t("ag.new")) + "</a>");
+    }
     function poll() {
       if (configInvalid()) return;
       if (document.hidden) return void setTimeout(poll, 15000);
@@ -4420,6 +4423,7 @@
             if (n !== state.helpersRunning) setState({ helpersRunning: n });
             var w = b && typeof b.needs === "number" ? b.needs : 0;
             if (w !== state.agentsNeedYou) setState({ agentsNeedYou: w });
+            paintNewAgent(!!b && b.agents === 0);
           },
           function () {},
         )
@@ -4429,6 +4433,7 @@
     }
     setTimeout(poll, 1500);
   })();
+  import("/coach/ui/coach-count.js").then(function (m) { m.mountCoachCount(configInvalid); }, function () {});
 
   (function () {
     if (typeof rawFetch !== "function") return;
@@ -4953,6 +4958,11 @@
     "  border: 0; padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: left;",
     "  font: inherit; color: inherit; text-decoration: none; box-sizing: border-box; }",
     ".den-pop .den-mi:hover, .den-pop .den-mi:focus { background: var(--sunken); }",
+    "@supports (color: light-dark(currentColor, currentColor)) {",
+    "  .den-pop { --den-mi-hl: light-dark(var(--sunken), color-mix(in srgb, var(--text) 12%, var(--raised)));",
+    "    --den-mi-hl-bad: light-dark(var(--bad), color-mix(in srgb, var(--bad) 80%, var(--text))); }",
+    "  .den-pop .den-mi:hover, .den-pop .den-mi:focus { background: var(--den-mi-hl); --bad: var(--den-mi-hl-bad); }",
+    "}",
     ".den-pop .den-mi[aria-checked='true']::after { content: '✓' / ''; margin-left: auto; color: var(--accent-text); }",
     ".den-pop .den-mi-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
     ".den-pop .den-mtag { font: 11px var(--mono); color: var(--muted); }",
@@ -4999,7 +5009,7 @@
     "  color: var(--text); font-size: 12.5px; }",
     ".den-bell-det[hidden] { display: none; }",
     ".den-bell-row.den-bell-allow { align-items: flex-start; }",
-    ".den-bell-detl { overflow-wrap: anywhere; }",
+    ".den-bell-detl { overflow-wrap: anywhere; } .den-bell-detl a, .den-ap-det a { color: var(--accent-text); }",
     ".den-bell-cdl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0 0; font-size: 12.5px; }",
     ".den-bell-cr { display: contents; }",
     ".den-bell-cdl dt { color: var(--muted); }",
@@ -5027,6 +5037,9 @@
     ".den-bell-ask div { display: flex; gap: 8px; }",
     "@media (max-width: 480px) {",
     "  .den-bell-x, .den-bell-row .den-ib, .den-tbtn { min-height: 32px; min-width: 32px; } }",
+    "@media (pointer: coarse) and (max-width: 767px) { .den-toast .den-tbtn, .den-toast .den-tx { position: relative; }",
+    "  .den-toast .den-tbtn::after, .den-toast .den-tx::after { content: ''; position: absolute; left: 50%; top: 50%;",
+    "  width: 100%; height: 100%; min-width: var(--tap, 44px); min-height: var(--tap, 44px); transform: translate(-50%, -50%); } }",
     "#den-lock { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); }",
     ".den-dot.run { background: var(--accent); animation: den-pulse 1.2s infinite; }",
     ".den-dot.pending { background: var(--faint); animation: den-pulse 1.2s infinite; }",
@@ -5154,6 +5167,8 @@
     ".den-toast-err .den-te-ic { color: var(--bad); }",
     ".den-toast-err .den-te-msg { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }",
     ".den-toast-err .den-te-id { font: 11px var(--mono); color: var(--faint); }",
+    "@media (max-width: 480px) { .den-toast-err { flex-wrap: wrap; width: calc(100vw - 32px); box-sizing: border-box;",
+    "  row-gap: 4px; } .den-toast-err .den-te-msg { flex: 1 1 0; } .den-toast-err .den-tx { order: 1; } .den-toast-err::after { content: ''; order: 2; flex-basis: 100%; } .den-toast-err .den-tbtn { order: 3; flex: none; } }",
     ".den-tbtn { border: 1px solid var(--border); background: var(--surface); color: var(--text);",
     "  border-radius: var(--radius-button); padding: 2px 9px; font: 500 12.5px/1.45 var(--sans);",
     "  cursor: pointer; white-space: nowrap; }",
@@ -5187,6 +5202,7 @@
     "  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) 16px;",
     "  font-size: 13px; color: var(--muted); }",
     ".den-dock .den-bar b { color: var(--text); font-weight: 500; }",
+    "@media (max-width: 520px) { #den-new-agent { display: none; } }",
     ".den-dock .den-runs-l { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; }",
     ".den-dock .den-rtab-w { position: relative; display: inline-flex; flex: none; }",
     ".den-dock .den-rtab { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--border);",

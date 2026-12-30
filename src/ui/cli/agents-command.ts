@@ -20,7 +20,6 @@ import {
   uploadsRoot,
   UPLOAD_DEFAULTS,
 } from "../../shared/agents/uploads.js";
-import { DEFAULT_RUNTIME_ID } from "../../shared/agents/runtimes.js";
 import { isAgentTokenEnv } from "../../sign-in/actor-token.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
 import { HostError } from "../../sessions/client.js";
@@ -87,6 +86,7 @@ import {
   type SubagentsReport,
   workspacePermissionOf,
 } from "../../agents/agent-ops.js";
+import { personasCommand } from "./personas-copy.js";
 import {
   checkIntent,
   PERMISSION_INTENTS,
@@ -121,6 +121,7 @@ export {
   type AgentsDeps,
 } from "../../agents/agent-ops.js";
 import { handoff, handoffTarget } from "../../agents/handoff-cli.js";
+import { rotationShow } from "./agents-rotate-show.js";
 import {
   idAndWorkspace,
   personOnly,
@@ -166,7 +167,7 @@ export const AGENTS_HELP = {
     "    rotation is due, from its newest handoff on file (handoff.md, else the",
     "    newest kept one), or <file> (a path with a / or ending .md)",
     "{cli} agents rotate [--agent|--persona|--workspace|--service <x>] [-w <ws>] <key> <value>",
-    "{cli} agents rotate [scope] --unset <key>   ·   {cli} agents rotate   ·   {cli} agents rotate <id> --show",
+    "{cli} agents rotate [scope] --unset <key>   ·   {cli} agents rotate   ·   {cli} agents rotate <id> --show [--json]",
     "    rotation settings: after_compactions <n>|never (default 3), on_due",
     "    auto|ask|off (default auto: Den asks for the handoff at idle and",
     "    relaunches by itself), on_pr_merged true|false. No scope: this install.",
@@ -242,7 +243,8 @@ export const AGENTS_HELP = {
     "    Code's own check runs routine actions and blocks risky ones, without",
     "    asking (needs a Claude Code that lists it: see doctor). A person's only",
     "{cli} agents personas [--json]",
-    "    yours, your repos', your packs' (agents.persona_packs) and Den Hub's",
+    "    yours, your repos' and Den Hub's",
+    "{cli} agents personas copy-to-hub [--dry-run] [--json]",
     "{cli} agents doctor [-w <ws>] [--json]",
     "    each runtime, installed first: status, the CLI it runs and where it came",
     "    from, its version, the directories searched, and the fix; exit 1 when the",
@@ -991,22 +993,15 @@ async function rotate(args: string[], d: AgentsResolved): Promise<number> {
   if (args.includes("--show")) {
     const { id, ws } = idAndWorkspace(
       where,
-      args.filter((a) => a !== "--show"),
+      args.filter((a) => a !== "--show" && a !== "--json"),
     );
     const r = rotationSettings(d, id, ws);
     if (!r.effective) {
       d.err(`✗ ${where}: ${id}'s persona or the config can't be read`);
       return 1;
     }
-    const e = r.effective;
-    d.out(`agent ${e.agent}:`);
-    d.out(
-      `  after_compactions  ${e.afterCompactions === 0 ? "never" : e.afterCompactions}  (from ${e.from?.after_compactions})`,
-    );
-    d.out(`  on_due             ${e.onDue}  (from ${e.from?.on_due})`);
-    d.out(
-      `  on_pr_merged       ${e.onPrMerged}  (from ${e.from?.on_pr_merged})`,
-    );
+    for (const line of rotationShow(r.effective, args.includes("--json")))
+      d.out(line);
     return 0;
   }
   if (!args.length) {
@@ -1556,42 +1551,6 @@ async function rm(args: string[], d: AgentsResolved): Promise<number> {
   d.out(
     `removed agent ${gone?.agent ?? id}; its conversation stays in the runtime's own history`,
   );
-  return 0;
-}
-
-async function listPersonas(
-  args: string[],
-  d: AgentsResolved,
-): Promise<number> {
-  const where = "agents personas";
-  const p = parseArgs(where, args, { "--json": false });
-  noExtra(where, p);
-  const all = personaList(d);
-  if (p.flags["--json"]) {
-    d.out(JSON.stringify(all, null, 2));
-    return 0;
-  }
-  for (const l of columns([
-    [
-      "PERSONA",
-      "SOURCE",
-      "STANDING",
-      "RUNTIME",
-      "MODEL",
-      "ROLE",
-      "DESCRIPTION",
-    ],
-    ...all.map((x) => [
-      x.id,
-      x.origin,
-      x.standing ? "yes" : "-",
-      x.runtime ?? DEFAULT_RUNTIME_ID,
-      x.model ?? "-",
-      x.role ?? "-",
-      x.description,
-    ]),
-  ]))
-    d.out(l);
   return 0;
 }
 
@@ -2797,7 +2756,7 @@ export async function cmdAgents(
           await loadAgentWorkspaces(deps);
           return await permission(rest, d);
         case "personas":
-          return await listPersonas(rest, d);
+          return await personasCommand(rest, d);
         case "doctor":
           await loadAgentWorkspaces(deps);
           return await doctor(rest, d, deps);

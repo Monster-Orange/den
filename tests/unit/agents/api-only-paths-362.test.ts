@@ -28,6 +28,8 @@ function rulesFor(p: string): string {
 
 function read(file_path: string, rules: string): number | null {
   const r = spawnSync(process.execPath, [HOOK, "--api-only", rules], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: JSON.stringify({
       tool_name: "Read",
       tool_input: { file_path },

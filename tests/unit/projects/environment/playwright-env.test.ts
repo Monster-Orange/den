@@ -1,7 +1,6 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 
 import {
@@ -9,6 +8,9 @@ import {
   resolveAuthPath,
   resolveBrowserBaseUrl,
 } from "../../../../src/projects/environment/playwright-env.js";
+import { tempDirs } from "../../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 describe("resolveEnv", () => {
   const original = process.env.E2E_ENVIRONMENT;
@@ -55,7 +57,7 @@ describe("resolveBrowserBaseUrl", () => {
 
   beforeEach(() => {
     savedDistRoot = process.env.DEN_ROOT;
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pw-env-"));
+    tmpDir = makeTemp("pw-env-");
     fs.mkdirSync(path.join(tmpDir, "config/environments"), {
       recursive: true,
     });

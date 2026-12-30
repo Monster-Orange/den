@@ -1,6 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import {
   createOutbox,
@@ -9,9 +8,19 @@ import {
   type Route,
   type Sender,
 } from "../../../src/outbox/outbox.js";
-import { recordHasId, recordHeldId, recordQueuedId } from "../../../src/outbox/record-reader.js";
-import { locateSession, locateSessionById } from "../../../src/outbox/session-files.js";
+import {
+  recordHasId,
+  recordHeldId,
+  recordQueuedId,
+} from "../../../src/outbox/record-reader.js";
+import {
+  locateSession,
+  locateSessionById,
+} from "../../../src/outbox/session-files.js";
 import { socketRoute } from "../../../src/outbox/socket-route.js";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const DEN = { kind: "den" } as const;
 const PERSON = { kind: "person" } as const;
@@ -29,7 +38,10 @@ const setup = (o: { typing?: boolean } = {}) => {
   const clock = { t: 1_000_000 };
   const world = {
     started: 0,
-    transcript: path.join(fs.mkdtempSync(path.join(os.tmpdir(), "stuck-")), "t.jsonl"),
+    transcript: path.join(
+      makeTemp("stuck-"),
+      "t.jsonl",
+    ),
     sent: [] as { id: string; text: string }[],
     typed: [] as string[],
     throwNext: false,
@@ -40,8 +52,10 @@ const setup = (o: { typing?: boolean } = {}) => {
       locate: () => ({ path: "/x.sock", key: "k", startedAt: world.started }),
       running: async () => true,
       hasId: async (_a, id) => recordHasId(world.transcript, id),
-      queued: async (_a, id, sinceMs) => recordQueuedId(world.transcript, id, sinceMs),
-      held: async (_a, id, sinceMs) => recordHeldId(world.transcript, id, sinceMs),
+      queued: async (_a, id, sinceMs) =>
+        recordQueuedId(world.transcript, id, sinceMs),
+      held: async (_a, id, sinceMs) =>
+        recordHeldId(world.transcript, id, sinceMs),
     }),
     handOver: async (_a, id, text) => {
       if (world.throwNext) {
@@ -74,7 +88,8 @@ const setup = (o: { typing?: boolean } = {}) => {
     newId: () => `m${++n}`,
     confirmMs: 120_000,
   });
-  const append = (o: object) => fs.appendFileSync(world.transcript, `${JSON.stringify(o)}\n`);
+  const append = (o: object) =>
+    fs.appendFileSync(world.transcript, `${JSON.stringify(o)}\n`);
   const enqueue = (id: string) =>
     append({
       type: "queue-operation",
@@ -87,17 +102,18 @@ const setup = (o: { typing?: boolean } = {}) => {
     world.started = clock.t;
   };
   const row = (id: string) => outbox.status(AGENT).find((m) => m.id === id);
-  const send = (text: string, sender: Sender = DEN) => outbox.send(AGENT, text, sender);
+  const send = (text: string, sender: Sender = DEN) =>
+    outbox.send(AGENT, text, sender);
   return { outbox, clock, world, append, enqueue, restart, row, send };
 };
 
 const handThenRestart = async (o: { typing?: boolean } = {}) => {
   const t = setup(o);
   const first = t.send("first");
-  const second = t.send("second");
   await t.outbox.tick(AGENT);
   t.enqueue(first);
   t.restart();
+  const second = t.send("second");
   return { ...t, first, second };
 };
 
@@ -122,7 +138,7 @@ describe("a row handed to a session that ended (issue 2886)", () => {
     const t = await handThenRestart();
     t.clock.t += 120_000;
     await t.outbox.tick(AGENT);
-    expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.first]);
+    expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.first, t.second]);
     t.append({ type: "user", message: { content: t.world.sent[1]!.text } });
     await t.outbox.tick(AGENT);
     expect(t.row(t.first)?.state).toBe("delivered");
@@ -151,15 +167,19 @@ describe("a row handed to a session that ended (issue 2886)", () => {
     expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.second]);
   });
 
-  it("restarted again before the second copy was read: the row ends and does not block", async () => {
+  it("restarted before every copy is read: sent four times, then the row ends and does not block", async () => {
     const t = await handThenRestart();
-    t.clock.t += 120_000;
-    await t.outbox.tick(AGENT);
-    t.restart();
+    for (let i = 0; i < 3; i++) {
+      t.clock.t += 120_000;
+      await t.outbox.tick(AGENT);
+      expect(t.row(t.first)?.state).toBe("handed");
+      t.restart();
+    }
     t.clock.t += 120_000;
     await t.outbox.tick(AGENT);
     expect(t.row(t.first)?.state).toBe("failed");
-    expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.first, t.second]);
+    expect(t.world.sent.filter((m) => m.id === t.first)).toHaveLength(4);
+    expect(t.row(t.second)?.state).toBe("handed");
   });
 
   it("a second copy lost without a trace does not block: the old enqueue line no longer counts", async () => {
@@ -182,7 +202,9 @@ describe("a row handed to a session that ended (issue 2886)", () => {
       content: `held «den:${t.first} x»`,
     });
     expect(recordHeldId(t.world.transcript, t.first, t.clock.t)).toBe(false);
-    expect(recordHeldId(t.world.transcript, t.first, t.clock.t - 120_000)).toBe(true);
+    expect(recordHeldId(t.world.transcript, t.first, t.clock.t - 120_000)).toBe(
+      true,
+    );
   });
 
   it("an old held mark and a lost second copy: the row does not stay blocked", async () => {
@@ -198,7 +220,10 @@ describe("a row handed to a session that ended (issue 2886)", () => {
     await t.outbox.tick(AGENT);
     t.clock.t += 120_000;
     await t.outbox.tick(AGENT);
-    expect([t.row(t.first)?.state, t.row(t.first)?.reason]).toEqual(["failed", "could-not-confirm"]);
+    expect([t.row(t.first)?.state, t.row(t.first)?.reason]).toEqual([
+      "failed",
+      "could-not-confirm",
+    ]);
     expect(t.world.sent.map((s) => s.id)).toEqual([t.first, t.second]);
   });
 
@@ -206,17 +231,29 @@ describe("a row handed to a session that ended (issue 2886)", () => {
     const t = setup();
     const id = t.send("first");
     t.enqueue(id);
-    t.append({ type: "system", subtype: "informational", timestamp: new Date(t.clock.t).toISOString(), content: `held «den:${id} x»` });
-    expect(recordQueuedId(t.world.transcript, id, t.clock.t + 2_000)).toBe(true);
+    t.append({
+      type: "system",
+      subtype: "informational",
+      timestamp: new Date(t.clock.t).toISOString(),
+      content: `held «den:${id} x»`,
+    });
+    expect(recordQueuedId(t.world.transcript, id, t.clock.t + 2_000)).toBe(
+      true,
+    );
     expect(recordHeldId(t.world.transcript, id, t.clock.t + 2_000)).toBe(true);
-    expect(recordQueuedId(t.world.transcript, id, t.clock.t + 60_000)).toBe(false);
+    expect(recordQueuedId(t.world.transcript, id, t.clock.t + 60_000)).toBe(
+      false,
+    );
   });
 
   it("with both routes the second copy stays on the socket", async () => {
     const t = await handThenRestart({ typing: true });
     t.clock.t += 120_000;
     await t.outbox.tick(AGENT);
-    expect([t.world.sent.map((s) => s.id), t.world.typed]).toEqual([[t.first, t.first], []]);
+    expect([t.world.sent.map((s) => s.id), t.world.typed]).toEqual([
+      [t.first, t.first, t.second],
+      [],
+    ]);
   });
 
   it("a person's / line is never sent again by the socket", async () => {
@@ -232,20 +269,39 @@ describe("a row handed to a session that ended (issue 2886)", () => {
 
 describe("the session file says when its process started (issue 2886)", () => {
   it("carries startedAt", () => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), "home-"));
+    const home = makeTemp("home-");
     const dir = path.join(home, ".claude", "sessions");
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, "7.json"), JSON.stringify({ messagingSocketPath: "/a.sock", startedAt: 42 }));
+    fs.writeFileSync(
+      path.join(dir, "7.json"),
+      JSON.stringify({ messagingSocketPath: "/a.sock", startedAt: 42 }),
+    );
     fs.writeFileSync(path.join(dir, "7.x.key"), "k");
-    expect(locateSession(home, 7)).toEqual({ path: "/a.sock", key: "k", startedAt: 42 });
+    expect(locateSession(home, 7)).toEqual({
+      path: "/a.sock",
+      key: "k",
+      startedAt: 42,
+    });
   });
 
   it("takes the latest process when two files carry the same session id", () => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), "home-"));
+    const home = makeTemp("home-");
     const dir = path.join(home, ".claude", "sessions");
     fs.mkdirSync(dir, { recursive: true });
-    for (const [pid, at] of [[3, 10], [5, 30], [9, 20]] as const) {
-      fs.writeFileSync(path.join(dir, `${pid}.json`), JSON.stringify({ pid, sessionId: "s", messagingSocketPath: `/${pid}.sock`, startedAt: at }));
+    for (const [pid, at] of [
+      [3, 10],
+      [5, 30],
+      [9, 20],
+    ] as const) {
+      fs.writeFileSync(
+        path.join(dir, `${pid}.json`),
+        JSON.stringify({
+          pid,
+          sessionId: "s",
+          messagingSocketPath: `/${pid}.sock`,
+          startedAt: at,
+        }),
+      );
       fs.writeFileSync(path.join(dir, `${pid}.x.key`), "k");
     }
     expect(locateSessionById(home, "s")?.startedAt).toBe(30);

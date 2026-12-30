@@ -366,6 +366,7 @@ describe("a scoped server pins and filters", () => {
       "/api/logs/search",
     ]);
     for (const c of reads) expect((c.query as Query).workspace).toBe("north");
+    for (const c of reads) expect((c.query as Query).only).toBe("north");
   });
 
   it("workspaces lists the scoped workspace only", async () => {

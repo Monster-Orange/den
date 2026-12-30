@@ -1,4 +1,3 @@
-
 import { afterAll, expect } from "@jest/globals";
 import childProcess from "child_process";
 import { guardSpawns, sentinelCalls, sentinelMark } from "./sentinel";
@@ -38,6 +37,13 @@ process.env.DEN_GATE_VMS = "0";
 process.env.DEN_CLI_LINK = "off";
 process.env.DEN_OUTBOX_SOCKET_ROUTE = "off";
 
+if (!process.env.DEN_EDGE_SOCKET)
+  process.env.DEN_EDGE_SOCKET = path.join(
+    os.tmpdir(),
+    `den-test-${process.pid}`,
+    "no-edge.sock",
+  );
+
 if (!process.env.DEN_HOME)
   process.env.DEN_HOME = path.join(
     os.tmpdir(),
@@ -50,6 +56,13 @@ if (!process.env.DEN_GATE_DIR)
     os.tmpdir(),
     `den-test-${process.pid}`,
     "gate-slots",
+  );
+
+if (!process.env.DEN_ASK_DIR)
+  process.env.DEN_ASK_DIR = path.join(
+    os.tmpdir(),
+    `den-test-${process.pid}`,
+    "asks",
   );
 
 if (!process.env.DEN_INSTALLS_DIR)
@@ -144,7 +157,6 @@ afterAll(() => {
 });
 
 process.env.NODE_ENV = "test";
-
 
 jest.setTimeout(10000);
 

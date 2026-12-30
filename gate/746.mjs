@@ -1,3 +1,4 @@
+import { dismissLegacyDefault } from "./lib/dismiss-legacy-default.mjs";
 import * as os from "os";
 import * as path from "path";
 
@@ -132,6 +133,7 @@ export async function run(ctx, s) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await ctx.goto(page, "/");
+  await dismissLegacyDefault(page);
   const before = heldIds(ctx);
   const asked = {
     allow: await ask(ctx, IDS.allow),

@@ -136,7 +136,13 @@ describe("the switch", () => {
           "-e",
           "console.log(JSON.stringify((await import('./jest.config.js')).default))",
         ],
-        { cwd: ROOT, env: { ...base, ...env }, encoding: "utf-8" },
+        {
+          timeout: 300_000,
+          killSignal: "SIGKILL",
+          cwd: ROOT,
+          env: { ...base, ...env },
+          encoding: "utf-8",
+        },
       ),
     ) as Record<string, unknown>;
   };
@@ -256,6 +262,75 @@ describe("the list stays short-lived (the weekly rule)", () => {
       expect(at("/nothing here/")).toEqual([
         expect.stringMatching(/names no test in its file/),
       ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  it("an entry spelled with \u203a between a describe.each title and its case names no test (the runtime joins names with a space)", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-q-arrow-"));
+    try {
+      const f = path.join(dir, "recent.browser.test.ts");
+      fs.writeFileSync(
+        f,
+        [
+          'describe.each(["chromium", "webkit"])("issue 448 in %s", () => {',
+          '  it("(b) only exited shells in the project: a new one starts", () => {});',
+          "});",
+          "",
+        ].join("\n"),
+      );
+      const at = (test: string) =>
+        q.quarantineProblems(
+          { entries: [entry({ file: f, test })] },
+          today,
+          {},
+        );
+      const names = /names no test in its file/;
+      expect(
+        at(
+          "issue 448 in chromium \u203a (b) only exited shells in the project: a new one starts",
+        ),
+      ).toEqual([expect.stringMatching(names)]);
+      expect(
+        at(
+          "issue 448 in chromium (b) only exited shells in the project: a new one starts",
+        ),
+      ).toEqual([]);
+      expect(
+        at(
+          "issue 448 in webkit (b) only exited shells in the project: a new one starts",
+        ),
+      ).toEqual([]);
+      expect(
+        at("(b) only exited shells in the project: a new one starts"),
+      ).toEqual([]);
+      const g = path.join(dir, "loop.browser.test.ts");
+      fs.writeFileSync(
+        g,
+        [
+          'for (const name of ["chromium", "webkit"])',
+          "  describe(`issue 448 in ${name}`, () => {",
+          '    it("(b) only exited shells in the project: a new one starts", () => {});',
+          "  });",
+          "",
+        ].join("\n"),
+      );
+      const inLoop = (test: string) =>
+        q.quarantineProblems(
+          { entries: [entry({ file: g, test })] },
+          today,
+          {},
+        );
+      expect(
+        inLoop(
+          "issue 448 in chromium \u203a (b) only exited shells in the project: a new one starts",
+        ),
+      ).toEqual([expect.stringMatching(names)]);
+      expect(
+        inLoop(
+          "issue 448 in chromium (b) only exited shells in the project: a new one starts",
+        ),
+      ).toEqual([]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -556,6 +631,8 @@ describe("scripts/flake-evidence.mjs (fake Actions API data, no network)", () =>
       console.log(JSON.stringify(await evidenceFor(100, api)));`;
     return JSON.parse(
       execFileSync(process.execPath, ["--input-type=module", "-e", js], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf-8",
       }),

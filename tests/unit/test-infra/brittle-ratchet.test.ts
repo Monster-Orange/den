@@ -4,6 +4,9 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
+import { tempDirs } from "../../temp-dirs";
+
+const makeTemp = tempDirs();
 
 const ROOT = path.join(__dirname, "../../..");
 const SCRIPT = path.join(ROOT, "scripts", "brittle-ratchet.mjs");
@@ -49,6 +52,8 @@ GIT_ENV.GIT_AUTHOR_EMAIL = GIT_ENV.GIT_COMMITTER_EMAIL = "test@example.invalid";
 
 function git(dir: string, ...args: string[]): string {
   const r = spawnSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     env: GIT_ENV,
     encoding: "utf8",
@@ -72,7 +77,7 @@ function commit(dir: string, files: Record<string, string | null>) {
 }
 
 function repo(files: Record<string, string>): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "brittle-"));
+  const dir = makeTemp("brittle-");
   git(dir, "init", "-q", "-b", "main");
   commit(dir, { "README.md": "x\n", ...files });
   git(dir, "checkout", "-q", "-b", "pr");
@@ -81,6 +86,8 @@ function repo(files: Record<string, string>): string {
 
 function run(dir: string, args: string[]) {
   const r = spawnSync(process.execPath, [SCRIPT, "--root", dir, ...args], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     env: GIT_ENV,
     encoding: "utf8",
@@ -246,7 +253,7 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
     commit(origin, { "tests/unit/x.browser.test.ts": sleeps(5) });
     git(origin, "checkout", "-q", "main");
     commit(origin, { "README.md": "main moved on\n" });
-    const shallow = fs.mkdtempSync(path.join(os.tmpdir(), "brittle-shallow-"));
+    const shallow = makeTemp("brittle-shallow-");
     git(
       shallow,
       "clone",
@@ -332,6 +339,8 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
   it("reports this repo in a few seconds, and no hand-kept baseline is left", () => {
     const t0 = Date.now();
     const r = spawnSync(process.execPath, [SCRIPT, "--report"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf8",
     });

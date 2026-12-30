@@ -82,6 +82,15 @@ describe("the catalogs", () => {
     expect(EN["n.workspaces"]).toBe("Projects");
   });
 
+  it.each(["en", ...NON_EN])(
+    "%s has the words Peek shows when the terminal is refused (3345)",
+    (lang) => {
+      const table = messages[lang];
+      expect(vars(table["peek.noOpen"])).toEqual(["name"]);
+      expect(vars(table["peek.noOpenWhy"])).toEqual(["name", "why"]);
+    },
+  );
+
   it.each(NON_EN)("%s has every key en has", (lang) => {
     const table = messages[lang];
     expect(table).toBeDefined();

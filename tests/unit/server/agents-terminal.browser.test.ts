@@ -12,6 +12,7 @@ import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { nameResizeLoops } from "./helpers/resize-loop.js";
 
 let s: AgentsPageServer | null = null;
 let host: HostClient | null = null;
@@ -228,6 +229,7 @@ async function page(url: string, stub = true, trace = false): Promise<Page> {
     [latest, stub] as const,
   );
   if (trace) await ctx.addInitScript(focusTrace);
+  await nameResizeLoops(ctx, (line) => console.warn(line));
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(`${url}: ${e.message}`));
   p.on("console", (m) => {
@@ -603,16 +605,16 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         0,
         n - 37,
       ) + "#0f3a9c1e-5b2d-4e8f-9a7c-1d2e3f4a5b6c";
-    const show = (text: string) =>
-      eventually(async () => {
-        pty("planner").emit(`\u001b[2J\u001b[H${text}\r\nEND3057\r\n`);
+    let screens = 0;
+    const show = (text: string) => {
+      const end = `END3057-${++screens}.`;
+      return eventually(async () => {
+        pty("planner").emit(`\u001b[2J\u001b[H${text}\r\n${end}\r\n`);
         return p
           .waitForFunction(
-            (sel) =>
-              (document.querySelector(sel)?.textContent ?? "").includes(
-                "END3057",
-              ),
-            pane,
+            ([sel, mark]) =>
+              (document.querySelector(sel!)?.textContent ?? "").includes(mark!),
+            [pane, end],
             { timeout: 1_000 },
           )
           .then(
@@ -620,6 +622,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
             () => false,
           );
       }, 20_000);
+    };
     const clickOpens = async (col: number, row: number) => {
       const before = (await opened(p)).length;
       expect(await linkAt(p, "planner", col, row)).toBe(true);

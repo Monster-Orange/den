@@ -88,14 +88,13 @@ async function alwaysOnRig(store: MemStore): Promise<Rig> {
     path.join(r.stateDir, "sessions-host-job.json"),
     JSON.stringify({ label: "local.acme.sessions", mode: "always" }) + "\n",
   );
-  const packs = path.join(r.dir, "personas");
+  const packs = path.join(r.stateDir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   for (const p of ["planner", "reviewer"])
     fs.writeFileSync(
       path.join(packs, `${p}.md`),
       `---\nname: ${p}\n---\nYou ${p}.\n`,
     );
-  r.config.personaPacks = ["personas"];
   const fake = (b: string) =>
     fs.writeFileSync(
       path.join(path.dirname(r.claude), b),

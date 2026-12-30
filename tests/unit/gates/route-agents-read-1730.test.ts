@@ -34,6 +34,8 @@ function hookReads(files: string[]): boolean[] {
     const files = ${JSON.stringify(files)};
     console.log(JSON.stringify(files.map((f) => routeSettings(f).on)));`;
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
   });
   if (r.status !== 0) throw new Error(r.stderr);
@@ -70,7 +72,7 @@ describe("onOff: the rules.ts copy and the gate-route.mjs copy", () => {
     const r = spawnSync(
       process.execPath,
       ["--input-type=module", "-e", js, wire],
-      { encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
     );
     if (r.status !== 0) throw new Error(r.stderr);
     const mjs = JSON.parse(r.stdout.trim().split("\n").pop()!);

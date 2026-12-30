@@ -264,7 +264,7 @@ describe("0.4.46: the __DEN_TITLE__ agent's page reconnects on its own too", () 
     if (skip()) return;
     fs.writeFileSync(
       path.join(f!.tmp, "dist", "config", "local", "user.yml"),
-      "panes:\n  reconnect_seconds: 0.2\n  reconnect_max_seconds: 0.5\n",
+      "panes:\n  reconnect_seconds: 0.2\n  reconnect_max_seconds: 0.5\n  reconnect_max_failures: 1000\n",
     );
     const ctx = await browser!.newContext({
       viewport: { width: 1280, height: 860 },
@@ -295,6 +295,11 @@ describe("0.4.46: the __DEN_TITLE__ agent's page reconnects on its own too", () 
     await shows("agent ready");
     await f!.webDown();
     agent().emit("while away\r\n");
+    for (let dial = 0; dial < 12; dial++)
+      await p.waitForEvent("websocket", {
+        predicate: (w) => w.url().includes("/io"),
+        timeout: 15_000,
+      });
     await f!.webUp();
     await shows("while away");
     const from = agent().writes.length;

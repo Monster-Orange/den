@@ -16,8 +16,15 @@ afterEach(() => {
 function repo(name: string, signs: boolean) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `den-2541d-${name}-`));
   tmps.push(dir);
-  spawnSync("git", ["init", "-q", dir]);
-  if (signs) spawnSync("git", ["-C", dir, "config", "commit.gpgsign", "true"]);
+  spawnSync("git", ["init", "-q", dir], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
+  if (signs)
+    spawnSync("git", ["-C", dir, "config", "commit.gpgsign", "true"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
   return { repo: name, path: dir };
 }
 

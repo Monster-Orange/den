@@ -41,7 +41,9 @@ const FAKE_MKCERT = [
   'rm -f "$key.csr" "$key.ext"',
   "",
 ].join("\n");
-const haveOpenssl = spawnSync("openssl", ["version"]).status === 0;
+const haveOpenssl =
+  spawnSync("openssl", ["version"], { timeout: 90_000, killSignal: "SIGKILL" })
+    .status === 0;
 const can = dockerOk() && haveOpenssl;
 if (!can)
   console.warn(
@@ -53,8 +55,16 @@ const upstream = http.createServer((_req, res) => res.end("ok"));
 afterAll(async () => {
   process.env.PATH = PATH_BEFORE;
   if (started) {
-    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
-    spawnSync("docker", ["volume", "rm", "-f", VOL], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "-f", NAME], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
+    spawnSync("docker", ["volume", "rm", "-f", VOL], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      stdio: "ignore",
+    });
   }
   await new Promise<void>((r) => upstream.close(() => r()));
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
@@ -119,14 +129,23 @@ describe("two Dens share one edge: the second Den's new stack is served over htt
           path.join(dir, "seed-key.pem"),
           "seed.shared.localhost",
         ],
-        { env: { ...process.env, CAROOT: ca }, stdio: "ignore" },
+        {
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+          env: { ...process.env, CAROOT: ca },
+          stdio: "ignore",
+        },
       );
       const owner = base(dir, ca);
       fs.writeFileSync(
         path.join(dir, "dynamic", "000-den.yml"),
         renderEdgeDynamic(owner),
       );
-      execFileSync("docker", ["volume", "create", VOL], { stdio: "ignore" });
+      execFileSync("docker", ["volume", "create", VOL], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+        stdio: "ignore",
+      });
       started = true;
       execFileSync(
         "docker",

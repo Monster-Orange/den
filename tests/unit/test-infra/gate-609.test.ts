@@ -13,6 +13,8 @@ function judge(
     process.stdout.write(JSON.stringify(g.expect(r)));
   `;
   const p = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     encoding: "utf8",
   });
@@ -26,6 +28,8 @@ function rowsOf(audit: string, id: string, since: number): unknown[] {
     process.stdout.write(JSON.stringify(g.tokenRows(${JSON.stringify(audit)}, ${JSON.stringify(id)}, ${since})));
   `;
   const p = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: ROOT,
     encoding: "utf8",
   });
@@ -141,6 +145,8 @@ describe("gate/609.mjs", () => {
       process.stdout.write(JSON.stringify(g.auditRows(ctx, "gate609-calls", 0)));
     `;
     const p = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf8",
     });
@@ -155,6 +161,8 @@ describe("gate/609.mjs", () => {
       process.stdout.write(JSON.stringify(g.auditRows(ctx, "gate609-calls", 0)));
     `;
     const p = spawnSync(process.execPath, ["--input-type=module", "-e", js], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf8",
     });

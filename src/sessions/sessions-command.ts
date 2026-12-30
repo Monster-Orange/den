@@ -666,8 +666,8 @@ function attachTerminal(
     });
     const onInput = (chunk: Buffer) => {
       const at = chunk.indexOf(DETACH_KEY);
-      if (at === -1) return c.write(id, chunk);
-      if (at > 0) c.write(id, chunk.subarray(0, at));
+      if (at === -1) return c.write(id, chunk, { person: true });
+      if (at > 0) c.write(id, chunk.subarray(0, at), { person: true });
       att.detach();
       finish(0, `\r\n[detached from ${s.name}; it keeps running]`);
     };

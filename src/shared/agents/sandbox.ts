@@ -17,10 +17,9 @@ export const LAUNCH_FILES = [
 export const GATE_LOCKED_FILES = ["settings.json"] as const;
 
 export const SESSION_READ_DIRS: readonly string[] =
-  "agents personas came-with-den hub-personas hub-skills".split(" ");
+  "agents personas hub-personas hub-skills".split(" ");
 export const SESSION_READ_FILES: readonly string[] = [
   "web.json",
-  "came-with-den.json",
   "daemons.json",
   "sessions-host-job.json",
   "web-owner.json",
@@ -222,6 +221,14 @@ export function sandboxHidesFile(
 }
 
 const sbRegex = (r: string): RegExp => new RegExp(r.slice(2, -1));
+
+export function sandboxHidesPath(file: string, stateDir: string): boolean {
+  const f = realPath(file);
+  return (
+    f.startsWith(realPath(stateDir) + path.sep) ||
+    sbRegex(REPO_SECRETS_REGEX).test(f)
+  );
+}
 
 export function sandboxReadsFile(file: string, p: SandboxPolicy): boolean {
   const f = realPath(file);

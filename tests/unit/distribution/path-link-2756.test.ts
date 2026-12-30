@@ -55,6 +55,8 @@ describe("the CLI on the PATH after install (issue 2756)", () => {
       file: path.join(r.local, "acme"),
     });
     const ran = spawnSync("acme", ["status", "a b"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: r.t,
       encoding: "utf-8",
       env: { PATH: `${r.local}:/usr/bin:/bin` },
@@ -119,6 +121,8 @@ describe("the CLI on the PATH after install (issue 2756)", () => {
     });
     expect(fs.existsSync(path.join(r.local, "acme"))).toBe(false);
     const ran = spawnSync("acme", [], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: r.t,
       encoding: "utf-8",
       env: { PATH: `${r.system}:${r.local}:/usr/bin:/bin` },
@@ -225,6 +229,8 @@ describe("where install links it (issue 2756)", () => {
       "bash",
       [path.join(root, "service", "install.sh"), "install"],
       {
+        timeout: 300_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
         env: {
           HOME: r.home,

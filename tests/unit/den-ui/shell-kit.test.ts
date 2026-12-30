@@ -350,6 +350,8 @@ describe("topBarHtml({ rail: false }) (issue 694)", () => {
 describe("den-ui-parity (bin)", () => {
   const run = (root: string) =>
     spawnSync(process.execPath, [GATE, "--root", root, "--src", "src"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
     });
   const tmp = () => tempDir("den-ui-parity-");
@@ -404,7 +406,7 @@ describe("den-ui-parity (bin)", () => {
     const r = spawnSync(
       process.execPath,
       [bin, "--root", root, "--src", "src"],
-      { encoding: "utf-8" },
+      { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8" },
     );
     expect(r.status).toBe(1);
     expect(r.stdout).toMatch(/report: .*1 copy/);
@@ -513,7 +515,12 @@ describe("the package ships every kit file", () => {
   });
 
   it("Den serves each one at /kit/ (KIT_FILES)", () => {
-    const bundlerOnly = ["markdown-editor.js", "markdown-editor.css", "settings-contract.js", "dialog-contract.js"];
+    const bundlerOnly = [
+      "markdown-editor.js",
+      "markdown-editor.css",
+      "settings-contract.js",
+      "dialog-contract.js",
+    ];
     const src = fs
       .readdirSync(path.join(PKG, "src"))
       .filter((f) => /\.(js|css)$/.test(f) && !bundlerOnly.includes(f));

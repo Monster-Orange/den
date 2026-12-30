@@ -16,7 +16,7 @@ function call(name: string, ...args: unknown[]): unknown {
       `import * as m from ${JSON.stringify(script)}; ` +
         `process.stdout.write(JSON.stringify(m[${JSON.stringify(name)}](...${JSON.stringify(args)})));`,
     ],
-    { encoding: "utf8" },
+    { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf8" },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout);
@@ -67,7 +67,12 @@ describe("issue 1012: test files are type-checked", () => {
           "--baseline",
           path.join(dir, "none.json"),
         ],
-        { cwd: root, encoding: "utf8" },
+        {
+          timeout: 300_000,
+          killSignal: "SIGKILL",
+          cwd: root,
+          encoding: "utf8",
+        },
       );
       expect(r.status).toBe(1);
       expect(r.stderr).toMatch(/uses\.test\.ts: 0 -> 1/);

@@ -1,3 +1,4 @@
+import { dismissLegacyDefault } from "./lib/dismiss-legacy-default.mjs";
 export const issue = 415;
 export const clauses = [
   "Den gives each report target its real visibility on GitHub",
@@ -106,6 +107,7 @@ async function closeReport(page) {
 async function review(ctx, state, lang, cell) {
   const page = ctx.page;
   await page.goto(ctx.url);
+  await dismissLegacyDefault(page);
   await page.locator("[data-den-report]").first().click();
   const dlg = page.locator("dialog.fb-dlg");
   await dlg.locator('[data-f="title"]').fill("issue 415 live check");

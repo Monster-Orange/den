@@ -19,13 +19,24 @@ let env: NodeJS.ProcessEnv;
 let personKey: string;
 
 const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", args, { cwd, env, encoding: "utf8" }).replace(/\n+$/, "");
+  execFileSync("git", args, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd,
+    env,
+    encoding: "utf8",
+  }).replace(/\n+$/, "");
 
 const keygen = (file: string) =>
-  execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", file]);
+  execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", file], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
 
 const fingerprint = (key: string) =>
   execFileSync("ssh-keygen", ["-lf", `${key}.pub`], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf8",
   }).split(" ")[1];
 

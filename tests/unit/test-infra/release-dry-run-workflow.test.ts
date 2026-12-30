@@ -58,7 +58,9 @@ describe("release-gates.yml: the release's checks, tests and pack, in one place"
     const w = wf("release-gates.yml");
     for (const [name, job] of Object.entries(w.jobs)) {
       if (name === "quarantine") continue;
-      const steps = job.steps ?? [];
+      const steps = (job.steps ?? []).filter(
+        (s) => !s.if?.startsWith("steps.checkout-try-"),
+      );
       const at = steps.findIndex((s) =>
         /scripts\/release-dry-run\.mjs apply\b/.test(s.run ?? ""),
       );

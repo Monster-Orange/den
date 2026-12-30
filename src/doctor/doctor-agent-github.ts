@@ -8,7 +8,7 @@ import { readUserConfig, type UserConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
-export const GITHUB_ACCESS_SETTINGS_LINK = "/settings?q=github";
+export const GITHUB_ACCESS_SETTINGS_LINK = "/settings#cli.github_token";
 const WHOAMI_TIMEOUT_MS = 15_000;
 const REFUSED = /HTTP 401|Bad credentials/i;
 

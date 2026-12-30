@@ -46,6 +46,8 @@ function run(
   env: Record<string, string> = {},
 ): { code: number | null; stderr: string } {
   const r = spawnSync(process.execPath, [HOOK, ...args], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     input: JSON.stringify(input),
     encoding: "utf-8",
     env: { PATH: process.env.PATH ?? "", HOME: home, ...env },

@@ -10,20 +10,49 @@ const files = (dir: string): string[] =>
   });
 
 const rel = (f: string): string => path.relative(process.cwd(), f);
-const sources = files(path.resolve("src")).map((f) => ({ f: rel(f), text: fs.readFileSync(f, "utf-8") }));
+const sources = files(path.resolve("src")).map((f) => ({
+  f: rel(f),
+  text: fs.readFileSync(f, "utf-8"),
+}));
 const outsideOutbox = sources.filter((s) => !s.f.startsWith("src/outbox/"));
 
 const namedFrom = (text: string, module: string, kind = "import"): string[] =>
-  [...text.matchAll(new RegExp(`${kind}\\s*\\{([^}]*)\\}\\s*from\\s*["'][^"']*${module}[^"']*["']`, "g"))].flatMap((m) =>
-    m[1].split(",").map((n) => n.trim().replace(/^type\s+/, "").replace(/\s+as\s+\w+$/, "")),
+  [
+    ...text.matchAll(
+      new RegExp(
+        `${kind}\\s*\\{([^}]*)\\}\\s*from\\s*["'][^"']*${module}[^"']*["']`,
+        "g",
+      ),
+    ),
+  ].flatMap((m) =>
+    m[1].split(",").map((n) =>
+      n
+        .trim()
+        .replace(/^type\s+/, "")
+        .replace(/\s+as\s+\w+$/, ""),
+    ),
   );
 
 const valueUses = (text: string, name: string): number =>
-  text.split(`type ${name}`).join("").split(`typeof ${name}`).join("").split(name).length - 1;
+  text
+    .split(`type ${name}`)
+    .join("")
+    .split(`typeof ${name}`)
+    .join("")
+    .split(name).length - 1;
 
-const WRITES_BYTES = new RegExp(["\\b\\w+\\.write\\(", "\\s*[\\w.]+\\s*,\\s*", "(?:Buffer|chunk|data|bytes)"].join(""));
+const WRITES_BYTES = new RegExp(
+  [
+    "\\b\\w+\\.write\\(",
+    "\\s*[\\w.]+\\s*,\\s*",
+    "(?:Buffer|chunk|data|bytes)",
+  ].join(""),
+);
 
-const ENGINE = new Set(["src/agents/input-cli.ts", "src/agents/typed-box-cli.ts"]);
+const ENGINE = new Set([
+  "src/agents/input-cli.ts",
+  "src/agents/typed-box-cli.ts",
+]);
 const PERSON_KEYS = new Set([
   "src/sessions/session-routes.ts",
   "src/sessions/sessions-command.ts",
@@ -58,7 +87,11 @@ describe("nothing writes into an agent's terminal except through the outbox (iss
 
   it("the typing engine's own exports are re-exported to no one but the outbox", () => {
     const hits = outsideOutbox
-      .filter((s) => namedFrom(s.text, "input-cli", "export").some((n) => /^(?:sendFirstInstruction|typeIntoAgent)$/.test(n)))
+      .filter((s) =>
+        namedFrom(s.text, "input-cli", "export").some((n) =>
+          /^(?:sendFirstInstruction|typeIntoAgent)$/.test(n),
+        ),
+      )
       .map((s) => s.f);
     expect(hits).toEqual([]);
   });

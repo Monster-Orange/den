@@ -2,6 +2,9 @@ import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js"
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
+import { edgeProofAtStart, restoreAfterUndo } from "./edge-proof-start.js";
+import { markOwnFiles } from "../../projects/stacks/claims.js";
+import { rejoinRunningStacks } from "../../projects/stacks/status.js";
 import {
   takeTestInstallLaunchFlag,
   takeTestResolveLaunch,
@@ -45,6 +48,7 @@ import {
   attentionDetail,
   attentionActivity,
   attentionWaiting,
+  refilledAfter,
   notificationDeps,
 } from "../../notifications/notification-service.js";
 import type { UpdateWait } from "../../updates/update-check.js";
@@ -59,8 +63,12 @@ import {
   updateWaitNotes,
 } from "../../updates/update-check.js";
 import { applyKeepAlive } from "../../shared/http/keep-alive.js";
-import { deliveryHeld, typingHeld } from "../../notifications/attention.js";
-import { pausedAgents, startContextWatch } from "./context-watch-service.js";
+import {
+  deliveryHeld,
+  typingHeld,
+  withApprovals,
+} from "../../notifications/attention.js";
+import { pausedAgents, startAgentWatches } from "./context-watch-service.js";
 import { contextWatchSettings } from "../../shared/agents/context-watch.js";
 import {
   crashLoopSettings,
@@ -121,6 +129,11 @@ import {
 import * as path from "path";
 import semver from "semver";
 import { edgeProofChecker, holdEdgeTrust } from "../../edge/proof.js";
+import {
+  edgeNetworkNames,
+  proofDirCache,
+  readEdgePeers,
+} from "../../edge/server-peer.js";
 import { edgeKeyDirs } from "../../edge/key-dirs.js";
 import { registerInstall, registryDir } from "../../shared/install-registry.js";
 import {
@@ -136,8 +149,6 @@ import {
 } from "../../secrets/state-folder-held.js";
 import {
   markEdgeProofRotated,
-  rotateEdgeProofAtStart,
-  syncEdgeProof,
 } from "../../edge/runtime.js";
 import {
   bridgeGateway,
@@ -212,14 +223,13 @@ import {
   scopeView,
   storedView,
 } from "../../projects/environment-manager/scope.js";
-import { findServiceContainerAsync } from "../../projects/environment-manager/service-container.js";
+import { containerMissLine, findServiceContainerAsync } from "../../projects/environment-manager/service-container.js";
 import { gitReadsAtOnce } from "../../shared/git-reads.js";
 import { readRepoHeads } from "../../gate/test-sources.js";
 import {
   resolveHistorySource,
   ensureSnapshot,
   readPageBefore,
-  searchSystemHistory,
   pruneDeadSnapshotsAtStart,
   isSafeServiceName,
   tailArgv,
@@ -277,7 +287,6 @@ import {
   readAgentsConfig,
   setUserEnvHoldExisting,
   addUserEnvAllow,
-  setUserAgentSandbox,
   setUserSandboxOn,
   TOKEN_PEER_WAIT_MS_DEFAULT,
   UPDATE_WAIT_SECONDS_DEFAULT,
@@ -339,7 +348,6 @@ import { deploySessions } from "../../updates/release-deploy-session.js";
 import {
   denCliCommand,
   hasDenHostsEntry,
-  spawnDetachedWebRestart,
   webServerEnv,
 } from "../../edge/web-command.js";
 import { recordInvocation } from "../../logs-audit/dev-metrics/emit.js";
@@ -367,7 +375,6 @@ import {
 } from "../../secrets/stores/index.js";
 import { DEN_BANNER_LINES, DEN_SUBTITLE } from "../../shared/banner.js";
 import {
-  GateLockBusy,
   GateStore,
   gateLocked,
   checkGatePatch,
@@ -540,16 +547,11 @@ import {
 import { routeClass, routePattern } from "../../sign-in/route-classes.js";
 import {
   callerKind,
-  lagLine,
-  lagWatch,
+  serverLagWatch,
   rateLimit,
   slowRequestLine,
 } from "../../logs-audit/slow-log.js";
 import { envName, readEnv } from "../../shared/profile.js";
-import {
-  readSessionCookie,
-  sessionSetCookie as sessionCookieLine,
-} from "../../sign-in/session-cookie.js";
 import {
   browserSession,
   logoutCookies,
@@ -615,7 +617,7 @@ import {
   statedAddress,
 } from "../../edge/address-check.js";
 import { containerState } from "../../edge/runtime.js";
-import { sh as edgeSh } from "../../edge/exec.js";
+import { takeOverOldEdge } from "../../edge/old-edge.js";
 import { runEdgeUp } from "../../edge/up.js";
 import {
   agentTokenStatus,
@@ -732,6 +734,8 @@ import {
   patchCoachPrefs,
   type AgentPrefsBody,
 } from "./agents-layout-pref.js";
+import { mergeChanges } from "../../shared/merge-changes.js";
+import { saveGateSettings } from "./settings-gate-save.js";
 import {
   bellSettings,
   patchBell,
@@ -1020,25 +1024,9 @@ function readUserConfigSafe(): unknown {
   }
 }
 
-function startLagWatch(): void {
-  const lagOnce = rateLimit({ windowMs: 60_000, now: Date.now });
-  lagWatch({
-    everyMs: 250,
-    now: () => performance.now(),
-    setInterval,
-    clearInterval: (t) => clearInterval(t as NodeJS.Timeout),
-    onLag: (late) => {
-      if (late < SERVER_LOG_LIMITS.event_loop_lag_ms.min) return;
-      if (late < serverLogSetting(readUserConfigSafe(), "event_loop_lag_ms"))
-        return;
-      const more = lagOnce("lag");
-      if (more !== null) serverLog(lagLine(late, more), "warn");
-    },
-  });
-}
-
-function serverLog(line: string, kind: string = "info", actor?: string): void {
+function serverLog(line: string, kind = "info", actor?: string, stamp?: Stamp) {
   const msg = maskSecretLine(line);
+  if (stamp !== undefined) stampLine(msg, stamp);
   pushLog(kind, msg, actor);
   const onStdout = !SILENT && !outputLost();
   if (onStdout) process.stdout.write(stdoutLine(msg));
@@ -1297,6 +1285,12 @@ import {
 } from "../../secrets/sudo-store.js";
 sweepStaleSudoDirs();
 import {
+  heldRestart,
+  restartFromPage,
+  updateRestart,
+} from "./web-restart.js";
+import { renewSessionCookie } from "../../sign-in/carry-session.js";
+import {
   guardStdio,
   isLostOutputError,
   outputLost,
@@ -1402,12 +1396,6 @@ import {
   sandboxOnHeldOp,
 } from "../../shared/agents/sandbox-rollout.js";
 import {
-  checkAgentSandboxSet,
-  runAgentSandboxSet,
-  writeSandboxNote,
-  type SandboxSetDeps,
-} from "../../shared/agents/sandbox-set.js";
-import {
   checkSettingChange,
   runSettingChange,
   settingChangeDeps,
@@ -1470,6 +1458,7 @@ import {
   serverLogSetting,
   serverLogWriter,
 } from "../../logs-audit/server-log-file.js";
+import { logReader, searchLog, stampLine, tailDenLog, taillogAsk, terminalLine, type Stamp } from "../../logs-audit/den-own-log.js";
 import { registerDenProcess } from "../../sign-in/den-procs.js";
 
 import { hookCallSettings } from "../../shared/agents/guardrails/hook-call.js";
@@ -1497,6 +1486,7 @@ import {
 import type { Approval, ApprovalQueue } from "../../approvals/approvals.js";
 import { serverHeldEnds } from "../../approvals/decision-notice.js";
 import { processPathRules } from "../../projects/onboard-reads.js";
+import { agentHeldOps } from "./agent-held-ops.js";
 import { handleHubProxy } from "../../hub-link/hub-proxy-routes.js";
 import {
   noteHubMcpCall,
@@ -1504,21 +1494,18 @@ import {
 } from "../../shared/agents/hub-mcp-connect.js";
 import {
   handleAgentRoutes,
-  refreshTerminalHost,
   startAgentUpkeep,
-  terminalHostRefreshing,
   startLogoutWatch,
   webDeps as agentWebDeps,
 } from "../../agents/agent-routes.js";
 import { handleStandingRoutes } from "../../agents/standing-routes.js";
 import { SUBAGENT_START_PATH, handleSubagentStart } from "./subagent-routes.js";
 import { SubagentGate } from "../../shared/agents/subagent-gate.js";
-import { hostRestartOp } from "../../updates/host-restart-held.js";
+import { hostHeldOps } from "../../updates/host-held-ops.js";
 import {
   agentInputState,
   checkAgentCreate,
   checkAgentFolder,
-  agentRecord,
   checkAgentMode,
   checkProjectMode,
   checkProjectMcpAdd,
@@ -1534,7 +1521,6 @@ import {
   runProjectMcpUpdate,
   createAgent,
   runAgentFolder,
-  restartAgent,
   runAgentMode,
   runProjectMode,
   importSandboxOff,
@@ -1544,14 +1530,12 @@ import {
   policyResolver,
   restartResolver,
   modeResolver,
-  busyAgentHolds,
-  runningAgentIds,
   runningSubagents,
 } from "../../agents/agent-ops.js";
 import { personaHeldOps } from "../../agents/persona-held-ops.js";
 import { hubPersonaRoute } from "../../agents/hub-persona-routes.js";
 import { handleServerAgentRoutes } from "./server-agent-routes.js";
-import { freshDen } from "../cli/server-agent-ops.js";
+import { freshDen, homePage } from "../cli/server-agent-ops.js";
 import { loggedPath } from "../../logs-audit/logged-path.js";
 import {
   lastRunsByRepo,
@@ -1604,7 +1588,6 @@ import {
   EDGE_SIGNIN_NOTE,
   edgeExposedMessage,
   edgeExposure,
-  edgeContainer,
   edgeNetworkSubnets,
   runningEdgeServesApi,
   stopEdgeContainer,
@@ -1619,7 +1602,7 @@ import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
 import { commandEnv } from "../../shared/process/login-env.js";
 import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
-import { patchDefaultMode } from "./default-mode-setting.js";
+import { agentData, patchDefaultMode } from "./default-mode-setting.js";
 import { inPersonRequest, readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
@@ -1641,7 +1624,7 @@ import {
 import { readBrand } from "../../shared/brand.js";
 import { launchdSession } from "../../shared/launchd-session.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
-import { webRowsAndChanges } from "./setting-fields.js";
+import { webRowsAndChanges, signedInHead } from "./setting-fields.js";
 function readWebPortSafe(): number {
   try {
     return readWebPort();
@@ -2098,7 +2081,6 @@ const LOCAL_NAMED = new NamedAddressWatch({
 });
 
 const LAN_HOSTS = lanHosts();
-let EDGE_DIR = { at: 0, dir: null as string | null };
 const ADDRESS_PROOF_FILE = "address-proof.json";
 
 function onTheAddress(req: http.IncomingMessage, there: string): boolean {
@@ -2216,18 +2198,9 @@ function EDGE_PROVED(req: http.IncomingMessage): boolean {
   const ok = EDGE_PROOF_CHECK(req);
   return ok && !EDGE_TRUST.starting && !EDGE_TRUST.held;
 }
-const EDGE_PROOF_CHECK = edgeProofChecker(() => {
-  if (Date.now() - EDGE_DIR.at > 10_000) {
-    let dir: string | null = null;
-    try {
-      dir = readEdgeConfig().stateDir;
-    } catch {
-      /* empty */
-    }
-    EDGE_DIR = { at: Date.now(), dir };
-  }
-  return EDGE_DIR.dir;
-});
+const EDGE_PROOF_CHECK = edgeProofChecker(
+  proofDirCache(() => readEdgeConfig().stateDir),
+);
 let LOCAL_NET = { at: 0, net: localNet() };
 let EDGE_NETS: { address: string; netmask: string }[] = [];
 function currentLocalNet(): ReturnType<typeof localNet> {
@@ -2241,17 +2214,7 @@ function currentLocalNet(): ReturnType<typeof localNet> {
   return LOCAL_NET.net;
 }
 const EDGE_PEERS = edgePeerCache({
-  read: async () => {
-    const cfg = edgeIdentity();
-    let root = cfg.stateDir;
-    try {
-      root = fs.realpathSync(root);
-    } catch {
-      /* empty */
-    }
-    const c = await edgeContainer({ root, org: cfg.org });
-    return c ?? { id: null, addresses: [] };
-  },
+  read: () => readEdgePeers(edgeIdentity),
   watch: (id, on, sinceMs) => watchEdgeContainer(id, on, undefined, sinceMs),
   onWatchState: (st) => {
     try {
@@ -2273,15 +2236,8 @@ function peerIsEdge(req: http.IncomingMessage): boolean {
 }
 function readEdgeNetworks(): void {
   EDGE_PEERS.start();
-  let names: string[];
-  try {
-    const cfg = readEdgeConfig();
-    names = [edgeNames(cfg.org).network, ...cfg.networks];
-  } catch {
-    const u = unmanagedEdge();
-    if (!u) return;
-    names = [edgeNames(u.org).network];
-  }
+  const names = edgeNetworkNames(unmanagedEdge);
+  if (!names) return;
   void edgeNetworkSubnets(names)
     .then((nets) => {
       EDGE_NETS = nets;
@@ -2772,10 +2728,6 @@ function checkEdgeExposure(): void {
       if (!outputLost()) process.stderr.write(line + "\n");
     })
     .catch(() => undefined);
-}
-
-function sessionSetCookie(id: string, secure: boolean): string {
-  return sessionCookieLine(PORT, id, secure);
 }
 
 const SIGNIN_PAGES = new Set(["/auth", "/signin"]);
@@ -4451,43 +4403,7 @@ function approvalDeps(): ApprovalDeps {
         },
       );
     },
-    restartDen: async (reason, asked) => {
-      const auto = !!asked?.decidedBy?.startsWith("auto:");
-      try {
-        writeRestartMarker(getStateDir(), {
-          id: asked?.id ?? "",
-          reason,
-          ...(asked?.agent ? { agent: asked.agent } : {}),
-          allowed: auto ? "auto" : "person",
-          fromVersion: engineVersion() ?? "?",
-          fromPid: process.pid,
-          at: new Date().toISOString(),
-        });
-      } catch (e) {
-        return {
-          ok: false,
-          error: `Den couldn't leave its restart note: ${(e as Error).message}`,
-        };
-      }
-      const by = asked?.agent ? `agent:${asked.agent}` : "the person";
-      recordAction(
-        null,
-        {
-          verb: "server-restart",
-          detail: `asked by ${by}, allowed ${auto ? "by server_agent.self_update: auto" : "by the person"}: ${reason}${asked?.id ? ` [${asked.id}]` : ""}`,
-        },
-        asked?.agent ? `agent:${asked.agent}` : undefined,
-      );
-      serverLog(`↻ web restart asked by ${by}: ${reason}`, "lifecycle");
-      setTimeout(() => {
-        try {
-          spawnDetachedWebRestart(PORT);
-        } catch (e) {
-          serverLog(`  ⚠ web restart failed to spawn: ${(e as Error).message}`);
-        }
-      }, 250);
-      return { ok: true, restarting: true, pid: process.pid };
-    },
+    restartDen: heldRestart(PORT, serverLog),
     installPersonal: isPersonalInstall,
     denVersion: () => engineVersion() ?? null,
     holdForPerson: (action, card, agent) => holdForPerson(action, card, agent),
@@ -4516,6 +4432,7 @@ function approvalDeps(): ApprovalDeps {
       audit(
         `asked by ${by}, allowed ${auto ? "by server_agent.self_update: auto" : "by the person"}: to ${version}: ${reason}${asked?.id ? ` [${asked.id}]` : ""}`,
       );
+      const going = updateRestart(PORT, serverLog);
       const res = await u.updateDen(version, {
         root,
         engine,
@@ -4558,15 +4475,7 @@ function approvalDeps(): ApprovalDeps {
         ...(auto && autoRestartHold ? { beforeRestart: autoRestartHold } : {}),
         restart: () => {
           serverLog(`↻ update restart asked by ${by}: ${reason}`, "lifecycle");
-          setTimeout(() => {
-            try {
-              spawnDetachedWebRestart(PORT);
-            } catch (e) {
-              serverLog(
-                `  ⚠ web restart failed to spawn: ${(e as Error).message}`,
-              );
-            }
-          }, 250);
+          going.restart();
         },
         port: PORT,
         pid: process.pid,
@@ -4577,7 +4486,7 @@ function approvalDeps(): ApprovalDeps {
           ? `Den ${res.from} → ${res.to}: installed, doctor ran, restarting (the watch rolls back if ${res.to} isn't up in ${Math.round(waitMs / 1000)} s)`
           : `not updated: ${res.error}`,
       );
-      return res;
+      return going.answer(res);
     },
     report: reportHeld(reportRouteDeps()),
     testPersonSetup: testPersonSetupAction(testPersonSetupDeps()),
@@ -4745,27 +4654,9 @@ function approvalDeps(): ApprovalDeps {
     })(),
     webUrlSet: webUrlSetAction(webUrlSetDeps()),
     gateRunnerEntry: gateRunnerEntryOp({ store: () => gates() }),
-    terminalHostRestart: hostRestartOp({
-      refreshing: terminalHostRefreshing,
+    ...hostHeldOps({
+      web: agentWebDeps,
       personal: isPersonalInstall,
-      turnsRunning: async () => {
-        const d = agentWebDeps();
-        return (await busyAgentHolds(d, await runningAgentIds(d))).length > 0;
-      },
-      waitSeconds: () => {
-        try {
-          return readSessionsConfig().hostRestartWaitSeconds;
-        } catch {
-          return 900;
-        }
-      },
-      start: (o) =>
-        refreshTerminalHost(
-          agentWebDeps(),
-          (line) => serverLog(line, "lifecycle"),
-          "held",
-          o ?? {},
-        ),
       log: (line) => serverLog(line, "lifecycle"),
       hold: (card, agent) =>
         holdForPerson("host_restart", card as HeldCheck, agent),
@@ -4778,7 +4669,11 @@ function approvalDeps(): ApprovalDeps {
             import("../../agents/agent-routes.js").then((m) => m.applyModesNow()),
         }),
     },
-    agentSandbox: agentSandboxHeldOp(),
+    ...agentHeldOps({
+      web: agentWebDeps,
+      stateDir: getStateDir,
+      log: serverLog,
+    }),
     settingChange: settingChangeHeldOp(),
     gateSettings: gateSettingsHeldOp(),
     pinCommit: pinCommitHeldOp(),
@@ -4859,30 +4754,6 @@ const heldEnds = serverHeldEnds({
   projectOf: heldProjectOf,
   store: () => notificationDeps().store,
 });
-function agentSandboxHeldOp() {
-  const deps = (): SandboxSetDeps => ({
-    record: (id, project) => agentRecord(agentWebDeps(), id, project),
-    agentsConfig: () => readAgentsConfig(),
-    write: (id, on) => setUserAgentSandbox(id, on),
-    note: (id, n) => writeSandboxNote(getStateDir(), id, n),
-    restart: (id, project) =>
-      restartAgent(agentWebDeps(), id, project, "after-turn").catch((e) => {
-        serverLog(
-          `  ⚠ agent_sandbox_set: ${id} didn't restart: ${(e as Error).message}. Restart it from the Agents page`,
-          "warn",
-        );
-      }),
-    now: () => new Date().toISOString(),
-  });
-  return {
-    check: (
-      a: Record<string, unknown>,
-      who?: { agent?: string; project?: string },
-    ) => checkAgentSandboxSet(deps(), a, who),
-    run: (a: Record<string, unknown>, asked?: { agent?: string }) =>
-      runAgentSandboxSet(deps(), a, asked),
-  };
-}
 
 function settingChangeHeldOp() {
   const deps = () =>
@@ -5311,11 +5182,7 @@ function scheduleDeps(): ScheduleServerDeps {
   };
 }
 function waitingAgentIds(): Set<string> {
-  const out = new Set<string>(attentionWaiting().keys());
-  if (!approvals) return out;
-  for (const actor of approvals.queue.waitingActors())
-    if (actor.startsWith("agent:")) out.add(actor.slice("agent:".length));
-  return out;
+  return new Set(waitingReasons().keys());
 }
 
 function needsYouCount(): Promise<number> {
@@ -5347,12 +5214,8 @@ function deliveryHeldIds(): Set<string> {
 }
 
 function waitingReasons(): Map<string, string> {
-  const out = new Map<string, string>(attentionWaiting());
-  if (approvals)
-    for (const actor of approvals.queue.waitingActors())
-      if (actor.startsWith("agent:"))
-        out.set(actor.slice("agent:".length), "approval");
-  return out;
+  const actors = approvals?.queue.waitingActors() ?? [];
+  return withApprovals(attentionWaiting(), actors);
 }
 
 function embedWaitingOf(agent: string): EmbedWaiting | null {
@@ -5563,15 +5426,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
-    coach: (() => {
-      try {
-        return {
-          enabled: readAgentsConfig(undefined, user).coach?.enabled !== false,
-        };
-      } catch {
-        return null;
-      }
-    })(),
+    coach: coachWeb.row(user),
     agent_issue_writes: (() => {
       try {
         const c = issueWriteSettings(() => user, readDenConfig);
@@ -5838,19 +5693,7 @@ async function handleRequest(
       );
     }
   }
-  if (
-    guard.ok &&
-    guard.principal?.kind === "person-browser" &&
-    guard.principal.session &&
-    !guard.principal.view &&
-    req.method === "GET" &&
-    req.headers["sec-fetch-dest"] === "document" &&
-    !res.headersSent
-  ) {
-    const https = httpsOf(req, guard.via);
-    const id = readSessionCookie(req.headers.cookie, PORT, https);
-    if (id) res.setHeader("Set-Cookie", sessionSetCookie(id, https));
-  }
+  renewSessionCookie(req, res, guard, PORT, httpsOf(req, guard.via ?? null));
   if (guard.ok && guard.via === "edge" && httpsOf(req, "edge")) {
     NAMED.saw(hostNameOf(req));
     LOCAL_NAMED.saw(hostNameOf(req));
@@ -6172,9 +6015,8 @@ async function handleRequest(
       res.end();
       return;
     }
-    if (pathname === "/" && (await freshDen()))
-      return serveFile(res, path.join(PUBLIC_DIR, "server-agent.html"));
-    return serveFile(res, path.join(PUBLIC_DIR, "local-dev.html"));
+    const page = pathname === "/" ? await homePage(agentWebDeps()) : null;
+    return serveFile(res, path.join(PUBLIC_DIR, page ?? "local-dev.html"));
   }
 
   if (pathname === "/server-agent" || pathname === "/server-agent.html") {
@@ -6368,12 +6210,8 @@ async function handleRequest(
             : {};
         mergeUserConfig({ edge: { ...edge, publish: false } } as never);
       },
-      takeOver: async (container) => {
-        const r = edgeSh("docker", ["stop", container]);
-        if (r.code !== 0)
-          throw new Error(r.err || `docker stop ${container} failed`);
-        await runEdgeUp({ log: (l) => serverLog(`  ${l}`, "lifecycle") });
-      },
+      takeOver: (container) =>
+        takeOverOldEdge(container, (l) => serverLog(`  ${l}`, "lifecycle")),
       isAgent: (r) => !!(agentPrincipalOf(r) || auditActorOf(r)),
       log: (l) => serverLog(`  ${l}`, "lifecycle"),
       sendJson: (r, body, status) => sendJson(r, body, status),
@@ -7775,7 +7613,7 @@ async function handleRequest(
     }
     const project = url.searchParams.get("workspace");
     void Promise.all(
-      targets.map((t) => searchSystemHistory(t, q, env, project)),
+      targets.map((t) => searchLog(t, q, env, project, logReader(req, url))),
     ).then((results) => sendJson(res, { q, results }));
     return;
   }
@@ -7797,10 +7635,12 @@ async function handleRequest(
     }
     if (!isSafeServiceName(repoName) || !isSafeServiceName(svcName))
       return send400(res, "invalid repo/service name");
+    if (await tailDenLog(res, taillogAsk(req, url, LIVE_TAIL_LINES))) return;
 
+    const w = url.searchParams.get("workspace");
     const tailFound = resolveServiceInProjects(
       [repoName, `${repoName}/${svcName}`],
-      url.searchParams.get("workspace"),
+      w,
     );
     if (tailFound.error) return send400(res, tailFound.error);
     const tailResolved = tailFound.resolved;
@@ -7847,6 +7687,7 @@ async function handleRequest(
         repoName,
         tailResolved?.repoPath,
         tailSubsystem,
+        w,
       );
       if (!active) return true;
       if (!container) return false;
@@ -7874,10 +7715,8 @@ async function handleRequest(
     };
 
     const startDaemonFileFallback = (): void => {
-      emit({
-        type: "line",
-        text: "── container log unavailable — watching startup log ──",
-      });
+      const text = containerMissLine(repoName, tailResolved, svcName);
+      emit({ type: "line", text });
       currentProc = spawnStreaming(
         tailCmd,
         tailArgs,
@@ -7925,9 +7764,8 @@ async function handleRequest(
             quickTimer = null;
             lineBuffer.length = 0;
             void startDockerFallback().then(async (streaming) => {
-              if (streaming) {
-                /* empty */
-              } else if (fs.existsSync(daemonLogPath)) {
+              if (streaming) return;
+              if (fs.existsSync(daemonLogPath)) {
                 startDaemonFileFallback();
               } else if (retryCount < MAX_RETRIES) {
                 retryCount++;
@@ -8344,9 +8182,7 @@ async function handleRequest(
       const github = rec?.via === "github" && !!rec.login;
       const name = github ? githubSessionName(rec) : undefined;
       return sendJson(res, {
-        csrf: g.session.csrf,
-        actor: "person-browser",
-        signedIn: true,
+        ...signedInHead(g.session.csrf),
         identity: named
           ? {
               kind: "github",
@@ -8478,14 +8314,7 @@ async function handleRequest(
     }
     recordPageRestart(body, auditActorOf(req), principalOf(req));
     serverLog("↻ web restart requested from the UI", "lifecycle");
-    sendJson(res, { restarting: true, pid: process.pid });
-    setImmediate(() => {
-      try {
-        spawnDetachedWebRestart(PORT);
-      } catch (e) {
-        serverLog(`  ⚠ web restart failed to spawn: ${(e as Error).message}`);
-      }
-    });
+    await restartFromPage(res, PORT, serverLog, guard);
     return;
   }
 
@@ -9118,7 +8947,7 @@ async function handleRequest(
         language: uiLanguage(user.language),
         ui_languages: UI_LANGUAGES,
         time_zone: timeZonePref(user.time_zone),
-        agents_default_mode: user.agents?.default_mode ?? null,
+        ...agentData(user),
         health_poll: healthPollSeconds(() => user),
         git_reads: { at_once: gitReadsAtOnce(() => user) },
         hub_groups: (() => {
@@ -9261,7 +9090,8 @@ async function handleRequest(
             },
             403,
           );
-        const user = readUserConfig();
+        let user = readUserConfig();
+        const read = structuredClone(user);
         const fixture = fixturePersonOf(req);
         const personOnly = personOnlyFields(body, fixture);
         if (personOnly.length && notAPersonOf(req))
@@ -9326,7 +9156,7 @@ async function handleRequest(
           if (!g.ok) return send400(res, g.error);
           gatePatch = g.patch;
         }
-        const mode = patchDefaultMode(user, body.agents_default_mode);
+        const mode = patchDefaultMode(user, body.agents_default_mode, body.agents_account_pairs);
         if (!mode.ok) return send400(res, mode.error);
         const modesChanged = mode.changed;
         const own = patchUpdatePrefs(
@@ -9536,33 +9366,13 @@ async function handleRequest(
             delete user.editor_overrides;
           }
         }
-        if (gatePatch) {
-          const a = auditActorOf(req);
-          const patch = gatePatch;
-          try {
-            await gateLocked(() =>
-              gates().writeSettings(
-                patch,
-                a
-                  ? actorLabel(a)
-                  : `${product().title} · Settings page · a person`,
-              ),
-            );
-          } catch (e) {
-            if (!(e instanceof GateLockBusy)) throw e;
-            return sendJson(
-              res,
-              {
-                ok: false,
-                error:
-                  "the gate's lock stayed busy (a slot decision was being made), so nothing was saved: save again",
-              },
-              503,
-            );
-          }
-        }
+        const gateNo =
+          gatePatch &&
+          (await saveGateSettings(gates, gatePatch, auditActorOf(req)));
+        if (gateNo) return sendJson(res, gateNo, gateNo.status);
+        user = mergeChanges(read, user, readUserConfig());
         personSetCaps(readUserConfig(), user, denForCaps());
-        writeUserConfig(user, auditActorOf(req)?.agent);
+        writeUserConfig(user, auditActorOf(req)?.agent); mode.audit();
         if (hubSaved) {
           const saved = hubSaved;
           const m = await import("../../hub-link/hub-change.js");
@@ -9592,7 +9402,7 @@ async function handleRequest(
             }
           })(),
           gate_slots: gates().settings(),
-          agents_default_mode: user.agents?.default_mode ?? null,
+          ...agentData(user),
           ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
@@ -10097,7 +9907,9 @@ function handleUpgrade(
   if (!isSessionIoPath(pathname))
     return refuse(404, "No WebSocket route here", "not_found");
   if (guard.session) trackSessionSocket(guard.session.key, socket);
-  handleSessionUpgrade(req, socket, head, pathname, requestId).catch(
+  handleSessionUpgrade(req, socket, head, pathname, requestId, {
+    inputSeen: (name, ws) => serverLog(terminalLine(name, peerIsEdge(req)), "lifecycle", undefined, ws),
+  }).catch(
     (err: unknown) => {
       serverLog(
         `  ✗ WS ${routeTemplate(pathname)} failed (req ${requestId}): ${
@@ -10448,29 +10260,7 @@ try {
   );
 }
 function syncEdgeProofAtStart(): void {
-  const ports = new Set([PORT, readWebPortSafe()]);
-  rotateEdgeProofAtStart({
-    readConfig: readEdgeConfig,
-    ports,
-    onRotated: () => {
-      const line =
-        "Den rotated the edge's proof once, since agents can no longer read the edge's state folder. People stay signed in";
-      serverLog(`  Edge: ${line}`, "lifecycle");
-      recordAction(null, { verb: "edge-proof-rotated", detail: line });
-    },
-    warn: (m) => serverLog(`  ⚠ Edge: ${m}`, "warn"),
-  });
-  const r = syncEdgeProof(readEdgeConfig(), ports);
-  if (r === "written")
-    serverLog(
-      "  Edge: Den's route now carries the edge's proof (its dynamic file)",
-      "lifecycle",
-    );
-  else if (r === "rotated")
-    serverLog(
-      "  Edge: a new edge proof for this version; the edge's dynamic file carries it, the old one no longer works",
-      "lifecycle",
-    );
+  edgeProofAtStart(new Set([PORT, readWebPortSafe()]), serverLog);
 }
 
 async function edgeAtStart(): Promise<void> {
@@ -10482,6 +10272,7 @@ async function edgeAtStart(): Promise<void> {
     return;
   }
   const dir = cfg.stateDir;
+  markOwnFiles(dir);
   const out = await edgeStartRetrying(
     {
       servesApi: () => runningEdgeServesApi(cfg),
@@ -10527,10 +10318,7 @@ async function edgeAtStart(): Promise<void> {
   );
   EDGE_TRUST.starting = false;
   if (out === "recreated")
-    serverLog(
-      "  Edge: recreated without Traefik's API, with a new proof",
-      "lifecycle",
-    );
+    serverLog("  Edge: recreated without Traefik's API, with a new proof", "lifecycle", undefined, null);
 }
 
 void CRASH_GATE.then(() =>
@@ -10541,9 +10329,10 @@ try {
 } catch (e) {
   serverLog(`gate store: ${(e as Error).message}`, "lifecycle");
 }
-void CRASH_GATE.then(() => {
+void refilledAfter(CRASH_GATE).then(() => {
   server.listen(PORT, BIND_HOST, () => {
-    startLagWatch();
+    serverLagWatch(serverLog, readUserConfigSafe);
+    serverLog(`  Web: started on port ${PORT}`, "lifecycle", undefined, null);
     void printBanner(ADDRESS ?? readWebUrl());
     syncTestAnnouncement();
     void serverBack();
@@ -10571,8 +10360,14 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.starting = false;
       EDGE_TRUST.held = (e as Error).message;
     });
-    startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
-    startCopyRetry(readEdgeConfig);
+    startAgentWatches(product().cli, serverLog);
+    startCopyRetry(readEdgeConfig, () =>
+      restoreAfterUndo(
+        syncEdgeProofAtStart,
+        rejoinRunningStacks,
+        serverLog,
+      ),
+    );
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
         installed: installedServiceMode,
@@ -10743,6 +10538,7 @@ void CRASH_GATE.then(() => {
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
         });
+        coachWeb.startDaily(() => notificationDeps().store);
         (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
       });
     void hubChecked
@@ -11402,6 +11198,7 @@ function shutdownOn(signal: string): void {
 }
 
 function beginShutdown(signal: string): void {
+  serverLog(`  Web: stopping (${signal})`, "lifecycle", undefined, null);
   requestShutdown(signal, shutdownOn, {
     interactive: Boolean(process.stdin.isTTY) && signal !== "SIGPIPE",
   });

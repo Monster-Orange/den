@@ -204,6 +204,7 @@ function runGate93Page() {
       evaluate: async () => "",
       $$eval: async () => [],
       locator(sel, opts) { return loc(sel, which(opts)); },
+      getByRole(role) { return loc(role); },
     };
     const shots = [];
     const ctx = {

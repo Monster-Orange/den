@@ -44,13 +44,14 @@ const spec = {
     { kind: "toggles", id: "k.tgs", label: "Toggles", value: [], groups: [{ items: [{ value: "x", label: "X" }, { value: "y", label: "Y" }] }] },
     { kind: "swatch", id: "k.sw", label: "Colour", value: "rose", auto: { label: "Automatic (Teal)", value: "teal" } },
     { kind: "text", id: "k.form", label: "Form text", value: "x", form: { action: "/f" } },
+    { kind: "text", id: "k.form2", label: "Other form", value: "x", form: { action: "/g" } },
   ] }],
 };
 window.shell = mountSettingsShell({
   kind: "settings",
   src: async () => window.dropPlain ? { ...spec, panes: [{ ...spec.panes[0], rows: spec.panes[0].rows.filter((r) => r.id !== "k.plain") }] } : spec,
-  onChange: async (id, value) => { window.saved.push([id, value]); return {}; },
-  onSubmit: async (id, form) => { if (window.refuse) throw new Error("refused"); window.submitted.push([id, new FormData(form).get(Object.keys(Object.fromEntries(new FormData(form)))[0])]); return {}; },
+  onChange: async (id, value) => { if (window.failOn === id) throw new Error("refused"); window.saved.push([id, value]); return {}; },
+  onSubmit: async (id, form) => { if (window.refuse || (window.failOn && form.closest("[data-entry]").dataset.entry === window.failOn)) throw new Error("refused"); window.submitted.push([id, new FormData(form).get(Object.keys(Object.fromEntries(new FormData(form)))[0])]); return {}; },
 });
 window.shell.open("p");
 window.ready = true;
@@ -162,6 +163,14 @@ const KINDS: {
 ];
 
 const PROMPT = 'dialog[data-dk-kind="confirm"][open]';
+
+async function cancelAndDiscard(p: Page): Promise<void> {
+  await p.locator('[data-dn-foot="cancel"]').click();
+  await p.locator(PROMPT).getByRole("button", { name: "Discard" }).click();
+  await p
+    .locator("dialog[open][data-dn-footer]")
+    .waitFor({ state: "detached" });
+}
 
 describe("issue 2946: one Save for every kind of field", () => {
   for (const k of KINDS) {
@@ -324,4 +333,53 @@ describe("issue 2946: a form-sent field the server refuses", () => {
       await p.context().close();
     });
   });
+});
+
+describe("issue 3242: one Save over two rows, the second refused", () => {
+  it("keeps the saved row saved: not marked, and Cancel leaves its new value", async () => {
+    if (!browser) return;
+    const p = await openPage(browser);
+    await p.evaluate(() => {
+      (window as unknown as { failOn: string }).failOn = "k.area";
+    });
+    const plain = p.locator('[data-entry="k.plain"] input');
+    const area = p.locator('[data-entry="k.area"] textarea');
+    await plain.fill("b");
+    await area.fill("b");
+    await p.locator('[data-dn-foot="save"]:not([disabled])').click();
+    await p.locator('[data-entry="k.area"] [data-dn-save]').waitFor();
+    expect(await log(p, "saved")).toEqual([["k.plain", "b"]]);
+    const marked = () =>
+      p
+        .locator("[data-dn-changed]")
+        .evaluateAll((els) => els.map((e) => e.getAttribute("data-entry")));
+    expect(await marked()).toEqual(["k.area"]);
+    const kept = await plain.elementHandle();
+    const undone = await area.elementHandle();
+    await cancelAndDiscard(p);
+    expect(await kept!.inputValue()).toBe("b");
+    expect(await undone!.inputValue()).toBe("a");
+  }, 30_000);
+});
+
+describe("issue 3242: one Save over two forms, the second refused", () => {
+  it("keeps the saved form saved", async () => {
+    if (!browser) return;
+    const p = await openPage(browser);
+    await p.evaluate(() => {
+      (window as unknown as { failOn: string }).failOn = "k.form2";
+    });
+    const first = p.locator('[data-entry="k.form"] input');
+    const second = p.locator('[data-entry="k.form2"] input');
+    await first.fill("y");
+    await second.fill("y");
+    await p.locator('[data-dn-foot="save"]:not([disabled])').click();
+    await p.locator('[data-entry="k.form2"] [data-dn-save]').waitFor();
+    expect((await log(p, "submitted")).length).toBe(1);
+    const kept = await first.elementHandle();
+    const undone = await second.elementHandle();
+    await cancelAndDiscard(p);
+    expect(await kept!.inputValue()).toBe("y");
+    expect(await undone!.inputValue()).toBe("x");
+  }, 30_000);
 });

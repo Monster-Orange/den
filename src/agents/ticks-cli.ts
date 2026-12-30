@@ -71,6 +71,7 @@ import { auditConfig } from "../logs-audit/config-audit.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { agentRows } from "./rows-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
+import { endedOnNo } from "./trust-answer.js";
 import {
   refreshHubStanding,
   type GroupsAnswer,
@@ -539,6 +540,19 @@ export async function exitTick(
   return out;
 }
 
+async function saidNo(
+  d: AgentsResolved,
+  rec: AgentRecord,
+  s: SessionInfo,
+): Promise<boolean> {
+  const c = await d.connectExisting();
+  try {
+    return c ? await endedOnNo(c, rec, s, d.env) : false;
+  } finally {
+    c?.close();
+  }
+}
+
 async function unaskedExit(
   d: AgentsResolved,
   s: SessionInfo,
@@ -552,6 +566,8 @@ async function unaskedExit(
     if (!rec || rec.stoppedAt || rec.restartFailed) return undefined;
     if (rec.unaskedExit?.session === s.ref.id) return undefined;
     const code = s.exitCode ?? 0;
+    if (rec.trustDeclined || (code !== 0 && rec.trustAsked)) return undefined;
+    if (await saidNo(d, rec, s)) return undefined;
     const who = { agent: rec.id, workspace: rec.workspace, code };
     const prev = rec.unaskedExit;
     const at = now.toISOString();

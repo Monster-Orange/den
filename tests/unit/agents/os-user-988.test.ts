@@ -125,6 +125,8 @@ describe("issue 988 (pin 3): the launcher", () => {
   const NONCE = "0123456789abcdef0123456789abcdef";
   const run = (...args: string[]) =>
     spawnSync("/bin/sh", [script, ...args], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       env: { FOO: "bar", TERM: "xterm-256color", HOME: "/nope", PATH: "/x" },
     });
@@ -184,6 +186,8 @@ describe("issue 988 (pin 3): the launcher", () => {
 
   it("a bad TERM is replaced, never passed through", () => {
     const r = spawnSync("/bin/sh", [script, "scout", NONCE], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf-8",
       env: { TERM: "x;rm -rf /" },
     });
@@ -330,6 +334,8 @@ describe("issue 988: root installs nothing from a file anyone else can write", (
     fs.symlinkSync(path.join(d, "real"), path.join(d, "home"));
     const sh = (...ps: string[]) =>
       spawnSync(first.argv[0]!, [first.argv[1]!, first.argv[2]!, "sh", ...ps], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
       });
     expect(sh(path.join(d, "real"), path.join(d, "none")).status).toBe(0);

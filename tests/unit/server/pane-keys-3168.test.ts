@@ -287,6 +287,20 @@ describe("keys kept while a pane reconnects", () => {
     expect(p.unsent()).toEqual([["question", "echo x\r"]]);
   });
 
+  it("hold a gap key to the kept keys' rules once the connection drops again", () => {
+    const p = pane();
+    p.keys.caughtUp(true);
+    p.keys.down();
+    p.keys.opened();
+    expect(p.keys.keep("y", true)).toBe(true);
+    expect(p.keys.keep("\r", true)).toBe(true);
+    p.keys.down();
+    p.keys.opened();
+    p.keys.caughtUp(false);
+    expect(p.sent).toEqual([]);
+    expect(p.unsent()).toEqual([["question", "y\r"]]);
+  });
+
   it("never let a key typed during the replay overtake the held ones, nor go without them", () => {
     for (const same of [true, false]) {
       const { keys, sent, term, unsent } = pane();

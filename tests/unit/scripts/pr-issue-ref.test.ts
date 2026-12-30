@@ -6,6 +6,8 @@ const SCRIPT = path.resolve(__dirname, "../../../scripts/pr-issue-ref.mjs");
 
 const run = (body: string | null, head = "w/1-x") =>
   spawnSync("node", [SCRIPT], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf8",
     env: {
       PATH: process.env.PATH,

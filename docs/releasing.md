@@ -18,8 +18,16 @@ git push origin v1.2.3-dev.N
 Sign it with a key listed in `.github/release-signers` (an SSH
 allowed-signers file). A lightweight tag, an unsigned one, or one signed
 by another key can't be promoted. To let another key sign candidates, add
-its line to that file in a pull request to `main`. Pushing the tag starts the release's dry run
+its line to that file in a pull request to `main`. The pre-push hook refuses a
+candidate tag whose annotation has no `items:` line, such as
+`items: 2886, 2307` (lowercase, at the start of the line, issue numbers
+only: the form the cut and the promotion read), since the release bed
+would then run in full. To
+run the full bed on purpose, add a line `scope: full` to the annotation. Pushing the tag starts the release's dry run
 (`release-dry-run.yml`).
+Its plan stops red when `release-gates.yml` on `main` differs from the tag's
+(comments and the unit suite's steps aside), and names the job and step: a
+release runs `main`'s copy, so bring the two together and tag again.
 
 The dry run's serial jobs (plan, the checks and the tarball) can run on
 your own self-hosted runners, so a candidate doesn't wait behind
@@ -155,7 +163,14 @@ trusted publisher must name that `release` environment too, so npm takes
 a publish only from it. These are settings outside the repository: set
 them before the first release that should prove them.
 
+Before anything is built, the release stops red when `release-gates.yml` on
+`main` differs from the promoted commit's (comments and the unit suite's steps
+aside), and names the job and step: copy `main`'s file into the candidate.
+
 Then the release builds that commit: the gates, the tarball, SHA256SUMS,
+a browser check of that tarball (installed in an empty folder: its Coach page
+and Settings draw, and no script or stylesheet is missing; the tag and both
+publishes stop without it),
 the tag `v<version>`, `npm publish`, and a GitHub release. The tarball
 carries `release.json` (the version, the dev tag, its commit and the
 release commit), and SHA256SUMS ends with a line naming the dev tag and

@@ -43,7 +43,13 @@ const git = (...args: string[]): string => {
   const r = spawnSync(
     "git",
     ["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", ...args],
-    { cwd: repo, env: env(), encoding: "utf8" },
+    {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+      cwd: repo,
+      env: env(),
+      encoding: "utf8",
+    },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return r.stdout.trim();
@@ -113,6 +119,8 @@ const npmHas = (...lines: string[]): void =>
 
 const run = (...args: string[]) =>
   spawnSync(process.execPath, [SCRIPT, ...args], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: repo,
     env: env(),
     encoding: "utf8",
@@ -238,6 +246,8 @@ describe("release-dry-run.mjs plan: the kit against next/queue (issue 1508)", ()
   };
   const plan = (queueRef: string, extra: NodeJS.ProcessEnv = {}) =>
     spawnSync(process.execPath, [SCRIPT, "plan", "v1.2.3-dev.1"], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: repo,
       env: { ...env(), KIT_QUEUE_REF: queueRef, ...extra },
       encoding: "utf8",

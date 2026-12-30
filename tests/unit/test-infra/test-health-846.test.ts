@@ -188,6 +188,8 @@ function health(bed: string | null): Health {
     console.log(JSON.stringify(h));`;
   return JSON.parse(
     execFileSync(process.execPath, ["--input-type=module", "-e", js], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
     }),
@@ -252,6 +254,8 @@ describe("test health, measured weekly (issue 846)", () => {
       process.execPath,
       ["--input-type=module", "-e", js],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf-8",
       },
@@ -267,6 +271,8 @@ describe("test health, measured weekly (issue 846)", () => {
       process.execPath,
       [SCRIPT, "--repo", REPO, "--bed", missing],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf-8",
         env: { PATH: process.env.PATH ?? "", GITHUB_TOKEN: "not-a-real-token" },
@@ -289,6 +295,8 @@ describe("test health, measured weekly (issue 846)", () => {
       process.execPath,
       ["--input-type=module", "-e", js],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         cwd: ROOT,
         encoding: "utf-8",
       },
@@ -305,6 +313,8 @@ describe("test health, measured weekly (issue 846)", () => {
 
   it("refuses to run with no token, naming what it needs", () => {
     const r = spawnSync(process.execPath, [SCRIPT, "--repo", REPO], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: ROOT,
       encoding: "utf-8",
       env: { PATH: process.env.PATH ?? "" },

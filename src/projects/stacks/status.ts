@@ -1,3 +1,4 @@
+import type { StackServer } from "../../edge/server-routes.js";
 import { composeServiceNames } from "./targets.js";
 import { product } from "../../shared/product.js";
 import { spawnSync } from "child_process";
@@ -140,8 +141,9 @@ export function allStackContexts(): StackContext[] {
 
 export function rejoinRunningStacks(
   onLine: (line: string) => void = console.log,
+  server?: StackServer,
 ): string[] {
-  return rejoinEdgeNetworks(allStackContexts(), onLine);
+  return rejoinEdgeNetworks(allStackContexts(), onLine, server);
 }
 
 export function emptyStacksReason(o: {
@@ -158,6 +160,18 @@ export function emptyStacksReason(o: {
   return (
     `no stacks: ${cfg}, and no repo of project "${o.workspace}" has a ` +
     `compose: block in its ${product().manifestYml}`
+  );
+}
+
+const MANIFEST_DOCS =
+  "https://github.com/Monster-Orange/den/blob/main/docs/reference.md#repos-opt-in-with-a-manifest";
+
+export function emptyStacksExamples(): string {
+  return (
+    `Add one of these: \`compose: {}\` in a repo's ${product().manifestYml}, ` +
+    `which runs its docker-compose.yml (a manifest with this block: ` +
+    `${MANIFEST_DOCS} ); or \`stacks: {web: {repo: your-repo}}\` in ` +
+    `${product().configFile}, with your repo's name`
   );
 }
 

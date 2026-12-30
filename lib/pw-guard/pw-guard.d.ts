@@ -1,6 +1,7 @@
 export declare function isLoopbackHost(host: string): boolean;
 export declare function checkBaseUrl(raw: string): string | null;
 export declare function allowOf(raw: string): string;
+export declare function allowOfHub(raw: string | null | undefined): string | null;
 export declare function allowFromEnv(env: NodeJS.ProcessEnv): string[];
 export declare function allowedUrl(raw: string, allow: string[], ownPorts?: {
     has(port: number): boolean;
@@ -21,6 +22,7 @@ export interface ContextLike {
     route(pattern: string, h: (r: RouteLike) => Promise<void>): Promise<unknown>;
     routeWebSocket?(pattern: RegExp, h: (ws: WsRouteLike) => Promise<void> | void): Promise<unknown>;
 }
+export declare const ROUTE_HANDLED = "Route is already handled";
 export declare function guardContext<C extends ContextLike>(ctx: C, allow: string[], onBlock?: (url: string) => void, ownPorts?: {
     has(port: number): boolean;
 }): Promise<C>;

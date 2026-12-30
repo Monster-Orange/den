@@ -38,6 +38,8 @@ const GIT_ENV = {
 
 function git(dir: string, ...a: string[]) {
   return execFileSync("git", a, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     encoding: "utf-8",
     env: GIT_ENV,
@@ -80,6 +82,8 @@ function merge(
   setLog(dir, onQueue(log(dir)));
   commit(dir, "queue");
   const r = spawnSync("git", ["merge", "-q", "--no-ff", "--no-edit", "pr"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     encoding: "utf-8",
     env: GIT_ENV,
@@ -94,6 +98,8 @@ function merge(
 
 function placed(dir: string, range: string) {
   const r = spawnSync("node", [SCRIPT, "--placed", range], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     encoding: "utf-8",
   });

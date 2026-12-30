@@ -72,6 +72,8 @@ async function startOld(root: string, port: number): Promise<number> {
       )}, { detached: true, stdio: "ignore" }); c.unref(); console.log(c.pid);`,
     ],
     {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       cwd: root,
       encoding: "utf-8",
       env: { ...process.env, FAKE_PORT: String(port) },
@@ -160,6 +162,8 @@ function serverInfo(port: number): Promise<{ pid?: number; root?: string }> {
 
 function listening(port: number): boolean {
   const r = spawnSync("lsof", [`-tiTCP:${port}`, "-sTCP:LISTEN"], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     encoding: "utf-8",
   });
   return r.stdout.trim() !== "";

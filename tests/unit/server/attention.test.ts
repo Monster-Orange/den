@@ -127,7 +127,7 @@ describe("attention", () => {
       expect(store.list().map((n) => [n.kind, n.text])).toEqual([
         ["waiting", "Planner asked: A or B?"],
       ]);
-      await a.event("ag-1", "web", { event: "resumed", from: "prompt" });
+      a.typed("ag-1");
       expect(a.waitingNow().size).toBe(0);
     });
 

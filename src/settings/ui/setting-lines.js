@@ -13,6 +13,8 @@ const SETS = new Set([
   "form",
 ]);
 
+const NO_LINE = new Set(["agents.account_pairs"]);
+
 function recordOf(r, ctx) {
   const at = storedAt(r, ctx.workspace);
   if (!at) return null;
@@ -20,17 +22,19 @@ function recordOf(r, ctx) {
   return { keys: at.paths, all };
 }
 
+let me = null;
+
 function newest({ keys, all }) {
   let got = null;
   for (const [k, v] of Object.entries(all ?? {}))
     if (keys.some((key) => k === key || k.startsWith(`${key}.`)))
       if (!got || v.at > got.at) got = v;
-  return got;
+  return got && { ...got, you: me != null && got.by === me };
 }
 
 export function withLines(rows, r, ctx, { t, readOnly }) {
   const record = rows && recordOf(r, ctx);
-  if (!rows || (!record && !readOnly)) return rows;
+  if (!rows || NO_LINE.has(r.id) || (!record && !readOnly)) return rows;
   const list = [rows].flat();
   const at = list.findLastIndex((x) => SETS.has(x?.kind));
   const out = list.map((x, i) =>
@@ -52,7 +56,10 @@ let viewer = null;
 export function viewerReadOnly() {
   viewer ??= fetch("/api/session", { cache: "no-store" })
     .then((r) => r.json())
-    .then((b) => b?.view?.readOnly === true || b?.signedIn === false)
+    .then((b) => {
+      me = typeof b?.me === "string" ? b.me : null;
+      return b?.view?.readOnly === true || b?.signedIn === false;
+    })
     .catch(() => false);
   return viewer;
 }

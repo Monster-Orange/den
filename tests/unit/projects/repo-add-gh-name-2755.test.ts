@@ -28,7 +28,7 @@ function git(cwd: string, ...args: string[]): void {
       "commit.gpgsign=false",
       ...args,
     ],
-    { cwd, env, encoding: "utf-8" },
+    { timeout: 90_000, killSignal: "SIGKILL", cwd, env, encoding: "utf-8" },
   );
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
 }
@@ -36,17 +36,7 @@ function git(cwd: string, ...args: string[]): void {
 function add(spec: string, name: string): { ok?: boolean; repo?: string } {
   const r = spawnSync(
     path.join(dist, "bin", "acme"),
-    [
-      "repo",
-      "add",
-      spec,
-      "--name",
-      name,
-      "--no-run",
-      "-w",
-      "shop",
-      "--json",
-    ],
+    ["repo", "add", spec, "--name", name, "--no-run", "-w", "shop", "--json"],
     { cwd: tmp, env, encoding: "utf-8", timeout: 90_000 },
   );
   return JSON.parse(r.stdout) as { ok?: boolean; repo?: string };
@@ -61,9 +51,7 @@ const catalog = () =>
   ) as Record<string, { gh: string }>;
 
 beforeAll(async () => {
-  tmp = fs.realpathSync(
-    fs.mkdtempSync(path.join(os.tmpdir(), "den-gh-name-")),
-  );
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-gh-name-")));
   dist = path.join(tmp, "acme");
   writeDistribution(dist, {
     name: "acme",

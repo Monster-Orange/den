@@ -36,6 +36,8 @@ function otherProcessSees(pid: number): string {
   }
   return (
     spawnSync("ps", ["-E", "-ww", "-p", String(pid), "-o", "command="], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
       encoding: "utf8",
     }).stdout ?? ""
   );
@@ -50,7 +52,10 @@ function probeSeesEnvironments(): boolean {
   try {
     for (let i = 0; i < 20; i++) {
       if (c.pid && otherProcessSees(c.pid).includes(canary)) return true;
-      spawnSync("/bin/sleep", ["0.05"]);
+      spawnSync("/bin/sleep", ["0.05"], {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
+      });
     }
     return false;
   } finally {

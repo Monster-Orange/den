@@ -7,6 +7,8 @@ import { realPin } from "../../../src/gate/verify/pin.js";
 
 const g = (cwd: string, ...a: string[]) =>
   execFileSync("git", a, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd,
     encoding: "utf-8",
     stdio: ["ignore", "pipe", "ignore"],

@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import childProcess, { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -53,15 +60,22 @@ function rig() {
   for (let i = 0; i < REPOS; i++) {
     const name = `svc-${process.pid}-${i}`;
     const dir = path.join(reposRoot, name);
-    execFileSync(realGit, ["init", "-q", dir]);
-    execFileSync(realGit, [
-      "-C",
-      dir,
-      "remote",
-      "add",
-      "origin",
-      `https://github.com/acme/${name}.git`,
-    ]);
+    execFileSync(realGit, ["init", "-q", dir], {
+      timeout: 90_000,
+      killSignal: "SIGKILL",
+    });
+    execFileSync(
+      realGit,
+      [
+        "-C",
+        dir,
+        "remote",
+        "add",
+        "origin",
+        `https://github.com/acme/${name}.git`,
+      ],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
     catalog[name] = { gh: `acme/${name}` };
     services[name] = { mode: "managed", branch: "main" };
   }
@@ -101,14 +115,18 @@ describe("issue 2275: finding a managed repo's local checkout", () => {
         (s) => s.path === dir,
       ),
     ).toBe(true);
-    execFileSync(realGit, [
-      "-C",
-      dir,
-      "remote",
-      "set-url",
-      "origin",
-      "https://github.com/other/elsewhere.git",
-    ]);
+    execFileSync(
+      realGit,
+      [
+        "-C",
+        dir,
+        "remote",
+        "set-url",
+        "origin",
+        "https://github.com/other/elsewhere.git",
+      ],
+      { timeout: 90_000, killSignal: "SIGKILL" },
+    );
     expect(
       agentServiceFolders("ws", r.cfg, r.reposRoot, r.catalog).some(
         (s) => s.path === dir,

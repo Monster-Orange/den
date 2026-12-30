@@ -52,14 +52,13 @@ describe("how long the web server was away", () => {
 describe("which agents kept running", () => {
   it("a web-only restart: the host kept every session, so every running agent kept running", async () => {
     const r = await rig();
-    const packs = path.join(r.dir, "personas");
+    const packs = path.join(r.stateDir, "personas");
     fs.mkdirSync(packs, { recursive: true });
     for (const id of ["planner", "helper"])
       fs.writeFileSync(
         path.join(packs, `${id}.md`),
         `---\nname: ${id}\n---\nYou work.\n`,
       );
-    r.config.personaPacks = ["personas"];
     for (const id of ["planner", "helper"])
       expect(
         await cmdAgents(["start", "-w", "north", "--persona", id], r.deps),

@@ -485,13 +485,9 @@ export function assign(
       if (places.includes("local")) room.wait(w);
       continue;
     }
-    if (at === "local") {
-      room.take(w);
-      out.push({ id: w.id });
-    } else {
-      used[at] = (used[at] ?? 0) + 1;
-      out.push({ id: w.id, box: at });
-    }
+    if (at !== "local") used[at] = (used[at] ?? 0) + 1;
+    room.take(w, at);
+    out.push(at === "local" ? { id: w.id } : { id: w.id, box: at });
   }
   return out;
 }

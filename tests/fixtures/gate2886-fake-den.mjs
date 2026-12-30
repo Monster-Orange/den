@@ -12,9 +12,27 @@ export function fakeDen(fault = null) {
   const agents = {};
   const keys = [];
   let socketOn = false;
+  let watched = [];
+  const logs = [];
 
   const at = (ms, fn) => events.push({ at: now + ms, fn });
+  const writes = () => {
+    for (const w of watched.filter((w) => fs.existsSync(w.file))) {
+      watched = watched.filter((x) => x !== w);
+      message(w.id, `file ${w.file} was written`);
+    }
+  };
+  const restart = () =>
+    at(5000, () => {
+      pid += 1;
+      const row = message("server", "Den is back");
+      if (fault === "told-twice") message("server", "Den is back");
+      if (fault === "stuck-row") row.state = "stuck";
+      if (fault === "stuck-row")
+        boxes.server.push({ ...row, id: "s2", state: "handed" });
+    });
   const advance = (ms) => {
+    writes();
     const end = now + ms;
     for (;;) {
       events.sort((a, b) => a.at - b.at);
@@ -102,21 +120,14 @@ export function fakeDen(fault = null) {
         const m = /^\/busy (\d+)/.exec(t);
         if (m) a().busyUntil = now + Number(m[1]) * 1000;
       },
-      sh: async (cmd) => {
-        const file = /> '(.*)'$/.exec(cmd)?.[1];
-        if (file) message(id, `file ${file} was written`);
-        return { status: 0 };
-      },
-      mcp: (tool) => {
-        if (tool !== "den_restart_server") return;
-        at(5000, () => {
-          pid += 1;
-          const row = message("server", "Den is back");
-          if (fault === "told-twice") message("server", "Den is back");
-          if (fault === "stuck-row") row.state = "stuck";
-          if (fault === "stuck-row")
-            boxes.server.push({ ...row, id: "s2", state: "handed" });
-        });
+      mcp: () => {},
+      shq: (cmd) => {
+        if (!cmd.includes("'--actor' 'fake'")) return;
+        const [, tool, args] = /--call (\w+) '(.*)'$/.exec(cmd);
+        if (tool === "den_restart_server") restart();
+        if (tool === "github_watch")
+          watched.push({ id, file: JSON.parse(args).file });
+        logs.push({ id, k: "sh", v: { cmd, status: 0, out: "fw-0000abcd" } });
       },
       stop: () => (a().state = "stopped"),
       resume: () => {
@@ -148,8 +159,13 @@ export function fakeDen(fault = null) {
       agent: handle,
       stub:
         fault === "no-socket-stub" ? {} : { socket: (on) => (socketOn = on) },
-      stubLog: (_id, { k }) =>
-        k === "start" ? [{ v: { filesDir: dir } }] : keys,
+      stubLog: (id, { k }) => {
+        if (k === "keys") return keys;
+        if (k !== "start") return logs.filter((x) => x.id === id && x.k === k);
+        const den = { command: "den", args: ["mcp", "--actor", "fake"] };
+        const config = JSON.stringify({ mcpServers: { den } });
+        return [{ v: { filesDir: dir, argv: ["--mcp-config", config] } }];
+      },
       transcriptPath: (id) =>
         fs.existsSync(agent(id).file) ? agent(id).file : null,
       readBed: () => JSON.stringify(boxes),

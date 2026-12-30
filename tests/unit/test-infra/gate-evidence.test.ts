@@ -18,7 +18,13 @@ const env = {
   DEN_ORG_NAMES: "",
 };
 const git = (...a: string[]) =>
-  spawnSync("git", a, { cwd: repo, env, encoding: "utf-8" }).stdout.trim();
+  spawnSync("git", a, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+    cwd: repo,
+    env,
+    encoding: "utf-8",
+  }).stdout.trim();
 const put = (file: string, text: string) => {
   fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
   fs.writeFileSync(path.join(repo, file), text);
@@ -74,7 +80,7 @@ function run(v: unknown, extra: string[] = []) {
   const r = spawnSync(
     process.execPath,
     [SCRIPT, f, "--base", "main", "--repo", repo, ...extra],
-    { encoding: "utf-8", env },
+    { timeout: 90_000, killSignal: "SIGKILL", encoding: "utf-8", env },
   );
   fs.rmSync(f);
   return { code: r.status, out: r.stdout, err: r.stderr };
@@ -136,6 +142,8 @@ describe("gate-evidence: a bed run's verdict as a pull request block (issue 1652
       process.execPath,
       [SCRIPT, "-", "--base", "main", "--repo", repo],
       {
+        timeout: 90_000,
+        killSignal: "SIGKILL",
         encoding: "utf-8",
         env: { ...env, DEN_ORG_NAMES: "acme-corp" },
         input: JSON.stringify(

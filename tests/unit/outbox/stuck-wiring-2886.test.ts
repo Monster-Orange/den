@@ -4,7 +4,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentsResolved } from "../../../src/agents/deps-cli.js";
 import { outboxFiles, sharedOutbox } from "../../../src/outbox/shared.js";
-import { writeRecord, type AgentRecord } from "../../../src/shared/agents/records.js";
+import {
+  writeRecord,
+  type AgentRecord,
+} from "../../../src/shared/agents/records.js";
 
 const HANDED_AGO = 200_000;
 const was = process.env.CLAUDE_CONFIG_DIR;
@@ -32,14 +35,35 @@ const lostSecondCopy = async (name: string, mark: (at: string) => object) => {
     path.join(projects, `${token}.jsonl`),
     `${JSON.stringify(mark(new Date(now - 2 * HANDED_AGO).toISOString()))}\n`,
   );
-  writeRecord(state, { id: name, recordId: "rec", runtime: "claude", workspace: "w", resumeToken: token } as unknown as AgentRecord);
+  writeRecord(state, {
+    id: name,
+    recordId: "rec",
+    runtime: "claude",
+    workspace: "w",
+    resumeToken: token,
+  } as unknown as AgentRecord);
   fs.writeFileSync(
     outboxFiles(state).messages,
     JSON.stringify({
-      [name]: [{ id: "m1", text: "hello", sender: { kind: "den" }, state: "handed", route: "socket", handovers: 2, incarnation: "rec", createdAt: now - HANDED_AGO, handedAt: now - HANDED_AGO }],
+      [name]: [
+        {
+          id: "m1",
+          text: "hello",
+          sender: { kind: "den" },
+          state: "handed",
+          route: "socket",
+          handovers: 2,
+          incarnation: "rec",
+          createdAt: now - HANDED_AGO,
+          handedAt: now - HANDED_AGO,
+        },
+      ],
     }),
   );
-  const d = { stateDir: () => state, connectExisting: async () => null } as unknown as AgentsResolved;
+  const d = {
+    stateDir: () => state,
+    connectExisting: async () => null,
+  } as unknown as AgentsResolved;
   const outbox = sharedOutbox(d, path.join(dir, "home"));
   await outbox.tick(name);
   const row = outbox.status(name)[0];
@@ -49,13 +73,23 @@ const lostSecondCopy = async (name: string, mark: (at: string) => object) => {
 describe("marks from before the handover, through the real wiring (issue 2886)", () => {
   it("an old enqueue line does not keep the row handed", async () => {
     expect(
-      await lostSecondCopy("queued-one", (timestamp) => ({ type: "queue-operation", operation: "enqueue", timestamp, content: "[den:m1] hello" })),
+      await lostSecondCopy("queued-one", (timestamp) => ({
+        type: "queue-operation",
+        operation: "enqueue",
+        timestamp,
+        content: "[den:m1] hello",
+      })),
     ).toEqual(["failed", "could-not-confirm"]);
   });
 
   it("an old held mark does not keep the row handed", async () => {
     expect(
-      await lostSecondCopy("held-mark", (timestamp) => ({ type: "system", subtype: "informational", timestamp, content: "held «den:m1 x»" })),
+      await lostSecondCopy("held-mark", (timestamp) => ({
+        type: "system",
+        subtype: "informational",
+        timestamp,
+        content: "held «den:m1 x»",
+      })),
     ).toEqual(["failed", "could-not-confirm"]);
   });
 });

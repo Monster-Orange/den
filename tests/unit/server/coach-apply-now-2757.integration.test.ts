@@ -118,7 +118,10 @@ beforeAll(async () => {
   );
   const repo = path.join(home, "code", "shop");
   fs.mkdirSync(repo, { recursive: true });
-  execFileSync("git", ["init", "-q", repo]);
+  execFileSync("git", ["init", "-q", repo], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
+  });
   fs.mkdirSync(localPersonasDir(stateDir), { recursive: true });
   personaFile = writeLocalPersona(stateDir, "be-dev", {
     displayName: "Backend",

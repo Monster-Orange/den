@@ -3,7 +3,8 @@ const startOf = (r) => r.startedAt ?? "";
 export function splitPinned(rows) {
   const pinned = [];
   const rest = [];
-  for (const r of rows) (r.pinned ? pinned : rest).push(r);
+  for (const r of rows)
+    (r.pinned && !r.server && r.workspace !== "den-server" ? pinned : rest).push(r);
   pinned.sort((a, b) => (a.pin ?? 0) - (b.pin ?? 0));
   return { pinned, rest };
 }

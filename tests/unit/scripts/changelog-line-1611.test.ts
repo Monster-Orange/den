@@ -31,6 +31,8 @@ afterEach(() => {
 
 function git(dir: string, ...a: string[]) {
   return execFileSync("git", a, {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     encoding: "utf-8",
     env: {
@@ -68,6 +70,8 @@ function pr(
   git(dir, "commit", "-q", "-m", "change");
   const head = git(dir, "rev-parse", "HEAD");
   const r = spawnSync("node", [SCRIPT, `${base}..${head}`], {
+    timeout: 90_000,
+    killSignal: "SIGKILL",
     cwd: dir,
     encoding: "utf-8",
     env: {

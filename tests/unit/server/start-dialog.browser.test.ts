@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { loadPty } from "../../../src/sessions/pty.js";
@@ -11,6 +12,7 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { hubOffers } from "../agents/helpers/hub-offers.js";
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
@@ -18,6 +20,7 @@ const SHOTS = process.env.DEN_START_SHOTS;
 const PTY = loadPty().available;
 const errors: string[] = [];
 let latest = "";
+let tmp = "";
 
 const PROTOTYPE = {
   dialogW: 638,
@@ -45,7 +48,13 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer();
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-start-"));
+  const token = path.join(tmp, "hub-token");
+  fs.writeFileSync(token, "made-up-token\n", { mode: 0o600 });
+  s = await startAgentsPageServer({
+    root: tmp,
+    userYml: `hub:\n  url: http://127.0.0.1:9\n  token: file:${token}\n`,
+  });
   latest =
     (
       (await (await fetch(`${s.base}/api/changelog`)).json()) as {
@@ -60,6 +69,7 @@ afterAll(async () => {
     browsers: [browser],
     servers: [s],
   });
+  if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
 const skip = () => !browser;
@@ -259,6 +269,8 @@ describe("the Start dialog (AG-10.1)", () => {
     expect(await pids(p)).toEqual(["ux-designer", ":plain"]);
     await shot(p, "start-filtered-1440");
     await p.click('[data-pf="src"][data-v="local"]');
+    expect(await pids(p)).toEqual(["ux-designer", ":plain"]);
+    await p.fill("#ag-q", "no-such-persona");
     expect(await p.textContent("#ag-persona .pempty")).toMatch(
       /No persona matches/,
     );
@@ -373,6 +385,7 @@ describe("the Start dialog (AG-10.1)", () => {
     ).toMatch(/^skill_packs: off$/m);
     await p.context().close();
 
+    await hubOffers(s!, ["scribe"], [], "tester");
     const st = await page("/settings#agents");
     const more = (pid: string) =>
       `[data-pid="${pid}"] button[aria-haspopup="menu"]`;
@@ -390,8 +403,10 @@ describe("the Start dialog (AG-10.1)", () => {
     };
     await st.waitForSelector(more("rita"), { timeout: 20_000 });
     expect(await menuFor("rita")).toContain("edit");
-    expect(await menuFor("planner")).toEqual(expect.arrayContaining(["view"]));
-    expect(await menuFor("planner")).not.toContain("edit");
+    expect(await menuFor("hub.scribe")).toEqual(
+      expect.arrayContaining(["view"]),
+    );
+    expect(await menuFor("hub.scribe")).not.toContain("edit");
     await st.locator('[data-pid="rita"]').scrollIntoViewIfNeeded();
     await shot(st, "settings-personas-1440");
     await st.setViewportSize({ width: 390, height: 844 });
