@@ -52,9 +52,9 @@ describe("what an agent's row says about its messages (issue 2886)", () => {
   it.each(["taken-back", "declined"])(
     "a %s message is the person's own choice, not a failure",
     (reason) => {
-      expect(
-        messagesOf([msg({ state: "failed", reason, settledAt: 2 })]),
-      ).toBe(undefined);
+      expect(messagesOf([msg({ state: "failed", reason, settledAt: 2 })])).toBe(
+        undefined,
+      );
     },
   );
 
@@ -106,7 +106,9 @@ describe("which failed messages ring the bell (issue 2886)", () => {
 
   it.each(["agent", "den"] as const)("stays quiet for a %s message", (kind) => {
     const sender =
-      kind === "agent" ? { kind, name: "den-worker-9" } : { kind: "den" as const };
+      kind === "agent"
+        ? { kind, name: "den-worker-9" }
+        : { kind: "den" as const };
     expect(rung({ sender })).toEqual([]);
   });
 
@@ -149,9 +151,14 @@ describe("a den-claude agent's failed message reaches its row and the bell (issu
       connectExisting: async () => null,
     } as unknown as AgentsResolved;
     const outbox = sharedOutbox(d, dir);
-    outbox.send("rowbell-1", "please merge", { kind: "person" }, {
-      expiresAt: 1,
-    });
+    outbox.send(
+      "rowbell-1",
+      "please merge",
+      { kind: "person" },
+      {
+        expiresAt: 1,
+      },
+    );
     await outbox.tick("rowbell-1");
 
     expect(rowMessages(dir)("rowbell-1")).toEqual({
@@ -159,7 +166,11 @@ describe("a den-claude agent's failed message reaches its row and the bell (issu
     });
     const rows = listedSessions(
       [],
-      { stateDir: () => dir, dist: () => "acme", activeWorkspaces: () => ["den"] },
+      {
+        stateDir: () => dir,
+        dist: () => "acme",
+        activeWorkspaces: () => ["den"],
+      },
       undefined,
       null,
     );

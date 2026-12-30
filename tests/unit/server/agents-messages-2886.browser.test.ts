@@ -6,7 +6,10 @@ import { failedBell } from "../../../src/outbox/bell.js";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { signInPage } from "./helpers/signed-in.js";
-import { startAgentsPageServer, type AgentsPageServer } from "./helpers/agents-page-server.js";
+import {
+  startAgentsPageServer,
+  type AgentsPageServer,
+} from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -20,7 +23,8 @@ const MESSAGES: Record<string, unknown> = {
   tester: { waiting: 1 },
 };
 const RUNNING = ["builder", "reviewer", "planner"];
-const FIRST_WORDS = "Review is approved, please merge when green and tell me the commit you merged, then close the issue";
+const FIRST_WORDS =
+  "Review is approved, please merge when green and tell me the commit you merged, then close the issue";
 
 beforeAll(async () => {
   try {
@@ -31,19 +35,51 @@ beforeAll(async () => {
     throw err;
   }
   s = await startAgentsPageServer();
-  const [newest] = (await (await fetch(`${s.base}/api/changelog`)).json()) as { version: string }[];
+  const [newest] = (await (await fetch(`${s.base}/api/changelog`)).json()) as {
+    version: string;
+  }[];
   latest = newest?.version ?? "";
   const host = await connectHost(sessionPaths(s.stateDir).socket);
   for (const id of RUNNING) {
-    const info = await host.start({ name: `acme-north:${id}`, cwd: s.wsDir("north"), argv: ["sh"], env: {}, cols: 80, rows: 24 });
-    s.seed({ id, persona: id, workspace: "north", session: { backend: "den-pty", id: info.ref.id }, sessionName: `acme-north:${id}` });
+    const info = await host.start({
+      name: `acme-north:${id}`,
+      cwd: s.wsDir("north"),
+      argv: ["sh"],
+      env: {},
+      cols: 80,
+      rows: 24,
+    });
+    s.seed({
+      id,
+      persona: id,
+      workspace: "north",
+      session: { backend: "den-pty", id: info.ref.id },
+      sessionName: `acme-north:${id}`,
+    });
   }
-  s.seed({ id: "tester", persona: "tester", workspace: "north", session: { backend: "den-pty", id: "gone" }, sessionName: "acme-north:tester" });
+  s.seed({
+    id: "tester",
+    persona: "tester",
+    workspace: "north",
+    session: { backend: "den-pty", id: "gone" },
+    sessionName: "acme-north:tester",
+  });
   host.close();
   failedBell(
     "builder",
-    { id: "m1", text: FIRST_WORDS, sender: { kind: "person" }, state: "failed", reason: "expired", handovers: 0, createdAt: 1 },
-    { store: new NotificationStore(s.stateDir), recOf: () => ({ displayName: "builder", workspace: "north" }) as never },
+    {
+      id: "m1",
+      text: FIRST_WORDS,
+      sender: { kind: "person" },
+      state: "failed",
+      reason: "expired",
+      handovers: 0,
+      createdAt: 1,
+    },
+    {
+      store: new NotificationStore(s.stateDir),
+      recOf: () => ({ displayName: "builder", workspace: "north" }) as never,
+    },
   );
 }, 90_000);
 
@@ -51,17 +87,29 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
 });
 
-async function open(width: number, scheme: "light" | "dark", lang: string): Promise<Page> {
+async function open(
+  width: number,
+  scheme: "light" | "dark",
+  lang: string,
+): Promise<Page> {
   await s!.settings({ language: lang });
-  const ctx = await browser!.newContext({ viewport: { width, height: 844 }, colorScheme: scheme, reducedMotion: "reduce" });
+  const ctx = await browser!.newContext({
+    viewport: { width, height: 844 },
+    colorScheme: scheme,
+    reducedMotion: "reduce",
+  });
   await ctx.addInitScript((v) => {
-    for (const k of ["den-changelog-seen", "acme-changelog-seen"]) globalThis.localStorage?.setItem(k, v);
+    for (const k of ["den-changelog-seen", "acme-changelog-seen"])
+      globalThis.localStorage?.setItem(k, v);
   }, latest);
   const p = await ctx.newPage();
   await p.route("**/api/sessions*", async (r) => {
     const res = await r.fetch();
-    const body = (await res.json()) as { sessions: { agent?: string; messages?: unknown }[] };
-    for (const x of body.sessions) if (x.agent && MESSAGES[x.agent]) x.messages = MESSAGES[x.agent];
+    const body = (await res.json()) as {
+      sessions: { agent?: string; messages?: unknown }[];
+    };
+    for (const x of body.sessions)
+      if (x.agent && MESSAGES[x.agent]) x.messages = MESSAGES[x.agent];
     await r.fulfill({ response: res, json: body });
   });
   await signInPage(p, s!.stateDir, s!.base, "/agents");
@@ -83,51 +131,68 @@ const CASES = [
   [390, "dark", "ja"],
 ] as const;
 
-describe.each(CASES)("messages on the agent's row and in the bell (issue 2886): %i px, %s, %s", (width, scheme, lang) => {
-  it("each row says only what needs saying, inside the row", async () => {
-    if (!browser) return;
-    const p = await open(width, scheme, lang);
-    await shot(p, `rows-${lang}-${scheme}-${width}`);
-    const rows = await p.evaluate(() =>
-      Object.fromEntries(
-        ["builder", "reviewer", "tester", "planner"].map((id) => {
-          const row = document.querySelector(`#agl [data-agent="${id}"]`);
-          const box = row?.getBoundingClientRect();
-          return [
-            id,
-            [...(row?.querySelectorAll<HTMLElement>("[data-msg]") ?? [])].map((el) => ({
-              code: el.dataset.msg,
-              inside: el.getBoundingClientRect().right <= box!.right + 0.5 && el.scrollWidth <= el.clientWidth + 1,
-            })),
-          ];
-        }),
-      ),
-    );
-    const line = (code: string) => ({ code, inside: true });
-    expect(rows).toEqual({
-      builder: [line("failed"), line("waiting")],
-      reviewer: [line("unconfirmed")],
-      tester: [line("waiting")],
-      planner: [],
-    });
-    await p.context().close();
-  }, 60_000);
+describe.each(CASES)(
+  "messages on the agent's row and in the bell (issue 2886): %i px, %s, %s",
+  (width, scheme, lang) => {
+    it("each row says only what needs saying, inside the row", async () => {
+      if (!browser) return;
+      const p = await open(width, scheme, lang);
+      await shot(p, `rows-${lang}-${scheme}-${width}`);
+      const rows = await p.evaluate(() =>
+        Object.fromEntries(
+          ["builder", "reviewer", "tester", "planner"].map((id) => {
+            const row = document.querySelector(`#agl [data-agent="${id}"]`);
+            const box = row?.getBoundingClientRect();
+            return [
+              id,
+              [...(row?.querySelectorAll<HTMLElement>("[data-msg]") ?? [])].map(
+                (el) => ({
+                  code: el.dataset.msg,
+                  inside:
+                    el.getBoundingClientRect().right <= box!.right + 0.5 &&
+                    el.scrollWidth <= el.clientWidth + 1,
+                }),
+              ),
+            ];
+          }),
+        ),
+      );
+      const line = (code: string) => ({ code, inside: true });
+      expect(rows).toEqual({
+        builder: [line("failed"), line("waiting")],
+        reviewer: [line("unconfirmed")],
+        tester: [line("waiting")],
+        planner: [],
+      });
+      await p.context().close();
+    }, 60_000);
 
-  it("the bell names the failed message and what to do, and opens the agent", async () => {
-    if (!browser) return;
-    const p = await open(width, scheme, lang);
-    await p.click("#den-bell");
-    const why = p.locator('#den-bell-pop [data-msg-why="expired"]');
-    await why.waitFor();
-    await shot(p, `bell-${lang}-${scheme}-${width}`);
-    const preview = await p.locator("#den-bell-pop [data-msg-preview]").evaluate((el) => ({
-      lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
-      said: el.textContent ?? "",
-    }));
-    expect(preview.lines).toBeLessThanOrEqual(2);
-    expect(preview.said).toContain(FIRST_WORDS);
-    const href = await p.locator("#den-bell-pop .den-bell-row", { has: why }).locator('a[data-bell="open"]').getAttribute("href");
-    expect(href).toBe("/agents?project=north&agent=builder");
-    await p.context().close();
-  }, 60_000);
-});
+    it("the bell names the failed message and what to do, and opens the agent", async () => {
+      if (!browser) return;
+      const p = await open(width, scheme, lang);
+      await p.click("#den-bell");
+      const why = p.locator('#den-bell-pop [data-msg-why="expired"]');
+      await why.waitFor();
+      await shot(p, `bell-${lang}-${scheme}-${width}`);
+      const preview = await p
+        .locator("#den-bell-pop [data-msg-preview]")
+        .evaluate((el) => ({
+          lines: Math.round(
+            el.getBoundingClientRect().height /
+              parseFloat(getComputedStyle(el).lineHeight),
+          ),
+          said: el.textContent ?? "",
+        }));
+      expect(preview.lines).toBeLessThanOrEqual(2);
+      expect(preview.said).toContain(FIRST_WORDS);
+      const href = await p
+        .locator("#den-bell-pop .den-bell-row", {
+          has: p.locator('[data-msg-why="expired"]'),
+        })
+        .locator('a[data-bell="open"]')
+        .getAttribute("href");
+      expect(href).toBe("/agents?project=north&agent=builder");
+      await p.context().close();
+    }, 60_000);
+  },
+);
