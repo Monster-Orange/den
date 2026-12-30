@@ -8,6 +8,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { watchPage } from "./helpers/stuck-page.js";
 
 type Engine = "chromium" | "webkit";
 const ENGINES: Engine[] = ["chromium", "webkit"];
@@ -15,7 +16,11 @@ const SIZES = [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
 ];
-const CASES = ENGINES.flatMap((e) => SIZES.map((v) => [e, v.width, v] as const));
+const SHOTS = process.env.DEN455_SHOTS?.trim() || "";
+const reports = new WeakMap<Page, ReturnType<typeof watchPage>>();
+const CASES = ENGINES.flatMap((e) =>
+  SIZES.map((v) => [e, v.width, v] as const),
+);
 const browsers: Partial<Record<Engine, Browser>> = {};
 let s: AgentsPageServer | null = null;
 
@@ -72,8 +77,11 @@ async function open(
     viewport,
     reducedMotion: "reduce",
   });
-  await ctx.route(/\/api\/changelog(\?|$)/, (r) => r.fulfill({ json: [entry] }));
+  await ctx.route(/\/api\/changelog(\?|$)/, (r) =>
+    r.fulfill({ json: [entry] }),
+  );
   const p = await ctx.newPage();
+  reports.set(p, watchPage(p, s!.base));
   await signInPage(p, s!.stateDir, s!.base, from);
   if (from === "/settings") {
     await p.waitForSelector("dialog#dn-settings[open]");
@@ -105,13 +113,7 @@ describe("issue 3515: a link in a release note", () => {
       ]);
       expect(
         await p.$$eval(`${body} li`, (li) => li.map((x) => x.textContent)),
-      ).toEqual([
-        "Skills from Hub",
-        "w (/elsewhere)",
-        ...PLAIN,
-        "f",
-        IN_CODE,
-      ]);
+      ).toEqual(["Skills from Hub", "w (/elsewhere)", ...PLAIN, "f", IN_CODE]);
       expect(await p.$$(`${body} img, ${body} a[onmouseover]`)).toEqual([]);
       await p.context().close();
     },
@@ -135,13 +137,19 @@ describe("issue 3515: a link in a release note", () => {
       await p.click(`dialog#cl-overlay a[href="${TARGET}"]`);
       const row =
         'dialog[open] [data-entry="agents.hub_skills"], dialog[open] [data-entry^="agents.hub_skills|"]';
-      await p.waitForSelector(row);
-      await p.waitForFunction(
-        (sel) =>
-          document.querySelector(sel)?.contains(document.activeElement) &&
-          !document.querySelector("dialog#cl-overlay[open]"),
-        row,
-      );
+      try {
+        await p.waitForSelector(row);
+        await p.waitForFunction(
+          (sel) =>
+            document.querySelector(sel)?.contains(document.activeElement) &&
+            !document.querySelector("dialog#cl-overlay[open]"),
+          row,
+        );
+      } catch (err) {
+        const from3515 = from === "/" ? "home" : "settings";
+        await reports.get(p)!(`whats-new-3515-${e}-${_w}-${from3515}`, SHOTS);
+        throw err;
+      }
       expect(went).toContain(TARGET);
       await p.context().close();
     },
