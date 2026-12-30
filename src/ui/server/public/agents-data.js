@@ -33,6 +33,7 @@ async function loadThisDen() {
         state: status.state,
         name: status.name,
         neverStarted: status.neverStarted,
+        kept: status.kept,
       }
     : null;
   st.coachWorth = worth?.on && worth?.ranAt ? (worth.worth?.length ?? 0) : 0;
