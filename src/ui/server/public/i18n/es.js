@@ -3678,6 +3678,7 @@
     "ag.band.thisDen": "Este Den",
     "ag.thisDen.coach": "Coach: {n} que vale la pena hacer ›",
     "ag.thisDen.neverState": "Nunca se ha iniciado",
+    "ag.thisDen.offState": "No está en marcha",
     "ag.thisDen.what":
       "Responde preguntas sobre este __DEN_TITLE__ y hace los cambios que permitas.",
     "ag.thisDen.start": "Iniciar",
@@ -4239,6 +4240,8 @@
       "Elige un agente a la izquierda para abrir su terminal. Abre más para verlos en mosaico (hasta 4).",
     "ag.none.scope": "Aún no hay agentes en {scope}",
     "ag.none.projects": "Aún no hay agentes en tus proyectos",
+    "ag.none.picked":
+      "Aún no hay agentes en {ws}. Inicia uno para pedirle que configure {ws}.",
     "ag.detach": "Cerrar panel",
     "ag.to": "Para {name} · {ws}",
     "ag.toName": "Para {name}",

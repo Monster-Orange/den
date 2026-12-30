@@ -4246,6 +4246,7 @@
     "ag.band.thisDen": "This Den",
     "ag.thisDen.coach": "Coach: {n} worth doing ›",
     "ag.thisDen.neverState": "Never started",
+    "ag.thisDen.offState": "Not running",
     "ag.thisDen.what":
       "Answers questions about this __DEN_TITLE__, and makes changes you allow.",
     "ag.thisDen.start": "Start",
@@ -4741,6 +4742,8 @@
       "Pick an agent on the left to open its terminal. Open more to tile them (up to 4).",
     "ag.none.scope": "No agents in {scope} yet",
     "ag.none.projects": "No agents in your projects yet",
+    "ag.none.picked":
+      "No agents in {ws} yet. Start one to ask it to set up {ws}.",
     "ag.detach": "Close pane",
     "ag.to": "To {name} · {ws}",
     "ag.toName": "To {name}",
