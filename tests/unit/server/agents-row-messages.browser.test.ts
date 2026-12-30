@@ -121,6 +121,11 @@ const shot = async (p: Page, name: string): Promise<void> => {
   if (dir) await p.screenshot({ path: path.join(dir, `${name}.png`) });
 };
 
+const close = async (p: Page): Promise<void> => {
+  await p.unrouteAll({ behavior: "ignoreErrors" });
+  await p.context().close();
+};
+
 const CASES: [number, "light" | "dark", string][] = [
   [1280, "light", "en"],
   [1280, "dark", "en"],
@@ -175,7 +180,7 @@ describe.each(CASES)(
         }),
       ).toBe(true);
       await shot(p, `rows-end-${lang}-${scheme}-${width}`);
-      await p.context().close();
+      await close(p);
     }, 60_000);
 
     it("the bell names the failed message and what to do, and opens the agent", async () => {
@@ -208,7 +213,7 @@ describe.each(CASES)(
         await go.evaluate((el) => getComputedStyle(el).textDecorationLine),
       ).toBe("underline");
       expect(await go.textContent()).toContain("builder");
-      await p.context().close();
+      await close(p);
     }, 60_000);
   },
 );
