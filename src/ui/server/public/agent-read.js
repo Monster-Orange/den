@@ -1,4 +1,5 @@
 import { t } from "/agents-core.js";
+import { formatTime } from "/kit/time.js";
 import { refit } from "/agents-term.js";
 import { safeMarkdown } from "/safe-markdown.js";
 
@@ -47,7 +48,7 @@ const WHY = {
 };
 
 const clock = (at) =>
-  new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  formatTime(new Date(at).toISOString(), { style: "time" });
 
 function folded(i) {
   const kind = i.from?.kind ?? "unknown";
