@@ -2389,6 +2389,7 @@ function openSkillPackMenu(anchor, r, own) {
 }
 
 phoneHooks.composer = (r) => void ensureComposer(r);
+phoneHooks.resume = (r, button) => void restartRow(r, "resume", button);
 
 function phoneMenuItems(r, b) {
   const p = st.panes.get(r.id);
@@ -2856,7 +2857,7 @@ export async function mountAgentsPage(root) {
         ?.closest("[data-agent]")
         ?.querySelector(".agr");
     if (!b) return;
-    if (b.hasAttribute("data-details")) {
+    if (b.hasAttribute("data-details") && !twoScreens()) {
       const r = visibleRows().find((x) => x.id === b.dataset.id);
       if (r) void openDetails(r, b);
       return;
@@ -3138,7 +3139,7 @@ async function openLinkedAgent(agent, ws) {
     );
     return;
   }
-  if (isStopped(r)) {
+  if (isStopped(r) && !twoScreens()) {
     const row = st.root.querySelector(
       `#agl .agr[data-id="${CSS.escape(r.id)}"]`,
     );
@@ -3151,7 +3152,7 @@ async function openLinkedAgent(agent, ws) {
     await openDetails(r, row);
     return;
   }
-  if (r.attachable === false) return;
+  if (r.attachable === false && !isStopped(r)) return;
   await pick(r.id, false);
   if (deep?.context) openComposer(r, deep.context);
 }

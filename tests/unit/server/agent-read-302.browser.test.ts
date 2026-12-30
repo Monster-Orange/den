@@ -506,3 +506,28 @@ describe.each(ENGINES)("issue 302: connection lost: %s", (engine) => {
     expect(await box.inputValue()).toBe("still-here");
   }, 90_000);
 });
+
+describe.each(ENGINES)("issue 302: a folded line that is cut: %s", (engine) => {
+  let p: Page;
+  const hub = (id: string, text: string) => ({
+    id,
+    kind: "incoming",
+    text,
+    from: { kind: "hub" },
+  });
+  afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
+
+  it("ends in an ellipsis only when words were left out", async () => {
+    if (!browsers.size) return;
+    p = await openAgent(engine, 390, 664, {
+      supported: true,
+      older: null,
+      items: [hub("0.0", "word ".repeat(30)), hub("10.0", "x".repeat(80))],
+    });
+    const lines = p.locator(`${pane()} details[data-from="hub"] summary`);
+    await lines.nth(1).waitFor();
+    const [cut, whole] = await lines.allTextContents();
+    expect(cut.endsWith("\u2026")).toBe(true);
+    expect(whole.endsWith("x".repeat(80))).toBe(true);
+  }, 90_000);
+});

@@ -2,6 +2,7 @@ import { t } from "/agents-core.js";
 import { refit } from "/agents-term.js";
 import { cardLines } from "/card-lines.js";
 import { termKeySeq } from "/term-input.js";
+import { isStopped } from "/agents-rows.js";
 import { showTerminal } from "/agent-read.js";
 
 const KEYS = ["1", "2", "3", "up", "down", "esc", "enter"];
@@ -170,7 +171,19 @@ async function paintHeld(r, p) {
   insert(p, el);
 }
 
-export function paintCard(r, p) {
+function paintStopped(p, resume) {
+  if (p.card?.kind === "stopped") return;
+  const el = shell(p, "stopped", "stopped");
+  el.append(
+    node("p", "agcard-note", t("ag.card.stopped")),
+    button("", "resume", t("ag.resume"), resume),
+  );
+  insert(p, el);
+}
+
+export function paintCard(r, p, resume) {
+  if (isStopped(r))
+    return paintStopped(p, (b) => resume(r, b));
   p.waitingWhy = r.waiting ? r.waitingWhy : "";
   const kind = KINDS[p.waitingWhy];
   if (!kind) return drop(p);
@@ -182,6 +195,8 @@ const CSS = `
 .agcard,.agcard-keys{display:none}
 @media (pointer:coarse) and (max-width:480px){
 .pane .agcard{display:block;margin:0 8px 4px;padding:10px 12px;max-height:35vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:12px;overflow-wrap:anywhere}
+.pane .agcard[data-kind="stopped"]{display:flex;align-items:center;gap:8px}
+.pane .agcard[data-kind="stopped"] .agcard-note{flex:1;margin:0;color:var(--text)}
 .pane:not([data-reading]) .agcard[data-answering]{display:none}
 .agcard-title{display:block}
 .agcard-note,.agcard-detail{margin:4px 0;font-size:14px;color:var(--muted)}

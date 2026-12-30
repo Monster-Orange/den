@@ -29,6 +29,7 @@ function steps(items) {
   return d;
 }
 
+const LINE_MAX = 80;
 const FROM = {
   hub: "ag.read.from.hub",
   den: "ag.read.from.den",
@@ -54,7 +55,9 @@ function folded(i) {
   const d = node("details", "agread-in");
   d.dataset.from = kind;
   d.dataset.id = i.id;
-  const first = i.text.split("\n")[0].slice(0, 80);
+  const all = i.text.split("\n")[0];
+  const first =
+    all.length > LINE_MAX ? `${all.slice(0, LINE_MAX - 1)}…` : all;
   const line = node("span", "agread-first");
   if (kind === "agent")
     line.append(
@@ -140,11 +143,33 @@ function message(view, i, lastDone) {
   return d;
 }
 
+function handoffLine(i) {
+  const d = folded(i);
+  d.dataset.agread = "handoff";
+  d.querySelector(".agread-first").textContent = t("ag.read.from.handoff");
+  return d;
+}
+
+function freshMark(view) {
+  const mark = node(
+    "p",
+    "agread-mark",
+    t("ag.read.fresh", { time: clock(view.freshAt) }),
+  );
+  mark.dataset.agread = "fresh";
+  return [mark, node("p", "agread-quiet", t("ag.read.freshNote"))];
+}
+
 function blocks(view, items) {
   const lastDone = items.findLast(
     (i) => i.from?.kind === "you" && i.state === "delivered",
   );
-  const out = [];
+  const fromStart = view.older === null && !!view.freshAt;
+  const handoff =
+    fromStart && view.handoff && items[0]?.from?.kind === "den"
+      ? items[0]
+      : null;
+  const out = fromStart ? freshMark(view) : [];
   let run = [];
   const flush = () => {
     if (run.length) out.push(steps(run));
@@ -154,7 +179,7 @@ function blocks(view, items) {
     if (i.kind === "tool") run.push(i);
     else {
       flush();
-      out.push(message(view, i, lastDone));
+      out.push(i === handoff ? handoffLine(i) : message(view, i, lastDone));
     }
   flush();
   for (const m of view.pending) out.push(bubble(view, m, true));
@@ -345,6 +370,8 @@ async function load(p) {
   const first = !view.loaded;
   view.loaded = true;
   if (first) view.older = page.older;
+  view.freshAt = page.freshAt;
+  view.handoff = page.handoff;
   merge(view, page.items);
   view.pending = page.pending ?? [];
   const seen = JSON.stringify([
@@ -393,6 +420,9 @@ const CSS = `
 .agread pre{white-space:pre;overflow-wrap:normal;padding:8px;border:1px solid var(--border);border-radius:6px}
 .agread table{border-collapse:collapse}
 .agread th,.agread td{border:1px solid var(--border);padding:4px 8px;white-space:nowrap}
+.agread-mark{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.agread-mark::before,.agread-mark::after{content:"";flex:1;border-top:1px solid var(--border)}
+.agread-quiet{font-size:14px;color:var(--muted);text-align:center}
 .agread summary{min-height:44px;display:flex;align-items:center;color:var(--muted)}
 .agread-step,.agread-full{font-size:14px;color:var(--muted);white-space:pre-wrap}
 .agread-full{font-size:15px;color:var(--text);padding:8px 0 4px 18px}

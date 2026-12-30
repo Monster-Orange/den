@@ -48,6 +48,13 @@ beforeAll(async () => {
     session: { backend: "den-pty", id: sid },
     sessionName: "acme-north:scout",
   });
+  s.seed({
+    id: "rested",
+    persona: "builder",
+    runtime: "den-claude",
+    workspace: "north",
+    resumeToken: "rest302",
+  });
 }, 90_000);
 
 afterAll(async () => {
@@ -226,5 +233,62 @@ describe.each(ENGINES)("issue 302: a request above the box: %s", (engine) => {
     await c.waitFor();
     expect(await c.textContent()).toContain("which-page");
     expect(await c.locator('[data-agcard="answer"]').count()).toBe(1);
+  }, 90_000);
+});
+
+describe.each(ENGINES)("issue 302: a stopped agent: %s", (engine) => {
+  let p: Page;
+  afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
+
+  it("opens as its conversation, says messages wait, and offers Resume", async () => {
+    if (!browsers.size) return;
+    const ctx = await browsers.get(engine)!.newContext({
+      viewport: { width: 390, height: 664 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+    });
+    await signIn(ctx, s.stateDir, s.base);
+    await seeWhatsNew(ctx, s.base);
+    await ctx.route(/\/agents\/rested\/conversation/, (r) =>
+      r.fulfill({
+        json: {
+          ...CONVERSATION,
+          items: [
+            {
+              id: "0.0",
+              kind: "incoming",
+              from: { kind: "den" },
+              text: "Den relaunched you from the handoff.",
+            },
+            { id: "10.0", kind: "text", text: "I have read the handoff." },
+          ],
+          freshAt: Date.parse("2026-11-01T14:02:00.000Z"),
+          handoff: true,
+        },
+      }),
+    );
+    const resumed: string[] = [];
+    await ctx.route(/\/agents\/rested\/resume/, (r) => {
+      resumed.push(r.request().method());
+      return r.fulfill({ json: { ok: true, agent: {} } });
+    });
+    p = await ctx.newPage();
+    await p.goto(`${s.base}/agents`);
+    await p.locator("#agl [data-stopped] .agr").tap();
+    const stopped = p.locator('[data-agcard="card"][data-kind="stopped"]');
+    await stopped.waitFor();
+    expect(await p.locator('[data-agread="said"]').count()).toBe(1);
+    expect(await p.locator('[data-agread="fresh"]').count()).toBe(1);
+    expect(
+      await p.locator('details[data-agread="handoff"]:not([open])').count(),
+    ).toBe(1);
+    expect(await p.locator("section[data-id] form textarea").count()).toBe(1);
+    const resume = stopped.locator('[data-agcard="resume"]');
+    const size = (await resume.boundingBox())!;
+    expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
+    expect(resumed).toEqual([]);
+    await Promise.all([p.waitForRequest(/\/resume$/), resume.tap()]);
+    expect(resumed).toEqual(["POST"]);
   }, 90_000);
 });

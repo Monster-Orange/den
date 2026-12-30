@@ -7,7 +7,7 @@ import { paintReading } from "/agent-read.js";
 import { paintCard } from "/agent-card.js";
 import { PAGE } from "/agents-url.js";
 
-export const phoneHooks = { composer: null };
+export const phoneHooks = { composer: null, resume: null };
 
 export function paintPhoneScreen() {
   const two = twoScreens();
@@ -24,10 +24,10 @@ export function paintPhoneScreen() {
     if (r?.kind !== "agent" || !p) continue;
     phoneHooks.composer?.(r);
     paintReading(r, p);
-    paintCard(r, p);
+    paintCard(r, p, phoneHooks.resume);
     p.read.onTick = () => {
       const now = rowOf(id);
-      if (now) paintCard(now, p);
+      if (now) paintCard(now, p, phoneHooks.resume);
     };
   }
 }
