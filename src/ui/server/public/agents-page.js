@@ -79,7 +79,7 @@ export {
 import { MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
-import { phoneHooks, rememberList, toggleTermKeys } from "/agents-phone.js";
+import { detailsItem, phoneHooks, rememberList, toggleTermKeys } from "/agents-phone.js";
 import { twoScreens } from "/phone-screen.js";
 import { VIEWS_KEY, claimSize, connect, holdDial, keepInTab, refit, remeasure } from "/agents-term.js";
 import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal } from "/agents-panes.js";
@@ -2390,6 +2390,7 @@ function openSkillPackMenu(anchor, r, own) {
 
 phoneHooks.composer = (r) => void ensureComposer(r);
 phoneHooks.resume = (r, button) => void restartRow(r, "resume", button);
+phoneHooks.details = (r, opener) => void openDetails(r, opener);
 
 function phoneMenuItems(r, b) {
   const p = st.panes.get(r.id);
@@ -2433,17 +2434,6 @@ function runningMenuItems(r, b) {
     ...keepItems(r, b),
     { label: t("ag.mv.item"), onSelect: () => openMove(r, b) },
     ...orderItems(r, !!b?.closest?.("#agl")),
-  ];
-}
-
-function detailsItem(r, opener) {
-  if (!twoScreens()) return [];
-  const row = st.root.querySelector(`#agl .agr[data-id="${CSS.escape(r.id)}"]`);
-  return [
-    {
-      label: t("ag.det.menu"),
-      onSelect: () => void openDetails(r, row?.offsetParent ? row : opener),
-    },
   ];
 }
 

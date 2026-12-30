@@ -7,13 +7,24 @@ import { paintReading } from "/agent-read.js";
 import { paintCard } from "/agent-card.js";
 import { PAGE } from "/agents-url.js";
 
-export const phoneHooks = { composer: null, resume: null };
+export const phoneHooks = { composer: null, resume: null, details: null };
 
 function askedHere(a) {
   return (
     document.body.hasAttribute("data-phone-agent") &&
     a.agent === rowOf(st.cur)?.agent
   );
+}
+
+export function detailsItem(r, opener) {
+  if (!twoScreens()) return [];
+  const row = st.root.querySelector(`#agl .agr[data-id="${CSS.escape(r.id)}"]`);
+  return [
+    {
+      label: t("ag.det.menu"),
+      onSelect: () => phoneHooks.details(r, row?.offsetParent ? row : opener),
+    },
+  ];
 }
 
 export function paintPhoneScreen() {

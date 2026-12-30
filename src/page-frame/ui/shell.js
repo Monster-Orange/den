@@ -4097,23 +4097,9 @@
     });
   }
   function apSignin(b) {
-    if (b && b.code === "signin_to_approve" && b.waiting > 0)
-      showBanner("approvals", {
-        title: t("ap.signin.title"),
-        text: t("ap.signin"),
-        action: {
-          label: t("ap.signin.btn"),
-          run: function () {
-            location.assign(
-              "/signin?again=1&next=" +
-                encodeURIComponent(
-                  location.pathname + location.search + location.hash,
-                ),
-            );
-          },
-        },
-      });
-    else hideBanner("approvals");
+    choiceUi().then(function (c) {
+      c.signin(b, t, showBanner, hideBanner);
+    });
   }
   window.addEventListener("den:approvals-poll", function () {
     apPoll();
