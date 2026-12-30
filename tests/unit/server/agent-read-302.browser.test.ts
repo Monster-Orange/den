@@ -303,7 +303,9 @@ describe.each(ENGINES)("issue 302: who sent each message: %s", (engine) => {
       said.push((r.request().postDataJSON() as { text: string }).text);
       return r.fulfill({ json: { ok: true } });
     });
-    await p.locator(`${pane()} [data-agread="you"]`).first().waitFor();
+    await p
+      .locator(`${pane()} [data-agread="you"]`, { hasText: "first-own" })
+      .waitFor();
   }, 60_000);
   afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
 
@@ -331,9 +333,9 @@ describe.each(ENGINES)("issue 302: who sent each message: %s", (engine) => {
       ["summary", false],
       ["unknown", false],
     ]);
-    expect(await others.nth(0).locator("summary").textContent()).toContain(
-      "planner",
-    );
+    expect(
+      await box().locator('details[data-from="agent"] summary').textContent(),
+    ).toContain("planner");
   }, 60_000);
 
   it("says where your last message is, and every one not delivered", async () => {
