@@ -46,6 +46,8 @@ export const COACH_CSS = `
 .cp-t th,.cp-t td{padding:8px 10px;text-align:left;border-top:1px solid var(--border);overflow-wrap:anywhere}
 .cp-t th button{display:block;min-height:44px;padding:0;border:0;background:none;color:var(--link,var(--accent-text));font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
 .cp-t small{color:var(--muted);font-weight:400}
+.cp-t td,.cp-t thead th+th{text-align:right}
+.cp-t th button{text-decoration:underline;text-underline-offset:.2em}
 @media (max-width:640px){
 .cp-pick label{flex:1 1 100%}
 .cp-pick select{flex:1}

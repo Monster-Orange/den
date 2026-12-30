@@ -45,7 +45,12 @@ const MEASURES = {
   thisWeek: "2026-12-27",
   weeks: {
     "2026-12-13": week({
-      builder: { project: "shop", tokens: tokens(50_000) },
+      builder: {
+        project: "shop",
+        tokens: tokens(50_000),
+        idle: 20 * MIN,
+        person: { z: 10 * MIN },
+      },
     }),
     "2026-12-20": week({
       builder: {
@@ -116,6 +121,39 @@ describe("issue 797: the Measures view", () => {
       1,
     );
     expect(await p.locator("[data-row]").count()).toBe(2);
+    await p.context().close();
+  });
+
+  it("lines up the agent table, and shows the week before for each wait", async () => {
+    if (!browser) return;
+    const { p } = await open(VIEW);
+    await p.waitForSelector("[data-row]");
+    for (const key of ["person", "idle"])
+      expect(
+        await p.locator(`[data-measure="${key}"] [data-before]`).count(),
+      ).toBe(1);
+    const style = (sel: string, prop: "textAlign" | "textDecorationLine") =>
+      p
+        .locator(sel)
+        .evaluateAll(
+          (all, k) => [...new Set(all.map((e) => getComputedStyle(e)[k]))],
+          prop,
+        );
+    expect(await style("[data-row] td", "textAlign")).toEqual(["right"]);
+    expect(await style(".cp-t thead th + th", "textAlign")).toEqual(["right"]);
+    expect(await style("[data-row] th button", "textDecorationLine")).toEqual([
+      "underline",
+    ]);
+    await p.context().close();
+  });
+
+  it("with no next run, links to the run-time setting", async () => {
+    if (!browser) return;
+    const { p } = await open(VIEW);
+    await p.waitForSelector('[data-part="run"]');
+    expect(
+      await p.locator('[data-part="run"] a').getAttribute("href"),
+    ).toBe("/?settings=agents.coach_run_at");
     await p.context().close();
   });
 

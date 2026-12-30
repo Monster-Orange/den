@@ -5212,6 +5212,9 @@
       "Watches how this __DEN_TITLE__’s agents work, and suggests changes. It changes nothing by itself.",
     "co.pg.today": "today at {time}",
     "co.pg.tomorrow": "tomorrow at {time}",
+    "co.pg.run.ran": "Ran {last}.",
+    "co.pg.run.none": "No run scheduled.",
+    "co.pg.run.set": "Set the run time",
     "co.pg.run.line": "Ran {last}. Next run {next}.",
     "co.pg.run.never": "Next run {next}.",
     "co.pg.first":

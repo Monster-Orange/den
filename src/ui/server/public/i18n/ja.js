@@ -4577,6 +4577,9 @@
       "この __DEN_TITLE__ のエージェントの働き方を見て、変更を提案します。自分では何も変えません。",
     "co.pg.today": "今日 {time}",
     "co.pg.tomorrow": "明日 {time}",
+    "co.pg.run.ran": "{last} に実行しました。",
+    "co.pg.run.none": "次の実行は予定されていません。",
+    "co.pg.run.set": "実行時刻を設定",
     "co.pg.run.line": "前回の実行は{last}。次回は{next}。",
     "co.pg.run.never": "次回の実行は{next}。",
     "co.pg.first":

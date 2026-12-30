@@ -386,7 +386,13 @@ function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
   if (d.state === "first")
     return (
       <div className="cp-run" data-part="run" data-note="first">
-        <p>{t("co.pg.first", { time: r.nextAt ? o.clock(r.nextAt) : "" })}</p>
+        <p>
+          {r.nextAt ? (
+            t("co.pg.first", { time: o.clock(r.nextAt) })
+          ) : (
+            <NotScheduled t={t} />
+          )}
+        </p>
         {runBtn(t("co.run"))}
       </div>
     );
@@ -413,17 +419,36 @@ function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
   return (
     <div className="cp-run" data-part="run">
       <p>
-        {r.lastAt
-          ? t("co.pg.run.line", {
+        {r.nextAt ? (
+          r.lastAt ? (
+            t("co.pg.run.line", {
               last: dayTime(o, r.lastAt),
-              next: r.nextAt ? dayTime(o, r.nextAt) : "",
+              next: dayTime(o, r.nextAt),
             })
-          : t("co.pg.run.never", {
-              next: r.nextAt ? dayTime(o, r.nextAt) : "",
-            })}
+          ) : (
+            t("co.pg.run.never", { next: dayTime(o, r.nextAt) })
+          )
+        ) : (
+          <>
+            {r.lastAt &&
+              `${t("co.pg.run.ran", { last: dayTime(o, r.lastAt) })} `}
+            <NotScheduled t={t} />
+          </>
+        )}
       </p>
       {runBtn(t("co.run"))}
     </div>
+  );
+}
+
+function NotScheduled({ t }: { t: CoachMountOptions["t"] }) {
+  return (
+    <>
+      {t("co.pg.run.none")}{" "}
+      <a className="co-link" href="/?settings=agents.coach_run_at">
+        {t("co.pg.run.set")}
+      </a>
+    </>
   );
 }
 

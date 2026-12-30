@@ -4732,6 +4732,9 @@
       "Observa cómo trabajan los agentes de este __DEN_TITLE__ y sugiere cambios. No cambia nada por sí solo.",
     "co.pg.today": "hoy a las {time}",
     "co.pg.tomorrow": "mañana a las {time}",
+    "co.pg.run.ran": "Se ejecutó {last}.",
+    "co.pg.run.none": "No hay ninguna ejecución programada.",
+    "co.pg.run.set": "Elegir la hora",
     "co.pg.run.line": "Se ejecutó {last}. Próxima {next}.",
     "co.pg.run.never": "Próxima ejecución {next}.",
     "co.pg.first":

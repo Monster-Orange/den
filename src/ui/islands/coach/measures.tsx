@@ -135,7 +135,7 @@ function Cards({
                     <b data-value="">{value}</b>
                   </dd>
                   {was !== undefined && (
-                    <dd>{t("co.ms.before", { value: was })}</dd>
+                    <dd data-before="">{t("co.ms.before", { value: was })}</dd>
                   )}
                   {m.note && <dd>{m.note(t, now)}</dd>}
                   {m.key === "idle" && (
