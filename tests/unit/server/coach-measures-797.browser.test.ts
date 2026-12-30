@@ -274,7 +274,7 @@ describe("issue 797: the Measures view", () => {
     await input.blur();
     await pressFooterSave(p);
     await footerSaved(p, kitT("en", "kit.dn.savedNow"));
-    await p.reload();
+    await p.goto(`${s!.base}/?settings=agents.coach_idle_minutes`);
     await input.waitFor();
     await expect(input.inputValue()).resolves.toBe("25");
     await p.context().close();
