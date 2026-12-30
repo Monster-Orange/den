@@ -4,7 +4,7 @@ export type Sender =
   | { kind: "hub" }
   | { kind: "den" };
 
-export type Lost = "past" | "unlisted" | null;
+export type Lost = "moved" | "past" | "unlisted" | null;
 
 export type MsgState = "waiting" | "handed" | "delivered" | "sent-not-confirmed" | "failed";
 
@@ -26,6 +26,7 @@ export type OutboxMsg = {
   heldAt?: number;
   unreadableAt?: number;
   unlistedAt?: number;
+  unlistedIn?: string;
   expiresAt?: number;
   createdAt: number;
   handedAt?: number;
@@ -57,7 +58,9 @@ export type OutboxStore = {
   save(state: OutboxState): void;
 };
 
-export type HandOver = { ok: true } | { ok: false; reason: string; later?: true };
+export type HandOver =
+  | { ok: true }
+  | { ok: false; reason: string; later?: true; keepRoute?: true };
 
 export type Route = {
   id: string;
@@ -76,6 +79,7 @@ export type Route = {
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
   lost?(agent: string, sinceMs: number): Promise<Lost>;
+  launch?(agent: string): string;
   restarted?(agent: string, sinceMs: number): Promise<boolean>;
 };
 
@@ -282,6 +286,8 @@ const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean):
         m.state = isCommand(m) ? (route.canConfirm ? "handed" : "delivered") : can && (route.canConfirm || !bare(m)) ? "handed" : "sent-not-confirmed";
         if (receiver) m.receiver = receiver;
       });
+      const sent = book.read(agent, id);
+      if (sent?.state === "handed") await lostFor(c, agent, sent, route);
       return;
     }
     book.patch(agent, id, (m) => {
@@ -292,7 +298,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean):
       delete m.handedAt;
     });
     if (res.later) return;
-    broken.mark(agent, route.id, res.reason);
+    if (!res.keepRoute) broken.mark(agent, route.id, res.reason);
     lastReason = res.reason;
   }
   if (behind) return;
@@ -354,7 +360,8 @@ const sendAgain = async (
     });
     return;
   }
-  c.broken.mark(agent, route.id, res.reason);
+  if (!res.keepRoute) c.broken.mark(agent, route.id, res.reason);
+  else if (other) c.broken.for(agent).delete(first.id);
   c.book.fail(agent, msg.id, "could-not-confirm");
 };
 
@@ -418,19 +425,43 @@ const waitForRecord = (c: Ctx, agent: string, msg: OutboxMsg): void => {
   if (msg.unreadableAt === undefined) c.book.patch(agent, msg.id, (m) => void (m.unreadableAt = since));
 };
 
+const unlistedSince = (c: Ctx, agent: string, launch: string | undefined): number | undefined => {
+  const at = c.book
+    .status(agent)
+    .filter((m) => m.unlistedAt !== undefined && (m.unlistedIn === undefined || m.unlistedIn === launch))
+    .map((m) => m.unlistedAt!);
+  return at.length ? Math.min(...at) : undefined;
+};
+
+const forgetUnlisted = (c: Ctx, agent: string): void => {
+  for (const x of c.book.status(agent))
+    if (x.unlistedAt !== undefined)
+      c.book.patch(agent, x.id, (m) => {
+        delete m.unlistedAt;
+        delete m.unlistedIn;
+      });
+};
+
 const lostFor = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): Promise<boolean> => {
   const lost = (await route.lost?.(agent, msg.handedAt ?? 0)) ?? null;
+  if (lost === "past" && c.now() - (msg.handedAt ?? 0) < c.confirmMs) return false;
   if (lost === null) {
-    if (msg.unlistedAt !== undefined) c.book.patch(agent, msg.id, (m) => void delete m.unlistedAt);
+    forgetUnlisted(c, agent);
     return false;
   }
-  const since = msg.unlistedAt ?? c.now();
-  if (lost === "past" || c.now() - since >= c.confirmMs) {
+  const launch = route.launch?.(agent);
+  if (lost === "unlisted") {
+    const since = unlistedSince(c, agent, launch) ?? c.now();
     c.book.patch(agent, msg.id, (m) => {
-      delete m.inFlight;
-      m.state = "sent-not-confirmed";
+      m.unlistedAt = since;
+      if (launch !== undefined) m.unlistedIn = launch;
     });
-  } else if (msg.unlistedAt === undefined) c.book.patch(agent, msg.id, (m) => void (m.unlistedAt = since));
+    if (c.now() - since < c.confirmMs) return true;
+  }
+  c.book.patch(agent, msg.id, (m) => {
+    delete m.inFlight;
+    m.state = "sent-not-confirmed";
+  });
   return true;
 };
 
@@ -455,7 +486,7 @@ const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): 
     c.book.fail(agent, id, "taken-back");
     return;
   }
-  if (route && c.now() - (msg.handedAt ?? 0) >= c.confirmMs && (await lostFor(c, agent, msg, route))) return;
+  if (route && (await lostFor(c, agent, msg, route))) return;
   const gone = (await route?.restarted?.(agent, msg.handedAt ?? 0)) ?? false;
   if (!gone) {
     if (route?.queued && (await route.queued(agent, id, msg.handedAt)))

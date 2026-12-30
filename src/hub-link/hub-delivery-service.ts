@@ -22,7 +22,9 @@ import {
   type Delivery,
   type DeliveryOwner,
 } from "./hub-delivery.js";
+import { runtimeGone } from "../agents/runtime-gone.js";
 import { goneBell, goneKeepMs } from "./hub-delivery-gone.js";
+import { handedUnseen } from "../outbox/send.js";
 import { appendJournal } from "./hub-delivery-journal.js";
 import { hubCommentsBell } from "./hub-comments-bell.js";
 import {
@@ -450,10 +452,22 @@ export function heldBell(
     .catch(() => undefined);
 }
 
-function ringGone(agent: string, n: number, why: GoneWhy) {
-  void import("../notifications/notification-service.js")
-    .then(({ notificationDeps }) =>
-      goneBell(agent, n, why, { store: notificationDeps().store }),
+function ringGone(
+  d: AgentsResolved,
+  agent: string,
+  n: number,
+  why: GoneWhy,
+) {
+  void Promise.all([
+    import("../notifications/notification-service.js"),
+    import("../agents/personas-cli.js"),
+  ])
+    .then(([{ notificationDeps }, { runtimeSetting }]) =>
+      goneBell(agent, n, why, {
+        store: notificationDeps().store,
+        projectSet: (rec) =>
+          runtimeSetting(d, rec.runtime, rec.workspace)?.source === "workspace",
+      }),
     )
     .catch(() => undefined);
 }
@@ -520,6 +534,14 @@ export function journalDelivery(e: Parameters<typeof appendJournal>[1]): void {
   appendJournal(path.join(getStateDir(), "hub", "deliveries.jsonl"), e);
 }
 
+function answeredBell(agent: string): void {
+  void import("../notifications/notification-service.js")
+    .then(({ notificationDeps }) =>
+      notificationDeps().attention.answered(agent),
+    )
+    .catch(() => undefined);
+}
+
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   if (loop && pumpTimer) return loop;
   const hub = await import("./hub.js");
@@ -556,11 +578,13 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     agents: {
       ...statesFor(d, () => o.waiting()),
       type: typeFor(ops, d),
+      unseen: (id) => handedUnseen(d, id),
       route: lastRoute,
       turnEnded: async (id, said, since) => recordedTurn(id, said, since),
       ...heldOps(ops),
       instance: agentInstance,
       owns: ownsAgent,
+      cannotResume: (id) => runtimeGone(d, id),
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
       agentLink: agentDenLink,
       hubTools: (id) => {
@@ -569,15 +593,9 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       },
     },
     testInstall: fixtureTestInstall,
-    gone: ringGone,
+    gone: (agent, n, why) => ringGone(d, agent, n, why),
     goneKeepMs,
-    answered: (agent) => {
-      void import("../notifications/notification-service.js")
-        .then(({ notificationDeps }) =>
-          notificationDeps().attention.answered(agent),
-        )
-        .catch(() => undefined);
-    },
+    answered: answeredBell,
     approved: (dv) => {
       void Promise.all([
         import("../notifications/notification-service.js"),

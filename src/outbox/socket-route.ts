@@ -12,6 +12,7 @@ export type SocketDeps = {
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
   lost?(agent: string, sinceMs: number): Promise<Lost>;
+  launch?(agent: string): string;
   running(agent: string): Promise<boolean>;
   idle?(agent: string): Promise<boolean>;
   settleMs?: number;
@@ -73,6 +74,7 @@ export const socketRoute = (deps: SocketDeps): Route => ({
           !(await deps.idle?.(agent)) && (await deps.queuedText!(agent, text, sinceMs)) > 0,
       }
     : {}),
+  ...(deps.launch ? { launch: (agent: string) => deps.launch!(agent) } : {}),
   ...(deps.lost ? { lost: (agent: string, sinceMs: number) => deps.lost!(agent, sinceMs) } : {}),
   ...(deps.takenBack ? { takenBack: (agent: string, id: string) => deps.takenBack!(agent, id) } : {}),
   ...(deps.held ? { held: (agent: string, id: string, sinceMs?: number) => deps.held!(agent, id, sinceMs) } : {}),

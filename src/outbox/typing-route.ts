@@ -11,6 +11,7 @@ export type TypingRecord = {
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
   lost?(agent: string, sinceMs: number): Promise<Lost>;
+  launch?(agent: string): string;
 };
 
 export type TypingDeps = {
@@ -24,7 +25,10 @@ export type TypingDeps = {
     incarnation?: string,
     deliveryId?: string,
   ): Promise<boolean | "not-ready">;
-  resumable?(agent: string): boolean;
+  resumable?(agent: string): boolean | Promise<boolean>;
+  cannotResume?(
+    agent: string,
+  ): string | undefined | Promise<string | undefined>;
   incarnation?(agent: string): string | undefined;
 };
 
@@ -33,9 +37,15 @@ const recordChecks = (record: TypingRecord): Partial<Route> => ({
   ...(record.queued ? { queued: (agent: string, id: string, sinceMs?: number) => record.queued!(agent, id, sinceMs) } : {}),
   ...(record.held ? { held: (agent: string, id: string, sinceMs?: number) => record.held!(agent, id, sinceMs) } : {}),
   ...(record.restarted ? { restarted: (agent: string, sinceMs: number) => record.restarted!(agent, sinceMs) } : {}),
+  ...(record.launch ? { launch: (agent: string) => record.launch!(agent) } : {}),
   ...(record.lost ? { lost: (agent: string, sinceMs: number) => record.lost!(agent, sinceMs) } : {}),
   ...(record.takenBack ? { takenBack: (agent: string, id: string) => record.takenBack!(agent, id) } : {}),
 });
+
+const notResumable = (cannot: string | undefined): HandOver =>
+  cannot
+    ? { ok: false, reason: cannot, keepRoute: true }
+    : { ok: false, reason: "agent-not-resumable" };
 
 export const typingRoute = (deps: TypingDeps): Route => ({
   id: "typing",
@@ -44,7 +54,7 @@ export const typingRoute = (deps: TypingDeps): Route => ({
     if (deps.hasDraft(agent)) return false;
     if (await deps.waitingOnPerson?.(agent)) return false;
     const state = await deps.state(agent);
-    if (state === "stopped") return deps.resumable?.(agent) === false;
+    if (state === "stopped") return (await deps.resumable?.(agent)) === false;
     return state !== "busy";
   },
   async blocked(agent: string): Promise<string | undefined> {
@@ -54,8 +64,8 @@ export const typingRoute = (deps: TypingDeps): Route => ({
     const state = await deps.state(agent);
     if (state === "missing") return { ok: false, reason: "agent-removed" };
     if (state === "stopped") {
-      return deps.resumable?.(agent) === false
-        ? { ok: false, reason: "agent-not-resumable" }
+      return (await deps.resumable?.(agent)) === false
+        ? notResumable(await deps.cannotResume?.(agent))
         : { ok: false, reason: "agent-stopped", later: true };
     }
     if (await deps.waitingOnPerson?.(agent)) return { ok: false, reason: WAITING_ON_PERSON, later: true };

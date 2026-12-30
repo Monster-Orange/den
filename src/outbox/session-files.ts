@@ -112,27 +112,35 @@ const alive = (pid: number): boolean => {
   }
 };
 
-export const sessionLive = (
-  home: string,
-  sessionId: string,
-  env: NodeJS.ProcessEnv = {},
-): boolean => {
-  if (!sessionId) return false;
+export type Listing = { pid: number; startedAt?: number };
+
+type Listed = { pid?: unknown; sessionId?: unknown; startedAt?: unknown };
+
+const readListed = (file: string): Listed | null => {
+  try {
+    return JSON.parse(readText(file)) as Listed;
+  } catch {
+    return null;
+  }
+};
+
+export const sessionListing = (home: string, sessionId: string, env: NodeJS.ProcessEnv = {}): Listing | null => {
+  if (!sessionId) return null;
   const dir = sessionsDir(home, env);
   try {
-    return fs.readdirSync(dir).some((f) => {
-      if (!/^\d+\.json$/.test(f)) return false;
-      try {
-        const info = JSON.parse(readText(path.join(dir, f))) as {
-          pid?: unknown;
-          sessionId?: unknown;
-        };
-        return info.sessionId === sessionId && typeof info.pid === "number" && alive(info.pid);
-      } catch {
-        return false;
-      }
-    });
+    for (const f of fs.readdirSync(dir)) {
+      if (!/^\d+\.json$/.test(f)) continue;
+      const info = readListed(path.join(dir, f));
+      if (info?.sessionId !== sessionId || typeof info.pid !== "number" || !alive(info.pid)) continue;
+      return { pid: info.pid, ...(typeof info.startedAt === "number" ? { startedAt: info.startedAt } : {}) };
+    }
   } catch {
-    return false;
+    return null;
   }
+  return null;
+};
+
+export const listsAnother = (home: string, was: Listing, sessionId: string, env: NodeJS.ProcessEnv = {}): boolean => {
+  const info = readListed(path.join(sessionsDir(home, env), `${was.pid}.json`));
+  return typeof info?.sessionId === "string" && info.sessionId !== sessionId && info.startedAt === was.startedAt && alive(was.pid);
 };

@@ -29,7 +29,7 @@ const tickTyped = async (
   token: string,
   inRecord: string,
   handovers: number,
-  o: { runningIn?: string; after?: number; unlisted?: true } = {},
+  o: { runningIn?: string; after?: number; unlisted?: true; thenIn?: string } = {},
 ) => {
   const state = path.join(dir, name);
   const projects = path.join(dir, "claude", "projects", name);
@@ -89,7 +89,7 @@ const tickTyped = async (
           handovers,
           incarnation: "rec",
           createdAt: now - HANDED_AGO,
-          handedAt: now - HANDED_AGO,
+          handedAt: o.thenIn ? now : now - HANDED_AGO,
           ...(o.unlisted ? { unlistedAt: now - HANDED_AGO } : {}),
         },
       ],
@@ -103,6 +103,13 @@ const tickTyped = async (
     path.join(dir, "home"),
   );
   await outbox.tick(name);
+  if (o.thenIn) {
+    fs.writeFileSync(
+      path.join(dir, "claude", "sessions", `${process.pid}.json`),
+      JSON.stringify({ pid: process.pid, sessionId: o.thenIn }),
+    );
+    await outbox.tick(name);
+  }
   return outbox.status(name)[0];
 };
 
@@ -174,5 +181,14 @@ describe("Den's own wiring reads a Claude agent's record (issue 2886)", () => {
     );
     expect(row).toMatchObject({ state: "handed", handovers: 1 });
     expect(row?.unlistedAt).toBeDefined();
+  });
+
+  it("the process that listed the agent's id now lists another: ended at once", async () => {
+    const token = "00000007-aaaa-bbbb-cccc-000000000000";
+    const row = await tickTyped("swapped", token, "other", 1, {
+      runningIn: token,
+      thenIn: "00000009-aaaa-bbbb-cccc-000000000000",
+    });
+    expect(row).toMatchObject({ state: "sent-not-confirmed", handovers: 1 });
   });
 });

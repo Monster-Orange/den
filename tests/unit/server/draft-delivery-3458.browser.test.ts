@@ -281,8 +281,10 @@ describe("issue 3458: a draft typed and cleared, with grey text on the line", ()
       awaited = NAME;
       expect([reads(NAME), rows(NAME).length]).toEqual([1, 1]);
 
+      heard = false;
       await page.goto(`${s!.base}/agents?project=north&agent=planner`);
       await terminal.waitFor({ state: "attached", timeout: 30_000 });
+      await until("the terminal's socket to answer", async () => heard);
       await terminal.focus();
       const before = typed().length;
       await page.keyboard.type("xk", { delay: 100 });

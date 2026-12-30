@@ -9,7 +9,7 @@ import { fileLedger, fileStore, outboxFiles } from "./outbox-file-store.js";
 import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
 import { recordCountId, recordCountText, recordSeenId, recordHeldId, recordQueuedId, recordQueuedText, recordTakenBackId, recordStartsAfter } from "./record-reader.js";
 import { outboxRoutes } from "./routes.js";
-import { locateSessionById, sessionLive, sessionStartedAt } from "./session-files.js";
+import { locateSessionById, listsAnother, sessionListing, sessionStartedAt, type Listing } from "./session-files.js";
 import { socketRouteEnabled } from "./socket-switch.js";
 import { typingRoute } from "./typing-route.js";
 import { noticeViaOutbox } from "./notice.js";
@@ -56,6 +56,7 @@ const build = (d: AgentsResolved, home: string) => {
     if (file) found.set(key, file);
     return file ?? found.get(key) ?? null;
   };
+  const listed = new Map<string, { was: Listing; launch: string }>();
   const record = {
     looks: (agent: string) => {
       const rec = readRecord(d.stateDir(), agent);
@@ -67,13 +68,20 @@ const build = (d: AgentsResolved, home: string) => {
       const file = transcript(agent);
       return file ? recordTakenBackId(file, id) : false;
     },
+    launch: (agent: string) => `${readRecord(d.stateDir(), agent)?.session?.id ?? ""}:${token(agent)}`,
     lost: async (agent: string, sinceMs: number) => {
       if (!record.looks(agent)) return null;
       const file = transcript(agent);
       if (file && recordStartsAfter(file, sinceMs)) return "past";
-      if (sessionLive(home, token(agent), claudeEnv(agent))) return null;
+      const now = sessionListing(home, token(agent), claudeEnv(agent));
+      if (now) {
+        listed.set(agent, { was: now, launch: record.launch(agent) });
+        return null;
+      }
       const state = await inputStateOf(d, agent);
-      return state === "idle" || state === "busy" ? "unlisted" : null;
+      if (state !== "idle" && state !== "busy") return null;
+      const before = listed.get(agent);
+      return before?.launch === record.launch(agent) && listsAnother(home, before.was, token(agent), claudeEnv(agent)) ? "moved" : "unlisted";
     },
     held: async (agent: string, id: string, sinceMs?: number) => {
       const file = transcript(agent);
