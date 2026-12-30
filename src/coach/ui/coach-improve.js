@@ -206,6 +206,13 @@ export function readNotes(f) {
   );
 }
 
+function noteReads(id, agent, reads) {
+  cutNow.set(id, reads?.cut ?? []);
+  if (!reads?.back?.length) return;
+  const paths = reads.back.join(", ");
+  sh()?.toast?.(t("co.ap.undone.back", { agent, paths }));
+}
+
 function leftLines(left, kind, label) {
   const lines = left?.[kind];
   return lines?.length
@@ -437,14 +444,7 @@ export function improveActions(c) {
       (r) => (reads = r?.reads),
     );
     if (done) {
-      cutNow.set(id, reads?.cut ?? []);
-      if (reads?.back?.length)
-        sh()?.toast?.(
-          t("co.ap.undone.back", {
-            agent: agentOf(id),
-            paths: reads.back.join(", "),
-          }),
-        );
+      noteReads(id, agentOf(id), reads);
       await c.load();
       c.root()
         .querySelector(
