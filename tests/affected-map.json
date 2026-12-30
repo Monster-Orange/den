@@ -43,6 +43,11 @@
       "src/outbox/bell.ts",
       "src/ui/server/outbox-bell.ts"
     ],
+    "tests/unit/server/stop-watching-3131.browser.test.ts": [
+      "src/page-frame/ui/allow-choice.js",
+      "src/approvals/stop-watch.ts",
+      "src/approvals/card-extras.ts"
+    ],
     "tests/unit/server/coach-measures-797.browser.test.ts": [
       "src/ui/islands/coach/measures.tsx",
       "src/ui/islands/coach/index.tsx",
@@ -2220,6 +2225,7 @@
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
@@ -2906,6 +2912,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/term-touch-302.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
@@ -3434,6 +3441,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/term-touch-302.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
@@ -3828,6 +3836,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/term-touch-302.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
@@ -4145,6 +4154,7 @@
         "tests/unit/scripts/review-ok.test.ts",
         "tests/unit/server/agent-conversation-302.test.ts",
         "tests/unit/server/dont-ask-again-3131.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/test-infra/release-promote.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts",
         "tests/unit/version-sync.test.ts"
@@ -4472,6 +4482,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/term-touch-302.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
@@ -8137,6 +8148,15 @@
         "src/sign-in/login-waits.ts"
       ],
       "run": ["tests/unit/server/stop-ends-wait.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/approvals/card-extras.ts",
+        "src/approvals/stop-watch.ts",
+        "src/page-frame/ui/allow-choice.js"
+      ],
+      "run": ["tests/unit/server/stop-watching-3131.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

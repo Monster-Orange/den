@@ -472,6 +472,7 @@ const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): 
   if (route && bare(msg)) return checkBare(c, agent, msg, route);
   const seen = route ? await route.seen(agent, id) : false;
   if (seen) {
+    forgetUnlisted(c, agent);
     c.book.patch(agent, id, (m) => {
       m.state = "delivered";
       delete m.detail;
