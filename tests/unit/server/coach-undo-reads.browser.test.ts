@@ -160,7 +160,7 @@ describe("Coach Undo and folder access", () => {
       if (width < 600) expect(await under44(p, "[data-finding]")).toEqual([]);
       next({}, { cut: [], back: ["~/taken-back"], still: [] });
       await p.locator(UNDO).click();
-      await p.getByText("~/taken-back").first().waitFor({ timeout: 15_000 });
+      await p.getByText("~/taken-back").waitFor({ timeout: 15_000 });
       expect(await p.locator(NOTE("cut")).count()).toBe(0);
       await p.unrouteAll({ behavior: "ignoreErrors" });
       await p.context().close();
