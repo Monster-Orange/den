@@ -5,11 +5,14 @@ import * as path from "path";
 import {
   agentFilesDir,
   listRecords,
+  purgeRemoved,
   readRecord,
   removeRecord,
+  restoreRecord,
   writeRecord,
   type AgentRecord,
 } from "../../../src/shared/agents/records.js";
+import { listRuns } from "../../../src/shared/agents/agent-runs.js";
 import { coachBreakdown } from "../../../src/coach/breakdown.js";
 import { agentUsage } from "../../../src/shared/usage/report.js";
 import { sourceFor, usageSources } from "../../../src/shared/usage/sources.js";
@@ -179,6 +182,63 @@ describe("check 4 holds after a restart and across workspaces", () => {
     expect(await agents(w, ["agents"])).toMatchObject({
       agents: [{ agent: "one", why: "two agents shared this folder" }],
     });
+  });
+
+  it("removing an agent that never recorded its end closes its run", async () => {
+    const w = world();
+    w.agent("one", { stoppedAt: undefined });
+    w.agent("two", { stoppedAt: undefined });
+    removeRecord(w.stateDir, "two");
+    const later = Math.ceil((Date.now() - CODEX_T0) / 1000) + 60;
+    const file = writeSession(w.home, {
+      id: "a",
+      cwd: w.work,
+      start: later,
+    });
+    const rec = readRecord(w.stateDir, "one")!;
+    expect(names((await sessions(rec, w)).files)).toEqual([
+      path.basename(file),
+    ]);
+  });
+
+  it("undoing a removal opens the running agent's run again", () => {
+    const w = world();
+    w.agent("two", { stoppedAt: undefined });
+    removeRecord(w.stateDir, "two");
+    restoreRecord(w.stateDir, "two");
+    expect(listRuns(w.stateDir)).toEqual([
+      { agent: "two", cwd: w.work, startedAt: at(0) },
+    ]);
+  });
+
+  it("an agent's next start closes its earlier run that has no end", async () => {
+    const w = world();
+    const one = w.agent("one");
+    w.agent("two", { stoppedAt: undefined });
+    w.agent("two", {
+      cwd: path.join(w.dir, "elsewhere"),
+      startedAt: at(500),
+      stoppedAt: undefined,
+    });
+    const file = writeSession(w.home, { id: "a", cwd: w.work, start: 600 });
+    expect(names((await sessions(one, w)).files)).toEqual([
+      path.basename(file),
+    ]);
+  });
+
+  it("drops a run no agent's sessions can reach, and keeps the others", () => {
+    const w = world();
+    w.agent("old", { startedAt: at(-900), stoppedAt: at(-800) });
+    w.agent("beside", { startedAt: at(-100), stoppedAt: at(50) });
+    w.agent("one");
+    removeRecord(w.stateDir, "old");
+    removeRecord(w.stateDir, "beside");
+    purgeRemoved(w.stateDir, 0, Date.now() + 1000);
+    expect(
+      listRuns(w.stateDir)
+        .map((r) => r.agent)
+        .sort(),
+    ).toEqual(["beside", "one"]);
   });
 
   it("--workspace still sees an agent of another project, recorded before runs were kept", async () => {
