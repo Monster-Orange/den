@@ -426,7 +426,7 @@ function tick(p) {
 
 export function paintReading(r, p) {
   if (!p.read) start(p);
-  p.read.runtime = r.runtime;
+  p.read.runtime = r.runtimeLabel || r.runtime;
   p.read.agent = r.agent;
   const url = urlOf(r);
   if (p.read.url !== url) {
@@ -481,7 +481,7 @@ body[data-phone-agent]:has(#agr .pane[data-lost]) [data-banner="net"]{display:no
 body[data-phone-agent] #agr .pane .bar2 :is([data-act="more"],.agread-toggle:not([aria-pressed="true"])){border:0;background:none}
 body[data-phone-agent] #agr .pane .agc.agc-phone > .agc-in{height:44px;padding:9px 12px;line-height:24px;border-radius:12px}
 body[data-phone-agent] #agr .pane .agc-in::placeholder{color:var(--muted);opacity:1}
-body[data-phone-agent] #agr .pane .agc.agc-phone .agc-send{min-height:44px;align-self:flex-end}
+body[data-phone-agent] #agr .pane .agc.agc-phone .agc-send{min-height:44px;align-self:flex-end;font-size:16px;font-weight:600}
 body[data-phone-agent] #agr .pane[data-pc] .bar2{border-bottom:1px solid var(--border)}
 body[data-phone-agent] #agr .pane .agc-send{position:relative}
 body[data-phone-agent] #agr .pane :is(.agback,[data-act="more"],.agc-send)::after{content:"";position:absolute;left:0;right:0;height:44px;top:50%;translate:0 -50%}

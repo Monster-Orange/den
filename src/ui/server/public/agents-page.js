@@ -3177,6 +3177,7 @@ function ensureComposer(r) {
     const c = makeComposer({
       t,
       name,
+      ...(twoScreens() ? { placeholder: t("agc.placeholder") } : {}),
       holds: true,
       send: async ({ text: said, button }) => {
         const out = await window.denShell.busyAction(

@@ -3876,8 +3876,20 @@
     if (ap.shown) ap.later[ap.shown.id] = 1;
     apClose();
   }
+  function apHeldBack(a) {
+    return a.id !== ap.asked && !!ap.holds && !!ap.holds(a);
+  }
+  function approvalHold(holds) {
+    ap.holds = holds;
+  }
+  function openApproval(id) {
+    delete ap.later[id];
+    ap.asked = id;
+    apPoll();
+  }
   function apClose() {
     ap.shown = null;
+    ap.asked = null;
     if (ap.dlg && ap.dlg.open) ap.dlg.close("done");
   }
   function apShow(a, more) {
@@ -4116,10 +4128,13 @@
         apSignin(b);
         var list = (b && b.ok && b.pending) || [];
         var open = list.filter(function (a) {
-          return !ap.later[a.id] && !ap.answered[a.id];
+          return !ap.later[a.id] && !ap.answered[a.id] && !apHeldBack(a);
         });
         if (!open.length) return apClose();
         var cur =
+          open.filter(function (a) {
+            return a.id === ap.asked;
+          })[0] ||
           (ap.shown &&
             open.filter(function (a) {
               return a.id === ap.shown.id;
@@ -4708,6 +4723,8 @@
     unregisterCommand: unregisterCommand,
     commands: commands,
     openMenu: openMenu,
+    approvalHold: approvalHold,
+    openApproval: openApproval,
     topLayer: { show: topShow, hide: topHide },
     setServicePanel: setServicePanel,
     openServicePanel: function (id, opener) {

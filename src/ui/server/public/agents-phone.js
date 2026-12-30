@@ -9,12 +9,22 @@ import { PAGE } from "/agents-url.js";
 
 export const phoneHooks = { composer: null, resume: null };
 
+function askedHere(a) {
+  return (
+    document.body.hasAttribute("data-phone-agent") &&
+    a.agent === rowOf(st.cur)?.agent
+  );
+}
+
 export function paintPhoneScreen() {
   const two = twoScreens();
   const open = two && st.open.some((id) => rowOf(id)?.kind === "agent");
   const agent = open && !st.phoneList;
   const list = two && !agent;
+  const entered = agent && !document.body.hasAttribute("data-phone-agent");
   document.body.toggleAttribute("data-phone-agent", agent);
+  window.denShell?.approvalHold?.(askedHere);
+  if (entered) window.dispatchEvent(new Event("den:approvals-poll"));
   document.body.toggleAttribute("data-phone-list", list);
   paintPhoneBar(list && PAGE !== "terminal");
   if (!two) return;

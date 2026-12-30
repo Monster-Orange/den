@@ -167,7 +167,12 @@ async function paintHeld(r, p) {
       decide(p, w.id, "allow", b),
     ),
   );
-  el.append(acts);
+  el.append(
+    acts,
+    button("agcard-more", "more", t("ag.card.more"), () =>
+      window.denShell.openApproval(w.id),
+    ),
+  );
   insert(p, el);
 }
 
@@ -182,8 +187,7 @@ function paintStopped(p, resume) {
 }
 
 export function paintCard(r, p, resume) {
-  if (isStopped(r))
-    return paintStopped(p, (b) => resume(r, b));
+  if (isStopped(r)) return paintStopped(p, (b) => resume(r, b));
   p.waitingWhy = r.waiting ? r.waitingWhy : "";
   const kind = KINDS[p.waitingWhy];
   if (!kind) return drop(p);
@@ -200,7 +204,10 @@ const CSS = `
 .pane:not([data-reading]) .agcard[data-answering]{display:none}
 .agcard-title{display:block}
 .agcard-note,.agcard-detail{margin:4px 0;font-size:14px;color:var(--muted)}
-.agcard-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.agcard-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.pane .agcard .agcard-acts .den-btn{min-height:52px;font-size:17px;justify-content:center}
+.pane .agcard [data-agcard="deny"]{border-color:var(--bad);color:var(--bad)}
+.pane .agcard [data-agcard="more"]{display:block;margin:4px auto 0;border:0;background:none;color:var(--accent-text);text-decoration:underline;font-size:14px}
 .pane .agcard .den-btn{min-height:44px;min-width:44px}
 .pane .agcard [data-agcard="answer"]{width:100%;margin-top:8px}
 .pane:not([data-reading]) .agcard-keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:4px 8px 0}

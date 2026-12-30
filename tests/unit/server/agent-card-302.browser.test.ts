@@ -169,6 +169,32 @@ describe.each(ENGINES)("issue 302: a request above the box: %s", (engine) => {
     expect(await card(p, "held").getAttribute("data-ap")).toBe("mine");
     expect(await card(p, "held").textContent()).toContain("summary-mine");
     expect(await above(p)).toEqual({ above: true, small: 0, sideways: false });
+    const drawn = await card(p, "held").evaluate((el) => {
+      const deny = el.querySelector('[data-agcard="deny"]')!;
+      const allow = el.querySelector('[data-agcard="allow"]')!;
+      const [d, a] = [deny, allow].map((b) => b.getBoundingClientRect());
+      const probe = document.createElement("i");
+      probe.style.color = "var(--bad)";
+      el.append(probe);
+      const bad = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        level: Math.abs(d.top - a.top) <= 1,
+        equal: Math.abs(d.width - a.width) <= 1,
+        tall: Math.min(d.height, a.height) >= 52,
+        denyFirst: d.right <= a.left,
+        full: a.right - d.left >= el.clientWidth - 28,
+        red: getComputedStyle(deny).color === bad,
+      };
+    });
+    expect(drawn).toEqual({
+      level: true,
+      equal: true,
+      tall: true,
+      denyFirst: true,
+      full: true,
+      red: true,
+    });
     await card(p, "held").locator('[data-agcard="allow"]').tap();
     await card(p, "held").waitFor({ state: "detached" });
     expect(decided).toEqual([

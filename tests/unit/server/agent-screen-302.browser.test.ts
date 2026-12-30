@@ -179,11 +179,9 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const said = await p
         .locator(`[data-id="${sid}"] [data-pane-bar] > b`)
         .innerText();
-      expect(
-        await p
-          .locator(`[data-id="${sid}"] form textarea`)
-          .getAttribute("placeholder"),
-      ).toContain(said);
+      const message = p.locator(`[data-id="${sid}"] form textarea`);
+      expect(await message.getAttribute("aria-label")).toContain(said);
+      expect(await message.getAttribute("placeholder")).toBe("Message");
       const buttons = await p
         .locator(`[data-id="${sid}"] [data-pane-bar] button[data-act]`)
         .evaluateAll((els) =>
