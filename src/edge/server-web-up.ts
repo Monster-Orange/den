@@ -61,3 +61,26 @@ export async function leasePort(
   }
   await stopOtherPort(options.port, deps);
 }
+
+const following = new Set<string>();
+
+export async function restartPort(
+  port: number,
+  holder: (port: number) => ReturnType<typeof portHolder>,
+  root = getDistRoot(),
+): Promise<number> {
+  const key = `${port} ${root}`;
+  try {
+    if (!following.has(key) && port !== readWebPort(root)) return port;
+  } catch {
+    return port;
+  }
+  const taken = await takeWebPort({
+    root,
+    holder,
+    refused: (e) => sayRefused(e, (line) => console.log(chalk.yellow(line))),
+  });
+  if (!taken) return following.has(key) ? readWebPort(root) : port;
+  following.add(key);
+  return taken.port;
+}

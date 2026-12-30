@@ -1,5 +1,6 @@
 import * as os from "os";
 import * as path from "path";
+import { grantFor, readGrantRefused } from "../agents/read-grants.js";
 import { sandboxHidesPath } from "../shared/agents/sandbox.js";
 
 const within = (p: string, base: string | undefined) =>
@@ -32,7 +33,10 @@ export function flagHidden<T extends Refused>(
   stateDir: string,
 ): T[] {
   return mapPaths(refused, (x) =>
-    x.hidden || (path.isAbsolute(x.path) && sandboxHidesPath(x.path, stateDir))
+    x.hidden ||
+    (path.isAbsolute(x.path) &&
+      (sandboxHidesPath(x.path, stateDir) ||
+        readGrantRefused(x.path, { stateDir })))
       ? { path: x.path, hidden: true }
       : { path: x.path },
   );
@@ -49,4 +53,38 @@ export function markHidden<T extends Refused>(
       ? x.path.slice(root!.length + 1)
       : homeShort(x.path),
   }));
+}
+
+export interface ReadOffer {
+  path: string;
+  shown: string;
+  file?: true;
+  for: string[];
+}
+
+export function offerReads(
+  refused: readonly (Refused & { label: string; n?: number })[],
+  stateDir: string,
+  root?: string,
+  granted: readonly { path: string }[] = [],
+): ReadOffer[] {
+  const offers = new Map<string, ReadOffer>();
+  for (const x of refused.filter((r) => r.label === "Read")) {
+    for (const p of x.paths ?? []) {
+      const at = typeof p === "string" ? p : p.path;
+      if (!path.isAbsolute(at) || sandboxHidesPath(at, stateDir)) continue;
+      const g = grantFor(at, { stateDir });
+      if (!g || granted.some((h) => h.path === g.path)) continue;
+      const one = offers.get(g.path) ?? {
+        ...g,
+        shown: homeShort(g.path),
+        for: [],
+      };
+      one.for.push(
+        within(at, root) ? at.slice(root!.length + 1) : homeShort(at),
+      );
+      offers.set(g.path, one);
+    }
+  }
+  return [...offers.values()];
 }

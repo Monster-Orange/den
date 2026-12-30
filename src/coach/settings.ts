@@ -57,6 +57,7 @@ export interface CoachSettings {
   findings: FindingThresholds;
   judge: JudgeSettings;
   run_at: string;
+  triage?: boolean;
 }
 
 export const COACH_ROW = "agents.coach";
@@ -120,7 +121,7 @@ function checkJudge(raw: unknown): JudgeSettings {
   return out;
 }
 
-const KEYS = new Set(Object.keys(COACH_DEFAULTS));
+const KEYS = new Set([...Object.keys(COACH_DEFAULTS), "triage"]);
 const FINDING_KEYS = Object.keys(
   FINDING_DEFAULTS,
 ) as (keyof FindingThresholds)[];
@@ -189,13 +190,13 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
     };
   if (typeof raw !== "object" || Array.isArray(raw))
     throw new Error(
-      `agents.coach: a map of settings (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, run_at, findings, judge) (got ${JSON.stringify(raw)})`,
+      `agents.coach: a map of settings (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, run_at, triage, findings, judge) (got ${JSON.stringify(raw)})`,
     );
   const r = raw as Record<string, unknown>;
   for (const k of Object.keys(r))
     if (!KEYS.has(k))
       throw new Error(
-        `agents.coach.${k}: not a Coach setting (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, run_at, findings, judge)`,
+        `agents.coach.${k}: not a Coach setting (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, run_at, triage, findings, judge)`,
       );
   const out = {
     ...COACH_DEFAULTS,
@@ -220,7 +221,16 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
   if (r.release_lead !== undefined && r.release_lead !== null)
     out.release_lead = agentId(r.release_lead);
   if (r.run_at !== undefined) out.run_at = runAt(r.run_at);
+  if (r.triage !== undefined) out.triage = flag("triage", r.triage);
   return out;
+}
+
+function flag(name: string, v: unknown): boolean {
+  if (typeof v !== "boolean")
+    throw new Error(
+      `agents.coach.${name}: true or false (got ${JSON.stringify(v)})`,
+    );
+  return v;
 }
 
 export function userCoach(
@@ -244,6 +254,9 @@ export function userCoach(
     ...(own.release_lead ? { release_lead: agentId(own.release_lead) } : {}),
     ...(own.run_at !== undefined && own.run_at !== null
       ? { run_at: runAt(own.run_at) }
+      : {}),
+    ...(own.triage !== undefined && own.triage !== null
+      ? { triage: flag("triage", own.triage) }
       : {}),
     judge: { ...base.judge, enabled: judgeOn },
   };

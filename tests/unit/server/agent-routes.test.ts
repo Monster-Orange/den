@@ -237,6 +237,53 @@ describe("2344: the Personas pane's Hub routes", () => {
     ).toBe(403);
   });
 
+  it("running Copy all from the page is a person's, never an agent's", async () => {
+    const a = await api();
+    await start(a, "north", { persona: "planner" });
+    const run = "/api/hub/personas/copy-all/run";
+    expect(await a.call("POST", run, { plan: [] })).toMatchObject({
+      status: 409,
+      json: { ok: false, code: "hub_unlinked" },
+    });
+    const headers = {
+      authorization: `Bearer ${actorTokenOf(a.r.made[0].opts.env) ?? ""}`,
+    };
+    expect((await a.call("POST", run, { plan: [] }, headers)).status).toBe(403);
+  });
+
+  it("Copy all refuses a list with a bad entry before it copies anything", async () => {
+    const a = await api();
+    const run = "/api/hub/personas/copy-all/run";
+    const entry = {
+      id: "helper",
+      action: "copy",
+      slug: "helper",
+      name: "Helper",
+      hash: "h",
+    };
+    for (const body of [
+      { plan: [entry, null] },
+      { plan: ["helper"] },
+      { plan: [1] },
+      { plan: [[]] },
+      { plan: [{ ...entry, action: "delete" }] },
+      { plan: [{ ...entry, slug: 1 }] },
+      { plan: "helper" },
+      null,
+    ])
+      expect(await a.call("POST", run, body)).toMatchObject({
+        status: 400,
+        json: { ok: false, code: "bad_request" },
+      });
+    const raw = await fetch(`${a.base}${run}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{",
+    });
+    expect(raw.status).toBe(400);
+    expect(await raw.json()).toMatchObject({ code: "bad_request" });
+  });
+
   it("Read now answers the Hub state", async () => {
     const a = await api();
     expect(await a.call("POST", "/api/hub/personas/read", {})).toMatchObject({

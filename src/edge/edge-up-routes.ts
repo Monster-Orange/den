@@ -1,4 +1,5 @@
 import type * as http from "http";
+import { adoptedAnswer } from "./adopted-guard.js";
 import { edgeUpLine, type EdgeUpOutcome } from "./spec.js";
 
 export interface EdgeUpDeps {
@@ -39,7 +40,9 @@ export function handleEdgeUpRoute(
     } catch (e) {
       const error = String((e as Error)?.message ?? e).trim() || "failed";
       d.log?.(`edge up (Settings) failed: ${error}`);
-      if (!res.headersSent) d.sendJson(res, { ok: false, error }, 500);
+      const adopted = adoptedAnswer(e);
+      if (!res.headersSent)
+        d.sendJson(res, adopted ?? { ok: false, error }, adopted ? 409 : 500);
     } finally {
       inFlight = false;
     }

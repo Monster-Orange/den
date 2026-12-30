@@ -1312,10 +1312,20 @@
       "server_agent_self_update"
     ]
   },
+  "server.server_agent": {
+    "scope": "user",
+    "keys": []
+  },
   "server.server_log_max": {
     "scope": "user",
     "keys": [
       "server_log.max_mb"
+    ]
+  },
+  "server.edge_server": {
+    "scope": "user",
+    "keys": [
+      "edge_server"
     ]
   },
   "server.edge_publish_addresses": {
@@ -1440,6 +1450,10 @@
     ]
   },
   "workspace.active": {
+    "scope": "workspace",
+    "keys": []
+  },
+  "workspace.agent_reads": {
     "scope": "workspace",
     "keys": []
   },

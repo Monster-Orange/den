@@ -46,6 +46,7 @@ export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
   "agent-routes.ts:PLAIN_PATH": ["/api/workspaces/:ws/sessions"],
   "agent-routes.ts:DETAILS_PATH": ["/api/workspaces/:ws/agents/:id/details"],
   "agent-routes.ts:MODES_PATH": ["/api/workspaces/:ws/agent-modes"],
+  "agent-routes.ts:READS_PATH": ["/api/workspaces/:ws/agent-reads"],
   "agent-routes.ts:MCP_SERVERS_PATH": ["/api/workspaces/:ws/mcp-servers"],
   "agent-routes.ts:MCP_SERVER_PATH": ["/api/workspaces/:ws/mcp-servers/:name"],
   "agent-routes.ts:EVENT_FEEDS_PATH": ["/api/workspaces/:ws/event-feeds"],
@@ -57,7 +58,10 @@ export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
   ],
   "hub-rename-routes.ts:HUB_RENAME_ROUTE": ["/api/workspaces/:ws/hub-rename"],
   "hub-create-routes.ts:HUB_CREATE_ROUTE": ["/api/workspaces/:ws/hub-create"],
-  "agent-routes.ts:HELPERS_PATH": [
+  "reading-routes.ts:CONVERSATION_PATH": [
+    "/api/workspaces/:ws/agents/:id/conversation",
+  ],
+  "reading-routes.ts:HELPERS_PATH": [
     "/api/workspaces/:ws/agents/:id/helpers",
     "/api/workspaces/:ws/agents/:id/helpers/:helper",
   ],

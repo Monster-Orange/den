@@ -8,7 +8,7 @@ const MOVES = [
   ],
   [/^server\.gate_/, "tests"],
   [/^server\.(github_|owner_name_timeout$)/, "github"],
-  [/^server\.(address|bridge_|edge_publish)/, "access"],
+  [/^server\.(address|bridge_|edge_)/, "access"],
   [/^cli\.(signin|sudo)$/, "access"],
   [/^cli\.(local_dev|cli_tabs|log_window_lines)$/, "server"],
 ];

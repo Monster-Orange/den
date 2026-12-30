@@ -23,7 +23,7 @@
 
 <!-- rule: op-access -->
 If `op` fails, say that Den has no 1Password access and link to Den's
-Settings › Secrets (`<Den's address>/settings?q=1password`). Never hand your
+Settings › Secrets (`<Den's address>/settings#cli.op_token`). Never hand your
 person shell commands to fetch a secret.
 
 ### Shell lines and other Dens

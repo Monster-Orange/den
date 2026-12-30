@@ -25,8 +25,13 @@ export interface CoachMountOptions {
   turnOn: (button: HTMLElement) => Promise<unknown>;
   dismiss: (button: HTMLElement) => Promise<unknown>;
   tell: (button: HTMLElement) => Promise<unknown>;
+  start: (
+    button: HTMLElement,
+    agent: string,
+    project: string,
+  ) => Promise<unknown>;
   improve: (button: HTMLElement) => void;
-  extra: (id: string) => { state: string; html: string } | null;
+  extra: (id: string) => { state?: string; html: string } | null;
   foot: () => string;
   refusal?: (id: string) => string;
   subscribe: (fn: () => void) => () => void;
@@ -93,11 +98,6 @@ function FindingButtons({
   const applied = f.applied;
   return (
     <div className="cp-fb">
-      {f.stopped && !f.told && !applied && (
-        <small className="cp-why" data-stopped="">
-          {t("sa.idle", { name: f.agent })}
-        </small>
-      )}
       {applied && (
         <span className="cp-said" data-applied="" data-apply-state="applied">
           {t("co.pg.applied", { when: stamp(o, applied.at) })}
@@ -128,19 +128,38 @@ function FindingButtons({
           {t("co.f.dismiss")}
         </button>
       )}
+      {f.stopped && !applied && (
+        <button
+          type="button"
+          className={buttonClass()}
+          data-act="start"
+          data-id={f.id}
+          disabled={busy}
+          aria-label={t("co.pg.start", { agent: f.agent })}
+          onClick={act((b) => o.start(b, f.agent, f.project))}
+        >
+          <span className="cp-wide">
+            {t("co.pg.start", { agent: f.agent })}
+          </span>
+          <span className="cp-narrow">{t("sa.start")}</span>
+        </button>
+      )}
       {f.told && !applied && (
         <span className="cp-said" data-told="">
-          {t("co.pg.told", { agent: f.agent, when: stamp(o, f.told) })}
+          {t(f.waits ? "co.pg.told.waits" : "co.pg.told", {
+            agent: f.agent,
+            when: stamp(o, f.told),
+          })}
         </span>
       )}
-      {!f.told && !applied && state !== "applied" && (
+      {!f.told && !applied && state !== "applied" && state !== "waiting" && (
         <>
           <button
             type="button"
             className={buttonClass()}
             data-act="tell"
             data-id={f.id}
-            disabled={busy || !!f.stopped}
+            disabled={busy}
             aria-label={t("co.im.tell", { agent: f.agent })}
             onClick={act(o.tell)}
           >
@@ -184,10 +203,15 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
           {f.kind === "denials"
             ? f.detail?.perDay === undefined
               ? t("co.pg.title.denials.any", { agent: f.agent })
-              : t("co.pg.title.denials", {
-                  agent: f.agent,
-                  n: f.detail.perDay,
-                })
+              : t(
+                  f.detail.perDay === 1
+                    ? "co.pg.title.denialsOnce"
+                    : "co.pg.title.denials",
+                  {
+                    agent: f.agent,
+                    n: f.detail.perDay,
+                  },
+                )
             : t(`co.pg.title.${f.kind}`, { agent: f.agent })}
         </b>
         <p>
@@ -199,6 +223,12 @@ function Finding({ f, o }: { f: CoachPageFinding; o: CoachMountOptions }) {
         </p>
         <small>
           {t("co.pg.where", { agent: f.agent, project: f.project })}
+          {f.stopped && (
+            <span data-stopped="">
+              {" · "}
+              {t("co.pg.notrunning")}
+            </span>
+          )}
         </small>
         {im && (
           <p

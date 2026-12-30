@@ -3,6 +3,16 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { cleanBody, type Delivery } from "../../hub-link/hub-delivery.js";
 import { needsTelling, sendFinish } from "./send-finish.js";
+import { applyResolve } from "./resolve-apply.js";
+import {
+  RunsRound,
+  endRead,
+  noteRuns,
+  owesRuns,
+  startRead,
+} from "./runs-owed.js";
+import type { Call, Watch } from "./watch-types.js";
+export type { Call, Watch } from "./watch-types.js";
 import { GITHUB_WATCH_LIMITS, type GithubWatchSettings } from "./settings.js";
 import type { GhGet, GhResponse } from "./gh-http.js";
 import {
@@ -80,59 +90,6 @@ export interface WatchStatus {
 }
 
 type PauseWhy = "budget" | "retry" | "secondary";
-type Phase = "waiting" | "running" | "ready" | "done";
-
-export interface Watch {
-  id: string;
-  agent: string;
-  project: string;
-  repo: string;
-  kind: "pr" | "run";
-  number: number;
-  head?: string;
-  suite?: number;
-  createdAt: number;
-  phase: Phase;
-  note: string;
-  print: string;
-  checks?: CheckCounts;
-  failed?: { name: string; url: string }[];
-  checkedAt?: number;
-  offPage?: boolean;
-  doneAt?: number;
-  text?: string;
-  delivered?: boolean;
-  taken?: boolean;
-  deliveredAt?: number;
-  undeliveredWhy?: string;
-  queued?: boolean;
-  startedAt?: number;
-  progressAt?: number;
-  changedAt?: number;
-  resolvedAt?: number;
-  headCheck?: "due" | "done";
-  suites?: Record<string, number>;
-  suitesDue?: number[];
-  suitesAsked?: number[];
-  dropSuites?: number[];
-  underway?: boolean;
-  allQueued?: boolean;
-  attempt?: number;
-  conclusion?: string;
-  title?: string;
-  branch?: string;
-}
-
-interface Call {
-  path: string;
-  kind: "resolve" | "list" | "checks" | "jobs" | "headRuns" | "runList";
-  watch?: Watch;
-  head?: string;
-}
-
-const plain = (v: string, max: number): string =>
-  cleanBody(v).replace(/\s+/g, " ").trim().slice(0, max);
-
 const NO_CHECKS_MS = 30 * 60_000;
 const SECONDARY_WAIT_MS = 60_000;
 const DONE_KEEP_MS = 60 * 60_000;
@@ -291,7 +248,7 @@ export class GithubWatcher {
       progressAt: now,
     };
     if (moved) {
-      this.applyResolve(w, moved.body);
+      applyResolve(w, moved.body, this.now());
       replaced(w);
     } else if (!this.paused(now)) {
       const r = await this.d.get(this.resolvePath(w));
@@ -304,7 +261,7 @@ export class GithubWatcher {
             error: `GitHub has no ${kind === "pr" ? `pull request ${number}` : `workflow run ${number}`} in ${allowed}, or Den's GitHub sign-in can't see it.`,
           };
         if (r.status === 200) {
-          this.applyResolve(w, r.body);
+          applyResolve(w, r.body, this.now());
           w.resolvedAt = now;
         } else
           w.note = `GitHub didn't answer (${this.why(r)}); Den tries again on its next round.`;
@@ -412,6 +369,7 @@ export class GithubWatcher {
     }
     for (const [key, ws] of groups) {
       this.roundJobs = new Set();
+      this.round = new RunsRound();
       this.roundListed = false;
       this.roundResolves = 0;
       let call: Call | null = this.plan(key, ws, now);
@@ -558,6 +516,12 @@ export class GithubWatcher {
   }
 
   private moreRunLook(ws: Watch[], now: number): Call | null {
+    const owed = this.round.next(
+      ws,
+      (w) => this.checksPath(w.repo, w.head!),
+      RUNS_PAGE,
+    );
+    if (owed) return owed;
     const runs = ws.filter((w) => w.kind === "run" && w.phase !== "done");
     const ready =
       this.roundJobs.size < RUN_JOBS_MAX &&
@@ -591,6 +555,7 @@ export class GithubWatcher {
   }
 
   private roundJobs = new Set<Watch>();
+  private round = new RunsRound();
   private roundListed = false;
   private roundResolves = 0;
 
@@ -644,7 +609,7 @@ export class GithubWatcher {
     }
     this.lastResolve.delete(key);
     const repo = ws[0].repo;
-    const place = ws.find((w) => w.suitesDue?.length);
+    const place = ws.find((w) => w.suitesDue?.length || w.runsDue);
     if (place)
       return {
         path: `repos/${repo}/actions/runs?head_sha=${place.head}&per_page=${RUNS_PAGE}`,
@@ -707,7 +672,7 @@ export class GithubWatcher {
         w.headCheck = "done";
         return true;
       }
-      this.applyResolve(w, r.body, now);
+      applyResolve(w, r.body, now);
       return w.head !== before || w.phase !== phase;
     }
     if (call.kind === "jobs") return this.applyJobs(call.watch!, r.body, now);
@@ -742,46 +707,6 @@ export class GithubWatcher {
       r.body,
       now,
     );
-  }
-
-  private applyResolve(w: Watch, body: unknown, now = this.now()): void {
-    if (!isObj(body)) return;
-    if (w.kind === "pr") {
-      const sha = isObj(body.head) ? asStr(body.head.sha) : "";
-      if (/^[0-9a-f]{7,64}$/i.test(sha)) w.head = sha;
-      w.note = w.head
-        ? `Watching the checks on head ${w.head.slice(0, 7)}.`
-        : w.note;
-      return;
-    }
-    const sha = asStr(body.head_sha);
-    if (/^[0-9a-f]{7,64}$/i.test(sha)) w.head = sha;
-    w.suite = asNum(body.check_suite_id) ?? w.suite;
-    const st = asStr(body.status);
-    const attempt = asNum(body.run_attempt) ?? 1;
-    if (w.phase === "done") {
-      if (w.attempt === undefined) {
-        w.attempt = attempt;
-        return;
-      }
-      if (attempt <= w.attempt) return;
-      w.delivered = false;
-      w.taken = false;
-      w.text = undefined;
-      w.doneAt = undefined;
-      w.checks = undefined;
-      w.failed = undefined;
-      w.print = "";
-      w.startedAt = now;
-      w.progressAt = now;
-    }
-    w.attempt = attempt;
-    w.conclusion = asStr(body.conclusion) || undefined;
-    w.title = plain(asStr(body.display_title), 120) || undefined;
-    w.branch = plain(asStr(body.head_branch), 120) || undefined;
-    w.phase = st === "completed" ? "ready" : "running";
-    w.allQueued = QUEUED.has(st);
-    w.note = `The run is ${st || "known"}${attempt > 1 ? ` (attempt ${attempt})` : ""}.`;
   }
 
   private applyJobs(w: Watch, body: unknown, now: number): boolean {
@@ -863,6 +788,7 @@ export class GithubWatcher {
     ).filter(isObj);
     let changed = false;
     for (const w of ws) {
+      const wasDue = startRead(w, byHead);
       const mine =
         w.kind === "run"
           ? runs.filter((r) => r.id === w.number)
@@ -876,6 +802,7 @@ export class GithubWatcher {
         changed = true;
       }
       if (!mine.length) {
+        if (endRead(w, wasDue)) changed = true;
         if (
           w.kind === "pr" &&
           !byHead &&
@@ -901,6 +828,8 @@ export class GithubWatcher {
           w.suitesDue = undefined;
         }
       }
+      if (w.kind === "pr")
+        noteRuns(w, mine, byHead || runs.length < RUNS_PAGE, byHead);
       const print = JSON.stringify(
         mine
           .map((r) => [asNum(r.id), asStr(r.status), asStr(r.conclusion)])
@@ -985,7 +914,16 @@ export class GithubWatcher {
         w.note = `${counts.cancel} of ${cs.length} checks were cancelled; Den looks at the pull request's head before it reports.`;
         continue;
       }
-      const { sum, lists } = summary(counts, failed, cancelled);
+      if (owesRuns(w)) {
+        changed = true;
+        continue;
+      }
+      const { sum, lists } = summary(
+        counts,
+        failed,
+        cancelled,
+        w.kind === "pr" ? w.badRuns : undefined,
+      );
       this.finish(w, now, {
         note: `Finished: ${sum}.`,
         text: `Den: GitHub watch ${w.id} finished: ${this.what(w)} (head ${w.head!.slice(0, 7)}): ${sum}.${lists}`,

@@ -838,6 +838,12 @@
     "busy.edgeW": "エッジを起動しています…",
     "busy.edgeS": "エッジを起動しました",
     "busy.edgeF": "エッジを起動できませんでした。",
+    "edge.adopted.title":
+      "この edge は den-edge が管理しています",
+    "edge.adopted.line":
+      "この edge は den-edge が管理しているため、Den は変更しません。戻すには、den-edge で引き継ぎを取り消してください。Den のサインイン用 Cookie は Web ポートごとの名前で、そのポートが変わることがあるため、もう一度サインインが必要になる場合があります。",
+    "edge.adopted.docs":
+      "取り消し方",
     "busy.testPersonW": "テスト用の人物を設定しています…",
     "busy.testPersonS": "テスト用の人物を設定しました",
     "busy.testPersonF": "テスト用の人物を設定できませんでした。",
@@ -1185,6 +1191,9 @@
     "set.time_zone": "タイムゾーン",
     "set.appearance.org-theme": "組織の既定テーマ",
     "set.editor": "既定の IDE",
+    "set.server.server_agent": "__DEN_TITLE__ エージェント",
+    "set.server.server_agent.d":
+      "__DEN_TITLE__ 自身のエージェントです。新しいバージョンを扱い、__DEN_TITLE__ の設定を手伝います。起動できるのは人だけです。",
     "set.server.self_update": "新しいバージョン",
     "set.server.self_update.d":
       "新しい __DEN_TITLE__ が出たとき。先に確認する: 更新はベルで許可を待ちます。自動で更新する: __DEN_TITLE__ は落ち着いたときに更新し、新しいバージョンが起動しなければ元に戻します。",
@@ -1467,6 +1476,11 @@
     "set.server.gate_outside": "今日、順番待ちの外で実行されたもの",
     "set.server.gate_outside.d":
       "今日、順番待ちの枠を使わなかったエージェントのテスト、型チェック、ブラウザテスト。複数の部分からなるコマンドか、順番待ちに通す設定がオフの場合です。記録するのはプログラムとエージェントだけで、引数は記録しません。",
+    "set.ui.saNone": "未起動です。動くまで新しいバージョンを扱うものはありません。",
+    "set.ui.saRunning": "動いています。",
+    "set.ui.saStopped": "停止しています。",
+    "set.ui.saStart": "起動",
+    "set.ui.saOpen": "開く",
     "set.ui.outsideNone": "今日はありません。",
     "set.ui.outsideRuns": "{n} 回",
     "set.ui.outsideFailed": "順番待ちの記録を読めませんでした。",
@@ -1558,6 +1572,11 @@
     "set.agents.max_per_project": "プロジェクトごとのエージェント数",
     "set.agents.max_per_project.d":
       "1 つのプロジェクトで同時に動かせるエージェントの数です。0 は「同時に動かせるエージェント数」以外の上限なしです。プロジェクトは自分用にもっと低い値を設定できます。これを超える起動は拒否され、どの上限で止まったかが表示されます。",
+    "set.server.edge_server": "共有エッジ",
+    "set.server.edge_server.d": "den-edge はこのマシンにあるすべての __DEN_TITLE__ のアドレスを提供します。「動いているとき」: __DEN_TITLE__ はそれを使います。「使わない」: __DEN_TITLE__ は自分のエッジを使います。den-edge の引き継ぎを取り消すときだけ選んでください。保存しても何も再起動しません。引き継ぎを取り消すまで、アドレスは使えますが、スタックは開始も変更もできません。__DEN_TITLE__ のポートは次の再起動で変わることがあります。",
+    "set.server.edge_server.o.auto": "動いているとき",
+    "set.server.edge_server.o.off": "使わない",
+    "set.server.edge_server.find": "エッジ 共有 引き継ぎ den-edge",
     "set.server.edge_publish_addresses": "プロキシのアドレス",
     "set.server.edge_publish_addresses.d":
       "プロキシがポートを公開する IP アドレス（カンマ区切り）。例: 127.0.0.1, 100.64.0.5。IPv6 は角かっこで囲みます: [::1]。このマシンで開くには 127.0.0.1 を残してください。空欄: すべてのアドレス。次にプロキシを起動するときから有効になります。",
@@ -2536,6 +2555,10 @@
     "ap.do.repo_add": "{path} のリポジトリをプロジェクト「{workspace}」に追加",
     "ap.do.repo_add.new":
       "{path} のリポジトリを新しいプロジェクト「{workspace}」に追加",
+    "ap.do.db_rollback_rehearse":
+      "{service}（{stack}、{project}）のデータベースのロールバックを使い捨てのコピーで試しますか？",
+    "ap.do.image_rollback_keep":
+      "{service}（{stack}、{project}）の現在のイメージをロールバック用に残しますか？",
     "ap.do.service_try": "{service} を起動",
     "ap.do.den_restart": "Den を再起動 ({reason})",
     "ap.do.den_update": "Den を {version} に更新 ({reason})",
@@ -2698,6 +2721,32 @@
       "まずプロジェクト「{project}」をアクティブにして、動かせるようにします。",
     "ap.det.service_try.up":
       "サービスのローカルの「up」を、サービスのページの「開始」と同じように実行します。",
+    "ap.det.db_rollback_rehearse.service":
+      "サービス: {service}、スタック {stack}、プロジェクト {project}",
+    "ap.det.db_rollback_rehearse.database":
+      "データベース: ダンプから作る新しい {image} のコピー",
+    "ap.det.db_rollback_rehearse.dump": "ダンプ: {path}、{size}、sha256 {sha}",
+    "ap.det.db_rollback_rehearse.applies": "適用: {path}、sha256 {sha}",
+    "ap.det.db_rollback_rehearse.undoes": "取り消し: {path}、sha256 {sha}",
+    "ap.det.db_rollback_rehearse.builds":
+      "ビルド: {folder} から {service}（ビルドはダウンロードすることがあります。実行するコピーは外部に接続できません）",
+    "ap.det.db_rollback_rehearse.starts":
+      "次に起動: {service} の現在のイメージ {image}（パスワードを含む設定のまま）",
+    "ap.det.db_rollback_rehearse.health":
+      "ヘルスチェック: サービス自身のチェックです。パスワードの一部を含むことがあるため、コマンドは表示しません。",
+    "ap.det.db_rollback_rehearse.role":
+      "変更とその取り消しはデータベースロール {role} で実行します",
+    "ap.det.db_rollback_rehearse.apart":
+      "実行中は隔離: 外に出られない専用のプライベートネットワーク、公開ポートなし、スタックのボリュームは使いません",
+    "ap.det.db_rollback_rehearse.after":
+      "終了後: この試行が作ったものだけを削除します。制限時間は {minutes} 分です。",
+    "ap.det.image_rollback_keep.service":
+      "サービス: {service}、スタック {stack}、プロジェクト {project}",
+    "ap.det.image_rollback_keep.image": "実行中のイメージ: {image}",
+    "ap.det.image_rollback_keep.tag": "新しいタグ: {tag}",
+    "ap.det.image_rollback_keep.keeps":
+      "再起動はしません。Den は {service} のロールバック用イメージを新しい順に {count} 個残します。",
+    "ap.det.image_rollback_keep.removes": "削除: {tag}",
     "ap.det.service_try.command": "コマンド: {command}",
     "ap.det.service_try.reports":
       "Den は終了コードと出力の最後の数行を伝えます。",
@@ -2857,6 +2906,13 @@
       "実行中です: Den はターンの後、同じ会話のまま、変更を入れて再起動します。",
     "ap.det.agent_sandbox_set.stopped":
       "停止中です: 次の起動で変更が入ります。",
+    "ap.det.agent_read_allow.what":
+      "{agent}（プロジェクト {project}）が {path} を読めるようになります。",
+    "ap.det.agent_read_allow.then":
+      "読めるように、ターンの後で同じ会話のまま再起動します。{settings}からいつでも削除できます。",
+    "ap.det.agent_read_allow.stopped":
+      "停止中です: 次の起動で変更が入ります。{settings}からいつでも削除できます。",
+    "ap.do.agent_read_allow": "{agent}: {path} を読む",
     "ap.do.agent_sandbox_set": "{agent}: サンドボックスに戻す",
     "ap.do.agent_sandbox_set.loosens": "{agent} をサンドボックスの外に出す",
     "ap.det.setting_change.widens":
@@ -3024,6 +3080,17 @@
       "エージェントのモード: このプロジェクト (Den 全体の既定を上書き)",
     "set.workspace.agents_mode.d":
       "このプロジェクトのエージェントが動くモードで、Den 全体の既定より優先されます。優先順位: エージェント独自の設定、次にプロジェクト、次に Den 全体の既定、最後にペルソナ。下に各エージェントのモードとその出どころを示します。変更は実行中のエージェントにもターンの後で自動的に届きます。",
+    "set.workspace.agent_reads": "各エージェントがほかに読めるもの",
+    "set.workspace.agent_reads.d": "サンドボックス内のエージェントは、このプロジェクトの主なフォルダーを読みます。ここにフォルダーを追加すると、そのエージェントも読めるようになります。Den 自身のファイル、鍵、シークレットは追加できません。エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
+    "reads.none": "なし",
+    "reads.count": "{n} 件を許可",
+    "reads.coach": "{when} にあなたが許可（Coach から）",
+    "reads.person": "{when} にあなたが追加",
+    "reads.remove": "削除",
+    "reads.removeL": "{agent} から {path} を削除",
+    "reads.addL": "{agent} のフォルダーを追加",
+    "reads.path": "フォルダーまたはファイル",
+    "reads.add": "フォルダーを追加…",
     "set.workspace.mcp_servers": "エージェントの追加 MCP: このプロジェクト",
     "set.workspace.mcp_servers.d":
       "このプロジェクトのエージェントが Den と Hub のものに加えて使う HTTP の MCP(名前とアドレス)。bearer は呼び出しのたびにインストールのシークレットストアから読まれ、表示されることはありません。ここで変更や削除もできます。エージェントは追加、変更、削除を求めることができ、あなたが許可します。",
@@ -3189,6 +3256,8 @@
     "crit.k.project_event_feed_remove": "アプリのイベントフィードを削除",
     "crit.k.hub_project_create": "Hub にプロジェクトを作成",
     "crit.k.hub_link": "プロジェクトを Hub にリンク",
+    "crit.k.db_rollback_rehearse": "データベースのロールバックを試す",
+    "crit.k.image_rollback_keep": "ロールバック用イメージを残す",
     "crit.k.service_try": "サービスを試す",
     "crit.k.verify_run": "環境に対してチェックを実行",
     "crit.k.pr_close": "プルリクエストを閉じる",
@@ -3287,6 +3356,7 @@
     "crit.k.agent_stop": "エージェントを停止",
     "crit.k.agent_restart": "エージェントを再起動",
     "crit.k.agent_sandbox_set": "エージェントのサンドボックスを変更",
+    "crit.k.agent_read_allow": "エージェントが読めるファイルを増やす",
     "crit.k.agent_import": "他の場所からエージェントを取り込む",
     "crit.k.persona_create": "ペルソナを作成",
     "crit.k.persona_update": "ペルソナを変更",
@@ -3432,13 +3502,26 @@
       "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
     "pe.whatHub":
       "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
+    "pe.copyAll": "すべて Hub にコピー",
+    "pe.copyAll.ok": "{count} 件を Hub にコピー",
+    "pe.copyAll.nothing": "すべてのペルソナはすでに Hub にあります。",
+    "pe.copyAll.done.one": "1 件のペルソナを Hub にコピーしました。",
+    "pe.copyAll.done.n": "{count} 件のペルソナを Hub にコピーしました。",
+    "pe.copyAll.see": "Hub で見る ↗",
+    "pe.copyAll.partTitle": "{total} 件中 {done} 件を Hub にコピーしました",
+    "pe.copyAll.copied": "{name}: コピーしました。",
+    "pe.copyAll.seeOne": "Hub で見る ↗",
+    "pe.copyAll.failed": "{name}: コピーできませんでした。{why}",
+    "pe.copyAll.why.hub_unreachable": "Hub から応答がありません。",
+    "pe.copyAll.why.persona_changed": "一覧を表示した後に内容が変わりました。",
+    "pe.copyAll.why.persona_gone": "この Den にはもうありません。",
     "ap.do.persona_copy_all": "{count} 件のペルソナを Hub にコピー",
     "crit.k.persona_copy_all": "すべてのペルソナを Hub にコピー",
-    "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",
+    "ap.det.persona_copy_all.copy": "{name}: コピーします",
     "ap.det.persona_copy_all.skip_match":
-      "{id}: すでに Hub にあるため変更しません",
+      "{name}: すでに Hub にあるため変更しません",
     "ap.det.persona_copy_all.rename":
-      "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
+      "{name}: Hub に別の内容があるため {to} としてコピー",
     "ap.det.persona_copy_all.hub": "コピー先の Hub: {hub}",
     "ap.det.persona_copy_all.then":
       "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
@@ -3598,6 +3681,7 @@
     "ag.band.thisDen": "この Den",
     "ag.thisDen.coach": "Coach: 実行する価値のある提案 {n} 件 ›",
     "ag.thisDen.neverState": "一度も起動していません",
+    "ag.thisDen.offState": "停止中",
     "ag.thisDen.what":
       "この __DEN_TITLE__ についての質問に答え、許可した変更を行います。",
     "ag.thisDen.start": "開始",
@@ -4103,6 +4187,8 @@
       "左のエージェントを選ぶとターミナルが開きます。複数開くと並べて表示します（最大 4）。",
     "ag.none.scope": "{scope} にはまだエージェントはありません",
     "ag.none.projects": "プロジェクトにはまだエージェントはありません",
+    "ag.none.picked":
+      "{ws} にはまだエージェントがいません。起動して {ws} の設定を頼みましょう。",
     "ag.detach": "ペインを閉じる",
     "ag.to": "宛先: {name} · {ws}",
     "ag.toName": "宛先: {name}",
@@ -4334,7 +4420,17 @@
       "どの設定でも開けないファイルを要求しないよう {agent} に伝えます。",
     "co.ap.will.allow":
       "{agent} が {rule} を確認なしで実行できるようにします。",
-    "co.im.path.later": "ここからファイルを許可することは、まだできません。",
+    "co.im.read": "{agent} に {path} の読み取りを許可する",
+    "co.im.read.file": "{agent} に {path} の読み取りを許可する（このファイルのみ）",
+    "co.im.read.link": "{agent} のサンドボックス設定",
+    "co.im.worktrees": "エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
+    "co.ap.will.read": "{agent} に {path} の読み取りを許可します。{agent} が読める範囲が広がるため、先にベルで許可を求めます。",
+    "co.ap.undone.cut": "元に戻しました。{agent} は {paths} を読めなくなりました。",
+    "co.ap.undone.still": "元に戻しましたが、{agent} はまだ {paths} を読めます。",
+    "co.ap.undone.remove": "設定で削除",
+    "co.ap.undone.back": "元に戻しました。{agent} に {paths} を読ませるリクエストは取り下げました。",
+    "co.ap.waiting.reads": "{paths} の読み取りはあなたの許可待ちです。",
+    "co.ap.waiting.reads.lines": "ペルソナの行は追加されました。{paths} の読み取りはあなたの許可待ちです。",
     "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
     "co.im.editLabel": "追加する文章",
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
@@ -4373,6 +4469,26 @@
     "co.ap.rev.ask_r12": "はい：{persona} のペルソナを編集します。",
     "co.ap.rev.polling": "はい：{persona} のペルソナを編集します。",
     "co.ap.rev.denials": "はい：{persona} のペルソナを編集します。",
+    "co.ap.change.msg_repeat":
+      "{agent} のペルソナ（{persona}）に、メッセージは一度だけ送り、連絡を待つよう伝えます。",
+    "co.ap.change.ask_wait":
+      "{agent} のペルソナ（{persona}）に、まず答えを持つエージェントに聞き、質問をまとめるよう伝えます。",
+    "co.ap.change.repeat_ask":
+      "{agent} のペルソナ（{persona}）に、各タスクを書き留め、繰り返された訂正をルールにするよう伝えます。",
+    "co.ap.change.trivial_ask":
+      "{agent} のペルソナ（{persona}）に、小さな判断は自分で行い、あなたが決めることだけを聞くよう伝えます。",
+    "co.ap.change.relay":
+      "{agent} のペルソナ（{persona}）に、伝える依頼が誰のものかを示し、あなたが決めた後にだけ決定を送るよう伝えます。",
+    "co.ap.now.msg_repeat": "{persona} に新しい指示が入りました。",
+    "co.ap.now.ask_wait": "{persona} に新しい指示が入りました。",
+    "co.ap.now.repeat_ask": "{persona} に新しい指示が入りました。",
+    "co.ap.now.trivial_ask": "{persona} に新しい指示が入りました。",
+    "co.ap.now.relay": "{persona} に新しい指示が入りました。",
+    "co.ap.rev.msg_repeat": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.ask_wait": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.repeat_ask": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.trivial_ask": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.relay": "はい：{persona} のペルソナを編集します。",
     "co.ap.apply": "適用",
     "co.ap.proposed": "提案する変更: {change}",
     "co.ap.change.subagent_fork":
@@ -4447,6 +4563,9 @@
     "co.pg.earlier": "これまでの変更の結果",
     "co.pg.numbers": "すべての数字、{from} – {to}・{n} 件のエージェント",
     "co.pg.noworth": "今週は変える価値のあることはありません。",
+    "co.pg.notrunning": "停止中",
+    "co.pg.start": "{agent} を起動",
+    "co.pg.told.waits": "{when} に送信 · {agent} の起動を待っています",
     "co.pg.tell": "伝える",
     "co.pg.where": "{agent} · {project}",
     "co.pg.improved": "{when} に改善：{change}。",
@@ -4475,9 +4594,9 @@
     "co.pg.did.ask_wait": "待ち時間が減りました",
     "co.pg.did.msg_repeat": "同じメッセージの再送が減りました",
     "co.pg.did.msg_no_reply": "返事のないメッセージが減りました",
-    "co.pg.did.repeat_ask": "同じ質問が減りました",
+    "co.pg.did.repeat_ask": "同じことを繰り返し頼むことが減りました",
     "co.pg.did.trivial_ask": "小さな質問が減りました",
-    "co.pg.did.relay": "あなたを経由する依頼が減りました",
+    "co.pg.did.relay": "あなたの依頼を自分の依頼として伝えることが減りました",
     "co.pg.reason.file_being_written": "ファイルが書き込み中だったためです",
     "co.pg.reason.record_missing": "記録が見つからないためです",
     "co.pg.reason.read_failed": "Den には原因が分かりませんでした",
@@ -4488,15 +4607,16 @@
     "co.pg.title.polling": "{agent} は何度も確認しています",
     "co.pg.title.no_rotation": "{agent} は長く動き続けています",
     "co.pg.title.denials": "{agent} は1日に{n}回拒否されています",
+    "co.pg.title.denialsOnce": "{agent} は1日に{n}回拒否されています",
     "co.pg.title.denials.any": "{agent} はよく拒否されています",
     "co.pg.title.transcript_size": "{agent} の会話ファイルが大きすぎます",
     "co.pg.title.ask_r12": "{agent} の質問が分かりにくいです",
     "co.pg.title.ask_wait": "{agent} はあなたの返事を長く待っています",
     "co.pg.title.msg_repeat": "{agent} は同じメッセージをまた送っています",
     "co.pg.title.msg_no_reply": "{agent} のメッセージに返事がありません",
-    "co.pg.title.repeat_ask": "{agent} は同じことをまた聞いています",
+    "co.pg.title.repeat_ask": "{agent} に同じことをもう一度頼むことになりました",
     "co.pg.title.trivial_ask": "{agent} は自分で決められることを聞いています",
-    "co.pg.title.relay": "{agent} は自分で答えられることを回しています",
+    "co.pg.title.relay": "{agent} はあなたの依頼を自分の依頼として伝えています",
     "co.pg.cost.stops":
       "断られるたびに、あなたが答えるまで止まります。週に約 {n} 回の停止です。",
     "co.pg.cost.extra_calls":
@@ -4510,8 +4630,9 @@
       "今週、{n} 件のメッセージに返事がありませんでした。",
     "co.pg.cost.megabytes":
       "会話ファイルは {n} MB で、読み直すたびにコストが増えます。",
-    "co.pg.cost.wasted_asks":
-      "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
+    "co.pg.cost.repeated_asks": "今週、同じことをもう一度頼んだことが {n} 回ありました。",
+    "co.pg.cost.small_asks": "今週、自分で決められたのに聞かれたことが {n} 件ありました。",
+    "co.pg.cost.passed_on": "今週、あなたの依頼を自分の依頼として伝えたことが {n} 回ありました。",
     "co.pg.cost.compactions":
       "この会話で記憶が{n}回切り詰められ（上限{limit}回）、そのたびにファイルを読み直します。引き継ぎから再起動すると新しく始められます。",
     "co.pg.cost.fork_calls":

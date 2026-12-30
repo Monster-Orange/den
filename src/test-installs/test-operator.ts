@@ -210,6 +210,14 @@ export function testBedOnly<T extends { id: string; workspace: string }>(
 
 export const OPERATOR_HELD_ACTIONS: readonly string[] = ["setting_change"];
 
+export const OPERATOR_REFUSALS: Readonly<Record<string, string>> = {
+  operator_allow_only: "The test operator may only Allow.",
+  operator_action_not_allowed:
+    "The test operator may Allow only a routine setting change: this one is the person's.",
+  operator_not_test_bed:
+    "The test operator may Allow only what a test bed's own agent asked for.",
+};
+
 export function testBedAsker(stateDir: string, actor: string): boolean {
   if (!AGENT_ACTOR_RE.test(actor)) return false;
   try {

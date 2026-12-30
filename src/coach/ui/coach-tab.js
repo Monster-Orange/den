@@ -12,6 +12,7 @@ import { agentOf, findingWords, words } from "./coach-words.js";
 export { findingWords };
 import {
   applyParts,
+  readNotes,
   improveActions,
   improvedLine,
   undoRefusedNote,
@@ -542,7 +543,6 @@ const { improve, tellAgent, unapply } = improveActions({
   root: () => el,
   data: () => data,
   failed: (id) => (view.applyFailed = id),
-  title: (f) => words(f, data?.settings?.findings ?? {}).title,
 });
 
 const listeners = new Set();
@@ -551,7 +551,10 @@ let rev = 0;
 function applyExtra(id) {
   const f = (data?.findings ?? []).find((x) => x.id === id);
   const state = f?.applied?.state ?? (f?.covered ? "applied" : null);
-  if (!state) return null;
+  if (!state) {
+    const html = f ? readNotes(f) : "";
+    return html ? { html } : null;
+  }
   const p = applyParts({ ...f, improved: undefined }, false);
   return { state, html: p.chip + p.line };
 }
@@ -609,13 +612,14 @@ async function runNow(button) {
 
 const UNDO_MS = 8000;
 
-async function write(name, url, body, button, failed) {
+async function write(name, url, body, button, failed, answered) {
   try {
     const res = await sh().busyAction(
       name,
       (headers) =>
         sh()
           .api("POST", url, body, { headers })
+          .then((r) => (answered?.(r), r))
           .catch((e) => {
             failed?.(e);
             throw e;
@@ -632,6 +636,14 @@ async function write(name, url, body, button, failed) {
   } catch {
     return false;
   }
+}
+
+async function startAgent(button, agent, project) {
+  const url =
+    agent === "server"
+      ? "/api/server-agent/start"
+      : `/api/workspaces/${encodeURIComponent(project)}/agents/${encodeURIComponent(agent)}/resume`;
+  if (await write("coach-start", url, {}, button)) await load();
 }
 
 async function dismiss(button) {
@@ -772,6 +784,7 @@ export async function mountCoachTab(root) {
     turnOn,
     dismiss: (button) => dismiss(button),
     tell: (button) => tellAgent(button),
+    start: (button, agent, project) => startAgent(button, agent, project),
     improve: (button) => void improve(button),
     extra: applyExtra,
     refusal: (id) => {

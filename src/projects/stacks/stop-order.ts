@@ -1,6 +1,7 @@
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
+import { adoptedMark } from "../../edge/adopted-guard.js";
 import { syncEdgeRoutes } from "../../edge/live-sync.js";
 import { clearRejected } from "../../edge/rejected-routes.js";
 import { withoutAddedOp } from "../../secrets/command-op.js";
@@ -31,7 +32,9 @@ export function downBeforeUnrouting(o: {
     throw e;
   }
   const routes = stackRoutesFile(o.edge, o.project);
-  fs.rmSync(routes, { force: true });
-  clearRejected(o.edge.stateDir, path.basename(routes));
+  if (!adoptedMark(o.edge.stateDir)) {
+    fs.rmSync(routes, { force: true });
+    clearRejected(o.edge.stateDir, path.basename(routes));
+  }
   if (!o.shared) syncEdgeRoutes(o.edge);
 }

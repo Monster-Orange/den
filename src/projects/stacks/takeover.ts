@@ -1,4 +1,5 @@
 import { spawnSync } from "child_process";
+import { adoptedMark } from "../../edge/adopted-guard.js";
 import * as fs from "fs";
 import * as path from "path";
 import { syncEdgeRoutes } from "../../edge/live-sync.js";
@@ -789,7 +790,7 @@ function takeDown(
       volumes: { ...had?.volumes, ...volumes },
     });
   }
-  for (const { file } of named) {
+  for (const { file } of adoptedMark(t.edge.stateDir) ? [] : named) {
     fs.rmSync(file, { force: true });
     clearRejected(t.edge.stateDir, path.basename(file));
     log(`  removed ${path.basename(file)}`);

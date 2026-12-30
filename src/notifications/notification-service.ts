@@ -349,6 +349,7 @@ export function notificationDeps(): {
   seen: ReturnType<typeof seenMarks>;
   doneAgents: (person: string) => DoneAgent[];
   seenDone: (person: string) => DoneAgent[];
+  waitingPartial: () => boolean;
 } {
   store ??= new NotificationStore(getStateDir());
   attention ??= new Attention({
@@ -426,6 +427,7 @@ export function notificationDeps(): {
       }
     },
     seen: seenMarks(getStateDir()),
+    waitingPartial: () => !attention!.refilled(),
     doneAgents: (person) =>
       doneAgents(
         listRecords(getStateDir()),
@@ -519,6 +521,19 @@ export async function reconcileKeptWaits(): Promise<void> {
   } catch {
     /* empty */
   }
+}
+
+export async function refilledAfter(
+  gate: Promise<void>,
+  ms = 1500,
+): Promise<void> {
+  await gate;
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([
+    reconcileKeptWaits(),
+    new Promise<void>((done) => (timer = setTimeout(done, ms))),
+  ]);
+  clearTimeout(timer);
 }
 
 export function attentionWaiting(): Map<string, string> {

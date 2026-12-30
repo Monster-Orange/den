@@ -379,33 +379,50 @@ function questionAroundPrompt(
   );
 }
 
+function lastMatch(screen: string, match: RegExp): RegExpExecArray | null {
+  const re = new RegExp(match.source, match.flags.replace("g", "") + "g");
+  let m: RegExpExecArray | null = null;
+  for (let x = re.exec(screen); x; x = re.exec(screen)) {
+    m = x;
+    if (x[0] === "") re.lastIndex++;
+  }
+  return m;
+}
+
+function ruledBoxAt(screen: string, m: RegExpExecArray): number {
+  const at = m.index + (m[0].startsWith("\n") ? 1 : 0);
+  const top = screen.slice(0, at).trimEnd().split("\n").pop() ?? "";
+  const under = screen.slice(m.index + m[0].length).split("\n")[1] ?? "";
+  return RULE_LINE.test(top) && RULE_LINE.test(under)
+    ? screen.lastIndexOf(top, at)
+    : -1;
+}
+
 export function typingCheck(
   output: string,
   rt: TypingScreen | undefined,
   own = "",
 ): TypingCheck {
+  const screen = screenText(output);
+  const ip = rt?.inputPrompt;
+  const m = ip ? lastMatch(screen, ip.match) : null;
+  const box = m ? ruledBoxAt(screen, m) : -1;
   if (
-    promptOnScreen(output, rt?.permissionPrompt) ||
-    promptOnScreen(output, rt?.trustPrompt)
+    box < 0 &&
+    (promptOnScreen(output, rt?.permissionPrompt) ||
+      promptOnScreen(output, rt?.trustPrompt))
   )
     return "dialog";
-  const screen = screenText(output);
+  const live = screen.slice(Math.max(0, box));
   const theirs = [rt?.permissionPrompt?.match, rt?.trustPrompt?.match].filter(
-    (m): m is RegExp => Boolean(m),
+    (x): x is RegExp => Boolean(x),
   );
   for (const re of [...theirs, ...ANY_DIALOG])
-    if (new RegExp(re.source, re.flags.replace("g", "")).test(screen))
+    if (new RegExp(re.source, re.flags.replace("g", "")).test(live))
       return "dialog";
-  const ip = rt?.inputPrompt;
   if (!ip) {
     if (menuAtEnd(screen, own) || endsInQuestion(screen, own)) return "dialog";
     return rt ? "ok" : "not_at_prompt";
-  }
-  const re = new RegExp(ip.match.source, ip.match.flags.replace("g", "") + "g");
-  let m: RegExpExecArray | null = null;
-  for (let x = re.exec(screen); x; x = re.exec(screen)) {
-    m = x;
-    if (x[0] === "") re.lastIndex++;
   }
   const below = underOwnBox(screen, own);
   if (below) return asksBelow(below, "") ? "dialog" : "ok";

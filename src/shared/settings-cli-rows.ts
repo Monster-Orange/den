@@ -80,6 +80,7 @@ export const PERSON_ONLY_SETTINGS = [
   "editor_open",
   "machine_name",
   "edge_publish_addresses",
+  "edge_server",
   "agents_git_name",
   "agents_git_email",
   "server_agent_self_update",
