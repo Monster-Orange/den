@@ -73,14 +73,21 @@ function file(name: string, text: string): string {
 }
 
 function browsers(marker: string): string[] {
-  const out = execFileSync("ps", ["-A", "-o", "command="], { encoding: "utf-8" });
+  const out = execFileSync("ps", ["-A", "-o", "command="], {
+    encoding: "utf-8",
+    timeout: 10_000,
+    killSignal: "SIGKILL",
+  });
   return out.split("\n").filter((l) => l.includes(`fake-browser-${marker}-`));
 }
 
 function lineFrom(child: ChildProcess, re: RegExp): Promise<RegExpMatchArray> {
   return new Promise((resolve, reject) => {
     let seen = "";
-    const t = setTimeout(() => reject(new Error(`no ${re} in: ${seen}`)), 20_000);
+    const t = setTimeout(
+      () => reject(new Error(`no ${re} in: ${seen}`)),
+      20_000,
+    );
     child.stdout!.on("data", (d) => {
       seen += String(d);
       const m = seen.match(re);
@@ -102,12 +109,17 @@ async function until(check: () => boolean, ms: number): Promise<boolean> {
 }
 
 function run(script: string, args: string[]): ChildProcess {
-  const c = spawn(process.execPath, [script, ...args], { stdio: ["ignore", "pipe", "inherit"] });
+  const c = spawn(process.execPath, [script, ...args], {
+    stdio: ["ignore", "pipe", "inherit"],
+  });
   kids.push(c);
   return c;
 }
 
-async function front(marker: string, opts: Record<string, number> = {}): Promise<number> {
+async function front(
+  marker: string,
+  opts: Record<string, number> = {},
+): Promise<number> {
   const f = run(path.join(dir, "front-run.mjs"), [
     FRONT,
     JSON.stringify({ marker, killGraceMs: 500, scanMs: 100, ...opts }),
@@ -191,7 +203,11 @@ describe("issue 3540: a test box's browsers end with their run", () => {
   it("waits a minute and three missed pings before it calls a run gone", async () => {
     const js = `const m = await import(${JSON.stringify(FRONT)}); process.stdout.write(JSON.stringify(m.DEFAULTS));`;
     const d = JSON.parse(
-      execFileSync(process.execPath, ["--input-type=module", "-e", js], { encoding: "utf-8" }),
+      execFileSync(process.execPath, ["--input-type=module", "-e", js], {
+        encoding: "utf-8",
+        timeout: 30_000,
+        killSignal: "SIGKILL",
+      }),
     );
     expect(d.deadMs).toBeGreaterThanOrEqual(60_000);
     expect(d.missed).toBeGreaterThanOrEqual(3);
