@@ -4,6 +4,32 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.133] - unreleased
+
+### Added
+
+- Coach has a second view, Measures, beside Findings (issue 797). Week by week, for all agents, one project or one agent, it shows tokens and the cache hit rate, and time spent waiting on a person, on the test queue, or idle. A number with no record says "No data yet". It is counted on this machine at each Coach run.
+- Coach's Measures also shows releases per week and the time from first commit to release, read from published GitHub releases (issue 797). How long without work counts as idle is a setting, `agents.coach.idle_minutes`.
+- Settings › Agents has a "Triage new reports daily" row, off by default, and an agent can ask to turn it on with `setting_change` (`agents.coach.triage`); that always waits for your Allow (issue 801).
+- Coach and `den usage` now also read Codex agents' sessions (issue 111). If two Codex agents shared a folder at the same time, the session counts for neither.
+- Settings › This Den › Hub lists skill versions that wait (issue 2788). Under "Ask me first", a new version of a Hub skill, code Hub approved included, waits until you press Allow. A version whose code isn't approved on Hub yet, or that has a file the approval doesn't cover, waits with no Allow, and agents now keep the version they have instead of getting none, unless Hub recalls that older version or stops offering the skill. A recalled version can't be allowed.
+- On a phone, an agent opens as its conversation: answers as formatted text, tool steps folded, with a button for the terminal (issue 302). An agent Den can't read stays on its terminal and says why.
+- In that view only your own words are in a bubble, and the last one says whether it arrived; a failed one has Send again (issue 302). Messages from another agent, Den or Hub fold to one line that says who sent them.
+- On a phone, a request that waits for you sits above the message box: Allow or Deny for one Den holds, and "Answer in the terminal" with a row of keys for one only the terminal can answer (issue 302).
+- On a phone, a stopped agent opens as its conversation with Resume above the message box, a conversation after a fresh start says so, and Details is in the agent's "⋯" menu (issue 302).
+
+### Changed
+
+- A pin no longer makes Den ask before an agent's change; pins only order lists (issue 3131). A watch still asks, and its card can now allow the change and stop watching.
+- A message to an agent that Den can reach over its socket is no longer held for words in its input box, a running turn or a screen Den can't read; an open permission or trust dialog still holds it (issue 2886).
+
+### Fixed
+
+- A message to a Claude agent that Den can't confirm now ends as failed, "could not confirm", instead of staying "sent, not confirmed" (issue 2886).
+- Messages waiting for a stopped agent whose runtime Den can't find on this machine now fail with that reason and ring the bell, instead of waiting without end (issue 2886).
+- A Hub message no longer reaches an agent twice when Den stops in the middle of delivering it (issue 2886).
+- A file watch no longer misses a file written at the moment of the ask (issue 2195).
+
 ## [0.4.132] - unreleased
 
 ### Added
@@ -11,7 +37,7 @@ config and manifest changes a distribution must make to move to it under
 - The Coach can hand open reports filed from Den to the Den agent once a day to triage: it comments on each and labels it `triaged`, and closes nothing (issue 801). Off unless `agents.coach.triage: true` is set in `user.yml`; it writes under `agents.issue_writes`.
 - Settings has a Shared edge row, and `edge.server` (`auto` or `off`) can be set with `config` and `setting_change`, so turning off the shared edge server needs no hand edit (issue 2744). A change an agent asks for always waits for your Allow.
 - The Coach's Improve button now also covers findings on repeated messages, long waits for an answer, repeated asks, asks an agent could decide itself, and requests passed on as its own (issue 2757). Each adds a short instruction to the agent's persona, which you can edit before you press Apply. Undo puts it back. On a phone, a finding's buttons stay on one line; "Start <agent>" reads "Start" there.
-- Coach has a second view, Measures, beside Findings (issue 797). Week by week, for all agents, one project or one agent, it shows tokens and the cache hit rate, and time spent waiting on a person, on the test queue, or idle. A number with no record says "No data yet". It is counted on this machine at each Coach run.
+- Settings › This Den › Hub lists skill versions that wait (issue 2788). Under "Ask me first", a new version of a Hub skill, code Hub approved included, waits until you press Allow. A version whose code isn't approved on Hub yet, or that has a file the approval doesn't cover, waits with no Allow, and agents now keep the version they have instead of getting none, unless Hub recalls that older version or stops offering the skill. A recalled version can't be allowed.
 - Copy all to Hub on Settings › Personas (issue 2474). It lists what will be copied, left alone or copied under another name, then copies after you press Copy. If one fails, it says which and why, with Try again. An agent's request still waits in the bell, and now names each persona.
 - An agent can rehearse a database rollback before a deploy (issue 3401): `db_rollback_rehearse`, a held write that always asks. It builds the service's new image, fills a throwaway Postgres from a dump, runs the apply SQL files and then the undo SQL files, checks the schema is as before, and starts the image the service runs now against that copy. The running stack is not touched, and everything made is removed, at the next start of Den too.
 - `image_rollback_keep`, a held write that always asks, tags the image a service runs now so a bad deploy can go back to it. Den keeps the newest 3 per service; the card names any older tag it would remove.

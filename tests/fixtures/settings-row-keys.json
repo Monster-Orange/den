@@ -242,6 +242,10 @@
       "hub_new_text_versions"
     ]
   },
+  "agents.hub_skill_waits": {
+    "keys": [],
+    "scope": "user"
+  },
   "agents.hub_skills": {
     "scope": "user",
     "keys": [

@@ -65,14 +65,16 @@ const codeApproved = (s: HubSkill) =>
 const hidesSkill = (file: string) =>
   file !== "SKILL.md" && path.posix.basename(file).toLowerCase() === "skill.md";
 
-const uncoveredFile = (s: HubSkill) =>
-  s.files.find(
-    (f) =>
-      hidesSkill(f.path) ||
-      (!f.code && !TEXT_FILE.test(f.path) && !PICTURE.test(f.path)),
-  )?.path;
+export const uncoveredFiles = (s: HubSkill) =>
+  s.files
+    .filter(
+      (f) =>
+        hidesSkill(f.path) ||
+        (!f.code && !TEXT_FILE.test(f.path) && !PICTURE.test(f.path)),
+    )
+    .map((f) => f.path);
 
-const carriesCode = (s: HubSkill) =>
+export const carriesCode = (s: HubSkill) =>
   s.hasCode ||
   s.codeHash !== null ||
   s.files.some((f) => f.code || !TEXT_FILE.test(f.path) || hidesSkill(f.path));
@@ -103,7 +105,7 @@ function filesOf(
   | { why: "code" | "uncovered" | "unreadable"; file?: string } {
   const approved = codeApproved(s);
   if (carriesCode(s) && !approved) return { why: "code" };
-  const file = approved ? uncoveredFile(s) : undefined;
+  const file = approved ? uncoveredFiles(s)[0] : undefined;
   if (file) return { why: "uncovered", file };
   if (s.files.some((f) => hidesSkill(f.path))) return { why: "code" };
   const lower = s.files.map((f) => f.path.toLowerCase());
@@ -125,6 +127,11 @@ function filesOf(
     ]);
   }
   return out;
+}
+
+export function withheld(stateDir: string, s: HubSkill) {
+  const files = filesOf(stateDir, s);
+  return Array.isArray(files) ? undefined : files;
 }
 
 const holds = (dir: string, files: Map<string, Buffer>) =>
