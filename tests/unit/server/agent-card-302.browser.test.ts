@@ -316,7 +316,7 @@ describe.each(ENGINES)("issue 302: the mock's look: %s", (engine) => {
   const pane = () => `section[data-id="${sid}"]`;
   const status = () => p.locator(`${pane()} [data-ph-status]`);
   const style = (sel: string, keys: string[], pseudo?: string) =>
-    p.locator(`${pane()} ${sel}`).first().evaluate(
+    p.locator(`${pane()} ${sel}`).evaluate(
       (e, [list, part]) => {
         const c = getComputedStyle(e, (part as string) || null);
         return (list as string[]).map((k) => c.getPropertyValue(k));
@@ -337,7 +337,7 @@ describe.each(ENGINES)("issue 302: the mock's look: %s", (engine) => {
       await status().getAttribute("data-attn"),
     );
     expect(
-      await p.locator(`${pane()} [data-pane-bar] .agtile`).isVisible(),
+      await p.locator(`${pane()} [data-pane-bar] [data-l]`).isVisible(),
     ).toBe(false);
     for (const sel of ['[data-act="more"]', '[data-read="terminal"]'])
       expect(await style(sel, ["border-top-width"])).toEqual(["0px"]);

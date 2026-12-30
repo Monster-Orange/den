@@ -426,21 +426,13 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const send = await at("form button");
       expect(Math.abs(box!.left - 12)).toBeLessThanOrEqual(1);
       expect(Math.abs(width - send!.right - 8)).toBeLessThanOrEqual(1);
-      for (const sel of [
-        '[data-act="back"]',
-        '[data-act="more"]',
-        "form button",
-      ]) {
+      for (const sel of ['[data-act="back"]', '[data-act="more"]']) {
         const r = await at(sel);
-        if (sel !== "form button")
-          expect(r!.bottom - r!.top).toBeLessThanOrEqual(36);
-        else {
-          expect(Math.abs(r!.bottom - r!.top - 44)).toBeLessThanOrEqual(1);
-          expect(
-            Math.abs(r!.bottom - r!.top - (box!.bottom - box!.top)),
-          ).toBeLessThanOrEqual(1);
-        }
+        expect(r!.bottom - r!.top).toBeLessThanOrEqual(36);
       }
+      const high = send!.bottom - send!.top;
+      expect(Math.abs(high - 44)).toBeLessThanOrEqual(1);
+      expect(Math.abs(high - (box!.bottom - box!.top))).toBeLessThanOrEqual(1);
     });
 
     it("with the keyboard up, the box and the last lines stay in view", async () => {
