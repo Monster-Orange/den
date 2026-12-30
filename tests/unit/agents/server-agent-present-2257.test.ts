@@ -18,7 +18,7 @@ import {
   SERVER_AGENT_PRESENT,
   SERVER_SCOPE,
 } from "../../../src/shared/agents/server-agent.js";
-import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
+import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
 
@@ -40,7 +40,9 @@ const status = (r: Rig) => serverAgentStatus(d(r), server);
 async function ran(): Promise<Rig> {
   const r = await rig();
   await startServerAgent(d(r), {}, server);
-  await stopAgent(d(r), "server", SERVER_SCOPE, { wait: true });
+  await stopAgent(d(r), "server", SERVER_SCOPE, { wait: false });
+  r.made[0].exit(0);
+  await settle();
   return r;
 }
 
