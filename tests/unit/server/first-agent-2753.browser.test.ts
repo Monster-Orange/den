@@ -324,7 +324,7 @@ describe("2257: Open in Agents with a project picked", () => {
       den.s().base,
     ).searchParams.get("open")!;
     await link.click();
-    const pane = p.locator(`section.pane[data-id="${id}"]`);
+    const pane = p.locator(`section[data-id="${id}"]`);
     await pane.waitFor({ timeout: 20_000 });
     await p.evaluate(() =>
       document.dispatchEvent(new Event("visibilitychange")),
