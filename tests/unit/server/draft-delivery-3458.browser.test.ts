@@ -23,11 +23,13 @@ import { until } from "../helpers/find.js";
 const TOKEN = "3458c1ea-4ed0-4a47-9b0d-5a1e5ca9e001";
 const NAME = "g3458-draft-browser";
 const SECOND = "g3458-second-notice";
+const THIRD = "g2886-words-left";
 const RULE = "─".repeat(40);
 const boxed = (line: string) =>
   `\x1b[2J\x1b[H${RULE}\r\n  ${line}\r\n${RULE}\r\n  ? for shortcuts\x1b[1;1H\r\n> `;
 const EMPTY = boxed("");
 const SUGGESTED = boxed("\x1b[2mcommit this change\x1b[22m");
+const LEFT = boxed("xk");
 
 let s: AgentsPageServer | null = null;
 let host: HostClient | null = null;
@@ -274,6 +276,25 @@ describe("issue 3458: a draft typed and cleared, with grey text on the line", ()
       await notify(SECOND);
       await delivered(SECOND);
       expect([reads(NAME), rows(NAME).length]).toEqual([1, 1]);
+
+      await page.goto(`${s!.base}/agents?project=north&agent=planner`);
+      await terminal.waitFor({ state: "attached", timeout: 30_000 });
+      await terminal.focus();
+      const before = typed().length;
+      await page.keyboard.type("xk", { delay: 100 });
+      await until("the unsent words to reach the agent", async () =>
+        /x.*k/s.test(typed().slice(before)),
+      );
+      pty.emit(LEFT);
+      await page.goto(`${s!.base}/`);
+      const left = typed().length;
+      await notify(THIRD);
+      await delivered(THIRD);
+      expect([
+        reads(THIRD),
+        rows(THIRD).map((m) => m.route),
+        typed().slice(left),
+      ]).toEqual([1, ["socket"], ""]);
     } catch (cause) {
       const facts = {
         reads: reads(NAME),
