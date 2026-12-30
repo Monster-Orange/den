@@ -29,6 +29,7 @@ const tickTyped = async (
   token: string,
   inRecord: string,
   handovers: number,
+  o: { runningIn?: string; after?: number; unlisted?: true } = {},
 ) => {
   const state = path.join(dir, name);
   const projects = path.join(dir, "claude", "projects", name);
@@ -49,7 +50,32 @@ const tickTyped = async (
     runtime: "den-claude",
     workspace: "w",
     resumeToken: token,
+    session: { id: `s-${name}` },
   } as unknown as AgentRecord);
+  if (o.after)
+    fs.appendFileSync(
+      path.join(projects, `${token}.jsonl`),
+      `${JSON.stringify({
+        type: "assistant",
+        timestamp: new Date(now).toISOString(),
+        message: { role: "assistant", content: "x".repeat(o.after) },
+      })}\n`.repeat(2),
+    );
+  if (o.runningIn) {
+    const sessions = path.join(dir, "claude", "sessions");
+    fs.rmSync(sessions, { recursive: true, force: true });
+    fs.mkdirSync(sessions, { recursive: true });
+    fs.writeFileSync(
+      path.join(sessions, `${process.pid}.json`),
+      JSON.stringify({ pid: process.pid, sessionId: o.runningIn }),
+    );
+  }
+  const host = {
+    list: async () => [{ ref: { id: `s-${name}` }, name, exited: false }],
+    scrollback: async () => Buffer.from("working on it"),
+    close: () => undefined,
+    write: () => undefined,
+  };
   fs.writeFileSync(
     outboxFiles(state).messages,
     JSON.stringify({
@@ -64,6 +90,7 @@ const tickTyped = async (
           incarnation: "rec",
           createdAt: now - HANDED_AGO,
           handedAt: now - HANDED_AGO,
+          ...(o.unlisted ? { unlistedAt: now - HANDED_AGO } : {}),
         },
       ],
     }),
@@ -71,7 +98,7 @@ const tickTyped = async (
   const outbox = sharedOutbox(
     {
       stateDir: () => state,
-      connectExisting: async () => null,
+      connectExisting: async () => (o.runningIn ? host : null),
     } as unknown as AgentsResolved,
     path.join(dir, "home"),
   );
@@ -101,5 +128,51 @@ describe("Den's own wiring reads a Claude agent's record (issue 2886)", () => {
       state: "failed",
       reason: "could-not-confirm",
     });
+  });
+
+  it("after /clear the agent is in another file: sent, not confirmed, never typed again", async () => {
+    const row = await tickTyped(
+      "cleared",
+      "00000003-aaaa-bbbb-cccc-000000000000",
+      "other",
+      1,
+      {
+        runningIn: "00000009-aaaa-bbbb-cccc-000000000000",
+        unlisted: true,
+      },
+    );
+    expect(row).toMatchObject({ state: "sent-not-confirmed", handovers: 1 });
+  });
+
+  it("a record that grew past what Den reads ends sent, not confirmed", async () => {
+    const token = "00000004-aaaa-bbbb-cccc-000000000000";
+    const row = await tickTyped("grown", token, "m1", 1, {
+      runningIn: token,
+      after: 1_200_000,
+    });
+    expect(row).toMatchObject({ state: "sent-not-confirmed", handovers: 1 });
+  });
+
+  it("a running agent still in its file is not treated as moved", async () => {
+    const token = "00000005-aaaa-bbbb-cccc-000000000000";
+    const row = await tickTyped("same", token, "other", 2, {
+      runningIn: token,
+    });
+    expect(row).toMatchObject({
+      state: "failed",
+      reason: "could-not-confirm",
+    });
+  });
+
+  it("just restarted and not listed yet: stays handed, not typed, not ended", async () => {
+    const row = await tickTyped(
+      "starting",
+      "00000006-aaaa-bbbb-cccc-000000000000",
+      "other",
+      1,
+      { runningIn: "00000009-aaaa-bbbb-cccc-000000000000" },
+    );
+    expect(row).toMatchObject({ state: "handed", handovers: 1 });
+    expect(row?.unlistedAt).toBeDefined();
   });
 });

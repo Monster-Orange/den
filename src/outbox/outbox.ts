@@ -4,6 +4,8 @@ export type Sender =
   | { kind: "hub" }
   | { kind: "den" };
 
+export type Lost = "past" | "unlisted" | null;
+
 export type MsgState = "waiting" | "handed" | "delivered" | "sent-not-confirmed" | "failed";
 
 export type OutboxMsg = {
@@ -23,6 +25,7 @@ export type OutboxMsg = {
   spared?: number;
   heldAt?: number;
   unreadableAt?: number;
+  unlistedAt?: number;
   expiresAt?: number;
   createdAt: number;
   handedAt?: number;
@@ -72,6 +75,7 @@ export type Route = {
   queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
+  lost?(agent: string, sinceMs: number): Promise<Lost>;
   restarted?(agent: string, sinceMs: number): Promise<boolean>;
 };
 
@@ -414,6 +418,22 @@ const waitForRecord = (c: Ctx, agent: string, msg: OutboxMsg): void => {
   if (msg.unreadableAt === undefined) c.book.patch(agent, msg.id, (m) => void (m.unreadableAt = since));
 };
 
+const lostFor = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): Promise<boolean> => {
+  const lost = (await route.lost?.(agent, msg.handedAt ?? 0)) ?? null;
+  if (lost === null) {
+    if (msg.unlistedAt !== undefined) c.book.patch(agent, msg.id, (m) => void delete m.unlistedAt);
+    return false;
+  }
+  const since = msg.unlistedAt ?? c.now();
+  if (lost === "past" || c.now() - since >= c.confirmMs) {
+    c.book.patch(agent, msg.id, (m) => {
+      delete m.inFlight;
+      m.state = "sent-not-confirmed";
+    });
+  } else if (msg.unlistedAt === undefined) c.book.patch(agent, msg.id, (m) => void (m.unlistedAt = since));
+  return true;
+};
+
 const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): Promise<void> => {
   const msg = c.book.read(agent, id);
   if (!msg) return;
@@ -435,6 +455,7 @@ const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): 
     c.book.fail(agent, id, "taken-back");
     return;
   }
+  if (route && c.now() - (msg.handedAt ?? 0) >= c.confirmMs && (await lostFor(c, agent, msg, route))) return;
   const gone = (await route?.restarted?.(agent, msg.handedAt ?? 0)) ?? false;
   if (!gone) {
     if (route?.queued && (await route.queued(agent, id, msg.handedAt)))

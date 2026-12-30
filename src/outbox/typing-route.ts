@@ -1,4 +1,4 @@
-import type { HandOver, Route } from "./outbox.js";
+import type { HandOver, Route, Lost } from "./outbox.js";
 import type { WaitingKind } from "./waiting-on-person.js";
 
 export const WAITING_ON_PERSON = "agent-waiting-on-person";
@@ -10,6 +10,7 @@ export type TypingRecord = {
   restarted?(agent: string, sinceMs: number): Promise<boolean>;
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
+  lost?(agent: string, sinceMs: number): Promise<Lost>;
 };
 
 export type TypingDeps = {
@@ -32,6 +33,7 @@ const recordChecks = (record: TypingRecord): Partial<Route> => ({
   ...(record.queued ? { queued: (agent: string, id: string, sinceMs?: number) => record.queued!(agent, id, sinceMs) } : {}),
   ...(record.held ? { held: (agent: string, id: string, sinceMs?: number) => record.held!(agent, id, sinceMs) } : {}),
   ...(record.restarted ? { restarted: (agent: string, sinceMs: number) => record.restarted!(agent, sinceMs) } : {}),
+  ...(record.lost ? { lost: (agent: string, sinceMs: number) => record.lost!(agent, sinceMs) } : {}),
   ...(record.takenBack ? { takenBack: (agent: string, id: string) => record.takenBack!(agent, id) } : {}),
 });
 

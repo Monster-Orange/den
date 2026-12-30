@@ -53,7 +53,20 @@ const turn = (stop: string) =>
 
 const said = new WeakMap<Rig, string>();
 
+const listsItsSession = (r: Rig, id: string) => {
+  const dir = path.join(r.dir, "claude-config", "sessions");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, `${process.pid}.json`),
+    JSON.stringify({
+      pid: process.pid,
+      sessionId: readRecord(r.stateDir, id)!.resumeToken,
+    }),
+  );
+};
+
 const idle = (r: Rig, stop = "stop_sequence", id = "be-dev") => {
+  listsItsSession(r, id);
   fs.writeFileSync(transcriptOf(r, id), (said.get(r) ?? "") + turn(stop));
 };
 

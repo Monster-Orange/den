@@ -35,6 +35,7 @@ const world = (hasRecord = true) => {
     held: new Set<string>(),
     back: new Set<string>(),
     interrupted: false,
+    lost: null as "past" | "unlisted" | null,
     unreadable: false,
     startedAt: 0,
   };
@@ -52,6 +53,7 @@ const world = (hasRecord = true) => {
       queued: async (_a, id) => w.queued.has(id),
       held: async (_a, id) => w.held.has(id),
       takenBack: async (_a, id) => w.back.has(id),
+      lost: async () => w.lost,
       restarted: async (_a, sinceMs) => w.startedAt > sinceMs,
     },
   });
@@ -343,6 +345,34 @@ describe("a message Den cannot confirm ends as could-not-confirm (issue 2886)", 
       reason: "taken-back",
       handovers: 1,
     });
+    expect(ty.typed).toHaveLength(1);
+  });
+
+  it("restarted, not listed yet, then listed: the resend rules are kept", async () => {
+    const ty = world();
+    const { o, t, later, row } = setup([ty.route]);
+    const id = o.send(A, "hello", FROM);
+    await o.tick(A);
+    ty.w.lost = "unlisted";
+    await later();
+    expect(row()).toMatchObject({ state: "handed", handovers: 1 });
+    ty.w.lost = null;
+    ty.w.startedAt = t.t;
+    await o.tick(A);
+    expect(ty.typed).toHaveLength(2);
+    expect(ty.typed[1]?.startsWith(`[den:${id} again]`)).toBe(true);
+    expect(row().unlistedAt).toBeUndefined();
+  });
+
+  it("not listed for a whole confirm wait: sent, not confirmed, never typed again", async () => {
+    const ty = world();
+    const { o, later, row } = setup([ty.route]);
+    o.send(A, "hello", FROM);
+    await o.tick(A);
+    ty.w.lost = "unlisted";
+    await later();
+    await later();
+    expect(row()).toMatchObject({ state: "sent-not-confirmed", handovers: 1 });
     expect(ty.typed).toHaveLength(1);
   });
 });
