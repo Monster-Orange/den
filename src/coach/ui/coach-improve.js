@@ -240,6 +240,14 @@ function waitingNote(f) {
   return `<p class="co-apl">${waitingLine(a)} ${bell}${undo}</p>${refused}`;
 }
 
+function appliedNote(f, v, w) {
+  const a = f.applied;
+  if (a.undo)
+    return `<p class="co-apl">${esc(t("co.ap.done", v))} ${undoButton(f)}</p>${a.undoRefused ? undoRefusedNote(f) : ""}`;
+  const now = t(`co.ap.now.${f.kind}`, v);
+  return `<p class="co-apl">${esc(t(a.by ? "co.ap.applied.by" : "co.ap.applied.at", { ...w, now }))}</p>`;
+}
+
 export function applyParts(f, wide) {
   const p = cardParts(f, wide);
   const notes = readNotes(f);
@@ -278,28 +286,8 @@ function cardParts(f, wide) {
         buttons: "",
       };
     case "applied":
-      if (a.undo)
-        return {
-          line:
-            proposed +
-            note(`${esc(t("co.ap.done", v))} ${undoButton(f)}`) +
-            (a.undoRefused ? undoRefusedNote(f) : "") +
-            done,
-          chip: chip("ok", "co.ap.applied"),
-          buttons: pair(tell + dismiss),
-        };
       return {
-        line:
-          proposed +
-          note(
-            esc(
-              t(a.by ? "co.ap.applied.by" : "co.ap.applied.at", {
-                ...w,
-                now: t(`co.ap.now.${f.kind}`, v),
-              }),
-            ),
-          ) +
-          done,
+        line: proposed + appliedNote(f, v, w) + done,
         chip: chip("ok", "co.ap.applied"),
         buttons: pair(tell + dismiss),
       };
