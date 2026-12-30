@@ -123,26 +123,3 @@ async function helpersRoute(
   }
   return true;
 }
-
-export async function conversationRoute(
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  match: RegExpExecArray,
-  d: AgentsResolved,
-): Promise<true> {
-  const method = req.method ?? "GET";
-  if (method !== "GET" && method !== "HEAD")
-    return methodNotAllowed(res, "GET");
-  const ws = safeDecode(match[1]);
-  try {
-    if (!d.workspaceExists(ws))
-      throw new AgentError(`project "${ws}" does not exist`, { status: 404 });
-    const id = safeDecode(match[2]);
-    const q = new URL(req.url ?? "/", "http://localhost").searchParams;
-    const page = readAgentConversation(d, id, ws, q);
-    sendJson(res, { agent: id, workspace: ws, ...page });
-  } catch (e) {
-    sendError(res, e, ws);
-  }
-  return true;
-}
