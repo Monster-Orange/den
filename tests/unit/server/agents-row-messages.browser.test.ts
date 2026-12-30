@@ -164,11 +164,13 @@ describe.each(CASES)(
         tester: [line("waiting")],
         planner: [],
       });
-      const last = p.locator('[data-msg="waiting"]').last();
-      await last.scrollIntoViewIfNeeded();
+      const stopped = p.locator(
+        '#agl [data-agent="tester"] [data-msg="waiting"]',
+      );
+      await stopped.scrollIntoViewIfNeeded();
       expect(
-        await last.evaluate((el) => {
-          const box = el.closest(".agl")!.getBoundingClientRect();
+        await stopped.evaluate((el) => {
+          const box = document.getElementById("agl")!.getBoundingClientRect();
           const line = el.getBoundingClientRect();
           return line.top >= box.top && line.bottom <= box.bottom;
         }),
