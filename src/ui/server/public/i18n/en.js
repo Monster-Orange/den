@@ -6315,6 +6315,10 @@
       "{name}: A test set aside as flaky expires on {expires}: {file}",
     "bell.m.deliveryGone.agent_removed":
       "Not delivered to {name}: it was removed. Messages: {n}",
+    "bell.m.deliveryGone.cannot_resume":
+      "Not delivered to {name}: Den can't find {runtime} on this machine, so it can't resume it. Messages not delivered: {n}. Install {runtime}, or set where it is in Settings › Runtimes, then resume {name} and send them again.",
+    "bell.m.deliveryGone.cannot_resume_unknown":
+      "Not delivered to {name}: Den can't find its runtime on this machine, so it can't resume it. Messages not delivered: {n}. Install its runtime, or set where it is in Settings › Runtimes, then resume {name} and send them again.",
     "bell.m.deliveryGone.no_agent":
       "Not delivered to {name}: this Den has no such agent. Messages: {n}",
     "ag.chip.ended": "ended by Den",

@@ -4071,6 +4071,10 @@
       "Den は {file} を読めず、移すこともできませんでした。保留中だった内容なしで配信を続けます。",
     "bell.m.deliveryGone.agent_removed":
       "{name} に配信できませんでした: エージェントは削除されました。件数: {n}",
+    "bell.m.deliveryGone.cannot_resume":
+      "{name}に配信できませんでした: このマシンで{runtime}が見つからないため、再開できません。未配信のメッセージ: {n}。{runtime}をインストールするか、設定 › ランタイムで場所を指定してから、{name}を再開して送り直してください。",
+    "bell.m.deliveryGone.cannot_resume_unknown":
+      "{name}に配信できませんでした: このマシンでランタイムが見つからないため、再開できません。未配信のメッセージ: {n}。ランタイムをインストールするか、設定 › ランタイムで場所を指定してから、{name}を再開して送り直してください。",
     "bell.m.deliveryGone.no_agent":
       "{name} に配信できませんでした: この Den にそのエージェントはありません。件数: {n}",
     "bell.m.notAtPrompt":

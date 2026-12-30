@@ -130,8 +130,8 @@ export class DeliveryLoop {
   private readonly unclaimed = new Claims((id) =>
     this.ack(id, "queued", { code: "claim" }),
   );
-  private readonly gone = new GoneList((g) =>
-    this.ack(g.dv.id, "refused", { code: g.why, reason: ACK_WORDS[g.why] }),
+  private readonly gone = new GoneList((g, reason) =>
+    this.ack(g.dv.id, "refused", { code: g.why, reason }),
   );
   private readonly replaced = new Map<string, string[]>();
   private readonly typing = new Set<string>();
@@ -856,8 +856,8 @@ export class DeliveryLoop {
       if (!this.queue.get(agent)?.length) this.queue.delete(agent);
       return;
     }
-    if (s === "missing")
-      return this.giveUp(agent, [...waiting], "agent_removed");
+    const lost = this.gone.lost(s, s === "stopped" && (await this.d.agents.cannotResume?.(agent)));
+    if (lost) return this.giveUp(agent, [...waiting], lost);
     if (s === "stopped") {
       await this.ackHeld(waiting, "stopped");
       return;
