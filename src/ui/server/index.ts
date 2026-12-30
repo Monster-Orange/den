@@ -9015,6 +9015,7 @@ async function handleRequest(
           time_zone?: unknown;
           machine_name?: unknown;
           edge_publish_addresses?: unknown;
+          edge_server?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           bell_kinds?: unknown;
@@ -9265,7 +9266,7 @@ async function handleRequest(
           const e = patchEmbed(user, body.embed);
           if (!e.ok) return send400(res, e.error);
         }
-        const net = netPatch(user, body.machine_name, body.edge_publish_addresses);
+        const net = netPatch(user, body.machine_name, body.edge_publish_addresses, body.edge_server);
         if (!net.ok) return send400(res, net.error);
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);
