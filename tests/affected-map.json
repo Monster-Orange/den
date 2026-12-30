@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agent-held-302.browser.test.ts": [
+      "src/ui/server/public/agent-card.js",
+      "src/ui/server/public/agents-phone.js",
+      "src/page-frame/ui/shell.js"
+    ],
     "tests/unit/server/agent-card-302.browser.test.ts": [
       "src/ui/server/public/agent-card.js",
       "src/ui/server/public/agents-phone.js"
@@ -6000,6 +6005,15 @@
     {
       "when": ["src/ui/server/agent-link-routes.ts"],
       "run": ["tests/unit/server/agent-deep-link.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/agent-card.js",
+        "src/ui/server/public/agents-phone.js"
+      ],
+      "run": ["tests/unit/server/agent-held-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
