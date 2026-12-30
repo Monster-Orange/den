@@ -23,6 +23,7 @@ import {
   type DeliveryOwner,
 } from "./hub-delivery.js";
 import { goneBell, goneKeepMs } from "./hub-delivery-gone.js";
+import { handedUnseen } from "../outbox/send.js";
 import { appendJournal } from "./hub-delivery-journal.js";
 import { hubCommentsBell } from "./hub-comments-bell.js";
 import {
@@ -578,6 +579,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     agents: {
       ...statesFor(d, () => o.waiting()),
       ...typingFor(ops, d),
+      unseen: (id) => handedUnseen(d, id),
       route: lastRoute,
       turnEnded: async (id, said, since) => recordedTurn(id, said, since),
       ...heldOps(ops),
