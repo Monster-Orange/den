@@ -4,7 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import * as readline from "readline";
 import { agentFilesDir, type AgentRecord } from "../agents/records.js";
-import { listRuns, type AgentRun } from "../agents/agent-runs.js";
+import { listRuns, runEnd } from "../agents/agent-runs.js";
 import { PR_URL, commandFacts, type PrMergeClaim } from "./commands.js";
 import type { UsageSource } from "./source-type.js";
 import type { TranscriptStats } from "./transcript.js";
@@ -138,17 +138,9 @@ function othersRunning(
   );
   const runs = stateDir ? listRuns(stateDir) : [];
   const past = runs.filter((r) => r.agent !== rec.id && real(r.cwd) === cwd);
-  const endOf = (run: AgentRun): number => {
-    if (run.endedAt) return Date.parse(run.endedAt);
-    const later = runs
-      .filter((r) => r.agent === run.agent)
-      .map((r) => Date.parse(r.startedAt))
-      .filter((t) => t > Date.parse(run.startedAt));
-    return later.length ? Math.min(...later) : Infinity;
-  };
   return (t) =>
     live.some((r) => ranAt(r, t)) ||
-    past.some((r) => t >= Date.parse(r.startedAt) && t < endOf(r));
+    past.some((r) => t >= Date.parse(r.startedAt) && t < runEnd(r, runs));
 }
 
 async function agentSessions(

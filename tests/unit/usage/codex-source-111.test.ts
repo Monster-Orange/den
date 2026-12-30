@@ -226,6 +226,25 @@ describe("check 4 holds after a restart and across workspaces", () => {
     ]);
   });
 
+  it("dropping a later ended run never leaves an earlier one open", async () => {
+    const w = world();
+    w.agent("two", { stoppedAt: undefined });
+    w.agent("two", { startedAt: at(100), stoppedAt: at(200) });
+    removeRecord(w.stateDir, "two");
+    purgeRemoved(w.stateDir, 0, Date.now() + 1000);
+    w.agent("one", { startedAt: at(1000), stoppedAt: at(2000) });
+    writeSession(w.home, {
+      id: "a",
+      cwd: w.work,
+      start: 1010,
+      lines: oneCall(1011, ONE),
+    });
+    expect(await agents(w, ["agents"])).toMatchObject({
+      agents: [{ agent: "one", attributed: true }],
+    });
+    expect(listRuns(w.stateDir).map((r) => r.agent)).toEqual(["one"]);
+  });
+
   it("drops a run no agent's sessions can reach, and keeps the others", () => {
     const w = world();
     w.agent("old", { startedAt: at(-900), stoppedAt: at(-800) });

@@ -52,17 +52,32 @@ export function closeRun(stateDir: string, rec: RunRecord): void {
   keepRun(stateDir, { ...rec, stoppedAt });
 }
 
+export function runEnd(run: AgentRun, runs: readonly AgentRun[]): number {
+  if (run.endedAt) return Date.parse(run.endedAt);
+  const started = Date.parse(run.startedAt);
+  const later = runs
+    .filter((r) => r.agent === run.agent)
+    .map((r) => Date.parse(r.startedAt))
+    .filter((t) => t > started);
+  return later.length ? Math.min(...later) : Infinity;
+}
+
+const ends = (run: AgentRun, runs: readonly AgentRun[], by: number) => {
+  const end = runEnd(run, runs);
+  return Number.isFinite(end) && end <= by;
+};
+
 export function dropRuns(stateDir: string, kept: readonly RunRecord[]): void {
   const oldest = Math.min(
     ...kept
       .filter((r) => KEPT_RUNTIMES.includes(r.runtime))
       .map((r) => Date.parse(r.startedAt)),
   );
-  for (const run of listRuns(stateDir))
-    if (run.endedAt && Date.parse(run.endedAt) <= oldest)
-      fs.rmSync(runFile(stateDir, run.agent, Date.parse(run.startedAt)), {
-        force: true,
-      });
+  const runs = listRuns(stateDir);
+  for (const run of runs.filter((r) => ends(r, runs, oldest)))
+    fs.rmSync(runFile(stateDir, run.agent, Date.parse(run.startedAt)), {
+      force: true,
+    });
 }
 
 export function listRuns(stateDir: string): AgentRun[] {
