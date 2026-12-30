@@ -6194,6 +6194,8 @@
       "{name}: A test set aside as flaky expires on {expires}: {file}",
     "bell.m.deliveryGone.agent_removed":
       "Not delivered to {name}: it was removed. Messages: {n}",
+    "bell.m.deliveryGone.cannot_resume":
+      "Not delivered to {name}: it can't be resumed, its runtime was not found. Messages: {n}",
     "bell.m.deliveryGone.no_agent":
       "Not delivered to {name}: this Den has no such agent. Messages: {n}",
     "ag.chip.ended": "ended by Den",

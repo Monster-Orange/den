@@ -123,8 +123,13 @@ export class GoneList {
       const dv = parse(r);
       const g = r as { why?: unknown; at?: unknown; told?: unknown };
       if (!dv || typeof g.at !== "number") continue;
-      if (g.why !== "agent_removed" && g.why !== "no_agent") continue;
-      this.items.push({ dv, why: g.why, at: g.at, told: g.told === true });
+      if (!Object.hasOwn(ACK_WORDS, String(g.why))) continue;
+      this.items.push({
+        dv,
+        why: g.why as GoneWhy,
+        at: g.at,
+        told: g.told === true,
+      });
     }
   }
 }

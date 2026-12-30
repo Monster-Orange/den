@@ -8,6 +8,7 @@ import {
 const KEYS = [
   "bell.m.deliveryGone.agent_removed",
   "bell.m.deliveryGone.no_agent",
+  "bell.m.deliveryGone.cannot_resume",
 ];
 
 type Added = {

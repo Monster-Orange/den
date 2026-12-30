@@ -4110,6 +4110,8 @@
       "Den no pudo leer {file} ni apartarlo; la entrega sigue sin lo que guardaba.",
     "bell.m.deliveryGone.agent_removed":
       "No se entregó a {name}: se eliminó. Mensajes: {n}",
+    "bell.m.deliveryGone.cannot_resume":
+      "No se entregó a {name}: no se puede reanudar porque no se encontró su entorno de ejecución. Mensajes: {n}",
     "bell.m.deliveryGone.no_agent":
       "No se entregó a {name}: este Den no tiene ese agente. Mensajes: {n}",
     "bell.m.notAtPrompt":

@@ -71,17 +71,21 @@ export interface LoginPathOptions {
   flags?: "-lc" | "-ilc";
 }
 
-export function resolveLoginPath(
-  o: LoginPathOptions = {},
-): Promise<string | undefined> {
-  const env = o.env ?? process.env;
+function loginShell(env: NodeJS.ProcessEnv): string | null {
   const shell = (
     engineOverride(LOGIN_SHELL_ENV, env) ??
     env.SHELL ??
     ""
   ).trim();
-  if (!shell || shell === "off" || !path.isAbsolute(shell))
-    return Promise.resolve(undefined);
+  return shell && shell !== "off" && path.isAbsolute(shell) ? shell : null;
+}
+
+export function resolveLoginPath(
+  o: LoginPathOptions = {},
+): Promise<string | undefined> {
+  const env = o.env ?? process.env;
+  const shell = loginShell(env);
+  if (!shell) return Promise.resolve(undefined);
   const timeoutMs = o.timeoutMs ?? LOGIN_PATH_TIMEOUT_MS;
   return new Promise((resolve) => {
     let out = "";
@@ -137,12 +141,14 @@ export async function initLoginPath(o: LoginPathOptions = {}): Promise<void> {
 
 let interactiveDirs: string[] | null = null;
 let interactiveAsked: Promise<void> | null = null;
+let interactiveFailed = false;
 
 export function ensureInteractivePath(
   o: Omit<LoginPathOptions, "flags"> = {},
 ): Promise<void> {
   interactiveAsked ??= resolveLoginPath({ ...o, flags: "-ilc" }).then((p) => {
     if (p) interactiveDirs = absoluteDirs(p);
+    else interactiveFailed = !!loginShell(o.env ?? process.env);
   });
   return interactiveAsked;
 }
@@ -151,7 +157,12 @@ export function interactivePathAsked(): boolean {
   return interactiveAsked !== null;
 }
 
+export function interactivePathFailed(): boolean {
+  return interactiveFailed;
+}
+
 export function resetInteractivePath(): void {
+  interactiveFailed = false;
   interactiveDirs = null;
   interactiveAsked = null;
 }

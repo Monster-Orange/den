@@ -50,7 +50,10 @@ import {
   syncCatalog,
   personas,
   availableOrRefuse,
+  detectRuntime,
 } from "./personas-cli.js";
+import { interactivePathFailed } from "../shared/agents/runtime-search.js";
+import type { Runtime, RuntimeDetect } from "../shared/agents/runtime.js";
 import { noPersonaError, refuseRetired } from "./persona-missing.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import { relaunchAgent, permissionNow } from "./relaunch-cli.js";
@@ -287,6 +290,32 @@ async function resumable(d: AgentsResolved, rec: AgentRecord): Promise<void> {
   launchOrThrow(() => rt.resume?.(at) ?? rt.launch(at));
 }
 
+async function runtimeOrMarked(
+  d: AgentsResolved,
+  rt: Runtime,
+  rec: AgentRecord,
+): Promise<RuntimeDetect> {
+  try {
+    const det = await availableOrRefuse(d, rt, rec.workspace);
+    if (rec.cannotResume) {
+      delete rec.cannotResume;
+      writeRecord(d.stateDir(), rec);
+    }
+    return det;
+  } catch (e) {
+    const missing = !detectRuntime(d, rt, rec.workspace).available;
+    if (missing && !interactivePathFailed())
+      writeRecord(d.stateDir(), {
+        ...rec,
+        cannotResume: {
+          at: new Date().toISOString(),
+          why: (e as Error).message,
+        },
+      });
+    throw e;
+  }
+}
+
 export async function resumeAgent(
   d: AgentsResolved,
   id: string,
@@ -319,7 +348,7 @@ export async function resumeAgent(
         `agent ${rec.id}'s`,
         refused(`agent ${rec.id}'s persona "${rec.persona}" is gone`),
       );
-    const det = await availableOrRefuse(d, rt, rec.workspace);
+    const det = await runtimeOrMarked(d, rt, rec);
     ptyOrRefuse(d);
     return withClient(d, async (c) => {
       const sessions = await c.list();

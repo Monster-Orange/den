@@ -552,6 +552,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       ...heldOps(ops),
       instance: agentInstance,
       owns: ownsAgent,
+      cannotResume: (id) => !!readRecord(getStateDir(), id)?.cannotResume,
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
       agentLink: agentDenLink,
       hubTools: (id) => {

@@ -858,6 +858,8 @@ export class DeliveryLoop {
     if (s === "missing")
       return this.giveUp(agent, [...waiting], "agent_removed");
     if (s === "stopped") {
+      if (this.d.agents.cannotResume?.(agent))
+        return this.giveUp(agent, [...waiting], "cannot_resume");
       await this.ackHeld(waiting, "stopped");
       return;
     }
