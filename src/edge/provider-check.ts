@@ -29,13 +29,21 @@ const realDeps: ProviderCheckDeps = {
 
 const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 
-export function providerErrorLine(log: string, file: string): string | null {
+const MISSING_CERT = /open (\/etc\/edge\/certs\/[^\s:"]+): no such file/;
+
+export function providerErrorLine(
+  log: string,
+  file: string,
+  text?: string,
+): string | null {
   for (const raw of log.split("\n")) {
     const line = raw.replace(COLOUR, "");
     if (!/\b(level=error|ERR)\b/.test(line)) continue;
     if (!/providerName=file|provider=file|file provider/i.test(line)) continue;
     const named = /[\w.-]+\.ya?ml/.exec(line)?.[0];
     if (named && named !== file) continue;
+    const cert = MISSING_CERT.exec(line)?.[1];
+    if (cert && text !== undefined && !text.includes(cert)) continue;
     return line.trim();
   }
   return null;
@@ -151,14 +159,15 @@ export function settleWatches(
         pending.delete(w);
         continue;
       }
-      const line = providerErrorLine(log, w.file);
+      const written = path.join(w.stateDir, "dynamic", w.file);
+      const text = fs.existsSync(written)
+        ? fs.readFileSync(written, "utf-8")
+        : undefined;
+      const line = providerErrorLine(log, w.file, text);
       if (line) {
         const to = path.join(w.stateDir, REJECTED_DIR);
         fs.mkdirSync(to, { recursive: true });
-        fs.renameSync(
-          path.join(w.stateDir, "dynamic", w.file),
-          path.join(to, w.file),
-        );
+        fs.renameSync(written, path.join(to, w.file));
         (deps.sync ?? safeSyncRoutes)(w.container, w.stateDir, {
           requireLabel: w.requireLabel,
         });

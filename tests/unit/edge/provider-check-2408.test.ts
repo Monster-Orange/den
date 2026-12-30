@@ -244,3 +244,33 @@ describe("a clean settle clears the stack's old rejected copy (issue 2408)", () 
     ).toBe("x");
   });
 });
+
+describe("a certificate another file left missing (issue 2744)", () => {
+  const MISSING = "/etc/edge/certs/gone.pem";
+  const NO_CERT = `2026-12-29T21:32:57Z ERR error="open ${MISSING}: no such file or directory" providerName=file`;
+
+  it("keeps a route file that does not use it", () => {
+    const d = state();
+    const { deps } = clock(() => NO_CERT);
+    expect(settleWatches([watch(d, "stack-a.yml")], {}, deps)).toEqual([]);
+    expect(fs.readdirSync(path.join(d, "dynamic"))).toEqual(["stack-a.yml"]);
+  });
+
+  it("still rejects a route file that uses it", () => {
+    const d = state();
+    fs.writeFileSync(
+      path.join(d, "dynamic", "stack-a.yml"),
+      `tls: { certificates: [{ certFile: ${MISSING} }] }`,
+    );
+    const { deps } = clock(() => NO_CERT);
+    const errors = settleWatches([watch(d, "stack-a.yml")], {}, deps);
+    expect(errors.map((e) => e.code)).toEqual(["stack_routes.traefik_error"]);
+    expect(fs.readdirSync(path.join(d, "rejected"))).toEqual(["stack-a.yml"]);
+  });
+
+  it("still sees the file's own error on a later line", () => {
+    const d = state();
+    const { deps } = clock(() => `${NO_CERT}\n${ERR("stack-a.yml")}`);
+    expect(settleWatches([watch(d, "stack-a.yml")], {}, deps)).toHaveLength(1);
+  });
+});
