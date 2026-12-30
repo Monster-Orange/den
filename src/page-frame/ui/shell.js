@@ -3897,14 +3897,10 @@
     };
     var same = ap.shown && ap.shown.id === a.id;
     ap.shown = a;
-    var mine = !!(window.denOwnAsks || {})[a.id];
-    d.classList.toggle("den-ap-mine", mine);
-    d.classList.toggle("den-ap-skill", a.action === "hub_skill_allow");
-    $("den-ap-dlg-h").textContent = mine ? apWhat(a) : t("ap.title", {
+    $("den-ap-dlg-h").textContent = t("ap.title", {
       agent: a.agent ? t("ap.agent", { name: a.agent }) : t("ap.noAgent"),
     });
-    $("den-ap-what").hidden = mine;
-    $("den-ap-who").hidden = mine || !!a.agent;
+    $("den-ap-who").hidden = !!a.agent;
     $("den-ap-who").textContent = a.agent ? "" : t("ap.noAgentWarn");
     $("den-ap-what").textContent = apWhat(a);
     var note = $("den-ap-note");
@@ -3932,9 +3928,8 @@
     $("den-ap-later").textContent = t("ap.later");
     $("den-ap-deny").textContent = t("ap.deny");
     $("den-ap-allow").textContent = t("ap.allow");
-    $("den-ap-review").hidden = a.action === "hub_skill_allow";
     if (!same) {
-      $("den-ap-det").hidden = a.action !== "hub_skill_allow";
+      $("den-ap-det").hidden = true;
       $("den-ap-review").textContent = t("ap.review");
       $("den-ap-review").setAttribute("aria-expanded", "false");
       $("den-ap-err").hidden = true;

@@ -667,6 +667,9 @@
   flex-basis: 8em;
 }
 .den-ap-mine #den-ap-why,
+.den-ap-mine #den-ap-what,
+.den-ap-mine #den-ap-who,
+.den-ap-skill #den-ap-review,
 .den-ap-skill #den-ap-covers,
 .den-ap-skill #den-ap-next {
   display: none;

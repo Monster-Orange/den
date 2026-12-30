@@ -30,10 +30,9 @@ function withCode(text, files) {
   if (!files) return [text];
   const [before, after] = text.split(files);
   if (after === undefined) return [text];
-  const names = files.split(", ").flatMap((name, i) => [
-    ...(i ? [", "] : []),
-    make("code", name),
-  ]);
+  const names = files
+    .split(", ")
+    .flatMap((name, i) => [...(i ? [", "] : []), make("code", name)]);
   return [before, ...names, after];
 }
 
@@ -54,8 +53,20 @@ function skillParagraphs(a, lines) {
   return out;
 }
 
+function paintSkillCard(el, a, skill) {
+  const dlg = el.closest?.("dialog");
+  if (!dlg) return;
+  const mine = !!window.denOwnAsks?.[a.id];
+  dlg.classList.toggle("den-ap-skill", skill);
+  dlg.classList.toggle("den-ap-mine", mine);
+  if (skill) el.hidden = false;
+  if (mine)
+    dlg.querySelector("#den-ap-dlg-h").textContent = window.denApWhat(a);
+}
+
 export function fillCardLines(el, a, lines) {
   const skill = a.action === "hub_skill_allow";
+  paintSkillCard(el, a, skill);
   el.classList.toggle("den-ap-plain", skill);
   if (skill) return el.replaceChildren(...skillParagraphs(a, lines));
   el.replaceChildren(
