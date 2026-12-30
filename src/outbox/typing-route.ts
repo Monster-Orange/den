@@ -11,6 +11,7 @@ export type TypingRecord = {
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
   lost?(agent: string, sinceMs: number): Promise<Lost>;
+  launch?(agent: string): string;
 };
 
 export type TypingDeps = {
@@ -36,6 +37,7 @@ const recordChecks = (record: TypingRecord): Partial<Route> => ({
   ...(record.queued ? { queued: (agent: string, id: string, sinceMs?: number) => record.queued!(agent, id, sinceMs) } : {}),
   ...(record.held ? { held: (agent: string, id: string, sinceMs?: number) => record.held!(agent, id, sinceMs) } : {}),
   ...(record.restarted ? { restarted: (agent: string, sinceMs: number) => record.restarted!(agent, sinceMs) } : {}),
+  ...(record.launch ? { launch: (agent: string) => record.launch!(agent) } : {}),
   ...(record.lost ? { lost: (agent: string, sinceMs: number) => record.lost!(agent, sinceMs) } : {}),
   ...(record.takenBack ? { takenBack: (agent: string, id: string) => record.takenBack!(agent, id) } : {}),
 });

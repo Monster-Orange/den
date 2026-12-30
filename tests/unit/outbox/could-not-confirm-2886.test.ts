@@ -36,6 +36,7 @@ const world = (hasRecord = true) => {
     back: new Set<string>(),
     interrupted: false,
     lost: null as "past" | "unlisted" | null,
+    launch: "a",
     unreadable: false,
     startedAt: 0,
   };
@@ -54,6 +55,7 @@ const world = (hasRecord = true) => {
       held: async (_a, id) => w.held.has(id),
       takenBack: async (_a, id) => w.back.has(id),
       lost: async () => w.lost,
+      launch: () => w.launch,
       restarted: async (_a, sinceMs) => w.startedAt > sinceMs,
     },
   });
@@ -374,5 +376,29 @@ describe("a message Den cannot confirm ends as could-not-confirm (issue 2886)", 
     await later();
     expect(row()).toMatchObject({ state: "sent-not-confirmed", handovers: 1 });
     expect(ty.typed).toHaveLength(1);
+  });
+
+  it("after /clear, waiting messages don't each wait again; a restart does", async () => {
+    const ty = world();
+    const { o, t, later } = setup([ty.route]);
+    const states = () => o.status(A).map((m) => m.state);
+    for (const n of [1, 2, 3, 4, 5]) o.send(A, `m${n}`, FROM);
+    ty.w.lost = "unlisted";
+    await o.tick(A);
+    await later();
+    expect(states()).toEqual(Array(5).fill("sent-not-confirmed"));
+    expect(ty.typed).toHaveLength(5);
+
+    ty.w.launch = "b";
+    const id = o.send(A, "after the restart", FROM);
+    await o.tick(A);
+    t.t += CONFIRM / 2;
+    await o.tick(A);
+    expect(states().at(-1)).toBe("handed");
+    ty.w.lost = null;
+    ty.w.startedAt = t.t;
+    await later();
+    expect(ty.typed).toHaveLength(7);
+    expect(ty.typed[6]?.startsWith(`[den:${id} again]`)).toBe(true);
   });
 });
