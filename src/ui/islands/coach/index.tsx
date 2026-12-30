@@ -31,7 +31,7 @@ export interface CoachMountOptions {
     project: string,
   ) => Promise<unknown>;
   improve: (button: HTMLElement) => void;
-  extra: (id: string) => { state: string; html: string } | null;
+  extra: (id: string) => { state?: string; html: string } | null;
   foot: () => string;
   refusal?: (id: string) => string;
   subscribe: (fn: () => void) => () => void;

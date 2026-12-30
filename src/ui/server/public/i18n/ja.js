@@ -838,10 +838,12 @@
     "busy.edgeW": "エッジを起動しています…",
     "busy.edgeS": "エッジを起動しました",
     "busy.edgeF": "エッジを起動できませんでした。",
-    "edge.adopted.title": "この edge は den-edge が管理しています",
+    "edge.adopted.title":
+      "この edge は den-edge が管理しています",
     "edge.adopted.line":
       "この edge は den-edge が管理しているため、Den は変更しません。戻すには、den-edge で引き継ぎを取り消してください。Den のサインイン用 Cookie は Web ポートごとの名前で、そのポートが変わることがあるため、もう一度サインインが必要になる場合があります。",
-    "edge.adopted.docs": "取り消し方",
+    "edge.adopted.docs":
+      "取り消し方",
     "busy.testPersonW": "テスト用の人物を設定しています…",
     "busy.testPersonS": "テスト用の人物を設定しました",
     "busy.testPersonF": "テスト用の人物を設定できませんでした。",
@@ -3079,8 +3081,7 @@
     "set.workspace.agents_mode.d":
       "このプロジェクトのエージェントが動くモードで、Den 全体の既定より優先されます。優先順位: エージェント独自の設定、次にプロジェクト、次に Den 全体の既定、最後にペルソナ。下に各エージェントのモードとその出どころを示します。変更は実行中のエージェントにもターンの後で自動的に届きます。",
     "set.workspace.agent_reads": "各エージェントがほかに読めるもの",
-    "set.workspace.agent_reads.d":
-      "サンドボックス内のエージェントは、このプロジェクトの主なフォルダーを読みます。ここにフォルダーを追加すると、そのエージェントも読めるようになります。Den 自身のファイル、鍵、シークレットは追加できません。エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
+    "set.workspace.agent_reads.d": "サンドボックス内のエージェントは、このプロジェクトの主なフォルダーを読みます。ここにフォルダーを追加すると、そのエージェントも読めるようになります。Den 自身のファイル、鍵、シークレットは追加できません。エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
     "reads.none": "なし",
     "reads.count": "{n} 件を許可",
     "reads.coach": "{when} にあなたが許可（Coach から）",
@@ -4473,16 +4474,16 @@
     "co.ap.will.allow":
       "{agent} が {rule} を確認なしで実行できるようにします。",
     "co.im.read": "{agent} に {path} の読み取りを許可する",
-    "co.im.read.file":
-      "{agent} に {path} の読み取りを許可する（このファイルのみ）",
+    "co.im.read.file": "{agent} に {path} の読み取りを許可する（このファイルのみ）",
     "co.im.read.link": "{agent} のサンドボックス設定",
-    "co.im.worktrees":
-      "エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
-    "co.ap.will.read":
-      "{agent} に {path} の読み取りを許可します。{agent} が読める範囲が広がるため、先にベルで許可を求めます。",
+    "co.im.worktrees": "エージェントはこのプロジェクトのすべてのワークツリーを読めます。",
+    "co.ap.will.read": "{agent} に {path} の読み取りを許可します。{agent} が読める範囲が広がるため、先にベルで許可を求めます。",
+    "co.ap.undone.cut": "元に戻しました。{agent} は {paths} を読めなくなりました。",
+    "co.ap.undone.still": "元に戻しましたが、{agent} はまだ {paths} を読めます。",
+    "co.ap.undone.remove": "設定で削除",
+    "co.ap.undone.back": "元に戻しました。{agent} に {paths} を読ませるリクエストは取り下げました。",
     "co.ap.waiting.reads": "{paths} の読み取りはあなたの許可待ちです。",
-    "co.ap.waiting.reads.lines":
-      "ペルソナの行は追加されました。{paths} の読み取りはあなたの許可待ちです。",
+    "co.ap.waiting.reads.lines": "ペルソナの行は追加されました。{paths} の読み取りはあなたの許可待ちです。",
     "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
     "co.im.editLabel": "追加する文章",
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",

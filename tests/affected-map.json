@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-undo-reads.browser.test.ts": [
+      "src/coach/ui/coach-improve.js",
+      "src/coach/ui/coach-tab.js",
+      "src/ui/islands/coach/index.tsx"
+    ],
     "tests/unit/server/settings-row-edge-server-2744.browser.test.ts": [
       "src/settings/ui/settings-row-edge-server.js",
       "src/ui/server/net-settings.ts",
@@ -2105,6 +2110,7 @@
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
+        "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
@@ -2283,6 +2289,7 @@
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
+        "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/first-agent-2753.browser.test.ts",
@@ -2753,6 +2760,7 @@
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
+        "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
@@ -2970,6 +2978,7 @@
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
+        "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
@@ -3256,6 +3265,7 @@
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
+        "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
@@ -3644,6 +3654,7 @@
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
+        "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
@@ -4283,6 +4294,7 @@
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
+        "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
         "tests/unit/server/csrf-stream-restart.browser.test.ts",
@@ -6649,6 +6661,15 @@
         "src/ui/server/public/server-agent.html"
       ],
       "run": ["tests/unit/server/coach-tab.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/ui/coach-improve.js",
+        "src/coach/ui/coach-tab.js",
+        "src/ui/islands/coach/index.tsx"
+      ],
+      "run": ["tests/unit/server/coach-undo-reads.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

@@ -1770,10 +1770,12 @@
     "busy.edgeW": "Starting the edge…",
     "busy.edgeS": "Edge started",
     "busy.edgeF": "The edge didn't start.",
-    "edge.adopted.title": "den-edge runs this edge now",
+    "edge.adopted.title":
+      "den-edge runs this edge now",
     "edge.adopted.line":
       "den-edge runs this edge now, so Den won't change it. To give it back, undo the takeover in den-edge. People may need to sign in again, because Den's sign-in cookie is named after its web port, and that port can change.",
-    "edge.adopted.docs": "How to undo",
+    "edge.adopted.docs":
+      "How to undo",
     "busy.testPersonW": "Setting up the test person…",
     "busy.testPersonS": "Test person set up",
     "busy.testPersonF": "The test person wasn't set up.",
@@ -3849,8 +3851,7 @@
     "set.workspace.agents_mode.d":
       "The mode this project's agents run in, over the Den-wide default. Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona. Each agent below says its mode and where it comes from. A change reaches running agents after their turn, on its own.",
     "set.workspace.agent_reads": "What each agent may also read",
-    "set.workspace.agent_reads.d":
-      "Agents in the sandbox read this project's main folders. Add a folder here to let one agent read it too. Den's own files, keys and secrets can't be added. Agents can read every worktree of this project.",
+    "set.workspace.agent_reads.d": "Agents in the sandbox read this project's main folders. Add a folder here to let one agent read it too. Den's own files, keys and secrets can't be added. Agents can read every worktree of this project.",
     "reads.none": "none",
     "reads.count": "{n} allowed",
     "reads.coach": "Allowed by you, {when}, from Coach",
@@ -5063,11 +5064,13 @@
     "co.im.read.file": "Let {agent} read {path} (this file only)",
     "co.im.read.link": "Sandbox setting for {agent}",
     "co.im.worktrees": "Agents can read every worktree of this project.",
-    "co.ap.will.read":
-      "Let {agent} read {path}. This asks for your Allow in the bell first, because it widens what {agent} may read.",
+    "co.ap.will.read": "Let {agent} read {path}. This asks for your Allow in the bell first, because it widens what {agent} may read.",
+    "co.ap.undone.cut": "Undone. {agent} can no longer read {paths}.",
+    "co.ap.undone.still": "Undone, but {agent} can still read {paths}.",
+    "co.ap.undone.remove": "Remove it in Settings",
+    "co.ap.undone.back": "Undone. The request to let {agent} read {paths} was taken back.",
     "co.ap.waiting.reads": "Reading {paths} waits for your Allow.",
-    "co.ap.waiting.reads.lines":
-      "The persona lines are in. Reading {paths} waits for your Allow.",
+    "co.ap.waiting.reads.lines": "The persona lines are in. Reading {paths} waits for your Allow.",
     "co.ap.will": "Apply will:",
     "co.ap.will.line":
       "Add the line above to the {persona} persona. {agent} follows it from its next start.",
