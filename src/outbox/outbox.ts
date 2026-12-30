@@ -461,6 +461,9 @@ const letsPast = async (c: Ctx, agent: string, msg: OutboxMsg): Promise<boolean>
   return bare(msg) || !(await route.restarted?.(agent, msg.handedAt ?? 0));
 };
 
+const personMayPass = (c: Ctx, msg: OutboxMsg): boolean =>
+  msg.state === "handed" && !msg.inFlight && !bare(msg) && c.routes.find((r) => r.id === msg.route)?.canConfirm === false;
+
 const shareDetail = async (c: Ctx, agent: string): Promise<void> => {
   const open = c.book.status(agent).filter((m) => m.state === "waiting" || m.state === "handed");
   const head = open[0];
@@ -599,8 +602,9 @@ export const createOutbox = (opts: OutboxOptions) => {
 
   const run = async (agent: string): Promise<void> => {
     const passed = new Set<string>();
+    let onlyPerson = false;
     for (;;) {
-      const next = book.status(agent).find((m) => !settled(m) && !passed.has(m.id));
+      const next = book.status(agent).find((m) => !settled(m) && !passed.has(m.id) && (!onlyPerson || bare(m)));
       if (!next) return;
       const current = opts.incarnation?.(agent);
       if (next.incarnation !== undefined && current !== undefined && current !== next.incarnation) {
@@ -612,10 +616,13 @@ export const createOutbox = (opts: OutboxOptions) => {
         continue;
       }
       if (next.state === "handed") await checkHanded(c, agent, next.id, passed.size > 0);
-      else await placeWaiting(c, agent, next.id, passed.size > 0);
+      else await placeWaiting(c, agent, next.id, !onlyPerson && passed.size > 0);
       const after = book.read(agent, next.id);
       if (!after || settled(after)) continue;
-      if (!(await letsPast(c, agent, after))) return;
+      if (!(await letsPast(c, agent, after))) {
+        if (!personMayPass(c, after)) return;
+        onlyPerson = true;
+      }
       passed.add(next.id);
     }
   };

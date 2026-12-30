@@ -287,4 +287,26 @@ describe("a message Den cannot confirm ends as could-not-confirm (issue 2886)", 
       reason: "could-not-confirm",
     });
   });
+
+  it.each(["queued", "unreadable"] as const)(
+    "a person's message is typed past a Den copy still handed (%s)",
+    async (why) => {
+      const ty = world();
+      const { o } = setup([ty.route]);
+      const id = o.send(A, "hello", FROM);
+      await o.tick(A);
+      if (why === "queued") ty.queued.add(id);
+      else ty.w.unreadable = true;
+      const second = o.send(A, "from den again", FROM);
+      o.send(A, "from the person", { kind: "person" });
+      await o.tick(A);
+      expect(ty.typed.slice(1)).toEqual(["from the person"]);
+      expect(o.status(A).map((m) => m.state)).toEqual([
+        "handed",
+        "waiting",
+        "sent-not-confirmed",
+      ]);
+      expect(o.status(A)[1]!.id).toBe(second);
+    },
+  );
 });
