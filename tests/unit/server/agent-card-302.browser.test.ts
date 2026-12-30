@@ -291,4 +291,20 @@ describe.each(ENGINES)("issue 302: a stopped agent: %s", (engine) => {
     await Promise.all([p.waitForRequest(/\/resume$/), resume.tap()]);
     expect(resumed).toEqual(["POST"]);
   }, 90_000);
+
+  it("keeps Details reachable from the list's menu and from the header's", async () => {
+    if (!browsers.size) return;
+    const details = async (opener: string) => {
+      await p.locator(opener).tap();
+      await p.getByRole("menuitem", { name: "Details" }).tap();
+      await p.locator('.den-agd[role="dialog"]').waitFor();
+      await p.locator(".den-svp-scrim").tap({ position: { x: 10, y: 10 } });
+      await p.locator('.den-agd[role="dialog"]').waitFor({ state: "detached" });
+    };
+    await p.goto(`${s.base}/agents`);
+    await p.locator("#agl [data-stopped] .agr").waitFor();
+    await details('#agl [data-stopped] [data-act="row-more"]');
+    await p.locator("#agl [data-stopped] .agr").tap();
+    await details('section[data-id] [data-pane-bar] [data-act="more"]');
+  }, 90_000);
 });

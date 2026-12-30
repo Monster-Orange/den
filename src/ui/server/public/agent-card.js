@@ -194,9 +194,9 @@ export function paintCard(r, p, resume) {
 const CSS = `
 .agcard,.agcard-keys{display:none}
 @media (pointer:coarse) and (max-width:480px){
-.pane .agcard{display:block;margin:0 8px 4px;padding:10px 12px;max-height:35vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:12px;overflow-wrap:anywhere}
-.pane .agcard[data-kind="stopped"]{display:flex;align-items:center;gap:8px}
-.pane .agcard[data-kind="stopped"] .agcard-note{flex:1;margin:0;color:var(--text)}
+.pane .agcard{display:block;margin:0;padding:10px 12px;max-height:35vh;overflow-y:auto;background:var(--raised);border-top:1px solid var(--border);border-left:4px solid var(--warn);overflow-wrap:anywhere}
+.pane .agcard[data-kind="stopped"]{display:flex;align-items:center;gap:8px;padding:8px 12px;border-left:0;background:var(--surface)}
+.pane .agcard[data-kind="stopped"] .agcard-note{flex:1;margin:0}
 .pane:not([data-reading]) .agcard[data-answering]{display:none}
 .agcard-title{display:block}
 .agcard-note,.agcard-detail{margin:4px 0;font-size:14px;color:var(--muted)}

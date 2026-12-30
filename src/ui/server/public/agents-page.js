@@ -2436,8 +2436,20 @@ function runningMenuItems(r, b) {
   ];
 }
 
+function detailsItem(r, opener) {
+  if (!twoScreens()) return [];
+  const row = st.root.querySelector(`#agl .agr[data-id="${CSS.escape(r.id)}"]`);
+  return [
+    {
+      label: t("ag.det.menu"),
+      onSelect: () => void openDetails(r, row?.offsetParent ? row : opener),
+    },
+  ];
+}
+
 function stoppedMenuItems(r, opener) {
   return [
+    ...detailsItem(r, opener),
     ...pinItems(r),
     ...(r.resumable
       ? [

@@ -2164,6 +2164,7 @@
     "ag.card.choices": "選択肢はターミナルにあります。",
     "ag.card.answer": "ターミナルで回答",
     "ag.card.failed": "許可しましたが失敗しました: {error}",
+    "ag.det.menu": "詳細",
     "ag.card.stopped": "停止中です。再開するまでメッセージは待機します。",
     "ag.read.fresh": "新しい開始 · {time}",
     "ag.read.freshNote": "この会話はここから始まります。以前の会話は表示されません。",

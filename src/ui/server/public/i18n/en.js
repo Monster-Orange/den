@@ -2971,6 +2971,7 @@
     "ag.card.choices": "The choices are in its terminal.",
     "ag.card.answer": "Answer in the terminal",
     "ag.card.failed": "Allowed, but it failed: {error}",
+    "ag.det.menu": "Details",
     "ag.card.stopped": "Stopped. Messages wait until you resume it.",
     "ag.read.fresh": "Fresh start · {time}",
     "ag.read.freshNote": "This conversation starts here. Earlier ones aren’t shown.",

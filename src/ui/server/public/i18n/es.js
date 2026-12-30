@@ -2240,6 +2240,7 @@
     "ag.card.choices": "Las opciones están en su terminal.",
     "ag.card.answer": "Responder en la terminal",
     "ag.card.failed": "Permitido, pero falló: {error}",
+    "ag.det.menu": "Detalles",
     "ag.card.stopped": "Detenido. Los mensajes esperan hasta que lo reanudes.",
     "ag.read.fresh": "Inicio nuevo · {time}",
     "ag.read.freshNote": "Esta conversación empieza aquí. Las anteriores no se muestran.",
