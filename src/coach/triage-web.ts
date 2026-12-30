@@ -49,10 +49,12 @@ const api = (...args: string[]) => runGh(["api", ...args]);
 export async function repoBlocked(
   repo: string,
   publicWrites: boolean,
-): Promise<TriageBlock | null> {
+): Promise<TriageBlock | "github_failed" | null> {
   if (!publicWrites) {
     const seen = await api(`repos/${repo}`, "--jq", ".visibility");
-    if (seen.stdout.trim() === "public") return "public_off";
+    const is = seen.code === 0 ? seen.stdout.trim() : "";
+    if (is === "public") return "public_off";
+    if (is !== "private" && is !== "internal") return "github_failed";
   }
   const label = await api(`repos/${repo}/labels/triaged`);
   return label.code === 0 ? null : "no_label";
