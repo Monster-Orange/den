@@ -269,7 +269,7 @@ describe("2257: the Den agent ran before and has no row", () => {
   it("Agents, a project picked: not running, with Start beside the one primary New agent", async () => {
     if (!browser) return;
     const p = await open(den.s(), "/agents");
-    await statusSays(p, { state: "none", neverStarted: false });
+    await statusSays(p, { state: "none", neverStarted: false, kept: true });
     await p.goto(`${den.s().base}/agents?project=north`);
     const row = p.locator('[data-band="this-den"] [data-state="off"]');
     await row.waitFor({ timeout: 20_000 });

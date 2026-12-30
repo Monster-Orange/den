@@ -8,7 +8,8 @@ import { bandsOf } from "../../../src/ui/server/public/agent-bands.js";
 const t = (k: string, v: Record<string, unknown> = {}) =>
   `${k}${Object.keys(v).length ? `(${Object.entries(v).map(([a, b]) => `${a}=${b}`)})` : ""}`;
 const esc = (s: unknown) => String(s ?? "");
-const rowHtml = (r: { id: string }) => `<div class="agrw" data-row="${r.id}"></div>`;
+const rowHtml = (r: { id: string }) =>
+  `<div class="agrw" data-row="${r.id}"></div>`;
 
 const den = {
   id: "s-server",
@@ -79,11 +80,13 @@ describe("3137 Agents list: the Den agent's own band", () => {
   it("line 2 shows the Coach count and opens Coach, only when something is worth doing", () => {
     const base = { den, status: { state: "running" }, t, esc, rowHtml };
     const three = thisDenHtml({ ...base, worth: 3 });
-    expect(three).toContain('data-coach-line');
+    expect(three).toContain("data-coach-line");
     expect(three).toContain('href="/server-agent?tab=coach"');
     expect(three).toContain("ag.thisDen.coach(n=3)");
     for (const none of [0, null, undefined])
-      expect(thisDenHtml({ ...base, worth: none })).not.toContain("data-coach-line");
+      expect(thisDenHtml({ ...base, worth: none })).not.toContain(
+        "data-coach-line",
+      );
   });
 
   it("never started: one line and Start, no row; Coach still shows", () => {
@@ -106,7 +109,12 @@ describe("3137 Agents list: the Den agent's own band", () => {
   it("ran before and has no row: the same row, not running, with Start", () => {
     const html = thisDenHtml({
       den: null,
-      status: { state: "none", neverStarted: false, name: "Acme agent" },
+      status: {
+        state: "none",
+        neverStarted: false,
+        kept: true,
+        name: "Acme agent",
+      },
       worth: 0,
       t,
       esc,
@@ -119,8 +127,13 @@ describe("3137 Agents list: the Den agent's own band", () => {
     expect(html).toContain('data-act="start-this-den"');
   });
 
-  it("running, or status not read, with no row yet: no band", () => {
-    for (const status of [{ state: "running", neverStarted: false }, null])
+  it("running, not read, or not known to be kept: no band", () => {
+    for (const status of [
+      { state: "running", neverStarted: false },
+      { state: "none", neverStarted: false },
+      { state: "none", kept: true },
+      null,
+    ])
       expect(
         thisDenHtml({ den: null, status, worth: 0, t, esc, rowHtml }),
       ).toBe("");
