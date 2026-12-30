@@ -201,6 +201,7 @@
     ["agents.layout", "agents"],
     ["agents.coach", "agents"],
     ["agents.coach_run_at", "agents"],
+    ["agents.coach_idle_minutes", "agents"],
     ["agents.coach_counts", "agents"],
     ["notifications.waiting", "notifications"],
     ["notifications.finished", "notifications"],

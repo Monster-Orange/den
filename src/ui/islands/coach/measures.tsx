@@ -300,6 +300,83 @@ function ByAgent({
   );
 }
 
+function Pickers({
+  t,
+  lang,
+  week,
+  thisWeek,
+  picked,
+  projects,
+  agents,
+  set,
+  pickAgent,
+}: {
+  t: T;
+  lang: string;
+  week: string;
+  thisWeek: string;
+  picked: Picked;
+  projects: string[];
+  agents: string[];
+  set: (next: Partial<Picked>) => void;
+  pickAgent: (agent: string) => void;
+}) {
+  const options = (values: string[], chosen: string, all: string) => (
+    <>
+      <option value="">{t(all)}</option>
+      {[...new Set([...values, ...(chosen ? [chosen] : [])])].map((v) => (
+        <option key={v} value={v}>
+          {v}
+        </option>
+      ))}
+    </>
+  );
+  return (
+    <div className="cp-pick">
+      <button
+        type="button"
+        className={buttonClass()}
+        data-week-step="-1"
+        aria-label={t("co.ms.week.earlier")}
+        onClick={() => set({ week: stepWeek(week, -1) })}
+      >
+        ‹
+      </button>
+      <b>{range(lang, week)}</b>
+      <button
+        type="button"
+        className={buttonClass()}
+        data-week-step="1"
+        aria-label={t("co.ms.week.later")}
+        disabled={week >= thisWeek}
+        onClick={() => set({ week: stepWeek(week, 1) })}
+      >
+        ›
+      </button>
+      <label>
+        {t("co.ms.project")}
+        <select
+          data-pick="project"
+          value={picked.project}
+          onChange={(e) => set({ project: e.target.value, agent: "" })}
+        >
+          {options(projects, picked.project, "co.ms.project.all")}
+        </select>
+      </label>
+      <label>
+        {t("co.ms.agent")}
+        <select
+          data-pick="agent"
+          value={picked.agent}
+          onChange={(e) => pickAgent(e.target.value)}
+        >
+          {options(agents, picked.agent, "co.ms.agent.all")}
+        </select>
+      </label>
+    </div>
+  );
+}
+
 export function MeasuresView({
   t,
   lang,
@@ -343,60 +420,19 @@ export function MeasuresView({
     before,
     idleMinutes: d.weeks[week]?.idleMinutes ?? 0,
   };
-  const options = (values: string[], chosen: string, all: string) => (
-    <>
-      <option value="">{t(all)}</option>
-      {[...new Set([...values, ...(chosen ? [chosen] : [])])].map((v) => (
-        <option key={v} value={v}>
-          {v}
-        </option>
-      ))}
-    </>
-  );
   return (
     <div data-measures="" data-week={week}>
-      <div className="cp-pick">
-        <button
-          type="button"
-          className={buttonClass()}
-          data-week-step="-1"
-          aria-label={t("co.ms.week.earlier")}
-          onClick={() => set({ week: stepWeek(week, -1) })}
-        >
-          ‹
-        </button>
-        <b>{range(lang, week)}</b>
-        <button
-          type="button"
-          className={buttonClass()}
-          data-week-step="1"
-          aria-label={t("co.ms.week.later")}
-          disabled={week >= d.thisWeek}
-          onClick={() => set({ week: stepWeek(week, 1) })}
-        >
-          ›
-        </button>
-        <label>
-          {t("co.ms.project")}
-          <select
-            data-pick="project"
-            value={picked.project}
-            onChange={(e) => set({ project: e.target.value, agent: "" })}
-          >
-            {options(projects, picked.project, "co.ms.project.all")}
-          </select>
-        </label>
-        <label>
-          {t("co.ms.agent")}
-          <select
-            data-pick="agent"
-            value={picked.agent}
-            onChange={(e) => pickAgent(e.target.value)}
-          >
-            {options(agents, picked.agent, "co.ms.agent.all")}
-          </select>
-        </label>
-      </div>
+      <Pickers
+        t={t}
+        lang={lang}
+        week={week}
+        thisWeek={d.thisWeek}
+        picked={picked}
+        projects={projects}
+        agents={agents}
+        set={set}
+        pickAgent={pickAgent}
+      />
       <p className="cp-sub">
         {week === d.thisWeek && `${t("co.ms.soFar")} `}
         {t("co.ms.local")}
