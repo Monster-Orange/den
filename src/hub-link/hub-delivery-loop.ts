@@ -362,8 +362,12 @@ export class DeliveryLoop {
           id?: unknown;
           unclaimed?: unknown;
           instance?: unknown;
+          batch?: unknown;
         };
-        if (typeof x?.id === "string") this.age.mark(x.id, agent, x.instance);
+        if (typeof x?.id === "string") {
+          this.age.mark(x.id, agent, x.instance);
+          this.age.rejoin(x.id, x.batch);
+        }
         if (x?.unclaimed === true && typeof x.id === "string")
           this.unclaimed.add(x.id);
       }
@@ -887,14 +891,7 @@ export class DeliveryLoop {
     q = await this.unclaimed.claim(q);
     if (!q.length) return void this.heldCode.delete(agent);
     const all = q.map((dv) => typedText(dv, now, o!));
-    let n = q.length;
-    const cap = this.d.pasteMaxChars?.() ?? 0;
-    if (cap > 0) {
-      let total = 0;
-      n = 0;
-      while (n < q.length && (n === 0 || total + all[n].length <= cap))
-        total += all[n++].length;
-    }
+    const n = this.age.batchSize(q, all, this.d.pasteMaxChars?.() ?? 0);
     const batch = q.slice(0, n);
     const texts = all.slice(0, n);
     const relayed = batch.some((dv) => dv.id.startsWith(EMBED_PREFIX));
@@ -905,6 +902,8 @@ export class DeliveryLoop {
             `${batch.length} ${relayed ? "messages" : "Hub comments"}:`,
             ...texts,
           ].join("\n\n---\n\n");
+    this.age.keepTogether(batch);
+    this.persist();
     const keep = (this.queue.get(agent) ?? []).filter(
       (dv) => !batch.includes(dv),
     );
@@ -916,8 +915,10 @@ export class DeliveryLoop {
       typed = await this.age.type(this.d.agents, agent, batch, cleanBody(text));
     } finally {
       this.typing.delete(agent);
-      if (!typed)
+      if (!typed) {
+        this.age.release(batch);
         this.queue.set(agent, [...batch, ...(this.queue.get(agent) ?? [])]);
+      }
     }
     if (!typed) {
       const [, code] = await this.whyHeld(agent);

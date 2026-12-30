@@ -99,6 +99,7 @@ export class QueueAge {
   private at = new Map<string, number>();
   private born = new Map<string, string>();
   private routes = new Map<string, string>();
+  private batches = new Map<string, string>();
 
   constructor(
     private readonly now: () => number,
@@ -116,11 +117,42 @@ export class QueueAge {
   forget(id: string): void {
     this.at.delete(id);
     this.born.delete(id);
+    this.batches.delete(id);
   }
 
-  saved(id: string): { instance?: string } {
+  saved(id: string): { instance?: string; batch?: string } {
     const born = this.born.get(id);
-    return born === undefined ? {} : { instance: born };
+    const batch = this.batches.get(id);
+    return {
+      ...(born === undefined ? {} : { instance: born }),
+      ...(batch === undefined ? {} : { batch }),
+    };
+  }
+
+  rejoin(id: string, batch: unknown): void {
+    if (typeof batch === "string") this.batches.set(id, batch);
+  }
+
+  keepTogether(items: Delivery[]): void {
+    for (const dv of items) this.batches.set(dv.id, items[0].id);
+  }
+
+  release(items: Delivery[]): void {
+    for (const dv of items) this.batches.delete(dv.id);
+  }
+
+  batchSize(queue: Delivery[], texts: string[], cap: number): number {
+    const first = this.batches.get(queue[0].id);
+    if (first !== undefined) {
+      const n = queue.findIndex((dv) => this.batches.get(dv.id) !== first);
+      return n < 0 ? queue.length : n;
+    }
+    if (!(cap > 0)) return queue.length;
+    let n = 0;
+    let total = 0;
+    while (n < queue.length && (n === 0 || total + texts[n].length <= cap))
+      total += texts[n++].length;
+    return n;
   }
 
   private typingNow = new Set<string>();

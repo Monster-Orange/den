@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import * as os from "node:os";
 import { deliveryState, turnState } from "../outbox/reach.js";
 import {
@@ -479,6 +480,9 @@ function streamLimits(
   };
 }
 
+const onceFor = (deliveryId: string): string =>
+  `hub-${createHash("sha256").update(deliveryId).digest("hex").slice(0, 24)}`;
+
 export const typeFor =
   (
     ops: Pick<typeof import("../agents/agent-ops.js"), "typeIntoAgent">,
@@ -487,7 +491,7 @@ export const typeFor =
   (id: string, text: string, sender?: Sender, deliveryId?: string) =>
     ops.typeIntoAgent(d, id, text, {
       onDraft: "refuse",
-      ...(deliveryId ? { deliveryId } : {}),
+      ...(deliveryId ? { deliveryId, onceId: onceFor(deliveryId) } : {}),
       ...(lastOpts?.log ? { log: lastOpts.log } : {}),
       ...(sender ? { sender } : {}),
     });
