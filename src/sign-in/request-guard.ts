@@ -790,6 +790,12 @@ export const AGENT_PERSON_RUNS: readonly string[] = [
 
 const SESSION_ROUTE = /^\/api\/sessions\/([^/]+)(?:\/|$)/;
 
+const CONVERSATION_ROUTE =
+  /^\/api\/workspaces\/[^/]+\/agents\/[^/]+\/conversation$/;
+
+const ownConversation = (p: AgentPrincipal) =>
+  `/api/workspaces/${encodeURIComponent(p.workspace)}/agents/${encodeURIComponent(p.actor.slice("agent:".length))}/conversation`;
+
 export function agentRefusal(
   p: AgentPrincipal,
   method: string,
@@ -802,6 +808,9 @@ export function agentRefusal(
     const why = lifecycleExecRefusal(p.actor, search);
     if (why) return why;
   }
+  const talk = CONVERSATION_ROUTE.exec(pathname);
+  if (talk && pathname !== ownConversation(p))
+    return `${p.actor} can read its own conversation only, not another agent's.`;
   if (pathMatches("/api/workspaces/:ws/agents/:id/clear-helpers", pathname))
     return `${p.actor} can't use ${pathname}: clearing an agent's helpers is a person's.`;
   if (

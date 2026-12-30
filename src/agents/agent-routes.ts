@@ -82,7 +82,6 @@ import {
   detailsRoute,
   eventFeedRoute,
   eventFeedsRoute,
-  helpersRoute,
   hubConnectRoute,
   mcpServerRoute,
   mcpServersRoute,
@@ -94,6 +93,7 @@ import {
   toolsRoute,
   workspacePermissionField,
 } from "./agent-config-routes.js";
+import { readingRoute } from "./reading-routes.js";
 import {
   PERSONA_KEYS,
   skillsOffOf,
@@ -123,8 +123,6 @@ const EVENT_FEEDS_PATH = /^\/api\/workspaces\/([^/]+)\/event-feeds$/;
 const EVENT_FEED_PATH = /^\/api\/workspaces\/([^/]+)\/event-feeds\/([^/]+)$/;
 const MCP_SERVER_PATH = /^\/api\/workspaces\/([^/]+)\/mcp-servers\/([^/]+)$/;
 
-const HELPERS_PATH =
-  /^\/api\/workspaces\/([^/]+)\/agents\/([^/]+)\/helpers(?:\/([^/]+))?$/;
 const DETAILS_PATH = /^\/api\/workspaces\/([^/]+)\/agents\/([^/]+)\/details$/;
 const TOOLS_PATH = /^\/api\/workspaces\/([^/]+)\/agents\/([^/]+)\/tools$/;
 const RUNTIME_PATH = /^\/api\/agents\/runtimes\/([^/]+)\/path$/;
@@ -169,8 +167,8 @@ export async function handleAgentRoutes(
   const mcp1 = MCP_SERVER_PATH.exec(pathname);
   if (mcp1)
     return mcpServerRoute(req, res, mcp1[1], mcp1[2], webDeps(deps.agents));
-  const hp = HELPERS_PATH.exec(pathname);
-  if (hp) return helpersRoute(req, res, hp, webDeps(deps.agents));
+  const read = readingRoute(req, res, pathname, () => webDeps(deps.agents));
+  if (read) return read;
   const dp = DETAILS_PATH.exec(pathname);
   if (dp) return detailsRoute(req, res, dp, webDeps(deps.agents));
   const tp = TOOLS_PATH.exec(pathname);

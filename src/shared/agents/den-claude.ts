@@ -1040,6 +1040,7 @@ export const denClaude: Runtime = {
     }
     return out.join(",");
   },
+  conversationFile: (rec, env) => transcriptFile(rec.resumeToken, env),
   helperTranscript(rec, id, opts = {}) {
     for (const c of conversationsOf(rec)) {
       const file = transcriptFile(c.token, opts.env);
