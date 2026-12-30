@@ -76,6 +76,7 @@ function stale() {
 }
 
 function filesLine(w) {
+  if (w.kind === "uncovered") return "";
   const kind =
     w.kind === "allow" && w.code ? "approved" : w.code ? "code" : "text";
   const all = [
@@ -119,7 +120,13 @@ function listRow(w) {
             `<span class="tagx" data-chip="version" translate="no">${esc(t("set.hsw.on", { m: w.on }))}</span>`,
           ],
     badgesInline: true,
-    reason: esc(t(`${wait}.${w.kind}`, { n: w.version, m: w.on })),
+    reason: esc(
+      t(`${wait}.${w.kind}`, {
+        n: w.version,
+        m: w.on,
+        file: w.more ? `${w.file} ${t("set.hsw.more", { k: w.more })}` : w.file,
+      }),
+    ),
     extra: filesLine(w),
     attrs: { "data-skill-wait": w.kind },
     actions: [

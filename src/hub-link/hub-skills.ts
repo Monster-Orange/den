@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import * as fs from "fs";
-import { heldForCode } from "../agents/hub-skill-delivery.js";
+import { withheld } from "../agents/hub-skill-delivery.js";
 import { hubCall, HubCallError } from "./hub.js";
 import {
   clearHubSkills,
@@ -242,18 +242,18 @@ async function keepRows(
     const last = held.get(id);
     if (!why) {
       const same = last && hubSkillGrant(last) === hubSkillGrant(skill!);
-      const forCode = !same && heldForCode(stateDir, skill!);
-      const keeps = forCode && last && !heldForCode(stateDir, last);
+      const blocked = !same && !!withheld(stateDir, skill!);
+      const keeps = blocked && last && !withheld(stateDir, last);
       const used = had.has(id) || waited.has(id) || known.has(id);
       if (same || (!keeps && !(opts.askFirst && used)))
         return void skills.push(skill!);
-      waiting.push(forCode ? { ...skill!, forCode: true } : skill!);
+      waiting.push(blocked ? { ...skill!, blocked: true } : skill!);
       if (last) skills.push(stay(last, skill!));
       return;
     }
     skipped.push({ skill: id, why });
     const asked = waited.get(id);
-    if (asked && !gone(asked) && (opts.askFirst || asked.forCode))
+    if (asked && !gone(asked) && (opts.askFirst || asked.blocked))
       waiting.push(asked);
     if (last) skills.push(skill ? stay(last, skill) : last);
   });
@@ -262,10 +262,9 @@ async function keepRows(
     .filter((p) => p.only === true && typeof p.slug === "string")
     .map((p) => p.slug as string);
   const listed = new Set([...skills, ...waiting].map(hubSkillId));
-  const forgotten = rows
-    .map((row) => String(record(row).skill ?? ""))
+  const forgotten = [...new Set([...known, ...had.keys(), ...waited.keys()])]
     .filter((id) => !listed.has(id))
-    .filter((id) => had.has(id) || waited.has(id) || known.has(id));
+    .slice(-MAX_SKILLS);
   return { skills, onlyPersonas, waiting, forgotten, skipped, failure };
 }
 
@@ -297,7 +296,7 @@ export async function syncHubSkills(
           Accept: "application/json",
           ...(before.etag &&
           before.packIds &&
-          (opts.askFirst || !before.waiting?.some((s) => !s.forCode)) &&
+          (opts.askFirst || !before.waiting?.some((s) => !s.blocked)) &&
           before.skills.every((s) => s.codeApproved !== undefined)
             ? { "If-None-Match": before.etag }
             : {}),

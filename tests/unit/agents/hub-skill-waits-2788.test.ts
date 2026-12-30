@@ -24,10 +24,13 @@ interface Offer {
   version: number;
   script?: string;
   approved?: boolean;
+  extra?: string;
+  body?: string;
 }
 
 const filesOf = (o: Offer): Record<string, string> => ({
-  "SKILL.md": `${o.name} ${o.version}\n`,
+  "SKILL.md": o.body ?? `${o.name} ${o.version}\n`,
+  ...(o.extra ? { [o.extra]: "terms\n" } : {}),
   ...(o.script ? { [o.script]: `echo ${o.version}\n` } : {}),
 });
 
@@ -180,6 +183,40 @@ describe("2788: skill versions that wait", () => {
       expect(rows()).toEqual([]);
     },
   );
+
+  it.each([false, true])(
+    "keeps vM and offers no Allow when the approval misses a file (ask first: %s)",
+    async (askFirst) => {
+      await sync([CODE1], askFirst);
+      await sync([{ ...CODE2, extra: "LICENSE" }], askFirst);
+      expect(given()).toEqual(["acme:lint-rules@1"]);
+      expect(rows()).toEqual([["lint-rules", 2, 1, "uncovered"]]);
+      expect(hubSkillWaits(dir)[0]).toMatchObject({
+        file: "LICENSE",
+        more: 0,
+      });
+      expect(
+        checkHubSkillAllow(deps(), { id: "acme:lint-rules" }),
+      ).toMatchObject({ ok: false, code: "nothing_to_allow" });
+    },
+  );
+
+  it("still asks for a skill that went away and came back", async () => {
+    await sync([TEXT1], true);
+    await sync([], true);
+    await sync([], true);
+    await sync([TEXT2], true);
+    expect(given()).toEqual([]);
+    expect(rows()).toEqual([["deploy-check", 2, null, "allow"]]);
+  });
+
+  it("says a version adds code when its SKILL.md runs a command", async () => {
+    await sync([TEXT1], false);
+    await sync([{ ...TEXT2, body: "run !`ls`\n" }], false);
+    expect(hubSkillWaits(dir).map((w) => [w.kind, w.code])).toEqual([
+      ["hub", true],
+    ]);
+  });
 
   it("lists a first version with unapproved code with no version in use", async () => {
     await sync([{ ...CODE1, approved: false }], false);

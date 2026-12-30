@@ -3564,6 +3564,14 @@
       "La versión {n} espera a que un propietario o administrador apruebe su código en Hub. Hasta entonces los agentes usan la versión {m}.",
     "set.hsw.wait.hub":
       "La versión {n} espera a que un propietario o administrador apruebe su código en Hub.",
+    "set.hsw.waitOn.uncovered":
+      "La versión {n} no se puede usar: su aprobación en Hub no cubre {file}. Hace falta una versión nueva en Hub. Los agentes siguen usando la versión {m}.",
+    "set.hsw.wait.uncovered":
+      "La versión {n} no se puede usar: su aprobación en Hub no cubre {file}. Hace falta una versión nueva en Hub.",
+    "set.hsw.waitOn.unreadable":
+      "La versión {n} no se puede usar: __DEN_TITLE__ no puede leer sus archivos. Los agentes siguen usando la versión {m}.",
+    "set.hsw.wait.unreadable":
+      "La versión {n} no se puede usar: __DEN_TITLE__ no puede leer sus archivos.",
     "set.hsw.text": "Solo texto.",
     "set.hsw.approved":
       "Añade código, aprobado en Hub por un propietario o administrador.",

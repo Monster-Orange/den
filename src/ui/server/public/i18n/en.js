@@ -6039,6 +6039,14 @@
       "Version {n} waits for an Owner or Admin to approve its code on Hub. Agents use version {m} until then.",
     "set.hsw.wait.hub":
       "Version {n} waits for an Owner or Admin to approve its code on Hub.",
+    "set.hsw.waitOn.uncovered":
+      "Version {n} can't be used: its approval on Hub doesn't cover {file}. It needs a new version on Hub. Agents keep using version {m}.",
+    "set.hsw.wait.uncovered":
+      "Version {n} can't be used: its approval on Hub doesn't cover {file}. It needs a new version on Hub.",
+    "set.hsw.waitOn.unreadable":
+      "Version {n} can't be used: __DEN_TITLE__ can't read its files. Agents keep using version {m}.",
+    "set.hsw.wait.unreadable":
+      "Version {n} can't be used: __DEN_TITLE__ can't read its files.",
     "set.hsw.text": "Text only.",
     "set.hsw.approved": "Adds code, approved on Hub by an Owner or Admin.",
     "set.hsw.code": "Adds code.",

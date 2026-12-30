@@ -41,8 +41,12 @@ const SKILLS = [
 ];
 
 let slow = false;
+let odd = false;
 const offers = () =>
-  SKILLS.map((s) => {
+  (odd
+    ? [{ name: "lint-rules", v: 1, add: "LICENSE", code: true }]
+    : SKILLS
+  ).map((s) => {
     const version = next ? s.v + 1 : s.v;
     const files: Record<string, string> = {
       "SKILL.md": `${s.name} ${version}\n`,
@@ -363,5 +367,40 @@ describe("2788: Settings, Skill versions waiting, in a browser", () => {
       await p.context().close();
     },
     180_000,
+  );
+
+  it.each<[number, "light" | "dark"]>([
+    [1280, "light"],
+    [1280, "dark"],
+    [390, "light"],
+    [390, "dark"],
+  ])(
+    "a version Hub's approval misses a file of: no Allow, only the reason (%i px %s)",
+    async (width, scheme) => {
+      if (!browser) return;
+      fs.rmSync(path.join(stateDir, "hub-skills"), {
+        recursive: true,
+        force: true,
+      });
+      [down, next, odd] = [false, false, true];
+      userYml(false);
+      const p = await open(width, scheme);
+      await p
+        .locator(`${DIALOG} [data-entry="${ROW}"][data-dn-row="list"]`)
+        .waitFor({ timeout: 30_000 });
+      next = true;
+      await p.reload();
+      const row = p.locator(`${waits}[data-skill-wait="uncovered"]`);
+      await row.waitFor({ timeout: 60_000 });
+      await row.evaluate((e) => e.scrollIntoView({ block: "center" }));
+      await shot(p, `uncovered-${width}-${scheme}`);
+      await expect(row.locator("code").count()).resolves.toBe(0);
+      await expect(
+        p.locator(act("allow|acme:lint-rules")).count(),
+      ).resolves.toBe(0);
+      odd = false;
+      await p.context().close();
+    },
+    120_000,
   );
 });

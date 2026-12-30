@@ -10,7 +10,7 @@ import {
   reviewLines as review,
   type ReviewLine,
 } from "../approvals/review-lines.js";
-import { carriesCode, heldForCode } from "./hub-skill-delivery.js";
+import { carriesCode, uncoveredFiles, withheld } from "./hub-skill-delivery.js";
 import type { AgentsResolved } from "./agent-ops.js";
 import type { HeldOpCheck } from "./held-ops-cli.js";
 
@@ -19,7 +19,9 @@ export interface HubSkillWait {
   name: string;
   version: number;
   on: number | null;
-  kind: "allow" | "hub";
+  kind: "allow" | "hub" | "uncovered" | "unreadable";
+  file?: string;
+  more?: number;
   code: boolean;
   changed: string[];
   added: string[];
@@ -27,18 +29,23 @@ export interface HubSkillWait {
 }
 
 function waitOf(
+  stateDir: string,
   next: HubSkill,
   now: HubSkill | undefined,
-  kind: HubSkillWait["kind"],
+  allow: boolean,
 ): HubSkillWait {
+  const held = allow ? undefined : withheld(stateDir, next);
   const had = new Map(now?.files.map((f) => [f.path, f.sha256]));
   return {
     id: hubSkillId(next),
     name: next.name,
     version: next.version,
     on: now ? now.version : null,
-    kind,
-    code: carriesCode(next),
+    kind: allow ? "allow" : held?.why === "code" || !held ? "hub" : held.why,
+    ...(held?.file
+      ? { file: held.file, more: uncoveredFiles(next).length - 1 }
+      : {}),
+    code: carriesCode(next) || held?.why === "code",
     changed: next.files
       .filter((f) => had.has(f.path) && had.get(f.path) !== f.sha256)
       .map((f) => f.path),
@@ -50,9 +57,7 @@ function waitOf(
 export function hubSkillWaits(stateDir: string): HubSkillWait[] {
   const { skills, waiting = [] } = readHubSkills(stateDir);
   const inUse = new Map(
-    skills
-      .filter((s) => !heldForCode(stateDir, s))
-      .map((s) => [hubSkillId(s), s]),
+    skills.filter((s) => !withheld(stateDir, s)).map((s) => [hubSkillId(s), s]),
   );
   const listed = new Set(waiting.map(hubSkillId));
   const unapproved = skills.filter(
@@ -60,9 +65,9 @@ export function hubSkillWaits(stateDir: string): HubSkillWait[] {
   );
   return [
     ...waiting.map((s) =>
-      waitOf(s, inUse.get(hubSkillId(s)), s.forCode ? "hub" : "allow"),
+      waitOf(stateDir, s, inUse.get(hubSkillId(s)), !s.blocked),
     ),
-    ...unapproved.map((s) => waitOf(s, undefined, "hub")),
+    ...unapproved.map((s) => waitOf(stateDir, s, undefined, false)),
   ].sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -117,7 +122,7 @@ export function checkHubSkillAllow(
     );
   const id = typeof raw.id === "string" ? raw.id : "";
   const next = readHubSkills(d.stateDir()).waiting?.find(
-    (s) => hubSkillId(s) === id && !s.forCode,
+    (s) => hubSkillId(s) === id && !s.blocked,
   );
   const w = hubSkillWaits(d.stateDir()).find(
     (x) => x.id === id && x.kind === "allow",
