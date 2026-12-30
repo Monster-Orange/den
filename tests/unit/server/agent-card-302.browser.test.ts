@@ -298,6 +298,7 @@ describe.each(ENGINES)("issue 302: a stopped agent: %s", (engine) => {
       await p.locator(opener).tap();
       await p.getByRole("menuitem", { name: "Details" }).tap();
       await p.getByRole("dialog").waitFor();
+      expect(await p.getByRole("dialog").count()).toBe(1);
       await p.touchscreen.tap(10, 10);
       await p.getByRole("dialog").waitFor({ state: "detached" });
     };
