@@ -107,6 +107,12 @@
       "coach.run_at"
     ]
   },
+  "agents.coach_idle_minutes": {
+    "scope": "user",
+    "keys": [
+      "coach.idle_minutes"
+    ]
+  },
   "agents.coach_triage": {
     "scope": "user",
     "keys": [

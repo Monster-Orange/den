@@ -77,6 +77,90 @@ const TOKENS: Measure[] = [
   count("cacheWrite"),
 ];
 
+const RELEASES: Measure[] = [
+  {
+    key: "freq",
+    read: (s) => (s.releases ? String(s.releases.count) : undefined),
+  },
+  {
+    key: "lead",
+    read: (s) =>
+      s.releases?.lead === undefined ? undefined : duration(s.releases.lead),
+  },
+  { key: "fail", read: () => undefined },
+  { key: "fix", read: () => undefined },
+];
+
+const GITHUB_SETTINGS = "/?settings=server.github_watch_interval";
+const IDLE_SETTING = "/?settings=agents.coach_idle_minutes";
+
+function Releases({
+  t,
+  now,
+  before,
+  idleMinutes,
+  agent,
+  clearAgent,
+}: {
+  t: T;
+  now: Summary;
+  before: Summary | null;
+  idleMinutes: number;
+  agent: string;
+  clearAgent: () => void;
+}) {
+  const note = (code: string, body: React.ReactNode) => (
+    <section className="cp-s">
+      <h3>{t("co.ms.releases")}</h3>
+      <div className="cp-clear" data-releases={code}>
+        {body}
+      </div>
+    </section>
+  );
+  if (agent)
+    return note(
+      "agent",
+      <>
+        <p>{t("co.ms.releases.agent")}</p>
+        <button type="button" className={buttonClass()} onClick={clearAgent}>
+          {t("co.ms.releases.project")}
+        </button>
+      </>,
+    );
+  const why = now.releasesFailed;
+  if (why)
+    return note(
+      why,
+      <p>
+        {t("co.ms.none")}. {t(`co.ms.releases.${why}`)}{" "}
+        {(why === "signin" || why === "access") && (
+          <a className="co-link" href={GITHUB_SETTINGS}>
+            {t("co.ms.releases.settings")}
+          </a>
+        )}
+      </p>,
+    );
+  if (!now.releases?.count)
+    return note(
+      now.releases ? "empty" : "uncounted",
+      <p>
+        {t("co.ms.none")}.{" "}
+        {t(`co.ms.releases.${now.releases ? "empty" : "uncounted"}`)}
+      </p>,
+    );
+  return (
+    <Cards
+      t={t}
+      head="co.ms.releases"
+      sub="co.ms.releases.sub"
+      measures={RELEASES}
+      now={now}
+      before={before}
+      idleMinutes={idleMinutes}
+    />
+  );
+}
+
 const WAITING: Measure[] = [
   {
     key: "person",
@@ -93,6 +177,7 @@ const WAITING: Measure[] = [
 function Cards({
   t,
   head,
+  sub,
   measures,
   now,
   before,
@@ -100,6 +185,7 @@ function Cards({
 }: {
   t: T;
   head: string;
+  sub?: string;
   measures: Measure[];
   now: Summary;
   before: Summary | null;
@@ -108,6 +194,7 @@ function Cards({
   return (
     <section className="cp-s">
       <h3>{t(head)}</h3>
+      {sub && <p className="cp-sub">{t(sub)}</p>}
       <dl className="cp-ms">
         {measures.map((m) => {
           const value = m.read(now);
@@ -131,12 +218,24 @@ function Cards({
                   <dd>
                     <b data-value="">{value}</b>
                   </dd>
-                  {was !== undefined && (
+                  {was !== undefined ? (
                     <dd data-before="">{t("co.ms.before", { value: was })}</dd>
+                  ) : (
+                    m.key === "lead" &&
+                    before && (
+                      <dd data-before="none">
+                        {t("co.ms.before", { value: t("co.ms.before.none") })}
+                      </dd>
+                    )
                   )}
                   {m.note && <dd>{m.note(t, now)}</dd>}
                   {m.key === "idle" && (
-                    <dd>{t("co.ms.idle.n", { n: idleMinutes })}</dd>
+                    <dd>
+                      {t("co.ms.idle.n", { n: idleMinutes })}{" "}
+                      <a className="co-link" href={IDLE_SETTING}>
+                        {t("co.ms.idle.change")}
+                      </a>
+                    </dd>
                   )}
                 </>
               )}
@@ -205,6 +304,83 @@ function ByAgent({
   );
 }
 
+function Pickers({
+  t,
+  day,
+  week,
+  thisWeek,
+  picked,
+  projects,
+  agents,
+  set,
+  pickAgent,
+}: {
+  t: T;
+  day: Day;
+  week: string;
+  thisWeek: string;
+  picked: Picked;
+  projects: string[];
+  agents: string[];
+  set: (next: Partial<Picked>) => void;
+  pickAgent: (agent: string) => void;
+}) {
+  const options = (values: string[], chosen: string, all: string) => (
+    <>
+      <option value="">{t(all)}</option>
+      {[...new Set([...values, ...(chosen ? [chosen] : [])])].map((v) => (
+        <option key={v} value={v}>
+          {v}
+        </option>
+      ))}
+    </>
+  );
+  return (
+    <div className="cp-pick">
+      <button
+        type="button"
+        className={buttonClass()}
+        data-week-step="-1"
+        aria-label={t("co.ms.week.earlier")}
+        onClick={() => set({ week: stepWeek(week, -1) })}
+      >
+        ‹
+      </button>
+      <b data-week-range="">{range(day, week)}</b>
+      <button
+        type="button"
+        className={buttonClass()}
+        data-week-step="1"
+        aria-label={t("co.ms.week.later")}
+        disabled={week >= thisWeek}
+        onClick={() => set({ week: stepWeek(week, 1) })}
+      >
+        ›
+      </button>
+      <label>
+        {t("co.ms.project")}
+        <select
+          data-pick="project"
+          value={picked.project}
+          onChange={(e) => set({ project: e.target.value, agent: "" })}
+        >
+          {options(projects, picked.project, "co.ms.project.all")}
+        </select>
+      </label>
+      <label>
+        {t("co.ms.agent")}
+        <select
+          data-pick="agent"
+          value={picked.agent}
+          onChange={(e) => pickAgent(e.target.value)}
+        >
+          {options(agents, picked.agent, "co.ms.agent.all")}
+        </select>
+      </label>
+    </div>
+  );
+}
+
 export function MeasuresView({
   t,
   day,
@@ -248,66 +424,33 @@ export function MeasuresView({
     before,
     idleMinutes: d.weeks[week]?.idleMinutes ?? 0,
   };
-  const options = (values: string[], chosen: string, all: string) => (
-    <>
-      <option value="">{t(all)}</option>
-      {[...new Set([...values, ...(chosen ? [chosen] : [])])].map((v) => (
-        <option key={v} value={v}>
-          {v}
-        </option>
-      ))}
-    </>
-  );
   return (
     <div data-measures="" data-week={week}>
-      <div className="cp-pick">
-        <button
-          type="button"
-          className={buttonClass()}
-          data-week-step="-1"
-          aria-label={t("co.ms.week.earlier")}
-          onClick={() => set({ week: stepWeek(week, -1) })}
-        >
-          ‹
-        </button>
-        <b data-week-range="">{range(day, week)}</b>
-        <button
-          type="button"
-          className={buttonClass()}
-          data-week-step="1"
-          aria-label={t("co.ms.week.later")}
-          disabled={week >= d.thisWeek}
-          onClick={() => set({ week: stepWeek(week, 1) })}
-        >
-          ›
-        </button>
-        <label>
-          {t("co.ms.project")}
-          <select
-            data-pick="project"
-            value={picked.project}
-            onChange={(e) => set({ project: e.target.value, agent: "" })}
-          >
-            {options(projects, picked.project, "co.ms.project.all")}
-          </select>
-        </label>
-        <label>
-          {t("co.ms.agent")}
-          <select
-            data-pick="agent"
-            value={picked.agent}
-            onChange={(e) => pickAgent(e.target.value)}
-          >
-            {options(agents, picked.agent, "co.ms.agent.all")}
-          </select>
-        </label>
-      </div>
+      <Pickers
+        t={t}
+        day={day}
+        week={week}
+        thisWeek={d.thisWeek}
+        picked={picked}
+        projects={projects}
+        agents={agents}
+        set={set}
+        pickAgent={pickAgent}
+      />
       <p className="cp-sub">
         {week === d.thisWeek && `${t("co.ms.soFar")} `}
         {t("co.ms.local")}
       </p>
       {d.weeks[week] ? (
         <>
+          <Releases
+            t={t}
+            now={now}
+            before={before}
+            idleMinutes={cards.idleMinutes}
+            agent={picked.agent}
+            clearAgent={() => set({ agent: "" })}
+          />
           <Cards {...cards} head="co.ms.tokens" measures={TOKENS} />
           <Cards {...cards} head="co.ms.waiting" measures={WAITING} />
           {!picked.agent && now.rows.length > 0 && (

@@ -765,7 +765,11 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
         timeout: 20_000,
       });
       await shown(p);
-      await btn(p, "scout").tap();
+      const openFromMenu = async () => {
+        await row(p, "scout").locator('[data-act="row-more"]').tap();
+        await p.getByRole("menuitem", { name: "Details" }).tap();
+      };
+      await openFromMenu();
       await det(p).waitFor();
       expect(await det(p).getAttribute("class")).toContain("den-sheet");
       const box = (await det(p).boundingBox())!;
@@ -777,7 +781,7 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       await p.locator(".den-svp-scrim").tap({ position: { x: 10, y: 10 } });
       await det(p).waitFor({ state: "detached" });
       for (let i = 0; i < 6; i++) {
-        await btn(p, "scout").tap();
+        await openFromMenu();
         await det(p).waitFor();
         await p.locator(".den-svp-scrim").tap({ position: { x: 10, y: 10 } });
         await det(p).waitFor({ state: "detached" });

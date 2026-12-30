@@ -235,7 +235,8 @@ describe("which failed messages ring the bell (issue 2886)", () => {
 
   it("shows a decision's note, and drops the from line when there is none", () => {
     const decided = { kind: "request_changes", version: 2 };
-    expect(previewOf(comment("Use green", decided))).toBe("Use green");
+    const note = "Use green";
+    expect(previewOf(comment(note, decided))).toBe(note);
     expect(previewOf(comment("", decided)).startsWith("from:")).toBe(false);
   });
 

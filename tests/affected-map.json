@@ -43,6 +43,15 @@
       "src/outbox/bell.ts",
       "src/ui/server/outbox-bell.ts"
     ],
+    "tests/unit/server/agent-held-302.browser.test.ts": [
+      "src/ui/server/public/agent-card.js",
+      "src/ui/server/public/agents-phone.js",
+      "src/page-frame/ui/shell.js"
+    ],
+    "tests/unit/server/agent-card-302.browser.test.ts": [
+      "src/ui/server/public/agent-card.js",
+      "src/ui/server/public/agents-phone.js"
+    ],
     "tests/unit/server/stop-watching-3131.browser.test.ts": [
       "src/page-frame/ui/allow-choice.js",
       "src/approvals/stop-watch.ts",
@@ -1729,6 +1738,7 @@
       "when": [
         "src/gate/ui/gate-chip.js",
         "src/ui/server/public/agent-bands.js",
+        "src/ui/server/public/agent-card.js",
         "src/ui/server/public/agent-groups.js",
         "src/ui/server/public/agent-helpers.js",
         "src/ui/server/public/agent-hub-work.js",
@@ -1774,7 +1784,9 @@
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -2515,7 +2527,9 @@
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -2727,7 +2741,9 @@
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -2951,7 +2967,9 @@
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -3234,7 +3252,9 @@
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -3626,7 +3646,9 @@
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -4272,7 +4294,9 @@
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -5999,8 +6023,25 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/ui/server/public/agent-card.js",
+        "src/ui/server/public/agents-phone.js"
+      ],
+      "run": ["tests/unit/server/agent-card-302.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/ui/server/agent-link-routes.ts"],
       "run": ["tests/unit/server/agent-deep-link.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/agent-card.js",
+        "src/ui/server/public/agents-phone.js"
+      ],
+      "run": ["tests/unit/server/agent-held-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

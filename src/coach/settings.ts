@@ -58,6 +58,7 @@ export interface CoachSettings {
   judge: JudgeSettings;
   run_at: string;
   triage?: boolean;
+  idle_minutes?: number;
 }
 
 export const COACH_ROW = "agents.coach";
@@ -121,7 +122,7 @@ function checkJudge(raw: unknown): JudgeSettings {
   return out;
 }
 
-const KEYS = new Set([...Object.keys(COACH_DEFAULTS), "triage"]);
+const KEYS = new Set([...Object.keys(COACH_DEFAULTS), "triage", "idle_minutes"]);
 const FINDING_KEYS = Object.keys(
   FINDING_DEFAULTS,
 ) as (keyof FindingThresholds)[];
@@ -190,13 +191,13 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
     };
   if (typeof raw !== "object" || Array.isArray(raw))
     throw new Error(
-      `agents.coach: a map of settings (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, run_at, triage, findings, judge) (got ${JSON.stringify(raw)})`,
+      `agents.coach: a map of settings (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, run_at, triage, idle_minutes, findings, judge) (got ${JSON.stringify(raw)})`,
     );
   const r = raw as Record<string, unknown>;
   for (const k of Object.keys(r))
     if (!KEYS.has(k))
       throw new Error(
-        `agents.coach.${k}: not a Coach setting (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, run_at, triage, findings, judge)`,
+        `agents.coach.${k}: not a Coach setting (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, run_at, triage, idle_minutes, findings, judge)`,
       );
   const out = {
     ...COACH_DEFAULTS,
@@ -222,8 +223,12 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
     out.release_lead = agentId(r.release_lead);
   if (r.run_at !== undefined) out.run_at = runAt(r.run_at);
   if (r.triage !== undefined) out.triage = flag("triage", r.triage);
+  if (r.idle_minutes !== undefined && r.idle_minutes !== null)
+    out.idle_minutes = idleMinutes(r.idle_minutes);
   return out;
 }
+
+const idleMinutes = (v: unknown) => wholeIn("idle_minutes", v, 1, 240);
 
 function flag(name: string, v: unknown): boolean {
   if (typeof v !== "boolean")
@@ -257,6 +262,9 @@ export function userCoach(
       : {}),
     ...(own.triage !== undefined && own.triage !== null
       ? { triage: flag("triage", own.triage) }
+      : {}),
+    ...(own.idle_minutes !== undefined && own.idle_minutes !== null
+      ? { idle_minutes: idleMinutes(own.idle_minutes) }
       : {}),
     judge: { ...base.judge, enabled: judgeOn },
   };
@@ -315,32 +323,49 @@ export const patchCoachFlag = (name: "enabled" | "triage") =>
 
 export const patchCoachEnabled = patchCoachFlag("enabled");
 
-export function patchCoachRunAt(
-  user: Record<string, unknown>,
-  v: unknown,
-): { ok: true } | { ok: false; error: string } {
-  if (v !== null)
-    try {
-      runAt(v);
-    } catch (e) {
-      return { ok: false, error: (e as Error).message };
-    }
-  const agents = { ...((user.agents as object | undefined) ?? {}) } as Record<
-    string,
-    unknown
-  >;
-  const coach = { ...((agents.coach as object | undefined) ?? {}) } as Record<
-    string,
-    unknown
-  >;
-  if (v === null) delete coach.run_at;
-  else coach.run_at = v;
-  if (Object.keys(coach).length) agents.coach = coach;
-  else delete agents.coach;
-  if (Object.keys(agents).length) user.agents = agents;
-  else delete user.agents;
-  return { ok: true };
+function patchCoachValue(
+  key: "run_at" | "idle_minutes",
+  check: (v: unknown) => unknown,
+) {
+  return (
+    user: Record<string, unknown>,
+    v: unknown,
+  ): { ok: true } | { ok: false; error: string } => {
+    if (v !== null)
+      try {
+        check(v);
+      } catch (e) {
+        return { ok: false, error: (e as Error).message };
+      }
+    const agents = { ...((user.agents as object | undefined) ?? {}) } as Record<
+      string,
+      unknown
+    >;
+    const coach = {
+      ...((agents.coach as object | undefined) ?? {}),
+    } as Record<string, unknown>;
+    if (v === null) delete coach[key];
+    else coach[key] = v;
+    if (Object.keys(coach).length) agents.coach = coach;
+    else delete agents.coach;
+    if (Object.keys(agents).length) user.agents = agents;
+    else delete user.agents;
+    return { ok: true };
+  };
 }
+
+export const patchCoachRunAt = patchCoachValue("run_at", runAt);
+export const patchCoachIdleMinutes = patchCoachValue(
+  "idle_minutes",
+  idleMinutes,
+);
+
+export const COACH_VALUE_KEYS = [
+  "agents.coach.enabled",
+  "agents.coach.run_at",
+  "agents.coach.idle_minutes",
+  "agents.coach.triage",
+] as const;
 
 export const COACH_RELEASE_KEYS = [
   "agents.coach.release_repos",
@@ -350,6 +375,7 @@ export const COACH_RELEASE_KEYS = [
 export const COACH_FIELDS = [
   { key: "agents.coach.enabled", patch: patchCoachEnabled },
   { key: "agents.coach.run_at", patch: patchCoachRunAt },
+  { key: "agents.coach.idle_minutes", patch: patchCoachIdleMinutes },
   { key: "agents.coach.triage", patch: patchCoachFlag("triage") },
   ...(["release_repos", "release_lead"] as const).map((k) => ({
     key: `agents.coach.${k}`,
