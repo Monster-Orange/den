@@ -3715,22 +3715,12 @@
     later: {},
     answered: {},
     busy: false,
-    css: null,
     polling: false,
   };
   function apCss() {
-    if (ap.css) return ap.css;
-    ap.css = new Promise(function (done) {
-      if (document.querySelector('link[href="/persona-ui.css"]')) return done();
-      var l = document.createElement("link");
-      l.rel = "stylesheet";
-      l.href = "/persona-ui.css";
-      l.onload = l.onerror = function () {
-        done();
-      };
-      document.head.appendChild(l);
+    return import("/page-kit/ui/dialog-den.js").then(function (m) {
+      return m.approvalSheet();
     });
-    return ap.css;
   }
   var kitTime = null;
   try {
@@ -3875,6 +3865,17 @@
   function apLater() {
     if (ap.shown) ap.later[ap.shown.id] = 1;
     apClose();
+  }
+  function apHeldBack(a) {
+    return a.id !== ap.asked && !!ap.holds && !!ap.holds(a);
+  }
+  function approvalHold(holds) {
+    ap.holds = holds;
+  }
+  function openApproval(id) {
+    delete ap.later[id];
+    ap.asked = id;
+    apPoll();
   }
   function apClose() {
     ap.shown = null;
@@ -4085,23 +4086,16 @@
     });
   }
   function apSignin(b) {
-    if (b && b.code === "signin_to_approve" && b.waiting > 0)
-      showBanner("approvals", {
-        title: t("ap.signin.title"),
-        text: t("ap.signin"),
-        action: {
-          label: t("ap.signin.btn"),
-          run: function () {
-            location.assign(
-              "/signin?again=1&next=" +
-                encodeURIComponent(
-                  location.pathname + location.search + location.hash,
-                ),
-            );
-          },
-        },
-      });
-    else hideBanner("approvals");
+    ap.signin = b && b.code === "signin_to_approve" && b.waiting > 0;
+    if (!ap.signin) return hideBanner("approvals");
+    choiceUi().then(
+      function (c) {
+        if (ap.signin) c.signin(b, t, showBanner);
+      },
+      function () {
+        apChoice = null;
+      },
+    );
   }
   window.addEventListener("den:approvals-poll", function () {
     apPoll();
@@ -4116,10 +4110,13 @@
         apSignin(b);
         var list = (b && b.ok && b.pending) || [];
         var open = list.filter(function (a) {
-          return !ap.later[a.id] && !ap.answered[a.id];
+          return !ap.later[a.id] && !ap.answered[a.id] && !apHeldBack(a);
         });
         if (!open.length) return apClose();
         var cur =
+          open.filter(function (a) {
+            return a.id === ap.asked;
+          })[0] ||
           (ap.shown &&
             open.filter(function (a) {
               return a.id === ap.shown.id;
@@ -4708,6 +4705,8 @@
     unregisterCommand: unregisterCommand,
     commands: commands,
     openMenu: openMenu,
+    approvalHold: approvalHold,
+    openApproval: openApproval,
     topLayer: { show: topShow, hide: topHide },
     setServicePanel: setServicePanel,
     openServicePanel: function (id, opener) {

@@ -3,6 +3,7 @@ import {
   readConversationPage,
   type ConversationPage,
 } from "../shared/agents/conversation-view.js";
+import { readConversations } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
   agentHelpers,
@@ -33,12 +34,23 @@ export function readingRoute(
 
 type Unsupported = { supported: false; reason: "runtime" | "no_record" };
 
+type Began = { freshAt?: number; handoff?: true };
+
+function began(stateDir: string, rec: ReturnType<typeof agentRecord>): Began {
+  const now = readConversations(stateDir, rec).at(-1);
+  if (now?.why !== "fresh" && now?.why !== "rotation") return {};
+  return {
+    freshAt: Date.parse(now.from),
+    ...(now.why === "rotation" ? { handoff: true } : {}),
+  };
+}
+
 async function readFor(
   d: AgentsResolved,
   id: string,
   ws: string,
   q: URLSearchParams,
-): Promise<({ supported: true } & ConversationPage) | Unsupported> {
+): Promise<({ supported: true } & ConversationPage & Began) | Unsupported> {
   const rec = agentRecord(d, id, ws);
   const rt = getRuntime(rec.runtime);
   if (!rt?.conversationFile) return { supported: false, reason: "runtime" };
@@ -51,6 +63,7 @@ async function readFor(
   try {
     return {
       supported: true,
+      ...began(d.stateDir(), rec),
       ...readConversationPage(file, {
         ...(before !== null && /^\d+$/.test(before)
           ? { before: Number(before) }

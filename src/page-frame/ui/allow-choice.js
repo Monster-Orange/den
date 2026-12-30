@@ -224,3 +224,21 @@ export function said(reply, a, t, what, toast) {
     : t("ap.dontAsk.link", { kind: label });
   said.el.append(link);
 }
+
+export function signin(b, t, showBanner) {
+  showBanner("approvals", {
+    title: t("ap.signin.title"),
+    text: t("ap.signin"),
+    action: {
+      label: t("ap.signin.btn"),
+      run: function () {
+        location.assign(
+          "/signin?again=1&next=" +
+            encodeURIComponent(
+              location.pathname + location.search + location.hash,
+            ),
+        );
+      },
+    },
+  });
+}

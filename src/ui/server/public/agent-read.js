@@ -19,16 +19,47 @@ const node = (tag, cls, text) => {
 const urlOf = (r) =>
   `/api/workspaces/${encodeURIComponent(r.workspace)}/agents/${encodeURIComponent(r.agent)}/conversation`;
 
+const DID = {
+  Read: "read",
+  Edit: "changed",
+  MultiEdit: "changed",
+  NotebookEdit: "changed",
+  Write: "changed",
+  Bash: "ran",
+};
+
 function steps(items) {
   const d = node("details", "agread-steps");
   d.dataset.agread = "steps";
   d.dataset.id = items[0].id;
-  d.append(node("summary", "", t("ag.read.steps", { n: items.length })));
+  const seen = { read: new Set(), changed: new Set(), ran: new Set() };
+  for (const i of items) {
+    const k = DID[i.tool];
+    if (k) seen[k].add(k === "ran" ? i.id : i.text);
+  }
+  const did = Object.entries(seen)
+    .map(([k, all]) => [k, all.size])
+    .filter(([, count]) => count);
+  for (const [k, count] of did) d.dataset[k] = String(count);
+  d.dataset.steps = String(items.length);
+  const said = did
+    .map(([k, count]) => t(`ag.read.did.${k}`, { n: count }))
+    .join(", ");
+  d.append(
+    node(
+      "summary",
+      "",
+      [t("ag.read.steps", { n: items.length }), said]
+        .filter(Boolean)
+        .join(" · "),
+    ),
+  );
   for (const i of items)
     d.append(node("div", "agread-step", `${i.tool} ${i.text}`));
   return d;
 }
 
+const LINE_MAX = 80;
 const FROM = {
   hub: "ag.read.from.hub",
   den: "ag.read.from.den",
@@ -47,15 +78,16 @@ const WHY = {
   "taken-back": "ag.read.why.takenBack",
 };
 
-const clock = (at) =>
-  formatTime(new Date(at).toISOString(), { style: "time" });
+const clock = (at) => formatTime(new Date(at).toISOString(), { style: "time" });
 
 function folded(i) {
   const kind = i.from?.kind ?? "unknown";
   const d = node("details", "agread-in");
   d.dataset.from = kind;
   d.dataset.id = i.id;
-  const first = i.text.split("\n")[0].slice(0, 80);
+  const all = i.text.split("\n")[0];
+  const first =
+    all.length > LINE_MAX ? `${all.slice(0, LINE_MAX - 1)}…` : all;
   const line = node("span", "agread-first");
   if (kind === "agent")
     line.append(
@@ -63,7 +95,9 @@ function folded(i) {
       ` ${first}`,
     );
   else if (kind === "summary")
-    line.textContent = i.at ? `${t(FROM[kind])} · ${clock(i.at)}` : t(FROM[kind]);
+    line.textContent = i.at
+      ? `${t(FROM[kind])} · ${clock(i.at)}`
+      : t(FROM[kind]);
   else line.textContent = `${t(FROM[kind] ?? FROM.unknown)} ${first}`;
   const summary = node("summary", "");
   summary.append(line);
@@ -139,11 +173,33 @@ function message(view, i, lastDone) {
   return d;
 }
 
+function handoffLine(i) {
+  const d = folded(i);
+  d.dataset.agread = "handoff";
+  d.querySelector(".agread-first").textContent = t("ag.read.from.handoff");
+  return d;
+}
+
+function freshMark(view) {
+  const mark = node(
+    "p",
+    "agread-mark",
+    t("ag.read.fresh", { time: clock(view.freshAt) }),
+  );
+  mark.dataset.agread = "fresh";
+  return [mark, node("p", "agread-quiet", t("ag.read.freshNote"))];
+}
+
 function blocks(view, items) {
   const lastDone = items.findLast(
     (i) => i.from?.kind === "you" && i.state === "delivered",
   );
-  const out = [];
+  const fromStart = view.older === null && !!view.freshAt;
+  const handoff =
+    fromStart && view.handoff && items[0]?.from?.kind === "den"
+      ? items[0]
+      : null;
+  const out = fromStart ? freshMark(view) : [];
   let run = [];
   const flush = () => {
     if (run.length) out.push(steps(run));
@@ -153,7 +209,7 @@ function blocks(view, items) {
     if (i.kind === "tool") run.push(i);
     else {
       flush();
-      out.push(message(view, i, lastDone));
+      out.push(i === handoff ? handoffLine(i) : message(view, i, lastDone));
     }
   flush();
   for (const m of view.pending) out.push(bubble(view, m, true));
@@ -193,7 +249,7 @@ function merge(view, items) {
   view.items = new Map([...view.items].sort(byPlace));
 }
 
-function showTerminal(p, on) {
+export function showTerminal(p, on) {
   const view = p.read;
   view.terminal = on;
   p.el.toggleAttribute("data-reading", !on);
@@ -241,7 +297,7 @@ function start(p) {
   why.dataset.agread = "why";
   const term = p.el.querySelector("[data-term]");
   term.before(box);
-  term.append(why);
+  p.el.insertBefore(why, p.composer?.el ?? p.el.querySelector(".agto"));
   p.read = {
     box,
     why,
@@ -272,13 +328,67 @@ async function loadOlder(p) {
   view.loadingOlder = false;
 }
 
+function holdSend(p) {
+  const form = p.el.querySelector("form");
+  if (!form || form === p.read.form) return;
+  p.read.form = form;
+  form.addEventListener(
+    "submit",
+    (e) => {
+      if (!p.read.lost) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+}
+
+function setLost(p, lost) {
+  const view = p.read;
+  if (!lost && !view.lost) return;
+  holdSend(p);
+  const send = p.el.querySelector('form button[type="submit"]');
+  if (send) send.disabled = lost;
+  if (lost) {
+    if (!view.line) {
+      view.line = node(
+        "p",
+        "agread-lost",
+        view.readAt
+          ? t("ag.read.lost", {
+              time: formatTime(new Date(view.readAt).toISOString(), {
+                style: "time",
+              }),
+            })
+          : t("ag.read.lostNow"),
+      );
+      view.line.dataset.agread = "lost";
+      view.line.setAttribute("role", "status");
+      p.el.insertBefore(view.line, view.form ?? null);
+      refit(p);
+    }
+  } else {
+    view.line?.remove();
+    view.line = null;
+    refit(p);
+  }
+  p.el.toggleAttribute("data-lost", lost);
+  view.lost = lost;
+}
+
 async function load(p) {
   const view = p.read;
-  const page = await api(view.url).catch(() => null);
+  const page = await api(view.url).catch((e) => {
+    if (!p.closed && (e?.network || e?.status >= 502)) setLost(p, true);
+    return null;
+  });
   if (p.closed || !page) return;
+  view.readAt = Date.now();
+  setLost(p, false);
   view.why.textContent = page.supported
     ? ""
     : t("ag.read.cant", { runtime: view.runtime });
+  oneLineBox(p);
   if (!page.supported) {
     p.el.removeAttribute("data-reading");
     view.toggle?.remove();
@@ -287,6 +397,8 @@ async function load(p) {
   const first = !view.loaded;
   view.loaded = true;
   if (first) view.older = page.older;
+  view.freshAt = page.freshAt;
+  view.handoff = page.handoff;
   merge(view, page.items);
   view.pending = page.pending ?? [];
   const seen = JSON.stringify([
@@ -296,7 +408,6 @@ async function load(p) {
   const changed = seen !== view.seen;
   view.seen = seen;
   if (!view.terminal) p.el.setAttribute("data-reading", "");
-  oneLineBox(p);
   paintToggle(p);
   if (first || changed) draw(view, first);
 }
@@ -305,14 +416,17 @@ function tick(p) {
   clearTimeout(p.read.timer);
   if (p.closed || !p.el.isConnected) return;
   p.read.timer = setTimeout(async () => {
-    if (!document.hidden && p.el.offsetParent) await load(p);
+    if (!document.hidden && p.el.offsetParent) {
+      await load(p);
+      p.read.onTick?.();
+    }
     tick(p);
   }, EVERY_MS);
 }
 
 export function paintReading(r, p) {
   if (!p.read) start(p);
-  p.read.runtime = r.runtime;
+  p.read.runtime = r.runtimeLabel || r.runtime;
   p.read.agent = r.agent;
   const url = urlOf(r);
   if (p.read.url !== url) {
@@ -322,17 +436,26 @@ export function paintReading(r, p) {
 }
 
 const CSS = `
-.agread,.agread-why{display:none}
+.agread,.agread-why,.agread-lost,.phs{display:none}
 @media (pointer:coarse) and (max-width:480px){
-.pane[data-reading] .agread{display:block;grid-row:2;grid-column:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px 12px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.pane[data-reading] .agread{display:block;grid-row:2;grid-column:1;min-height:0;overflow-y:auto;overflow-x:hidden;background:var(--bg);padding:12px 16px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
 .pane[data-reading] .term{grid-row:2;grid-column:1;visibility:hidden;pointer-events:none}
-.pane:not([data-reading]) .term:has(.agread-why:not(:empty)){grid-template-rows:minmax(0,1fr) auto}
-.pane:not([data-reading]) .agread-why:not(:empty){display:block;margin:0;padding:8px 12px;color:var(--muted)}
+.pane .agread-why:not(:empty){display:block;margin:0;padding:8px 12px;font:14px/1.4 var(--sans);color:var(--muted);background:var(--surface);border-top:1px solid var(--border)}
+.pane .agread-lost{display:block;margin:0;padding:8px 12px;font-size:14px;line-height:1.4;border-top:1px solid var(--border);background:color-mix(in srgb,var(--warn) 12%,var(--surface))}
 .agread pre,.agread-wide{overflow-x:auto;max-width:100%;font-size:14px}
 .agread pre{white-space:pre;overflow-wrap:normal;padding:8px;border:1px solid var(--border);border-radius:6px}
 .agread table{border-collapse:collapse}
 .agread th,.agread td{border:1px solid var(--border);padding:4px 8px;white-space:nowrap}
-.agread summary{min-height:44px;display:flex;align-items:center;color:var(--muted)}
+.agread-mark{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.agread-mark::before,.agread-mark::after{content:"";flex:1;border-top:1px solid var(--border)}
+.agread-quiet{font-size:14px;color:var(--muted);text-align:center}
+.agread details{margin:0 0 12px}
+.agread details+details{margin-top:-12px}
+.agread details+details>summary{border-top:0}
+.agread summary{min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;border-block:1px solid var(--border);font-size:14px;color:var(--muted)}
+.agread summary::-webkit-details-marker{display:none}
+.agread summary::before{content:"›";font-size:18px;width:10px;flex:none}
+.agread details[open]>summary::before{transform:rotate(90deg)}
 .agread-step,.agread-full{font-size:14px;color:var(--muted);white-space:pre-wrap}
 .agread-full{font-size:15px;color:var(--text);padding:8px 0 4px 18px}
 .agread-first{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -343,7 +466,23 @@ const CSS = `
 .agread-state[data-state="failed"]{color:var(--bad)}
 .agread .agread-again{min-height:44px;min-width:44px}
 body[data-phone-agent] #agr .pane .bar2 :is(.agback,[data-act="more"]){position:relative;min-width:44px}
-body[data-phone-agent] #agr .pane[data-reading] .agc.agc-phone > .agc-in{min-height:44px}
+body[data-phone-agent] #agr .pane .agc.agc-phone > .agc-in{min-height:44px}
+body[data-phone-agent] #agr .pane .agc.agc-phone{padding-left:12px;padding-right:8px}
+body[data-phone-agent] #agr .pane .bar2 :is(.den-pc,.den-dot,.agtile,.sep,.wsn,.rt){display:none}
+body[data-phone-agent] #agr .pane .bar2 .where{font-family:var(--sans)}
+body[data-phone-agent] #agr .pane .phs{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.phdot{width:9px;height:9px;flex:none;border-radius:50%;background:var(--accent)}
+.phs[data-attn="needs"] .phdot{background:var(--warn)}
+.phs[data-attn="done"] .phdot{background:var(--ok)}
+.phs:is([data-attn="idle"],[data-attn="stopped"]) .phdot,.pane[data-lost] .phs .phdot{background:none;border:1.5px solid var(--muted)}
+.phs [data-ph-lost],.pane[data-lost] .phs [data-ph-word]{display:none}
+.pane[data-lost] .phs [data-ph-lost]{display:inline}
+body[data-phone-agent]:has(#agr .pane[data-lost]) [data-banner="net"]{display:none}
+body[data-phone-agent] #agr .pane .bar2 :is([data-act="more"],.agread-toggle:not([aria-pressed="true"])){border:0;background:none}
+body[data-phone-agent] #agr .pane .agc.agc-phone > .agc-in{height:44px;padding:9px 12px;line-height:24px;border-radius:12px}
+body[data-phone-agent] #agr .pane .agc-in::placeholder{color:var(--muted);opacity:1}
+body[data-phone-agent] #agr .pane .agc.agc-phone .agc-send{min-height:44px;align-self:flex-end;font-size:16px;font-weight:600}
+body[data-phone-agent] #agr .pane[data-pc] .bar2{border-bottom:1px solid var(--border)}
 body[data-phone-agent] #agr .pane .agc-send{position:relative}
 body[data-phone-agent] #agr .pane :is(.agback,[data-act="more"],.agc-send)::after{content:"";position:absolute;left:0;right:0;height:44px;top:50%;translate:0 -50%}
 body[data-phone-agent] #agr .pane .agc-send::after{top:auto;bottom:-2px;translate:none}
