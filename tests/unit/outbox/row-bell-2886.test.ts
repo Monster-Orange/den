@@ -8,7 +8,7 @@ import { failedBell } from "../../../src/outbox/bell.js";
 import type { OutboxMsg } from "../../../src/outbox/outbox.js";
 import { messagesOf, rowMessages } from "../../../src/outbox/row.js";
 import { sharedOutbox } from "../../../src/outbox/shared.js";
-import { startOutboxWithBell } from "../../../src/ui/server/outbox-bell.js";
+import { startOutbox } from "../../../src/ui/server/outbox-bell.js";
 import { cannotResumeWords } from "../../../src/shared/agents/cannot-resume.js";
 import { listedSessions } from "../../../src/sessions/session-routes.js";
 
@@ -177,7 +177,7 @@ describe("a den-claude agent's failed message reaches its row and the bell (issu
       stateDir: () => dir,
       connectExisting: async () => null,
     } as unknown as AgentsResolved;
-    startOutboxWithBell(() => d, dir);
+    startOutbox(() => d, dir);
     const outbox = sharedOutbox(d, dir);
     outbox.send(
       "rowbell-1",

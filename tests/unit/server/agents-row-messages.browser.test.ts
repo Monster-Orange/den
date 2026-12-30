@@ -186,7 +186,7 @@ describe.each(CASES)(
       expect(preview.lines).toBeLessThanOrEqual(2);
       expect(preview.said).toContain(FIRST_WORDS);
       const href = await p
-        .locator("#den-bell-pop .den-bell-row", {
+        .locator('#den-bell-pop [data-kind="waiting"][data-id]', {
           has: p.locator('[data-msg-why="expired"]'),
         })
         .locator('a[data-bell="open"]')
