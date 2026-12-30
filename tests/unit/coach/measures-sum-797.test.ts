@@ -35,6 +35,15 @@ const weeks = {
 } as never;
 
 describe("issue 797: what the Measures view adds up", () => {
+  it("the cache hit rate counts cache writes as input not read", () => {
+    const one = {
+      "2026-12-20": week({
+        a: { project: "north", tokens: { ...t(10, 80), cacheWrite: 10 } },
+      }),
+    };
+    expect(summarize(one, "2026-12-20", {}).hit).toBeCloseTo(0.8);
+  });
+
   it("all agents: sums, and one cache hit rate over all of them", () => {
     const s = summarize(weeks, "2026-12-20", {});
     expect(s.tokens?.input).toBe(40);
