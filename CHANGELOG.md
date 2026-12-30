@@ -15,6 +15,7 @@ config and manifest changes a distribution must make to move to it under
 - An agent can rehearse a database rollback before a deploy (issue 3401): `db_rollback_rehearse`, a held write that always asks. It builds the service's new image, fills a throwaway Postgres from a dump, runs the apply SQL files and then the undo SQL files, checks the schema is as before, and starts the image the service runs now against that copy. The running stack is not touched, and everything made is removed, at the next start of Den too.
 - `image_rollback_keep`, a held write that always asks, tags the image a service runs now so a bad deploy can go back to it. Den keeps the newest 3 per service; the card names any older tag it would remove.
 - The test slot log now says when a waiting ask starts being skipped, with a reason code, and when it comes back (issue 2976).
+- Den can give an agent's conversation as text, with secrets hidden: the server part of reading an agent on a phone (issue 302). An agent can read its own only.
 
 ### Changed
 
@@ -27,6 +28,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A message no longer waits for hours because an agent's own answer quoted a dialog's wording, such as Esc to cancel or a numbered list, above its input box (issue 2792).
+- After Den gives up on a restart, an agent whose old process is still running is listed as stopping, and nothing is typed into it (issue 241).
 - A stack's route file is no longer set aside when the edge reports a missing certificate that the file doesn't use, as could happen after undoing a shared-edge takeover (issue 2744).
 - On the Agents page, a Den agent that ran before but has no row now shows as "Not running" with Start, in place of an empty "This Den" band (issue 2257).
 - A Den set up with projects before anyone opened it no longer runs with no server agent and no word of it (issue 2257). Doctor warns when the server agent was never started (`server_agent`), and Settings › Updates starts with a server agent row: its state, and Start or Open on its page. Only a person can start it, as before. The server agent coming back after Den restarts is now under test.

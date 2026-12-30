@@ -277,6 +277,7 @@ export const FIXTURE_READ_DENY: readonly RegExp[] = [
   /\/hub[-_][^/]*$/,
   /^\/api\/web\//,
   /^\/api\/sessions\//,
+  /\/agents\/[^/]+\/conversation$/,
 ];
 
 export function fixtureScopeRefusal(
