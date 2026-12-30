@@ -38,6 +38,7 @@ function clone(commits: { at: number; tag?: string }[]): string {
       cwd: repo,
       env: { ...process.env, ...env },
       stdio: "ignore",
+      timeout: 30_000,
     });
   git(["init", "-q"]);
   for (const c of commits) {
