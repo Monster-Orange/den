@@ -2064,10 +2064,10 @@
       "Activado, cada agente que Den inicia en un proyecto conectado a Hub recibe el ciclo de entrega en sus instrucciones: documentos de requisitos en Hub, issues enlazados completos, revisión y comentarios en los hilos de Hub, estado desde git. Desactivado para todos los proyectos de aquí, salvo que un proyecto lo active. Llega a un agente en su próximo inicio.",
     "set.agents.hub_skills": "Habilidades desde Hub",
     "set.agents.hub_skills.d":
-      "Activado, que es lo predeterminado al enlazar un Hub: Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código solo se entrega cuando el propietario o un administrador de tu empresa la ha aprobado en Hub. Desactivado, Den no descarga ni entrega ninguna.",
-    "set.agents.hub_new_text_versions": "Versiones nuevas del texto",
+      "Activado, que es lo predeterminado al enlazar un Hub: Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión con código llega a los agentes cuando un propietario o administrador aprueba su código en Hub. Desactivado, Den no descarga ni entrega ninguna.",
+    "set.agents.hub_new_text_versions": "Versiones nuevas",
     "set.agents.hub_new_text_versions.d":
-      "Qué hace Den con una versión aprobada más nueva del texto de una persona compartida. Usarlas cuando se aprueban: un agente la toma en su próximo inicio. Preguntarme primero: Den mantiene al agente en la versión que tiene hasta que permitas la nueva. Una versión que pide más permisos siempre espera a que tú decidas. __DEN_CLI__ config hub.new_text_versions=auto",
+      "Qué hace Den con una versión aprobada más nueva de una persona o habilidad compartida. Usarlas cuando se aprueban: un agente la toma en su próximo inicio. Preguntarme primero: los agentes conservan la versión que tienen hasta que permitas la nueva, sea de texto o de código. __DEN_CLI__ config hub.new_text_versions=auto",
     "set.agents.hub_new_text_versions.o.auto": "Usarlas cuando se aprueban",
     "set.agents.hub_new_text_versions.o.ask": "Preguntarme primero",
     "set.agents.hub_delivery_max_queue_days":
@@ -2234,6 +2234,31 @@
     "ag.back": "Volver",
     "ag.stopAsk.title": "¿Detener {id}?",
     "ag.stopAsk.message": "Sigue detenido hasta que lo reanudes.",
+    "ag.read.label": "Conversación",
+    "ag.read.terminal": "Terminal",
+    "ag.read.steps": "{n} pasos",
+    "ag.read.unknown": "Remitente desconocido:",
+    "ag.read.empty": "Todavía no hay nada. Escribe el primer mensaje abajo.",
+    "ag.read.cant": "Den no puede leer la conversación de {runtime}, así que esta es su terminal.",
+    "ag.read.from.you": "Dijiste:",
+    "ag.read.from.agent": "{name} escribió:",
+    "ag.read.from.hub": "Hub:",
+    "ag.read.from.den": "Den:",
+    "ag.read.from.summary": "Resumen de los mensajes anteriores",
+    "ag.read.state.waiting": "En espera",
+    "ag.read.state.delivered": "Entregado",
+    "ag.read.state.unconfirmed": "Enviado, sin confirmar",
+    "ag.read.state.failed": "No se entregó",
+    "ag.read.state.failedWhy": "No se entregó: {why}",
+    "ag.read.again": "Enviar de nuevo",
+    "ag.read.why.unconfirmed": "no se pudo confirmar",
+    "ag.read.why.removed": "el agente fue eliminado",
+    "ag.read.why.notResumable": "el agente no se puede reanudar",
+    "ag.read.why.replaced": "el agente fue reemplazado",
+    "ag.read.why.noRoute": "Den no pudo entregarlo",
+    "ag.read.why.expired": "esperó demasiado",
+    "ag.read.why.declined": "el agente lo rechazó",
+    "ag.read.why.takenBack": "fue retirado",
     "ag.keys.show": "Teclas del terminal",
     "ag.keys.hide": "Ocultar teclas del terminal",
     "ag.keys.esc": "Escape",
@@ -3662,6 +3687,59 @@
     "pe.hub.empty": "Nadie ha compartido una persona contigo todavía.",
     "pe.hub.new": "Nueva persona en Hub",
     "pe.hub.open": "Abrir en Hub",
+    "set.agents.hub_skill_waits": "Versiones de habilidades en espera",
+    "set.agents.hub_skill_waits.d":
+      "Versiones de habilidades de Hub que esperan tu permiso o una aprobación en Hub.",
+    "set.hsw.on": "en v{m}",
+    "set.hsw.waitOn.allow":
+      "La versión {n} espera tu permiso. Hasta entonces los agentes usan la versión {m}.",
+    "set.hsw.wait.allow": "La versión {n} espera tu permiso.",
+    "set.hsw.waitOn.hub":
+      "La versión {n} espera a que un propietario o administrador apruebe su código en Hub. Hasta entonces los agentes usan la versión {m}.",
+    "set.hsw.wait.hub":
+      "La versión {n} espera a que un propietario o administrador apruebe su código en Hub.",
+    "set.hsw.waitOn.uncovered":
+      "La versión {n} no se puede usar: su aprobación en Hub no cubre {file}. Hace falta una versión nueva en Hub. Los agentes siguen usando la versión {m}.",
+    "set.hsw.wait.uncovered":
+      "La versión {n} no se puede usar: su aprobación en Hub no cubre {file}. Hace falta una versión nueva en Hub.",
+    "set.hsw.waitOn.unreadable":
+      "La versión {n} no se puede usar: __DEN_TITLE__ no puede leer sus archivos. Los agentes siguen usando la versión {m}.",
+    "set.hsw.wait.unreadable":
+      "La versión {n} no se puede usar: __DEN_TITLE__ no puede leer sus archivos.",
+    "set.hsw.text": "Solo texto.",
+    "set.hsw.approved":
+      "Añade código, aprobado en Hub por un propietario o administrador.",
+    "set.hsw.code": "Añade código.",
+    "set.hsw.changed": "Cambiados: {files}",
+    "set.hsw.added": "añadidos: {files}",
+    "set.hsw.more": "y {k} más",
+    "set.hsw.allow": "Permitir…",
+    "set.hsw.open": "Abrir en Hub",
+    "set.hsw.approve": "Aprobar en Hub",
+    "set.hsw.empty":
+      "No hay nada en espera. Los agentes usan la versión aprobada más reciente de cada habilidad.",
+    "set.hsw.loading": "Cargando…",
+    "set.hsw.unreachable":
+      "No se pudo contactar con Hub, así que esta lista puede estar desactualizada. Los agentes conservan las versiones que tienen.",
+    "set.hsw.retry": "Reintentar",
+    "set.hsw.allowed":
+      "{name} v{n} está permitida. Los agentes la toman en su próximo inicio.",
+    "ap.do.hub_skill_allow": "{name} v{version} añade código",
+    "ap.do.hub_skill_allow.text": "{name} v{version} tiene texto nuevo",
+    "crit.k.hub_skill_allow":
+      "Permitir una versión nueva de una habilidad de Hub",
+    "ap.det.hub_skill_allow.changed": "Cambiados: {files}.",
+    "ap.det.hub_skill_allow.added": "Añadidos: {files}.",
+    "ap.det.hub_skill_allow.changes": "Ver los cambios en Hub ↗",
+    "ap.det.hub_skill_allow.code":
+      "Un propietario o administrador aprobó este código en Hub. Los agentes pueden ejecutarlo al usar la habilidad.",
+    "ap.det.hub_skill_allow.text":
+      "Solo cambia el texto. No trae código ni pide permisos nuevos.",
+    "ap.det.hub_skill_allow.until":
+      "Hasta que la permitas, los agentes usan v{on}. Una vez permitida, cada agente toma v{version} en su próximo inicio.",
+    "ap.det.hub_skill_allow.then":
+      "Una vez permitida, cada agente toma v{version} en su próximo inicio.",
+    "ap.det.hub_skill_allow.here": "Se pregunta solo en este Den.",
     "pe.hub.onlyYou": "Solo tú",
     "pe.hub.team": "Gente elegida",
     "pe.hub.everyone": "Todos",

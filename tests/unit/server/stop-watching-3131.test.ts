@@ -281,6 +281,18 @@ describe("issue 3131: stop watching from the card", () => {
     expect(install.watch).toEqual(["repo:api"]);
   });
 
+  it("a deny keeps the watch, whatever choice comes with it", async () => {
+    const a = await ask();
+    const done = await post(
+      `/api/approvals/${a.id}/decide`,
+      { decision: "deny", choices: { stop_watching: true } },
+      false,
+    );
+    expect(done.state).toBe("denied");
+    expect(done.stopWatch).toBeUndefined();
+    expect(install.watch).toEqual(["repo:api"]);
+  });
+
   it("an agent can't press it", async () => {
     const a = await ask();
     const tried = await decide(a.id, true, true);
