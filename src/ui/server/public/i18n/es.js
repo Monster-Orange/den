@@ -4694,7 +4694,7 @@
     "co.ms.agent": "Agente",
     "co.ms.agent.all": "Todos los agentes",
     "co.ms.soFar": "Esta semana hasta ahora.",
-    "co.ms.local": "Se cuenta aquí mismo. No se envía nada.",
+    "co.ms.local": "Se calcula aquí mismo. No se envía nada.",
     "co.ms.tokens": "Tokens",
     "co.ms.waiting": "Tiempo de espera",
     "co.ms.input": "Entrada",
