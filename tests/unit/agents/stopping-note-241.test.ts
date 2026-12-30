@@ -33,7 +33,11 @@ async function gaveUp(): Promise<Rig> {
   r.made[0].emit("\x1b[2J\x1b[H──────────\r\n❯ \r\n──────────\r\n");
   await expect(
     restartAgent(resolveAgentsDeps(r.deps), "planner", "north", "now"),
-  ).rejects.toMatchObject({ code: "refused" });
+  ).rejects.toBeInstanceOf(Error);
+  const after = JSON.parse(
+    fs.readFileSync(path.join(r.stateDir, "agents", "planner.json"), "utf-8"),
+  ) as { restartFailed?: { at: string } };
+  expect(after.restartFailed?.at).toEqual(expect.any(String));
   return r;
 }
 
