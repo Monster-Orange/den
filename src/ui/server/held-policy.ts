@@ -84,5 +84,5 @@ export function heldPolicyDeps(o: {
       ),
     };
   };
-  return { policy, dontAsk, stopWatch, settings };
+  return { policy, savers: { dontAsk, stopWatch }, settings };
 }

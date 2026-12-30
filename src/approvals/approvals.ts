@@ -1,6 +1,5 @@
-import type { SettingCategory } from "./approval-policy.js";
-import { DONT_ASK, type CardWhy } from "./dont-ask.js";
-import { STOP_WATCHING, type StopWatchAt } from "./stop-watch.js";
+import type { CardWhy } from "./dont-ask.js";
+import { SAVE_CHOICES, savesOf, type CardSaves } from "./stop-watch.js";
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -138,7 +137,7 @@ export interface DetailKeyRec {
   vars?: Readonly<Record<string, string>>;
 }
 
-export interface Approval {
+export interface Approval extends CardSaves {
   id: string;
   actor: string;
   agent?: string;
@@ -153,8 +152,6 @@ export interface Approval {
   ownMode?: readonly { agent: string; mode: string }[];
   choices?: readonly string[];
   why?: CardWhy;
-  dontAskAt?: { project?: string; category?: SettingCategory };
-  stopWatchAt?: StopWatchAt;
   coach?: CoachAsk;
   chosen?: Readonly<Record<string, true>>;
   requestedAt: number;
@@ -546,26 +543,26 @@ export class ApprovalQueue {
     }
   }
 
-  request(r: {
-    actor: string;
-    agent?: string;
-    claimedAs?: string;
-    action: string;
-    args: Record<string, unknown>;
-    summary: string;
-    params?: Record<string, string>;
-    details?: string[];
-    detailKeys?: (DetailKeyRec | null)[];
-    note?: string;
-    ownMode?: { agent: string; mode: string }[];
-    choices?: string[];
-    dontAskAt?: Approval["dontAskAt"];
-    stopWatchAt?: StopWatchAt;
-    why?: CardWhy;
-    coach?: unknown;
-    ticketHash?: string;
-    ttlMs?: number;
-  }): Approval {
+  request(
+    r: CardSaves & {
+      actor: string;
+      agent?: string;
+      claimedAs?: string;
+      action: string;
+      args: Record<string, unknown>;
+      summary: string;
+      params?: Record<string, string>;
+      details?: string[];
+      detailKeys?: (DetailKeyRec | null)[];
+      note?: string;
+      ownMode?: { agent: string; mode: string }[];
+      choices?: string[];
+      why?: CardWhy;
+      coach?: unknown;
+      ticketHash?: string;
+      ttlMs?: number;
+    },
+  ): Approval {
     this.prune();
     let waiting = 0;
     for (const x of this.items.values())
@@ -645,8 +642,7 @@ export class ApprovalQueue {
           }
         : {}),
       ...(r.why ? { why: r.why } : {}),
-      ...(r.dontAskAt ? { dontAskAt: r.dontAskAt } : {}),
-      ...(r.stopWatchAt ? { stopWatchAt: r.stopWatchAt } : {}),
+      ...savesOf(r),
       ...(r.choices?.length
         ? { choices: Object.freeze(r.choices.slice(0, 8)) }
         : {}),
@@ -936,10 +932,7 @@ export class ApprovalQueue {
     this.persist();
     const on = Object.fromEntries(
       Object.keys(chosen)
-        .filter(
-          (k) =>
-            a.choices?.includes(k) && ![DONT_ASK, STOP_WATCHING].includes(k),
-        )
+        .filter((k) => a.choices?.includes(k) && !SAVE_CHOICES.includes(k))
         .map((k) => [k, true as const]),
     );
     if (Object.keys(on).length) a.chosen = Object.freeze(on);

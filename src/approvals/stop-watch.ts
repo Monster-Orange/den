@@ -6,10 +6,33 @@ import {
   type PolicySetting,
   type SettingCategory,
 } from "./approval-policy.js";
-import { isKindRow, type PolicyAsk } from "./dont-ask.js";
+import {
+  DONT_ASK,
+  isKindRow,
+  type DontAsk,
+  type DontAskAt,
+  type PolicyAsk,
+} from "./dont-ask.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 
 export const STOP_WATCHING = "stop_watching";
+
+export const SAVE_CHOICES: readonly string[] = [DONT_ASK, STOP_WATCHING];
+
+export interface CardSaves {
+  dontAskAt?: DontAskAt;
+  stopWatchAt?: StopWatchAt;
+}
+
+export interface CardSavers {
+  dontAsk: DontAsk;
+  stopWatch: StopWatch;
+}
+
+export const savesOf = ({ dontAskAt, stopWatchAt }: CardSaves): CardSaves => ({
+  ...(dontAskAt ? { dontAskAt } : {}),
+  ...(stopWatchAt ? { stopWatchAt } : {}),
+});
 
 export type WatchList = "project" | "install";
 
