@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import * as yaml from "yaml";
 import type { Browser } from "playwright";
 import {
   startAgentsPageServer,
