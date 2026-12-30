@@ -46,7 +46,7 @@ export interface CoachMountOptions {
       opts: { onChange: (id: string) => void },
     ) => { destroy: () => void };
   };
-  extra: (id: string) => { state: string; html: string } | null;
+  extra: (id: string) => { state?: string; html: string } | null;
   foot: () => string;
   refusal?: (id: string) => string;
   subscribe: (fn: () => void) => () => void;
