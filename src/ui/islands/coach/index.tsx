@@ -14,7 +14,6 @@ import type {
   CoachPage,
   CoachPageFinding,
 } from "../../../coach/page-shape.js";
-import { hydrateTabs, tabsHtml } from "../../../../packages/den-ui/src/tabs.js";
 import { MEASURED_IN } from "./keys.js";
 import { MeasuresView, toAddress, type MeasuresPayload } from "./measures.js";
 import { COACH_CSS } from "./styles.js";
@@ -40,6 +39,13 @@ export interface CoachMountOptions {
     project: string,
   ) => Promise<unknown>;
   improve: (button: HTMLElement) => void;
+  tabs: {
+    tabsHtml: (model: object) => string;
+    hydrateTabs: (
+      el: HTMLElement | null,
+      opts: { onChange: (id: string) => void },
+    ) => { destroy: () => void };
+  };
   extra: (id: string) => { state: string; html: string } | null;
   foot: () => string;
   refusal?: (id: string) => string;
@@ -436,7 +442,7 @@ function Views({
   choose: (v: View) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
-  const html = tabsHtml({
+  const html = o.tabs.tabsHtml({
     kind: "switch",
     label: o.t("co.ms.views"),
     chosen: view,
@@ -446,12 +452,13 @@ function Views({
       ...(id === "findings" && count ? { count } : {}),
     })),
   });
+  // effect: DOM event listeners of the kit's tabs
   useEffect(() => {
-    const tabs = hydrateTabs(el.current, {
+    const tabs = o.tabs.hydrateTabs(el.current, {
       onChange: (id) => choose(id as View),
     });
     return () => tabs.destroy();
-  }, [html, choose]);
+  }, [html, choose, o.tabs]);
   return (
     <div
       ref={el}

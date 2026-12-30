@@ -103,6 +103,24 @@ async function stoppedAgents(d: CoachRouteDeps): Promise<Set<string>> {
   return out;
 }
 
+function measuresRoute(
+  res: http.ServerResponse,
+  method: string,
+  d: CoachRouteDeps,
+): true {
+  if (method !== "GET" && method !== "HEAD") {
+    res.setHeader?.("Allow", "GET, HEAD");
+    d.sendJson(res, { ok: false, error: "use GET" }, 405);
+    return true;
+  }
+  d.sendJson(res, {
+    ok: true,
+    thisWeek: weekOf(Date.now()),
+    weeks: d.measures?.()?.weeks ?? {},
+  });
+  return true;
+}
+
 export async function handleCoachRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -167,19 +185,7 @@ export async function handleCoachRoute(
     d.sendJson(res, coachPageOf(d, await stoppedAgents(d)));
     return true;
   }
-  if (pathname === "/api/coach/measures") {
-    if (method !== "GET" && method !== "HEAD") {
-      res.setHeader?.("Allow", "GET, HEAD");
-      d.sendJson(res, { ok: false, error: "use GET" }, 405);
-      return true;
-    }
-    d.sendJson(res, {
-      ok: true,
-      thisWeek: weekOf(Date.now()),
-      weeks: d.measures?.()?.weeks ?? {},
-    });
-    return true;
-  }
+  if (pathname === "/api/coach/measures") return measuresRoute(res, method, d);
   if (pathname === "/api/coach/seen") return markSeenRoute(req, res, method, d);
   if (pathname === "/api/coach/turn-on") return turnOn(req, res, method, d);
   if (pathname === "/api/coach/dismiss") return dismiss(req, res, method, d);

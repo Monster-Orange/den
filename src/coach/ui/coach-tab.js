@@ -767,7 +767,9 @@ export async function mountCoachTab(root) {
   view.perDay = saved?.coach_counts === "per_day";
   await import("/islands/query.js");
   const { mountCoach } = await import("/islands/coach.js");
+  const tabs = await import("/kit/tabs.js");
   mountCoach(body, {
+    tabs,
     t,
     lang: lang() ?? "en",
     when,
