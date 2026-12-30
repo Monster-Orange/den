@@ -4,6 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import * as readline from "readline";
 import { agentFilesDir, type AgentRecord } from "../agents/records.js";
+import { listRuns, type AgentRun } from "../agents/agent-runs.js";
 import { PR_URL, commandFacts, type PrMergeClaim } from "./commands.js";
 import type { UsageSource } from "./source-type.js";
 import type { TranscriptStats } from "./transcript.js";
@@ -126,6 +127,30 @@ const ranAt = (rec: AgentRecord, t: number) => {
   return t >= from && t < to;
 };
 
+function othersRunning(
+  rec: AgentRecord,
+  records: readonly AgentRecord[],
+  stateDir: string | undefined,
+): (t: number) => boolean {
+  const cwd = real(rec.cwd);
+  const live = records.filter(
+    (r) => r.id !== rec.id && r.runtime === rec.runtime && real(r.cwd) === cwd,
+  );
+  const runs = stateDir ? listRuns(stateDir) : [];
+  const past = runs.filter((r) => r.agent !== rec.id && real(r.cwd) === cwd);
+  const endOf = (run: AgentRun): number => {
+    if (run.endedAt) return Date.parse(run.endedAt);
+    const later = runs
+      .filter((r) => r.agent === run.agent)
+      .map((r) => Date.parse(r.startedAt))
+      .filter((t) => t > Date.parse(run.startedAt));
+    return later.length ? Math.min(...later) : Infinity;
+  };
+  return (t) =>
+    live.some((r) => ranAt(r, t)) ||
+    past.some((r) => t >= Date.parse(r.startedAt) && t < endOf(r));
+}
+
 async function agentSessions(
   rec: AgentRecord,
   o: {
@@ -137,9 +162,7 @@ async function agentSessions(
   const { from } = ranWhen(rec);
   if (!Number.isFinite(from)) return { files: [] };
   const cwd = real(rec.cwd);
-  const others = o.records.filter(
-    (r) => r.id !== rec.id && r.runtime === rec.runtime && real(r.cwd) === cwd,
-  );
+  const another = othersRunning(rec, o.records, o.stateDir);
   const files: string[] = [];
   let shared = false;
   for (const f of rollouts(
@@ -148,7 +171,7 @@ async function agentSessions(
   )) {
     const s = sessionOf(f);
     if (!s || s.cwd !== cwd || !ranAt(rec, s.start)) continue;
-    if (others.some((r) => ranAt(r, s.start))) shared = true;
+    if (another(s.start)) shared = true;
     else files.push(f);
   }
   return { files, ...(!files.length && shared ? { why: SHARED_FOLDER } : {}) };
@@ -189,6 +212,7 @@ function outputOf(raw: unknown): {
 
 interface Call {
   name: string;
+  inScript?: boolean;
   test?: number;
   merge?: PrMergeClaim | null;
   creates?: boolean;
@@ -249,6 +273,7 @@ class Session {
   private readonly prompts = new Twins();
   private readonly commands = new Twins();
   private script = "exec_command";
+  private failedScript = false;
   private model = "?";
   private total = "";
   private order = 0;
@@ -311,6 +336,7 @@ class Session {
     if (this.calls.has(String(it.id ?? "")) || this.commands.seen("b", cmd))
       return;
     const call = this.commanded(this.script, cmd);
+    if (this.script === "exec") call.inScript = true;
     if (typeof it.exit_code === "number")
       this.finished(
         call,
@@ -370,7 +396,10 @@ class Session {
     const id = String(p.call_id ?? "");
     const args = record(String(p.arguments ?? "")) ?? {};
     if (name === "write_stdin") this.polled.set(id, Number(args.session_id));
-    if (name === "exec") this.script = name;
+    if (name === "exec") {
+      this.script = name;
+      this.failedScript = false;
+    }
     const cmd = commandOf(name, args);
     if (cmd && this.commands.seen("a", cmd)) this.calls.set(id, { name: "" });
     else this.calls.set(id, this.commanded(name, cmd));
@@ -391,7 +420,9 @@ class Session {
   }
 
   private finished(call: Call, ok: boolean, text: string): void {
-    if (!ok) bump(this.r.toolErrors, call.name);
+    if (!ok && !(call.inScript && this.failedScript))
+      bump(this.r.toolErrors, call.name);
+    if (!ok && call.inScript) this.failedScript = true;
     const latest = !this.lastTest || (call.test ?? -1) >= this.lastTest.at;
     if (call.test !== undefined && latest)
       this.lastTest = { at: call.test, green: ok };

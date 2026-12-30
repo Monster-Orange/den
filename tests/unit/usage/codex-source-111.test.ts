@@ -6,6 +6,7 @@ import {
   agentFilesDir,
   listRecords,
   readRecord,
+  removeRecord,
   writeRecord,
   type AgentRecord,
 } from "../../../src/shared/agents/records.js";
@@ -124,6 +125,100 @@ describe("check 4: two agents in one folder at once", () => {
       ["one", false, "two agents shared this folder"],
       ["two", false, "two agents shared this folder"],
     ]);
+  });
+});
+
+describe("check 4 holds after a restart and across workspaces", () => {
+  const shared = (w: ReturnType<typeof world>) =>
+    writeSession(w.home, {
+      id: "a",
+      cwd: w.work,
+      start: 10,
+      lines: oneCall(11, ONE),
+    });
+  const agents = async (
+    w: ReturnType<typeof world>,
+    cmd: string[],
+  ): Promise<unknown> => {
+    const out: string[] = [];
+    await cmdUsage([...cmd, "--json"], {
+      stateDir: () => w.stateDir,
+      env: w.env,
+      now: () => new Date(CODEX_T0 + 3_600_000),
+      out: (l) => out.push(l),
+      err: () => undefined,
+      prState: async () => undefined,
+    });
+    return JSON.parse(out.join("\n"));
+  };
+
+  it("a restarted agent's earlier run still counts as sharing", async () => {
+    const w = world();
+    w.agent("one");
+    const two = w.agent("two");
+    shared(w);
+    writeRecord(w.stateDir, {
+      ...two,
+      startedAt: at(3000),
+      stoppedAt: at(4000),
+    });
+    expect(await agents(w, ["agents"])).toMatchObject({
+      agents: [
+        { agent: "one", why: "two agents shared this folder" },
+        { agent: "two", attributed: false },
+      ],
+    });
+  });
+
+  it("a removed agent's run still counts as sharing", async () => {
+    const w = world();
+    w.agent("one");
+    w.agent("two");
+    shared(w);
+    removeRecord(w.stateDir, "two");
+    expect(await agents(w, ["agents"])).toMatchObject({
+      agents: [{ agent: "one", why: "two agents shared this folder" }],
+    });
+  });
+
+  it("--workspace still sees an agent of another project, recorded before runs were kept", async () => {
+    const w = world();
+    w.agent("one");
+    w.agent("two", { workspace: "south" });
+    fs.rmSync(path.join(w.stateDir, "agent-runs"), { recursive: true });
+    shared(w);
+    expect(await agents(w, ["agents", "--workspace", "north"])).toMatchObject({
+      agents: [{ agent: "one", why: "two agents shared this folder" }],
+    });
+  });
+
+  it("the weekly report counts an agent's own Codex home", async () => {
+    const w = world();
+    w.agent("coder");
+    const own = path.join(agentFilesDir(w.stateDir, "coder"), "codex-home");
+    writeSession(own, {
+      id: "b",
+      cwd: w.work,
+      start: 10,
+      lines: oneCall(11, ONE),
+    });
+    expect(await agents(w, ["report"])).toMatchObject({ calls: 1 });
+  });
+
+  it("counts nothing from before the window", async () => {
+    const w = world();
+    const file = writeSession(w.home, {
+      id: "a",
+      cwd: w.work,
+      start: 10,
+      lines: [
+        event(11, "user_message", { message: "early" }),
+        ...oneCall(12, ONE),
+        event(30, "user_message", { message: "late" }),
+      ],
+    });
+    const s = await src().mine(file, { since: CODEX_T0 + 20_000 });
+    expect(s).toMatchObject({ calls: 0, prompts: 1 });
   });
 });
 
@@ -307,6 +402,19 @@ describe("Codex 0.180: item_completed events", () => {
       prOpened: url,
       prMerges: [{ ref: "8" }],
     });
+  });
+
+  it("counts one error for a script, however many of its commands fail", async () => {
+    const s = await session([
+      script(11, "1"),
+      commandItem(12, "exec-1", "false", 1),
+      commandItem(13, "exec-2", "false", 1),
+      commandItem(14, "exec-3", "false", 1),
+      script(15, "2"),
+      commandItem(16, "exec-4", "false", 1),
+    ]);
+    expect(s.tools).toEqual({ exec: 2 });
+    expect(s.toolErrors).toEqual({ exec: 2 });
   });
 
   it("counts each prompt and command once when both forms are there", async () => {

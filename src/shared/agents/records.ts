@@ -1,3 +1,4 @@
+import { keepRun } from "./agent-runs.js";
 import { agentSeenSubject, seenMarks } from "../seen-mark.js";
 import { randomBytes } from "crypto";
 import * as fs from "fs";
@@ -176,6 +177,7 @@ function recordFile(stateDir: string, id: string): string {
 
 export function writeRecord(stateDir: string, rec: AgentRecord): void {
   keepConversations(stateDir, rec);
+  keepRun(stateDir, rec);
   const file = recordFile(stateDir, rec.id);
   const recordId = rec.recordId ?? keptRecordId(file);
   writePrivate(
