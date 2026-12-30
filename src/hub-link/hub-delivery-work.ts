@@ -27,6 +27,33 @@ export function hubWorkOf(
   };
 }
 
+export interface Active {
+  ids: string[];
+  artifact?: string;
+  url?: string;
+  sawBusy: boolean;
+  said?: string[];
+  typedAt: number;
+  lastBeat: number;
+}
+
+export function turnWith(
+  open: Active | undefined,
+  batch: Delivery[],
+  said: string[],
+  now: number,
+): Active {
+  return {
+    ids: [...(open?.ids ?? []), ...batch.map((dv) => dv.id)],
+    artifact: batch[0].thread.artifact,
+    url: batch[0].thread.url || undefined,
+    sawBusy: open?.sawBusy ?? false,
+    said: [...(open?.said ?? []), ...said],
+    typedAt: open?.typedAt ?? now,
+    lastBeat: open?.lastBeat ?? now,
+  };
+}
+
 const NO_START_MS = 2 * 60_000;
 
 export class QueueAge {

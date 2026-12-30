@@ -47,7 +47,13 @@ import {
 } from "./hub-delivery-types.js";
 
 import { HeldJournal } from "./hub-delivery-held-journal.js";
-import { carriedThreads, hubWorkOf, QueueAge } from "./hub-delivery-work.js";
+import {
+  carriedThreads,
+  hubWorkOf,
+  QueueAge,
+  turnWith,
+  type Active,
+} from "./hub-delivery-work.js";
 
 export * from "./hub-delivery-types.js";
 export type { NotDelivered } from "./hub-delivery-gone.js";
@@ -58,16 +64,6 @@ const LATE = Symbol("late");
 
 const SHORT_LIFE_MS = 5_000;
 const HEALTH_EVERY_MS = 60_000;
-interface Active {
-  ids: string[];
-  artifact?: string;
-  url?: string;
-  sawBusy: boolean;
-  said?: string[];
-  typedAt: number;
-  lastBeat: number;
-}
-
 export class DeliveryLoop {
   private readonly queue = new Map<string, Delivery[]>();
   private readonly active = new Map<string, Active>();
@@ -941,16 +937,9 @@ export class DeliveryLoop {
     this.d.log?.(
       `hub delivery: typed ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent} (oldest waited ${waitedSeconds(batch, now)}s)`,
     );
+    const said = texts.map(cleanBody);
     const open = this.active.get(agent);
-    this.active.set(agent, {
-      ids: [...(open?.ids ?? []), ...batch.map((dv) => dv.id)],
-      artifact: batch[0].thread.artifact,
-      url: batch[0].thread.url || undefined,
-      sawBusy: open?.sawBusy ?? false,
-      said: [...(open?.said ?? []), ...texts.map(cleanBody)],
-      typedAt: open?.typedAt ?? now,
-      lastBeat: open?.lastBeat ?? now,
-    });
+    this.active.set(agent, turnWith(open, batch, said, now));
     for (const dv of batch) {
       this.waits.typed(dv.id, agent, now, this.d.log);
       this.heldReason.delete(dv.id);
