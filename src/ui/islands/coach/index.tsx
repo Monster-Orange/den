@@ -128,9 +128,13 @@ function FindingButtons({
           data-act="start"
           data-id={f.id}
           disabled={busy}
+          aria-label={t("co.pg.start", { agent: f.agent })}
           onClick={act((b) => o.start(b, f.agent, f.project))}
         >
-          {t("co.pg.start", { agent: f.agent })}
+          <span className="cp-wide">
+            {t("co.pg.start", { agent: f.agent })}
+          </span>
+          <span className="cp-narrow">{t("sa.start")}</span>
         </button>
       )}
       {f.told && !applied && (

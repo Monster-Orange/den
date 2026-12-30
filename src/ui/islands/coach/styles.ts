@@ -20,6 +20,7 @@ export const COACH_CSS = `
 .cp-im{color:var(--ok)}
 .cp-fb{display:flex;gap:8px;flex:none;align-items:center}
 .cp-fb .den-btn{min-height:36px}
+.cp-narrow{display:none}
 .cp-said{color:var(--ok)}
 .cp-said[data-told]{white-space:nowrap}
 .cp-clear{margin:0 0 20px}
@@ -33,7 +34,10 @@ export const COACH_CSS = `
 .cp-fb:has([data-act=start]){flex-wrap:wrap}
 .cp-fb:has([data-act=start]) .den-btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .cp-said[data-told]{white-space:normal}
-.cp-fb .den-btn{min-height:44px;min-width:44px}
+.cp-wide{display:none}
+.cp-narrow{display:inline}
+.cp-fb{gap:6px}
+.cp-fb .den-btn{min-height:44px;min-width:44px;padding-inline:10px}
 .cp-run .den-btn{min-height:44px}
 .cp-said .co-link{min-height:44px;min-width:44px}
 }
