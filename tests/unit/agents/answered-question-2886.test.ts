@@ -13,7 +13,11 @@ const screens = JSON.parse(
     path.join(__dirname, "fixtures", "answered-question-2886.json"),
     "utf8",
   ),
-) as { answered: string; open: string };
+) as {
+  answered: string;
+  open: string;
+  cutAt: { question: string; firstChoice: string };
+};
 
 const rt = () => getRuntime("den-claude");
 const RULE = "─".repeat(120);
@@ -28,7 +32,9 @@ describe("issue 2886: a permission question that was answered", () => {
 
 describe("issue 2886: a permission question that is still open", () => {
   const open = screens.open;
-  const firstChoice = open.indexOf("Yes", open.indexOf("Do you want")) + 3;
+  const { question, firstChoice: choice } = screens.cutAt;
+  const asked = open.indexOf(question);
+  const firstChoice = open.indexOf(choice, asked) + choice.length;
 
   it("is read while drawn whole", () => {
     expect(dialogKindOnScreen(open, rt())).toBe("permission");
@@ -41,15 +47,15 @@ describe("issue 2886: a permission question that is still open", () => {
   });
 
   it("is read when drawn under an input box not yet erased", () => {
-    expect(
-      dialogKindOnScreen(oldBox + open.slice(0, firstChoice), rt()),
-    ).toBe("permission");
+    expect(dialogKindOnScreen(oldBox + open.slice(0, firstChoice), rt())).toBe(
+      "permission",
+    );
   });
 
   it("is read when drawn over the top of an input box", () => {
     expect(
       dialogKindOnScreen(
-        `${oldBox}\x1b[3A\r${open.slice(open.indexOf("Do you want"), firstChoice)}`,
+        `${oldBox}\x1b[3A\r${open.slice(asked, firstChoice)}`,
         rt(),
       ),
     ).toBe("permission");
