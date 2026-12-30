@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/settings-row-edge-server-2744.browser.test.ts": [
+      "src/settings/ui/settings-row-edge-server.js",
+      "src/ui/server/net-settings.ts",
+      "src/edge/server-mode.ts"
+    ],
     "tests/unit/server/coach-improve-dialog-2757.browser.test.ts": [
       "src/coach/ui/coach-improve.js",
       "src/ui/islands/coach/index.tsx"
