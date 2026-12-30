@@ -3987,7 +3987,7 @@
           var res = x.b.result;
           if (decision === "allow" && res && res.ok === false) {
             toast(t("ap.failed", { error: res.error || "?" }));
-            if (x.b.dontAsk) apSaid(x.b, a);
+            if (x.b.dontAsk || x.b.stopWatch) apSaid(x.b, a);
           } else if (decision === "allow" && res && res.restarting) {
             apClose();
             import("/updates/ui/restart-den.js").then(function (m) {

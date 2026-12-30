@@ -12,6 +12,12 @@ import {
   type DontAskAt,
   type CardWhy,
 } from "./dont-ask.js";
+import {
+  STOP_WATCHING,
+  type StopSaid,
+  type StopWatch,
+  type StopWatchAt,
+} from "./stop-watch.js";
 import type { ApprovalQueue, Decision } from "./approvals.js";
 import type { InstallMode } from "../shared/den-config.js";
 import type { NotificationStore } from "../notifications/notifications.js";
@@ -21,12 +27,8 @@ function whyFrom(
   project: string | undefined,
   category: SettingCategory | undefined,
 ): CardWhy {
-  const listed = /^(watched|favorited) (.+)$/.exec(from);
-  if (listed)
-    return {
-      code: listed[1] === "watched" ? "watched" : "pinned",
-      item: listed[2],
-    };
+  const watched = /^watched (.+)$/.exec(from);
+  if (watched) return { code: "watched", item: watched[1] };
   const own = from.startsWith("project ") && project ? { project } : {};
   if (from.endsWith("approvals.critical")) return { code: "critical", ...own };
   if (from.includes("approvals.writes.")) return { code: "kind", ...own };
@@ -76,6 +78,7 @@ interface Asked {
 export function judgeAsk(
   deps: {
     dontAsk?: DontAsk;
+    stopWatch?: StopWatch;
     policy?: HeldPolicy;
   },
   o: Asked,
@@ -86,6 +89,7 @@ export function judgeAsk(
   choices: string[];
   why: CardWhy | undefined;
   dontAskAt?: DontAskAt;
+  stopWatchAt?: StopWatchAt;
 } {
   const choices = [...(o.checked.choices ?? [])];
   let ran: { kind: PolicyKind; from: string } | null = null;
@@ -125,6 +129,11 @@ export function judgeAsk(
     ? null
     : deps.dontAsk?.offered(o.action, o.project, widens, ask);
   if (at) choices.push(DONT_ASK);
+  const watch =
+    why?.code === "watched"
+      ? deps.stopWatch?.offered(o.action, o.project, ask, o.askAnyway)
+      : null;
+  if (watch) choices.push(STOP_WATCHING);
   return {
     ran,
     heldBy,
@@ -132,11 +141,12 @@ export function judgeAsk(
     choices,
     why,
     ...(at ? { dontAskAt: at } : {}),
+    ...(watch ? { stopWatchAt: watch } : {}),
   };
 }
 
 export const decideAndStop =
-  (deps: { queue: ApprovalQueue; dontAsk?: DontAsk }) =>
+  (deps: { queue: ApprovalQueue; dontAsk?: DontAsk; stopWatch?: StopWatch }) =>
   async (
     id: string,
     decision: Decision,
@@ -144,14 +154,21 @@ export const decideAndStop =
     chosen: Parameters<ApprovalQueue["decide"]>[3],
   ): Promise<
     Awaited<ReturnType<ApprovalQueue["decide"]>> & {
-      stopped?: { dontAsk: ReturnType<DontAsk["stop"]> };
+      stopped?: {
+        dontAsk?: ReturnType<DontAsk["stop"]>;
+        stopWatch?: StopSaid;
+      };
     }
   > => {
     const r = await deps.queue.decide(id, decision, session, chosen);
-    if (!r.ok || r.repeat || decision !== "allow" || !chosen?.[DONT_ASK])
-      return r;
-    const said = deps.dontAsk?.stop(r.approval);
-    return said ? { ...r, stopped: { dontAsk: said } } : r;
+    if (!r.ok || r.repeat || decision !== "allow") return r;
+    const dontAsk = chosen?.[DONT_ASK]
+      ? deps.dontAsk?.stop(r.approval)
+      : undefined;
+    const stopWatch = chosen?.[STOP_WATCHING]
+      ? (deps.stopWatch?.stop(r.approval) ?? undefined)
+      : undefined;
+    return dontAsk || stopWatch ? { ...r, stopped: { dontAsk, stopWatch } } : r;
   };
 
 const rowLink = (action: string, at: DontAskAt): string =>
@@ -174,7 +191,10 @@ export function decidedDetail(
   decision: string,
   r: {
     approval: { action: string; summary: string };
-    stopped?: { dontAsk: { kind: string; ok: boolean; project?: string } };
+    stopped?: {
+      dontAsk?: { kind: string; ok: boolean; project?: string };
+      stopWatch?: { item: string; ok: boolean };
+    };
   },
   id: string,
 ): string {
@@ -185,7 +205,11 @@ export function decidedDetail(
     : d.ok
       ? ` {dont_ask: ${d.kind}, ${where}}`
       : ` {dont_ask not saved: ${d.kind}}`;
-  return `${decision} ${r.approval.action}: ${r.approval.summary}${saved} [${id}]`;
+  const w = r.stopped?.stopWatch;
+  const unwatched = !w
+    ? ""
+    : ` {stop_watching${w.ok ? "" : " not saved"}: ${w.item}}`;
+  return `${decision} ${r.approval.action}: ${r.approval.summary}${saved}${unwatched} [${id}]`;
 }
 
 export function noteDontAsk(
