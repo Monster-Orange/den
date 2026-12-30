@@ -24,3 +24,8 @@ export const heldOpAction = (
   },
   run: (a, asked) => o!.run(a, asked),
 });
+
+export interface HubAllowDeps {
+  hubPersonaAllow?: HeldOp;
+  hubSkillAllow?: HeldOp;
+}

@@ -908,6 +908,7 @@ export const STRICT_PERSON_READS: readonly string[] = [
   "/api/hub/personas",
   "/api/hub/personas/copy-all",
   "/api/hub/skills/offered",
+  "/api/hub/skills/waiting",
   "/api/server-log",
   "/api/approvals",
   "/api/alerts",
