@@ -80,6 +80,90 @@ const TOKENS: Measure[] = [
   count("cacheWrite"),
 ];
 
+const RELEASES: Measure[] = [
+  {
+    key: "freq",
+    read: (s) => (s.releases ? String(s.releases.count) : undefined),
+  },
+  {
+    key: "lead",
+    read: (s) =>
+      s.releases?.lead === undefined ? undefined : duration(s.releases.lead),
+  },
+  { key: "fail", read: () => undefined },
+  { key: "fix", read: () => undefined },
+];
+
+const GITHUB_SETTINGS = "/?settings=server.github_watch_interval";
+const IDLE_SETTING = "/?settings=agents.coach_idle_minutes";
+
+function Releases({
+  t,
+  now,
+  before,
+  idleMinutes,
+  agent,
+  clearAgent,
+}: {
+  t: T;
+  now: Summary;
+  before: Summary | null;
+  idleMinutes: number;
+  agent: string;
+  clearAgent: () => void;
+}) {
+  const note = (code: string, body: React.ReactNode) => (
+    <section className="cp-s">
+      <h3>{t("co.ms.releases")}</h3>
+      <div className="cp-clear" data-releases={code}>
+        {body}
+      </div>
+    </section>
+  );
+  if (agent)
+    return note(
+      "agent",
+      <>
+        <p>{t("co.ms.releases.agent")}</p>
+        <button type="button" className={buttonClass()} onClick={clearAgent}>
+          {t("co.ms.releases.project")}
+        </button>
+      </>,
+    );
+  const why = now.releasesFailed;
+  if (why)
+    return note(
+      why,
+      <p>
+        {t("co.ms.none")}. {t(`co.ms.releases.${why}`)}{" "}
+        {(why === "signin" || why === "access") && (
+          <a className="co-link" href={GITHUB_SETTINGS}>
+            {t("co.ms.releases.settings")}
+          </a>
+        )}
+      </p>,
+    );
+  if (!now.releases?.count)
+    return note(
+      now.releases ? "empty" : "uncounted",
+      <p>
+        {t("co.ms.none")}.{" "}
+        {t(`co.ms.releases.${now.releases ? "empty" : "uncounted"}`)}
+      </p>,
+    );
+  return (
+    <Cards
+      t={t}
+      head="co.ms.releases"
+      sub="co.ms.releases.sub"
+      measures={RELEASES}
+      now={now}
+      before={before}
+      idleMinutes={idleMinutes}
+    />
+  );
+}
+
 const WAITING: Measure[] = [
   {
     key: "person",
@@ -96,6 +180,7 @@ const WAITING: Measure[] = [
 function Cards({
   t,
   head,
+  sub,
   measures,
   now,
   before,
@@ -103,6 +188,7 @@ function Cards({
 }: {
   t: T;
   head: string;
+  sub?: string;
   measures: Measure[];
   now: Summary;
   before: Summary | null;
@@ -111,6 +197,7 @@ function Cards({
   return (
     <section className="cp-s">
       <h3>{t(head)}</h3>
+      {sub && <p className="cp-sub">{t(sub)}</p>}
       <dl className="cp-ms">
         {measures.map((m) => {
           const value = m.read(now);
@@ -139,7 +226,12 @@ function Cards({
                   )}
                   {m.note && <dd>{m.note(t, now)}</dd>}
                   {m.key === "idle" && (
-                    <dd>{t("co.ms.idle.n", { n: idleMinutes })}</dd>
+                    <dd>
+                      {t("co.ms.idle.n", { n: idleMinutes })}{" "}
+                      <a className="co-link" href={IDLE_SETTING}>
+                        {t("co.ms.idle.change")}
+                      </a>
+                    </dd>
                   )}
                 </>
               )}
@@ -311,6 +403,14 @@ export function MeasuresView({
       </p>
       {d.weeks[week] ? (
         <>
+          <Releases
+            t={t}
+            now={now}
+            before={before}
+            idleMinutes={cards.idleMinutes}
+            agent={picked.agent}
+            clearAgent={() => set({ agent: "" })}
+          />
           <Cards {...cards} head="co.ms.tokens" measures={TOKENS} />
           <Cards {...cards} head="co.ms.waiting" measures={WAITING} />
           {!picked.agent && now.rows.length > 0 && (

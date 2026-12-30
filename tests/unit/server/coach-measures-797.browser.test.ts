@@ -1,3 +1,5 @@
+import { kitT } from "../../../packages/den-ui/src/strings.js";
+import { footerSaved, pressFooterSave } from "./helpers/settings-popup.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Route } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -40,27 +42,40 @@ const week = (agents: Record<string, unknown>) => ({
   idleMinutes: 10,
   agents,
 });
+const released = (
+  agents: Record<string, unknown>,
+  releases: Record<string, unknown>,
+) => ({ ...week(agents), releases });
 const MEASURES = {
   ok: true,
   thisWeek: "2026-12-27",
   weeks: {
-    "2026-12-13": week({
-      builder: {
-        project: "shop",
-        tokens: tokens(50_000),
-        idle: 20 * MIN,
-        person: { z: 10 * MIN },
+    "2026-12-13": released(
+      {
+        builder: {
+          project: "shop",
+          tokens: tokens(50_000),
+          idle: 20 * MIN,
+          person: { z: 10 * MIN },
+        },
       },
-    }),
-    "2026-12-20": week({
-      builder: {
-        project: "shop",
-        tokens: tokens(100_000),
-        idle: 40 * MIN,
-        person: { a: 30 * MIN },
+      { "acme/shop": { projects: ["shop"], count: 1 } },
+    ),
+    "2026-12-20": released(
+      {
+        builder: {
+          project: "shop",
+          tokens: tokens(100_000),
+          idle: 40 * MIN,
+          person: { a: 30 * MIN },
+        },
+        tester: { project: "depot", tokens: tokens(200_000), idle: 0 },
       },
-      tester: { project: "depot", tokens: tokens(200_000), idle: 0 },
-    }),
+      {
+        "acme/shop": { projects: ["shop"], count: 2, leads: [120 * MIN] },
+        "acme/depot": { projects: ["depot"], failed: "access" },
+      },
+    ),
   },
 };
 const PAGE = {
@@ -151,9 +166,9 @@ describe("issue 797: the Measures view", () => {
     if (!browser) return;
     const { p } = await open(VIEW);
     await p.waitForSelector('[data-part="run"]');
-    expect(
-      await p.locator('[data-part="run"] a').getAttribute("href"),
-    ).toBe("/?settings=agents.coach_run_at");
+    expect(await p.locator('[data-part="run"] a').getAttribute("href")).toBe(
+      "/?settings=agents.coach_run_at",
+    );
     await p.context().close();
   });
 
@@ -205,6 +220,63 @@ describe("issue 797: the Measures view", () => {
       ]);
     expect(lefts).toHaveLength(1);
     expect(errors).toEqual([]);
+    await p.context().close();
+  });
+
+  it("releases that couldn't be read say why and link to GitHub settings", async () => {
+    if (!browser) return;
+    const { p } = await open(VIEW);
+    await p.waitForSelector('[data-releases="access"]');
+    expect(await p.locator('[data-measure="freq"]').count()).toBe(0);
+    expect(
+      await p.locator('[data-releases="access"] a').getAttribute("href"),
+    ).toBe("/?settings=server.github_watch_interval");
+    await p.context().close();
+  });
+
+  it("counts a project's releases; failures and fix time have no data", async () => {
+    if (!browser) return;
+    const { p, value } = await open(`${VIEW}&project=shop`);
+    await p.waitForSelector('[data-measure="freq"]');
+    expect(await value("freq")).toBe("2");
+    expect(await value("lead")).toBe("2 h");
+    for (const key of ["fail", "fix"])
+      expect(
+        await p.locator(`[data-measure="${key}"][data-none]`).count(),
+      ).toBe(1);
+    await p.context().close();
+  });
+
+  it("with one agent picked, releases point back to the project", async () => {
+    if (!browser) return;
+    const { p, query } = await open(`${VIEW}&project=shop&agent=builder`);
+    await p.locator('[data-releases="agent"] button').click();
+    await p.waitForSelector('[data-measure="freq"]');
+    expect([query().get("agent"), query().get("project")]).toEqual([
+      null,
+      "shop",
+    ]);
+    await p.context().close();
+  });
+
+  it("the idle card links to the idle-time setting, which saves", async () => {
+    if (!browser) return;
+    const { p } = await open(VIEW);
+    await p.waitForSelector('[data-measure="idle"] a');
+    expect(
+      await p.locator('[data-measure="idle"] a').getAttribute("href"),
+    ).toBe("/?settings=agents.coach_idle_minutes");
+    await p.locator('[data-measure="idle"] a').click();
+    const input = p.locator('[data-entry="agents.coach_idle_minutes"] input');
+    await input.waitFor();
+    expect(await input.inputValue()).toBe("10");
+    await input.fill("25");
+    await input.blur();
+    await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
+    await p.reload();
+    await input.waitFor();
+    await expect(input.inputValue()).resolves.toBe("25");
     await p.context().close();
   });
 });

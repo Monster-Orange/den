@@ -16,10 +16,29 @@ export interface AgentWeek {
   queue?: Waits;
 }
 
+export type ReleaseFail =
+  "signin" | "access" | "offline" | "budget" | "unknown";
+
+export interface RepoReleaseRead {
+  projects: string[];
+  releases?: { at: number; lead?: number }[];
+  failed?: ReleaseFail;
+}
+
+export type RepoReleases = Record<string, RepoReleaseRead>;
+
+export interface ReleaseWeek {
+  projects: string[];
+  count?: number;
+  leads?: number[];
+  failed?: ReleaseFail;
+}
+
 export interface MeasuredWeek {
   at: string;
   idleMinutes: number;
   agents: Record<string, AgentWeek>;
+  releases?: Record<string, ReleaseWeek>;
 }
 
 export interface Measures {

@@ -1,5 +1,9 @@
 import type { UserConfig } from "../../shared/den-config.js";
-import { patchCoachEnabled, patchCoachRunAt } from "../../coach/settings.js";
+import {
+  patchCoachEnabled,
+  patchCoachIdleMinutes,
+  patchCoachRunAt,
+} from "../../coach/settings.js";
 
 export const AGENTS_LAYOUTS = ["focus", "tabs", "tile"] as const;
 export type AgentsLayout = (typeof AGENTS_LAYOUTS)[number];
@@ -123,13 +127,26 @@ export function patchCoachPrefs(
   c: unknown,
 ): { ok: true } | { ok: false; error: string } {
   if (c !== undefined) {
-    const { enabled, run_at, ...rest } = (c ?? {}) as Record<string, unknown>;
+    const { enabled, run_at, idle_minutes, ...rest } = (c ?? {}) as Record<
+      string,
+      unknown
+    >;
     if (c === null || typeof c !== "object" || Array.isArray(c))
-      return { ok: false, error: "coach is an object: enabled, run_at" };
+      return {
+        ok: false,
+        error: "coach is an object: enabled, run_at, idle_minutes",
+      };
     if (Object.keys(rest).length)
-      return { ok: false, error: "coach takes only enabled and run_at" };
+      return {
+        ok: false,
+        error: "coach takes only enabled, run_at and idle_minutes",
+      };
     if (run_at !== undefined && run_at !== null) {
       const r = patchCoachRunAt({}, run_at);
+      if (!r.ok) return r;
+    }
+    if (idle_minutes !== undefined && idle_minutes !== null) {
+      const r = patchCoachIdleMinutes({}, idle_minutes);
       if (!r.ok) return r;
     }
     if (
@@ -147,6 +164,11 @@ export function patchCoachPrefs(
   const at = (c as { run_at?: unknown } | undefined)?.run_at;
   if (at !== undefined) {
     const r = patchCoachRunAt(user as Record<string, unknown>, at);
+    if (!r.ok) return r;
+  }
+  const idle = (c as { idle_minutes?: unknown } | undefined)?.idle_minutes;
+  if (idle !== undefined) {
+    const r = patchCoachIdleMinutes(user as Record<string, unknown>, idle);
     if (!r.ok) return r;
   }
   if (on === undefined) return { ok: true };
