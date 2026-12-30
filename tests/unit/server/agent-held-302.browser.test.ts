@@ -181,12 +181,13 @@ describe.each(ENGINES)("issue 302: a held request: %s", (engine) => {
     const first = read();
     await page.goto(`${s.base}/agents`);
     await first;
-    const second = read();
-    await page.evaluate(() =>
-      window.dispatchEvent(new Event("den:approvals-poll")),
-    );
-    await second;
-    await page.waitForLoadState("networkidle");
+    for (let poll = 0; poll < 2; poll++) {
+      const next = read();
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("den:approvals-poll")),
+      );
+      await next;
+    }
     expect(loaded).not.toContain("/page-frame/ui/allow-choice.js");
     await ctx.close();
   }, 90_000);
@@ -216,7 +217,7 @@ describe.each(ENGINES)("issue 302: a held request: %s", (engine) => {
         );
         await popup.waitFor({ state: "visible", timeout: 30_000 });
         expect(
-          await popup.locator(".den-ap-what").evaluate((el) => {
+          await popup.locator("#den-ap-what").evaluate((el) => {
             const look = getComputedStyle(el);
             return [look.fontWeight, look.fontSize];
           }),
