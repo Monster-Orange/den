@@ -275,7 +275,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean):
       book.patch(agent, id, (m) => {
         m.handedAt = c.now();
         delete m.inFlight;
-        m.state = isCommand(m) ? (route.canConfirm ? "handed" : "delivered") : can ? "handed" : "sent-not-confirmed";
+        m.state = isCommand(m) ? (route.canConfirm ? "handed" : "delivered") : can && (route.canConfirm || !bare(m)) ? "handed" : "sent-not-confirmed";
         if (receiver) m.receiver = receiver;
       });
       return;
@@ -374,7 +374,7 @@ const checkDeclined = async (c: Ctx, agent: string, id: string): Promise<void> =
 };
 
 const checkBare = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): Promise<void> => {
-  if (!(await confirms(route, agent)) || (isCommand(msg) && !route.canConfirm)) {
+  if (!route.canConfirm) {
     c.book.patch(agent, msg.id, (m) => void (m.state = isCommand(m) ? "delivered" : "sent-not-confirmed"));
     return;
   }
@@ -409,7 +409,8 @@ const checkBare = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): P
 
 const waitForRecord = (c: Ctx, agent: string, msg: OutboxMsg): void => {
   const since = msg.unreadableAt ?? c.now();
-  if (c.now() - since >= c.confirmMs * UNREADABLE_WAITS || expired(msg, c.now())) return c.book.fail(agent, msg.id, "could-not-confirm");
+  const over = expired(msg, c.now()) && c.now() - (msg.handedAt ?? 0) >= c.confirmMs;
+  if (c.now() - since >= c.confirmMs * UNREADABLE_WAITS || over) return c.book.fail(agent, msg.id, "could-not-confirm");
   if (msg.unreadableAt === undefined) c.book.patch(agent, msg.id, (m) => void (m.unreadableAt = since));
 };
 

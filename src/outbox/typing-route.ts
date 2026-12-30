@@ -6,13 +6,10 @@ export const WAITING_ON_PERSON = "agent-waiting-on-person";
 export type TypingRecord = {
   looks(agent: string): boolean;
   hasId(agent: string, id: string): Promise<boolean | null>;
-  countText?(agent: string, text: string, afterMs: number): Promise<number>;
-  queuedText?(agent: string, text: string, sinceMs: number): Promise<number>;
   queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   restarted?(agent: string, sinceMs: number): Promise<boolean>;
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
-  copies?(agent: string, id: string): Promise<number>;
 };
 
 export type TypingDeps = {
@@ -30,25 +27,12 @@ export type TypingDeps = {
   incarnation?(agent: string): string | undefined;
 };
 
-const recordChecks = (record: TypingRecord, deps: TypingDeps): Partial<Route> => ({
+const recordChecks = (record: TypingRecord): Partial<Route> => ({
   looks: (agent: string) => record.looks(agent),
-  ...(record.countText
-    ? {
-        seenText: async (agent: string, text: string, afterMs: number, nth: number) =>
-          (await record.countText!(agent, text, afterMs)) >= nth + 1,
-      }
-    : {}),
-  ...(record.queuedText
-    ? {
-        queuedText: async (agent: string, text: string, sinceMs: number) =>
-          (await deps.state(agent)) !== "idle" && (await record.queuedText!(agent, text, sinceMs)) > 0,
-      }
-    : {}),
   ...(record.queued ? { queued: (agent: string, id: string, sinceMs?: number) => record.queued!(agent, id, sinceMs) } : {}),
   ...(record.held ? { held: (agent: string, id: string, sinceMs?: number) => record.held!(agent, id, sinceMs) } : {}),
   ...(record.restarted ? { restarted: (agent: string, sinceMs: number) => record.restarted!(agent, sinceMs) } : {}),
   ...(record.takenBack ? { takenBack: (agent: string, id: string) => record.takenBack!(agent, id) } : {}),
-  ...(record.copies ? { copies: (agent: string, id: string) => record.copies!(agent, id) } : {}),
 });
 
 export const typingRoute = (deps: TypingDeps): Route => ({
@@ -80,5 +64,5 @@ export const typingRoute = (deps: TypingDeps): Route => ({
   async seen(agent: string, id: string): Promise<boolean | null> {
     return deps.record?.looks(agent) ? deps.record.hasId(agent, id) : false;
   },
-  ...(deps.record ? recordChecks(deps.record, deps) : {}),
+  ...(deps.record ? recordChecks(deps.record) : {}),
 });

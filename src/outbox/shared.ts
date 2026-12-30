@@ -2,6 +2,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentsResolved } from "../agents/deps-cli.js";
 import { transcriptFile } from "../shared/agents/den-claude.js";
+import { isClaudeRuntime } from "../agents/screen-dialog.js";
 import { readRecord } from "../shared/agents/records.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { fileLedger, fileStore } from "./outbox-file-store.js";
@@ -51,7 +52,10 @@ const build = (d: AgentsResolved, home: string) => {
     return file ?? found.get(key) ?? null;
   };
   const record = {
-    looks: (agent: string) => readRecord(d.stateDir(), agent)?.runtime === "claude" && token(agent) !== "",
+    looks: (agent: string) => {
+      const rec = readRecord(d.stateDir(), agent);
+      return rec !== null && rec !== undefined && isClaudeRuntime(rec.runtime) && token(agent) !== "";
+    },
     restarted: async (agent: string, sinceMs: number) => sessionStartedAt(home, token(agent), claudeEnv(agent)) > sinceMs,
     hasId: async (agent: string, id: string) => recordSeenId(transcript(agent), id),
     takenBack: async (agent: string, id: string) => {

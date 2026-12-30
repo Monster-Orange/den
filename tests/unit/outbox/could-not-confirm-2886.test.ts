@@ -256,4 +256,35 @@ describe("a message Den cannot confirm ends as could-not-confirm (issue 2886)", 
     expect(sessionStartedAt(home, "none")).toBe(0);
     fs.rmSync(home, { recursive: true, force: true });
   });
+
+  it("a person's typed messages don't wait for each other", async () => {
+    const ty = world();
+    const person: Sender = { kind: "person" };
+    const { o } = setup([ty.route]);
+    o.send(A, "one", person);
+    o.send(A, "two", person);
+    await o.tick(A);
+    await o.tick(A);
+    expect(ty.typed).toEqual(["one", "two"]);
+    expect(o.status(A).map((m) => m.state)).toEqual([
+      "sent-not-confirmed",
+      "sent-not-confirmed",
+    ]);
+  });
+
+  it("an expired message is not failed by one unreadable moment", async () => {
+    const ty = world();
+    const { o, t, later, row } = setup([ty.route]);
+    o.send(A, "hello", FROM, { expiresAt: t.t + 10 });
+    await o.tick(A);
+    ty.w.unreadable = true;
+    t.t += 20;
+    await o.tick(A);
+    expect(row().state).toBe("handed");
+    await later();
+    expect(row()).toMatchObject({
+      state: "failed",
+      reason: "could-not-confirm",
+    });
+  });
 });
