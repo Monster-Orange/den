@@ -16,19 +16,6 @@ export const COACH_ROWS = [
       ctx.post({ coach: { run_at: String(v ?? "").trim() || null } }),
   },
   {
-    id: "agents.coach_idle_minutes",
-    category: "agents",
-    label: "Coach: count an agent as idle after",
-    description:
-      "A pause shorter than this, in minutes, is the agent working or thinking. New weeks use the new number; a week already counted keeps the number it was counted with. 10 unless changed.",
-    keywords: ["coach", "idle", "pause", "measures", "coach.idle_minutes"],
-    scope: "user",
-    keys: ["coach.idle_minutes"],
-    control: { type: "number", min: 1, max: 240, step: 1, unit: "min" },
-    read: (ctx) => ctx.data.coach?.idle_minutes ?? 10,
-    write: (v, ctx) => ctx.post({ coach: { idle_minutes: v } }),
-  },
-  {
     id: "agents.coach_triage",
     category: "agents",
     label: "Triage new reports daily",
@@ -40,6 +27,19 @@ export const COACH_ROWS = [
     control: { type: "toggle" },
     read: (ctx) => ctx.data.coach?.triage === true,
     write: (v, ctx) => ctx.post({ coach: { triage: !!v } }),
+  },
+  {
+    id: "agents.coach_idle_minutes",
+    category: "agents",
+    label: "Coach: count an agent as idle after",
+    description:
+      "A pause shorter than this, in minutes, is the agent working or thinking. New weeks use the new number; a week already counted keeps the number it was counted with. 10 unless changed.",
+    keywords: ["coach", "idle", "pause", "measures", "coach.idle_minutes"],
+    scope: "user",
+    keys: ["coach.idle_minutes"],
+    control: { type: "number", min: 1, max: 240, step: 1, unit: "min" },
+    read: (ctx) => ctx.data.coach?.idle_minutes ?? 10,
+    write: (v, ctx) => ctx.post({ coach: { idle_minutes: v } }),
   },
   {
     id: "agents.coach_counts",
