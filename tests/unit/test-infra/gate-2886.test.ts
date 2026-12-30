@@ -34,8 +34,8 @@ const run = (fault: string | null) => bed(fault).rows;
 const oks = (fault: string | null) => run(fault).map((x) => x.ok);
 
 describe("gate/2886: each clause passes on a sound Den and fails on its planted fault", () => {
-  it("all four pass with nothing planted", () => {
-    expect(oks(null)).toEqual([true, true, true, true]);
+  it("all six pass with nothing planted", () => {
+    expect(oks(null)).toEqual([true, true, true, true, true, true]);
   });
 
   it.each([
@@ -46,13 +46,17 @@ describe("gate/2886: each clause passes on a sound Den and fails on its planted 
     ["behind-lost", 2],
     ["told-twice", 3],
     ["stuck-row", 3],
+    ["draft-held", 4],
+    ["draft-typed", 4],
+    ["draft-submitted", 4],
+    ["dialog-typed", 5],
   ])("%s fails clause %i", (fault, clause) => {
     expect(oks(fault)[clause]).toBe(false);
   });
 
   it("a stub with no socket leaves every clause not run, never passed", () => {
     expect(run("no-socket-stub").map((x) => [x.ok, x.skip])).toEqual(
-      Array(4).fill([null, "needs-stub-socket"]),
+      Array(6).fill([null, "needs-stub-socket"]),
     );
   });
 

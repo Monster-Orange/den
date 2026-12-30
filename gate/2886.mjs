@@ -7,9 +7,12 @@ export const clauses = [
   "a message to a busy agent arrives once, when its turn ends",
   "a message handed over just before the agent's session ends is sent once more after about 2 minutes and is read once, and the message behind it arrives too",
   "after a Den restart the server agent is told once that Den is back, and no message stays handed or waiting for an idle agent",
+  "words a person typed and didn't send stay in the box while a message arrives once, by socket",
+  "with a permission dialog open a message waits with the reason dialog, and arrives once after the dialog is gone",
 ];
+export const matrix = { browsers: ["chromium"], widths: [1280] };
 export const items = [2886];
-export const timeoutMs = 1500000;
+export const timeoutMs = 2100000;
 
 const ID = "gate-2886-route";
 const BUSY_S = 100;
@@ -20,6 +23,20 @@ const SETTLE_MS = 30000;
 const AGAIN_MIN_MS = 100000;
 const AGAIN_MAX_MS = 300000;
 const WATCH_MS = 30000;
+const DRAW_MS = 15000;
+const SHOWN_MS = 1000;
+const KEYS_MS = 3000;
+const HELD_MS = 30000;
+const TRIES = 20;
+const DRAFT = "zq";
+
+const RULE = "─".repeat(40);
+const boxed = (line) =>
+  `\x1b[2J\x1b[H${RULE}\r\n  ${line}\r\n${RULE}\r\n  ? for shortcuts\x1b[1;1H`;
+export const SCREENS = {
+  empty: boxed(""),
+  dialog: "\x1b[2J\x1b[HDo you want to proceed?\r\n❯ 1. Yes\r\n  2. No\r\n",
+};
 
 const parse = (t) => {
   try {
@@ -212,6 +229,133 @@ async function lost(ctx, a, dir, stamp) {
   };
 }
 
+const since = (ctx) => new Date(ctx.now()).toISOString();
+
+async function draw(ctx, a, screen) {
+  const from = since(ctx);
+  a.line(`/print ${JSON.stringify(screen).slice(1, -1)}`);
+  const shown = () => (ctx.stubLog(ID, { since: from, k: "print" }) ?? []).length;
+  if ((await ctx.until(() => shown() > 0, DRAW_MS)) == null)
+    throw new Error("screen not drawn: the stub logged no print");
+  await ctx.sleep(SHOWN_MS);
+}
+
+const focusState = (page) =>
+  page.evaluate(() => ({
+    dialogs: document.querySelectorAll("dialog[open]").length,
+    focused: document.activeElement?.getAttribute("aria-label") ?? null,
+  }));
+
+async function typeAsPerson(ctx, a) {
+  const from = since(ctx);
+  const page = ctx.page;
+  await ctx.goto(
+    page,
+    `/agents?project=${encodeURIComponent(a.workspace)}&agent=${encodeURIComponent(ID)}`,
+  );
+  const terminal = page.getByRole("textbox", { name: "Terminal input" });
+  const typedDraft = () => {
+    const keys = a
+      .typed({ since: from })
+      .map((k) => k.text)
+      .join("");
+    return keys.includes("z") && keys.includes("q");
+  };
+  let landed = false;
+  for (let i = 0; i < TRIES && !landed; i++) {
+    await page.evaluate(() => {
+      for (const d of document.querySelectorAll("dialog[open]")) d.close();
+    });
+    if (await terminal.count()) await terminal.focus();
+    const ready =
+      (await terminal.count()) &&
+      (await terminal.evaluate((el) => el === document.activeElement));
+    if (!ready) {
+      await ctx.sleep(SHOWN_MS);
+      continue;
+    }
+    await page.keyboard.type(DRAFT, { delay: 100 });
+    landed = (await ctx.until(typedDraft, KEYS_MS)) != null;
+  }
+  return landed ? null : focusState(page);
+}
+
+async function clearDraft(ctx) {
+  await ctx.page.keyboard.press("Escape");
+  await ctx.sleep(200);
+  await ctx.page.keyboard.press("Escape");
+  await ctx.sleep(SHOWN_MS);
+  await ctx.goto(ctx.page, "/");
+}
+
+const submitted = (ctx, from) =>
+  (ctx.stubLog(ID, { since: from, k: "input" }) ?? [])
+    .map((x) => String(x.v))
+    .filter((t) => t.includes(DRAFT) && !t.startsWith("/print")).length;
+
+async function draft(ctx, a, dir, stamp) {
+  const name = `g2886-draft-${stamp}`;
+  await draw(ctx, a, SCREENS.empty);
+  const file = await watch(ctx, a, dir, name);
+  const notTyped = await typeAsPerson(ctx, a);
+  if (notTyped) return { notTyped };
+  await ctx.sleep(SHOWN_MS);
+  const from = since(ctx);
+  fire(file);
+  await ctx.until(
+    () => reads(ctx, ID, rowFor(ctx, ID, name)).length > 0,
+    ARRIVE_MS,
+  );
+  await ctx.sleep(SETTLE_MS);
+  const row = rowFor(ctx, ID, name);
+  const seen = {
+    reads: reads(ctx, ID, row).length,
+    route: row?.route ?? null,
+    typed: a
+      .typed({ since: from })
+      .map((k) => k.text)
+      .join(""),
+    submitted: submitted(ctx, from),
+  };
+  await clearDraft(ctx);
+  return seen;
+}
+
+const dialogHeld = (ctx, from) =>
+  String(ctx.readBed("state:hub/deliveries.jsonl") ?? "")
+    .split("\n")
+    .map(parse)
+    .some(
+      (e) =>
+        e?.agent === ID &&
+        e.outcome === "held" &&
+        e.why === "dialog" &&
+        e.at >= from,
+    );
+
+async function dialog(ctx, a, dir, stamp) {
+  const name = `g2886-dialog-${stamp}`;
+  await draw(ctx, a, SCREENS.empty);
+  const file = await watch(ctx, a, dir, name);
+  await draw(ctx, a, SCREENS.dialog);
+  const from = since(ctx);
+  fire(file);
+  await ctx.until(() => dialogHeld(ctx, from), ARRIVE_MS);
+  await ctx.sleep(HELD_MS);
+  const open = {
+    held: dialogHeld(ctx, from),
+    readsOpen: reads(ctx, ID, rowFor(ctx, ID, name)).length,
+    typed: typed(ctx, ID, from, name),
+  };
+  await draw(ctx, a, SCREENS.empty);
+  await ctx.until(
+    () => reads(ctx, ID, rowFor(ctx, ID, name)).length > 0,
+    ARRIVE_MS,
+  );
+  await ctx.sleep(SETTLE_MS);
+  return { ...open, reads: reads(ctx, ID, rowFor(ctx, ID, name)).length };
+}
+
 const serverRows = (ctx, since) =>
   outbox(ctx, "server").filter(
     (m) => m.sender?.kind === "den" && m.createdAt >= since,
@@ -291,6 +435,8 @@ export async function run(ctx, state) {
     idle: () => idle(ctx, a, dir, stamp),
     busy: () => busy(ctx, a, dir, stamp),
     lost: () => lost(ctx, a, dir, stamp),
+    draft: () => draft(ctx, a, dir, stamp),
+    dialog: () => dialog(ctx, a, dir, stamp),
     restart: () => restart(ctx, state),
   };
   for (const [key, step] of Object.entries(steps))
@@ -316,7 +462,8 @@ const row = (clause, ok, facts) => ({
   detail: JSON.stringify(facts ?? null).slice(0, 600),
 });
 
-export function expect(r) {
+export function expect(cells) {
+  const r = cells?.[0]?.result;
   if (r?.unsupported)
     return clauses.map((clause) => ({
       clause,
@@ -332,6 +479,8 @@ export function expect(r) {
   const b = r?.busy ?? {};
   const l = r?.lost ?? {};
   const s = r?.restart ?? {};
+  const d = r?.draft ?? {};
+  const g = r?.dialog ?? {};
   const rows = [
     row(
       clauses[0],
@@ -381,5 +530,23 @@ export function expect(r) {
         s,
       ),
     );
+  rows.push(
+    row(
+      clauses[4],
+      d.reads === 1 &&
+        d.route === "socket" &&
+        d.typed === "" &&
+        d.submitted === 0,
+      d,
+    ),
+    row(
+      clauses[5],
+      g.held === true &&
+        g.readsOpen === 0 &&
+        g.typed === false &&
+        g.reads === 1,
+      g,
+    ),
+  );
   return rows;
 }

@@ -13,11 +13,28 @@ export function fakeDen(fault = null) {
   const keys = [];
   let socketOn = false;
   let watched = [];
+  let screen = "";
+  let drafted = false;
+  const journal = [];
+  const personKeys = [];
   const logs = [];
 
   const at = (ms, fn) => events.push({ at: now + ms, fn });
   const writes = () => {
     for (const w of watched.filter((w) => fs.existsSync(w.file))) {
+      const open = screen.includes("proceed");
+      if (open && fault !== "dialog-typed") {
+        if (!w.said)
+          journal.push({
+            at: new Date(now).toISOString(),
+            agent: w.id,
+            outcome: "held",
+            why: "dialog",
+          });
+        w.said = true;
+        continue;
+      }
+      if (drafted && fault === "draft-held") continue;
       watched = watched.filter((x) => x !== w);
       message(w.id, `file ${w.file} was written`);
     }
@@ -95,6 +112,11 @@ export function fakeDen(fault = null) {
       route: "socket",
     };
     (boxes[id] ??= []).push(row);
+    const onDraft = text.includes("-draft-");
+    if (fault === "draft-typed" && onDraft)
+      personKeys.push({ text: "m", at: new Date(now).toISOString() });
+    if (fault === "draft-submitted" && onDraft)
+      logs.push({ id, k: "input", v: "zq" });
     if (fault === "idle-typed" && text.includes("-idle-")) {
       row.route = "typing";
       keys.push({ v: { text } });
@@ -103,6 +125,28 @@ export function fakeDen(fault = null) {
     if (fault === "idle-twice" && text.includes("-idle-"))
       at(500, () => read(id, row));
     return row;
+  };
+
+  globalThis.document = {
+    querySelectorAll: () => [],
+    activeElement: null,
+  };
+  const page = {
+    evaluate: async (fn) => fn(),
+    getByRole: () => ({
+      count: async () => 1,
+      focus: async () => undefined,
+      evaluate: async () => true,
+    }),
+    keyboard: {
+      type: async (text) => {
+        drafted = true;
+        personKeys.push({ text, at: new Date(now).toISOString() });
+      },
+      press: async () => {
+        drafted = false;
+      },
+    },
   };
 
   const handle = (id) => {
@@ -117,9 +161,15 @@ export function fakeDen(fault = null) {
       state: () => a().state,
       remove: () => (a().state = null),
       line: (t) => {
+        if (t.startsWith("/print ")) {
+          screen = JSON.parse(`"${t.slice("/print ".length)}"`);
+          logs.push({ id, k: "print", v: t });
+        }
         const m = /^\/busy (\d+)/.exec(t);
         if (m) a().busyUntil = now + Number(m[1]) * 1000;
       },
+      workspace: "north",
+      typed: ({ since }) => personKeys.filter((k) => k.at >= since),
       mcp: () => {},
       shq: (cmd) => {
         if (!cmd.includes("'--actor' 'fake'")) return;
@@ -168,7 +218,12 @@ export function fakeDen(fault = null) {
       },
       transcriptPath: (id) =>
         fs.existsSync(agent(id).file) ? agent(id).file : null,
-      readBed: () => JSON.stringify(boxes),
+      readBed: (name) =>
+        name === "state:hub/deliveries.jsonl"
+          ? journal.map((x) => JSON.stringify(x)).join("\n")
+          : JSON.stringify(boxes),
+      goto: async () => undefined,
+      newPage: () => page,
       api: async (p) =>
         p === "/api/settings"
           ? {
