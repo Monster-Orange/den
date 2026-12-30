@@ -79,6 +79,7 @@ import {
   agentMoveOf,
   agentRoots,
   defaultConnect,
+  conversationRoute,
   detailsRoute,
   eventFeedRoute,
   eventFeedsRoute,
@@ -125,6 +126,8 @@ const MCP_SERVER_PATH = /^\/api\/workspaces\/([^/]+)\/mcp-servers\/([^/]+)$/;
 
 const HELPERS_PATH =
   /^\/api\/workspaces\/([^/]+)\/agents\/([^/]+)\/helpers(?:\/([^/]+))?$/;
+const CONVERSATION_PATH =
+  /^\/api\/workspaces\/([^/]+)\/agents\/([^/]+)\/conversation$/;
 const DETAILS_PATH = /^\/api\/workspaces\/([^/]+)\/agents\/([^/]+)\/details$/;
 const TOOLS_PATH = /^\/api\/workspaces\/([^/]+)\/agents\/([^/]+)\/tools$/;
 const RUNTIME_PATH = /^\/api\/agents\/runtimes\/([^/]+)\/path$/;
@@ -171,6 +174,8 @@ export async function handleAgentRoutes(
     return mcpServerRoute(req, res, mcp1[1], mcp1[2], webDeps(deps.agents));
   const hp = HELPERS_PATH.exec(pathname);
   if (hp) return helpersRoute(req, res, hp, webDeps(deps.agents));
+  const talk = CONVERSATION_PATH.exec(pathname);
+  if (talk) return conversationRoute(req, res, talk, webDeps(deps.agents));
   const dp = DETAILS_PATH.exec(pathname);
   if (dp) return detailsRoute(req, res, dp, webDeps(deps.agents));
   const tp = TOOLS_PATH.exec(pathname);

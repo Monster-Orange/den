@@ -69,6 +69,7 @@ import {
   safeDecode,
 } from "./agent-route-helpers.js";
 import { applyModesNow } from "./agent-upkeep.js";
+import { readAgentConversation } from "./conversation-read.js";
 
 export async function rotationRoute(
   req: http.IncomingMessage,
@@ -762,6 +763,29 @@ export async function helpersRoute(
     const q = new URL(req.url ?? "/", "http://localhost").searchParams;
     const limit = Number(q.get("limit") ?? "") || undefined;
     sendJson(res, await agentHelperTranscript(d, id, helper, ws, limit));
+  } catch (e) {
+    sendError(res, e, ws);
+  }
+  return true;
+}
+
+export async function conversationRoute(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  match: RegExpExecArray,
+  d: AgentsResolved,
+): Promise<true> {
+  const method = req.method ?? "GET";
+  if (method !== "GET" && method !== "HEAD")
+    return methodNotAllowed(res, "GET");
+  const ws = safeDecode(match[1]);
+  try {
+    if (!d.workspaceExists(ws))
+      throw new AgentError(`project "${ws}" does not exist`, { status: 404 });
+    const id = safeDecode(match[2]);
+    const q = new URL(req.url ?? "/", "http://localhost").searchParams;
+    const page = readAgentConversation(d, id, ws, q);
+    sendJson(res, { agent: id, workspace: ws, ...page });
   } catch (e) {
     sendError(res, e, ws);
   }
