@@ -37,21 +37,26 @@ let allowed: boolean;
 let left: number;
 let project: string | undefined;
 let listed: number;
+let repos: string[];
+let blocked: Record<string, "public_off" | "no_label">;
+let throws: boolean;
 
 const deps = (): TriageDeps => ({
   stateDir,
   settings: () => ({ ...COACH_DEFAULTS, triage: on }),
   now: () => now,
-  repos: () => ["acme/app"],
+  repos: () => repos,
+  blocked: async (repo) => blocked[repo] ?? null,
   projectFor: () => project,
   roleAllowed: () => allowed,
   writesLeft: () => left,
   running: async () => running,
-  list: async () => {
+  list: async (repo) => {
     listed++;
-    return issues;
+    return repo === "acme/gone" ? null : issues;
   },
   tell: async (text) => {
+    if (throws) throw new Error("tell failed");
     told.push(text);
     return outcome;
   },
@@ -72,6 +77,9 @@ beforeEach(() => {
   left = 30;
   project = "north";
   listed = 0;
+  repos = ["acme/app"];
+  blocked = {};
+  throws = false;
 });
 afterEach(() => fs.rmSync(stateDir, { recursive: true, force: true }));
 
@@ -184,5 +192,62 @@ describe("issue 801: daily triage of reported issues", () => {
     expect([limit.left(2), limit.left(2)]).toEqual([1, 1]);
     t = 3_600_000;
     expect(limit.left(2)).toBe(2);
+  });
+});
+
+describe("issue 801: a report is only used up once it arrives", () => {
+  const nextDay = async () => {
+    now += DAY;
+    await triageTick(deps());
+  };
+
+  it("a tell that throws records not_told, and the next day sends it", async () => {
+    throws = true;
+    await triageTick(deps());
+    expect(triageRecord(stateDir)).toMatchObject({ outcome: "not_told" });
+    expect(triageRecord(stateDir).sent ?? {}).toEqual({});
+    throws = false;
+    await nextDay();
+    expect(numbers(told[0])).toEqual([7, 9]);
+  });
+
+  it("nothing is recorded as sent while the tell is still waiting", async () => {
+    let seen: unknown;
+    await triageTick({
+      ...deps(),
+      tell: async () => {
+        seen = triageRecord(stateDir).sent ?? {};
+        return "told";
+      },
+    });
+    expect(seen).toEqual({});
+  });
+
+  it.each(["public_off", "no_label"] as const)(
+    "%s: the repo's reports wait, and go once it is fixed",
+    async (why) => {
+      blocked = { "acme/app": why };
+      await triageTick(deps());
+      expect(told).toHaveLength(0);
+      expect(triageRecord(stateDir)).toMatchObject({
+        outcome: why,
+        skipped: { "acme/app": why },
+      });
+      expect(triageRecord(stateDir).sent ?? {}).toEqual({});
+      blocked = {};
+      await nextDay();
+      expect(numbers(told[0])).toEqual([7, 9]);
+      expect(triageRecord(stateDir).skipped).toEqual({});
+    },
+  );
+
+  it("one repo that can't be listed doesn't stop the others", async () => {
+    repos = ["acme/gone", "acme/app"];
+    await triageTick(deps());
+    expect(numbers(told[0])).toEqual([7, 9]);
+    expect(triageRecord(stateDir)).toMatchObject({
+      outcome: "sent",
+      skipped: { "acme/gone": "github_failed" },
+    });
   });
 });
