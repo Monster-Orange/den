@@ -8,6 +8,8 @@ import { recordAction } from "../logs-audit/audit.js";
 import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import { localPersonasDir } from "../shared/agents/persona-store.js";
 import { SERVER_AGENT_ID } from "../shared/agents/server-agent.js";
+import { startTriage } from "./triage.js";
+import { triageDeps } from "./triage-web.js";
 import { readAgentsConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
 import { patchCoachEnabled } from "./settings.js";
@@ -434,6 +436,13 @@ export function createCoachWeb(host: CoachWebHost) {
     },
     startDaily(bell: DailyDeps["bell"]) {
       startDailyCoach(this.dailyDeps(bell));
+      startTriage(
+        triageDeps(
+          coachSettingsNow,
+          () => look.coachAgentRunning(SERVER_AGENT_ID),
+          (text) => host.tell(SERVER_AGENT_ID, text),
+        ),
+      );
     },
     dailyDeps: (bell: DailyDeps["bell"]): DailyDeps => {
       const deps = routeDeps(look);

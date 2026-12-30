@@ -25,3 +25,9 @@ finds into findings on the server agent's Coach tab.
   Coach. They predate this folder and need their own fix.
 - The Coach tab's browser file still lives in `src/ui/server/public/`. It moves here (`ui/`) once Den
   serves a domain's browser files.
+
+## Daily triage (issue 801)
+
+Off unless `agents.coach.triage` is true in `user.yml`; there is no Settings row. Once a day it sends the Den
+agent the numbers of open reports without the `triaged` label (never their text). The agent comments and labels
+with `issue_write`, under `agents.issue_writes`; it closes nothing. The last run is in `coach-triage.json`.
