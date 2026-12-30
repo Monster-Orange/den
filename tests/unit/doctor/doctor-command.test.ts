@@ -104,7 +104,7 @@ describe("doctor", () => {
     const rows = doctorRows(dist("environments: [local]\n"));
     const row = rows.find((r) => r.kind === "usage");
     expect(row).toMatchObject({
-      selected: "claude-code",
+      selected: "claude-code, codex",
       implicit: true,
       problem: false,
     });

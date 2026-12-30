@@ -44,6 +44,7 @@ import {
   OPERATOR_PRINCIPAL,
   OPERATOR_REFUSALS,
 } from "../test-installs/test-operator.js";
+import type { StopWatch } from "./stop-watch.js";
 
 export type HeldCheck =
   | {
@@ -190,6 +191,7 @@ export function approvalView(
     ...(a.choices ? { choices: a.choices } : {}),
     ...(a.why ? { why: a.why } : {}),
     ...(a.dontAskAt ? { dontAskAt: a.dontAskAt } : {}),
+    ...(a.stopWatchAt ? { stopWatchAt: a.stopWatchAt } : {}),
     ...(a.chosen ? { chosen: a.chosen } : {}),
     state: a.state,
     requestedAt: new Date(a.requestedAt).toISOString(),
@@ -274,6 +276,7 @@ export interface ApprovalRouteDeps {
   policy?: HeldPolicy;
   installMode?: () => InstallMode;
   dontAsk?: DontAsk;
+  stopWatch?: StopWatch;
   notify?: (a: Approval, project: string | undefined, from: string) => void;
   held?: (agent: string, project: string | undefined) => void;
   changed?: () => void;
@@ -375,18 +378,17 @@ export async function askHeld(
   const project =
     typeof stored.project === "string" ? stored.project : agent?.workspace;
   const mode = safeInstallMode(deps.installMode);
-  const { ran, heldBy, askedBecause, choices, why, dontAskAt } = judgeAsk(
-    deps,
-    {
-      agent: !!agent,
-      askAnyway,
-      action,
-      project,
-      mode,
-      args: stored,
-      checked,
-    },
-  );
+  const judged = judgeAsk(deps, {
+    agent: !!agent,
+    askAnyway,
+    action,
+    project,
+    mode,
+    args: stored,
+    checked,
+  });
+  const { ran, heldBy, askedBecause, choices, why } = judged;
+  const { dontAskAt, stopWatchAt } = judged;
   const ticket = agent ? null : newApprovalTicket();
   let a: Approval;
   try {
@@ -405,6 +407,7 @@ export async function askHeld(
       ...(choices.length ? { choices } : {}),
       ...(why ? { why } : {}),
       ...(dontAskAt ? { dontAskAt } : {}),
+      ...(stopWatchAt ? { stopWatchAt } : {}),
       note: typeof body.note === "string" ? body.note : undefined,
       ...(opts.coach ? { coach: opts.coach } : {}),
     });

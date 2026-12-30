@@ -18,7 +18,7 @@ import {
 } from "../../../src/shared/usage/sources.js";
 import { mineTranscript } from "../../../src/shared/usage/transcript.js";
 import { cmdUsage } from "../../../src/ui/cli/usage-command.js";
-import { token, writeUsageFixture } from "./fixture.js";
+import { token, writeCodexSample, writeUsageFixture } from "./fixture.js";
 
 const tmps: string[] = [];
 afterEach(() => {
@@ -26,13 +26,18 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-function fixture() {
+function fixture(o: { codex?: boolean } = {}) {
   const dir = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "den-usage-")),
   );
   tmps.push(dir);
   const f = writeUsageFixture(dir);
-  const env = { HOME: dir, CLAUDE_CONFIG_DIR: path.join(dir, "claude") };
+  const env = {
+    HOME: dir,
+    CLAUDE_CONFIG_DIR: path.join(dir, "claude"),
+    CODEX_HOME: path.join(dir, "codex"),
+  };
+  if (o.codex) writeCodexSample(env.CODEX_HOME);
   return { dir, env, ...f };
 }
 
@@ -41,7 +46,7 @@ describe("the usage plugin kind", () => {
     expect(KIND_TIERS.usage).toBe("server");
     expect(usageSources().map((s) => s.id)).toContain("claude-code");
     expect(sourceFor("den-claude")?.id).toBe("claude-code");
-    expect(sourceFor("codex")).toBeUndefined();
+    expect(sourceFor("codex")?.id).toBe("codex");
   });
 
   it("reads $CLAUDE_CONFIG_DIR/projects, else ~/.claude/projects", () => {
@@ -148,6 +153,18 @@ describe("one transcript", () => {
     }
   });
 
+  it("says when no source reads a runtime", async () => {
+    const f = fixture();
+    const [rec] = listRecords(f.stateDir);
+    const [row] = await agentUsage([{ ...rec, runtime: "made-up" }], {
+      env: f.env,
+    });
+    expect(row).toMatchObject({
+      attributed: false,
+      why: "no usage source reads made-up",
+    });
+  });
+
   it("keeps counts, never text: no prompt or output reaches what it returns", async () => {
     const f = fixture();
     const s = await mineTranscript(
@@ -167,19 +184,26 @@ describe("joined on resumeToken (the scorecard metric)", () => {
     expect(before).toBe(0);
   });
 
-  it("after: 10 of 11 agent sessions have attributed tokens and outcome (91%, at least 90%)", async () => {
-    const f = fixture();
+  it("after: 11 of 11 agent sessions have attributed tokens and outcome (100%, at least 90%)", async () => {
+    const f = fixture({ codex: true });
     const rows = await agentUsage(listRecords(f.stateDir), {
       env: f.env,
       prState: async () => "MERGED",
     });
     expect(rows).toHaveLength(11);
     const pct = attributedPct(rows);
-    expect(pct).toBe(91);
+    expect(pct).toBe(100);
     expect(pct).toBeGreaterThanOrEqual(90);
     expect(rows.find((r) => r.agent === "coder")).toMatchObject({
-      attributed: false,
-      why: "no usage source reads codex",
+      attributed: true,
+      usage: {
+        calls: 2,
+        input: 130,
+        output: 30,
+        cacheRead: 90,
+        cacheWrite: 0,
+        compactions: 0,
+      },
     });
     expect(rows.find((r) => r.agent === "agent-2")?.usage?.calls).toBe(6);
     expect(rows.find((r) => r.agent === "agent-1")?.outcome).toEqual({
@@ -210,6 +234,26 @@ describe("joined on resumeToken (the scorecard metric)", () => {
     expect(recs.find((r) => r.id === "agent-3")?.outcome?.prOpened).toBe(
       "https://github.com/acme/notes/pull/103",
     );
+  });
+});
+
+describe("`usage agents` with a Codex session", () => {
+  it("saves all 11 records and gives 100%, never setting resumeToken", async () => {
+    const f = fixture({ codex: true });
+    const out: string[] = [];
+    expect(
+      await cmdUsage(["agents", "--json"], {
+        stateDir: () => f.stateDir,
+        env: f.env,
+        out: (l) => out.push(l),
+        err: () => undefined,
+        prState: async () => undefined,
+      }),
+    ).toBe(0);
+    expect(JSON.parse(out.join("\n")).attributedPct).toBe(100);
+    const recs = listRecords(f.stateDir);
+    expect(recs.filter((r) => r.usage && r.outcome).length).toBe(11);
+    expect(recs.find((r) => r.id === "coder")?.resumeToken).toBeUndefined();
   });
 });
 

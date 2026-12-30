@@ -13,7 +13,7 @@ Held actions: an agent asks for a write, and a person allows or denies it.
   agent may do, is held for a person whatever the install's or project's
   policy says.
 - The order of the rest is fixed in `policyFor`: a project's settings beat
-  the install's, and watched and favorited targets ask. A blanket policy
+  the install's, and watched targets ask. A blanket policy
   never loosens a write that has a stricter kind of its own; a setting that
   names the write sets it as given. With nothing set, the default is notify.
 - Each agent can have at most `MAX_PENDING_PER_ACTOR` asks waiting at
