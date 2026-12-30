@@ -2,6 +2,7 @@ import type { NotificationStore } from "../notifications/notifications.js";
 import { agentPagePath } from "../shared/agent-links.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import type { OutboxMsg } from "./outbox.js";
+import { whyFailed } from "./row.js";
 
 const ACTIONABLE: ReadonlySet<string> = new Set([
   "expired",
@@ -9,6 +10,7 @@ const ACTIONABLE: ReadonlySet<string> = new Set([
   "no-route",
   "agent-replaced",
   "agent-not-resumable",
+  "cannot-resume",
 ]);
 
 const PREVIEW_MAX = 200;
@@ -23,7 +25,8 @@ export function failedBell(
 ): void {
   const from = msg.sender.kind;
   if (from !== "person" && from !== "hub") return;
-  if (!ACTIONABLE.has(msg.reason ?? "")) return;
+  const why = whyFailed(msg);
+  if (!ACTIONABLE.has(why.reason)) return;
   const rec = o.recOf(agent);
   if (!rec) return;
   const name = rec.displayName || rec.persona || agent;
@@ -34,7 +37,7 @@ export function failedBell(
     text: `A message to ${name} failed`,
     msg: {
       key: "bell.m.msgFailed",
-      vars: { name, from, preview: msg.text.slice(0, PREVIEW_MAX), reason: msg.reason! },
+      vars: { name, from, preview: msg.text.slice(0, PREVIEW_MAX), ...why },
     },
     link: agentPagePath(rec.workspace, agent),
   });

@@ -36,6 +36,13 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-row-messages.browser.test.ts": [
+      "src/ui/server/public/agents-row-messages.js",
+      "src/ui/server/public/bell-message.js",
+      "src/outbox/row.ts",
+      "src/outbox/bell.ts",
+      "src/ui/server/outbox-bell.ts"
+    ],
     "tests/unit/server/coach-measures-797.browser.test.ts": [
       "src/ui/islands/coach/measures.tsx",
       "src/ui/islands/coach/index.tsx",
@@ -1738,6 +1745,7 @@
         "src/ui/server/public/agents-phone.js",
         "src/ui/server/public/agents-pins.js",
         "src/ui/server/public/agents-remove-all.js",
+        "src/ui/server/public/agents-row-messages.js",
         "src/ui/server/public/agents-rows.js",
         "src/ui/server/public/agents-skills.css",
         "src/ui/server/public/agents-skills.js",
@@ -1799,6 +1807,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -2538,6 +2547,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -2751,6 +2761,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -2971,6 +2982,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -3118,6 +3130,7 @@
         "src/shared/health/rollup-rule.js",
         "src/ui/server/public/bell-coach.js",
         "src/ui/server/public/bell-links.js",
+        "src/ui/server/public/bell-message.js",
         "src/ui/server/public/bell-row-acts.js",
         "src/ui/server/public/bell-words.js",
         "src/ui/server/public/bell.js",
@@ -3254,6 +3267,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -3644,6 +3658,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -3880,6 +3895,7 @@
         "tests/unit/server/agents-hub-work.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
@@ -4286,6 +4302,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -6364,6 +6381,17 @@
     },
     {
       "when": [
+        "src/outbox/bell.ts",
+        "src/outbox/row.ts",
+        "src/ui/server/outbox-bell.ts",
+        "src/ui/server/public/agents-row-messages.js",
+        "src/ui/server/public/bell-message.js"
+      ],
+      "run": ["tests/unit/server/agents-row-messages.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/projects/environment-manager/scope.ts",
         "src/projects/workspace-routes.ts"
       ],
@@ -6582,6 +6610,7 @@
         "src/notifications/attention.ts",
         "src/notifications/bell-post.ts",
         "src/notifications/bell-prefs.ts",
+        "src/outbox/bell.ts",
         "src/sessions/bell.ts"
       ],
       "run": ["tests/unit/server/bell.browser.test.ts"],

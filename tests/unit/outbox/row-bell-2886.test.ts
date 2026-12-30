@@ -8,6 +8,8 @@ import { failedBell } from "../../../src/outbox/bell.js";
 import type { OutboxMsg } from "../../../src/outbox/outbox.js";
 import { messagesOf, rowMessages } from "../../../src/outbox/row.js";
 import { sharedOutbox } from "../../../src/outbox/shared.js";
+import { startOutboxWithBell } from "../../../src/ui/server/outbox-bell.js";
+import { cannotResumeWords } from "../../../src/shared/agents/cannot-resume.js";
 import { listedSessions } from "../../../src/sessions/session-routes.js";
 
 const msg = (over: Partial<OutboxMsg>): OutboxMsg => ({
@@ -58,6 +60,21 @@ describe("what an agent's row says about its messages (issue 2886)", () => {
     },
   );
 
+  it("names the runtime Den can't find, for an agent that can't be resumed", () => {
+    expect(
+      messagesOf([
+        msg({
+          state: "failed",
+          reason: "no-route",
+          detail: cannotResumeWords("Claude Code"),
+          settledAt: 2,
+        }),
+      ]),
+    ).toEqual({
+      failed: { n: 1, reason: "cannot-resume", runtime: "Claude Code" },
+    });
+  });
+
   it("says sent-not-confirmed only for the newest message", () => {
     const old = msg({ id: "a", state: "sent-not-confirmed", createdAt: 1 });
     expect(messagesOf([old])).toEqual({ unconfirmed: true });
@@ -72,7 +89,7 @@ describe("what an agent's row says about its messages (issue 2886)", () => {
 
 describe("which failed messages ring the bell (issue 2886)", () => {
   const rung = (over: Partial<OutboxMsg>) => {
-    const added: Record<string, unknown>[] = [];
+    const added: unknown[] = [];
     failedBell(
       "builder-1",
       msg({ state: "failed", reason: "expired", ...over }),
@@ -101,6 +118,14 @@ describe("which failed messages ring the bell (issue 2886)", () => {
     });
     expect(rung({ sender: { kind: "hub" } })[0]).toMatchObject({
       msg: { vars: { from: "hub" } },
+    });
+  });
+
+  it("tells the bell which runtime is missing", () => {
+    expect(
+      rung({ reason: "no-route", detail: cannotResumeWords("Codex") })[0],
+    ).toMatchObject({
+      msg: { vars: { reason: "cannot-resume", runtime: "Codex" } },
     });
   });
 
@@ -144,12 +169,15 @@ describe("a den-claude agent's failed message reaches its row and the bell (issu
         workspace: "den",
         runtime: "den-claude",
         resumeToken: "tok-rowbell-1",
+        session: { backend: "den-pty", id: "s-rowbell-1" },
+        sessionName: "acme-den:rowbell-1",
       }),
     );
     const d = {
       stateDir: () => dir,
       connectExisting: async () => null,
     } as unknown as AgentsResolved;
+    startOutboxWithBell(() => d, dir);
     const outbox = sharedOutbox(d, dir);
     outbox.send(
       "rowbell-1",

@@ -1,6 +1,6 @@
 export const MESSAGE_FAILED = "bell.m.msgFailed";
 
-const WHY = new Set(["expired", "could-not-confirm", "no-route", "agent-replaced", "agent-not-resumable"]);
+const WHY = new Set(["expired", "could-not-confirm", "no-route", "agent-replaced", "agent-not-resumable", "cannot-resume"]);
 
 export function messageSubHtml(n, { tr, esc }) {
   if (n.msg?.key !== MESSAGE_FAILED) return "";
@@ -9,6 +9,6 @@ export function messageSubHtml(n, { tr, esc }) {
   const why = `bell.msgWhy.${WHY.has(v.reason) ? v.reason : "no-route"}`;
   return (
     `<span class="den-bell-sub"><span class="den-msg-pv" data-msg-preview>${esc(tr(from, { preview: v.preview ?? "" }))}</span>` +
-    `<span class="den-msg-rs" data-msg-why="${esc(v.reason ?? "")}">${esc(tr(why, { name: v.name ?? "" }))}</span></span>`
+    `<span class="den-msg-rs" data-msg-why="${esc(v.reason ?? "")}">${esc(tr(why, { name: v.name ?? "", runtime: v.runtime ?? "" }))}</span></span>`
   );
 }

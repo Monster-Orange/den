@@ -25,7 +25,7 @@ import {
 } from "../../coach/coach-apply-routes.js";
 import { coachSettingsNow, createCoachWeb } from "../../coach/web.js";
 import { resolveAgentsDeps } from "../../agents/deps-cli.js";
-import { startOutbox } from "../../outbox/shared.js";
+import { startOutboxWithBell } from "./outbox-bell.js";
 import { healWorkspacesAtStart } from "./heal-at-start.js";
 import {
   healthCacheTtlMs,
@@ -10340,7 +10340,7 @@ void refilledAfter(CRASH_GATE).then(() => {
       () => readWorkspacesFile().workspaces,
       serverLog,
     );
-    startOutbox(() => resolveAgentsDeps(agentWebDeps()));
+    startOutboxWithBell(() => resolveAgentsDeps(agentWebDeps()));
     const hubChecked = import("../../hub-link/hub-change.js")
       .then(async (m) => m.hubChangeAtStart(await m.defaultHubChangeDeps()))
       .then((r) => {

@@ -1,13 +1,20 @@
+import * as fs from "node:fs";
+import { cannotResumeRuntime, isCannotResumeWords } from "../shared/agents/cannot-resume.js";
 import { fileStore, outboxFiles } from "./outbox-file-store.js";
-import type { OutboxMsg } from "./outbox.js";
+import type { OutboxMsg, OutboxState } from "./outbox.js";
 
 export const CHOSEN_REASONS: ReadonlySet<string> = new Set(["taken-back", "declined"]);
 
 export type RowMessages = {
   waiting?: number;
-  failed?: { n: number; reason: string };
+  failed?: { n: number; reason: string; runtime?: string };
   unconfirmed?: true;
 };
+
+export const whyFailed = (m: OutboxMsg): { reason: string; runtime?: string } =>
+  isCannotResumeWords(m.detail)
+    ? { reason: "cannot-resume", runtime: cannotResumeRuntime(m.detail) }
+    : { reason: m.reason ?? "failed" };
 
 export const messagesOf = (list: OutboxMsg[]): RowMessages | undefined => {
   const settled = (m: OutboxMsg): number => m.settledAt ?? m.createdAt;
@@ -19,13 +26,26 @@ export const messagesOf = (list: OutboxMsg[]): RowMessages | undefined => {
   const newest = [...list].sort((a, b) => a.createdAt - b.createdAt).at(-1);
   const out: RowMessages = {
     ...(waiting ? { waiting } : {}),
-    ...(failed.length ? { failed: { n: failed.length, reason: failed.at(-1)!.reason ?? "failed" } } : {}),
+    ...(failed.length ? { failed: { n: failed.length, ...whyFailed(failed.at(-1)!) } } : {}),
     ...(!waiting && !failed.length && newest?.state === "sent-not-confirmed" ? { unconfirmed: true as const } : {}),
   };
   return Object.keys(out).length ? out : undefined;
 };
 
+const loaded = new Map<string, { stamp: string; state: OutboxState }>();
+
+const stateAt = (file: string): OutboxState => {
+  const at = fs.statSync(file, { throwIfNoEntry: false });
+  if (!at) return {};
+  const stamp = `${at.ino}:${at.mtimeMs}:${at.size}`;
+  const had = loaded.get(file);
+  if (had?.stamp === stamp) return had.state;
+  const state = fileStore(file).load();
+  loaded.set(file, { stamp, state });
+  return state;
+};
+
 export const rowMessages = (stateDir: string): ((agent: string) => RowMessages | undefined) => {
-  const state = fileStore(outboxFiles(stateDir).messages).load();
+  const state = stateAt(outboxFiles(stateDir).messages);
   return (agent) => messagesOf(state[agent] ?? []);
 };

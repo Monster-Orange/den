@@ -4,7 +4,6 @@ import { transcriptFile } from "../shared/agents/den-claude.js";
 import { isClaudeRuntime } from "../agents/screen-dialog.js";
 import { readRecord } from "../shared/agents/records.js";
 import { readUserConfig } from "../shared/den-config.js";
-import { failedBell } from "./bell.js";
 import { fileLedger, fileStore, outboxFiles } from "./outbox-file-store.js";
 import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
 import { recordCountId, recordCountText, recordSeenId, recordHeldId, recordQueuedId, recordQueuedText, recordTakenBackId, recordStartsAfter } from "./record-reader.js";
@@ -33,12 +32,11 @@ export const tickOwed = async (
 
 const TICK_MS = 5000;
 
-const ringFailed = (d: AgentsResolved, agent: string, msg: OutboxMsg): void => {
-  void import("../notifications/notification-service.js")
-    .then(({ notificationDeps }) =>
-      failedBell(agent, msg, { store: notificationDeps().store, recOf: (id) => readRecord(d.stateDir(), id) }),
-    )
-    .catch(() => undefined);
+type FailedHook = (d: AgentsResolved, agent: string, msg: OutboxMsg) => void;
+let failedHook: FailedHook | undefined;
+
+export const onOutboxFailed = (hook: FailedHook): void => {
+  failedHook = hook;
 };
 
 const build = (d: AgentsResolved, home: string) => {
@@ -118,7 +116,7 @@ const build = (d: AgentsResolved, home: string) => {
         send: (a, t, s) => outbox.send(a, t, s),
         tick: (a) => outbox.tick(a),
       })(agent, msg);
-      ringFailed(d, agent, msg);
+      failedHook?.(d, agent, msg);
     },
     incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
     receiverState: (agent) => lastState.get(agent),

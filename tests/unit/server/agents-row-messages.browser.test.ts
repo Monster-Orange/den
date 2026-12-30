@@ -122,14 +122,14 @@ const shot = async (p: Page, name: string): Promise<void> => {
   if (dir) await p.screenshot({ path: path.join(dir, `${name}.png`) });
 };
 
-const CASES = [
+const CASES: [number, "light" | "dark", string][] = [
   [1280, "light", "en"],
   [1280, "dark", "en"],
   [390, "light", "en"],
   [390, "dark", "en"],
   [390, "light", "es"],
   [390, "dark", "ja"],
-] as const;
+];
 
 describe.each(CASES)(
   "messages on the agent's row and in the bell (issue 2886): %i px, %s, %s",
