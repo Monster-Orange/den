@@ -49,6 +49,7 @@ const row = (o: Offer) => ({
 
 let dir: string;
 let offers: Offer[] = [];
+let recalled: { skill: string; version: number }[] = [];
 const fake = (async (u: string) => {
   if (u.includes("/files/")) {
     const body = offers
@@ -56,11 +57,12 @@ const fake = (async (u: string) => {
       .find((b) => u.endsWith(sha(b)));
     return new Response(body ?? "", { status: body ? 200 : 404 });
   }
-  return Response.json({ skills: offers.map(row) });
+  return Response.json({ skills: offers.map(row), recalled });
 }) as unknown as typeof fetch;
 
-const sync = async (next: Offer[], askFirst: boolean) => {
+const sync = async (next: Offer[], askFirst: boolean, gone: number[] = []) => {
   offers = next;
+  recalled = gone.map((version) => ({ skill: "acme:lint-rules", version }));
   await syncHubSkills(dir, HUB, { fetch: fake, askFirst });
 };
 const given = () =>
@@ -152,6 +154,30 @@ describe("2788: skill versions that wait", () => {
       ).toMatchObject({ ok: false, code: "nothing_to_allow" });
       await sync([CODE2], askFirst);
       expect(rows().map((r) => r[3])).toEqual(askFirst ? ["allow"] : []);
+    },
+  );
+
+  it.each([false, true])(
+    "stops keeping vM once Hub recalls it (ask first: %s)",
+    async (askFirst) => {
+      const next = { ...CODE2, approved: false };
+      await sync([CODE1], askFirst);
+      await sync([next], askFirst);
+      expect(given()).toEqual(["acme:lint-rules@1"]);
+      await sync([next], askFirst, [1]);
+      expect(given()).toEqual([]);
+      expect(rows()).toEqual([["lint-rules", 2, null, "hub"]]);
+    },
+  );
+
+  it.each([false, true])(
+    "stops keeping vM once Hub no longer offers the skill (ask first: %s)",
+    async (askFirst) => {
+      await sync([CODE1], askFirst);
+      await sync([{ ...CODE2, approved: false }], askFirst);
+      await sync([], askFirst);
+      expect(given()).toEqual([]);
+      expect(rows()).toEqual([]);
     },
   );
 
