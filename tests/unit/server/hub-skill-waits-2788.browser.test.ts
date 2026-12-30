@@ -207,7 +207,7 @@ async function shot(p: Page, name: string): Promise<void> {
 }
 
 const heights = (p: Page) =>
-  p.$$eval(`${waits} [data-dn-action], ${waits} .den-btn`, (els) =>
+  p.$$eval(`${waits} button, ${waits} a`, (els) =>
     els.map((e) => Math.round(e.getBoundingClientRect().height)),
   );
 
@@ -259,8 +259,8 @@ describe("2788: Settings, Skill versions waiting, in a browser", () => {
           await p.$$eval(waits, (els) =>
             els.every(
               (e) =>
-                e.querySelector(".den-lrow-end")!.getBoundingClientRect().top >=
-                e.querySelector(".den-lrow-a")!.getBoundingClientRect().bottom,
+                e.lastElementChild!.getBoundingClientRect().top >=
+                e.firstElementChild!.getBoundingClientRect().bottom,
             ),
           ),
         ).toBe(true);
@@ -311,13 +311,11 @@ describe("2788: Settings, Skill versions waiting, in a browser", () => {
         });
         await shot(p, `after-allow-${skill}-${name}`);
         await p.goto(`${base()}/?settings=agents.hub_skill_waits`);
-        await p
-          .waitForSelector(waits, { timeout: 30_000 })
-          .catch(async (e) => {
-            await shot(p, `debug-${name}`);
-            console.log("debug", await p.locator(DIALOG).innerText());
-            throw e;
-          });
+        await p.waitForSelector(waits, { timeout: 30_000 }).catch(async (e) => {
+          await shot(p, `debug-${name}`);
+          console.log("debug", await p.locator(DIALOG).innerText());
+          throw e;
+        });
       }
 
       down = true;
