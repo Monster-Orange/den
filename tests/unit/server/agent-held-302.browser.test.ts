@@ -12,7 +12,7 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
-import { signInPage } from "./helpers/signed-in.js";
+import { signIn, signInPage } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
 
@@ -165,6 +165,71 @@ describe.each(ENGINES)("issue 302: a held request: %s", (engine) => {
     await p.locator("#den-ap-deny").tap();
     await closed();
   }, 150_000);
+
+  it("loads nothing for the sign-in banner while nothing waits", async () => {
+    if (!browsers.size) return;
+    const ctx = await browsers.get(engine)!.newContext();
+    await signIn(ctx, s.stateDir, s.base);
+    await seeWhatsNew(ctx, s.base);
+    const page = await ctx.newPage();
+    const loaded: string[] = [];
+    page.on("request", (r) => loaded.push(new URL(r.url()).pathname));
+    const read = () =>
+      page.waitForResponse((r) => r.url().includes("/api/approvals"), {
+        timeout: 30_000,
+      });
+    const first = read();
+    await page.goto(`${s.base}/agents`);
+    await first;
+    const second = read();
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("den:approvals-poll")),
+    );
+    await second;
+    await page.waitForLoadState("networkidle");
+    expect(loaded).not.toContain("/page-frame/ui/allow-choice.js");
+    await ctx.close();
+  }, 90_000);
+
+  it.each(["held back", "failing"])(
+    "shows a styled pop-up that decides with its choices module %s",
+    async (how) => {
+      if (!browsers.size) return;
+      const ctx = await browsers.get(engine)!.newContext();
+      await seeWhatsNew(ctx, s.base);
+      let asked = 0;
+      await ctx.route(/\/page-frame\/ui\/allow-choice\.js/, (r) => {
+        asked++;
+        if (how === "failing") return r.abort();
+      });
+      const page = await ctx.newPage();
+      await signInPage(page, s.stateDir, s.base, "/agents");
+      const popup = page.locator("#den-ap-dlg");
+      for (const [verb, state] of [
+        ["deny", "denied"],
+        ["allow", "done"],
+      ]) {
+        const name = `${verb}-${how.replace(" ", "-")}-${engine}`;
+        const id = await ask("maker", name);
+        await page.evaluate(() =>
+          window.dispatchEvent(new Event("den:approvals-poll")),
+        );
+        await popup.waitFor({ state: "visible", timeout: 30_000 });
+        expect(
+          await popup.locator(".den-ap-what").evaluate((el) => {
+            const look = getComputedStyle(el);
+            return [look.fontWeight, look.fontSize];
+          }),
+        ).toEqual(["600", "14.5px"]);
+        await popup.locator(`#den-ap-${verb}`).click();
+        await popup.waitFor({ state: "hidden", timeout: 30_000 });
+        expect(await stateOf("maker", id)).toBe(state);
+      }
+      expect(asked).toBeGreaterThan(0);
+      await ctx.close();
+    },
+    120_000,
+  );
 
   it("gives a terminal question no link to the pop-up", async () => {
     if (!browsers.size) return;

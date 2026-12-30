@@ -304,6 +304,7 @@ describe.each(ENGINES)("issue 302: a stopped agent: %s", (engine) => {
     await p.locator("#agl [data-stopped] [data-details]").tap();
     const stopped = p.locator('[data-agcard="card"][data-kind="stopped"]');
     await stopped.waitFor();
+    await p.locator('[data-agread="said"]').waitFor();
     expect(await p.locator('[data-agread="said"]').count()).toBe(1);
     expect(await p.locator('[data-agread="fresh"]').count()).toBe(1);
     expect(

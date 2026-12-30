@@ -3715,22 +3715,12 @@
     later: {},
     answered: {},
     busy: false,
-    css: null,
     polling: false,
   };
   function apCss() {
-    if (ap.css) return ap.css;
-    ap.css = new Promise(function (done) {
-      if (document.querySelector('link[href="/persona-ui.css"]')) return done();
-      var l = document.createElement("link");
-      l.rel = "stylesheet";
-      l.href = "/persona-ui.css";
-      l.onload = l.onerror = function () {
-        done();
-      };
-      document.head.appendChild(l);
+    return import("/page-kit/ui/dialog-den.js").then(function (m) {
+      return m.approvalSheet();
     });
-    return ap.css;
   }
   var kitTime = null;
   try {
@@ -4096,9 +4086,16 @@
     });
   }
   function apSignin(b) {
-    choiceUi().then(function (c) {
-      c.signin(b, t, showBanner, hideBanner);
-    });
+    ap.signin = b && b.code === "signin_to_approve" && b.waiting > 0;
+    if (!ap.signin) return hideBanner("approvals");
+    choiceUi().then(
+      function (c) {
+        if (ap.signin) c.signin(b, t, showBanner);
+      },
+      function () {
+        apChoice = null;
+      },
+    );
   }
   window.addEventListener("den:approvals-poll", function () {
     apPoll();

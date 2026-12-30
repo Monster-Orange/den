@@ -225,9 +225,7 @@ export function said(reply, a, t, what, toast) {
   said.el.append(link);
 }
 
-export function signin(b, t, showBanner, hideBanner) {
-  if (!(b && b.code === "signin_to_approve" && b.waiting > 0))
-    return hideBanner("approvals");
+export function signin(b, t, showBanner) {
   showBanner("approvals", {
     title: t("ap.signin.title"),
     text: t("ap.signin"),

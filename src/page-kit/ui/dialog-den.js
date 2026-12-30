@@ -13,6 +13,19 @@ export { dialogHtml, holdOpen };
 const sh = () => window.denShell;
 const t = (key, vars) => sh()?.t?.(key, vars) ?? key;
 
+let sheet;
+export function approvalSheet() {
+  sheet ??= new Promise((done) => {
+    if (document.querySelector('link[href="/persona-ui.css"]')) return done();
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "/persona-ui.css";
+    l.onload = l.onerror = () => done();
+    document.head.appendChild(l);
+  });
+  return sheet;
+}
+
 export function useDenWords() {
   const lang = sh()?.lang?.() || "en";
   configureDialog({
