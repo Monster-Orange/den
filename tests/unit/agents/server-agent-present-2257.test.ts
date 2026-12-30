@@ -40,7 +40,7 @@ const status = (r: Rig) => serverAgentStatus(d(r), server);
 async function ran(): Promise<Rig> {
   const r = await rig();
   await startServerAgent(d(r), {}, server);
-  await stopAgent(d(r), "server", SERVER_SCOPE);
+  await stopAgent(d(r), "server", SERVER_SCOPE, { wait: true });
   return r;
 }
 
