@@ -289,7 +289,7 @@ function patchCoachRelease(key: "release_repos" | "release_lead") {
   };
 }
 
-const patchCoachFlag = (name: "enabled" | "triage") =>
+export const patchCoachFlag = (name: "enabled" | "triage") =>
   function (
     user: Record<string, unknown>,
     on: unknown,
