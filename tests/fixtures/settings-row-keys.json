@@ -1,23 +1,33 @@
 {
   "access.local_reads_need_proof": {
     "scope": "user",
-    "keys": ["web_local_reads.need_proof"]
+    "keys": [
+      "web_local_reads.need_proof"
+    ]
   },
   "access.agent_view": {
     "scope": "user",
-    "keys": ["web_agent_view.on"]
+    "keys": [
+      "web_agent_view.on"
+    ]
   },
   "access.agent_view_minutes": {
     "scope": "user",
-    "keys": ["web_agent_view.minutes"]
+    "keys": [
+      "web_agent_view.minutes"
+    ]
   },
   "access.approve_attempts": {
     "scope": "user",
-    "keys": ["web_pairing.approve_attempts"]
+    "keys": [
+      "web_pairing.approve_attempts"
+    ]
   },
   "access.approve_window": {
     "scope": "user",
-    "keys": ["web_pairing.approve_window_seconds"]
+    "keys": [
+      "web_pairing.approve_window_seconds"
+    ]
   },
   "access.devices": {
     "scope": "user",
@@ -25,7 +35,9 @@
   },
   "access.machine_name": {
     "scope": "user",
-    "keys": ["machine_name"]
+    "keys": [
+      "machine_name"
+    ]
   },
   "access.owner": {
     "scope": "user",
@@ -37,11 +49,15 @@
   },
   "access.pair_requests": {
     "scope": "user",
-    "keys": ["web_pairing.requests_per_minute"]
+    "keys": [
+      "web_pairing.requests_per_minute"
+    ]
   },
   "access.sessions_lock_wait": {
     "scope": "user",
-    "keys": ["web_sessions.lock_wait_ms"]
+    "keys": [
+      "web_sessions.lock_wait_ms"
+    ]
   },
   "access.test_install": {
     "scope": "user",
@@ -57,99 +73,148 @@
   },
   "agents.approvals_critical": {
     "scope": "user",
-    "keys": ["approvals_critical"]
+    "keys": [
+      "approvals_critical"
+    ]
   },
   "agents.approvals_policy": {
     "scope": "user",
-    "keys": ["approvals_policy"]
+    "keys": [
+      "approvals_policy"
+    ]
   },
   "agents.approvals_watch": {
     "scope": "user",
-    "keys": ["approvals_watch"]
+    "keys": [
+      "approvals_watch"
+    ]
   },
   "agents.approvals_writes": {
     "scope": "user",
-    "keys": ["approvals_writes"]
+    "keys": [
+      "approvals_writes"
+    ]
   },
   "agents.coach": {
     "scope": "user",
-    "keys": ["coach.enabled"]
+    "keys": [
+      "coach.enabled"
+    ]
   },
   "agents.coach_run_at": {
     "scope": "user",
-    "keys": ["coach.run_at"]
+    "keys": [
+      "coach.run_at"
+    ]
   },
   "agents.coach_triage": {
     "scope": "user",
-    "keys": ["coach.triage"]
+    "keys": [
+      "coach.triage"
+    ]
   },
   "agents.coach_counts": {
     "scope": "user",
-    "keys": ["coach_counts"]
+    "keys": [
+      "coach_counts"
+    ]
   },
   "agents.compaction_loop": {
     "scope": "user",
-    "keys": ["agent_context.compaction_loop_count"]
+    "keys": [
+      "agent_context.compaction_loop_count"
+    ]
   },
   "agents.compaction_minutes": {
     "scope": "user",
-    "keys": ["agent_context.compaction_loop_minutes"]
+    "keys": [
+      "agent_context.compaction_loop_minutes"
+    ]
   },
   "agents.compaction_pause": {
     "scope": "user",
-    "keys": ["agent_context.pause_after_loop"]
+    "keys": [
+      "agent_context.pause_after_loop"
+    ]
   },
   "agents.account_pairs": {
     "scope": "user",
-    "keys": ["agents_account_pairs"]
+    "keys": [
+      "agents_account_pairs"
+    ]
   },
   "agents.context_tokens": {
     "scope": "user",
-    "keys": ["agent_context.context_tokens"]
+    "keys": [
+      "agent_context.context_tokens"
+    ]
   },
   "agents.default_mode": {
     "scope": "user",
-    "keys": ["agents_default_mode"]
+    "keys": [
+      "agents_default_mode"
+    ]
   },
   "agents.draft_hold_max": {
     "scope": "user",
-    "keys": ["agents_draft.hold_max_minutes"]
+    "keys": [
+      "agents_draft.hold_max_minutes"
+    ]
   },
   "agents.handoff_queue_minutes": {
     "scope": "user",
-    "keys": ["agents_limits.handoff_queue_minutes"]
+    "keys": [
+      "agents_limits.handoff_queue_minutes"
+    ]
   },
   "agents.held_wait": {
     "scope": "user",
-    "keys": ["held_writes.wait_minutes"]
+    "keys": [
+      "held_writes.wait_minutes"
+    ]
   },
   "agents.helpers_shown": {
     "scope": "user",
-    "keys": ["agents_helpers_shown"]
+    "keys": [
+      "agents_helpers_shown"
+    ]
   },
   "agents.hook_backoff": {
     "scope": "user",
-    "keys": ["agent_hooks.backoff_seconds"]
+    "keys": [
+      "agent_hooks.backoff_seconds"
+    ]
   },
   "agents.hook_retries": {
     "scope": "user",
-    "keys": ["agent_hooks.retries"]
+    "keys": [
+      "agent_hooks.retries"
+    ]
   },
   "agents.hook_wait": {
     "scope": "user",
-    "keys": ["agent_hooks.timeout_seconds"]
+    "keys": [
+      "agent_hooks.timeout_seconds"
+    ]
   },
   "agents.hub": {
     "scope": "user",
-    "keys": ["hub_allow_tools", "hub_url"]
+    "keys": [
+      "hub_allow_tools",
+      "hub_url"
+    ]
   },
   "agents.hub_delivery_loop": {
     "scope": "user",
-    "keys": ["hub_delivery_loop"]
+    "keys": [
+      "hub_delivery_loop"
+    ]
   },
   "agents.hub_delivery_max_queue_days": {
     "scope": "user",
-    "keys": ["hub_delivery_max_queue_days"]
+    "keys": [
+      "hub_delivery_max_queue_days"
+    ]
   },
   "agents.hub_github": {
     "scope": "user",
@@ -157,11 +222,15 @@
   },
   "agents.hub_groups": {
     "scope": "user",
-    "keys": ["hub_groups.mode"]
+    "keys": [
+      "hub_groups.mode"
+    ]
   },
   "agents.hub_groups_cache": {
     "scope": "user",
-    "keys": ["hub_groups.cache_seconds"]
+    "keys": [
+      "hub_groups.cache_seconds"
+    ]
   },
   "agents.hub_link_all": {
     "scope": "user",
@@ -169,31 +238,45 @@
   },
   "agents.hub_new_text_versions": {
     "scope": "user",
-    "keys": ["hub_new_text_versions"]
+    "keys": [
+      "hub_new_text_versions"
+    ]
   },
   "agents.hub_skills": {
     "scope": "user",
-    "keys": ["hub_skills"]
+    "keys": [
+      "hub_skills"
+    ]
   },
   "agents.instruction_share": {
     "scope": "user",
-    "keys": ["agent_context.instruction_share_percent"]
+    "keys": [
+      "agent_context.instruction_share_percent"
+    ]
   },
   "agents.issue_writes": {
     "scope": "user",
-    "keys": ["agent_issue_writes.roles"]
+    "keys": [
+      "agent_issue_writes.roles"
+    ]
   },
   "agents.issue_writes_per_hour": {
     "scope": "user",
-    "keys": ["agent_issue_writes.per_hour"]
+    "keys": [
+      "agent_issue_writes.per_hour"
+    ]
   },
   "agents.issue_writes_public": {
     "scope": "user",
-    "keys": ["agent_issue_writes.public"]
+    "keys": [
+      "agent_issue_writes.public"
+    ]
   },
   "agents.issue_writes_visibility_minutes": {
     "scope": "user",
-    "keys": ["agent_issue_writes.visibility_minutes"]
+    "keys": [
+      "agent_issue_writes.visibility_minutes"
+    ]
   },
   "agents.keep_running": {
     "scope": "user",
@@ -201,55 +284,81 @@
   },
   "agents.list_view": {
     "scope": "user",
-    "keys": ["agents_list_view"]
+    "keys": [
+      "agents_list_view"
+    ]
   },
   "agents.layout": {
     "scope": "user",
-    "keys": ["agents_layout"]
+    "keys": [
+      "agents_layout"
+    ]
   },
   "agents.list_host_wait": {
     "scope": "user",
-    "keys": ["agents_list.host_timeout_seconds"]
+    "keys": [
+      "agents_list.host_timeout_seconds"
+    ]
   },
   "agents.list_refresh_wait": {
     "scope": "user",
-    "keys": ["agents_list.refresh_timeout_seconds"]
+    "keys": [
+      "agents_list.refresh_timeout_seconds"
+    ]
   },
   "agents.max_concurrent": {
     "scope": "user",
-    "keys": ["agents_limits.max_concurrent"]
+    "keys": [
+      "agents_limits.max_concurrent"
+    ]
   },
   "agents.max_per_project": {
     "scope": "user",
-    "keys": ["agents_limits.max_per_project"]
+    "keys": [
+      "agents_limits.max_per_project"
+    ]
   },
   "agents.max_subagents": {
     "scope": "user",
-    "keys": ["agents_limits.max_subagents"]
+    "keys": [
+      "agents_limits.max_subagents"
+    ]
   },
   "agents.git_email": {
     "scope": "user",
-    "keys": ["agents_git_email"]
+    "keys": [
+      "agents_git_email"
+    ]
   },
   "agents.git_name": {
     "scope": "user",
-    "keys": ["agents_git_name"]
+    "keys": [
+      "agents_git_name"
+    ]
   },
   "agents.my_order": {
     "scope": "user",
-    "keys": ["agents_mine"]
+    "keys": [
+      "agents_mine"
+    ]
   },
   "agents.pane_reconnect": {
     "scope": "user",
-    "keys": ["panes_reconnect.max_failures"]
+    "keys": [
+      "panes_reconnect.max_failures"
+    ]
   },
   "agents.pane_reconnect_wait": {
     "scope": "user",
-    "keys": ["panes_reconnect.max_seconds"]
+    "keys": [
+      "panes_reconnect.max_seconds"
+    ]
   },
   "agents.pane_reconnect_window": {
     "scope": "user",
-    "keys": ["panes_reconnect.window_seconds"]
+    "keys": [
+      "panes_reconnect.window_seconds"
+    ]
   },
   "agents.personas": {
     "scope": "user",
@@ -257,27 +366,39 @@
   },
   "agents.pins": {
     "scope": "user",
-    "keys": ["agents_pins"]
+    "keys": [
+      "agents_pins"
+    ]
   },
   "agents.restart_after_update": {
     "scope": "user",
-    "keys": ["agents_limits.restart_after_update"]
+    "keys": [
+      "agents_limits.restart_after_update"
+    ]
   },
   "agents.resume_batch": {
     "scope": "user",
-    "keys": ["agents_resume.batch"]
+    "keys": [
+      "agents_resume.batch"
+    ]
   },
   "agents.resume_gap": {
     "scope": "user",
-    "keys": ["agents_resume.gap_seconds"]
+    "keys": [
+      "agents_resume.gap_seconds"
+    ]
   },
   "agents.resume_load": {
     "scope": "user",
-    "keys": ["agents_resume.load_ceiling"]
+    "keys": [
+      "agents_resume.load_ceiling"
+    ]
   },
   "agents.resume_max_wait": {
     "scope": "user",
-    "keys": ["agents_resume.max_wait_seconds"]
+    "keys": [
+      "agents_resume.max_wait_seconds"
+    ]
   },
   "agents.rotation": {
     "scope": "user",
@@ -289,59 +410,87 @@
   },
   "agents.settings_agent_powers": {
     "scope": "user",
-    "keys": ["approvals_settings"]
+    "keys": [
+      "approvals_settings"
+    ]
   },
   "agents.settings_integrations": {
     "scope": "user",
-    "keys": ["approvals_settings"]
+    "keys": [
+      "approvals_settings"
+    ]
   },
   "agents.settings_limits": {
     "scope": "user",
-    "keys": ["approvals_settings"]
+    "keys": [
+      "approvals_settings"
+    ]
   },
   "agents.settings_look": {
     "scope": "user",
-    "keys": ["approvals_settings"]
+    "keys": [
+      "approvals_settings"
+    ]
   },
   "agents.settings_network": {
     "scope": "user",
-    "keys": ["approvals_settings"]
+    "keys": [
+      "approvals_settings"
+    ]
   },
   "agents.shell_path_wait": {
     "scope": "user",
-    "keys": ["agents_shell.path_timeout_seconds"]
+    "keys": [
+      "agents_shell.path_timeout_seconds"
+    ]
   },
   "agents.skill_packs": {
     "scope": "user",
-    "keys": ["skill_packs"]
+    "keys": [
+      "skill_packs"
+    ]
   },
   "agents.skill_packs.pstack": {
     "scope": "user",
-    "keys": ["skill_packs"]
+    "keys": [
+      "skill_packs"
+    ]
   },
   "agents.subagents_respect_load_hold": {
     "scope": "user",
-    "keys": ["agents_limits.subagents_respect_load_hold"]
+    "keys": [
+      "agents_limits.subagents_respect_load_hold"
+    ]
   },
   "appearance.mode": {
     "scope": "user",
-    "keys": ["appearance.mode"]
+    "keys": [
+      "appearance.mode"
+    ]
   },
   "appearance.theme": {
     "scope": "user",
-    "keys": ["appearance.theme"]
+    "keys": [
+      "appearance.theme"
+    ]
   },
   "cli.cli_tabs": {
     "scope": "user",
-    "keys": ["cli_tabs"]
+    "keys": [
+      "cli_tabs"
+    ]
   },
   "cli.local_dev": {
     "scope": "user",
-    "keys": ["local_dev"]
+    "keys": [
+      "local_dev"
+    ]
   },
   "cli.log_window_lines": {
     "scope": "user",
-    "keys": ["log_window_lines"]
+    "keys": [
+      "log_window_lines"
+    ]
   },
   "cli.github_token": {
     "scope": "user",
@@ -365,19 +514,27 @@
   },
   "editor": {
     "scope": "user",
-    "keys": ["editor"]
+    "keys": [
+      "editor"
+    ]
   },
   "editor_overrides": {
     "scope": "user",
-    "keys": ["editor_overrides"]
+    "keys": [
+      "editor_overrides"
+    ]
   },
   "editor.open": {
     "scope": "user",
-    "keys": ["editor_open"]
+    "keys": [
+      "editor_open"
+    ]
   },
   "embed.app_key_audit": {
     "scope": "user",
-    "keys": ["embed.app_key_audit_window_seconds"]
+    "keys": [
+      "embed.app_key_audit_window_seconds"
+    ]
   },
   "embed.app_keys": {
     "scope": "user",
@@ -385,123 +542,183 @@
   },
   "embed.context_max_kb": {
     "scope": "user",
-    "keys": ["embed.context_max_kb"]
+    "keys": [
+      "embed.context_max_kb"
+    ]
   },
   "embed.feed_event_max_kb": {
     "scope": "user",
-    "keys": ["embed.feed_event_max_kb"]
+    "keys": [
+      "embed.feed_event_max_kb"
+    ]
   },
   "embed.feed_events_per_minute": {
     "scope": "user",
-    "keys": ["embed.feed_events_per_minute"]
+    "keys": [
+      "embed.feed_events_per_minute"
+    ]
   },
   "embed.feed_keep_events": {
     "scope": "user",
-    "keys": ["embed.feed_keep_events"]
+    "keys": [
+      "embed.feed_keep_events"
+    ]
   },
   "embed.feed_list_max_mb": {
     "scope": "user",
-    "keys": ["embed.feed_list_max_mb"]
+    "keys": [
+      "embed.feed_list_max_mb"
+    ]
   },
   "embed.feed_list_timeout": {
     "scope": "user",
-    "keys": ["embed.feed_list_timeout_seconds"]
+    "keys": [
+      "embed.feed_list_timeout_seconds"
+    ]
   },
   "embed.feed_max_streams": {
     "scope": "user",
-    "keys": ["embed.feed_max_streams"]
+    "keys": [
+      "embed.feed_max_streams"
+    ]
   },
   "embed.feed_read_max_kb": {
     "scope": "user",
-    "keys": ["embed.feed_read_max_kb"]
+    "keys": [
+      "embed.feed_read_max_kb"
+    ]
   },
   "embed.key_minutes": {
     "scope": "user",
-    "keys": ["embed.key_minutes"]
+    "keys": [
+      "embed.key_minutes"
+    ]
   },
   "embed.origins": {
     "scope": "user",
-    "keys": ["embed.origins"]
+    "keys": [
+      "embed.origins"
+    ]
   },
   "embed.paste_max_kb": {
     "scope": "user",
-    "keys": ["embed.paste_max_kb"]
+    "keys": [
+      "embed.paste_max_kb"
+    ]
   },
   "embed.url_max": {
     "scope": "user",
-    "keys": ["embed.url_max_chars"]
+    "keys": [
+      "embed.url_max_chars"
+    ]
   },
   "graph.density": {
     "scope": "user",
-    "keys": ["graph.density"]
+    "keys": [
+      "graph.density"
+    ]
   },
   "graph.direction": {
     "scope": "user",
-    "keys": ["graph.direction"]
+    "keys": [
+      "graph.direction"
+    ]
   },
   "graph.group": {
     "scope": "user",
-    "keys": ["graph.group"]
+    "keys": [
+      "graph.group"
+    ]
   },
   "graph.groupBy": {
     "scope": "user",
-    "keys": ["graph.groupBy"]
+    "keys": [
+      "graph.groupBy"
+    ]
   },
   "graph.panelWidth": {
     "scope": "user",
-    "keys": ["graph.panelWidth"]
+    "keys": [
+      "graph.panelWidth"
+    ]
   },
   "graph.workspaces": {
     "scope": "user",
-    "keys": ["graph.workspaces"]
+    "keys": [
+      "graph.workspaces"
+    ]
   },
   "language": {
     "scope": "user",
-    "keys": ["language"]
+    "keys": [
+      "language"
+    ]
   },
   "notifications.alert_finished": {
     "scope": "user",
-    "keys": ["alerts.finished"]
+    "keys": [
+      "alerts.finished"
+    ]
   },
   "notifications.alert_sound": {
     "scope": "user",
-    "keys": ["alerts.sound"]
+    "keys": [
+      "alerts.sound"
+    ]
   },
   "notifications.desktop": {
     "scope": "user",
-    "keys": ["alerts.desktop"]
+    "keys": [
+      "alerts.desktop"
+    ]
   },
   "notifications.finished": {
     "scope": "user",
-    "keys": ["bell_kinds"]
+    "keys": [
+      "bell_kinds"
+    ]
   },
   "notifications.dialog_minutes": {
     "scope": "user",
-    "keys": ["bell_dialog_minutes"]
+    "keys": [
+      "bell_dialog_minutes"
+    ]
   },
   "notifications.fold_days": {
     "scope": "user",
-    "keys": ["bell_fold_days"]
+    "keys": [
+      "bell_fold_days"
+    ]
   },
   "notifications.hub": {
     "scope": "user",
-    "keys": ["bell_kinds"]
+    "keys": [
+      "bell_kinds"
+    ]
   },
   "notifications.max_streams": {
     "scope": "user",
-    "keys": ["alerts.max_streams"]
+    "keys": [
+      "alerts.max_streams"
+    ]
   },
   "notifications.phone": {
     "scope": "user",
-    "keys": ["alerts.phone"]
+    "keys": [
+      "alerts.phone"
+    ]
   },
   "notifications.pick": {
     "scope": "user",
-    "keys": ["bell_kinds"]
+    "keys": [
+      "bell_kinds"
+    ]
   },
   "notifications.pr": {
     "scope": "user",
-    "keys": ["bell_kinds"]
+    "keys": [
+      "bell_kinds"
+    ]
   },
   "notifications.push_devices": {
     "scope": "user",
@@ -509,39 +726,57 @@
   },
   "notifications.push_timeout": {
     "scope": "user",
-    "keys": ["alerts.push_timeout_seconds"]
+    "keys": [
+      "alerts.push_timeout_seconds"
+    ]
   },
   "notifications.push_ttl": {
     "scope": "user",
-    "keys": ["alerts.push_ttl_seconds"]
+    "keys": [
+      "alerts.push_ttl_seconds"
+    ]
   },
   "notifications.quiet_from": {
     "scope": "user",
-    "keys": ["alerts.quiet_from"]
+    "keys": [
+      "alerts.quiet_from"
+    ]
   },
   "notifications.quiet_to": {
     "scope": "user",
-    "keys": ["alerts.quiet_to"]
+    "keys": [
+      "alerts.quiet_to"
+    ]
   },
   "notifications.release": {
     "scope": "user",
-    "keys": ["bell_kinds"]
+    "keys": [
+      "bell_kinds"
+    ]
   },
   "notifications.shared": {
     "scope": "user",
-    "keys": ["bell_kinds"]
+    "keys": [
+      "bell_kinds"
+    ]
   },
   "notifications.tab_count": {
     "scope": "user",
-    "keys": ["alerts.tab_count"]
+    "keys": [
+      "alerts.tab_count"
+    ]
   },
   "notifications.tab_first": {
     "scope": "user",
-    "keys": ["alerts.tab_first_seconds"]
+    "keys": [
+      "alerts.tab_first_seconds"
+    ]
   },
   "notifications.waiting": {
     "scope": "user",
-    "keys": ["bell_kinds"]
+    "keys": [
+      "bell_kinds"
+    ]
   },
   "projects.default": {
     "scope": "user",
@@ -553,59 +788,87 @@
   },
   "server.address_check_cache": {
     "scope": "user",
-    "keys": ["address_check.cache_seconds"]
+    "keys": [
+      "address_check.cache_seconds"
+    ]
   },
   "server.address_check_drop_after": {
     "scope": "user",
-    "keys": ["address_check.drop_after"]
+    "keys": [
+      "address_check.drop_after"
+    ]
   },
   "server.address_check_retries": {
     "scope": "user",
-    "keys": ["address_check.retries"]
+    "keys": [
+      "address_check.retries"
+    ]
   },
   "server.address_check_timeout": {
     "scope": "user",
-    "keys": ["address_check.timeout_seconds"]
+    "keys": [
+      "address_check.timeout_seconds"
+    ]
   },
   "server.address_unknown_keep": {
     "scope": "user",
-    "keys": ["address_check.unknown_keep_seconds"]
+    "keys": [
+      "address_check.unknown_keep_seconds"
+    ]
   },
   "server.bridge_listen": {
     "scope": "user",
-    "keys": ["web_bridge.listen"]
+    "keys": [
+      "web_bridge.listen"
+    ]
   },
   "server.bridge_probe": {
     "scope": "user",
-    "keys": ["web_bridge.probe_seconds"]
+    "keys": [
+      "web_bridge.probe_seconds"
+    ]
   },
   "server.crash_loop": {
     "scope": "user",
-    "keys": ["crash_loop.restarts"]
+    "keys": [
+      "crash_loop.restarts"
+    ]
   },
   "server.crash_loop_minutes": {
     "scope": "user",
-    "keys": ["crash_loop.minutes"]
+    "keys": [
+      "crash_loop.minutes"
+    ]
   },
   "server.crash_loop_wait": {
     "scope": "user",
-    "keys": ["crash_loop.max_wait_seconds"]
+    "keys": [
+      "crash_loop.max_wait_seconds"
+    ]
   },
   "server.event_loop_lag_ms": {
     "scope": "user",
-    "keys": ["server_log.event_loop_lag_ms"]
+    "keys": [
+      "server_log.event_loop_lag_ms"
+    ]
   },
   "server.gate_box_check": {
     "scope": "user",
-    "keys": ["gate_slots.box_check_timeout_seconds"]
+    "keys": [
+      "gate_slots.box_check_timeout_seconds"
+    ]
   },
   "server.gate_box_default": {
     "scope": "user",
-    "keys": ["gate_slots.browser_box_default"]
+    "keys": [
+      "gate_slots.browser_box_default"
+    ]
   },
   "server.gate_box_recheck": {
     "scope": "user",
-    "keys": ["gate_slots.box_recheck_seconds"]
+    "keys": [
+      "gate_slots.box_recheck_seconds"
+    ]
   },
   "server.gate_boxes": {
     "scope": "user",
@@ -613,79 +876,117 @@
   },
   "server.gate_browser_container": {
     "scope": "user",
-    "keys": ["gate_slots.browser_requires_container"]
+    "keys": [
+      "gate_slots.browser_requires_container"
+    ]
   },
   "server.gate_claim": {
     "scope": "user",
-    "keys": ["gate_slots.claim_minutes"]
+    "keys": [
+      "gate_slots.claim_minutes"
+    ]
   },
   "server.gate_class_map": {
     "scope": "user",
-    "keys": ["gate_slots.class_map"]
+    "keys": [
+      "gate_slots.class_map"
+    ]
   },
   "server.gate_class_order": {
     "scope": "user",
-    "keys": ["gate_slots.class_order"]
+    "keys": [
+      "gate_slots.class_order"
+    ]
   },
   "server.gate_class_windows": {
     "scope": "user",
-    "keys": ["gate_slots.class_windows"]
+    "keys": [
+      "gate_slots.class_windows"
+    ]
   },
   "server.gate_cpu": {
     "scope": "user",
-    "keys": ["gate_slots.cpu_slots"]
+    "keys": [
+      "gate_slots.cpu_slots"
+    ]
   },
   "server.gate_cpu_beside": {
     "scope": "user",
-    "keys": ["gate_slots.cpu_slots_beside_browser"]
+    "keys": [
+      "gate_slots.cpu_slots_beside_browser"
+    ]
   },
   "server.gate_cpu_beside_release": {
     "scope": "user",
-    "keys": ["gate_slots.cpu_slots_beside_release_browser"]
+    "keys": [
+      "gate_slots.cpu_slots_beside_release_browser"
+    ]
   },
   "server.gate_cpu_hold_load": {
     "scope": "user",
-    "keys": ["gate_slots.cpu_hold_load"]
+    "keys": [
+      "gate_slots.cpu_hold_load"
+    ]
   },
   "server.gate_host_only": {
     "scope": "user",
-    "keys": ["gate_slots.browser_host_only"]
+    "keys": [
+      "gate_slots.browser_host_only"
+    ]
   },
   "server.gate_load_hold_per_core": {
     "scope": "user",
-    "keys": ["gate_slots.load_hold_per_core"]
+    "keys": [
+      "gate_slots.load_hold_per_core"
+    ]
   },
   "server.gate_local_browser": {
     "scope": "user",
-    "keys": ["gate_slots.local_browser_slots"]
+    "keys": [
+      "gate_slots.local_browser_slots"
+    ]
   },
   "server.gate_max_start_load": {
     "scope": "user",
-    "keys": ["gate_slots.max_start_load"]
+    "keys": [
+      "gate_slots.max_start_load"
+    ]
   },
   "server.gate_max_start_wait_minutes": {
     "scope": "user",
-    "keys": ["gate_slots.max_start_wait_minutes"]
+    "keys": [
+      "gate_slots.max_start_wait_minutes"
+    ]
   },
   "server.gate_mcp_grace": {
     "scope": "user",
-    "keys": ["gate_slots.mcp_grace_minutes"]
+    "keys": [
+      "gate_slots.mcp_grace_minutes"
+    ]
   },
   "server.gate_mcp_lapse": {
     "scope": "user",
-    "keys": ["gate_slots.mcp_lapse_minutes"]
+    "keys": [
+      "gate_slots.mcp_lapse_minutes"
+    ]
   },
   "server.gate_mcp_renew": {
     "scope": "user",
-    "keys": ["gate_slots.mcp_renew_minutes"]
+    "keys": [
+      "gate_slots.mcp_renew_minutes"
+    ]
   },
   "server.gate_memory_free_min_percent": {
     "scope": "user",
-    "keys": ["gate_slots.memory_free_min_percent"]
+    "keys": [
+      "gate_slots.memory_free_min_percent"
+    ]
   },
   "server.gate_memory_reading_keep_seconds": {
     "scope": "user",
-    "keys": ["gate_slots.memory_reading_keep_seconds"]
+    "keys": [
+      "gate_slots.memory_reading_keep_seconds"
+    ]
   },
   "server.gate_outside": {
     "scope": "user",
@@ -693,59 +994,87 @@
   },
   "server.gate_overrun": {
     "scope": "user",
-    "keys": ["gate_slots.overrun_margin_minutes"]
+    "keys": [
+      "gate_slots.overrun_margin_minutes"
+    ]
   },
   "server.gate_overrun_bell": {
     "scope": "user",
-    "keys": ["gate_slots.overrun_bell_multiple"]
+    "keys": [
+      "gate_slots.overrun_bell_multiple"
+    ]
   },
   "server.gate_priority_agents": {
     "scope": "user",
-    "keys": ["gate_slots.priority_agents"]
+    "keys": [
+      "gate_slots.priority_agents"
+    ]
   },
   "server.gate_priority_max": {
     "scope": "user",
-    "keys": ["gate_slots.priority_max"]
+    "keys": [
+      "gate_slots.priority_max"
+    ]
   },
   "server.gate_priority_pass": {
     "scope": "user",
-    "keys": ["gate_slots.priority_pass_limit_minutes"]
+    "keys": [
+      "gate_slots.priority_pass_limit_minutes"
+    ]
   },
   "server.gate_priority_runners": {
     "scope": "user",
-    "keys": ["gate_slots.priority_runners"]
+    "keys": [
+      "gate_slots.priority_runners"
+    ]
   },
   "server.gate_reap_grace_seconds": {
     "scope": "user",
-    "keys": ["gate_slots.reap_grace_seconds"]
+    "keys": [
+      "gate_slots.reap_grace_seconds"
+    ]
   },
   "server.gate_release_pass_other": {
     "scope": "user",
-    "keys": ["gate_slots.release_pass_other_kind_minutes"]
+    "keys": [
+      "gate_slots.release_pass_other_kind_minutes"
+    ]
   },
   "server.gate_remote_asks": {
     "scope": "user",
-    "keys": ["gate_slots.remote_max_asks"]
+    "keys": [
+      "gate_slots.remote_max_asks"
+    ]
   },
   "server.gate_remote_lapse": {
     "scope": "user",
-    "keys": ["gate_slots.remote_lapse_seconds"]
+    "keys": [
+      "gate_slots.remote_lapse_seconds"
+    ]
   },
   "server.gate_remote_renew": {
     "scope": "user",
-    "keys": ["gate_slots.remote_renew_seconds"]
+    "keys": [
+      "gate_slots.remote_renew_seconds"
+    ]
   },
   "server.gate_remote_slots": {
     "scope": "user",
-    "keys": ["gate_slots.remote_max_slots"]
+    "keys": [
+      "gate_slots.remote_max_slots"
+    ]
   },
   "server.gate_route_agents": {
     "scope": "user",
-    "keys": ["gate_slots.route_agents"]
+    "keys": [
+      "gate_slots.route_agents"
+    ]
   },
   "server.gate_route_commands": {
     "scope": "user",
-    "keys": ["gate_slots.route_commands"]
+    "keys": [
+      "gate_slots.route_commands"
+    ]
   },
   "server.gate_runner_entries": {
     "scope": "user",
@@ -757,83 +1086,123 @@
   },
   "server.gate_swap_hold_gb": {
     "scope": "user",
-    "keys": ["gate_slots.swap_hold_gb"]
+    "keys": [
+      "gate_slots.swap_hold_gb"
+    ]
   },
   "server.gate_swap_grow_gb": {
     "scope": "user",
-    "keys": ["gate_slots.swap_grow_gb"]
+    "keys": [
+      "gate_slots.swap_grow_gb"
+    ]
   },
   "server.gate_swap_grow_window_seconds": {
     "scope": "user",
-    "keys": ["gate_slots.swap_grow_window_seconds"]
+    "keys": [
+      "gate_slots.swap_grow_window_seconds"
+    ]
   },
   "server.gate_throwaway_sweep": {
     "scope": "user",
-    "keys": ["gate_slots.throwaway_sweep"]
+    "keys": [
+      "gate_slots.throwaway_sweep"
+    ]
   },
   "server.gate_lock_wait_seconds": {
     "scope": "user",
-    "keys": ["gate_slots.lock_wait_seconds"]
+    "keys": [
+      "gate_slots.lock_wait_seconds"
+    ]
   },
   "server.gate_vm_memory_share": {
     "scope": "user",
-    "keys": ["gate_slots.vm_memory_share"]
+    "keys": [
+      "gate_slots.vm_memory_share"
+    ]
   },
   "server.gate_holder_silent": {
     "scope": "user",
-    "keys": ["gate_slots.holder_silent_minutes"]
+    "keys": [
+      "gate_slots.holder_silent_minutes"
+    ]
   },
   "server.gate_waiter_return": {
     "scope": "user",
-    "keys": ["gate_slots.waiter_return_minutes"]
+    "keys": [
+      "gate_slots.waiter_return_minutes"
+    ]
   },
   "server.git_reads": {
     "scope": "user",
-    "keys": ["git_reads.at_once"]
+    "keys": [
+      "git_reads.at_once"
+    ]
   },
   "server.github_api_budget_floor": {
     "scope": "user",
-    "keys": ["github.api_budget_floor"]
+    "keys": [
+      "github.api_budget_floor"
+    ]
   },
   "server.github_rerun_look": {
     "scope": "user",
-    "keys": ["github.rerun_look_minutes"]
+    "keys": [
+      "github.rerun_look_minutes"
+    ]
   },
   "server.github_watch_interval": {
     "scope": "user",
-    "keys": ["github.watch_interval_seconds"]
+    "keys": [
+      "github.watch_interval_seconds"
+    ]
   },
   "server.github_watch_max_interval": {
     "scope": "user",
-    "keys": ["github.watch_max_interval_seconds"]
+    "keys": [
+      "github.watch_max_interval_seconds"
+    ]
   },
   "server.github_watch_max_open": {
     "scope": "user",
-    "keys": ["github.watch_max_open_hours"]
+    "keys": [
+      "github.watch_max_open_hours"
+    ]
   },
   "server.github_watch_stale": {
     "scope": "user",
-    "keys": ["github.watch_stale_minutes"]
+    "keys": [
+      "github.watch_stale_minutes"
+    ]
   },
   "server.github_watches_max": {
     "scope": "user",
-    "keys": ["github.watches_max"]
+    "keys": [
+      "github.watches_max"
+    ]
   },
   "server.health_poll": {
     "scope": "user",
-    "keys": ["health_poll.visible_seconds"]
+    "keys": [
+      "health_poll.visible_seconds"
+    ]
   },
   "server.health_poll_hidden": {
     "scope": "user",
-    "keys": ["health_poll.hidden_seconds"]
+    "keys": [
+      "health_poll.hidden_seconds"
+    ]
   },
   "server.install_mode": {
     "scope": "user",
-    "keys": ["install_mode"]
+    "keys": [
+      "install_mode"
+    ]
   },
   "server.login_env": {
     "scope": "user",
-    "keys": ["command_login_env"]
+    "keys": [
+      "command_login_env"
+    ]
   },
   "server.login_env_read": {
     "scope": "user",
@@ -841,15 +1210,21 @@
   },
   "server.login_env_skip": {
     "scope": "user",
-    "keys": ["command_login_env_skip"]
+    "keys": [
+      "command_login_env_skip"
+    ]
   },
   "server.lookup_first": {
     "scope": "user",
-    "keys": ["process_lookup.first_seconds"]
+    "keys": [
+      "process_lookup.first_seconds"
+    ]
   },
   "server.lookup_retry": {
     "scope": "user",
-    "keys": ["process_lookup.retry_seconds"]
+    "keys": [
+      "process_lookup.retry_seconds"
+    ]
   },
   "server.maintainer": {
     "scope": "user",
@@ -857,43 +1232,63 @@
   },
   "server.menu_load_timeout": {
     "scope": "user",
-    "keys": ["menu_load.timeout_ms"]
+    "keys": [
+      "menu_load.timeout_ms"
+    ]
   },
   "server.owner_name_timeout": {
     "scope": "user",
-    "keys": ["web_github.owner_name_timeout_seconds"]
+    "keys": [
+      "web_github.owner_name_timeout_seconds"
+    ]
   },
   "server.ready_probe": {
     "scope": "user",
-    "keys": ["web_ready.probe_seconds"]
+    "keys": [
+      "web_ready.probe_seconds"
+    ]
   },
   "server.report_screenshot_days": {
     "scope": "user",
-    "keys": ["reports.screenshot_keep_days"]
+    "keys": [
+      "reports.screenshot_keep_days"
+    ]
   },
   "server.report_screenshot_hub_max": {
     "scope": "user",
-    "keys": ["reports.hub_screenshot_max_mb"]
+    "keys": [
+      "reports.hub_screenshot_max_mb"
+    ]
   },
   "server.report_screenshot_hub_wait": {
     "scope": "user",
-    "keys": ["reports.hub_timeout_seconds"]
+    "keys": [
+      "reports.hub_timeout_seconds"
+    ]
   },
   "server.report_screenshot_max": {
     "scope": "user",
-    "keys": ["reports.screenshot_max_mb"]
+    "keys": [
+      "reports.screenshot_max_mb"
+    ]
   },
   "server.report_visibility_cache": {
     "scope": "user",
-    "keys": ["feedback.visibility_cache_hours"]
+    "keys": [
+      "feedback.visibility_cache_hours"
+    ]
   },
   "server.report_visibility_retry": {
     "scope": "user",
-    "keys": ["feedback.visibility_retry_seconds"]
+    "keys": [
+      "feedback.visibility_retry_seconds"
+    ]
   },
   "server.report_visibility_wait": {
     "scope": "user",
-    "keys": ["feedback.visibility_timeout_seconds"]
+    "keys": [
+      "feedback.visibility_timeout_seconds"
+    ]
   },
   "server.restart": {
     "scope": "user",
@@ -901,19 +1296,27 @@
   },
   "server.restore_services": {
     "scope": "user",
-    "keys": ["restore_services_on_boot"]
+    "keys": [
+      "restore_services_on_boot"
+    ]
   },
   "server.pin_commit": {
     "scope": "user",
-    "keys": ["server_agent_pin_commit"]
+    "keys": [
+      "server_agent_pin_commit"
+    ]
   },
   "server.team_version": {
     "scope": "user",
-    "keys": ["server_agent_team_version"]
+    "keys": [
+      "server_agent_team_version"
+    ]
   },
   "server.self_update": {
     "scope": "user",
-    "keys": ["server_agent_self_update"]
+    "keys": [
+      "server_agent_self_update"
+    ]
   },
   "server.server_agent": {
     "scope": "user",
@@ -921,59 +1324,87 @@
   },
   "server.server_log_max": {
     "scope": "user",
-    "keys": ["server_log.max_mb"]
+    "keys": [
+      "server_log.max_mb"
+    ]
   },
   "server.edge_server": {
     "scope": "user",
-    "keys": ["edge_server"]
+    "keys": [
+      "edge_server"
+    ]
   },
   "server.edge_publish_addresses": {
     "scope": "user",
-    "keys": ["edge_publish_addresses"]
+    "keys": [
+      "edge_publish_addresses"
+    ]
   },
   "server.sessions_close_grace": {
     "scope": "user",
-    "keys": ["sessions.close_grace_seconds"]
+    "keys": [
+      "sessions.close_grace_seconds"
+    ]
   },
   "server.sessions_io_ping": {
     "scope": "user",
-    "keys": ["sessions.io_ping_seconds"]
+    "keys": [
+      "sessions.io_ping_seconds"
+    ]
   },
   "server.sessions_max": {
     "scope": "user",
-    "keys": ["sessions.max_concurrent"]
+    "keys": [
+      "sessions.max_concurrent"
+    ]
   },
   "server.sessions_pty_close": {
     "scope": "user",
-    "keys": ["sessions.pty_close_seconds"]
+    "keys": [
+      "sessions.pty_close_seconds"
+    ]
   },
   "server.sessions_pty_machine": {
     "scope": "user",
-    "keys": ["sessions.pty_machine_warn_percent"]
+    "keys": [
+      "sessions.pty_machine_warn_percent"
+    ]
   },
   "server.sessions_pty_warn": {
     "scope": "user",
-    "keys": ["sessions.pty_warn_above"]
+    "keys": [
+      "sessions.pty_warn_above"
+    ]
   },
   "server.sessions_size_claim_grace": {
     "scope": "user",
-    "keys": ["sessions.size_claim_grace_seconds"]
+    "keys": [
+      "sessions.size_claim_grace_seconds"
+    ]
   },
   "server.sessions_size_leave_grace": {
     "scope": "user",
-    "keys": ["sessions.size_leave_grace_seconds"]
+    "keys": [
+      "sessions.size_leave_grace_seconds"
+    ]
   },
   "server.slow_request_ms": {
     "scope": "user",
-    "keys": ["server_log.slow_request_ms"]
+    "keys": [
+      "server_log.slow_request_ms"
+    ]
   },
   "server.start_wait": {
     "scope": "user",
-    "keys": ["web_ready.start_seconds"]
+    "keys": [
+      "web_ready.start_seconds"
+    ]
   },
   "server.tools_probe": {
     "scope": "user",
-    "keys": ["web_ready.tools_probe_seconds"]
+    "keys": [
+      "web_ready.tools_probe_seconds"
+    ]
   },
   "server.update_check": {
     "scope": "user",
@@ -981,31 +1412,48 @@
   },
   "shell.collapsed": {
     "scope": "user",
-    "keys": ["shell.collapsed"]
+    "keys": [
+      "shell.collapsed"
+    ]
   },
   "shell.dock": {
     "scope": "user",
-    "keys": ["shell.dock", "shell.dockHeight"]
+    "keys": [
+      "shell.dock",
+      "shell.dockHeight"
+    ]
   },
   "shell.pages": {
     "scope": "user",
-    "keys": ["shell.hidden", "shell.order", "shell.folded"]
+    "keys": [
+      "shell.hidden",
+      "shell.order",
+      "shell.folded"
+    ]
   },
   "shell.pins": {
     "scope": "user",
-    "keys": ["shell.pins"]
+    "keys": [
+      "shell.pins"
+    ]
   },
   "shell.projectOrder": {
     "scope": "user",
-    "keys": ["shell.projectOrder"]
+    "keys": [
+      "shell.projectOrder"
+    ]
   },
   "terminal": {
     "scope": "user",
-    "keys": ["terminal"]
+    "keys": [
+      "terminal"
+    ]
   },
   "time_zone": {
     "scope": "user",
-    "keys": ["time_zone"]
+    "keys": [
+      "time_zone"
+    ]
   },
   "workspace.active": {
     "scope": "workspace",
@@ -1045,7 +1493,9 @@
   },
   "workspace.colour": {
     "scope": "workspace",
-    "keys": ["shell.projectColours"]
+    "keys": [
+      "shell.projectColours"
+    ]
   },
   "workspace.delete": {
     "scope": "workspace",
@@ -1061,7 +1511,9 @@
   },
   "workspace.gate_class": {
     "scope": "workspace",
-    "keys": ["gate_slots.class_map"]
+    "keys": [
+      "gate_slots.class_map"
+    ]
   },
   "workspace.hub": {
     "scope": "workspace",
@@ -1089,10 +1541,14 @@
   },
   "server.github_retell": {
     "scope": "user",
-    "keys": ["github.watch_retell_minutes"]
+    "keys": [
+      "github.watch_retell_minutes"
+    ]
   },
   "server.github_retell_tries": {
     "scope": "user",
-    "keys": ["github.watch_retell_tries"]
+    "keys": [
+      "github.watch_retell_tries"
+    ]
   }
 }
