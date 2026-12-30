@@ -777,6 +777,10 @@ export class ApprovalQueue {
     return out;
   }
 
+  async settled(id: string): Promise<void> {
+    await this.deciding.get(id)?.done.catch(() => undefined);
+  }
+
   withdraw(id: string, actor: string): WithdrawResult {
     const a = this.items.get(id);
     if (!a) {

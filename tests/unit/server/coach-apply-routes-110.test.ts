@@ -375,6 +375,29 @@ describe("POST /api/coach/apply with places to read (issue 3379)", () => {
     ]);
   });
 
+  it("snapshots the persona before the folder requests are sent", async () => {
+    let persona = "base";
+    const undos: unknown[] = [];
+    const { h } = rig({
+      undo: {
+        start: (p, workspace) => ({ persona: p, workspace, before: null }),
+        finish: (start) => ({ ...start, after: persona }),
+        stands: () => true,
+        run: () => true,
+      },
+      ask: (_req, b) => {
+        if (b.action === "agent_read_allow") persona = "edited by a person";
+        return Promise.resolve({ status: 202, body: { ok: true, id: "a1" } });
+      },
+      link: (_id, _approval, _at, _was, undo) => void undos.push(undo?.after),
+    });
+    await h.call("POST", {
+      id: "subagent_opus:builder",
+      reads: ["/srv/logs"],
+    });
+    expect(undos).toEqual(["base"]);
+  });
+
   it("a place the finding never offered is not asked for", async () => {
     const { h } = rig();
     const { last } = await h.call("POST", {

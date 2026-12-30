@@ -10,6 +10,7 @@ const FAKE_GH = `#!/usr/bin/env node
 const args = process.argv.slice(2);
 if (args[0] === "api") {
   const url = args[1];
+  if (url.endsWith("/mute") && args.includes(".visibility")) process.exit(1);
   if (url.endsWith("/labels/triaged")) process.exit(url.includes("bare") ? 1 : 0);
   process.stdout.write(url.includes("open") ? "public\\n" : "private\\n");
   process.exit(0);
@@ -79,6 +80,11 @@ describe("issue 801: a repo the agent can't write to is left alone", () => {
     expect(await repoBlocked("acme/open", false)).toBe("public_off");
     expect(await repoBlocked("acme/app", false)).toBeNull();
     expect(await repoBlocked("acme/open", true)).toBeNull();
+  });
+
+  it("public writes off: a visibility that can't be read blocks the repo", async () => {
+    expect(await repoBlocked("acme/mute", false)).toBe("github_failed");
+    expect(await repoBlocked("acme/mute", true)).toBeNull();
   });
 
   it("a repo without the triaged label is blocked", async () => {
