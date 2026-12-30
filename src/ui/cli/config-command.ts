@@ -4,6 +4,12 @@ import {
   socketRouteOn,
 } from "../../outbox/socket-switch.js";
 import chalk from "chalk";
+import {
+  SERVER_KEY,
+  edgeServerMode,
+  patchEdgeServer,
+} from "../../edge/server-mode.js";
+import { getDistRoot } from "../../shared/paths.js";
 import * as yaml from "yaml";
 import {
   mergeUserConfig,
@@ -230,6 +236,7 @@ export function configKeyNames(): string[] {
     HUB_DAYS,
     HUB_NEW_TEXT,
     SOCKET_KEY,
+    SERVER_KEY,
     ...skillPackKeyNames(),
   ];
 }
@@ -238,6 +245,7 @@ function hubGroupsValue(name: string): string | undefined {
   if (name === HUB_DAYS) return String(deliveryMaxQueueDays(readUserConfig()));
   if (name === HUB_NEW_TEXT) return newTextVersionsMode(readUserConfig());
   if (name === SOCKET_KEY) return String(socketRouteOn(readUserConfig()));
+  if (name === SERVER_KEY) return edgeServerMode(getDistRoot());
   const field = HUB_GROUPS[name];
   if (!field) return undefined;
   const hubOf = (c: unknown) =>
@@ -270,6 +278,7 @@ export function patchConfigKey(
   if (name === HUB_DAYS) return patchHubDeliveryMaxQueueDays(user, value);
   if (name === HUB_NEW_TEXT) return patchHubNewTextVersions(user, value);
   if (name === SOCKET_KEY) return patchSocketRoute(user, value);
+  if (name === SERVER_KEY) return patchEdgeServer(user, value);
   if (HUB_GROUPS[name])
     return patchHubGroups(user, { [HUB_GROUPS[name]]: value });
   if (isSkillPackKey(name))
@@ -422,7 +431,12 @@ export async function cmdConfig(args: string[]): Promise<void> {
       console.log(chalk.green(`  ✓ Removed ${keyArg}`));
       return;
     }
-    if (HUB_GROUPS[keyArg] || keyArg === HUB_DAYS || keyArg === HUB_NEW_TEXT) {
+    if (
+      HUB_GROUPS[keyArg] ||
+      keyArg === HUB_DAYS ||
+      keyArg === HUB_NEW_TEXT ||
+      keyArg === SERVER_KEY
+    ) {
       setDotted(keyArg, null);
       console.log(chalk.green(`  ✓ Removed ${keyArg}`));
       return;
@@ -494,7 +508,12 @@ export async function cmdConfig(args: string[]): Promise<void> {
     console.log(chalk.green(`  ✓ Set ${name}`));
     return;
   }
-  if (HUB_GROUPS[name] || name === HUB_DAYS || name === HUB_NEW_TEXT) {
+  if (
+    HUB_GROUPS[name] ||
+    name === HUB_DAYS ||
+    name === HUB_NEW_TEXT ||
+    name === SERVER_KEY
+  ) {
     setDotted(name, parseValue(assignment.slice(eq + 1)));
     console.log(chalk.green(`  ✓ Set ${name}`));
     return;
