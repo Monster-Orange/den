@@ -130,11 +130,15 @@ export function addPersonaNewer(
   }
 }
 
-export function personas(d: AgentsResolved, ws?: string): Map<string, Persona> {
+export function personas(
+  d: AgentsResolved,
+  ws?: string,
+  withLocal = true,
+): Map<string, Persona> {
   try {
     const cfg = d.agentsConfig();
     const all = loadPersonas(
-      localPersonasDir(d.stateDir()),
+      withLocal ? localPersonasDir(d.stateDir()) : undefined,
       projectPersonaDirs(d, ws),
       loadHubPersonas(d.stateDir()),
       {
@@ -268,6 +272,14 @@ export function listPersonas(d: AgentsResolved, ws?: string): ListedPersona[] {
     .sort((a, b) => a.id.localeCompare(b.id))
     .map(listed);
 }
+
+export const personaUnderLocal = (
+  d: AgentsResolved,
+  id: string,
+  ws?: string,
+): string | null =>
+  personas(d, isServerScope(ws) ? undefined : ws, false).get(id)?.source ??
+  null;
 
 export function personaDetail(
   d: AgentsResolved,

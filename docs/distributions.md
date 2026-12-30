@@ -427,10 +427,10 @@ agent's held write into one of two groups.
   approval's line says which (`critical: deletes`).
 
 - **Routine: the policy.** Everything else, and a mode that gets
-  stricter. The policy is one of `auto` (runs at once; the activity
-  trail has it), `notify` (runs at once; the trail has it, and the
-  person's updates say "<agent> did this without your Allow: …") or
-  `ask` (waits for the Allow, as before). The default is `notify`.
+  stricter. The policy is `ask` ("Ask me first": waits for the Allow) or
+  `auto` or `notify` ("Just do it": runs at once, the activity trail has
+  it, and the bell's history keeps one read line, "Done for you: …").
+  The default is `notify`.
 - **Where it is set.** The install's in the person's
   `config/local/user.yml`; a project's in `config/local/workspaces.yml`
   under the project, over the install's:
@@ -1627,7 +1627,7 @@ hub:
   `hub.delivery_heartbeat_seconds`, default 15), done, or failed. The
   agent's card says "Working on N Hub comments · <artifact>".
 - Den reads Hub's inbox less while the delivery stream is healthy and Hub
-  carries comments and decisions (0.4.130): each agent is then read about
+  carries comments and decisions (0.4.132): each agent is then read about
   every 10 minutes, the end-of-turn check is answered from a read of Den's
   no older than one poll (any delivery outdates it),
   and a Hub listing `inbox.install` is read once for all agents. A

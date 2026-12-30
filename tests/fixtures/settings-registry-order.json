@@ -153,6 +153,8 @@
     ["agents.approvals_watch", "defaults"],
     ["agents.approvals_critical", "defaults"],
     ["agents.held_wait", "agents"],
+    ["agents.approvals_writes", "defaults"],
+    ["workspace.approvals_writes", "project-agents"],
     ["server.install_mode", "server"],
     ["server.restore_services", "server"],
     ["agents.resume_batch", "agents"],

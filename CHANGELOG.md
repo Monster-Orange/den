@@ -57,9 +57,21 @@ config and manifest changes a distribution must make to move to it under
 - `logs_search` and `logs_tail` now read the Den server's own log, including the rotated file (issue 3382). An agent sees only the lines of its own project and the fixed lines about Den itself, with a count of the lines withheld; lines written before this update are withheld from agents. The server now logs the first input that arrives on each terminal connection, so you can tell whether typing got through. When there is no log, the answer says where Den looked.
 - Just after a restart, Den no longer says nobody is waiting while the bell still holds an agent's question (issue 3377): the waiting list is read back from the store before the server answers. When Den can't yet tell, the notifications answer says `waitingPartial`
 - A Den that gets its first lease during an update now rolls back to its new port, not the old one (issue 3405).
-- When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.130 on: an update into 0.4.130 still uses the older watcher (issue 3405).
+- When the shared edge's lease moves Den to another web port, a start or an update is no longer taken for a failure: `web up --json` answers with the port Den started on, and the update watcher finds it there, both for the update and for a rollback. This helps updates from 0.4.132 on: an update into 0.4.132 still uses the older watcher (issue 3405).
 - After you press Disconnect in Settings › Hub, Personas shows the unlinked state with "Link to Hub", and new agents are no longer offered the personas read from that Hub (issue 3396). Agents already running keep their text. A token that can't be read for a moment clears nothing.
 - A skill turned off for an agent stays off when its pack is renamed (issue 3394)
+
+## [0.4.131] - 2026-12-29
+
+### Added
+
+- An Allow card now has "Allow, and just do it next time". After that, Den runs that kind of write without a card; each one is in the audit. Secrets, deletes, money, anything that widens what an agent may do and watched things still ask every time. Each kind has its own row in [Settings](/settings#agents.approvals_writes.agent_create) (`/settings#agents.approvals_writes.agent_create`), and every card says why it asks (issue 3131).
+
+### Fixed
+
+- Agent writes have two choices, "Ask me first" and "Just do it" (issue 3512). Under "Just do it" nothing pops up; the bell's history lists it as "Done for you". A saved "Run and tell me" or "Run, no note" shows as "Just do it".
+- Coach keeps Undo on every applied finding, and Undo takes back only what that apply added. If someone has edited those lines, it changes nothing and links to the persona (issue 3502).
+- Coach shows "Worse since your change" in the warning colour, not green (issue 3502).
 
 ## [0.4.130] - 2026-12-29
 

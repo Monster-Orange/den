@@ -1,7 +1,9 @@
 /* eslint-env browser */
+import fs from "node:fs";
+
 export const issue = 160;
 export const clauses = [
-  "each kind of agent write has a policy: auto, notify or ask",
+  "each kind of agent write has a policy: Ask me first or Just do it",
   "ask only when the item is something the person watches or favorited, or it is big or critical",
   "agents decide when to escalate beyond the policy, and say why",
   "settings per install and per project, with permissive defaults",
@@ -48,11 +50,41 @@ const ROW = (id) =>
   `dialog[open] [data-entry="${id}"], dialog[open] [data-entry^="${id}|"]`;
 const ONE = (id) => `dialog[open] [data-entry="${id}"]`;
 
+function watchRequests(page) {
+  const start = Date.now();
+  const seen = new Map();
+  const events = {
+    request: (r) =>
+      seen.set(r, {
+        path: new URL(r.url()).pathname,
+        from: Date.now() - start,
+        to: null,
+      }),
+    requestfinished: (r) => end(r, "finished"),
+    requestfailed: (r) => end(r, "failed"),
+  };
+  function end(r, how) {
+    const q = seen.get(r);
+    if (q) Object.assign(q, { to: Date.now() - start, how });
+  }
+  for (const [name, on] of Object.entries(events)) page.on(name, on);
+  return (row) => {
+    for (const [name, on] of Object.entries(events)) page.off(name, on);
+    return { row, ms: Date.now() - start, requests: [...seen.values()] };
+  };
+}
+
 async function readRows(ctx, ids) {
+  const stop = watchRequests(ctx.page);
   await ctx.goto(ctx.page, `/?settings=${ids[0]}`);
-  await ctx.page
+  const drawn = await ctx.page
     .waitForSelector(ROW(ids[0]), { timeout: 15000 })
-    .catch(() => {});
+    .then(() => true)
+    .catch(() => false);
+  fs.writeFileSync(
+    ctx.evidence(`160-requests-${ids[0]}-${ctx.browser}.json`),
+    JSON.stringify(stop({ id: ids[0], drawn }), null, 2),
+  );
   return ctx.page.evaluate(
     (ids) =>
       Object.fromEntries(
@@ -93,7 +125,7 @@ export async function run(ctx, s) {
   return { ...s, rows };
 }
 
-const KINDS = ["auto", "notify", "ask"];
+const KINDS = ["ask", "auto"];
 export function expect(cells) {
   const all = (f) => cells.every(({ result }) => f(result));
   const r0 = cells[0].result;
@@ -103,10 +135,11 @@ export function expect(cells) {
   return [
     {
       clause: clauses[0],
-      ok: all((r) =>
-        KINDS.every((k) =>
-          r.rows["agents.approvals_policy"]?.options.includes(k),
-        ),
+      ok: all(
+        (r) =>
+          [...(r.rows["agents.approvals_policy"]?.options ?? [])]
+            .sort()
+            .join() === KINDS.join(),
       ),
       detail: cells
         .map(
