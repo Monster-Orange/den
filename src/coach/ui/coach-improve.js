@@ -182,7 +182,86 @@ function waitingLine(a) {
   return esc(t(key, { paths: "\u0000" })).replace("\u0000", () => chips);
 }
 
+const cutNow = new Map();
+
+const codes = (key, agent, paths) => {
+  const chips = paths.map((p) => `<code>${esc(p)}</code>`).join(", ");
+  return esc(t(key, { agent, paths: "\u0000" })).replace("\u0000", () => chips);
+};
+
+export function readNotes(f) {
+  if (f.applied) return "";
+  const note = (kind, html) =>
+    `<p class="co-apl" role="status" data-note="coach-reads-${kind}">${html}</p>`;
+  const cut = cutNow.get(f.id);
+  const left = f.readsLeft;
+  return (
+    (cut?.length ? note("cut", codes("co.ap.undone.cut", f.agent, cut)) : "") +
+    (left?.length
+      ? note(
+          "still",
+          `${codes("co.ap.undone.still", f.agent, left)} <a class="co-link" href="${esc(readSetting(f))}">${esc(t("co.ap.undone.remove"))}</a>`,
+        )
+      : "")
+  );
+}
+
+function noteReads(id, agent, reads) {
+  cutNow.set(id, reads?.cut ?? []);
+  if (!reads?.back?.length) return;
+  const paths = reads.back.join(", ");
+  sh()?.toast?.(t("co.ap.undone.back", { agent, paths }));
+}
+
+function leftLines(left, kind, label) {
+  const lines = left?.[kind];
+  return lines?.length
+    ? `<p>${esc(t(label))}</p><pre class="co-lines" data-lines="${kind}"><code>${esc(lines.join("\n"))}</code></pre>`
+    : "";
+}
+
+export function undoRefusedNote(f) {
+  const at = new URLSearchParams({
+    persona: f.persona,
+    personaIn: f.workspace,
+  });
+  const code = f.applied.undoRefused;
+  const link = `<a class="co-link" href="/settings?${esc(String(at))}#agents.personas">${esc(t("co.ap.openPersona", { persona: f.persona }))}</a>`;
+  const head = `class="co-fail" role="alert" data-note="coach-undo-refused" data-code="${esc(code)}"`;
+  if (code !== "cant_rebuild")
+    return `<p ${head}>${esc(t("co.ap.undoRefused"))} ${link}</p>`;
+  const left = f.applied.undoLeft;
+  const lines = `${leftLines(left, "remove", "co.ap.removeThese")}${leftLines(left, "change", "co.ap.changeThis")}`;
+  const todo = lines || `<p>${esc(t("co.ap.changeBack"))}</p>`;
+  return `<div ${head}><p>${esc(t("co.ap.undoLost"))}</p>${todo}${link}</div>`;
+}
+
+const undoButton = (f) =>
+  `<button type="button" class="co-link" data-act="coach-unapply" data-id="${esc(f.id)}">${esc(t("co.ap.undo"))}</button>`;
+
+function waitingNote(f) {
+  const a = f.applied;
+  const bell = `<button type="button" class="co-link" data-act="coach-bell">${esc(t("co.ap.openBell"))}</button>`;
+  const undo = a.undo ? ` · ${undoButton(f)}` : "";
+  const refused = a.undoRefused ? undoRefusedNote(f) : "";
+  return `<p class="co-apl">${waitingLine(a)} ${bell}${undo}</p>${refused}`;
+}
+
+function appliedNote(f, v, w) {
+  const a = f.applied;
+  if (a.undo)
+    return `<p class="co-apl">${esc(t("co.ap.done", v))} ${undoButton(f)}</p>${a.undoRefused ? undoRefusedNote(f) : ""}`;
+  const now = t(`co.ap.now.${f.kind}`, v);
+  return `<p class="co-apl">${esc(t(a.by ? "co.ap.applied.by" : "co.ap.applied.at", { ...w, now }))}</p>`;
+}
+
 export function applyParts(f, wide) {
+  const p = cardParts(f, wide);
+  const notes = readNotes(f);
+  return notes ? { ...p, line: notes + p.line, none: false } : p;
+}
+
+function cardParts(f, wide) {
   const cls = (small) => (wide ? "co-fdis-wide" : small);
   const dismiss = `<button type="button" class="den-btn ${cls("sm co-fdis")}" data-act="coach-dismiss" data-id="${esc(f.id)}">${esc(t("co.f.dismiss"))}</button>`;
   const tell = `<button type="button" class="den-btn ${cls("sm co-ftell")}" data-act="coach-tell" data-id="${esc(f.id)}">${esc(t("co.im.tell", { agent: f.agent }))}</button>`;
@@ -209,38 +288,13 @@ export function applyParts(f, wide) {
   switch (a?.state) {
     case "waiting":
       return {
-        line:
-          proposed +
-          note(
-            `${waitingLine(a)} <button type="button" class="co-link" data-act="coach-bell">${esc(t("co.ap.openBell"))}</button>`,
-          ),
+        line: proposed + waitingNote(f),
         chip: chip("wait", "co.ap.waiting"),
         buttons: "",
       };
     case "applied":
-      if (a.undo)
-        return {
-          line:
-            proposed +
-            note(
-              `${esc(t("co.ap.done", v))} <button type="button" class="co-link" data-act="coach-unapply" data-id="${esc(f.id)}">${esc(t("co.ap.undo"))}</button>`,
-            ) +
-            done,
-          chip: chip("ok", "co.ap.applied"),
-          buttons: pair(tell + dismiss),
-        };
       return {
-        line:
-          proposed +
-          note(
-            esc(
-              t(a.by ? "co.ap.applied.by" : "co.ap.applied.at", {
-                ...w,
-                now: t(`co.ap.now.${f.kind}`, v),
-              }),
-            ),
-          ) +
-          done,
+        line: proposed + appliedNote(f, v, w) + done,
         chip: chip("ok", "co.ap.applied"),
         buttons: pair(tell + dismiss),
       };
@@ -310,6 +364,7 @@ function redoWill(dialog, f) {
 
 export function improveActions(c) {
   async function applyFinding(button, id, allow, add, reads) {
+    cutNow.delete(id);
     const body = {
       id,
       ...(allow.length ? { allow } : {}),
@@ -383,13 +438,34 @@ export function improveActions(c) {
 
   async function unapply(button) {
     const id = button.dataset.id;
-    if (await c.write("coach-unapply", "/api/coach/unapply", { id }, button)) {
+    let code = null;
+    let left = null;
+    let reads = null;
+    const done = await c.write(
+      "coach-unapply",
+      "/api/coach/unapply",
+      { id },
+      button,
+      (e) => ((code = e.code), (left = e.data)),
+      (r) => (reads = r?.reads),
+    );
+    if (done) {
+      noteReads(id, agentOf(id), reads);
       await c.load();
       c.root()
         .querySelector(
           `[data-act="coach-improve"][data-id="${CSS.escape(id)}"]`,
         )
         ?.focus();
+      return;
+    }
+    const applied = c.data?.()?.findings?.find((x) => x.id === id)?.applied;
+    if ((code === "changed_since" || code === "cant_rebuild") && applied) {
+      applied.undoRefused = code;
+      applied.undoLeft = left;
+      c.paint(
+        `[data-finding="${CSS.escape(id)}"] [data-note="coach-undo-refused"] a`,
+      );
       return;
     }
     sh()?.errorToast?.(t("co.ap.undoFail"));

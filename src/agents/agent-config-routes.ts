@@ -5,8 +5,6 @@ import * as path from "path";
 import {
   AgentError,
   agentDetails,
-  agentHelperTranscript,
-  agentHelpers,
   agentRecord,
   agentTools,
   checkEventFeedAdd,
@@ -721,48 +719,6 @@ export async function modesRoute(
     });
   } catch (e) {
     audit(what, e instanceof Error ? e.message : String(e));
-    sendError(res, e, ws);
-  }
-  return true;
-}
-
-export async function helpersRoute(
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  hp: RegExpExecArray,
-  d: AgentsResolved,
-): Promise<true> {
-  const method = req.method ?? "GET";
-  if (method !== "GET" && method !== "HEAD")
-    return methodNotAllowed(res, "GET");
-  const ws = safeDecode(hp[1]);
-  const id = safeDecode(hp[2]);
-  const helper = hp[3] === undefined ? undefined : safeDecode(hp[3]);
-  try {
-    if (!d.workspaceExists(ws))
-      throw new AgentError(`project "${ws}" does not exist`, { status: 404 });
-    if (helper === undefined) {
-      const r = await agentHelpers(d, id, ws);
-      const all =
-        new URL(req.url ?? "/", "http://localhost").searchParams.get("all") ===
-        "1";
-      sendJson(res, {
-        agent: r.rec.id,
-        workspace: ws,
-        supported: r.supported,
-        live: r.live,
-        helpers: r.helpers,
-        clearedCount: r.cleared.length,
-        ...(r.clearedAt !== undefined ? { clearedAt: r.clearedAt } : {}),
-        ...(all ? { cleared: r.cleared } : {}),
-        note: r.note,
-      });
-      return true;
-    }
-    const q = new URL(req.url ?? "/", "http://localhost").searchParams;
-    const limit = Number(q.get("limit") ?? "") || undefined;
-    sendJson(res, await agentHelperTranscript(d, id, helper, ws, limit));
-  } catch (e) {
     sendError(res, e, ws);
   }
   return true;
