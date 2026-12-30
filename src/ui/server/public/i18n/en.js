@@ -2965,6 +2965,31 @@
     "ag.back": "Back",
     "ag.stopAsk.title": "Stop {id}?",
     "ag.stopAsk.message": "It stays stopped until you resume it.",
+    "ag.read.label": "Conversation",
+    "ag.read.terminal": "Terminal",
+    "ag.read.steps": "{n} steps",
+    "ag.read.unknown": "Sender not known:",
+    "ag.read.empty": "Nothing here yet. Write the first message below.",
+    "ag.read.cant": "Den can’t read {runtime}’s conversation, so this is its terminal.",
+    "ag.read.from.you": "You said:",
+    "ag.read.from.agent": "{name} wrote:",
+    "ag.read.from.hub": "Hub:",
+    "ag.read.from.den": "Den:",
+    "ag.read.from.summary": "Summary of the earlier messages",
+    "ag.read.state.waiting": "Waiting",
+    "ag.read.state.delivered": "Delivered",
+    "ag.read.state.unconfirmed": "Sent, not confirmed",
+    "ag.read.state.failed": "Failed",
+    "ag.read.state.failedWhy": "Failed: {why}",
+    "ag.read.again": "Send again",
+    "ag.read.why.unconfirmed": "could not confirm",
+    "ag.read.why.removed": "the agent was removed",
+    "ag.read.why.notResumable": "the agent can’t be resumed",
+    "ag.read.why.replaced": "the agent was replaced",
+    "ag.read.why.noRoute": "Den could not hand it over",
+    "ag.read.why.expired": "it waited too long",
+    "ag.read.why.declined": "the agent declined it",
+    "ag.read.why.takenBack": "it was taken back",
     "ag.keys.show": "Terminal keys",
     "ag.keys.hide": "Hide terminal keys",
     "ag.keys.esc": "Escape",
@@ -6152,6 +6177,57 @@
     "pe.hub.empty": "Nobody has shared a persona with you yet.",
     "pe.hub.new": "New persona in Hub",
     "pe.hub.open": "Open in Hub",
+    "set.agents.hub_skill_waits": "Skill versions waiting",
+    "set.agents.hub_skill_waits.d":
+      "Skill versions from Hub that wait for your Allow, or for approval on Hub.",
+    "set.hsw.on": "on v{m}",
+    "set.hsw.waitOn.allow":
+      "Version {n} waits for your Allow. Agents use version {m} until then.",
+    "set.hsw.wait.allow": "Version {n} waits for your Allow.",
+    "set.hsw.waitOn.hub":
+      "Version {n} waits for an Owner or Admin to approve its code on Hub. Agents use version {m} until then.",
+    "set.hsw.wait.hub":
+      "Version {n} waits for an Owner or Admin to approve its code on Hub.",
+    "set.hsw.waitOn.uncovered":
+      "Version {n} can't be used: its approval on Hub doesn't cover {file}. It needs a new version on Hub. Agents keep using version {m}.",
+    "set.hsw.wait.uncovered":
+      "Version {n} can't be used: its approval on Hub doesn't cover {file}. It needs a new version on Hub.",
+    "set.hsw.waitOn.unreadable":
+      "Version {n} can't be used: __DEN_TITLE__ can't read its files. Agents keep using version {m}.",
+    "set.hsw.wait.unreadable":
+      "Version {n} can't be used: __DEN_TITLE__ can't read its files.",
+    "set.hsw.text": "Text only.",
+    "set.hsw.approved": "Adds code, approved on Hub by an Owner or Admin.",
+    "set.hsw.code": "Adds code.",
+    "set.hsw.changed": "Changed {files}",
+    "set.hsw.added": "added {files}",
+    "set.hsw.more": "and {k} more",
+    "set.hsw.allow": "Allow…",
+    "set.hsw.open": "Open in Hub",
+    "set.hsw.approve": "Approve on Hub",
+    "set.hsw.empty":
+      "Nothing waits. Agents use the newest approved version of each skill.",
+    "set.hsw.loading": "Loading…",
+    "set.hsw.unreachable":
+      "Couldn't reach Hub, so this list may be out of date. Agents keep the versions they have.",
+    "set.hsw.retry": "Try again",
+    "set.hsw.allowed":
+      "{name} v{n} is allowed. Agents take it at their next start.",
+    "ap.do.hub_skill_allow": "{name} v{version} adds code",
+    "ap.do.hub_skill_allow.text": "{name} v{version} has new text",
+    "crit.k.hub_skill_allow": "Allow a new version of a Hub skill",
+    "ap.det.hub_skill_allow.changed": "Changed {files}.",
+    "ap.det.hub_skill_allow.added": "Added {files}.",
+    "ap.det.hub_skill_allow.changes": "See the changes on Hub ↗",
+    "ap.det.hub_skill_allow.code":
+      "An Owner or Admin approved this code on Hub. Agents can run it when they use the skill.",
+    "ap.det.hub_skill_allow.text":
+      "Only the text changes. It carries no code and asks for no new permission.",
+    "ap.det.hub_skill_allow.until":
+      "Until you allow it, agents use v{on}. Once allowed, each agent takes v{version} at its next start.",
+    "ap.det.hub_skill_allow.then":
+      "Once allowed, each agent takes v{version} at its next start.",
+    "ap.det.hub_skill_allow.here": "Asked on this Den only.",
     "pe.hub.onlyYou": "Only you",
     "pe.hub.team": "Chosen people",
     "pe.hub.everyone": "Everyone",
@@ -6350,10 +6426,10 @@
     "phm.healthBadMany": "Den’s health · {n} problems",
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
-      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is given only once your company's Owner or Admin has approved it on Hub. Off, Den fetches none and gives none.",
-    "set.agents.hub_new_text_versions": "New text versions",
+      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version with code reaches agents once an Owner or Admin approves its code on Hub. Off, Den fetches none and gives none.",
+    "set.agents.hub_new_text_versions": "New versions",
     "set.agents.hub_new_text_versions.d":
-      "What Den does with a newer approved version of a shared persona's text. Use them when they're approved: an agent takes it at its next start. Ask me first: Den holds the agent on the version it has until you allow the new one. A version that asks for more permission always waits for you. __DEN_CLI__ config hub.new_text_versions=auto",
+      "What Den does with a newer approved version of a shared persona or skill. Use them when they're approved: an agent takes it at its next start. Ask me first: agents keep the version they have until you allow the new one, text or code. __DEN_CLI__ config hub.new_text_versions=auto",
     "set.agents.hub_new_text_versions.o.auto": "Use them when they're approved",
     "set.agents.hub_new_text_versions.o.ask": "Ask me first",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
