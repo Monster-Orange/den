@@ -16,7 +16,7 @@ config and manifest changes a distribution must make to move to it under
 - Coach keeps Undo on every applied finding, and Undo takes back only what that apply added. If someone has edited those lines, it changes nothing and links to the persona (issue 3502).
 - Coach shows "Worse since your change" in the warning colour, not green (issue 3502).
 
-## [0.4.130] - unreleased
+## [0.4.130] - 2026-12-29
 
 ### Fixed
 
