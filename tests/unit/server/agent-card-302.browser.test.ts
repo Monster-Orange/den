@@ -309,3 +309,144 @@ describe.each(ENGINES)("issue 302: a stopped agent: %s", (engine) => {
     await details('section[data-id] [data-pane-bar] [data-act="more"]');
   }, 90_000);
 });
+
+describe.each(ENGINES)("issue 302: the mock's look: %s", (engine) => {
+  let p: Page;
+  const state: { waiting: Waiting } = { waiting: null };
+  const pane = () => `section[data-id="${sid}"]`;
+  const status = () => p.locator(`${pane()} [data-ph-status]`);
+  const style = (sel: string, keys: string[], pseudo?: string) =>
+    p.locator(`${pane()} ${sel}`).first().evaluate(
+      (e, [list, part]) => {
+        const c = getComputedStyle(e, (part as string) || null);
+        return (list as string[]).map((k) => c.getPropertyValue(k));
+      },
+      [keys, pseudo ?? ""],
+    );
+  beforeAll(async () => {
+    if (!browsers.size) return;
+    ({ p } = await open(engine, state));
+  }, 90_000);
+  afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
+
+  it("says the status and project under the name, with one dot and bare buttons", async () => {
+    if (!browsers.size) return;
+    await status().waitFor();
+    expect(await status().getAttribute("data-ws")).toBe("north");
+    expect(["idle", "working", "done"]).toContain(
+      await status().getAttribute("data-attn"),
+    );
+    expect(
+      await p.locator(`${pane()} [data-pane-bar] .agtile`).isVisible(),
+    ).toBe(false);
+    for (const sel of ['[data-act="more"]', '[data-read="terminal"]'])
+      expect(await style(sel, ["border-top-width"])).toEqual(["0px"]);
+    state.waiting = { why: "asked", what: "Ship it?" };
+    await p
+      .locator(`${pane()} [data-ph-status][data-attn="needs"]`)
+      .waitFor({ timeout: 30_000 });
+    state.waiting = null;
+  }, 90_000);
+
+  it("draws Send as tall as the box, with a readable placeholder", async () => {
+    if (!browsers.size) return;
+    const box = (await p.locator(`${pane()} form textarea`).boundingBox())!;
+    const send = (await p
+      .locator(`${pane()} form button[type="submit"]`)
+      .boundingBox())!;
+    expect(Math.abs(box.height - 44)).toBeLessThanOrEqual(1);
+    expect(Math.abs(send.height - box.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs(send.y - box.y)).toBeLessThanOrEqual(1);
+    const [top, bottom] = await style("form textarea", [
+      "padding-top",
+      "padding-bottom",
+    ]);
+    expect(top).toBe(bottom);
+    expect(await style("form textarea", ["opacity"], "::placeholder")).toEqual([
+      "1",
+    ]);
+  }, 90_000);
+
+  it("folds lines with a mark between rules, and counts what the steps did", async () => {
+    if (!browsers.size) return;
+    const tool = (id: string, name: string) => ({
+      id,
+      kind: "tool",
+      tool: name,
+      text: "src/cart/total.ts",
+    });
+    await p.route(/\/agents\/scout\/conversation/, (r) =>
+      r.fulfill({
+        json: {
+          ...CONVERSATION,
+          items: [
+            tool("0.0", "Read"),
+            tool("1.0", "Read"),
+            tool("2.0", "Bash"),
+            tool("3.0", "Edit"),
+          ],
+        },
+      }),
+    );
+    const steps = p.locator(`${pane()} details[data-agread="steps"]`);
+    await p.locator(`${pane()} details[data-read="2"]`).waitFor({
+      timeout: 30_000,
+    });
+    expect(await steps.getAttribute("data-ran")).toBe("1");
+    expect(await steps.getAttribute("data-changed")).toBe("1");
+    expect(
+      await style('details[data-agread="steps"] summary', [
+        "border-top-width",
+        "border-bottom-width",
+      ]),
+    ).toEqual(["1px", "1px"]);
+    expect(
+      await style(
+        'details[data-agread="steps"] summary',
+        ["content"],
+        "::before",
+      ),
+    ).toEqual(['"\u203a"']);
+    const [back, paper] = await p.evaluate((sel) => {
+      const el = document.querySelector(`${sel} [data-agread="box"]`)!;
+      const probe = document.createElement("i");
+      probe.style.background = "var(--bg)";
+      el.append(probe);
+      const want = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return [getComputedStyle(el).backgroundColor, want];
+    }, pane());
+    expect(back).toBe(paper);
+  }, 90_000);
+
+  it("says why there is no conversation in a strip above the box", async () => {
+    if (!browsers.size) return;
+    await p.route(/\/agents\/scout\/conversation/, (r) =>
+      r.fulfill({ json: { supported: false, reason: "runtime" } }),
+    );
+    const why = p.locator(`${pane()} [data-agread="why"]:not(:empty)`);
+    await why.waitFor({ timeout: 30_000 });
+    expect(
+      await why.evaluate((e) => ({
+        inTerminal: !!e.closest("[data-term]"),
+        aboveBox:
+          e.getBoundingClientRect().bottom <=
+          e.parentElement!.querySelector("form textarea")!.getBoundingClientRect()
+            .top,
+        mono: getComputedStyle(e).fontFamily.includes("mono"),
+      })),
+    ).toEqual({ inTerminal: false, aboveBox: true, mono: false });
+  }, 90_000);
+
+  it("shows only its own line, not the general banner, when Den can't be reached", async () => {
+    if (!browsers.size) return;
+    await p.route(/\/api\//, (r) => r.abort());
+    await p
+      .locator(`${pane()} [data-agread="lost"]`)
+      .waitFor({ timeout: 30_000 });
+    await p.locator('[data-banner="net"]').waitFor({ state: "attached" });
+    expect(await p.locator('[data-banner="net"]').isVisible()).toBe(false);
+    expect(await status().getAttribute("data-attn")).not.toBeNull();
+    expect(await p.locator(`${pane()} [data-ph-lost]`).isVisible()).toBe(true);
+  }, 90_000);
+});

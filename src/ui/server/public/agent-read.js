@@ -19,11 +19,36 @@ const node = (tag, cls, text) => {
 const urlOf = (r) =>
   `/api/workspaces/${encodeURIComponent(r.workspace)}/agents/${encodeURIComponent(r.agent)}/conversation`;
 
+const DID = {
+  Read: "read",
+  Edit: "changed",
+  MultiEdit: "changed",
+  NotebookEdit: "changed",
+  Write: "changed",
+  Bash: "ran",
+};
+
 function steps(items) {
   const d = node("details", "agread-steps");
   d.dataset.agread = "steps";
   d.dataset.id = items[0].id;
-  d.append(node("summary", "", t("ag.read.steps", { n: items.length })));
+  const n = { read: 0, changed: 0, ran: 0 };
+  for (const i of items) if (DID[i.tool]) n[DID[i.tool]] += 1;
+  const did = Object.entries(n).filter(([, count]) => count);
+  for (const [k, count] of did) d.dataset[k] = String(count);
+  d.dataset.steps = String(items.length);
+  const said = did
+    .map(([k, count]) => t(`ag.read.did.${k}`, { n: count }))
+    .join(", ");
+  d.append(
+    node(
+      "summary",
+      "",
+      [t("ag.read.steps", { n: items.length }), said]
+        .filter(Boolean)
+        .join(" · "),
+    ),
+  );
   for (const i of items)
     d.append(node("div", "agread-step", `${i.tool} ${i.text}`));
   return d;
@@ -267,7 +292,7 @@ function start(p) {
   why.dataset.agread = "why";
   const term = p.el.querySelector("[data-term]");
   term.before(box);
-  term.append(why);
+  p.el.insertBefore(why, p.composer?.el ?? p.el.querySelector(".agto"));
   p.read = {
     box,
     why,
@@ -319,7 +344,6 @@ function setLost(p, lost) {
   holdSend(p);
   const send = p.el.querySelector('form button[type="submit"]');
   if (send) send.disabled = lost;
-  const state = p.el.querySelector("[data-state-line]");
   if (lost) {
     if (!view.line) {
       view.line = node(
@@ -336,16 +360,14 @@ function setLost(p, lost) {
       view.line.dataset.agread = "lost";
       view.line.setAttribute("role", "status");
       p.el.insertBefore(view.line, view.form ?? null);
-      view.stateText = state?.textContent;
       refit(p);
     }
-    if (state) state.textContent = ` · ${t("ag.read.notConnected")}`;
   } else {
     view.line?.remove();
     view.line = null;
-    if (state && view.stateText) state.textContent = view.stateText;
     refit(p);
   }
+  p.el.toggleAttribute("data-lost", lost);
   view.lost = lost;
 }
 
@@ -409,12 +431,11 @@ export function paintReading(r, p) {
 }
 
 const CSS = `
-.agread,.agread-why,.agread-lost{display:none}
+.agread,.agread-why,.agread-lost,.phs{display:none}
 @media (pointer:coarse) and (max-width:480px){
-.pane[data-reading] .agread{display:block;grid-row:2;grid-column:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px 12px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.pane[data-reading] .agread{display:block;grid-row:2;grid-column:1;min-height:0;overflow-y:auto;overflow-x:hidden;background:var(--bg);padding:12px 16px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
 .pane[data-reading] .term{grid-row:2;grid-column:1;visibility:hidden;pointer-events:none}
-.pane:not([data-reading]) .term:has(.agread-why:not(:empty)){grid-template-rows:minmax(0,1fr) auto}
-.pane:not([data-reading]) .agread-why:not(:empty){display:block;margin:0;padding:8px 12px;color:var(--muted)}
+.pane .agread-why:not(:empty){display:block;margin:0;padding:8px 12px;font:14px/1.4 var(--sans);color:var(--muted);background:var(--surface);border-top:1px solid var(--border)}
 .pane .agread-lost{display:block;margin:0;padding:8px 12px;font-size:14px;line-height:1.4;border-top:1px solid var(--border);background:color-mix(in srgb,var(--warn) 12%,var(--surface))}
 .agread pre,.agread-wide{overflow-x:auto;max-width:100%;font-size:14px}
 .agread pre{white-space:pre;overflow-wrap:normal;padding:8px;border:1px solid var(--border);border-radius:6px}
@@ -423,7 +444,13 @@ const CSS = `
 .agread-mark{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .agread-mark::before,.agread-mark::after{content:"";flex:1;border-top:1px solid var(--border)}
 .agread-quiet{font-size:14px;color:var(--muted);text-align:center}
-.agread summary{min-height:44px;display:flex;align-items:center;color:var(--muted)}
+.agread details{margin:0 0 12px}
+.agread details+details{margin-top:-12px}
+.agread details+details>summary{border-top:0}
+.agread summary{min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;border-block:1px solid var(--border);font-size:14px;color:var(--muted)}
+.agread summary::-webkit-details-marker{display:none}
+.agread summary::before{content:"›";font-size:18px;width:10px;flex:none}
+.agread details[open]>summary::before{transform:rotate(90deg)}
 .agread-step,.agread-full{font-size:14px;color:var(--muted);white-space:pre-wrap}
 .agread-full{font-size:15px;color:var(--text);padding:8px 0 4px 18px}
 .agread-first{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -436,7 +463,20 @@ const CSS = `
 body[data-phone-agent] #agr .pane .bar2 :is(.agback,[data-act="more"]){position:relative;min-width:44px}
 body[data-phone-agent] #agr .pane .agc.agc-phone > .agc-in{min-height:44px}
 body[data-phone-agent] #agr .pane .agc.agc-phone{padding-left:12px;padding-right:8px}
-body[data-phone-agent] #agr .pane .bar2 .den-pc{display:none}
+body[data-phone-agent] #agr .pane .bar2 :is(.den-pc,.den-dot,.agtile,.sep,.wsn,.rt){display:none}
+body[data-phone-agent] #agr .pane .bar2 .where{font-family:var(--sans)}
+body[data-phone-agent] #agr .pane .phs{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.phdot{width:9px;height:9px;flex:none;border-radius:50%;background:var(--accent)}
+.phs[data-attn="needs"] .phdot{background:var(--warn)}
+.phs[data-attn="done"] .phdot{background:var(--ok)}
+.phs:is([data-attn="idle"],[data-attn="stopped"]) .phdot,.pane[data-lost] .phs .phdot{background:none;border:1.5px solid var(--muted)}
+.phs [data-ph-lost],.pane[data-lost] .phs [data-ph-word]{display:none}
+.pane[data-lost] .phs [data-ph-lost]{display:inline}
+body[data-phone-agent]:has(#agr .pane[data-lost]) [data-banner="net"]{display:none}
+body[data-phone-agent] #agr .pane .bar2 :is([data-act="more"],.agread-toggle:not([aria-pressed="true"])){border:0;background:none}
+body[data-phone-agent] #agr .pane .agc.agc-phone > .agc-in{height:44px;padding:9px 12px;line-height:24px;border-radius:12px}
+body[data-phone-agent] #agr .pane .agc-in::placeholder{color:var(--muted);opacity:1}
+body[data-phone-agent] #agr .pane .agc.agc-phone .agc-send{min-height:44px;align-self:flex-end}
 body[data-phone-agent] #agr .pane[data-pc] .bar2{border-bottom:1px solid var(--border)}
 body[data-phone-agent] #agr .pane .agc-send{position:relative}
 body[data-phone-agent] #agr .pane :is(.agback,[data-act="more"],.agc-send)::after{content:"";position:absolute;left:0;right:0;height:44px;top:50%;translate:0 -50%}

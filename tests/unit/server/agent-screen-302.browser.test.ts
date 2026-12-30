@@ -432,7 +432,14 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
         "form button",
       ]) {
         const r = await at(sel);
-        expect(r!.bottom - r!.top).toBeLessThanOrEqual(36);
+        if (sel !== "form button")
+          expect(r!.bottom - r!.top).toBeLessThanOrEqual(36);
+        else {
+          expect(Math.abs(r!.bottom - r!.top - 44)).toBeLessThanOrEqual(1);
+          expect(
+            Math.abs(r!.bottom - r!.top - (box!.bottom - box!.top)),
+          ).toBeLessThanOrEqual(1);
+        }
       }
     });
 
