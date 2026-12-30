@@ -103,17 +103,33 @@ function showTerminal(p, on) {
   else draw(view, true);
 }
 
+function oneLineBox(p) {
+  const ta = p.el.querySelector(".agc-in");
+  if (!ta || ta.rows === 1) return;
+  ta.rows = 1;
+  const grow = () => {
+    ta.style.height = "";
+    ta.style.height = `${ta.scrollHeight + ta.offsetHeight - ta.clientHeight}px`;
+  };
+  ta.addEventListener("input", grow);
+  p.el
+    .querySelector("form")
+    ?.addEventListener("submit", () => setTimeout(grow));
+}
+
 function paintToggle(p) {
   const view = p.read;
   const bar = p.el.querySelector("[data-pane-bar]");
-  if (!bar || view.toggle?.parentElement === bar) return;
+  if (!bar || (view.toggle && bar.contains(view.toggle))) return;
   const b = node("button", "den-btn agread-toggle", ">_");
   b.type = "button";
   b.dataset.read = "terminal";
   b.setAttribute("aria-label", t("ag.read.terminal"));
   b.setAttribute("aria-pressed", String(view.terminal));
   b.addEventListener("click", () => showTerminal(p, !view.terminal));
-  bar.insertBefore(b, bar.querySelector('[data-act="more"]'));
+  const more = bar.querySelector('[data-act="more"]');
+  if (more) more.before(b);
+  else bar.append(b);
   view.toggle = b;
 }
 
@@ -122,8 +138,14 @@ function start(p) {
   box.tabIndex = 0;
   box.setAttribute("aria-label", t("ag.read.label"));
   const why = node("p", "agread-why");
-  p.el.querySelector("[data-term]").before(box, why);
+  const term = p.el.querySelector("[data-term]");
+  term.before(box);
+  term.append(why);
   p.read = { box, why, items: new Map(), older: null, terminal: false };
+  const bar = p.el.querySelector("[data-pane-bar]");
+  new MutationObserver(() => {
+    if (p.read.toggle && p.el.hasAttribute("data-reading")) paintToggle(p);
+  }).observe(bar, { childList: true, subtree: true });
   box.addEventListener("scroll", () => {
     if (box.scrollTop < AT_END_PX) void loadOlder(p);
   });
@@ -168,6 +190,7 @@ async function load(p) {
   if (first) view.older = page.older;
   const changed = merge(view, page.items);
   if (!view.terminal) p.el.setAttribute("data-reading", "");
+  oneLineBox(p);
   paintToggle(p);
   if (first || changed) draw(view, first);
 }
@@ -194,8 +217,9 @@ export function paintReading(r, p) {
 const CSS = `
 .agread,.agread-why{display:none}
 @media (pointer:coarse) and (max-width:480px){
-.pane[data-reading] .agread{display:block;flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px 12px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
-.pane[data-reading] .term{position:absolute;visibility:hidden;width:100%;height:50%;pointer-events:none}
+.pane[data-reading] .agread{display:block;grid-row:2;grid-column:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px 12px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.pane[data-reading] .term{grid-row:2;grid-column:1;visibility:hidden;pointer-events:none}
+.pane:not([data-reading]) .term:has(.agread-why:not(:empty)){grid-template-rows:minmax(0,1fr) auto}
 .pane:not([data-reading]) .agread-why:not(:empty){display:block;margin:0;padding:8px 12px;color:var(--muted)}
 .agread pre,.agread-wide{overflow-x:auto;max-width:100%;font-size:14px}
 .agread pre{white-space:pre;overflow-wrap:normal;padding:8px;border:1px solid var(--border);border-radius:6px}
@@ -203,7 +227,12 @@ const CSS = `
 .agread th,.agread td{border:1px solid var(--border);padding:4px 8px;white-space:nowrap}
 .agread summary{min-height:44px;display:flex;align-items:center;color:var(--muted)}
 .agread-step,.agread-full{font-size:14px;color:var(--muted);white-space:pre-wrap}
-.agread-toggle{min-width:44px;min-height:44px}
+body[data-phone-agent] #agr .pane .bar2 :is(.agback,[data-act="more"]){position:relative;min-width:44px}
+body[data-phone-agent] #agr .pane[data-reading] .agc.agc-phone > .agc-in{min-height:44px}
+body[data-phone-agent] #agr .pane .agc-send{position:relative}
+body[data-phone-agent] #agr .pane :is(.agback,[data-act="more"],.agc-send)::after{content:"";position:absolute;left:0;right:0;height:44px;top:50%;translate:0 -50%}
+body[data-phone-agent] #agr .pane .agc-send::after{top:auto;bottom:-2px;translate:none}
+body[data-phone-agent] .pane .bar2 .x > .agread-toggle[data-read]{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
 }
 `;
 

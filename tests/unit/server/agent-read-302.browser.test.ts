@@ -1,0 +1,215 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import type { Browser, Page } from "playwright";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import {
+  startAgentsPageServer,
+  type AgentsPageServer,
+} from "./helpers/agents-page-server.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { signIn } from "./helpers/signed-in.js";
+import { launchBrowser } from "../helpers/browser.js";
+import { seeWhatsNew } from "./helpers/whats-new-seen.js";
+
+const ENGINES = ["chromium", "webkit"] as const;
+type Engine = (typeof ENGINES)[number];
+const PHONES = [
+  [390, 664],
+  [430, 739],
+] as const;
+
+const browsers = new Map<Engine, Browser>();
+let s: AgentsPageServer;
+let sid = "";
+
+beforeAll(async () => {
+  try {
+    const pw = await import("playwright");
+    for (const engine of ENGINES)
+      browsers.set(engine, await launchBrowser(pw[engine]));
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+  s = await startAgentsPageServer();
+  const host = await connectHost(sessionPaths(s.stateDir).socket);
+  const info = await host.start({
+    name: "acme-north:scout",
+    cwd: s.wsDir("north"),
+    argv: ["sh"],
+    env: {},
+    cols: 80,
+    rows: 24,
+  });
+  host.close();
+  sid = info.ref.id;
+  s.seed({
+    id: "scout",
+    persona: "builder",
+    runtime: "den-claude",
+    workspace: "north",
+    session: { backend: "den-pty", id: sid },
+    sessionName: "acme-north:scout",
+  });
+}, 90_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({ browsers: [...browsers.values()], servers: [s] });
+});
+
+const PAGE_OF = {
+  supported: true,
+  older: null,
+  items: [
+    { id: "0.0", kind: "incoming", text: "Why is the total wrong?" },
+    { id: "10.0", kind: "tool", tool: "Read", text: "src/cart/total.ts" },
+    { id: "10.1", kind: "tool", tool: "Bash", text: "npm test cart" },
+    {
+      id: "20.0",
+      kind: "text",
+      text: `## What is wrong\n\n- one\n- two\n\n\`\`\`\nconst x = "${"y".repeat(200)}";\n\`\`\`\n\n| Items | Orders | Off | Largest | Smallest | Median |\n|---|---|---|---|---|---|\n| 3 to 5 | 2,304 | 41 | 0.01 | 0.00 | 0.01 |\n\n<img src=x onerror="window.pwned=1">`,
+    },
+  ],
+};
+
+async function openAgent(
+  engine: Engine,
+  width: number,
+  height: number,
+  answer: object,
+) {
+  const ctx = await browsers.get(engine)!.newContext({
+    viewport: { width, height },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  await signIn(ctx, s.stateDir, s.base);
+  await seeWhatsNew(ctx, s.base);
+  await ctx.route(/\/agents\/scout\/conversation/, (r) =>
+    r.fulfill({ json: answer }),
+  );
+  const p = await ctx.newPage();
+  await p.goto(`${s.base}/agents`);
+  await p.locator(`#agl [data-id="${sid}"]`).tap();
+  await p.locator(`[data-id="${sid}"] form textarea`).waitFor();
+  return p;
+}
+
+const pane = () => `.pane[data-id="${sid}"]`;
+
+const facts = (p: Page) =>
+  p.evaluate((sel) => {
+    const el = document.querySelector(sel)!;
+    const read = el.querySelector<HTMLElement>(".agread")!;
+    const shown = (n: Element) =>
+      getComputedStyle(n).visibility !== "hidden" &&
+      n.getBoundingClientRect().height > 0;
+    return {
+      read: shown(read),
+      term: shown(el.querySelector(".term")!),
+      share: read.clientHeight / window.innerHeight,
+      sideways:
+        document.scrollingElement!.scrollWidth > window.innerWidth ||
+        read.scrollWidth > read.clientWidth,
+      small: [...el.querySelectorAll("button, summary")]
+        .filter((b) => b.getBoundingClientRect().height > 0)
+        .map((b) => {
+          const r = b.getBoundingClientRect();
+          const x = r.left + r.width / 2;
+          const y = r.top + r.height / 2;
+          const reach = (dx: number, dy: number) => {
+            let n = 0;
+            while (
+              n < 60 &&
+              b.contains(
+                document.elementFromPoint(x + dx * (n + 1), y + dy * (n + 1)),
+              )
+            )
+              n++;
+            return n;
+          };
+          const w = reach(-1, 0) + reach(1, 0) + 1;
+          const h = reach(0, -1) + reach(0, 1) + 1;
+          return w < 43 || h < 43 ? `${b.className} ${w}x${h}` : "";
+        })
+        .filter(Boolean),
+    };
+  }, pane());
+
+describe.each(
+  ENGINES.flatMap((e) => PHONES.map(([w, h]) => [e, w, h] as const)),
+)("issue 302: reading an agent: %s at %i by %i", (engine, width, height) => {
+  let p: Page;
+  afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
+
+  it("opens as text that gets most of the page, with no sideways scroll", async () => {
+    if (!browsers.size) return;
+    p = await openAgent(engine, width, height, PAGE_OF);
+    await p.locator(`${pane()}[data-reading] .agread-said`).waitFor();
+    const f = await facts(p);
+    expect([f.read, f.term, f.sideways, f.small]).toEqual([
+      true,
+      false,
+      false,
+      [],
+    ]);
+    expect(f.share).toBeGreaterThanOrEqual(0.8);
+    const read = p.locator(`${pane()} .agread`);
+    expect(await read.locator("li").count()).toBe(2);
+    expect(await read.locator("pre, table").count()).toBe(2);
+    expect(await read.locator("img").count()).toBe(0);
+    expect(await read.locator(".agread-steps > div").count()).toBe(2);
+    expect(await p.evaluate("window.pwned")).toBeUndefined();
+  }, 60_000);
+
+  it("shows the terminal and back again on the one button", async () => {
+    if (!browsers.size) return;
+    const toggle = p.locator(`${pane()} [data-read="terminal"]`);
+    await toggle.tap();
+    let f = await facts(p);
+    expect([f.read, f.term]).toEqual([false, true]);
+    await toggle.tap();
+    f = await facts(p);
+    expect([f.read, f.term]).toEqual([true, false]);
+  }, 60_000);
+
+  it("adds a new message by itself, and the message box grows with its text", async () => {
+    if (!browsers.size) return;
+    await p.context().route(/\/agents\/scout\/conversation/, (r) =>
+      r.fulfill({
+        json: {
+          ...PAGE_OF,
+          items: [
+            ...PAGE_OF.items,
+            { id: "30.0", kind: "text", text: "newest-marker" },
+          ],
+        },
+      }),
+    );
+    await p
+      .locator(`${pane()} .agread-said`, { hasText: "newest-marker" })
+      .waitFor();
+    const box = p.locator(`${pane()} form textarea`);
+    const high = () => box.evaluate((e) => e.getBoundingClientRect().height);
+    const one = await high();
+    expect(one).toBeLessThanOrEqual(56);
+    await box.fill("a\nb\nc\nd");
+    expect(await high()).toBeGreaterThan(one + 40);
+    await box.fill("");
+    expect(await high()).toBe(one);
+  }, 60_000);
+
+  it("an agent Den can't read stays on its terminal, says why, and has no button", async () => {
+    if (!browsers.size) return;
+    await p.context().close();
+    p = await openAgent(engine, width, height, {
+      supported: false,
+      reason: "runtime",
+    });
+    await p.locator(`${pane()} .agread-why:not(:empty)`).waitFor();
+    const f = await facts(p);
+    expect([f.read, f.term]).toEqual([false, true]);
+    expect(await p.locator(`${pane()} [data-read]`).count()).toBe(0);
+  }, 60_000);
+});
