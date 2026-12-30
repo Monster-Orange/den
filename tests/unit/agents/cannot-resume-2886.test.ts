@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
+import * as path from "path";
 import {
   resolveAgentsDeps,
   resumeAgent,
@@ -133,6 +134,33 @@ describe("issue 2886: messages for a stopped agent whose runtime is gone", () =>
     const pass = later();
     const b = box(r);
     const id = await b.send("one");
+    pass(61_000);
+    await b.tick();
+    expect(b.of(id).state).toBe("waiting");
+  });
+
+  it("wait when an upgrade moved the runtime to a new shell PATH", async () => {
+    const r = await rig();
+    await stopped(r);
+    resetInteractivePath();
+    const bin = path.dirname(r.claude);
+    const listed = path.join(bin, "shell-path");
+    const shell = path.join(bin, "fake-shell");
+    fs.writeFileSync(listed, bin);
+    fs.writeFileSync(
+      shell,
+      `#!/bin/sh\nprintf '__DEN_PATH_BEGIN__%s__DEN_PATH_END__' "$(cat '${listed}')"\n`,
+      { mode: 0o755 },
+    );
+    r.deps.env = { ...r.deps.env, DEN_LOGIN_SHELL: shell };
+    const pass = later();
+    const b = box(r);
+    const id = await b.send("one");
+    const upgraded = path.join(bin, "upgraded");
+    fs.mkdirSync(upgraded);
+    fs.renameSync(r.claude, path.join(upgraded, path.basename(r.claude)));
+    fs.writeFileSync(listed, upgraded);
+    await b.tick();
     pass(61_000);
     await b.tick();
     expect(b.of(id).state).toBe("waiting");

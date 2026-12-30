@@ -153,6 +153,19 @@ export function ensureInteractivePath(
   return interactiveAsked;
 }
 
+export async function refreshShellPaths(
+  o: Omit<LoginPathOptions, "flags"> = {},
+): Promise<void> {
+  const [login, interactive] = await Promise.all([
+    resolveLoginPath(o),
+    resolveLoginPath({ ...o, flags: "-ilc" }),
+  ]);
+  if (login) setLoginPath(login);
+  if (interactive) interactiveDirs = absoluteDirs(interactive);
+  interactiveFailed = !interactive && !!loginShell(o.env ?? process.env);
+  interactiveAsked = Promise.resolve();
+}
+
 export function interactivePathAsked(): boolean {
   return interactiveAsked !== null;
 }

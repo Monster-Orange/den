@@ -4,6 +4,7 @@ import {
   ensureInteractivePath,
   interactivePathAsked,
   interactivePathFailed,
+  refreshShellPaths,
 } from "../shared/agents/runtime-search.js";
 import type { AgentsResolved } from "./deps-cli.js";
 import {
@@ -48,5 +49,10 @@ export async function runtimeGone(
   }
   const first = missingSince.get(key);
   if (first === undefined) missingSince.set(key, Date.now());
-  return first !== undefined && Date.now() - first >= GONE_AFTER_MS;
+  if (first === undefined || Date.now() - first < GONE_AFTER_MS) return false;
+  await refreshShellPaths({
+    env: d.env,
+    timeoutMs: d.shellPathTimeoutSeconds() * 1000,
+  });
+  return (await surelyMissing(d, agent)) === key;
 }
