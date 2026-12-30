@@ -379,7 +379,23 @@ describe.each(ENGINES)("issue 302: who sent each message: %s", (engine) => {
         .locator('[data-agread="again"]')
         .count(),
     ).toBe(0);
-    expect((await facts(p)).small).toEqual([]);
+    const reach = await box()
+      .locator("summary, button")
+      .evaluateAll((all) =>
+        all.map((c) => {
+          c.scrollIntoView({ block: "center" });
+          const r = c.getBoundingClientRect();
+          const x = r.x + r.width / 2;
+          return (
+            r.width >= 44 &&
+            r.height >= 44 &&
+            [r.top + 1, r.bottom - 1].every((y) =>
+              c.contains(document.elementFromPoint(x, y)),
+            )
+          );
+        }),
+      );
+    expect(reach).toEqual([true, true, true, true, true, true]);
   }, 60_000);
 
   it("sends a failed message again only on the tap", async () => {
