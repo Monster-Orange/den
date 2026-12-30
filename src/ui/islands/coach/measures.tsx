@@ -339,7 +339,7 @@ function Pickers({
       >
         ‹
       </button>
-      <b>{range(day, week)}</b>
+      <b data-week-range="">{range(day, week)}</b>
       <button
         type="button"
         className={buttonClass()}

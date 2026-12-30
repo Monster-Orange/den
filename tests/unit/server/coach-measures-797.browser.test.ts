@@ -130,7 +130,7 @@ describe("issue 797: the Measures view", () => {
     if (!browser) return;
     const { p } = await open(VIEW, 1440, "Pacific/Kiritimati");
     await p.waitForSelector("[data-measures]");
-    const range = await p.locator(".cp-pick b").textContent();
+    const range = await p.locator("[data-week-range]").textContent();
     expect(range!.match(/\d+/g)).toEqual(["20", "26"]);
     await p.context().close();
   });
