@@ -1,9 +1,15 @@
 import * as fs from "node:fs";
-import { cannotResumeRuntime, isCannotResumeWords } from "../shared/agents/cannot-resume.js";
+import {
+  cannotResumeRuntime,
+  isCannotResumeWords,
+} from "../shared/agents/cannot-resume.js";
 import { fileStore, outboxFiles } from "./outbox-file-store.js";
 import type { OutboxMsg, OutboxState } from "./outbox.js";
 
-export const CHOSEN_REASONS: ReadonlySet<string> = new Set(["taken-back", "declined"]);
+export const CHOSEN_REASONS: ReadonlySet<string> = new Set([
+  "taken-back",
+  "declined",
+]);
 
 export type RowMessages = {
   waiting?: number;
@@ -11,23 +17,45 @@ export type RowMessages = {
   unconfirmed?: true;
 };
 
-export const whyFailed = (m: OutboxMsg): { reason: string; runtime?: string } =>
-  isCannotResumeWords(m.detail)
-    ? { reason: "cannot-resume", runtime: cannotResumeRuntime(m.detail) }
-    : { reason: m.reason ?? "failed" };
+const CAUSES = new Set(["agent-not-resumable", "agent-removed"]);
+
+export const whyFailed = (
+  m: OutboxMsg,
+): { reason: string; runtime?: string } => {
+  if (isCannotResumeWords(m.detail))
+    return { reason: "cannot-resume", runtime: cannotResumeRuntime(m.detail) };
+  const reason = m.reason ?? "failed";
+  return reason === "no-route" && CAUSES.has(m.detail ?? "")
+    ? { reason: m.detail! }
+    : { reason };
+};
 
 export const messagesOf = (list: OutboxMsg[]): RowMessages | undefined => {
   const settled = (m: OutboxMsg): number => m.settledAt ?? m.createdAt;
-  const arrived = Math.max(0, ...list.filter((m) => m.state === "delivered").map(settled));
+  const arrived = Math.max(
+    0,
+    ...list.filter((m) => m.state === "delivered").map(settled),
+  );
   const failed = list
-    .filter((m) => m.state === "failed" && !CHOSEN_REASONS.has(m.reason ?? "") && settled(m) > arrived)
+    .filter(
+      (m) =>
+        m.state === "failed" &&
+        !CHOSEN_REASONS.has(m.reason ?? "") &&
+        settled(m) > arrived,
+    )
     .sort((a, b) => settled(a) - settled(b));
-  const waiting = list.filter((m) => m.state === "waiting" || m.state === "handed").length;
+  const waiting = list.filter(
+    (m) => m.state === "waiting" || m.state === "handed",
+  ).length;
   const newest = [...list].sort((a, b) => a.createdAt - b.createdAt).at(-1);
   const out: RowMessages = {
     ...(waiting ? { waiting } : {}),
-    ...(failed.length ? { failed: { n: failed.length, ...whyFailed(failed.at(-1)!) } } : {}),
-    ...(!waiting && !failed.length && newest?.state === "sent-not-confirmed" ? { unconfirmed: true as const } : {}),
+    ...(failed.length
+      ? { failed: { n: failed.length, ...whyFailed(failed.at(-1)!) } }
+      : {}),
+    ...(!waiting && !failed.length && newest?.state === "sent-not-confirmed"
+      ? { unconfirmed: true as const }
+      : {}),
   };
   return Object.keys(out).length ? out : undefined;
 };
@@ -45,7 +73,9 @@ const stateAt = (file: string): OutboxState => {
   return state;
 };
 
-export const rowMessages = (stateDir: string): ((agent: string) => RowMessages | undefined) => {
+export const rowMessages = (
+  stateDir: string,
+): ((agent: string) => RowMessages | undefined) => {
   const state = stateAt(outboxFiles(stateDir).messages);
   return (agent) => messagesOf(state[agent] ?? []);
 };

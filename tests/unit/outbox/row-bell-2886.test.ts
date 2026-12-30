@@ -75,6 +75,30 @@ describe("what an agent's row says about its messages (issue 2886)", () => {
     });
   });
 
+  it.each(["agent-not-resumable", "agent-removed"])(
+    "reads %s from the detail the outbox writes it in",
+    (detail) => {
+      expect(
+        messagesOf([
+          msg({ state: "failed", reason: "no-route", detail, settledAt: 2 }),
+        ]),
+      ).toEqual({ failed: { n: 1, reason: detail } });
+    },
+  );
+
+  it("keeps no-route for any other detail", () => {
+    expect(
+      messagesOf([
+        msg({
+          state: "failed",
+          reason: "no-route",
+          detail: "socket-closed",
+          settledAt: 2,
+        }),
+      ]),
+    ).toEqual({ failed: { n: 1, reason: "no-route" } });
+  });
+
   it("says sent-not-confirmed only for the newest message", () => {
     const old = msg({ id: "a", state: "sent-not-confirmed", createdAt: 1 });
     expect(messagesOf([old])).toEqual({ unconfirmed: true });
@@ -127,6 +151,13 @@ describe("which failed messages ring the bell (issue 2886)", () => {
     ).toMatchObject({
       msg: { vars: { reason: "cannot-resume", runtime: "Codex" } },
     });
+  });
+
+  it("says an agent that can't be resumed must be started fresh", () => {
+    expect(
+      rung({ reason: "no-route", detail: "agent-not-resumable" })[0],
+    ).toMatchObject({ msg: { vars: { reason: "agent-not-resumable" } } });
+    expect(rung({ reason: "no-route", detail: "agent-removed" })).toEqual([]);
   });
 
   it.each(["agent", "den"] as const)("stays quiet for a %s message", (kind) => {
@@ -214,5 +245,43 @@ describe("a den-claude agent's failed message reaches its row and the bell (issu
     ).toEqual([
       expect.objectContaining({ reason: "expired", preview: "please merge" }),
     ]);
+  });
+
+  it("for a stopped agent that can't be resumed", async () => {
+    fs.writeFileSync(
+      path.join(dir, "agents", "stuck-1.json"),
+      JSON.stringify({
+        id: "stuck-1",
+        recordId: "r2",
+        workspace: "den",
+        runtime: "den-claude",
+        session: { backend: "den-pty", id: "s-stuck-1" },
+        sessionName: "acme-den:stuck-1",
+        stoppedAt: "2026-12-30T10:00:00.000Z",
+      }),
+    );
+    const d = {
+      stateDir: () => dir,
+      connectExisting: async () => null,
+    } as unknown as AgentsResolved;
+    const outbox = sharedOutbox(d, dir);
+    outbox.send("stuck-1", "please merge", { kind: "person" });
+    await outbox.tick("stuck-1");
+
+    expect(outbox.status("stuck-1")[0]).toMatchObject({
+      state: "failed",
+      reason: "no-route",
+      detail: "agent-not-resumable",
+    });
+    expect(rowMessages(dir)("stuck-1")).toEqual({
+      failed: { n: 1, reason: "agent-not-resumable" },
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(
+      notificationDeps()
+        .store.list()
+        .filter((n) => n.subject.startsWith("record:message-failed:stuck-1:"))
+        .map((n) => n.msg?.vars),
+    ).toEqual([expect.objectContaining({ reason: "agent-not-resumable" })]);
   });
 });

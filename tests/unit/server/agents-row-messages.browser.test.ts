@@ -164,6 +164,16 @@ describe.each(CASES)(
         tester: [line("waiting")],
         planner: [],
       });
+      const last = p.locator('[data-msg="waiting"]').last();
+      await last.scrollIntoViewIfNeeded();
+      expect(
+        await last.evaluate((el) => {
+          const box = el.closest(".agl")!.getBoundingClientRect();
+          const line = el.getBoundingClientRect();
+          return line.top >= box.top && line.bottom <= box.bottom;
+        }),
+      ).toBe(true);
+      await shot(p, `rows-end-${lang}-${scheme}-${width}`);
       await p.context().close();
     }, 60_000);
 
@@ -192,6 +202,11 @@ describe.each(CASES)(
         .locator('a[data-bell="open"]')
         .getAttribute("href");
       expect(href).toBe("/agents?project=north&agent=builder");
+      const go = p.locator('#den-bell-pop a[data-bell="open"] [data-msg-open]');
+      expect(
+        await go.evaluate((el) => getComputedStyle(el).textDecorationLine),
+      ).toBe("underline");
+      expect(await go.textContent()).toContain("builder");
       await p.context().close();
     }, 60_000);
   },
