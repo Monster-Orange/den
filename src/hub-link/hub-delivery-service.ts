@@ -32,6 +32,7 @@ import {
   type GoneWhy,
   type HeldCode,
 } from "./hub-delivery-loop.js";
+import type { DeliveryAgents } from "./hub-delivery-types.js";
 import {
   listRecords,
   readRecord,
@@ -491,6 +492,14 @@ export const typeFor =
       ...(sender ? { sender } : {}),
     });
 
+export const statesFor = (
+  d: Parameters<typeof deliveryState>[0],
+  waiting: () => ReadonlySet<string>,
+): Required<Pick<DeliveryAgents, "state" | "turnState">> => ({
+  state: (id) => deliveryState(d, id, waiting()),
+  turnState: (id) => turnState(d, id, waiting()),
+});
+
 export function heldItemsFor(
   ops: typeof import("../agents/agent-ops.js"),
   d: Parameters<typeof ops.agentInputState>[0],
@@ -545,8 +554,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       },
     },
     agents: {
-      state: (id) => deliveryState(d, id, o.waiting()),
-      turnState: (id) => turnState(d, id, o.waiting()),
+      ...statesFor(d, () => o.waiting()),
       type: typeFor(ops, d),
       route: lastRoute,
       turnEnded: async (id, said, since) => recordedTurn(id, said, since),

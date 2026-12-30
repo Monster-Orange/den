@@ -35,6 +35,13 @@ export interface Active {
   said?: string[];
   typedAt: number;
   lastBeat: number;
+  sent?: Record<string, Sent>;
+}
+
+interface Sent {
+  at: number;
+  artifact?: string;
+  url?: string;
 }
 
 export function turnWith(
@@ -43,14 +50,46 @@ export function turnWith(
   said: string[],
   now: number,
 ): Active {
+  const artifact = batch[0].thread.artifact;
+  const url = batch[0].thread.url || undefined;
+  const sent = { ...open?.sent };
+  for (const dv of batch) sent[dv.id] = { at: now, artifact, url };
   return {
     ids: [...(open?.ids ?? []), ...batch.map((dv) => dv.id)],
-    artifact: batch[0].thread.artifact,
-    url: batch[0].thread.url || undefined,
+    artifact,
+    url,
+    sent,
     sawBusy: open?.sawBusy ?? false,
     said: [...(open?.said ?? []), ...said],
     typedAt: open?.typedAt ?? now,
     lastBeat: open?.lastBeat ?? now,
+  };
+}
+
+export function restoredTurn(a: Partial<Active>, now: number): Active {
+  return {
+    ids: (a.ids ?? []).filter((x): x is string => typeof x === "string"),
+    ...(typeof a.artifact === "string" ? { artifact: a.artifact } : {}),
+    ...(typeof a.url === "string" ? { url: a.url } : {}),
+    sawBusy: a.sawBusy === true,
+    ...(Array.isArray(a.said) ? { said: a.said.map(String) } : {}),
+    ...(a.sent ? { sent: a.sent } : {}),
+    typedAt: typeof a.typedAt === "number" ? a.typedAt : now,
+    lastBeat: now,
+  };
+}
+
+export function takeLate(act: Active, now: number, maxMs: number) {
+  const at = (id: string) => act.sent?.[id]?.at ?? act.typedAt;
+  const ids = act.ids.filter((id) => now - at(id) >= maxMs);
+  if (!ids.length) return null;
+  act.ids = act.ids.filter((id) => !ids.includes(id));
+  const first = act.sent?.[ids[0]] ?? act;
+  return {
+    ids,
+    minutes: Math.round((now - at(ids[0])) / 60_000),
+    artifact: first.artifact,
+    url: first.url,
   };
 }
 

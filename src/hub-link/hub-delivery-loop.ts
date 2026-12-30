@@ -51,6 +51,8 @@ import {
   carriedThreads,
   hubWorkOf,
   QueueAge,
+  restoredTurn,
+  takeLate,
   turnWith,
   type Active,
 } from "./hub-delivery-work.js";
@@ -367,18 +369,9 @@ export class DeliveryLoop {
       }
     for (const [agent, a] of Object.entries(h.active ?? {})) {
       if (!a || !Array.isArray(a.ids) || !a.ids.length) continue;
-      const ids = a.ids.filter((x): x is string => typeof x === "string");
-      const typedAt = typeof a.typedAt === "number" ? a.typedAt : this.now();
-      this.active.set(agent, {
-        ids,
-        ...(typeof a.artifact === "string" ? { artifact: a.artifact } : {}),
-        ...(typeof a.url === "string" ? { url: a.url } : {}),
-        sawBusy: a.sawBusy === true,
-        ...(Array.isArray(a.said) ? { said: a.said.map(String) } : {}),
-        typedAt,
-        lastBeat: this.now(),
-      });
-      for (const id of ids) this.states.set(id, "working");
+      const open = restoredTurn(a, this.now());
+      this.active.set(agent, open);
+      for (const id of open.ids) this.states.set(id, "working");
     }
     for (const [agent, q] of this.queue)
       this.d.log?.(
@@ -797,25 +790,27 @@ export class DeliveryLoop {
     const now = this.now();
     const act = this.active.get(agent);
     const turn = act ? await this.turnOf(agent, s) : s;
-    if (act && now - act.typedAt >= this.answerMs && turn !== "idle") {
-      this.active.delete(agent);
-      for (const id of act.ids) this.note(id, "no-answer");
-      const minutes = Math.round((now - act.typedAt) / 60_000);
-      for (const id of act.ids)
+    const late =
+      act && turn !== "idle" ? takeLate(act, now, this.answerMs) : null;
+    if (act && late) {
+      if (!act.ids.length) this.active.delete(agent);
+      for (const id of late.ids) this.note(id, "no-answer");
+      const { minutes } = late;
+      for (const id of late.ids)
         await this.ack(id, "delivered", {
           reason: ACK_WORDS.noAnswer,
         });
       this.d.log?.(
-        `hub delivery: ${act.ids.length} Hub item${act.ids.length === 1 ? "" : "s"} typed into ${agent} ${minutes} min ago, no answer yet: its next ones go on`,
+        `hub delivery: ${late.ids.length} Hub item${late.ids.length === 1 ? "" : "s"} typed into ${agent} ${minutes} min ago, no answer yet: its next ones go on`,
       );
-      const hubIds = act.ids.filter((id) => !id.startsWith(LOCAL_PREFIX));
+      const hubIds = late.ids.filter((id) => !id.startsWith(LOCAL_PREFIX));
       try {
         if (hubIds.length)
           this.d.noAnswer?.(agent, {
             count: hubIds.length,
             minutes,
-            ...(act.artifact ? { artifact: act.artifact } : {}),
-            ...(act.url ? { url: act.url } : {}),
+            ...(late.artifact ? { artifact: late.artifact } : {}),
+            ...(late.url ? { url: late.url } : {}),
           });
       } catch {
         /* empty */

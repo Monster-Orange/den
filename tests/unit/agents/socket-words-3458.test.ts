@@ -23,7 +23,8 @@ import {
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
 import * as ops from "../../../src/agents/agent-ops.js";
 import { heldItemsFor } from "../../../src/hub-link/hub-delivery-service.js";
-import { deliveryState, turnState } from "../../../src/outbox/reach.js";
+import { statesFor } from "../../../src/hub-link/hub-delivery-service.js";
+import { deliveryState } from "../../../src/outbox/reach.js";
 import { typeIntoAgent } from "../../../src/outbox/send.js";
 import { sharedOutbox } from "../../../src/outbox/shared.js";
 import {
@@ -78,6 +79,7 @@ let got: string[] = [];
 let tmp = "";
 let server: net.Server | null = null;
 let queuesIn: string | null = null;
+const waitingOn = new Set<string>();
 const was = {
   cfg: process.env.CLAUDE_CONFIG_DIR,
   route: process.env.DEN_OUTBOX_SOCKET_ROUTE,
@@ -91,6 +93,7 @@ beforeEach(() => {
   skew = 0;
   got = [];
   queuesIn = null;
+  waitingOn.clear();
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "s3458-"));
   delete process.env.DEN_OUTBOX_SOCKET_ROUTE;
   jest.spyOn(Date, "now").mockImplementation(() => real() + skew);
@@ -168,8 +171,7 @@ async function idleAgent(screen: string, transcript = done) {
       ack: async () => undefined,
     },
     agents: {
-      state: (id) => deliveryState(d, id, new Set()),
-      turnState: (id) => turnState(d, id, new Set()),
+      ...statesFor(d, () => waitingOn),
       type: (id, text) => typeIntoAgent(d, id, text),
     },
     journal: (e) => outcomes.push(e.outcome),
@@ -304,6 +306,20 @@ describe("issue 3458: words in the box don't hold a notice sent over the socket"
     expect(t.ended()).toEqual(["no-answer"]);
   });
 
+  it("gives a second message its own 30 minutes", async () => {
+    const t = await idleAgent(WORDS, ask);
+    queuesIn = t.file;
+    await t.run();
+    await t.pumps(1, 24 * 60_000);
+    await t.send("github-watch-3458-second", "Den GitHub watch: second-3458");
+    await t.pumps(1, 1000);
+    expect(got.join("")).toContain("second-3458");
+    await t.pumps(1, 2 * 60_000);
+    expect(t.ended()).toEqual(["no-answer"]);
+    await t.pumps(1, 29 * 60_000);
+    expect(t.ended()).toEqual(["no-answer", "no-answer"]);
+  });
+
   it("hands a second message over during the same turn", async () => {
     const t = await idleAgent(WORDS, ask);
     queuesIn = t.file;
@@ -331,6 +347,32 @@ describe("issue 3458: words in the box don't hold a notice sent over the socket"
     await t.run();
     expect([t.copies(), t.written(), draftPending(t.sid)]).toEqual([1, "", true]);
     clearDraft(t.sid);
+  });
+
+  it("says done, not no answer, with a person's words left in the box", async () => {
+    const t = await idleAgent(WORDS, ask);
+    noteInput(t.sid, Buffer.from("half a thought"));
+    await t.run();
+    fs.appendFileSync(t.file, answer());
+    await t.pumps(2, 20 * 60_000);
+    expect(t.ended()).toEqual(["done"]);
+    clearDraft(t.sid);
+  });
+
+  it("says done when the turn can't be read and words are in the box", async () => {
+    const t = await idleAgent(WORDS);
+    fs.rmSync(t.file);
+    fs.mkdirSync(t.file);
+    await t.run();
+    await t.pumps(2, 20 * 60_000);
+    expect(t.ended()).toEqual(["done"]);
+  }, 90_000);
+
+  it("holds for an agent that is waiting on its person", async () => {
+    const t = await idleAgent(WORDS);
+    waitingOn.add("planner");
+    await t.run();
+    expect([t.copies(), t.written()]).toEqual([0, ""]);
   });
 
   it("delivers once when the turn can't be read", async () => {
