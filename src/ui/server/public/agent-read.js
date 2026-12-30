@@ -47,8 +47,7 @@ const WHY = {
   "taken-back": "ag.read.why.takenBack",
 };
 
-const clock = (at) =>
-  formatTime(new Date(at).toISOString(), { style: "time" });
+const clock = (at) => formatTime(new Date(at).toISOString(), { style: "time" });
 
 function folded(i) {
   const kind = i.from?.kind ?? "unknown";
@@ -63,7 +62,9 @@ function folded(i) {
       ` ${first}`,
     );
   else if (kind === "summary")
-    line.textContent = i.at ? `${t(FROM[kind])} · ${clock(i.at)}` : t(FROM[kind]);
+    line.textContent = i.at
+      ? `${t(FROM[kind])} · ${clock(i.at)}`
+      : t(FROM[kind]);
   else line.textContent = `${t(FROM[kind] ?? FROM.unknown)} ${first}`;
   const summary = node("summary", "");
   summary.append(line);
@@ -272,10 +273,66 @@ async function loadOlder(p) {
   view.loadingOlder = false;
 }
 
+function holdSend(p) {
+  const form = p.el.querySelector("form");
+  if (!form || form === p.read.form) return;
+  p.read.form = form;
+  form.addEventListener(
+    "submit",
+    (e) => {
+      if (!p.read.lost) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+}
+
+function setLost(p, lost) {
+  const view = p.read;
+  if (!lost && !view.lost) return;
+  holdSend(p);
+  const send = p.el.querySelector('form button[type="submit"]');
+  if (send) send.disabled = lost;
+  const state = p.el.querySelector("[data-state-line]");
+  if (lost) {
+    if (!view.line) {
+      view.line = node(
+        "p",
+        "agread-lost",
+        view.readAt
+          ? t("ag.read.lost", {
+              time: formatTime(new Date(view.readAt).toISOString(), {
+                style: "time",
+              }),
+            })
+          : t("ag.read.lostNow"),
+      );
+      view.line.dataset.agread = "lost";
+      view.line.setAttribute("role", "status");
+      p.el.insertBefore(view.line, view.form ?? null);
+      view.stateText = state?.textContent;
+      refit(p);
+    }
+    if (state) state.textContent = ` · ${t("ag.read.notConnected")}`;
+  } else {
+    view.line?.remove();
+    view.line = null;
+    if (state && view.stateText) state.textContent = view.stateText;
+    refit(p);
+  }
+  view.lost = lost;
+}
+
 async function load(p) {
   const view = p.read;
-  const page = await api(view.url).catch(() => null);
+  const page = await api(view.url).catch((e) => {
+    if (!p.closed && (e?.network || e?.status >= 502)) setLost(p, true);
+    return null;
+  });
   if (p.closed || !page) return;
+  view.readAt = Date.now();
+  setLost(p, false);
   view.why.textContent = page.supported
     ? ""
     : t("ag.read.cant", { runtime: view.runtime });
@@ -325,12 +382,13 @@ export function paintReading(r, p) {
 }
 
 const CSS = `
-.agread,.agread-why{display:none}
+.agread,.agread-why,.agread-lost{display:none}
 @media (pointer:coarse) and (max-width:480px){
 .pane[data-reading] .agread{display:block;grid-row:2;grid-column:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px 12px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
 .pane[data-reading] .term{grid-row:2;grid-column:1;visibility:hidden;pointer-events:none}
 .pane:not([data-reading]) .term:has(.agread-why:not(:empty)){grid-template-rows:minmax(0,1fr) auto}
 .pane:not([data-reading]) .agread-why:not(:empty){display:block;margin:0;padding:8px 12px;color:var(--muted)}
+.pane .agread-lost{display:block;margin:0;padding:8px 12px;font-size:14px;line-height:1.4;border-top:1px solid var(--border);background:color-mix(in srgb,var(--warn) 12%,var(--surface))}
 .agread pre,.agread-wide{overflow-x:auto;max-width:100%;font-size:14px}
 .agread pre{white-space:pre;overflow-wrap:normal;padding:8px;border:1px solid var(--border);border-radius:6px}
 .agread table{border-collapse:collapse}

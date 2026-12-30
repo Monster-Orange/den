@@ -6,6 +6,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { trimWhat } from "../../../src/shared/agents/guardrails/attention-hook.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
@@ -200,6 +201,18 @@ describe.each(ENGINES)("issue 302: a request above the box: %s", (engine) => {
     state.waiting = null;
     await c.waitFor({ state: "detached" });
     expect(await p.locator(`${pane()} [data-agcard="keys"]`).count()).toBe(0);
+  }, 90_000);
+
+  it("ends a cut question with an ellipsis, never as if it were whole", async () => {
+    if (!browsers.size) return;
+    const state = {
+      waiting: { why: "asked", what: trimWhat("word ".repeat(60)) } as Waiting,
+    };
+    const { p } = await open(engine, state);
+    contexts.push(p);
+    const title = card(p, "question").locator("b");
+    await title.waitFor();
+    expect((await title.textContent())!.endsWith("\u2026")).toBe(true);
   }, 90_000);
 
   it("says a question's choices are in the terminal", async () => {

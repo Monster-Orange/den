@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import type { Browser, Page } from "playwright";
+import type { Browser, Page, Route } from "playwright";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import {
@@ -464,3 +464,41 @@ describe.each(ENGINES)(
     }, 60_000);
   },
 );
+
+describe.each(ENGINES)("issue 302: connection lost: %s", (engine) => {
+  let p: Page;
+  const posts: string[] = [];
+  beforeAll(async () => {
+    if (!browsers.size) return;
+    p = await openAgent(engine, 390, 664, PAGE_OF);
+    await p.context().route(/\/agents\/scout\/say/, (r) => {
+      posts.push("say");
+      return r.fulfill({ json: { ok: true } });
+    });
+    await p.locator(`${pane()}[data-reading] [data-agread="said"]`).waitFor();
+  }, 60_000);
+  afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
+
+  it("keeps the words on screen and in the box, and turns Send off until Den answers", async () => {
+    if (!browsers.size) return;
+    const send = p.locator(`${pane()} form button[type="submit"]`);
+    const box = p.locator(`${pane()} form textarea`);
+    const lost = p.locator(`${pane()} [data-agread="lost"]`);
+    await box.fill("still-here");
+    const down = (r: Route) => r.abort();
+    await p.context().route(/\/agents\/scout\/conversation/, down);
+    await lost.waitFor();
+    expect(await send.isDisabled()).toBe(true);
+    expect(await box.inputValue()).toBe("still-here");
+    expect(
+      await p.locator(`${pane()} [data-agread="said"]`).count(),
+    ).toBeGreaterThan(0);
+    await box.press("Meta+Enter");
+    await box.press("Control+Enter");
+    expect(posts).toEqual([]);
+    await p.context().unroute(/\/agents\/scout\/conversation/, down);
+    await lost.waitFor({ state: "detached" });
+    expect(await send.isDisabled()).toBe(false);
+    expect(await box.inputValue()).toBe("still-here");
+  }, 90_000);
+});
