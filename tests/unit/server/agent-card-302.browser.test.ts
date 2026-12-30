@@ -1,0 +1,217 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import type { Browser, Page } from "playwright";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import {
+  startAgentsPageServer,
+  type AgentsPageServer,
+} from "./helpers/agents-page-server.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { signIn } from "./helpers/signed-in.js";
+import { launchBrowser } from "../helpers/browser.js";
+import { seeWhatsNew } from "./helpers/whats-new-seen.js";
+
+const ENGINES = ["chromium", "webkit"] as const;
+type Engine = (typeof ENGINES)[number];
+
+const browsers = new Map<Engine, Browser>();
+let s: AgentsPageServer;
+let sid = "";
+
+beforeAll(async () => {
+  try {
+    const pw = await import("playwright");
+    for (const engine of ENGINES)
+      browsers.set(engine, await launchBrowser(pw[engine]));
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+  s = await startAgentsPageServer();
+  const host = await connectHost(sessionPaths(s.stateDir).socket);
+  const info = await host.start({
+    name: "acme-north:scout",
+    cwd: s.wsDir("north"),
+    argv: ["sh"],
+    env: {},
+    cols: 80,
+    rows: 24,
+  });
+  host.close();
+  sid = info.ref.id;
+  s.seed({
+    id: "scout",
+    persona: "builder",
+    runtime: "den-claude",
+    workspace: "north",
+    session: { backend: "den-pty", id: sid },
+    sessionName: "acme-north:scout",
+  });
+}, 90_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({ browsers: [...browsers.values()], servers: [s] });
+});
+
+const CONVERSATION = {
+  supported: true,
+  older: null,
+  items: [{ id: "0.0", kind: "text", text: "Delivery is first now." }],
+};
+
+type Waiting = { why: string; what?: string } | null;
+
+async function open(engine: Engine, state: { waiting: Waiting }) {
+  const ctx = await browsers.get(engine)!.newContext({
+    viewport: { width: 390, height: 664 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  await signIn(ctx, s.stateDir, s.base);
+  await seeWhatsNew(ctx, s.base);
+  await ctx.route(/\/agents\/scout\/conversation/, (r) =>
+    r.fulfill({ json: CONVERSATION }),
+  );
+  await ctx.route(/\/api\/sessions(\?|$)/, async (route) => {
+    const res = await route.fetch();
+    const body = (await res.json()) as {
+      sessions: Record<string, unknown>[];
+    };
+    for (const row of body.sessions)
+      if (row.agent === "scout")
+        Object.assign(row, {
+          waiting: !!state.waiting,
+          waitingWhy: state.waiting?.why ?? "",
+          attnWhat: state.waiting?.what ?? "",
+        });
+    await route.fulfill({ response: res, json: body });
+  });
+  const p = await ctx.newPage();
+  const sent: string[] = [];
+  p.on("websocket", (ws) =>
+    ws.on("framesent", (f) => sent.push(f.payload.toString())),
+  );
+  await p.goto(`${s.base}/agents`);
+  await p.locator(`#agl [data-id="${sid}"]`).tap();
+  await p.locator(`[data-id="${sid}"] form textarea`).waitFor();
+  return { p, sent };
+}
+
+const pane = () => `section[data-id="${sid}"]`;
+const card = (p: Page, kind: string) =>
+  p.locator(`${pane()} [data-agcard="card"][data-kind="${kind}"]`);
+
+const above = (p: Page) =>
+  p.evaluate((sel) => {
+    const el = document.querySelector(sel)!;
+    const c = el.querySelector('[data-agcard="card"]')!;
+    const box = el.querySelector("form textarea")!;
+    return {
+      above:
+        c.getBoundingClientRect().bottom <= box.getBoundingClientRect().top,
+      small: [...c.querySelectorAll("button")].filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width < 44 || r.height < 44;
+      }).length,
+      sideways: document.scrollingElement!.scrollWidth > window.innerWidth,
+    };
+  }, pane());
+
+const held = (id: string, agent: string) => ({
+  id,
+  agent,
+  action: "agent_create",
+  summary: `summary-${id}`,
+  note: `note-${id}`,
+  state: "pending",
+  requestedAt: "2026-11-01T10:00:00.000Z",
+  expiresAt: "2027-11-01T10:00:00.000Z",
+});
+
+describe.each(ENGINES)("issue 302: a request above the box: %s", (engine) => {
+  const contexts: Page[] = [];
+  afterAll(() =>
+    closeBrowserSuite({ contexts: contexts.map((p) => p.context()) }),
+  );
+
+  it("answers a request Den holds for this agent only, with Allow", async () => {
+    if (!browsers.size) return;
+    const state = { waiting: { why: "approval" } as Waiting };
+    const { p } = await open(engine, state);
+    contexts.push(p);
+    const decided: unknown[] = [];
+    await p.context().route(/\/api\/approvals/, (r) => {
+      const req = r.request();
+      if (req.method() !== "POST")
+        return r.fulfill({
+          json: {
+            ok: true,
+            pending: [held("other", "builder"), held("mine", "scout")],
+          },
+        });
+      decided.push([new URL(req.url()).pathname, req.postDataJSON()]);
+      state.waiting = null;
+      return r.fulfill({ json: { ok: true, result: { ok: true } } });
+    });
+    await card(p, "held").waitFor();
+    expect(await p.locator(`${pane()} [data-agcard="card"]`).count()).toBe(1);
+    expect(await card(p, "held").getAttribute("data-ap")).toBe("mine");
+    expect(await card(p, "held").textContent()).toContain("summary-mine");
+    expect(await above(p)).toEqual({ above: true, small: 0, sideways: false });
+    await card(p, "held").locator('[data-agcard="allow"]').tap();
+    await card(p, "held").waitFor({ state: "detached" });
+    expect(decided).toEqual([
+      ["/api/approvals/mine/decide", { decision: "allow" }],
+    ]);
+  }, 90_000);
+
+  it("opens the terminal with a row of keys for a request only the terminal can answer", async () => {
+    if (!browsers.size) return;
+    const state = { waiting: { why: "permission", what: "Bash" } as Waiting };
+    const { p, sent } = await open(engine, state);
+    contexts.push(p);
+    const c = card(p, "terminal");
+    await c.waitFor();
+    expect(await c.getAttribute("data-tool")).toBe("Bash");
+    expect(await c.locator('[data-agcard="allow"]').count()).toBe(0);
+    expect(await above(p)).toEqual({ above: true, small: 0, sideways: false });
+    await c.locator('[data-agcard="answer"]').tap();
+    const keys = p.locator(`${pane()} [data-agcard="keys"] button`);
+    expect(
+      await keys.evaluateAll((all) =>
+        all.map((b) => b.getAttribute("data-key")),
+      ),
+    ).toEqual(["1", "2", "3", "up", "down", "esc", "enter"]);
+    expect(await p.locator(`${pane()}[data-reading]`).count()).toBe(0);
+    expect(
+      await keys.evaluateAll((all) =>
+        all.every((b) => {
+          const r = b.getBoundingClientRect();
+          return r.width >= 44 && r.height >= 44;
+        }),
+      ),
+    ).toBe(true);
+    await Promise.all([
+      p.waitForTimeout(500),
+      p.locator(`${pane()} [data-agcard="keys"] [data-key="2"]`).tap(),
+    ]);
+    expect(sent).toContain("2");
+    state.waiting = null;
+    await c.waitFor({ state: "detached" });
+    expect(await p.locator(`${pane()} [data-agcard="keys"]`).count()).toBe(0);
+  }, 90_000);
+
+  it("says a question's choices are in the terminal", async () => {
+    if (!browsers.size) return;
+    const state = {
+      waiting: { why: "asked", what: "which-page" } as Waiting,
+    };
+    const { p } = await open(engine, state);
+    contexts.push(p);
+    const c = card(p, "question");
+    await c.waitFor();
+    expect(await c.textContent()).toContain("which-page");
+    expect(await c.locator('[data-agcard="answer"]').count()).toBe(1);
+  }, 90_000);
+});

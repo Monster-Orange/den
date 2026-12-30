@@ -4,6 +4,7 @@ import { TWO_SCREENS, twoScreens, watchKeyboard } from "/phone-screen.js";
 import { refit } from "/agents-term.js";
 import { paintPhoneBar } from "/phone-bar.js";
 import { paintReading } from "/agent-read.js";
+import { paintCard } from "/agent-card.js";
 import { PAGE } from "/agents-url.js";
 
 export const phoneHooks = { composer: null };
@@ -23,6 +24,11 @@ export function paintPhoneScreen() {
     if (r?.kind !== "agent" || !p) continue;
     phoneHooks.composer?.(r);
     paintReading(r, p);
+    paintCard(r, p);
+    p.read.onTick = () => {
+      const now = rowOf(id);
+      if (now) paintCard(now, p);
+    };
   }
 }
 

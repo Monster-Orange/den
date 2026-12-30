@@ -193,7 +193,7 @@ function merge(view, items) {
   view.items = new Map([...view.items].sort(byPlace));
 }
 
-function showTerminal(p, on) {
+export function showTerminal(p, on) {
   const view = p.read;
   view.terminal = on;
   p.el.toggleAttribute("data-reading", !on);
@@ -279,6 +279,7 @@ async function load(p) {
   view.why.textContent = page.supported
     ? ""
     : t("ag.read.cant", { runtime: view.runtime });
+  oneLineBox(p);
   if (!page.supported) {
     p.el.removeAttribute("data-reading");
     view.toggle?.remove();
@@ -296,7 +297,6 @@ async function load(p) {
   const changed = seen !== view.seen;
   view.seen = seen;
   if (!view.terminal) p.el.setAttribute("data-reading", "");
-  oneLineBox(p);
   paintToggle(p);
   if (first || changed) draw(view, first);
 }
@@ -305,7 +305,10 @@ function tick(p) {
   clearTimeout(p.read.timer);
   if (p.closed || !p.el.isConnected) return;
   p.read.timer = setTimeout(async () => {
-    if (!document.hidden && p.el.offsetParent) await load(p);
+    if (!document.hidden && p.el.offsetParent) {
+      await load(p);
+      p.read.onTick?.();
+    }
     tick(p);
   }, EVERY_MS);
 }
@@ -343,7 +346,11 @@ const CSS = `
 .agread-state[data-state="failed"]{color:var(--bad)}
 .agread .agread-again{min-height:44px;min-width:44px}
 body[data-phone-agent] #agr .pane .bar2 :is(.agback,[data-act="more"]){position:relative;min-width:44px}
-body[data-phone-agent] #agr .pane[data-reading] .agc.agc-phone > .agc-in{min-height:44px}
+body[data-phone-agent] #agr .pane .agc.agc-phone > .agc-in{min-height:44px}
+body[data-phone-agent] #agr .pane .agc.agc-phone{padding-left:12px;padding-right:8px}
+body[data-phone-agent] #agr .pane .bar2{padding-right:8px}
+body[data-phone-agent] #agr .pane .bar2 .den-pc{display:none}
+body[data-phone-agent] #agr .pane[data-pc] .bar2{border-bottom:1px solid var(--border)}
 body[data-phone-agent] #agr .pane .agc-send{position:relative}
 body[data-phone-agent] #agr .pane :is(.agback,[data-act="more"],.agc-send)::after{content:"";position:absolute;left:0;right:0;height:44px;top:50%;translate:0 -50%}
 body[data-phone-agent] #agr .pane .agc-send::after{top:auto;bottom:-2px;translate:none}

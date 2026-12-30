@@ -408,3 +408,53 @@ describe.each(ENGINES)("issue 302: who sent each message: %s", (engine) => {
     expect(said).toEqual(["lost-own"]);
   }, 60_000);
 });
+
+describe.each(ENGINES)(
+  "issue 302: the phone's edges and header: %s",
+  (engine) => {
+    let p: Page;
+    beforeAll(async () => {
+      if (!browsers.size) return;
+      p = await openAgent(engine, 390, 664, {
+        supported: false,
+        reason: "runtime",
+      });
+      await p.locator(`${pane()} [data-agread="why"]:not(:empty)`).waitFor();
+    }, 60_000);
+    afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
+
+    it("keeps the message box one line on a terminal Den can't read", async () => {
+      if (!browsers.size) return;
+      const high = await p
+        .locator(`${pane()} form textarea`)
+        .evaluate((e) => e.getBoundingClientRect().height);
+      expect(high).toBeLessThanOrEqual(56);
+    }, 60_000);
+
+    it("keeps controls off the screen's edges and shows one status dot and no colour rule", async () => {
+      if (!browsers.size) return;
+      const f = await p.evaluate((sel) => {
+        const el = document.querySelector(sel)!;
+        const box = (q: string) => el.querySelector(q)!.getBoundingClientRect();
+        const bar = el.querySelector("[data-pane-bar]")!;
+        return {
+          input: box("form textarea").left >= 8,
+          send:
+            window.innerWidth - box('form button[type="submit"]').right >= 8,
+          more: window.innerWidth - box('[data-act="more"]').right >= 8,
+          dots: [...bar.querySelectorAll(".den-dot, .den-pc")].filter(
+            (d) => d.getBoundingClientRect().width > 0,
+          ).length,
+          rule: getComputedStyle(bar).borderBottomWidth,
+        };
+      }, pane());
+      expect(f).toEqual({
+        input: true,
+        send: true,
+        more: true,
+        dots: 1,
+        rule: "1px",
+      });
+    }, 60_000);
+  },
+);
