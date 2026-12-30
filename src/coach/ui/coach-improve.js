@@ -229,6 +229,17 @@ export function undoRefusedNote(f) {
   return `<div ${head}><p>${esc(t("co.ap.undoLost"))}</p>${todo}${link}</div>`;
 }
 
+const undoButton = (f) =>
+  `<button type="button" class="co-link" data-act="coach-unapply" data-id="${esc(f.id)}">${esc(t("co.ap.undo"))}</button>`;
+
+function waitingNote(f) {
+  const a = f.applied;
+  const bell = `<button type="button" class="co-link" data-act="coach-bell">${esc(t("co.ap.openBell"))}</button>`;
+  const undo = a.undo ? ` · ${undoButton(f)}` : "";
+  const refused = a.undoRefused ? undoRefusedNote(f) : "";
+  return `<p class="co-apl">${waitingLine(a)} ${bell}${undo}</p>${refused}`;
+}
+
 export function applyParts(f, wide) {
   const p = cardParts(f, wide);
   const notes = readNotes(f);
@@ -259,16 +270,10 @@ function cardParts(f, wide) {
     `<span class="co-chip ${cls}" data-apply-state="${esc(a?.state ?? "")}">${esc(t(key))}</span>`;
   const note = (text) => `<p class="co-apl">${text}</p>`;
   const w = { by: a?.by ?? "", when: decidedWhen(a) };
-  const undo = `<button type="button" class="co-link" data-act="coach-unapply" data-id="${esc(f.id)}">${esc(t("co.ap.undo"))}</button>`;
   switch (a?.state) {
     case "waiting":
       return {
-        line:
-          proposed +
-          note(
-            `${waitingLine(a)} <button type="button" class="co-link" data-act="coach-bell">${esc(t("co.ap.openBell"))}</button>${a.undo ? ` · ${undo}` : ""}`,
-          ) +
-          (a.undoRefused ? undoRefusedNote(f) : ""),
+        line: proposed + waitingNote(f),
         chip: chip("wait", "co.ap.waiting"),
         buttons: "",
       };
@@ -277,7 +282,7 @@ function cardParts(f, wide) {
         return {
           line:
             proposed +
-            note(`${esc(t("co.ap.done", v))} ${undo}`) +
+            note(`${esc(t("co.ap.done", v))} ${undoButton(f)}`) +
             (a.undoRefused ? undoRefusedNote(f) : "") +
             done,
           chip: chip("ok", "co.ap.applied"),
