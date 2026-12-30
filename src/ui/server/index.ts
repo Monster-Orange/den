@@ -1592,7 +1592,7 @@ import {
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
-import { netData, netPatch, type NetBody } from "./net-settings.js";
+import { netData, netPatch } from "./net-settings.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
 import {
   watchEdgeContainer,
@@ -9013,6 +9013,9 @@ async function handleRequest(
           shell?: unknown;
           language?: unknown;
           time_zone?: unknown;
+          machine_name?: unknown;
+          edge_publish_addresses?: unknown;
+          edge_server?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           bell_kinds?: unknown;
@@ -9074,8 +9077,7 @@ async function handleRequest(
           approvals_critical?: unknown;
           approvals_settings?: unknown;
           install_mode?: unknown;
-        } & AgentPrefsBody &
-          NetBody;
+        } & AgentPrefsBody;
         if (
           Object.prototype.hasOwnProperty.call(body, "test_install") ||
           Object.prototype.hasOwnProperty.call(body, "web_test_install")

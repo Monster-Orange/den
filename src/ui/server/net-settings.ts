@@ -23,7 +23,7 @@ export const netData = (user: Parameters<typeof machineNameSetting>[0]) => ({
   machine_name: machineNameSetting(user),
 });
 
-export interface NetBody {
+interface NetBody {
   machine_name?: unknown;
   edge_publish_addresses?: unknown;
   edge_server?: unknown;
