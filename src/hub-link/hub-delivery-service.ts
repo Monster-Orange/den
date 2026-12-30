@@ -525,6 +525,16 @@ export const typeFor =
       ...(sender ? { sender } : {}),
     });
 
+const typingFor = (
+  ops: typeof import("../agents/agent-ops.js"),
+  d: Parameters<typeof ops.typeIntoAgent>[0],
+): Pick<DeliveryAgents, "type" | "holds"> => ({
+  type: typeFor(ops, d),
+  holds: holdsIn(async () =>
+    (await import("../outbox/shared.js")).sharedOutbox(d),
+  ),
+});
+
 export const statesFor = (
   d: Parameters<typeof deliveryState>[0],
   waiting: () => ReadonlySet<string>,
@@ -588,10 +598,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     agents: {
       ...statesFor(d, () => o.waiting()),
-      type: typeFor(ops, d),
-      holds: holdsIn(async () =>
-        (await import("../outbox/shared.js")).sharedOutbox(d),
-      ),
+      ...typingFor(ops, d),
       route: lastRoute,
       turnEnded: async (id, said, since) => recordedTurn(id, said, since),
       ...heldOps(ops),
