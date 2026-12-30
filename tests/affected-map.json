@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-measures-797.browser.test.ts": [
+      "src/ui/islands/coach/measures.tsx",
+      "src/ui/islands/coach/index.tsx",
+      "src/coach/measures/rollup.ts"
+    ],
     "tests/unit/server/agent-read-302.browser.test.ts": [
       "src/ui/server/public/agent-read.js",
       "src/ui/server/public/safe-markdown.js",
@@ -2118,6 +2123,7 @@
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
@@ -2294,6 +2300,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -2769,6 +2776,7 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
@@ -2986,6 +2994,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -3274,6 +3283,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -3664,6 +3674,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -4305,6 +4316,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -6649,6 +6661,15 @@
         "src/ui/islands/coach/index.tsx"
       ],
       "run": ["tests/unit/server/coach-improve-title-2757.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/measures/rollup.ts",
+        "src/ui/islands/coach/index.tsx",
+        "src/ui/islands/coach/measures.tsx"
+      ],
+      "run": ["tests/unit/server/coach-measures-797.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

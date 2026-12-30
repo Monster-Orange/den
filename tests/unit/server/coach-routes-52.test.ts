@@ -59,6 +59,7 @@ describe("the Coach's routes", () => {
       "/api/coach/run",
       "/api/coach/worth",
       "/api/coach/page",
+      "/api/coach/measures",
       "/api/coach/seen",
       "/api/coach/turn-on",
       "/api/coach/dismiss",
