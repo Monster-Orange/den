@@ -1,0 +1,336 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { buttonClass } from "../../../../packages/den-ui/src/button.js";
+import {
+  duration,
+  firstWeek,
+  stepWeek,
+  summarize,
+  tokenCount,
+  type MeasureRow,
+  type Summary,
+} from "../../../coach/measures/sum.js";
+import type { Measures } from "../../../coach/measures/types.js";
+
+export interface MeasuresPayload {
+  ok: true;
+  thisWeek: string;
+  weeks: Measures["weeks"];
+}
+
+type T = (key: string, vars?: Record<string, unknown>) => string;
+
+interface Picked {
+  week: string;
+  project: string;
+  agent: string;
+}
+
+const fromAddress = (): Picked => {
+  const q = new URLSearchParams(location.search);
+  return {
+    week: q.get("week") ?? "",
+    project: q.get("project") ?? "",
+    agent: q.get("agent") ?? "",
+  };
+};
+
+export function toAddress(values: Record<string, string>): void {
+  const u = new URL(location.href);
+  for (const [k, v] of Object.entries(values))
+    if (v) u.searchParams.set(k, v);
+    else u.searchParams.delete(k);
+  history.replaceState(history.state, "", u);
+}
+
+const range = (lang: string, week: string): string => {
+  const f = new Intl.DateTimeFormat(lang, {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const day = (offset: number) => {
+    const d = new Date(`${week}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + offset);
+    return f.format(d);
+  };
+  return `${day(0)} – ${day(6)}`;
+};
+
+interface Measure {
+  key: string;
+  read: (s: Summary) => string | undefined;
+  note?: (t: T, s: Summary) => string;
+}
+
+const count = (k: "input" | "output" | "cacheRead" | "cacheWrite") => ({
+  key: k,
+  read: (s: Summary) => (s.tokens ? tokenCount(s.tokens[k]) : undefined),
+});
+
+const TOKENS: Measure[] = [
+  count("input"),
+  count("output"),
+  {
+    key: "hit",
+    read: (s) =>
+      s.hit === undefined ? undefined : `${Math.round(s.hit * 100)}%`,
+  },
+  count("cacheRead"),
+  count("cacheWrite"),
+];
+
+const WAITING: Measure[] = [
+  {
+    key: "person",
+    read: (s) => (s.person ? duration(s.person.ms) : undefined),
+    note: (t, s) => t("co.ms.person.n", { n: s.person!.count }),
+  },
+  { key: "queue", read: (s) => (s.queue ? duration(s.queue.ms) : undefined) },
+  {
+    key: "idle",
+    read: (s) => (s.idle === undefined ? undefined : duration(s.idle)),
+  },
+];
+
+function Cards({
+  t,
+  head,
+  measures,
+  now,
+  before,
+  idleMinutes,
+}: {
+  t: T;
+  head: string;
+  measures: Measure[];
+  now: Summary;
+  before: Summary | null;
+  idleMinutes: number;
+}) {
+  return (
+    <section className="cp-s">
+      <h3>{t(head)}</h3>
+      <dl className="cp-ms">
+        {measures.map((m) => {
+          const value = m.read(now);
+          const was = before ? m.read(before) : undefined;
+          return (
+            <div
+              key={m.key}
+              data-measure={m.key}
+              data-none={value === undefined ? "" : undefined}
+            >
+              <dt>{t(`co.ms.${m.key}`)}</dt>
+              {value === undefined ? (
+                <>
+                  <dd>
+                    <b>{t("co.ms.none")}</b>
+                  </dd>
+                  <dd>{t(`co.ms.none.${m.key}`)}</dd>
+                </>
+              ) : (
+                <>
+                  <dd>
+                    <b data-value="">{value}</b>
+                  </dd>
+                  {was !== undefined && (
+                    <dd>{t("co.ms.before", { value: was })}</dd>
+                  )}
+                  {m.note && <dd>{m.note(t, now)}</dd>}
+                  {m.key === "idle" && (
+                    <dd>{t("co.ms.idle.n", { n: idleMinutes })}</dd>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}
+
+const COLUMNS: { key: string; read: (r: MeasureRow) => string | undefined }[] =
+  [
+    {
+      key: "all",
+      read: ({ tokens: k }) =>
+        k
+          ? tokenCount(k.input + k.output + k.cacheRead + k.cacheWrite)
+          : undefined,
+    },
+    { key: "hit", read: TOKENS[2]!.read },
+    ...WAITING.map((m) => ({ key: m.key, read: m.read })),
+  ];
+
+function ByAgent({
+  t,
+  rows,
+  pick,
+}: {
+  t: T;
+  rows: MeasureRow[];
+  pick: (agent: string) => void;
+}) {
+  return (
+    <section className="cp-s">
+      <h3>{t("co.ms.byAgent")}</h3>
+      <p className="cp-sub">{t("co.ms.byAgent.sub")}</p>
+      <table className="cp-t">
+        <thead>
+          <tr>
+            <th>{t("co.ms.agent")}</th>
+            {COLUMNS.map((c) => (
+              <th key={c.key}>{t(`co.ms.${c.key}`)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.agent} data-row={r.agent}>
+              <th scope="row">
+                <button type="button" onClick={() => pick(r.agent)}>
+                  {r.agent}
+                </button>
+                <small>{r.project}</small>
+              </th>
+              {COLUMNS.map((c) => (
+                <td key={c.key} data-label={t(`co.ms.${c.key}`)}>
+                  {c.read(r) ?? "–"}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+export function MeasuresView({
+  t,
+  lang,
+  load,
+}: {
+  t: T;
+  lang: string;
+  load: () => Promise<MeasuresPayload>;
+}) {
+  const q = useQuery({ queryKey: ["coach", "measures"], queryFn: load });
+  const [picked, setPicked] = useState(fromAddress);
+  const d = q.data;
+  if (!d) return null;
+  const week = picked.week || stepWeek(d.thisWeek, -1);
+  const first = firstWeek(d.weeks);
+  const set = (next: Partial<Picked>) => {
+    const all = { ...picked, ...next };
+    setPicked(all);
+    toAddress({ ...all });
+  };
+  const everyone = Object.entries(d.weeks[week]?.agents ?? {});
+  const projects = [...new Set(everyone.map(([, a]) => a.project))].sort();
+  const agents = everyone
+    .filter(([, a]) => !picked.project || a.project === picked.project)
+    .map(([id]) => id);
+  const pickAgent = (agent: string) =>
+    set({
+      agent,
+      project:
+        everyone.find(([id]) => id === agent)?.[1].project ?? picked.project,
+    });
+  const now = summarize(d.weeks, week, picked);
+  const earlier = stepWeek(week, -1);
+  const before =
+    week < d.thisWeek && d.weeks[earlier]
+      ? summarize(d.weeks, earlier, picked)
+      : null;
+  const cards = {
+    t,
+    now,
+    before,
+    idleMinutes: d.weeks[week]?.idleMinutes ?? 0,
+  };
+  const options = (values: string[], chosen: string, all: string) => (
+    <>
+      <option value="">{t(all)}</option>
+      {[...new Set([...values, ...(chosen ? [chosen] : [])])].map((v) => (
+        <option key={v} value={v}>
+          {v}
+        </option>
+      ))}
+    </>
+  );
+  return (
+    <div data-measures="" data-week={week}>
+      <div className="cp-pick">
+        <button
+          type="button"
+          className={buttonClass()}
+          data-week-step="-1"
+          aria-label={t("co.ms.week.earlier")}
+          onClick={() => set({ week: stepWeek(week, -1) })}
+        >
+          ‹
+        </button>
+        <b>{range(lang, week)}</b>
+        <button
+          type="button"
+          className={buttonClass()}
+          data-week-step="1"
+          aria-label={t("co.ms.week.later")}
+          disabled={week >= d.thisWeek}
+          onClick={() => set({ week: stepWeek(week, 1) })}
+        >
+          ›
+        </button>
+        <label>
+          {t("co.ms.project")}
+          <select
+            data-pick="project"
+            value={picked.project}
+            onChange={(e) => set({ project: e.target.value, agent: "" })}
+          >
+            {options(projects, picked.project, "co.ms.project.all")}
+          </select>
+        </label>
+        <label>
+          {t("co.ms.agent")}
+          <select
+            data-pick="agent"
+            value={picked.agent}
+            onChange={(e) => pickAgent(e.target.value)}
+          >
+            {options(agents, picked.agent, "co.ms.agent.all")}
+          </select>
+        </label>
+      </div>
+      <p className="cp-sub">
+        {week === d.thisWeek && `${t("co.ms.soFar")} `}
+        {t("co.ms.local")}
+      </p>
+      {d.weeks[week] ? (
+        <>
+          <Cards {...cards} head="co.ms.tokens" measures={TOKENS} />
+          <Cards {...cards} head="co.ms.waiting" measures={WAITING} />
+          {!picked.agent && now.rows.length > 0 && (
+            <ByAgent t={t} rows={now.rows} pick={pickAgent} />
+          )}
+        </>
+      ) : (
+        <div className="cp-clear" data-note="not-counted">
+          <p>{t("co.ms.notCounted")}</p>
+          {first && (
+            <button
+              type="button"
+              className={buttonClass()}
+              onClick={() => set({ week: first })}
+            >
+              {t("co.ms.goto", { week: range(lang, first) })}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

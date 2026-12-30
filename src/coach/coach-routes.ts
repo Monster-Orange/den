@@ -13,12 +13,15 @@ import { buildCoachPage } from "./page.js";
 import type { CoachPage } from "./page-shape.js";
 import { coachRunTracker, type RunTracker } from "./run-state.js";
 import { COACH_PERSON_ONLY } from "./person-only.js";
+import type { Measures } from "./measures/types.js";
+import { weekOf } from "./measures/week.js";
 
 export const COACH_ROUTES = [
   "/api/coach",
   "/api/coach/run",
   "/api/coach/worth",
   "/api/coach/page",
+  "/api/coach/measures",
   "/api/coach/seen",
   "/api/coach/turn-on",
   "/api/coach/dismiss",
@@ -62,6 +65,7 @@ export interface CoachRouteDeps {
   seen?: { read: () => string[]; mark: (ids: readonly string[]) => void };
   nextAt?: () => number | null;
   turnOn?: () => void;
+  measures?: () => Measures | null;
 }
 
 export function coachPageOf(
@@ -161,6 +165,19 @@ export async function handleCoachRoute(
       return true;
     }
     d.sendJson(res, coachPageOf(d, await stoppedAgents(d)));
+    return true;
+  }
+  if (pathname === "/api/coach/measures") {
+    if (method !== "GET" && method !== "HEAD") {
+      res.setHeader?.("Allow", "GET, HEAD");
+      d.sendJson(res, { ok: false, error: "use GET" }, 405);
+      return true;
+    }
+    d.sendJson(res, {
+      ok: true,
+      thisWeek: weekOf(Date.now()),
+      weeks: d.measures?.()?.weeks ?? {},
+    });
     return true;
   }
   if (pathname === "/api/coach/seen") return markSeenRoute(req, res, method, d);

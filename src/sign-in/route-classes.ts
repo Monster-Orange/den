@@ -134,6 +134,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/changelog",
     "/api/coach",
     "/api/coach/page",
+    "/api/coach/measures",
     "/api/coach/worth",
     "/api/sudo-password/status",
     "/api/sudo-password/vault-status",

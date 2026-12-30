@@ -756,6 +756,7 @@ export async function mountCoachTab(root) {
     day,
     clock: (iso) => fmtDate(iso, "time"),
     load: () => sh().api("GET", "/api/coach/page"),
+    measures: () => sh().api("GET", "/api/coach/measures"),
     refresh: load,
     run: () => runNow(null),
     turnOn,

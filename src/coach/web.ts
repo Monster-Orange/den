@@ -42,6 +42,7 @@ import {
 } from "./findings.js";
 import { improvedOf } from "./improved.js";
 import { runCoach } from "./run.js";
+import { readMeasures } from "./measures/rollup.js";
 import { coachPageOf } from "./coach-routes.js";
 import {
   nextRunAt,
@@ -360,6 +361,7 @@ function routeDeps(look: Lookups): CoachRouteDeps {
     running: look.coachAgentRunning,
     told: coachToldLog(getStateDir),
     landed: lineLanded,
+    measures: () => readMeasures(getStateDir()),
     nextAt: () =>
       nextRunAt(Date.now(), coachSettingsNow().run_at ?? DEFAULT_RUN_AT),
     turnOn: () => {

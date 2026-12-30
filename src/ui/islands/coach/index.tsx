@@ -1,6 +1,12 @@
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { useState, useSyncExternalStore, useCallback } from "react";
+import {
+  useState,
+  useSyncExternalStore,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
 import { denQuery } from "../query/entry.js";
 import { buttonClass } from "../../../../packages/den-ui/src/button.js";
 import type {
@@ -8,7 +14,9 @@ import type {
   CoachPage,
   CoachPageFinding,
 } from "../../../coach/page-shape.js";
+import { hydrateTabs, tabsHtml } from "../../../../packages/den-ui/src/tabs.js";
 import { MEASURED_IN } from "./keys.js";
+import { MeasuresView, toAddress, type MeasuresPayload } from "./measures.js";
 import { COACH_CSS } from "./styles.js";
 
 type Vars = Record<string, unknown>;
@@ -20,6 +28,7 @@ export interface CoachMountOptions {
   day: (iso: string) => string;
   clock: (iso: string) => string;
   load: () => Promise<CoachPage>;
+  measures: () => Promise<MeasuresPayload>;
   refresh: () => Promise<void>;
   run: () => Promise<unknown>;
   turnOn: (button: HTMLElement) => Promise<unknown>;
@@ -396,6 +405,46 @@ function RunLine({ d, o }: { d: CoachPage; o: CoachMountOptions }) {
   );
 }
 
+const VIEWS = ["findings", "measures"] as const;
+type View = (typeof VIEWS)[number];
+
+function Views({
+  o,
+  view,
+  count,
+  choose,
+}: {
+  o: CoachMountOptions;
+  view: View;
+  count: number;
+  choose: (v: View) => void;
+}) {
+  const el = useRef<HTMLDivElement>(null);
+  const html = tabsHtml({
+    kind: "switch",
+    label: o.t("co.ms.views"),
+    chosen: view,
+    items: VIEWS.map((id) => ({
+      id,
+      text: o.t(`co.ms.view.${id}`),
+      ...(id === "findings" && count ? { count } : {}),
+    })),
+  });
+  useEffect(() => {
+    const tabs = hydrateTabs(el.current, {
+      onChange: (id) => choose(id as View),
+    });
+    return () => tabs.destroy();
+  }, [html, choose]);
+  return (
+    <div
+      ref={el}
+      className="cp-views"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
 function CoachView({ o }: { o: CoachMountOptions }) {
   const { t } = o;
   const q = useQuery({
@@ -405,6 +454,15 @@ function CoachView({ o }: { o: CoachMountOptions }) {
       query.state.data?.state === "running" ? RECHECK_MS : false,
   });
   useSyncExternalStore(o.subscribe, o.version);
+  const [view, setView] = useState<View>(() =>
+    new URLSearchParams(location.search).get("view") === "measures"
+      ? "measures"
+      : "findings",
+  );
+  const choose = useCallback((v: View) => {
+    toAddress({ view: v === "findings" ? "" : v });
+    setView(v);
+  }, []);
   const d = q.data;
   if (!d) return null;
   const list =
@@ -417,6 +475,12 @@ function CoachView({ o }: { o: CoachMountOptions }) {
       <p className="cp-sub">{t("co.pg.sub")}</p>
       <RunLine d={d} o={o} />
       {list && (
+        <Views o={o} view={view} count={d.worth.length} choose={choose} />
+      )}
+      {list && view === "measures" && (
+        <MeasuresView t={t} lang={o.lang} load={o.measures} />
+      )}
+      {list && view === "findings" && (
         <>
           {d.worth.length ? (
             <Section part="worth" head={t("co.pg.worth")} n={d.worth.length}>
@@ -467,6 +531,12 @@ function CoachView({ o }: { o: CoachMountOptions }) {
 let sheet: CSSStyleSheet | null = null;
 const styled = () => {
   if (sheet) return;
+  if (!document.querySelector('link[href="/kit/tabs.css"]')) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "/kit/tabs.css";
+    document.head.append(link);
+  }
   sheet = new CSSStyleSheet();
   sheet.replaceSync(COACH_CSS);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
