@@ -79,6 +79,7 @@ export const UI_MODULES: readonly string[] = [
   "/peek.js",
   "/bell-links.js",
   "/bell-coach.js",
+  "/bell-words.js",
   "/card-lines.js",
   "/peek.css",
   "/shell-pick.js",
