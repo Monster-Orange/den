@@ -58,17 +58,15 @@ const LATE = Symbol("late");
 
 const SHORT_LIFE_MS = 5_000;
 const HEALTH_EVERY_MS = 60_000;
-
 interface Active {
   ids: string[];
   artifact?: string;
   url?: string;
   sawBusy: boolean;
+  said?: string[];
   typedAt: number;
   lastBeat: number;
 }
-
-const NO_START_MS = 2 * 60_000;
 
 export class DeliveryLoop {
   private readonly queue = new Map<string, Delivery[]>();
@@ -380,6 +378,7 @@ export class DeliveryLoop {
         ...(typeof a.artifact === "string" ? { artifact: a.artifact } : {}),
         ...(typeof a.url === "string" ? { url: a.url } : {}),
         sawBusy: a.sawBusy === true,
+        ...(Array.isArray(a.said) ? { said: a.said.map(String) } : {}),
         typedAt,
         lastBeat: this.now(),
       });
@@ -826,7 +825,7 @@ export class DeliveryLoop {
         }
         return;
       }
-      if (s === "idle" && (act.sawBusy || now - act.typedAt >= NO_START_MS)) {
+      if (s === "idle" && (await this.age.turnOver(this.d, agent, act))) {
         this.active.delete(agent);
         for (const id of act.ids) this.note(id, "done");
         for (const id of act.ids) await this.ack(id, "done");
@@ -937,6 +936,7 @@ export class DeliveryLoop {
       artifact: batch[0].thread.artifact,
       url: batch[0].thread.url || undefined,
       sawBusy: false,
+      said: texts.map(cleanBody),
       typedAt: now,
       lastBeat: now,
     });

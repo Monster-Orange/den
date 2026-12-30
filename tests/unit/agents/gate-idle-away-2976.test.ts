@@ -43,6 +43,22 @@ const slashCommand = () =>
     content: "<local-command-stdout>Reloaded</local-command-stdout>",
   });
 
+const tool = () =>
+  line({
+    type: "assistant",
+    timestamp: at(),
+    message: {
+      role: "assistant",
+      stop_reason: "tool_use",
+      content: [{ type: "tool_use", name: "Bash", id: "t", input: {} }],
+    },
+  });
+const systemRecord = (content: string) =>
+  line({ type: "system", subtype: "local_command", timestamp: at(), content });
+const systemCommand = () =>
+  systemRecord("<command-name>/cost</command-name>") +
+  systemRecord("<local-command-stdout>ok</local-command-stdout>");
+
 async function started(r: Rig, transcript: () => string) {
   expect(
     await cmdAgents(
@@ -85,6 +101,37 @@ describe("issue 2976: an idle agent at its prompt reads as idle", () => {
     expect(await state(r)).toBe("busy");
     expect(busyReasonOf("planner")).toBe("turn");
   }, 60_000);
+
+  it.each<[string, () => string, string]>([
+    [
+      "during a running tool",
+      () => user("plan") + tool() + systemCommand(),
+      "busy",
+    ],
+    [
+      "right after a command that starts a turn",
+      () =>
+        user("plan") +
+        done() +
+        user("<command-name>/review</command-name>") +
+        systemCommand(),
+      "busy",
+    ],
+    [
+      "after a finished turn",
+      () => user("plan") + done() + systemCommand(),
+      "idle",
+    ],
+  ])(
+    "a local command kept as two system records, %s",
+    async (_name, transcript, want) => {
+      const r = await rig();
+      await started(r, transcript);
+      r.made[0].emit("> ");
+      expect(await state(r)).toBe(want);
+    },
+    60_000,
+  );
 
   it("after a person's cleared draft, with a faint suggestion on the line", async () => {
     const r = await rig();
