@@ -33,18 +33,21 @@ export function readingRoute(
 
 type Unsupported = { supported: false; reason: "runtime" | "no_record" };
 
-function readFor(
+async function readFor(
   d: AgentsResolved,
   id: string,
   ws: string,
   q: URLSearchParams,
-): ({ supported: true } & ConversationPage) | Unsupported {
+): Promise<({ supported: true } & ConversationPage) | Unsupported> {
   const rec = agentRecord(d, id, ws);
   const rt = getRuntime(rec.runtime);
   if (!rt?.conversationFile) return { supported: false, reason: "runtime" };
   const file = rt.conversationFile(rec, d.env);
   if (!file) return { supported: false, reason: "no_record" };
   const before = q.get("before");
+  const { outboxFiles } = await import("../outbox/shared.js");
+  const { fileStore } = await import("../outbox/outbox-file-store.js");
+  const queue = fileStore(outboxFiles(d.stateDir()).messages).load()[rec.id];
   try {
     return {
       supported: true,
@@ -53,6 +56,7 @@ function readFor(
           ? { before: Number(before) }
           : {}),
         limit: Number(q.get("limit") ?? "") || undefined,
+        queue,
       }),
     };
   } catch {
@@ -75,7 +79,11 @@ async function conversationRoute(
       throw new AgentError(`project "${ws}" does not exist`, { status: 404 });
     const id = safeDecode(match[2]);
     const q = new URL(req.url ?? "/", "http://localhost").searchParams;
-    sendJson(res, { agent: id, workspace: ws, ...readFor(d, id, ws, q) });
+    sendJson(res, {
+      agent: id,
+      workspace: ws,
+      ...(await readFor(d, id, ws, q)),
+    });
   } catch (e) {
     sendError(res, e, ws);
   }

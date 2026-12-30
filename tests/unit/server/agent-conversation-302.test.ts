@@ -32,8 +32,10 @@ type Item = {
   text: string;
   tool?: string;
   at?: number;
+  from?: { kind: string; name?: string };
 };
 type View = {
+  pending?: { id: string; state: string; reason?: string; text: string }[];
   supported: boolean;
   reason?: string;
   items?: Item[];
@@ -53,11 +55,15 @@ const said = (...content: object[]) => ({
 });
 const text = (t: string) => ({ type: "text", text: t });
 
-async function api(records: object[] | null) {
+async function api(records: object[] | null, queued: object[] = []) {
   const r = await rig();
   const home = path.join(r.dir, "home");
   r.deps.env = { ...r.deps.env, HOME: home };
   seedScout(r.stateDir, r.wsDir("north"), home, {});
+  fs.writeFileSync(
+    path.join(r.stateDir, "outbox.json"),
+    JSON.stringify({ scout: queued }),
+  );
   const file = path.join(
     home,
     ".claude",
@@ -117,6 +123,35 @@ describe("issue 302: an agent's conversation as text", () => {
       ["tool", "Read", "CHANGELOG.md"],
     ]);
     expect(new Set(json.items!.map((i) => i.id)).size).toBe(3);
+  });
+
+  it("says who sent each message from the queue, and lists what has not arrived", async () => {
+    const queued = (id: string, t: string, more: object) => ({
+      id,
+      text: t,
+      sender: { kind: "person" },
+      handovers: 1,
+      createdAt: 1,
+      ...more,
+    });
+    const get = await api(
+      [user("Ship it.", { origin: { kind: "human" } })],
+      [
+        queued("m1", "Ship it.", { state: "delivered" }),
+        queued("m2", `use ${SECRET}`, { state: "failed", reason: "gone" }),
+      ],
+    );
+    const { json } = await get(ROUTE);
+    expect(json.items!.map((i) => i.from?.kind)).toEqual(["you"]);
+    expect(json.pending).toEqual([
+      {
+        id: "m2",
+        state: "failed",
+        reason: "gone",
+        text: `use ${REDACTED}`,
+        redacted: true,
+      },
+    ]);
   });
 
   it("hides secrets in every kind of item before it leaves the server", async () => {

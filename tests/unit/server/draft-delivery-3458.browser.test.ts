@@ -262,19 +262,23 @@ describe("issue 3458: a draft typed and cleared, with grey text on the line", ()
             textOf(r).includes("[den:") &&
             textOf(r).includes(name),
         ).length;
-    const delivered = (name: string) =>
-      until(
+    let awaited = NAME;
+    const delivered = (name: string) => {
+      awaited = name;
+      return until(
         `Den to mark ${name} delivered`,
         async () =>
           rows(name).length > 0 &&
           rows(name).every((m) => m.state === "delivered"),
         { timeout: 75_000 },
       );
+    };
     try {
       await notify(NAME);
       await delivered(NAME);
       await notify(SECOND);
       await delivered(SECOND);
+      awaited = NAME;
       expect([reads(NAME), rows(NAME).length]).toEqual([1, 1]);
 
       await page.goto(`${s!.base}/agents?project=north&agent=planner`);
@@ -297,8 +301,9 @@ describe("issue 3458: a draft typed and cleared, with grey text on the line", ()
       ]).toEqual([1, ["socket"], ""]);
     } catch (cause) {
       const facts = {
-        reads: reads(NAME),
-        rows: rows(NAME).map((m) => ({
+        awaited,
+        reads: reads(awaited),
+        rows: rows(awaited).map((m) => ({
           state: m.state,
           route: m.route,
           why: m.detail,
