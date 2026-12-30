@@ -5,8 +5,6 @@ import * as path from "path";
 import {
   AgentError,
   agentDetails,
-  agentHelperTranscript,
-  agentHelpers,
   agentRecord,
   agentTools,
   checkEventFeedAdd,
@@ -69,7 +67,6 @@ import {
   safeDecode,
 } from "./agent-route-helpers.js";
 import { applyModesNow } from "./agent-upkeep.js";
-import { readAgentConversation } from "./conversation-read.js";
 
 export async function rotationRoute(
   req: http.IncomingMessage,
