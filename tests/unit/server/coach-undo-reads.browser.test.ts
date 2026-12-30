@@ -127,22 +127,24 @@ async function open(width: number) {
   p.on("pageerror", (e) => errors.push(e.message));
   let extra: Record<string, unknown> = { applied: applied("waiting") };
   let answer: Record<string, unknown> = {};
+  let after = extra;
   await p.route(/\/api\/coach(\?.*)?$/, async (r: Route) => {
     const res = await r.fetch();
     const body = (await res.json()) as { findings: object[] };
     body.findings = body.findings.map((f) => ({ ...f, ...extra }));
     await r.fulfill({ response: res, json: body });
   });
-  await p.route("**/api/coach/unapply", (r: Route) =>
-    r.fulfill({ json: { ok: true, reads: answer } }),
-  );
+  await p.route("**/api/coach/unapply", (r: Route) => {
+    extra = after;
+    return r.fulfill({ json: { ok: true, reads: answer } });
+  });
   await signInPage(p, s!.stateDir, s!.base, "/server-agent?tab=coach");
   await p.waitForSelector("[data-finding]", { timeout: 20_000 });
   const next = (
     nextExtra: Record<string, unknown>,
     nextAnswer: Record<string, unknown>,
   ) => {
-    extra = nextExtra;
+    after = nextExtra;
     answer = nextAnswer;
   };
   return { p, next };
@@ -156,6 +158,7 @@ describe("Coach Undo and folder access", () => {
       await p.locator(UNDO).waitFor({ timeout: 15_000 });
       if (width < 600) expect(await under44(p, "[data-finding]")).toEqual([]);
       next({}, { cut: [], back: ["~/taken-back"], still: [] });
+      await p.waitForResponse(/\/api\/coach$/);
       await p.locator(UNDO).click();
       await p.getByText("~/taken-back").waitFor({ timeout: 15_000 });
       expect(await p.locator(NOTE("cut")).count()).toBe(0);
@@ -167,6 +170,7 @@ describe("Coach Undo and folder access", () => {
         { readsLeft: ["~/kept-folder"] },
         { cut: ["~/cut-folder"], back: [], still: ["~/kept-folder"] },
       );
+      await two.p.waitForResponse(/\/api\/coach$/);
       await two.p.locator(UNDO).click();
       await two.p.locator(NOTE("cut")).waitFor({ timeout: 15_000 });
       expect(await two.p.locator(`${NOTE("cut")} code`).textContent()).toBe(
