@@ -10,7 +10,8 @@ export const esc = (s) =>
         c
       ],
   );
-export const fmtDate = (iso, style) => formatTime(iso, { style }) || "";
+export const fmtDate = (iso, style, zone) =>
+  formatTime(iso, { style, zone }) || "";
 export const when = (iso) => fmtDate(iso, "datetime");
 export const turnOn = (button) =>
   sh().busyAction(

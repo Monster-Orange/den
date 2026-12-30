@@ -43,13 +43,13 @@ export function toAddress(values: Record<string, string>): void {
   history.replaceState(history.state, "", u);
 }
 
-type Day = (iso: string) => string;
+type Day = (iso: string, zone?: string) => string;
 
 const range = (day: Day, week: string): string => {
   const at = (offset: number) => {
     const d = new Date(`${week}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() + offset);
-    return day(d.toISOString());
+    return day(d.toISOString(), "UTC");
   };
   return `${at(0)} – ${at(6)}`;
 };

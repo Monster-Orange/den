@@ -24,7 +24,7 @@ export interface CoachMountOptions {
   t: (key: string, vars?: Vars) => string;
   lang: string;
   when: (iso: string) => string;
-  day: (iso: string) => string;
+  day: (iso: string, zone?: string) => string;
   clock: (iso: string) => string;
   load: () => Promise<CoachPage>;
   measures: () => Promise<MeasuresPayload>;
