@@ -9,6 +9,7 @@ export type TypingRecord = {
   countText?(agent: string, text: string, afterMs: number): Promise<number>;
   queuedText?(agent: string, text: string, sinceMs: number): Promise<number>;
   queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
+  restarted?(agent: string, sinceMs: number): Promise<boolean>;
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
   copies?(agent: string, id: string): Promise<number>;
@@ -45,6 +46,7 @@ const recordChecks = (record: TypingRecord, deps: TypingDeps): Partial<Route> =>
     : {}),
   ...(record.queued ? { queued: (agent: string, id: string, sinceMs?: number) => record.queued!(agent, id, sinceMs) } : {}),
   ...(record.held ? { held: (agent: string, id: string, sinceMs?: number) => record.held!(agent, id, sinceMs) } : {}),
+  ...(record.restarted ? { restarted: (agent: string, sinceMs: number) => record.restarted!(agent, sinceMs) } : {}),
   ...(record.takenBack ? { takenBack: (agent: string, id: string) => record.takenBack!(agent, id) } : {}),
   ...(record.copies ? { copies: (agent: string, id: string) => record.copies!(agent, id) } : {}),
 });

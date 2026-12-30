@@ -8,7 +8,7 @@ import { fileLedger, fileStore } from "./outbox-file-store.js";
 import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
 import { recordCountId, recordCountText, recordSeenId, recordHeldId, recordQueuedId, recordQueuedText, recordTakenBackId } from "./record-reader.js";
 import { outboxRoutes } from "./routes.js";
-import { locateSessionById } from "./session-files.js";
+import { locateSessionById, sessionStartedAt } from "./session-files.js";
 import { socketRouteEnabled } from "./socket-switch.js";
 import { typingRoute } from "./typing-route.js";
 import { noticeViaOutbox } from "./notice.js";
@@ -52,6 +52,7 @@ const build = (d: AgentsResolved, home: string) => {
   };
   const record = {
     looks: (agent: string) => readRecord(d.stateDir(), agent)?.runtime === "claude" && token(agent) !== "",
+    restarted: async (agent: string, sinceMs: number) => sessionStartedAt(home, token(agent), claudeEnv(agent)) > sinceMs,
     hasId: async (agent: string, id: string) => recordSeenId(transcript(agent), id),
     takenBack: async (agent: string, id: string) => {
       const file = transcript(agent);

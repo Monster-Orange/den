@@ -74,3 +74,31 @@ export const locateSessionById = (
     return null;
   }
 };
+
+export const sessionStartedAt = (
+  home: string,
+  sessionId: string,
+  env: NodeJS.ProcessEnv = {},
+): number => {
+  if (!sessionId) return 0;
+  const dir = sessionsDir(home, env);
+  let latest = 0;
+  try {
+    for (const f of fs.readdirSync(dir)) {
+      if (!/^\d+\.json$/.test(f)) continue;
+      try {
+        const info = JSON.parse(readText(path.join(dir, f))) as {
+          sessionId?: unknown;
+          startedAt?: unknown;
+        };
+        if (info.sessionId === sessionId && typeof info.startedAt === "number")
+          latest = Math.max(latest, info.startedAt);
+      } catch {
+        continue;
+      }
+    }
+  } catch {
+    return 0;
+  }
+  return latest;
+};

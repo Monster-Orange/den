@@ -22,6 +22,7 @@ export type OutboxMsg = {
   behind?: true;
   spared?: number;
   heldAt?: number;
+  unreadableAt?: number;
   expiresAt?: number;
   createdAt: number;
   handedAt?: number;
@@ -95,6 +96,7 @@ export type OutboxOptions = {
 
 const MAX_HANDOVERS = 2;
 const MAX_ENDED_HANDOVERS = 4;
+const UNREADABLE_WAITS = 15;
 const DEFAULT_CONFIRM_MS = 120_000;
 const DEFAULT_BROKEN_MS = 60_000;
 const DEFAULT_UNCONFIRMED_BROKEN_MS = 600_000;
@@ -405,6 +407,12 @@ const checkBare = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): P
   if (c.now() - Math.max(msg.handedAt ?? 0, msg.queuedAt ?? 0) >= c.confirmMs) c.book.patch(agent, msg.id, (m) => void (m.state = "sent-not-confirmed"));
 };
 
+const waitForRecord = (c: Ctx, agent: string, msg: OutboxMsg): void => {
+  const since = msg.unreadableAt ?? c.now();
+  if (c.now() - since >= c.confirmMs * UNREADABLE_WAITS || expired(msg, c.now())) return c.book.fail(agent, msg.id, "could-not-confirm");
+  if (msg.unreadableAt === undefined) c.book.patch(agent, msg.id, (m) => void (m.unreadableAt = since));
+};
+
 const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): Promise<void> => {
   const msg = c.book.read(agent, id);
   if (!msg) return;
@@ -419,7 +427,8 @@ const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): 
     return;
   }
   const can = route ? await confirms(route, agent) : false;
-  if (seen === null && !expired(msg, c.now())) return;
+  if (seen === null) return waitForRecord(c, agent, msg);
+  if (msg.unreadableAt !== undefined) c.book.patch(agent, id, (m) => void delete m.unreadableAt);
   if (can) await noteBlockedBy(c, agent, id);
   if (route?.takenBack && (await route.takenBack(agent, id))) {
     c.book.fail(agent, id, "taken-back");

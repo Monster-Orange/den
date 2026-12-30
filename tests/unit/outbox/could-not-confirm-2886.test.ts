@@ -9,6 +9,7 @@ import {
   type Sender,
 } from "../../../src/outbox/outbox.js";
 import { recordSeenId } from "../../../src/outbox/record-reader.js";
+import { sessionStartedAt } from "../../../src/outbox/session-files.js";
 import { typingRoute } from "../../../src/outbox/typing-route.js";
 
 const A = "agent-1";
@@ -33,6 +34,7 @@ const world = (hasRecord = true) => {
     queued: new Set<string>(),
     held: new Set<string>(),
     unreadable: false,
+    startedAt: 0,
   };
   const route = typingRoute({
     state: async () => "idle",
@@ -43,6 +45,7 @@ const world = (hasRecord = true) => {
       hasId: async (_a, id) => (w.unreadable ? null : w.record.has(id)),
       queued: async (_a, id) => w.queued.has(id),
       held: async (_a, id) => w.held.has(id),
+      restarted: async (_a, sinceMs) => w.startedAt > sinceMs,
     },
   });
   return { ...w, w, route };
@@ -191,5 +194,66 @@ describe("a message Den cannot confirm ends as could-not-confirm (issue 2886)", 
     expect(recordSeenId(null, "m1")).toBe(false);
     expect(recordSeenId(path.join(dir, "gone.jsonl"), "m1")).toBeNull();
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each<["delivered" | "failed", boolean]>([
+    ["delivered", true],
+    ["failed", false],
+  ])(
+    "queued, then the agent restarts: one resend, ends %s, the next goes out",
+    async (end, arrives) => {
+      const ty = world();
+      const { o, t, later, row } = setup([ty.route]);
+      const id = o.send(A, "hello", FROM);
+      const next = o.send(A, "after", FROM);
+      await o.tick(A);
+      ty.queued.add(id);
+      ty.w.startedAt = t.t + 1;
+      await later();
+      expect(ty.typed).toHaveLength(2);
+      ty.queued.delete(id);
+      if (arrives) ty.record.add(id);
+      await later();
+      await later();
+      expect(row().state).toBe(end);
+      expect(ty.typed.map(idOf).slice(0, 3)).toEqual([id, id, next]);
+    },
+  );
+
+  it.each(["typing", "socket"] as const)(
+    "%s: a record that stays unreadable ends the message and frees the queue",
+    async (via) => {
+      const ty = world();
+      const sock: Route = { ...silentSocket().route, seen: async () => null };
+      const { o, t, later } = setup([via === "socket" ? sock : ty.route]);
+      o.send(A, "hello", FROM);
+      ty.w.unreadable = true;
+      await o.tick(A);
+      await later();
+      t.t += CONFIRM * 15;
+      await o.tick(A);
+      expect(o.status(A)[0]).toMatchObject({
+        state: "failed",
+        reason: "could-not-confirm",
+        handovers: 1,
+      });
+    },
+  );
+
+  it("finds when a session started, with or without a messaging socket", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "den-cnc-"));
+    const dir = path.join(home, ".claude", "sessions");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [pid, at] of [
+      [1, 10],
+      [2, 20],
+    ])
+      fs.writeFileSync(
+        path.join(dir, `${pid}.json`),
+        JSON.stringify({ pid, sessionId: "s1", startedAt: at }),
+      );
+    expect(sessionStartedAt(home, "s1")).toBe(20);
+    expect(sessionStartedAt(home, "none")).toBe(0);
+    fs.rmSync(home, { recursive: true, force: true });
   });
 });
