@@ -28,6 +28,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A message no longer waits for hours because an agent's own answer quoted a dialog's wording, such as Esc to cancel or a numbered list, above its input box (issue 2792).
+- The same quoted wording no longer holds a message that Den has to type (issue 2792).
 - After Den gives up on a restart, an agent whose old process is still running is listed as stopping, and nothing is typed into it (issue 241).
 - A stack's route file is no longer set aside when the edge reports a missing certificate that the file doesn't use, as could happen after undoing a shared-edge takeover (issue 2744).
 - On the Agents page, a Den agent that ran before but has no row now shows as "Not running" with Start, in place of an empty "This Den" band (issue 2257).

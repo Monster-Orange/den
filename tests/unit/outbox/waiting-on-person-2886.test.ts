@@ -33,6 +33,18 @@ describe("which box a person has to answer, from the screen", () => {
   it("a plain prompt waits on nobody", () => {
     expect(waitingOnPersonKind(RT, promptScreen)).toBeNull();
   });
+  it("a question quoted above an empty input box waits on nobody", () => {
+    const quoted = `${permissionScreen}\n\n${promptScreen}`;
+    expect(waitingOnPersonKind(RT, quoted)).toBeNull();
+  });
+  it("a held box quoted above an empty input box waits on nobody", () => {
+    const quoted = `${heldBoxScreen}\n\n${promptScreen}`;
+    expect(waitingOnPersonKind(RT, quoted)).toBeNull();
+  });
+  it("an account notice above a live input box still waits", () => {
+    const shown = `${accountScreen}\n\n${promptScreen}`;
+    expect(waitingOnPersonKind(RT, shown)).toBe("account-switch");
+  });
   it("an empty screen waits on nobody", () => {
     expect(waitingOnPersonKind(RT, "")).toBeNull();
   });
