@@ -1,4 +1,5 @@
 import { L, maintainerText, seg, updateCheckText } from "./settings-common.js";
+import { edgeServerRow } from "./settings-row-edge-server.js";
 import {
   drawGateBoxes,
   drawGateOutside,
@@ -1238,6 +1239,7 @@ export const SERVER_ROWS = [
     control: { type: "custom", render: renderAddress },
     read: () => null,
   },
+  edgeServerRow,
   {
     id: "server.edge_publish_addresses",
     category: "server",

@@ -245,6 +245,7 @@ describe("the settings inventory (R21)", () => {
         "time_zone",
         "machine_name",
         "edge_publish_addresses",
+        "edge_server",
         "server_agent_self_update",
         "server_agent_pin_commit",
         "server_agent_team_version",

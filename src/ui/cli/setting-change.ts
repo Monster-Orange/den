@@ -194,6 +194,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "hub.new_text_versions",
   "hub.url",
   "outbox.socket_route",
+  "edge.server",
   "embed",
   "embed.origins",
   "embed.key_minutes",
@@ -273,7 +274,7 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
     ],
   ],
   ["look", ["web.machine_name"]],
-  ["network", ["web.**", "embed", "embed.**", "hub.url", PUBLISH_ADDRESSES_KEY]],
+  ["network", ["web.**", "embed", "embed.**", "hub.url", PUBLISH_ADDRESSES_KEY, "edge.server"]],
   [
     "integrations",
     [
