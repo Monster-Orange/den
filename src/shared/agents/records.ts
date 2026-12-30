@@ -1,3 +1,4 @@
+import { closeRun, dropRuns, keepRun } from "./agent-runs.js";
 import { agentSeenSubject, seenMarks } from "../seen-mark.js";
 import { randomBytes } from "crypto";
 import * as fs from "fs";
@@ -176,6 +177,7 @@ function recordFile(stateDir: string, id: string): string {
 
 export function writeRecord(stateDir: string, rec: AgentRecord): void {
   keepConversations(stateDir, rec);
+  keepRun(stateDir, rec);
   const file = recordFile(stateDir, rec.id);
   const recordId = rec.recordId ?? keptRecordId(file);
   writePrivate(
@@ -267,6 +269,8 @@ export function removeRecord(stateDir: string, id: string): boolean {
   const from = recordFile(stateDir, id);
   if (!fs.existsSync(from)) return false;
   ensureDir(removedDir(stateDir));
+  const rec = readRecord(stateDir, id);
+  if (rec) closeRun(stateDir, rec);
   const to = path.join(removedDir(stateDir), `${id}.json`);
   fs.renameSync(from, to);
   const now = new Date();
@@ -281,6 +285,8 @@ export function restoreRecord(stateDir: string, id: string): boolean {
   if (!fs.existsSync(from) || fs.existsSync(to)) return false;
   ensureDir(agentsDir(stateDir));
   fs.renameSync(from, to);
+  const rec = readRecord(stateDir, id);
+  if (rec) keepRun(stateDir, rec);
   return true;
 }
 
@@ -289,11 +295,11 @@ export function purgeRemoved(
   keepMs = UNDO_KEEP_MS,
   now = Date.now(),
 ): void {
-  let names: string[];
+  let names: string[] = [];
   try {
     names = fs.readdirSync(removedDir(stateDir));
   } catch {
-    return;
+    names = [];
   }
   for (const n of names) {
     if (!n.endsWith(".json") || !AGENT_ID_RE.test(n.slice(0, -5))) continue;
@@ -311,6 +317,10 @@ export function purgeRemoved(
       /* empty */
     }
   }
+  dropRuns(stateDir, [
+    ...listRecords(stateDir),
+    ...listRemovedRecords(stateDir),
+  ]);
 }
 
 function isRecord(rec: unknown, id: string): rec is AgentRecord {

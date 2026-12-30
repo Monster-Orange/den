@@ -7,7 +7,7 @@ import type {
   SeenDeliveries,
 } from "./hub-delivery.js";
 
-export type GoneWhy = "agent_removed" | "no_agent";
+export type GoneWhy = "agent_removed" | "no_agent" | "cannot_resume";
 
 export type AgentState = "missing" | "stopped" | "busy" | "idle";
 
@@ -35,6 +35,7 @@ export interface DeliveryAgents {
   busyReason?(agent: string): string | null;
   why?(agent: string): Promise<HeldCode | null>;
   hubTools?(agent: string): boolean | null;
+  cannotResume?: (agent: string) => boolean | Promise<boolean>;
   owns?(agent: string, project: string): Promise<boolean>;
   instance?(agent: string): string | null;
   agentLink?(agent: string): string | null;
@@ -76,6 +77,7 @@ export const HELD_PERMISSION_ACK = "the agent is asking for permission";
 export const ACK_WORDS = {
   agent_removed: "the agent was removed before it got this",
   no_agent: "this install has no agent with that id",
+  cannot_resume: "can't be resumed: Den can't find its runtime on this machine",
   stopped: "the agent stopped before it finished",
   noAnswer: "typed in; no answer yet",
 } as const;
