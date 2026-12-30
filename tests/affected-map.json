@@ -4904,6 +4904,11 @@
       "why": "tests that run scripts/preview-report.mjs"
     },
     {
+      "when": ["scripts/pw-front.mjs"],
+      "run": ["tests/unit/scripts/pw-front-3540.test.ts"],
+      "why": "tests that run scripts/pw-front.mjs"
+    },
+    {
       "when": ["scripts/pw-server.mjs"],
       "run": ["tests/unit/scripts/pw-server-635.test.ts"],
       "why": "tests that run scripts/pw-server.mjs"
