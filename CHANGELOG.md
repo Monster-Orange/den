@@ -27,6 +27,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A message no longer waits for hours because an agent's own answer quoted a dialog's wording, such as Esc to cancel or a numbered list, above its input box (issue 2792).
+- After Den gives up on a restart, an agent whose old process is still running is listed as stopping, and nothing is typed into it (issue 241).
 - A stack's route file is no longer set aside when the edge reports a missing certificate that the file doesn't use, as could happen after undoing a shared-edge takeover (issue 2744).
 - On the Agents page, a Den agent that ran before but has no row now shows as "Not running" with Start, in place of an empty "This Den" band (issue 2257).
 - A Den set up with projects before anyone opened it no longer runs with no server agent and no word of it (issue 2257). Doctor warns when the server agent was never started (`server_agent`), and Settings › Updates starts with a server agent row: its state, and Start or Open on its page. Only a person can start it, as before. The server agent coming back after Den restarts is now under test.
