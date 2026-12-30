@@ -325,6 +325,7 @@ export function shellSaver(rowsFor, ctx) {
       else delete map[key];
       return write(r, map, ctx);
     }
+    if (t === "keyed") return write(r, { [key]: value }, ctx);
     if (t === "number") {
       const n = Number(value);
       const c = r.control;

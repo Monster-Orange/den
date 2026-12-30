@@ -570,6 +570,19 @@ export function policyFor(
   return { kind: DEFAULT_POLICY, from: "default" };
 }
 
+export function writesNow(
+  mode: InstallMode,
+  install: PolicySetting | undefined,
+  project?: PolicySetting,
+): Record<string, "ask" | "auto"> {
+  return Object.fromEntries(
+    Object.keys(HELD_WRITE_RISK).map((action) => {
+      const p = policyFor(action, { mode, install, project });
+      return [action, p.kind === "ask" ? "ask" : "auto"];
+    }),
+  );
+}
+
 export function patchApprovals(
   current: unknown,
   patch: {
@@ -577,6 +590,7 @@ export function patchApprovals(
     watch?: unknown;
     critical?: unknown;
     settings?: unknown;
+    writes?: unknown;
   },
   key = "approvals",
 ):
@@ -602,6 +616,24 @@ export function patchApprovals(
       const checked = readPolicySetting({ [k]: l }, key)?.[k] ?? [];
       if (checked.length) cur[k] = checked;
       else delete cur[k];
+    }
+    if (patch.writes !== undefined) {
+      if (patch.writes === null) delete cur.writes;
+      else {
+        if (typeof patch.writes !== "object" || Array.isArray(patch.writes))
+          throw new Error(`${key}_writes: a mapping of held write to kind`);
+        const next: Record<string, PolicyKind> = { ...(cur.writes ?? {}) };
+        for (const [w, v] of Object.entries(
+          patch.writes as Record<string, unknown>,
+        )) {
+          if (!WRITE_KIND_RE.test(w))
+            throw new Error(`${key}_writes: ${JSON.stringify(w)} is no write`);
+          if (v === null || v === "") delete next[w];
+          else next[w] = kindOf(v, `${key}.writes.${w}`);
+        }
+        if (Object.keys(next).length) cur.writes = next;
+        else delete cur.writes;
+      }
     }
     if (patch.settings !== undefined) {
       if (patch.settings === null) delete cur.settings;
@@ -635,6 +667,7 @@ export function approvalsView(
   policy: PolicyKind | null;
   watch: string[];
   critical: string[];
+  writes: Record<string, PolicyKind>;
   settings: Record<SettingCategory, { choice: SettingChoice; set: boolean }>;
 } {
   let s: PolicySetting | undefined;
@@ -647,6 +680,7 @@ export function approvalsView(
     policy: s?.policy ?? null,
     watch: s?.watch ?? [],
     critical: s?.critical ?? [],
+    writes: s?.writes ?? {},
     settings: Object.fromEntries(
       SETTING_CATEGORIES.map((c) => [
         c,
@@ -657,4 +691,10 @@ export function approvalsView(
       ]),
     ) as Record<SettingCategory, { choice: SettingChoice; set: boolean }>,
   };
+}
+
+export function lockedWrites(mode: InstallMode = "strict"): string[] {
+  return Object.keys(HELD_WRITE_RISK).filter(
+    (k) => criticalWhy(k, false, [], mode) !== null,
+  );
 }
