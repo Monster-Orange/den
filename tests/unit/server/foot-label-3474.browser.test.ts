@@ -36,11 +36,16 @@ describe("issue 3474: the Settings dialog's foot has one label size", () => {
       const p = await ctx.newPage();
       await signInPage(p, s!.stateDir, s!.base, "/settings");
       const dialog = p.getByRole("dialog");
+      await dialog.getByRole("button", { name: /^Save$/ }).waitFor();
       const sizes = new Set<string>();
+      const read: [string, string][] = [];
       for (const name of [/^Report an issue/, /^Cancel$/, /^Save$/]) {
         const b = dialog.getByRole("button", { name });
-        sizes.add(await b.evaluate((e) => getComputedStyle(e).fontSize));
+        const size = await b.evaluate((e) => getComputedStyle(e).fontSize);
+        sizes.add(size);
+        read.push([String(name), size]);
       }
+      if (sizes.size !== 1) console.log(JSON.stringify(read));
       expect(sizes.size).toBe(1);
       await ctx.close();
     }, 60_000);
