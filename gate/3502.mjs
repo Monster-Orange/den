@@ -116,7 +116,7 @@ function edited(w) {
 }
 
 async function linked(d2) {
-  const { page } = await d2.signedIn("chromium", 1280);
+  const { page } = await d2.signedOut("chromium", 1280);
   await d2.goto(
     page,
     `/settings?persona=${PERSONA}&personaIn=g3502#agents.personas`,
