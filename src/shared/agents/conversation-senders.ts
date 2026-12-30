@@ -63,9 +63,9 @@ export function attribute(
   const mark = MARK.exec(inner);
   if (mark)
     return marked(mark[1], !!mark[2], inner.slice(mark[0].length), queue);
-  const own = queue.findLast(
-    (m) => m.sender.kind === "person" && m.text === inner,
-  );
+  const own = [...queue]
+    .reverse()
+    .find((m) => m.sender.kind === "person" && m.text === inner);
   if (own) return { from: { kind: "you" }, text: inner, msg: own };
   if (origin.kind === "peer") {
     const cross = CROSS.exec(inner);
