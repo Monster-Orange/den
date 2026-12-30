@@ -1,4 +1,5 @@
 import type * as http from "http";
+import * as os from "os";
 import { approverAllowed } from "../approvals/approvals.js";
 import type { ApprovalQueue } from "../approvals/approvals.js";
 import { resolveAgentsDeps } from "../agents/deps-cli.js";
@@ -56,6 +57,13 @@ import { readCoachReport } from "./store.js";
 import { personaUndo } from "./persona-undo.js";
 import { markHidden, offerReads } from "./hidden-paths.js";
 import { readGrants } from "../agents/read-grants.js";
+import { readRecord } from "../shared/agents/records.js";
+import {
+  readsLeft,
+  rememberAsked,
+  setReadsLeft,
+  takeBackReads,
+} from "./undo-reads.js";
 import { coachToldLog } from "./told.js";
 import { holdLine, lineLanded } from "../hub-link/queued-line.js";
 import type { RefusedAction } from "./findings.js";
@@ -210,6 +218,44 @@ function readsView(look: Lookups, link: ApplyLink) {
   };
 }
 
+function takeBack(host: CoachWebHost, id: string, link: ApplyLink) {
+  return takeBackReads(
+    {
+      stateDir: getStateDir(),
+      home: os.homedir(),
+      finding: (of) =>
+        readCoachReport(getStateDir())?.findings?.find((f) => f.id === of),
+      queue: () => {
+        const q = host.approvals().queue;
+        return {
+          get: (a) => q.get(a),
+          withdraw: (a, actor) => {
+            const r = q.withdraw(a, actor);
+            if (r.ok) host.approvals().changed?.();
+            return r;
+          },
+          settled: (a) => q.settled(a),
+        };
+      },
+      restart: (agent, project) => {
+        if (readRecord(getStateDir(), agent)?.stoppedAt) return;
+        void import("../agents/lifecycle-cli.js")
+          .then((m) =>
+            m.restartAgent(host.agents(), agent, project, "after-turn"),
+          )
+          .catch((e) =>
+            host.log(
+              `  ⚠ what ${agent} may read changed, but it didn't restart: ${(e as Error).message}. Restart it from the Agents page`,
+            ),
+          );
+      },
+    },
+    id,
+    link,
+    Object.entries(readApplyLinks(getStateDir())),
+  );
+}
+
 function offersOf(
   look: Lookups,
   f: {
@@ -251,8 +297,12 @@ function withApplyState<
     const covered =
       !apply && coachCovered(raw, look.coachProjectExists, personaOf);
     const reads = offersOf(look, raw);
+    const left = Object.hasOwn(links, raw.id)
+      ? []
+      : readsLeft(getStateDir(), raw.id);
     const f = {
       ...rest,
+      ...(left.length ? { readsLeft: left } : {}),
       ...(reads.length ? { reads } : {}),
       ...(apply ? { apply } : {}),
       ...(covered ? { covered: raw.persona } : {}),
@@ -274,7 +324,9 @@ function withApplyState<
             ...readsView(look, links[f.id]),
             approval: links[f.id].approval,
             at: links[f.id].at,
-            ...(links[f.id].undo ? { undo: true } : {}),
+            ...(links[f.id].undo || links[f.id].reads?.length
+              ? { undo: true }
+              : {}),
           },
         }
       : f;
@@ -364,6 +416,9 @@ function applyDeps(
     decide: look.coachDecide,
     undo: look.coachUndoNow(),
     unlink: (id) => unlinkApply(getStateDir(), id),
+    takeBackReads: (id, link) => takeBack(host, id, link),
+    askedFor: (approval, folder) =>
+      rememberAsked(getStateDir(), approval, folder),
     sendJson,
     notAPerson: notAPersonOf,
     readBody,
@@ -377,8 +432,10 @@ function applyDeps(
     linkOf: (id) => applyLinkOf(getStateDir(), id),
     stateOf: look.coachHeldState,
     ask: (req, body, o) => host.ask(req, body, o),
-    link: (id, approval, at, was, undo, reads) =>
-      linkApply(getStateDir(), id, approval, at, was, undo, reads),
+    link: (id, approval, at, was, undo, reads) => {
+      setReadsLeft(getStateDir(), id, []);
+      linkApply(getStateDir(), id, approval, at, was, undo, reads);
+    },
     readOffers: (f) => offersOf(look, f),
     personaOf: look.coachPersonaOf,
     told: coachToldLog(getStateDir),

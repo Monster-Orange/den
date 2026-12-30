@@ -225,6 +225,15 @@ async function open(
   return p;
 }
 
+const phoneBar = (p: Page) =>
+  p.waitForFunction(
+    () =>
+      !!document.querySelector("[data-onerow]") &&
+      !!document.querySelector("#den-rail #appearance-btn"),
+    undefined,
+    { timeout: 10_000 },
+  );
+
 const focused = (p: Page) =>
   p.evaluate(() => {
     const a = document.activeElement as HTMLElement | null;
@@ -797,6 +806,7 @@ for (const engine of ["chromium", "webkit"]) {
       if (!b) return;
       const p = await open(b);
       await p.setViewportSize({ width: 390, height: 844 });
+      await phoneBar(p);
       const r = await p.evaluate(() => {
         const chips = document.querySelector(".den-top .den-chips")!;
         const chip = document.createElement("button");
@@ -826,29 +836,39 @@ for (const engine of ["chromium", "webkit"]) {
       await p.context().close();
     });
 
-    it("a phone's top bar: ☰, search, bell and ◐ ▾ are 32px tap targets, on one line", async () => {
+    it("a phone's top bar: ☰, search and bell are 44px tap targets, on one line, and ◐ is one in the ☰ menu", async () => {
       const b = browsers[engine];
       if (!b) return;
       const p = await open(b);
       await p.setViewportSize({ width: 390, height: 844 });
+      await phoneBar(p);
       const r = await p.evaluate(() =>
         ["#den-menu-btn", ".den-search", "#den-bell", "#appearance-btn"].map(
           (sel) => {
             const el = document.querySelector(sel)!;
             const c = getComputedStyle(el);
             const box = el.getBoundingClientRect();
-            return [
+            const inBar = !!el.closest("[data-onerow]");
+            return {
               sel,
-              parseFloat(c.minHeight) >= 32 && box.height >= 32,
-              parseFloat(c.minWidth) >= 32 && box.width >= 32,
-              Math.round(box.top + box.height / 2),
-            ];
+              inBar,
+              tall: parseFloat(c.minHeight) >= 44 && box.height >= 44,
+              wide: (!inBar || parseFloat(c.minWidth) >= 44) && box.width >= 44,
+              middle: Math.round(box.top + box.height / 2),
+            };
           },
         ),
       );
-      for (const [sel, tall, wide] of r)
-        expect([sel, tall, wide]).toEqual([sel, true, true]);
-      expect(new Set(r.map((x) => x[3])).size).toBe(1);
+      for (const { sel, inBar, tall, wide } of r)
+        expect([sel, inBar, tall, wide]).toEqual([
+          sel,
+          sel !== "#appearance-btn",
+          true,
+          true,
+        ]);
+      const bar = r.filter((x) => x.inBar);
+      expect(bar).toHaveLength(3);
+      expect(new Set(bar.map((x) => x.middle)).size).toBe(1);
       await p.context().close();
     });
 
