@@ -1,5 +1,6 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
 import type { DontAsk } from "../../approvals/dont-ask.js";
+import type { StopWatch } from "../../approvals/stop-watch.js";
 import { heldPolicyDeps } from "./held-policy.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
@@ -4220,6 +4221,7 @@ type ApprovalDeps = {
   policy: NonNullable<Parameters<typeof handleApprovalRoutes>[4]["policy"]>;
   installMode: () => InstallMode;
   dontAsk: DontAsk;
+  stopWatch: StopWatch;
   notify: NonNullable<Parameters<typeof handleApprovalRoutes>[4]["notify"]>;
   held: NonNullable<Parameters<typeof handleApprovalRoutes>[4]["held"]>;
   changed: () => void;
@@ -4681,6 +4683,7 @@ function approvalDeps(): ApprovalDeps {
     installMode: () => installModeOf(readUserConfig()),
     policy: held.policy,
     dontAsk: held.dontAsk,
+    stopWatch: held.stopWatch,
     notify: (a, project) => notePolicyRun(notificationDeps().store, a, project),
     held: (agent, project) =>
       void alertFeed().needs({ agent, workspace: project ?? "", why: "allow" }),

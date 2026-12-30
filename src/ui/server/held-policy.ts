@@ -1,7 +1,6 @@
 import {
   approvalsView,
   lockedWrites,
-  pinsAsWatched,
   policyFor,
   readPolicySetting,
   writeTargets,
@@ -11,12 +10,11 @@ import {
 } from "../../approvals/approval-policy.js";
 import { markSelfUpdate, noteDontAsk } from "../../approvals/card-extras.js";
 import { dontAskDeps, type PolicyAsk } from "../../approvals/dont-ask.js";
+import { noteStopWatch, stopWatchDeps } from "../../approvals/stop-watch.js";
 import type { Approval } from "../../approvals/approvals.js";
 import type { NotificationStore } from "../../notifications/notifications.js";
 import { readUserConfig, type InstallMode } from "../../shared/den-config.js";
-import { pinnedItems } from "../../shared/shell-pins.js";
 import { readWorkspacesFile } from "../../projects/environment-manager/workspaces.js";
-import { shellPrefs } from "./shell-prefs.js";
 
 export function heldPolicyDeps(o: {
   installMode: (user: ReturnType<typeof readUserConfig>) => InstallMode;
@@ -45,16 +43,24 @@ export function heldPolicyDeps(o: {
       install: install ?? readPolicySetting(user.approvals),
       project: own ?? (project ? o.projectPolicy(project) : undefined),
       targets: writeTargets(action, ask?.args ?? {}, project),
-      pins: pinsAsWatched(pinnedItems(shellPrefs(user.shell).pins)),
     });
   };
-  const dontAsk = dontAskDeps({
+  const saved = {
     policy,
-    read: (project) =>
+    read: (project?: string) =>
       project
         ? readWorkspacesFile().workspaces?.[project]?.approvals
         : readUserConfig().approvals,
-    write: (next, project) => o.write(project, { ...next }),
+    write: (next: PolicySetting, project?: string) =>
+      o.write(project, { ...next }),
+  };
+  const stopWatch = stopWatchDeps({
+    ...saved,
+    note: (a, said) =>
+      noteStopWatch(o.store(), a, o.projectOf(a as Approval), said),
+  });
+  const dontAsk = dontAskDeps({
+    ...saved,
     note: (a, error) =>
       noteDontAsk(o.store(), a, o.projectOf(a as Approval), error),
   });
@@ -78,5 +84,5 @@ export function heldPolicyDeps(o: {
       ),
     };
   };
-  return { policy, dontAsk, settings };
+  return { policy, dontAsk, stopWatch, settings };
 }
