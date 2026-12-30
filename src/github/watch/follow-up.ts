@@ -39,12 +39,15 @@ export type FileWatchResult =
   | { ok: true; watch: FileWatchView }
   | { ok: false; code: "bad_request" | "too_many"; error: string };
 
+type FileState = { mtimeMs: number; size: number };
+
 interface FileWatch {
   id: string;
   agent: string;
   project: string;
   file: string;
   createdAt: number;
+  seen?: FileState | null;
   doneAt?: number;
   size?: number;
   mtimeMs?: number;
@@ -76,6 +79,11 @@ const isBot = (c: unknown): boolean => {
     (typeof u?.login === "string" && u.login.endsWith("[bot]"))
   );
 };
+
+const isNews = (w: FileWatch, st: FileState): boolean =>
+  w.seen === undefined
+    ? st.mtimeMs >= w.createdAt
+    : st.mtimeMs !== w.seen?.mtimeMs || st.size !== w.seen.size;
 
 const statFile = (p: string) => {
   try {
@@ -145,6 +153,8 @@ export class WatchFollowUps {
       file: f,
       createdAt: this.now(),
     };
+    const real = this.agentPath(w);
+    if (real !== null) w.seen = this.stat(real);
     this.files.push(w);
     this.save();
     return { ok: true, watch: this.view(w) };
@@ -304,7 +314,7 @@ export class WatchFollowUps {
       if (!w.doneAt) {
         const real = this.agentPath(w);
         const st = real === null ? null : this.stat(real);
-        if (st && st.mtimeMs >= w.createdAt) {
+        if (st && isNews(w, st)) {
           w.doneAt = now;
           w.size = st.size;
           w.mtimeMs = st.mtimeMs;
