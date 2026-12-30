@@ -3,6 +3,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { readConversationPage } from "../../../src/shared/agents/conversation-view";
 import type { OutboxMsg, Sender } from "../../../src/outbox/outbox";
+import {
+  handoffPrompt,
+  resumeHandoffPrompt,
+} from "../../../src/shared/agents/rotation";
 
 let dir: string;
 beforeAll(() => {
@@ -164,4 +168,30 @@ it("knows the person's own message when Den sent it through the socket", () => {
   expect(senders([peer("publish it", { from: "unknown" })], queue)).toEqual([
     ["you", undefined, "publish it"],
   ]);
+});
+
+it("does not repeat Den's name in a note that already starts with it", () => {
+  const queue = [msg("d1", "Den: watch finished", { kind: "den" })];
+  expect(
+    senders(
+      [typed("Den: checks are green"), typed("[den:d1] Den: watch finished")],
+      queue,
+    ),
+  ).toEqual([
+    ["den", undefined, "checks are green"],
+    ["den", undefined, "watch finished"],
+  ]);
+});
+
+it("never shows the prompt Den starts a conversation with as the person's own", () => {
+  const openings = [
+    handoffPrompt("Objective: x", "compactions", 3),
+    handoffPrompt("Objective: x", "manual", 0),
+    resumeHandoffPrompt("Objective: x"),
+    "Den restarted you because the Claude login moved. This is a new conversation from your handoff; carry on from it.",
+    "\n\nYour person has not answered these questions of yours yet. Each stays in their bell.",
+  ];
+  expect(senders(openings.map((t) => typed(t))).map((s) => s[0])).toEqual(
+    openings.map(() => "den"),
+  );
 });

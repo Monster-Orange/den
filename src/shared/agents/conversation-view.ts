@@ -102,7 +102,9 @@ function said(rec: Json): { rec: Json; content: unknown } | null {
 function incoming(who: Attributed): Omit<ConversationItem, "id" | "at"> {
   return {
     kind: "incoming",
-    ...shown(who.text),
+    ...shown(
+      who.from.kind === "den" ? who.text.replace(/^Den: /, "") : who.text,
+    ),
     ...(who.msg?.state === "failed" ? resendable(who.text) : {}),
     from: who.from,
     ...(who.msg ? { state: who.msg.state } : {}),
