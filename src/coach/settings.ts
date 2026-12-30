@@ -297,28 +297,31 @@ function patchCoachRelease(key: "release_repos" | "release_lead") {
   };
 }
 
-export function patchCoachEnabled(
-  user: Record<string, unknown>,
-  on: unknown,
-): { ok: true } | { ok: false; error: string } {
-  if (on !== null && typeof on !== "boolean")
-    return { ok: false, error: "coach.enabled is true, false or null" };
-  const agents = { ...((user.agents as object | undefined) ?? {}) } as Record<
-    string,
-    unknown
-  >;
-  const coach = { ...((agents.coach as object | undefined) ?? {}) } as Record<
-    string,
-    unknown
-  >;
-  if (on === null) delete coach.enabled;
-  else coach.enabled = on;
-  if (Object.keys(coach).length) agents.coach = coach;
-  else delete agents.coach;
-  if (Object.keys(agents).length) user.agents = agents;
-  else delete user.agents;
-  return { ok: true };
-}
+export const patchCoachFlag = (name: "enabled" | "triage") =>
+  function (
+    user: Record<string, unknown>,
+    on: unknown,
+  ): { ok: true } | { ok: false; error: string } {
+    if (on !== null && typeof on !== "boolean")
+      return { ok: false, error: `coach.${name} is true, false or null` };
+    const agents = { ...((user.agents as object | undefined) ?? {}) } as Record<
+      string,
+      unknown
+    >;
+    const coach = { ...((agents.coach as object | undefined) ?? {}) } as Record<
+      string,
+      unknown
+    >;
+    if (on === null) delete coach[name];
+    else coach[name] = on;
+    if (Object.keys(coach).length) agents.coach = coach;
+    else delete agents.coach;
+    if (Object.keys(agents).length) user.agents = agents;
+    else delete user.agents;
+    return { ok: true };
+  };
+
+export const patchCoachEnabled = patchCoachFlag("enabled");
 
 function patchCoachValue(
   key: "run_at" | "idle_minutes",
@@ -366,6 +369,7 @@ export const COACH_FIELDS = [
   { key: "agents.coach.enabled", patch: patchCoachEnabled },
   { key: "agents.coach.run_at", patch: patchCoachRunAt },
   { key: "agents.coach.idle_minutes", patch: patchCoachIdleMinutes },
+  { key: "agents.coach.triage", patch: patchCoachFlag("triage") },
   ...(["release_repos", "release_lead"] as const).map((k) => ({
     key: `agents.coach.${k}`,
     patch: patchCoachRelease(k),

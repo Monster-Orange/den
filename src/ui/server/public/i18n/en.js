@@ -2861,6 +2861,9 @@
       "The local time, as HH:MM, when the Coach runs by itself once a day, with no one on the Coach page. If this __DEN_TITLE__ was off then, it runs when it next starts. Run now stays on the Coach page. 06:00 unless changed.",
     "set.agents.coach_idle_minutes": "Coach: count an agent as idle after",
     "set.agents.coach_idle_minutes.d": "A pause shorter than this, in minutes, is the agent working or thinking. New weeks use the new number; a week already counted keeps the number it was counted with. 10 unless changed.",
+    "set.agents.coach_triage": "Triage new reports daily",
+    "set.agents.coach_triage.d":
+      "Each day at the run time, the Den agent adds a comment and a 'triaged' label on GitHub to new reports filed from __DEN_TITLE__, in each report's own repository, public ones included when agents may write to public repos. It never closes or edits a report.",
     "set.agents.coach_counts": "Coach tab: show counts as",
     "set.agents.keep_running": "Keep agents running after logout",
     "set.cli.local_dev": "Local environment",

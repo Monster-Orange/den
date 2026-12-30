@@ -5973,6 +5973,9 @@
       "La hora local, como HH:MM, a la que el Coach se ejecuta solo una vez al día, sin que nadie esté en la página Coach. Si este __DEN_TITLE__ estaba apagado a esa hora, se ejecuta cuando vuelve a arrancar. Ejecutar ahora sigue en la página Coach. 06:00 si no se cambia.",
     "set.agents.coach_idle_minutes": "Coach: considerar inactivo a un agente tras",
     "set.agents.coach_idle_minutes.d": "Una pausa más corta que esto, en minutos, es el agente trabajando o pensando. Las semanas nuevas usan el número nuevo; una semana ya contada conserva el suyo. 10 si no se cambia.",
+    "set.agents.coach_triage": "Clasificar los informes nuevos cada día",
+    "set.agents.coach_triage.d":
+      "Cada día, a la hora de la ejecución, el agente de Den añade en GitHub un comentario y la etiqueta 'triaged' a los informes nuevos enviados desde __DEN_TITLE__, en el repositorio de cada informe, incluidos los públicos cuando los agentes pueden escribir en repositorios públicos. Nunca cierra ni edita un informe.",
     "set.agents.coach_counts": "Pestaña Coach: mostrar recuentos como",
     "set.agents.coach_counts.d":
       "Total muestra los recuentos del periodo; Por día los divide entre sus días. Los porcentajes y las medias no cambian. El interruptor de la pestaña Coach también lo cambia.",
