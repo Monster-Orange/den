@@ -123,7 +123,7 @@ beforeAll(async () => {
       ...["-keyout", key, "-out", cert, "-subj", "/CN=127.0.0.1"],
       ...["-addext", "subjectAltName=IP:127.0.0.1"],
     ],
-    { stdio: "ignore" },
+    { stdio: "ignore", timeout: 30_000 },
   );
   hub = https.createServer(
     { key: fs.readFileSync(key), cert: fs.readFileSync(cert) },
@@ -236,6 +236,10 @@ describe("2788: Settings, Skill versions waiting, in a browser", () => {
       await p.waitForSelector(`${DIALOG} [data-entry="${ROW}"]`);
       next = true;
       slow = true;
+      const answered = p.waitForResponse(
+        (r) => new URL(r.url()).pathname === "/api/hub/skills/waiting",
+        { timeout: 60_000 },
+      );
       await p.reload();
       const loading = p.locator(
         `${DIALOG} [data-entry="${ROW}"][data-dn-row="action"]`,
@@ -243,6 +247,7 @@ describe("2788: Settings, Skill versions waiting, in a browser", () => {
       await loading.waitFor({ timeout: 30_000 });
       await loading.evaluate((e) => e.scrollIntoView({ block: "center" }));
       await shot(p, `loading-${name}`);
+      expect((await (await answered).json()).admin).toBe(true);
       await p.waitForFunction(
         (s) => document.querySelectorAll(s).length === 3,
         waits,

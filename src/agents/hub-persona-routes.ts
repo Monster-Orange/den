@@ -2,6 +2,7 @@ import type * as http from "http";
 import {
   copyToLinkedHub,
   currentHubPane,
+  linkedHubAdmin,
   refreshHubPersonas,
   refreshHubSkills,
   type CopyCode,
@@ -49,10 +50,14 @@ async function skillsWaiting(
   d: AgentsResolved,
 ): Promise<void> {
   const got = await refreshHubSkills();
+  const reached = got?.state !== "unreachable";
+  const rows = hubSkillWaits(d.stateDir());
+  const onHub = reached && rows.some((w) => w.kind === "hub");
   sendJson(res, {
     ok: true,
-    reached: got?.state !== "unreachable",
-    rows: hubSkillWaits(d.stateDir()),
+    reached,
+    rows,
+    admin: onHub && (await linkedHubAdmin()),
   });
 }
 
@@ -158,8 +163,7 @@ export async function hubPersonaRoute(
   const planning = pathname === "/api/hub/personas/copy-all";
   const offers = pathname === "/api/hub/skills/offered";
   const waits = pathname === "/api/hub/skills/waiting";
-  const reads =
-    planning || offers || waits || pathname === "/api/hub/personas";
+  const reads = planning || offers || waits || pathname === "/api/hub/personas";
   const copying = pathname === "/api/hub/personas/copy-all/run";
   if (!copied && !reads && !copying && pathname !== "/api/hub/personas/read")
     return false;

@@ -2,7 +2,6 @@ import { showToast } from "/kit/toast.js";
 import { listRowsHtml } from "/kit/list-row.js";
 
 const KEY = ["hub-skill-waits"];
-const ROLE_KEY = ["hub-skill-waits", "role"];
 const ROW = "agents.hub_skill_waits";
 const LOAD_MS = 10_000;
 const SHOWN = 3;
@@ -44,11 +43,7 @@ const within = (ms, p) =>
 
 async function read(api) {
   const q = await query();
-  const [got, hub] = await Promise.all([
-    q.get(KEY, () => api("GET", "/api/hub/skills/waiting")),
-    q.get(ROLE_KEY, () => api("GET", "/api/hub")).catch(() => null),
-  ]);
-  return { ...got, admin: hub?.role === "owner" || hub?.role === "admin" };
+  return q.get(KEY, () => api("GET", "/api/hub/skills/waiting"));
 }
 
 function load(api) {
@@ -139,12 +134,14 @@ function listRow(w) {
 }
 
 function shellRows(ctx, row) {
-  if (ctx.data?.hub_skills !== true) return [];
+  if (ctx.data?.hub_skills !== true || ctx.shell?.configInvalid?.() === true)
+    return [];
   if (stale()) {
     const before = last;
     const wasFailed = failed;
     void load(ctx.shell.api).then(() => {
-      if (last !== before || failed !== wasFailed) redraw();
+      const first = !before && !failed;
+      if (!first && (last !== before || failed !== wasFailed)) redraw();
     });
   }
   const label = row.label;
@@ -180,6 +177,7 @@ function shellRows(ctx, row) {
             kind: "list",
             id: ROW,
             label: failed ? "" : label,
+            settle: !failed,
             empty: t("set.hsw.empty"),
             rows,
           },
@@ -225,7 +223,8 @@ function draw(host, ctx, row) {
       .join("");
   };
   paint();
-  void load(ctx.shell.api).then(paint);
+  if (ctx.shell?.configInvalid?.() !== true)
+    void load(ctx.shell.api).then(paint);
 }
 
 export const hubSkillWaitsRow = { render: draw, shell: shellRows, act };

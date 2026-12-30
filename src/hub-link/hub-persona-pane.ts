@@ -19,6 +19,7 @@ import {
   readHubConfig,
   readHubToken,
   type HubConfig,
+  hubWhoami,
 } from "./hub.js";
 import { readHubBinding } from "./hub-binding.js";
 import {
@@ -138,9 +139,7 @@ export async function refreshHubPersonas(): Promise<void> {
   const got = await onLinkedHub(syncAndReport, { disconnected: "clear" });
   if (got) noteUnapproved(getStateDir(), got);
 }
-export async function refreshHubSkills(): Promise<
-  HubSkillsSync | undefined
-> {
+export async function refreshHubSkills(): Promise<HubSkillsSync | undefined> {
   const user = readUserConfig();
   if (!skillsFromHubOn(user)) {
     clearHubSkills(getStateDir());
@@ -148,6 +147,13 @@ export async function refreshHubSkills(): Promise<
   }
   const askFirst = newTextVersionsMode(user) === "ask";
   return onLinkedHub((dir, hub) => syncHubSkills(dir, hub, { askFirst }));
+}
+
+export async function linkedHubAdmin(): Promise<boolean> {
+  const role = await onLinkedHub(async (_dir, hub) =>
+    hub ? (await hubWhoami(hub.url, hub.token)).role : undefined,
+  ).catch(() => undefined);
+  return role === "owner" || role === "admin";
 }
 
 export interface CopySource {
