@@ -43,18 +43,15 @@ export function toAddress(values: Record<string, string>): void {
   history.replaceState(history.state, "", u);
 }
 
-const range = (lang: string, week: string): string => {
-  const f = new Intl.DateTimeFormat(lang, {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-  const day = (offset: number) => {
-    const d = new Date(`${week}T00:00:00Z`);
+type Day = (iso: string) => string;
+
+const range = (day: Day, week: string): string => {
+  const at = (offset: number) => {
+    const d = new Date(`${week}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() + offset);
-    return f.format(d);
+    return day(d.toISOString());
   };
-  return `${day(0)} – ${day(6)}`;
+  return `${at(0)} – ${at(6)}`;
 };
 
 interface Measure {
@@ -210,11 +207,11 @@ function ByAgent({
 
 export function MeasuresView({
   t,
-  lang,
+  day,
   load,
 }: {
   t: T;
-  lang: string;
+  day: Day;
   load: () => Promise<MeasuresPayload>;
 }) {
   const q = useQuery({ queryKey: ["coach", "measures"], queryFn: load });
@@ -273,7 +270,7 @@ export function MeasuresView({
         >
           ‹
         </button>
-        <b>{range(lang, week)}</b>
+        <b>{range(day, week)}</b>
         <button
           type="button"
           className={buttonClass()}
@@ -326,7 +323,7 @@ export function MeasuresView({
               className={buttonClass()}
               onClick={() => set({ week: first })}
             >
-              {t("co.ms.goto", { week: range(lang, first) })}
+              {t("co.ms.goto", { week: range(day, first) })}
             </button>
           )}
         </div>

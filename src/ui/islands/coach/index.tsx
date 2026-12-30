@@ -9,6 +9,7 @@ import {
 } from "react";
 import { denQuery } from "../query/entry.js";
 import { buttonClass } from "../../../../packages/den-ui/src/button.js";
+import { hydrateTabs, tabsHtml } from "../../../../packages/den-ui/src/tabs.js";
 import type {
   CoachImprovedShape,
   CoachPage,
@@ -39,13 +40,6 @@ export interface CoachMountOptions {
     project: string,
   ) => Promise<unknown>;
   improve: (button: HTMLElement) => void;
-  tabs: {
-    tabsHtml: (model: object) => string;
-    hydrateTabs: (
-      el: HTMLElement | null,
-      opts: { onChange: (id: string) => void },
-    ) => { destroy: () => void };
-  };
   extra: (id: string) => { state?: string; html: string } | null;
   foot: () => string;
   refusal?: (id: string) => string;
@@ -467,7 +461,7 @@ function Views({
   choose: (v: View) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
-  const html = o.tabs.tabsHtml({
+  const html = tabsHtml({
     kind: "switch",
     label: o.t("co.ms.views"),
     chosen: view,
@@ -479,11 +473,11 @@ function Views({
   });
   // effect: DOM event listeners of the kit's tabs
   useEffect(() => {
-    const tabs = o.tabs.hydrateTabs(el.current, {
+    const tabs = hydrateTabs(el.current, {
       onChange: (id) => choose(id as View),
     });
     return () => tabs.destroy();
-  }, [html, choose, o.tabs]);
+  }, [html, choose]);
   return (
     <div
       ref={el}
@@ -526,7 +520,7 @@ function CoachView({ o }: { o: CoachMountOptions }) {
         <Views o={o} view={view} count={d.worth.length} choose={choose} />
       )}
       {list && view === "measures" && (
-        <MeasuresView t={t} lang={o.lang} load={o.measures} />
+        <MeasuresView t={t} day={o.day} load={o.measures} />
       )}
       {list && view === "findings" && (
         <>
