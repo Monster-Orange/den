@@ -4566,6 +4566,7 @@
     "co.ms.none.queue": "順番待ちを通ったテストはありません。",
     "co.ms.none.idle": "エージェントは動いていません。",
     "co.ms.before": "前の週: {value}",
+    "co.ms.before.none": "なし",
     "co.ms.person.n": "質問と承認 {n} 件",
     "co.ms.idle.n": "{n} 分を超える間隔",
     "co.ms.releases": "リリース",

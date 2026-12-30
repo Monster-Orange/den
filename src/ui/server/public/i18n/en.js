@@ -5202,6 +5202,7 @@
     "co.ms.none.queue": "No test run has gone through the queue.",
     "co.ms.none.idle": "No agent ran.",
     "co.ms.before": "Week before: {value}",
+    "co.ms.before.none": "none",
     "co.ms.person.n.one": "{n} question or approval",
     "co.ms.person.n": "{n} questions and approvals",
     "co.ms.idle.n": "Gaps longer than {n} minutes",

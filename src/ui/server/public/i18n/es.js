@@ -4720,6 +4720,7 @@
     "co.ms.none.queue": "Ninguna prueba ha pasado por la cola.",
     "co.ms.none.idle": "No se ejecutó ningún agente.",
     "co.ms.before": "Semana anterior: {value}",
+    "co.ms.before.none": "ninguna",
     "co.ms.person.n.one": "{n} pregunta o aprobación",
     "co.ms.person.n": "{n} preguntas y aprobaciones",
     "co.ms.idle.n": "Pausas de más de {n} minutos",

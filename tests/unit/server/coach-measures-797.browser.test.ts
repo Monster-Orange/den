@@ -250,6 +250,9 @@ describe("issue 797: the Measures view", () => {
     await p.waitForSelector('[data-measure="freq"]');
     expect(await value("freq")).toBe("2");
     expect(await value("lead")).toBe("2 h");
+    expect(
+      await p.locator('[data-measure="lead"] [data-before="none"]').count(),
+    ).toBe(1);
     for (const key of ["fail", "fix"])
       expect(
         await p.locator(`[data-measure="${key}"][data-none]`).count(),

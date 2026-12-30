@@ -138,6 +138,7 @@ export const COACH_PAGE_KEYS: string[] = [
   "co.ms.none.queue",
   "co.ms.none.idle",
   "co.ms.before",
+  "co.ms.before.none",
   "co.ms.person.n",
   "co.ms.idle.n",
   "co.ms.releases",

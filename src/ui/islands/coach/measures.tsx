@@ -218,8 +218,15 @@ function Cards({
                   <dd>
                     <b data-value="">{value}</b>
                   </dd>
-                  {was !== undefined && (
+                  {was !== undefined ? (
                     <dd data-before="">{t("co.ms.before", { value: was })}</dd>
+                  ) : (
+                    m.key === "lead" &&
+                    before && (
+                      <dd data-before="none">
+                        {t("co.ms.before", { value: t("co.ms.before.none") })}
+                      </dd>
+                    )
                   )}
                   {m.note && <dd>{m.note(t, now)}</dd>}
                   {m.key === "idle" && (
