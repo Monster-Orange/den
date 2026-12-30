@@ -9,7 +9,9 @@ import type {
 } from "../../../src/shared/process/process-group.js";
 
 const tmps: string[] = [];
+const OWN_PID = Object.getOwnPropertyDescriptor(process, "pid")!;
 afterEach(() => {
+  Object.defineProperty(process, "pid", OWN_PID);
   for (const d of tmps.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
 });
@@ -24,6 +26,7 @@ function rig(o: {
   bootThen: number;
   bootNow: number;
 }) {
+  Object.defineProperty(process, "pid", { ...OWN_PID, value: REC.pgid - 1 });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-gate1132r-"));
   tmps.push(dir);
   const box = { holderAlive: true, boot: o.bootThen, now: Date.now() };

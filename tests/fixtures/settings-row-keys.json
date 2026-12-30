@@ -107,6 +107,12 @@
       "coach.run_at"
     ]
   },
+  "agents.coach_triage": {
+    "scope": "user",
+    "keys": [
+      "coach.triage"
+    ]
+  },
   "agents.coach_counts": {
     "scope": "user",
     "keys": [
@@ -235,6 +241,10 @@
     "keys": [
       "hub_new_text_versions"
     ]
+  },
+  "agents.hub_skill_waits": {
+    "keys": [],
+    "scope": "user"
   },
   "agents.hub_skills": {
     "scope": "user",

@@ -36,6 +36,16 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-measures-797.browser.test.ts": [
+      "src/ui/islands/coach/measures.tsx",
+      "src/ui/islands/coach/index.tsx",
+      "src/coach/measures/rollup.ts"
+    ],
+    "tests/unit/server/agent-read-302.browser.test.ts": [
+      "src/ui/server/public/agent-read.js",
+      "src/ui/server/public/safe-markdown.js",
+      "src/ui/server/public/agents-phone.js"
+    ],
     "tests/unit/server/coach-undo-reads.browser.test.ts": [
       "src/coach/ui/coach-improve.js",
       "src/coach/ui/coach-tab.js",
@@ -344,6 +354,13 @@
       "src/ui/server/public/persona-ui.css",
       "src/agents/hub-persona-routes.ts",
       "src/agents/hub-persona-copy-all.ts"
+    ],
+    "tests/unit/server/hub-skill-waits-2788.browser.test.ts": [
+      "src/settings/ui/settings-ui-hub-skill-waits.js",
+      "src/settings/ui/settings-rows-agents.js",
+      "src/agents/hub-skill-waits.ts",
+      "src/hub-link/hub-skills.ts",
+      "src/ui/server/public/card-lines.js"
     ],
     "tests/unit/server/persona-pane-2344.browser.test.ts": [
       "src/ui/server/public/persona-pane.js",
@@ -1705,6 +1722,7 @@
         "src/ui/server/public/agent-hub-work.js",
         "src/ui/server/public/agent-loss.js",
         "src/ui/server/public/agent-order.js",
+        "src/ui/server/public/agent-read.js",
         "src/ui/server/public/agents-actions.js",
         "src/ui/server/public/agents-bar.js",
         "src/ui/server/public/agents-core.js",
@@ -1730,6 +1748,7 @@
         "src/ui/server/public/phone-bar.js",
         "src/ui/server/public/phone-screen.js",
         "src/ui/server/public/pty-refusal.js",
+        "src/ui/server/public/safe-markdown.js",
         "src/ui/server/public/term-drop.js",
         "src/ui/server/public/transcript-view.js"
       ],
@@ -1747,6 +1766,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-read-302.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -2103,6 +2123,7 @@
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
@@ -2122,6 +2143,7 @@
         "tests/unit/server/graph-health-cards.browser.test.ts",
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
+        "tests/unit/server/hub-skill-waits-2788.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
@@ -2278,6 +2300,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -2482,6 +2505,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-read-302.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -2692,6 +2716,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-read-302.browser.test.ts",
         "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
@@ -2751,6 +2776,7 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
@@ -2775,6 +2801,7 @@
         "tests/unit/server/graph-health-cards.browser.test.ts",
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
+        "tests/unit/server/hub-skill-waits-2788.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
@@ -2911,6 +2938,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-read-302.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-screen-302.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
@@ -2966,6 +2994,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -3190,6 +3219,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-read-302.browser.test.ts",
         "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
@@ -3253,6 +3283,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -3285,6 +3316,7 @@
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
+        "tests/unit/server/hub-skill-waits-2788.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
@@ -3456,6 +3488,7 @@
         "src/settings/ui/settings-ui-gates.js",
         "src/settings/ui/settings-ui-github-token.js",
         "src/settings/ui/settings-ui-hub-project.js",
+        "src/settings/ui/settings-ui-hub-skill-waits.js",
         "src/settings/ui/settings-ui-hub.js",
         "src/settings/ui/settings-ui-login-env.js",
         "src/settings/ui/settings-ui-op-token.js",
@@ -3576,6 +3609,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-read-302.browser.test.ts",
         "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
@@ -3640,6 +3674,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -3672,6 +3707,7 @@
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
+        "tests/unit/server/hub-skill-waits-2788.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
@@ -4215,6 +4251,7 @@
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
         "tests/unit/server/agent-pins.browser.test.ts",
+        "tests/unit/server/agent-read-302.browser.test.ts",
         "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
         "tests/unit/server/agent-reads-row-3379.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
@@ -4279,6 +4316,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -4311,6 +4349,7 @@
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
+        "tests/unit/server/hub-skill-waits-2788.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
@@ -5982,6 +6021,15 @@
     },
     {
       "when": [
+        "src/ui/server/public/agent-read.js",
+        "src/ui/server/public/agents-phone.js",
+        "src/ui/server/public/safe-markdown.js"
+      ],
+      "run": ["tests/unit/server/agent-read-302.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/agents/read-allow-held.ts",
         "src/page-frame/ui/shell.js",
         "src/ui/server/public/bell.js",
@@ -6617,6 +6665,15 @@
     },
     {
       "when": [
+        "src/coach/measures/rollup.ts",
+        "src/ui/islands/coach/index.tsx",
+        "src/ui/islands/coach/measures.tsx"
+      ],
+      "run": ["tests/unit/server/coach-measures-797.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/coach/coach-routes.ts",
         "src/coach/ui/coach-count.js",
         "src/page-frame/ui/shell.js"
@@ -6956,6 +7013,17 @@
     {
       "when": ["src/sessions/host-refresh.ts"],
       "run": ["tests/unit/server/host-refresh-web.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/hub-skill-waits.ts",
+        "src/hub-link/hub-skills.ts",
+        "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-ui-hub-skill-waits.js",
+        "src/ui/server/public/card-lines.js"
+      ],
+      "run": ["tests/unit/server/hub-skill-waits-2788.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

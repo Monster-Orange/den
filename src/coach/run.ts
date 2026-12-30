@@ -1,9 +1,11 @@
+import { gateDir } from "../gate/store.js";
 import { readManagedCounts } from "../projects/managed-files/managed-counts.js";
 import { listRecords, type AgentRecord } from "../shared/agents/records.js";
 import { readAgentsConfig } from "../shared/den-config.js";
 import type { UsageSource } from "../shared/usage/sources.js";
 import { coachBreakdown, type CoachReport } from "./breakdown.js";
 import { coachFindings } from "./findings.js";
+import { collectMeasures } from "./measures/rollup.js";
 import type { CoachSettings } from "./settings.js";
 import {
   judgeSpentSince,
@@ -14,6 +16,7 @@ import { judgeReport, type ModelRun } from "./judge.js";
 
 export interface CoachRunOptions {
   stateDir: string;
+  gateDir?: string;
   settings: CoachSettings;
   now?: number;
   records?: (stateDir: string) => AgentRecord[];
@@ -61,5 +64,16 @@ export async function runCoach(o: CoachRunOptions): Promise<CoachReport> {
   if (judged.tokens > 0) recordJudgeSpend(o.stateDir, now, judged.tokens);
   stripEvidence(report);
   writeCoachReport(o.stateDir, report, o.settings.keep_runs);
+  await collectMeasures({
+    stateDir: o.stateDir,
+    gateDir: o.gateDir ?? gateDir(),
+    now,
+    records,
+    ...(o.source ? { source: o.source } : {}),
+  }).catch((e) =>
+    console.warn(
+      `  ⚠ Coach didn't count this week's measures: ${(e as Error).message}`,
+    ),
+  );
   return report;
 }
