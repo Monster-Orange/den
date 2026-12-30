@@ -28,7 +28,9 @@ import {
   type UserConfig,
 } from "../../shared/den-config.js";
 import {
+  keepServerAgent,
   noteServerAgentStarted,
+  serverAgentGoneButKept,
   serverAgentNeverStarted,
 } from "../../shared/agents/server-agent-started.js";
 import { problemOnScreen } from "../../shared/agents/server-agent-problem.js";
@@ -155,6 +157,7 @@ export interface ServerAgentStatus {
   persona: string;
   fresh: boolean;
   neverStarted: boolean;
+  kept: boolean;
   problem?: ServerAgentProblem;
   setting?: string;
   runtime: { id: string; label?: string } | null;
@@ -213,13 +216,16 @@ export async function serverAgentStatus(
   }));
   const model = pickModel(models, r.readModel());
   let row: AgentRow | undefined;
+  let listed = false;
   try {
     row = (await listAgents(d, SERVER_SCOPE, { startHost: false })).find(
       (x) => x.agent === SERVER_AGENT_ID,
     );
+    listed = true;
   } catch {
     row = undefined;
   }
+  keepServerAgent(d.stateDir());
   const state = row?.state ?? "none";
   const problem = row
     ? problemOnScreen(
@@ -230,6 +236,7 @@ export async function serverAgentStatus(
     : undefined;
   return {
     neverStarted: serverAgentNeverStarted(d.stateDir()),
+    kept: listed && !row && serverAgentGoneButKept(d.stateDir()),
     ...(problem ? { problem } : {}),
     name: serverAgentName(r.title()),
     id: SERVER_AGENT_ID,
@@ -311,6 +318,7 @@ export async function startServerAgent(
     );
   const done = (how: ServerAgentStarted["how"], st: Started) => {
     noteServerAgentStarted(d.stateDir());
+    keepServerAgent(d.stateDir());
     return {
       how,
       sessionId: st.info.ref.id,
