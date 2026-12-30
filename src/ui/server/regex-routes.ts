@@ -58,10 +58,10 @@ export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
   ],
   "hub-rename-routes.ts:HUB_RENAME_ROUTE": ["/api/workspaces/:ws/hub-rename"],
   "hub-create-routes.ts:HUB_CREATE_ROUTE": ["/api/workspaces/:ws/hub-create"],
-  "agent-routes.ts:CONVERSATION_PATH": [
+  "reading-routes.ts:CONVERSATION_PATH": [
     "/api/workspaces/:ws/agents/:id/conversation",
   ],
-  "agent-routes.ts:HELPERS_PATH": [
+  "reading-routes.ts:HELPERS_PATH": [
     "/api/workspaces/:ws/agents/:id/helpers",
     "/api/workspaces/:ws/agents/:id/helpers/:helper",
   ],
