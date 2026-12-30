@@ -39,9 +39,11 @@ function marked(
     : { from: { kind: "unknown" }, text };
 }
 
+const DEN_OPENINGS =
+  /^\s*(Den: |from: Den|Den (relaunched you|restarted you|started you fresh)\b|Your person has not answered these questions)/;
+
 function typedSender(text: string): ItemSender {
-  if (text.startsWith("Den: ") || text.startsWith("from: Den"))
-    return { kind: "den" };
+  if (DEN_OPENINGS.test(text)) return { kind: "den" };
   if (/^from: [^\n]*via: Hub/.test(text)) return { kind: "hub" };
   return { kind: "you" };
 }
