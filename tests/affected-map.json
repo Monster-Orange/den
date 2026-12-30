@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-undo-reads.browser.test.ts": [
+      "src/coach/ui/coach-improve.js",
+      "src/coach/ui/coach-tab.js",
+      "src/ui/islands/coach/index.tsx"
+    ],
     "tests/unit/server/settings-row-edge-server-2744.browser.test.ts": [
       "src/settings/ui/settings-row-edge-server.js",
       "src/ui/server/net-settings.ts",
@@ -6643,6 +6648,15 @@
         "src/ui/server/public/server-agent.html"
       ],
       "run": ["tests/unit/server/coach-tab.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/ui/coach-improve.js",
+        "src/coach/ui/coach-tab.js",
+        "src/ui/islands/coach/index.tsx"
+      ],
+      "run": ["tests/unit/server/coach-undo-reads.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
