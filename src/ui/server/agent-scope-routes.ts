@@ -123,6 +123,10 @@ export const AGENT_SCOPE_ROUTES: Readonly<Record<string, AgentScopeEntry>> = {
     "what Copy all to Hub would do with this Den's own personas",
   ),
   "GET /api/hub/skills/offered": e("person-strict", "the skills offered to an agent"),
+  "GET /api/hub/skills/waiting": e(
+    "person-strict",
+    "skill versions that wait for the person",
+  ),
   "GET /api/sessions/helpers": e("filtered", "helpers in its projects only"),
   "GET /api/verify/overview": e("person-strict", "every project's runs"),
   "GET /api/verify/runs/:id": e("person-strict", "a run"),

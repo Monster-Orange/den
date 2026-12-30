@@ -14,10 +14,18 @@ import {
   checkPersonaCopyAll,
   runPersonaCopyAll,
 } from "./hub-persona-copy-all.js";
+import { checkHubSkillAllow, runHubSkillAllow } from "./hub-skill-waits.js";
 
 export const personaHeldOps = (
   deps: () => AgentsResolved,
-): Pick<HeldActionDeps, "personas" | "hubPersonaAllow" | "personaCopyAll"> => ({
+): Pick<
+  HeldActionDeps,
+  "personas" | "hubPersonaAllow" | "hubSkillAllow" | "personaCopyAll"
+> => ({
+  hubSkillAllow: {
+    check: (a, who) => checkHubSkillAllow(deps(), a, who),
+    run: (a) => runHubSkillAllow(deps(), a),
+  },
   personaCopyAll: {
     check: (a, _who, o) => checkPersonaCopyAll(deps(), a, {}, o?.again),
     run: (a, asked) => runPersonaCopyAll(deps(), a, asked),
