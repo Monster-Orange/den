@@ -8,8 +8,11 @@ import {
   type Delivery,
 } from "../../../src/hub-link/hub-delivery.js";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
-import { typeFor } from "../../../src/hub-link/hub-delivery-service.js";
-import { holdsIn } from "../../../src/hub-link/hub-once.js";
+import {
+  typeFor,
+  typingFor,
+} from "../../../src/hub-link/hub-delivery-service.js";
+import { holdsIn, onceFor } from "../../../src/hub-link/hub-once.js";
 import { createOutbox, type Route } from "../../../src/outbox/outbox.js";
 import { fileStore } from "../../../src/outbox/outbox-file-store.js";
 import { throughOutbox } from "../../../src/outbox/send.js";
@@ -282,5 +285,49 @@ describe("issue 2886: every waiting message withdrawn during a claim", () => {
     state = "idle";
     await d.loop.pump();
     expect(times("body-d1")).toBe(1);
+  });
+});
+
+describe("issue 2886: a saved group is never taken into another batch", () => {
+  it("a notice handed over before the kill, a held comment sent after", async () => {
+    let state: "idle" | "busy" = "busy";
+    const d = den({ dies: true, hubTools: false, state: () => state });
+    await d.loop.take(dv("d1"));
+    await d.loop.takeLocal(local("n1") as Delivery);
+    state = "idle";
+    void d.loop.pump();
+    await handedOver();
+    const back = den();
+    await back.settle();
+    expect([times("body-d1"), times("body-n1")]).toEqual([1, 1]);
+  });
+
+  it("a group whose typing failed is batched afresh", async () => {
+    const d = den({ refuses: 1 });
+    await d.loop.take(dv("d1"));
+    await d.loop.take(dv("d2"));
+    await d.settle();
+    expect(record).toHaveLength(1);
+    expect([times("body-d1"), times("body-d2")]).toEqual([1, 1]);
+  });
+});
+
+describe("issue 2886: the service asks the real outbox what it holds", () => {
+  it.each([
+    ["handed over", "handed", 1, true],
+    ["failed before any hand-over", "failed", 0, false],
+  ])("a group %s", async (_, state, handovers, held) => {
+    fs.writeFileSync(
+      path.join(dir, "outbox.json"),
+      JSON.stringify({
+        [A]: [{ id: onceFor("d1|d2"), state, handovers, createdAt: clock }],
+      }),
+    );
+    const agents = typingFor(
+      {} as never,
+      { stateDir: () => dir } as never,
+    );
+    expect(await agents.holds!(A, "d1|d2")).toBe(held);
+    expect(await agents.holds!(A, "d3")).toBe(false);
   });
 });

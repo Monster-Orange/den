@@ -173,10 +173,12 @@ export class QueueAge {
       const n = queue.findIndex((dv) => this.batches.get(dv.id) !== first);
       return n < 0 ? queue.length : n;
     }
-    if (!(cap > 0)) return queue.length;
+    const saved = queue.findIndex((dv) => this.batches.has(dv.id));
+    const end = saved < 0 ? queue.length : saved;
+    if (!(cap > 0)) return end;
     let n = 0;
     let total = 0;
-    while (n < queue.length && (n === 0 || total + texts[n].length <= cap))
+    while (n < end && (n === 0 || total + texts[n].length <= cap))
       total += texts[n++].length;
     return n;
   }

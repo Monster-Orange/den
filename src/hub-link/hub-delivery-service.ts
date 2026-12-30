@@ -504,7 +504,7 @@ export const typeFor =
       ...(sender ? { sender } : {}),
     });
 
-const typingFor = (
+export const typingFor = (
   ops: typeof import("../agents/agent-ops.js"),
   d: Parameters<typeof ops.typeIntoAgent>[0],
 ): Pick<DeliveryAgents, "type" | "holds"> => ({
