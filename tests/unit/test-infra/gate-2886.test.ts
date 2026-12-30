@@ -49,6 +49,7 @@ describe("gate/2886: each clause passes on a sound Den and fails on its planted 
     ["draft-held", 4],
     ["draft-typed", 4],
     ["draft-submitted", 4],
+    ["keys-lost", 4],
     ["dialog-typed", 5],
   ])("%s fails clause %i", (fault, clause) => {
     expect(oks(fault)[clause]).toBe(false);
@@ -66,6 +67,12 @@ describe("gate/2886: each clause passes on a sound Den and fails on its planted 
       expect(bed(fault).leftOnSocket).toEqual([]);
     },
   );
+
+  it("a bed that refuses the test person the terminal leaves typing not run", () => {
+    const rows = run("terminal-refused");
+    expect([rows[4].ok, rows[4].skip]).toEqual([null, "needs-person-terminal"]);
+    expect(rows.filter((x) => x.ok === true)).toHaveLength(5);
+  });
 
   it("a restart that waits for the person's Allow is not run", () => {
     const rows = run("restart-held");

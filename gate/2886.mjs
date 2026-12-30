@@ -8,7 +8,7 @@ export const clauses = [
   "a message handed over just before the agent's session ends is sent once more after about 2 minutes and is read once, and the message behind it arrives too",
   "after a Den restart the server agent is told once that Den is back, and no message stays handed or waiting for an idle agent",
   "words a person typed and didn't send stay in the box while a message arrives once, by socket",
-  "with a permission dialog open a message waits with the reason dialog, and arrives once after the dialog is gone",
+  "with a permission dialog open a message waits with the reason permission, and arrives once after the dialog is gone",
 ];
 export const matrix = { browsers: ["chromium"], widths: [1280] };
 export const items = [2886];
@@ -68,20 +68,18 @@ const outbox = (ctx, id) => parse(ctx.readBed("state:outbox.json"))?.[id] ?? [];
 const rowFor = (ctx, id, name) =>
   outbox(ctx, id).find((m) => String(m.text).includes(name)) ?? null;
 
-const reads = (ctx, id, row) =>
-  row
-    ? records(ctx, id).filter((r) => textOf(r).includes(`[den:${row.id}`))
-    : [];
+const carries = (text, name) => text.includes("[den:") && text.includes(name);
 
-const enqueued = (ctx, id, row) =>
-  row
-    ? records(ctx, id).filter(
-        (r) =>
-          r.type === "queue-operation" &&
-          r.operation === "enqueue" &&
-          String(r.content).includes(`[den:${row.id}`),
-      )
-    : [];
+const reads = (ctx, id, name) =>
+  records(ctx, id).filter((r) => carries(textOf(r), name));
+
+const enqueued = (ctx, id, name) =>
+  records(ctx, id).filter(
+    (r) =>
+      r.type === "queue-operation" &&
+      r.operation === "enqueue" &&
+      carries(String(r.content), name),
+  );
 
 const typed = (ctx, id, since, name) =>
   (ctx.stubLog(id, { since, k: "keys" }) ?? [])
@@ -150,13 +148,13 @@ async function idle(ctx, a, dir, stamp) {
   const since = new Date(ctx.now()).toISOString();
   fire(await watch(ctx, a, dir, name));
   await ctx.until(
-    () => reads(ctx, ID, rowFor(ctx, ID, name)).length > 0,
+    () => reads(ctx, ID, name).length > 0,
     ARRIVE_MS,
   );
   await ctx.sleep(SETTLE_MS);
   const row = rowFor(ctx, ID, name);
   return {
-    reads: reads(ctx, ID, row).length,
+    reads: reads(ctx, ID, name).length,
     route: row?.route ?? null,
     state: row?.state ?? null,
     typed: typed(ctx, ID, since, name),
@@ -171,22 +169,22 @@ async function busy(ctx, a, dir, stamp) {
   await ctx.sleep(2000);
   fire(file);
   await ctx.until(
-    () => enqueued(ctx, ID, rowFor(ctx, ID, name)).length > 0,
+    () => enqueued(ctx, ID, name).length > 0,
     BUSY_S * 1000,
   );
-  const mid = reads(ctx, ID, rowFor(ctx, ID, name)).length;
+  const mid = reads(ctx, ID, name).length;
   const queuedMidTurn = ctx.now() - busyAt < BUSY_S * 1000;
   await ctx.until(
-    () => reads(ctx, ID, rowFor(ctx, ID, name)).length > 0,
+    () => reads(ctx, ID, name).length > 0,
     ARRIVE_MS,
   );
-  const [first] = reads(ctx, ID, rowFor(ctx, ID, name));
+  const [first] = reads(ctx, ID, name);
   await ctx.sleep(SETTLE_MS);
   const row = rowFor(ctx, ID, name);
   return {
     queuedMidTurn,
     readsMidTurn: mid,
-    reads: reads(ctx, ID, row).length,
+    reads: reads(ctx, ID, name).length,
     afterTurn: !!first && Date.parse(first.timestamp) >= busyAt + BUSY_S * 1000,
     route: row?.route ?? null,
   };
@@ -200,30 +198,29 @@ async function lost(ctx, a, dir, stamp) {
   await ctx.sleep(2000);
   files.forEach(fire);
   const handed = () =>
-    names.every((n) => enqueued(ctx, ID, rowFor(ctx, ID, n)).length > 0);
+    names.every((n) => enqueued(ctx, ID, n).length > 0);
   await ctx.until(handed, ARRIVE_MS);
   const before = {
     handed: handed(),
-    reads: names.map((n) => reads(ctx, ID, rowFor(ctx, ID, n)).length),
+    reads: names.map((n) => reads(ctx, ID, n).length),
   };
   a.stop();
   await ctx.until(() => a.state() !== "running", 60000);
   a.resume();
   const running = (await a.running(60000)) != null;
   await ctx.until(
-    () => names.every((n) => reads(ctx, ID, rowFor(ctx, ID, n)).length > 0),
+    () => names.every((n) => reads(ctx, ID, n).length > 0),
     AGAIN_MS,
   );
   await ctx.sleep(SETTLE_MS);
-  const rows = names.map((n) => rowFor(ctx, ID, n));
   const [leading] = names;
-  const sent = enqueued(ctx, ID, rowFor(ctx, ID, leading)).map((r) =>
+  const sent = enqueued(ctx, ID, leading).map((r) =>
     Date.parse(r.timestamp),
   );
   return {
     ...before,
     running,
-    readsAfter: rows.map((r) => reads(ctx, ID, r).length),
+    readsAfter: names.map((n) => reads(ctx, ID, n).length),
     sends: sent.length,
     againMs: sent.length > 1 ? sent[1] - sent[0] : null,
   };
@@ -240,6 +237,34 @@ async function draw(ctx, a, screen) {
   await ctx.sleep(SHOWN_MS);
 }
 
+const auditRows = (ctx) =>
+  String(ctx.readBed("state:audit.jsonl") ?? "")
+    .split("\n")
+    .filter(Boolean)
+    .map(parse);
+
+function terminalRefusals(rows, sockets) {
+  const tried = new Set(
+    sockets.flatMap((s) => {
+      const path = new URL(s.url()).pathname;
+      const [, id] = /^\/api\/sessions\/([^/]+)\/io$/.exec(path) ?? [];
+      return id
+        ? [id, ...(/^\d+$/.test(id) ? [":id"] : [])].map(
+            (x) => `WS /api/sessions/${x}/io`,
+          )
+        : [];
+    }),
+  );
+  return rows.filter(
+    (e) =>
+      e?.principal === "fixture:person" &&
+      e.verb === "fixture-scope" &&
+      e.outcome === "refused" &&
+      e.reason === "fixture_scope" &&
+      tried.has(e.detail),
+  ).length;
+}
+
 const focusState = (page) =>
   page.evaluate(() => ({
     dialogs: document.querySelectorAll("dialog[open]").length,
@@ -248,7 +273,10 @@ const focusState = (page) =>
 
 async function typeAsPerson(ctx, a) {
   const from = since(ctx);
+  const auditedBefore = auditRows(ctx).length;
   const page = ctx.page;
+  const sockets = [];
+  page.on("websocket", (s) => sockets.push(s));
   await ctx.goto(
     page,
     `/agents?project=${encodeURIComponent(a.workspace)}&agent=${encodeURIComponent(ID)}`,
@@ -277,7 +305,12 @@ async function typeAsPerson(ctx, a) {
     await page.keyboard.type(DRAFT, { delay: 100 });
     landed = (await ctx.until(typedDraft, KEYS_MS)) != null;
   }
-  return landed ? null : focusState(page);
+  if (landed) return null;
+  const refused = terminalRefusals(
+    auditRows(ctx).slice(auditedBefore),
+    sockets,
+  );
+  return { ...(await focusState(page)), refused };
 }
 
 async function clearDraft(ctx) {
@@ -303,13 +336,13 @@ async function draft(ctx, a, dir, stamp) {
   const from = since(ctx);
   fire(file);
   await ctx.until(
-    () => reads(ctx, ID, rowFor(ctx, ID, name)).length > 0,
+    () => reads(ctx, ID, name).length > 0,
     ARRIVE_MS,
   );
   await ctx.sleep(SETTLE_MS);
   const row = rowFor(ctx, ID, name);
   const seen = {
-    reads: reads(ctx, ID, row).length,
+    reads: reads(ctx, ID, name).length,
     route: row?.route ?? null,
     typed: a
       .typed({ since: from })
@@ -329,7 +362,7 @@ const dialogHeld = (ctx, from) =>
       (e) =>
         e?.agent === ID &&
         e.outcome === "held" &&
-        e.why === "dialog" &&
+        e.why === "permission" &&
         e.at >= from,
     );
 
@@ -344,16 +377,16 @@ async function dialog(ctx, a, dir, stamp) {
   await ctx.sleep(HELD_MS);
   const open = {
     held: dialogHeld(ctx, from),
-    readsOpen: reads(ctx, ID, rowFor(ctx, ID, name)).length,
+    readsOpen: reads(ctx, ID, name).length,
     typed: typed(ctx, ID, from, name),
   };
   await draw(ctx, a, SCREENS.empty);
   await ctx.until(
-    () => reads(ctx, ID, rowFor(ctx, ID, name)).length > 0,
+    () => reads(ctx, ID, name).length > 0,
     ARRIVE_MS,
   );
   await ctx.sleep(SETTLE_MS);
-  return { ...open, reads: reads(ctx, ID, rowFor(ctx, ID, name)).length };
+  return { ...open, reads: reads(ctx, ID, name).length };
 }
 
 const serverRows = (ctx, since) =>
@@ -392,15 +425,14 @@ async function restart(ctx, state) {
   }, 180000);
   if (back == null)
     return { serverRunning: true, back: false, asked: asked() ?? null };
+  const noted = (m) =>
+    reads(ctx, "server", m.text).filter((r) => Date.parse(r.timestamp) >= since);
   await ctx.until(
-    () =>
-      serverRows(ctx, since).some((m) => reads(ctx, "server", m).length > 0),
+    () => serverRows(ctx, since).some((m) => noted(m).length > 0),
     ARRIVE_MS + 120000,
   );
   await ctx.sleep(180000);
-  const told = serverRows(ctx, since).filter(
-    (m) => reads(ctx, "server", m).length > 0,
-  );
+  const told = serverRows(ctx, since).filter((m) => noted(m).length > 0);
   const stuck = ["server", ID].flatMap((id) =>
     outbox(ctx, id)
       .filter((m) => m.state === "handed" || m.state === "waiting")
@@ -410,7 +442,7 @@ async function restart(ctx, state) {
     serverRunning: true,
     back: true,
     notes: told.length,
-    reads: told.reduce((n, m) => n + reads(ctx, "server", m).length, 0),
+    reads: told.reduce((n, m) => n + noted(m).length, 0),
     stuck,
   };
 }
@@ -531,14 +563,21 @@ export function expect(cells) {
       ),
     );
   rows.push(
-    row(
-      clauses[4],
-      d.reads === 1 &&
-        d.route === "socket" &&
-        d.typed === "" &&
-        d.submitted === 0,
-      d,
-    ),
+    d.notTyped?.refused > 0
+      ? {
+          clause: clauses[4],
+          ok: null,
+          skip: "needs-person-terminal",
+          detail: `not run: the test person can't open an agent's terminal (Den's audit: ${d.notTyped.refused} refused, fixture_scope)`,
+        }
+      : row(
+          clauses[4],
+          d.reads === 1 &&
+            d.route === "socket" &&
+            d.typed === "" &&
+            d.submitted === 0,
+          d,
+        ),
     row(
       clauses[5],
       g.held === true &&

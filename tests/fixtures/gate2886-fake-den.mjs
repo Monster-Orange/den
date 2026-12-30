@@ -16,6 +16,9 @@ export function fakeDen(fault = null) {
   let screen = "";
   let drafted = false;
   const journal = [];
+  const audit = [];
+  const refused = fault === "terminal-refused";
+  const listeners = [];
   const personKeys = [];
   const logs = [];
 
@@ -29,7 +32,7 @@ export function fakeDen(fault = null) {
             at: new Date(now).toISOString(),
             agent: w.id,
             outcome: "held",
-            why: "dialog",
+            why: "permission",
           });
         w.said = true;
         continue;
@@ -104,7 +107,7 @@ export function fakeDen(fault = null) {
   };
   const message = (id, text) => {
     const row = {
-      id: `m${++serial}`,
+      id: `1234-${5678 + ++serial}`,
       text,
       sender: { kind: "den" },
       createdAt: now,
@@ -132,6 +135,7 @@ export function fakeDen(fault = null) {
     activeElement: null,
   };
   const page = {
+    on: (_event, f) => listeners.push(f),
     evaluate: async (fn) => fn(),
     getByRole: () => ({
       count: async () => 1,
@@ -140,6 +144,7 @@ export function fakeDen(fault = null) {
     }),
     keyboard: {
       type: async (text) => {
+        if (refused || fault === "keys-lost") return;
         drafted = true;
         personKeys.push({ text, at: new Date(now).toISOString() });
       },
@@ -219,10 +224,24 @@ export function fakeDen(fault = null) {
       transcriptPath: (id) =>
         fs.existsSync(agent(id).file) ? agent(id).file : null,
       readBed: (name) =>
-        name === "state:hub/deliveries.jsonl"
+        (name === "state:hub/deliveries.jsonl"
           ? journal.map((x) => JSON.stringify(x)).join("\n")
-          : JSON.stringify(boxes),
-      goto: async () => undefined,
+          : name === "state:audit.jsonl"
+            ? audit.map((x) => JSON.stringify(x)).join("\n")
+            : JSON.stringify(boxes)
+        ).replace(/\d{4}-\d{4}/g, "[masked]"),
+      goto: async () => {
+        for (const f of listeners)
+          f({ url: () => "http://bed/api/sessions/7/io" });
+        if (refused)
+          audit.push({
+            principal: "fixture:person",
+            verb: "fixture-scope",
+            outcome: "refused",
+            reason: "fixture_scope",
+            detail: "WS /api/sessions/:id/io",
+          });
+      },
       newPage: () => page,
       api: async (p) =>
         p === "/api/settings"
