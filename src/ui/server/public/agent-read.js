@@ -20,6 +20,7 @@ const urlOf = (r) =>
 
 function steps(items) {
   const d = node("details", "agread-steps");
+  d.dataset.agread = "steps";
   d.dataset.id = items[0].id;
   d.append(node("summary", "", t("ag.read.steps", { n: items.length })));
   for (const i of items)
@@ -37,6 +38,7 @@ function message(i) {
     return d;
   }
   const d = node("div", "agread-said");
+  d.dataset.agread = "said";
   d.dataset.id = i.id;
   d.append(safeMarkdown(i.text));
   return d;
@@ -135,9 +137,11 @@ function paintToggle(p) {
 
 function start(p) {
   const box = node("div", "agread");
+  box.dataset.agread = "box";
   box.tabIndex = 0;
   box.setAttribute("aria-label", t("ag.read.label"));
   const why = node("p", "agread-why");
+  why.dataset.agread = "why";
   const term = p.el.querySelector("[data-term]");
   term.before(box);
   term.append(why);
@@ -155,27 +159,17 @@ async function loadOlder(p) {
   const view = p.read;
   if (view.loadingOlder || view.older === null || !view.url) return;
   view.loadingOlder = true;
-  try {
-    const page = await api(`${view.url}?before=${view.older}`);
-    if (page.supported) {
-      view.older = page.older;
-      if (merge(view, page.items)) draw(view, false);
-    }
-  } catch {
-    /* empty */
-  } finally {
-    view.loadingOlder = false;
+  const page = await api(`${view.url}?before=${view.older}`).catch(() => null);
+  if (page?.supported) {
+    view.older = page.older;
+    if (merge(view, page.items)) draw(view, false);
   }
+  view.loadingOlder = false;
 }
 
 async function load(p) {
   const view = p.read;
-  let page = null;
-  try {
-    page = await api(view.url);
-  } catch {
-    /* empty */
-  }
+  const page = await api(view.url).catch(() => null);
   if (p.closed || !page) return;
   view.why.textContent = page.supported
     ? ""

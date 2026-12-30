@@ -36,6 +36,11 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agent-read-302.browser.test.ts": [
+      "src/ui/server/public/agent-read.js",
+      "src/ui/server/public/safe-markdown.js",
+      "src/ui/server/public/agents-phone.js"
+    ],
     "tests/unit/server/coach-improve-dialog-2757.browser.test.ts": [
       "src/coach/ui/coach-improve.js",
       "src/ui/islands/coach/index.tsx"
@@ -5912,6 +5917,15 @@
     {
       "when": ["src/sessions/session-routes.ts", "src/shared/agents/pins.ts"],
       "run": ["tests/unit/server/agent-pins.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agent-read.js",
+        "src/ui/server/public/agents-phone.js",
+        "src/ui/server/public/safe-markdown.js"
+      ],
+      "run": ["tests/unit/server/agent-read-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

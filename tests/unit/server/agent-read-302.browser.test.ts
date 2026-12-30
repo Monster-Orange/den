@@ -96,18 +96,18 @@ async function openAgent(
   return p;
 }
 
-const pane = () => `.pane[data-id="${sid}"]`;
+const pane = () => `section[data-id="${sid}"]`;
 
 const facts = (p: Page) =>
   p.evaluate((sel) => {
     const el = document.querySelector(sel)!;
-    const read = el.querySelector<HTMLElement>(".agread")!;
+    const read = el.querySelector<HTMLElement>('[data-agread="box"]')!;
     const shown = (n: Element) =>
       getComputedStyle(n).visibility !== "hidden" &&
       n.getBoundingClientRect().height > 0;
     return {
       read: shown(read),
-      term: shown(el.querySelector(".term")!),
+      term: shown(el.querySelector("[data-term]")!),
       share: read.clientHeight / window.innerHeight,
       sideways:
         document.scrollingElement!.scrollWidth > window.innerWidth ||
@@ -146,7 +146,7 @@ describe.each(
   it("opens as text that gets most of the page, with no sideways scroll", async () => {
     if (!browsers.size) return;
     p = await openAgent(engine, width, height, PAGE_OF);
-    await p.locator(`${pane()}[data-reading] .agread-said`).waitFor();
+    await p.locator(`${pane()}[data-reading] [data-agread="said"]`).waitFor();
     const f = await facts(p);
     expect([f.read, f.term, f.sideways, f.small]).toEqual([
       true,
@@ -155,11 +155,11 @@ describe.each(
       [],
     ]);
     expect(f.share).toBeGreaterThanOrEqual(0.8);
-    const read = p.locator(`${pane()} .agread`);
+    const read = p.locator(`${pane()} [data-agread="box"]`);
     expect(await read.locator("li").count()).toBe(2);
     expect(await read.locator("pre, table").count()).toBe(2);
     expect(await read.locator("img").count()).toBe(0);
-    expect(await read.locator(".agread-steps > div").count()).toBe(2);
+    expect(await read.locator('[data-agread="steps"] > div').count()).toBe(2);
     expect(await p.evaluate("window.pwned")).toBeUndefined();
   }, 60_000);
 
@@ -188,7 +188,7 @@ describe.each(
       }),
     );
     await p
-      .locator(`${pane()} .agread-said`, { hasText: "newest-marker" })
+      .locator(`${pane()} [data-agread="said"]`, { hasText: "newest-marker" })
       .waitFor();
     const box = p.locator(`${pane()} form textarea`);
     const high = () => box.evaluate((e) => e.getBoundingClientRect().height);
@@ -207,7 +207,7 @@ describe.each(
       supported: false,
       reason: "runtime",
     });
-    await p.locator(`${pane()} .agread-why:not(:empty)`).waitFor();
+    await p.locator(`${pane()} [data-agread="why"]:not(:empty)`).waitFor();
     const f = await facts(p);
     expect([f.read, f.term]).toEqual([false, true]);
     expect(await p.locator(`${pane()} [data-read]`).count()).toBe(0);
