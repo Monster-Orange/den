@@ -30,7 +30,7 @@ finds into findings on the server agent's Coach tab.
 
 ## Daily triage (issue 801)
 
-Off unless `agents.coach.triage` is true in `user.yml`; there is no Settings row, and an agent turning it on with
+Off unless `agents.coach.triage` is true in `user.yml` ("Triage new reports daily" in Settings › Agents); an agent turning it on with
 `setting_change` waits for the person's Allow. Once a day it sends the Den
 agent the numbers of open reports without the `triaged` label (never their text). The agent comments and labels
 with `issue_write`, under `agents.issue_writes`; it closes nothing. The last run is in `coach-triage.json`.
