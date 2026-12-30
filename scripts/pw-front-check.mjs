@@ -45,11 +45,15 @@ async function main(argv) {
   const ws = argv[0];
   const cmd = argv.slice(argv.indexOf("--") + 1);
   if (!ws || argv.indexOf("--") < 0 || !cmd.length) throw new Error("usage: <ws> -- <count command>");
-  const { chromium } = await import("playwright-core");
+  const { chromium, webkit } = await import("playwright-core");
   const before = count(cmd);
-  const keepB = await chromium.connect(ws);
-  const keep = await keepB.newPage();
-  await keep.setContent("<p>keeper</p>");
+  const keepers = [];
+  for (const type of [chromium, webkit]) {
+    const b = await type.connect(ws);
+    const page = await b.newPage();
+    await page.setContent(`<p>keeper ${type.name()}</p>`);
+    keepers.push({ b, page, name: type.name() });
+  }
   const base = count(cmd);
   console.log(`browser processes: ${before} before, ${base} with the keeper`);
   let ok = true;
@@ -76,10 +80,12 @@ async function main(argv) {
   lost.kill("SIGKILL");
   ok &&= after3 <= base;
 
-  const alive = (await keep.textContent("p")) === "keeper";
-  console.log(`keeper page still answers: ${alive}`);
-  ok &&= alive;
-  await keepB.close();
+  for (const k of keepers) {
+    const alive = (await k.page.textContent("p")) === `keeper ${k.name}`;
+    console.log(`keeper ${k.name} page still answers: ${alive}`);
+    ok &&= alive;
+    await k.b.close();
+  }
   console.log(ok ? "PASS" : "FAIL");
   return ok;
 }

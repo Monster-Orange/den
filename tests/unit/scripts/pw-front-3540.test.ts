@@ -29,13 +29,17 @@ const FRONT_RUN = `
 import { spawn } from "node:child_process";
 const { startFront } = await import(process.argv[2]);
 const opts = JSON.parse(process.argv[3]);
+let starts = 0;
 const front = startFront({
   ...opts,
   port: 0,
   host: "127.0.0.1",
   sweep: false,
   log: () => {},
-  serverCmd: (port) => [process.execPath, [process.argv[4], String(port), opts.marker]],
+  serverCmd: (port) =>
+    ++starts === opts.failNth
+      ? ["/nonexistent/pw-front-3540-server", []]
+      : [process.execPath, [process.argv[4], String(port), opts.marker]],
 });
 await front.ready;
 process.stdout.write("port " + front.port + "\\n");
@@ -112,8 +116,12 @@ async function front(marker: string, opts: Record<string, number> = {}): Promise
   return Number((await lineFrom(f, /port (\d+)/))[1]);
 }
 
+function connect(port: number, mode = "answer"): ChildProcess {
+  return run(path.join(dir, "client.mjs"), [String(port), mode]);
+}
+
 async function client(port: number, mode = "answer"): Promise<ChildProcess> {
-  const c = run(path.join(dir, "client.mjs"), [String(port), mode]);
+  const c = connect(port, mode);
   await lineFrom(c, /up/);
   return c;
 }
@@ -150,6 +158,20 @@ describe("issue 3540: a test box's browsers end with their run", () => {
     expect(keeper.exitCode).toBeNull();
     expect(browsers("t1").some((l) => l.includes("-left"))).toBe(true);
   }, 60_000);
+
+  it("ends only the run whose server fails to start; the box's other runs and the front live on", async () => {
+    const port = await front("t4", { failNth: 2 });
+    const keeper = await client(port);
+    expect(await until(() => browsers("t4").length === 3, 10_000)).toBe(true);
+
+    const failed = connect(port);
+    expect(await until(() => failed.exitCode !== null, 10_000)).toBe(true);
+
+    const next = await client(port);
+    expect(await until(() => browsers("t4").length === 6, 10_000)).toBe(true);
+    expect(keeper.exitCode).toBeNull();
+    expect(next.exitCode).toBeNull();
+  }, 30_000);
 
   it("ends a run whose client stops answering pings", async () => {
     const port = await front("t2", { pingMs: 200, deadMs: 1_500, missed: 3 });

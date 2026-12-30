@@ -189,6 +189,7 @@ class Session {
     const [cmd, args] = this.front.opts.serverCmd(port);
     this.child = spawn(cmd, args, { detached: true, stdio: ["ignore", "pipe", "pipe"] });
     this.pgid = this.child.pid;
+    this.child.on("error", (e) => this.end(`server failed: ${e.message}`));
     this.child.on("exit", (code, sig) => this.end(`server exited (${sig ?? code})`));
     this.child.stderr.on("data", (d) => this.log(`server: ${String(d).trim()}`));
     await new Promise((resolve, reject) => {
@@ -205,6 +206,10 @@ class Session {
         clearTimeout(t);
         reject(new Error("server exited before it listened"));
       });
+      this.child.once("error", (e) => {
+        clearTimeout(t);
+        reject(e);
+      });
     });
     if (this.ended) return;
     this.upstream = net.connect(port, "127.0.0.1");
@@ -220,15 +225,27 @@ class Session {
     this.upstream.on("close", () => this.end("server connection closed"));
     this.upstream.on("error", () => this.end("server connection error"));
     const o = this.front.opts;
-    this.timers.push(setInterval(() => this.track(), o.scanMs));
+    this.timers.push(setInterval(() => this.safeTrack(), o.scanMs));
     this.timers.push(setInterval(() => this.ping(), o.pingMs));
     this.log(`server pid ${this.child.pid} on 127.0.0.1:${port}`);
   }
 
   track(procs = listProcs()) {
-    if (!this.child) return;
+    if (!this.child?.pid) return;
+    const now = new Map(procs.map((p) => [p.pid, p.cmd]));
+    for (const [pid, cmd] of this.known) if (now.get(pid) !== cmd) this.known.delete(pid);
     for (const p of descendants(this.child.pid, procs)) this.known.set(p.pid, p.cmd);
-    this.known.set(this.child.pid, procs.find((p) => p.pid === this.child.pid)?.cmd ?? "");
+    if (now.has(this.child.pid)) this.known.set(this.child.pid, now.get(this.child.pid));
+  }
+
+  safeTrack(procs) {
+    try {
+      this.track(procs);
+      return true;
+    } catch (e) {
+      this.log(`process list failed: ${e.message}`);
+      return false;
+    }
   }
 
   ping() {
@@ -251,17 +268,13 @@ class Session {
     this.front.sessions.delete(this);
     this.client.destroy();
     this.upstream?.destroy();
-    if (!this.child) {
+    if (!this.child?.pid) {
       this.log(`ended (${reason}), no server started`);
       return;
     }
-    try {
-      this.track();
-    } catch (e) {
-      this.log(`process list failed: ${e.message}`);
-    }
+    const listed = this.safeTrack();
     signal(-this.pgid, "SIGTERM");
-    for (const pid of this.known.keys()) signal(pid, "SIGTERM");
+    if (listed) for (const pid of this.known.keys()) signal(pid, "SIGTERM");
     const known = new Map(this.known);
     const t = setTimeout(() => {
       this.front.pendingKills.delete(t);
@@ -289,7 +302,14 @@ class Session {
   }
 }
 
-export function sweep(front, procs = listProcs()) {
+export function sweep(front) {
+  let procs;
+  try {
+    procs = listProcs();
+  } catch (e) {
+    front.log(`sweep: process list failed: ${e.message}`);
+    return 0;
+  }
   const live = [...front.sessions];
   for (const s of live) s.track(procs);
   let n = 0;
