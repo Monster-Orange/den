@@ -5,6 +5,11 @@ import * as http from "http";
 import * as os from "os";
 import * as path from "path";
 import { writeCoachReport } from "../../../src/coach/store.js";
+import {
+  addReadGrant,
+  readGrants,
+  removeReadGrant,
+} from "../../../src/agents/read-grants.js";
 import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   localPersonasDir,
@@ -383,5 +388,114 @@ describe("3502 with the Improve kinds of 2757: Undo takes back only its own line
     const rules = (t: string) => t.match(/^ {2}- .+$/gm);
     expect(body(personaText())).toBe(body(before) + HAND_EDIT);
     expect(rules(personaText())).toEqual(rules(before));
+  });
+});
+
+describe("Undo and the folder access the same Apply asked for", () => {
+  const ASK = "agent_read_allow";
+  const who = { workspace: "shop", agent: "worker" };
+  const press = async (verb: string, body: Record<string, unknown>) =>
+    call("POST", `/api/coach/${verb}`, await person(), body);
+  const asks = async () =>
+    ((await pending()) as { id: string; action: string }[]).filter(
+      (a) => a.action === ASK,
+    );
+  const row = async () =>
+    (await finding()) as unknown as {
+      reads?: { path: string; shown: string }[];
+      readsLeft?: string[];
+      applied?: { state: string; undo?: boolean };
+    };
+  const granted = () => readGrants(stateDir, who).map((g) => g.path);
+  let shown = "";
+
+  const applyWithRead = async () => {
+    fs.writeFileSync(personaFile, before);
+    const { path: offer, shown: label } = (await row()).reads![0]!;
+    shown = label;
+    const r = await press("apply", {
+      id: ID,
+      allow: ["gh pr"],
+      reads: [offer],
+    });
+    expect(r.status).toBe(200);
+  };
+  const allow = async () => {
+    const [a] = await asks();
+    const r = await call(
+      "POST",
+      `/api/approvals/${a!.id}/decide`,
+      await person(),
+      { decision: "allow" },
+    );
+    expect(r.status).toBe(200);
+    expect(granted()).toHaveLength(1);
+  };
+  const clear = () => {
+    for (const p of granted()) removeReadGrant(stateDir, who, p);
+  };
+
+  it("shows Undo while the request waits, and takes the request back", async () => {
+    clear();
+    await applyWithRead();
+    expect((await row()).applied).toMatchObject({
+      state: "waiting",
+      undo: true,
+    });
+    const r = await press("unapply", { id: ID });
+    expect([r.status, r.body.reads]).toEqual([
+      200,
+      { cut: [], back: [shown], still: [] },
+    ]);
+    expect(await asks()).toEqual([]);
+    expect(granted()).toEqual([]);
+    expect((await row()).applied).toBeUndefined();
+  });
+
+  it("removes the access this Apply brought", async () => {
+    clear();
+    await applyWithRead();
+    await allow();
+    expect((await row()).applied).toMatchObject({
+      state: "applied",
+      undo: true,
+    });
+    const r = await press("unapply", { id: ID });
+    expect(r.body.reads).toEqual({ cut: [shown], back: [], still: [] });
+    expect(granted()).toEqual([]);
+    expect((await row()).readsLeft).toBeUndefined();
+  });
+
+  it("keeps access a person added by hand, and says so until it is removed", async () => {
+    clear();
+    await applyWithRead();
+    await allow();
+    const [full] = granted();
+    removeReadGrant(stateDir, who, full!);
+    addReadGrant(stateDir, who, {
+      path: full!,
+      file: true,
+      by: "person",
+      at: "2026-11-23T00:00:00.000Z",
+    });
+    const r = await press("unapply", { id: ID });
+    expect(r.body.reads).toEqual({ cut: [], back: [], still: [shown] });
+    expect(granted()).toEqual([full]);
+    expect((await row()).readsLeft).toEqual([shown]);
+    removeReadGrant(stateDir, who, full!);
+    expect((await row()).readsLeft).toBeUndefined();
+  });
+
+  it("leaves the request waiting when Undo is refused", async () => {
+    clear();
+    await applyWithRead();
+    const was = new Set(before.split("\n"));
+    const lines = personaText().split("\n");
+    const added = lines.findIndex((l) => !was.has(l) && l.includes(RULE));
+    lines[added] += " x-by-hand";
+    fs.writeFileSync(personaFile, lines.join("\n"));
+    const r = await press("unapply", { id: ID });
+    expect([r.status, r.body.code]).toEqual([409, "changed_since"]);
+    expect(await asks()).toHaveLength(1);
   });
 });

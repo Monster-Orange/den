@@ -10,6 +10,8 @@ import {
 } from "./findings.js";
 import { measureOf } from "./improved.js";
 import type { ApplyUndo, CoachUndo } from "./undo.js";
+import type { AskedFolder, ReadsUndone } from "./undo-reads.js";
+import { realPath } from "../agents/read-grants.js";
 import type { CoachToldLog } from "./told.js";
 
 export const COACH_APPLY_ROUTES = [
@@ -84,6 +86,8 @@ export interface CoachApplyDeps {
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
   undo: CoachUndo;
   unlink: (id: string) => void;
+  takeBackReads?: (id: string, link: ApplyLink) => Promise<ReadsUndone>;
+  askedFor?: (approval: string, folder: AskedFolder) => void;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
   notAPerson: (req: http.IncomingMessage) => boolean;
   readBody: (req: http.IncomingMessage) => Promise<string>;
@@ -282,15 +286,20 @@ async function applyNow(
   const rules = (f.refused ?? [])
     .map((x) => x.rule)
     .filter((x): x is string => !!x && ticked.includes(x));
-  const asked = await askReads(req, f, d, reads);
-  d.link(
-    id,
-    approval,
-    at,
-    measureOf(f),
-    d.undo.finish(start, f.agent, rules, relies),
-    ...(asked.length ? [asked] : []),
-  );
+  const undo = d.undo.finish(start, f.agent, rules, relies);
+  let asked: ReadAsk[] = [];
+  try {
+    asked = await askReads(req, f, d, reads);
+  } finally {
+    d.link(
+      id,
+      approval,
+      at,
+      measureOf(f),
+      undo,
+      ...(asked.length ? [asked] : []),
+    );
+  }
   d.audit(req, {
     verb: "coach-apply",
     detail: `Coach finding ${id}: applied [${approval}]`,
@@ -322,8 +331,13 @@ async function askReads(
       },
       { coach },
     );
-    if (typeof r.body.id === "string")
-      asked.push({ approval: r.body.id, path: o.shown });
+    if (typeof r.body.id !== "string") continue;
+    asked.push({ approval: r.body.id, path: o.shown });
+    d.askedFor?.(r.body.id, {
+      full: realPath(o.path),
+      agent: f.agent!,
+      workspace: f.workspace!,
+    });
   }
   return asked;
 }
@@ -355,20 +369,20 @@ async function readsOnly(
   return true;
 }
 
-function unapply(
+async function unapply(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   id: string,
   d: CoachApplyDeps,
-): boolean {
+): Promise<boolean> {
   const link = d.linkOf(id);
   const fail = (status: number, code: string, error: string) => {
     d.sendJson(res, { ok: false, code, error }, status);
     return true;
   };
-  if (!link?.undo)
+  if (!link || (!link.undo && !link.reads?.length))
     return fail(404, "no_undo", "That finding has nothing to undo.");
-  if (!d.undo.run(link.undo, id)) {
+  if (link.undo && !d.undo.run(link.undo, id)) {
     if (!d.undo.lost?.(link.undo, id))
       return fail(
         409,
@@ -389,11 +403,14 @@ function unapply(
     return true;
   }
   d.unlink(id);
+  const reads = link.reads?.length
+    ? await d.takeBackReads?.(id, link)
+    : undefined;
   d.audit(req, {
     verb: "coach-unapply",
     detail: `Coach finding ${id}: undone [${link.approval}]`,
   });
-  d.sendJson(res, { ok: true });
+  d.sendJson(res, { ok: true, ...(reads ? { reads } : {}) });
   return true;
 }
 
