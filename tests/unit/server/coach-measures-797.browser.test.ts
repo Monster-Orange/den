@@ -93,8 +93,9 @@ const PAGE = {
   unseenWorth: [],
 };
 
-async function open(path: string, width = 1440) {
+async function open(path: string, width = 1440, zone?: string) {
   const ctx = await browser!.newContext({
+    timezoneId: zone,
     viewport: { width, height: 900 },
     reducedMotion: "reduce",
   });
@@ -122,6 +123,15 @@ describe("issue 797: the Measures view", () => {
     await p.locator('[data-den-tabs] [data-id="measures"]').click();
     await p.waitForSelector("[data-measures]");
     expect(query().get("view")).toBe("measures");
+    await p.context().close();
+  });
+
+  it("names the week's own days in a zone 14 hours ahead", async () => {
+    if (!browser) return;
+    const { p } = await open(VIEW, 1440, "Pacific/Kiritimati");
+    await p.waitForSelector("[data-measures]");
+    const range = await p.locator(".cp-pick b").textContent();
+    expect(range!.match(/\d+/g)).toEqual(["20", "26"]);
     await p.context().close();
   });
 

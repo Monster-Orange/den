@@ -34,7 +34,7 @@ function fmtNum(n, opts) {
   }
 }
 
-const day = (iso) => fmtDate(iso, "date");
+const day = (iso, zone) => fmtDate(iso, "date", zone);
 
 export const COLUMNS = [
   { key: "agent" },
