@@ -424,8 +424,8 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(more!.right).toBeGreaterThanOrEqual(width - 4);
       const box = await at("form textarea");
       const send = await at("form button");
-      expect(box!.left).toBeLessThanOrEqual(3);
-      expect(send!.right).toBeGreaterThanOrEqual(width - 3);
+      expect(Math.abs(box!.left - 12)).toBeLessThanOrEqual(1);
+      expect(Math.abs(width - send!.right - 8)).toBeLessThanOrEqual(1);
       for (const sel of [
         '[data-act="back"]',
         '[data-act="more"]',

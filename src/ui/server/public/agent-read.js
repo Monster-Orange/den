@@ -406,7 +406,6 @@ const CSS = `
 body[data-phone-agent] #agr .pane .bar2 :is(.agback,[data-act="more"]){position:relative;min-width:44px}
 body[data-phone-agent] #agr .pane .agc.agc-phone > .agc-in{min-height:44px}
 body[data-phone-agent] #agr .pane .agc.agc-phone{padding-left:12px;padding-right:8px}
-body[data-phone-agent] #agr .pane .bar2{padding-right:8px}
 body[data-phone-agent] #agr .pane .bar2 .den-pc{display:none}
 body[data-phone-agent] #agr .pane[data-pc] .bar2{border-bottom:1px solid var(--border)}
 body[data-phone-agent] #agr .pane .agc-send{position:relative}

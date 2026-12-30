@@ -441,7 +441,11 @@ describe.each(ENGINES)(
           input: box("form textarea").left >= 8,
           send:
             window.innerWidth - box('form button[type="submit"]').right >= 8,
-          more: window.innerWidth - box('[data-act="more"]').right >= 8,
+          more: (() => {
+            const glyph = document.createRange();
+            glyph.selectNodeContents(el.querySelector('[data-act="more"]')!);
+            return window.innerWidth - glyph.getBoundingClientRect().right >= 8;
+          })(),
           dots: [...bar.querySelectorAll("*")].filter((d) => {
             const r = d.getBoundingClientRect();
             return (
