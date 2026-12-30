@@ -33,18 +33,25 @@ const world = (hasRecord = true) => {
     record: new Set<string>(),
     queued: new Set<string>(),
     held: new Set<string>(),
+    back: new Set<string>(),
+    interrupted: false,
     unreadable: false,
     startedAt: 0,
   };
   const route = typingRoute({
     state: async () => "idle",
     hasDraft: () => false,
-    type: async (_a, text) => (typed.push(text), true),
+    type: async (_a, text) => {
+      typed.push(text);
+      if (w.interrupted) throw new Error("interrupted");
+      return true;
+    },
     record: {
       looks: () => hasRecord,
       hasId: async (_a, id) => (w.unreadable ? null : w.record.has(id)),
       queued: async (_a, id) => w.queued.has(id),
       held: async (_a, id) => w.held.has(id),
+      takenBack: async (_a, id) => w.back.has(id),
       restarted: async (_a, sinceMs) => w.startedAt > sinceMs,
     },
   });
@@ -309,4 +316,33 @@ describe("a message Den cannot confirm ends as could-not-confirm (issue 2886)", 
       expect(o.status(A)[1]!.id).toBe(second);
     },
   );
+
+  it("a person's message does not pass a Den copy whose typing was interrupted", async () => {
+    const ty = world();
+    const { o } = setup([ty.route]);
+    ty.w.interrupted = true;
+    o.send(A, "hello", FROM);
+    await o.tick(A);
+    ty.w.interrupted = false;
+    o.send(A, "from the person", { kind: "person" });
+    await o.tick(A);
+    expect(ty.typed).toHaveLength(1);
+    expect(o.status(A).map((m) => m.state)).toEqual(["handed", "waiting"]);
+  });
+
+  it("a typed copy the person took back ends taken-back and is not typed again", async () => {
+    const ty = world();
+    const { o, later, row } = setup([ty.route]);
+    const id = o.send(A, "hello", FROM);
+    await o.tick(A);
+    ty.back.add(id);
+    await later();
+    await later();
+    expect(row()).toMatchObject({
+      state: "failed",
+      reason: "taken-back",
+      handovers: 1,
+    });
+    expect(ty.typed).toHaveLength(1);
+  });
 });
