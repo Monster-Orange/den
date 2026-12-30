@@ -1,0 +1,195 @@
+import { describe, expect, it } from "@jest/globals";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import {
+  createOutbox,
+  type OutboxState,
+  type Route,
+  type Sender,
+} from "../../../src/outbox/outbox.js";
+import { recordSeenId } from "../../../src/outbox/record-reader.js";
+import { typingRoute } from "../../../src/outbox/typing-route.js";
+
+const A = "agent-1";
+const FROM: Sender = { kind: "agent", name: "den-builder" };
+const CONFIRM = 1000;
+
+const mem = () => {
+  let d: OutboxState = {};
+  return {
+    load: () => structuredClone(d),
+    save: (s: OutboxState) => void (d = structuredClone(s)),
+  };
+};
+
+const idOf = (text: string) => /^\[den:([^\] ]+)/.exec(text)?.[1] as string;
+
+const world = (hasRecord = true) => {
+  const typed: string[] = [];
+  const w = {
+    typed,
+    record: new Set<string>(),
+    queued: new Set<string>(),
+    held: new Set<string>(),
+    unreadable: false,
+  };
+  const route = typingRoute({
+    state: async () => "idle",
+    hasDraft: () => false,
+    type: async (_a, text) => (typed.push(text), true),
+    record: {
+      looks: () => hasRecord,
+      hasId: async (_a, id) => (w.unreadable ? null : w.record.has(id)),
+      queued: async (_a, id) => w.queued.has(id),
+      held: async (_a, id) => w.held.has(id),
+    },
+  });
+  return { ...w, w, route };
+};
+
+const silentSocket = () => {
+  const sent: string[] = [];
+  const route: Route = {
+    id: "socket",
+    canConfirm: true,
+    ready: async () => true,
+    handOver: async (_a, _id, text) => (sent.push(idOf(text)), { ok: true }),
+    seen: async () => false,
+  };
+  return { route, sent };
+};
+
+const setup = (routes: Route[], store = mem()) => {
+  const t = { t: 1_000_000 };
+  let n = 0;
+  const o = createOutbox({
+    store,
+    routes,
+    now: () => t.t,
+    newId: () => `m${++n}`,
+    confirmMs: CONFIRM,
+  });
+  const later = async () => {
+    t.t += CONFIRM + 1;
+    await o.tick(A);
+  };
+  return { o, t, later, row: () => o.status(A)[0]! };
+};
+
+describe("a message Den cannot confirm ends as could-not-confirm (issue 2886)", () => {
+  it("socket copy then typed copy, neither found: failed after two", async () => {
+    const s = silentSocket();
+    const ty = world();
+    const { o, later, row } = setup([s.route, ty.route]);
+    o.send(A, "hello", FROM);
+    await o.tick(A);
+    await later();
+    expect(row()).toMatchObject({ state: "handed", handovers: 2 });
+    await later();
+    await later();
+    expect(row()).toMatchObject({
+      state: "failed",
+      reason: "could-not-confirm",
+      handovers: 2,
+    });
+    expect(s.sent).toHaveLength(1);
+    expect(ty.typed).toHaveLength(1);
+  });
+
+  it("typed first and found late: delivered, one copy", async () => {
+    const ty = world();
+    const { o, later, row } = setup([ty.route]);
+    const id = o.send(A, "hello", FROM);
+    await o.tick(A);
+    expect(row().state).toBe("handed");
+    ty.record.add(id);
+    await later();
+    expect(row()).toMatchObject({ state: "delivered", handovers: 1 });
+    expect(ty.typed).toHaveLength(1);
+  });
+
+  it("typed first, not found: one resend with the again note, then failed", async () => {
+    const ty = world();
+    const { o, later, row } = setup([ty.route]);
+    const id = o.send(A, "hello", FROM);
+    await o.tick(A);
+    await o.tick(A);
+    expect(ty.typed).toHaveLength(1);
+    await later();
+    expect(ty.typed[1]?.startsWith(`[den:${id} again]`)).toBe(true);
+    await later();
+    await later();
+    expect(ty.typed).toHaveLength(2);
+    expect(row()).toMatchObject({
+      state: "failed",
+      reason: "could-not-confirm",
+    });
+  });
+
+  it.each(["queued", "held"] as const)(
+    "a %s copy is not typed again",
+    async (where) => {
+      const ty = world();
+      const { o, later, row } = setup([ty.route]);
+      const id = o.send(A, "hello", FROM);
+      await o.tick(A);
+      ty[where].add(id);
+      await later();
+      expect(ty.typed).toHaveLength(1);
+      expect(row().handovers).toBe(1);
+    },
+  );
+
+  it("a runtime with no record still ends as sent-not-confirmed", async () => {
+    const ty = world(false);
+    const { o, later, row } = setup([ty.route]);
+    o.send(A, "hello", FROM);
+    await o.tick(A);
+    await later();
+    expect(row()).toMatchObject({ state: "sent-not-confirmed", handovers: 1 });
+    expect(ty.typed).toHaveLength(1);
+  });
+
+  it("a restart between the two copies keeps the count", async () => {
+    const ty = world();
+    const store = mem();
+    const first = setup([ty.route], store);
+    first.o.send(A, "hello", FROM);
+    await first.o.tick(A);
+    await first.later();
+    const second = setup([ty.route], store);
+    second.t.t = first.t.t;
+    await second.later();
+    await second.later();
+    expect(ty.typed).toHaveLength(2);
+    expect(second.row()).toMatchObject({ state: "failed", handovers: 2 });
+  });
+
+  it("a record that can't be read is not 'not found'", async () => {
+    const ty = world();
+    const { o, later, row } = setup([ty.route]);
+    const id = o.send(A, "hello", FROM);
+    await o.tick(A);
+    ty.w.unreadable = true;
+    await later();
+    await later();
+    expect(row()).toMatchObject({ state: "handed", handovers: 1 });
+    expect(ty.typed).toHaveLength(1);
+    ty.w.unreadable = false;
+    ty.record.add(id);
+    await o.tick(A);
+    expect(row().state).toBe("delivered");
+  });
+
+  it("reads a record it cannot open as can't-tell, and no record as not found", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-cnc-"));
+    const file = path.join(dir, "t.jsonl");
+    fs.writeFileSync(file, "[den:m1] hello\n");
+    expect(recordSeenId(file, "m1")).toBe(true);
+    expect(recordSeenId(file, "m2")).toBe(false);
+    expect(recordSeenId(null, "m1")).toBe(false);
+    expect(recordSeenId(path.join(dir, "gone.jsonl"), "m1")).toBeNull();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});

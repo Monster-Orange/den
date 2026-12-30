@@ -65,6 +65,11 @@ export const recordCountId = (file: string, id: string): number => {
 
 export const recordHasId = (file: string, id: string): boolean => recordCountId(file, id) > 0;
 
+export const recordSeenId = (file: string | null, id: string): boolean | null => {
+  if (file === null) return false;
+  return tail(file) === null ? null : recordHasId(file, id);
+};
+
 const HANDOVER_SLACK_MS = 5000;
 
 const beforeHandover = (timestamp: unknown, sinceMs: number): boolean =>

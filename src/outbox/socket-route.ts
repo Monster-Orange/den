@@ -4,7 +4,7 @@ import type { SessionSocket } from "./session-files.js";
 
 export type SocketDeps = {
   locate(agent: string): SessionSocket | null;
-  hasId(agent: string, id: string): Promise<boolean>;
+  hasId(agent: string, id: string): Promise<boolean | null>;
   copies?(agent: string, id: string): Promise<number>;
   countText?(agent: string, text: string, afterMs: number): Promise<number>;
   queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
@@ -57,7 +57,7 @@ export const socketRoute = (deps: SocketDeps): Route => ({
     const ok = await writeLines(session.path, lines, deps.settleMs ?? 300, deps.timeoutMs ?? 3000);
     return ok ? { ok: true } : { ok: false, reason: "socket-unreachable" };
   },
-  async seen(agent: string, id: string): Promise<boolean> {
+  async seen(agent: string, id: string): Promise<boolean | null> {
     return deps.hasId(agent, id);
   },
   ...(deps.countText

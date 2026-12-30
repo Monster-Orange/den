@@ -58,12 +58,13 @@ export type HandOver = { ok: true } | { ok: false; reason: string; later?: true 
 export type Route = {
   id: string;
   canConfirm: boolean;
+  looks?(agent: string): boolean | Promise<boolean>;
   together?: boolean;
   available?(agent: string): Promise<boolean>;
   ready(agent: string): Promise<boolean>;
   blocked?(agent: string): Promise<string | undefined>;
   handOver(agent: string, id: string, text: string, incarnation?: string): Promise<HandOver>;
-  seen(agent: string, id: string): Promise<boolean>;
+  seen(agent: string, id: string): Promise<boolean | null>;
   seenText?(agent: string, text: string, afterMs: number, nth: number): Promise<boolean>;
   queuedText?(agent: string, text: string, sinceMs: number): Promise<boolean>;
   copies?(agent: string, id: string): Promise<number>;
@@ -204,6 +205,8 @@ type Ctx = {
   receiverState?: (agent: string) => string | undefined;
 };
 
+const confirms = async (route: Route, agent: string): Promise<boolean> => route.canConfirm || (await route.looks?.(agent)) === true;
+
 const attempt = async (
   route: Route,
   agent: string,
@@ -266,10 +269,11 @@ const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean):
     if (res === "unknown") return;
     if (res.ok) {
       const receiver = c.receiverState?.(agent);
+      const can = await confirms(route, agent);
       book.patch(agent, id, (m) => {
         m.handedAt = c.now();
         delete m.inFlight;
-        m.state = route.canConfirm ? "handed" : isCommand(m) ? "delivered" : "sent-not-confirmed";
+        m.state = isCommand(m) ? (route.canConfirm ? "handed" : "delivered") : can ? "handed" : "sent-not-confirmed";
         if (receiver) m.receiver = receiver;
       });
       return;
@@ -307,7 +311,7 @@ const sendAgain = async (
   behind: boolean,
 ): Promise<void> => {
   const other = sessionEnded ? undefined : await nextRoute(c, agent, first);
-  if (other) c.broken.mark(agent, first.id, "not-confirmed", c.unconfirmedBrokenMs);
+  if (other && first.canConfirm) c.broken.mark(agent, first.id, "not-confirmed", c.unconfirmedBrokenMs);
   const route = other ?? first;
   if (!(await route.ready(agent))) {
     await noteBlocked(c, agent, msg.id, route);
@@ -326,10 +330,11 @@ const sendAgain = async (
   const res = await attempt(route, agent, msg, true);
   if (res === "unknown") return;
   if (res.ok) {
+    const can = await confirms(route, agent);
     c.book.patch(agent, msg.id, (m) => {
       m.handedAt = c.now();
       delete m.inFlight;
-      if (!route.canConfirm) m.state = "sent-not-confirmed";
+      if (!can) m.state = "sent-not-confirmed";
     });
     return;
   }
@@ -367,7 +372,7 @@ const checkDeclined = async (c: Ctx, agent: string, id: string): Promise<void> =
 };
 
 const checkBare = async (c: Ctx, agent: string, msg: OutboxMsg, route: Route): Promise<void> => {
-  if (!route.canConfirm) {
+  if (!(await confirms(route, agent)) || (isCommand(msg) && !route.canConfirm)) {
     c.book.patch(agent, msg.id, (m) => void (m.state = isCommand(m) ? "delivered" : "sent-not-confirmed"));
     return;
   }
@@ -405,14 +410,17 @@ const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): 
   if (!msg) return;
   const route = c.routes.find((r) => r.id === msg.route);
   if (route && bare(msg)) return checkBare(c, agent, msg, route);
-  if (route && (await route.seen(agent, id))) {
+  const seen = route ? await route.seen(agent, id) : false;
+  if (seen) {
     c.book.patch(agent, id, (m) => {
       m.state = "delivered";
       delete m.detail;
     });
     return;
   }
-  if (route?.canConfirm) await noteBlockedBy(c, agent, id);
+  const can = route ? await confirms(route, agent) : false;
+  if (seen === null && !expired(msg, c.now())) return;
+  if (can) await noteBlockedBy(c, agent, id);
   if (route?.takenBack && (await route.takenBack(agent, id))) {
     c.book.fail(agent, id, "taken-back");
     return;
@@ -423,7 +431,7 @@ const checkHanded = async (c: Ctx, agent: string, id: string, behind: boolean): 
       return c.book.patch(agent, id, (m) => void delete m.inFlight);
     if (route?.held && (await route.held(agent, id, msg.handedAt))) return checkDeclined(c, agent, id);
   }
-  if (route && !route.canConfirm) {
+  if (route && !can) {
     c.book.patch(agent, id, (m) => void (m.state = "sent-not-confirmed"));
     return;
   }
