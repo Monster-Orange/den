@@ -1,7 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
-import type { AgentRecord } from "./records.js";
 
 export interface AgentRun {
   agent: string;
@@ -10,11 +9,21 @@ export interface AgentRun {
   endedAt?: string;
 }
 
+export interface RunRecord {
+  id: string;
+  runtime: string;
+  cwd: string;
+  startedAt: string;
+  stoppedAt?: string;
+  endedAt?: string;
+  interruptedAt?: string;
+}
+
 const KEPT_RUNTIMES: readonly string[] = ["codex"];
 
 const runsDir = (stateDir: string) => path.join(stateDir, "agent-runs");
 
-export function keepRun(stateDir: string, rec: AgentRecord): void {
+export function keepRun(stateDir: string, rec: RunRecord): void {
   const started = Date.parse(rec.startedAt);
   if (!KEPT_RUNTIMES.includes(rec.runtime) || !Number.isFinite(started)) return;
   const endedAt = rec.stoppedAt ?? rec.endedAt ?? rec.interruptedAt;
