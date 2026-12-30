@@ -35,7 +35,7 @@ export interface DeliveryAgents {
   busyReason?(agent: string): string | null;
   why?(agent: string): Promise<HeldCode | null>;
   hubTools?(agent: string): boolean | null;
-  cannotResume?: (agent: string) => boolean;
+  cannotResume?: (agent: string) => boolean | Promise<boolean>;
   owns?(agent: string, project: string): Promise<boolean>;
   instance?(agent: string): string | null;
   agentLink?(agent: string): string | null;

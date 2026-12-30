@@ -22,6 +22,7 @@ import {
   type Delivery,
   type DeliveryOwner,
 } from "./hub-delivery.js";
+import { runtimeGone } from "../agents/runtime-gone.js";
 import { goneBell, goneKeepMs } from "./hub-delivery-gone.js";
 import { appendJournal } from "./hub-delivery-journal.js";
 import { hubCommentsBell } from "./hub-comments-bell.js";
@@ -564,7 +565,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       ...heldOps(ops),
       instance: agentInstance,
       owns: ownsAgent,
-      cannotResume: (id) => !!readRecord(getStateDir(), id)?.cannotResume,
+      cannotResume: (id) => runtimeGone(d, id),
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
       agentLink: agentDenLink,
       hubTools: (id) => {

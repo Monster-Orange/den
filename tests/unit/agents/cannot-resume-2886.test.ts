@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
-import * as path from "path";
 import {
   resolveAgentsDeps,
   resumeAgent,
@@ -12,20 +11,18 @@ import { cannotResumeWords, runtimeName } from "../../../src/shared/agents/canno
 import { createOutbox, type OutboxState } from "../../../src/outbox/outbox.js";
 import { typingDeps } from "../../../src/outbox/typing-deps.js";
 import { typingRoute } from "../../../src/outbox/typing-route.js";
-import { goneBell } from "../../../src/hub-link/hub-delivery-gone.js";
+import { goneBell, GoneList } from "../../../src/hub-link/hub-delivery-gone.js";
 import { DEN_CLAUDE_CATALOG } from "../../../src/shared/agents/den-claude.js";
+import { failureNotice } from "../../../src/outbox/notice.js";
+import { runtimeGone } from "../../../src/agents/runtime-gone.js";
 import { resetInteractivePath } from "../../../src/shared/agents/runtime-search.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(() => {
+  jest.restoreAllMocks();
   resetInteractivePath();
   return cleanupRigs();
 });
-
-const record = (r: Rig) =>
-  JSON.parse(
-    fs.readFileSync(path.join(r.stateDir, "agents", "planner.json"), "utf-8"),
-  ) as { cannotResume?: { at: string; why: string } };
 
 async function stopped(r: Rig): Promise<void> {
   resetInteractivePath();
@@ -44,41 +41,18 @@ const resume = (r: Rig) =>
     () => "refused",
   );
 
-describe("issue 2886: a resume refused because the runtime is gone", () => {
-  it("is marked on the record, and unmarked once a resume works", async () => {
-    const r = await rig();
-    await stopped(r);
-    expect(record(r).cannotResume).toBeUndefined();
-    const script = fs.readFileSync(r.claude, "utf-8");
-    fs.rmSync(r.claude);
-    expect(await resume(r)).toBe("refused");
-    expect(record(r).cannotResume?.why).toEqual(expect.any(String));
-    fs.writeFileSync(r.claude, script, { mode: 0o755 });
-    expect(await resume(r)).toBe("resumed");
-    expect(record(r).cannotResume).toBeUndefined();
-  });
+const later = () => {
+  const real = Date.now.bind(Date);
+  let skew = 0;
+  jest.spyOn(Date, "now").mockImplementation(() => real() + skew);
+  return (ms: number) => void (skew += ms);
+};
 
-  it("is not marked when Den couldn't read the shell's PATH", async () => {
-    const r = await rig();
-    await stopped(r);
-    resetInteractivePath();
-    r.deps.env = { ...r.deps.env, DEN_LOGIN_SHELL: "/usr/bin/false" };
-    fs.rmSync(r.claude);
-    expect(await resume(r)).toBe("refused");
-    expect(record(r).cannotResume).toBeUndefined();
-  });
-
-  it("is not marked when the session backend is unavailable", async () => {
-    const r = await rig();
-    await stopped(r);
-    r.deps.pty = () => ({ available: false, reason: "busy" });
-    expect(await resume(r)).toBe("refused");
-    expect(record(r).cannotResume).toBeUndefined();
-  });
-});
-
-const sentToStopped = async (r: Rig) => {
+const box = (r: Rig) => {
   let saved: OutboxState = {};
+  let n = 0;
+  const agent = { state: "stopped" as "stopped" | "idle" };
+  const typed: string[] = [];
   const outbox = createOutbox({
     store: {
       load: () => structuredClone(saved),
@@ -87,33 +61,150 @@ const sentToStopped = async (r: Rig) => {
     routes: [
       typingRoute({
         ...typingDeps(resolveAgentsDeps(r.deps)),
-        state: async () => "stopped",
+        state: async () => agent.state,
+        hasDraft: () => false,
+        waitingOnPerson: async () => null,
+        type: async (_a: string, text: string) => {
+          typed.push(text);
+          return true;
+        },
       }),
     ],
-    newId: () => "m1",
+    newId: () => `m${++n}`,
   });
-  outbox.send("planner", "one", { kind: "den" });
-  await outbox.tick("planner");
-  return outbox.status("planner")[0];
+  return {
+    agent,
+    typed,
+    send: async (text: string) => {
+      const id = outbox.send("planner", text, { kind: "den" });
+      await outbox.tick("planner");
+      return id;
+    },
+    tick: () => outbox.tick("planner"),
+    of: (id: string) => outbox.status("planner").find((m) => m.id === id)!,
+  };
 };
 
-describe("issue 2886: a message from Den or an agent to that agent", () => {
-  it("fails at once when the resume was refused", async () => {
+const removed = (r: Rig) => {
+  const script = fs.readFileSync(r.claude, "utf-8");
+  fs.rmSync(r.claude);
+  return () => fs.writeFileSync(r.claude, script, { mode: 0o755 });
+};
+
+const words = (r: Rig) =>
+  cannotResumeWords(
+    runtimeName(readRecord(resolveAgentsDeps(r.deps).stateDir(), "planner")!),
+  );
+
+describe("issue 2886: messages for a stopped agent whose runtime is gone", () => {
+  it("fail with the reason after two looks, with no resume pressed", async () => {
     const r = await rig();
     await stopped(r);
-    fs.rmSync(r.claude);
-    expect(await resume(r)).toBe("refused");
-    const rec = readRecord(resolveAgentsDeps(r.deps).stateDir(), "planner")!;
-    expect(await sentToStopped(r)).toMatchObject({
-      state: "failed",
-      detail: cannotResumeWords(runtimeName(rec)),
-    });
+    removed(r);
+    const pass = later();
+    const b = box(r);
+    const id = await b.send("one");
+    expect(b.of(id).state).toBe("waiting");
+    pass(61_000);
+    await b.tick();
+    expect(b.of(id)).toMatchObject({ state: "failed", detail: words(r) });
+    expect(failureNotice("planner", b.of(id))).toContain(words(r));
   });
 
-  it("waits for a plainly stopped agent", async () => {
+  it("wait when one look misses it and the next finds it", async () => {
     const r = await rig();
     await stopped(r);
-    expect((await sentToStopped(r))?.state).toBe("waiting");
+    const restore = removed(r);
+    const pass = later();
+    const b = box(r);
+    const id = await b.send("one");
+    restore();
+    pass(61_000);
+    await b.tick();
+    removed(r);
+    pass(61_000);
+    await b.tick();
+    expect(b.of(id).state).toBe("waiting");
+  });
+
+  it("wait when the runtime is there", async () => {
+    const r = await rig();
+    await stopped(r);
+    const pass = later();
+    const b = box(r);
+    const id = await b.send("one");
+    pass(61_000);
+    await b.tick();
+    expect(b.of(id).state).toBe("waiting");
+  });
+
+  it("wait when the lookup itself failed", async () => {
+    const r = await rig();
+    await stopped(r);
+    resetInteractivePath();
+    r.deps.env = { ...r.deps.env, DEN_LOGIN_SHELL: "/usr/bin/false" };
+    removed(r);
+    const pass = later();
+    const b = box(r);
+    const id = await b.send("one");
+    pass(61_000);
+    await b.tick();
+    expect(b.of(id).state).toBe("waiting");
+  });
+
+  it("are typed when sent again right after the runtime is back", async () => {
+    const r = await rig();
+    await stopped(r);
+    const restore = removed(r);
+    const pass = later();
+    const b = box(r);
+    await b.send("one");
+    pass(61_000);
+    await b.tick();
+    restore();
+    b.agent.state = "idle";
+    pass(20_000);
+    const id = await b.send("two");
+    expect(b.of(id).state).not.toBe("failed");
+    expect(b.typed.some((t) => t.includes("two"))).toBe(true);
+  });
+
+  it("wait after a resume refused earlier, once the runtime is back", async () => {
+    const r = await rig();
+    await stopped(r);
+    const restore = removed(r);
+    expect(await resume(r)).toBe("refused");
+    restore();
+    const pass = later();
+    const b = box(r);
+    const id = await b.send("one");
+    pass(61_000);
+    await b.tick();
+    expect(b.of(id).state).toBe("waiting");
+  });
+
+  it("never fail an agent that isn't stopped", async () => {
+    const gone = new GoneList(async () => "ok" as const);
+    expect(gone.lost("idle", true)).toBeNull();
+    expect(gone.lost("stopped", true)).toBe("cannot_resume");
+    expect(gone.lost("stopped", false)).toBeNull();
+  });
+
+  it("start counting again after the agent ran in between", async () => {
+    const r = await rig();
+    await stopped(r);
+    const restore = removed(r);
+    const pass = later();
+    const d = resolveAgentsDeps(r.deps);
+    expect(await runtimeGone(d, "planner")).toBe(false);
+    restore();
+    expect(await resume(r)).toBe("resumed");
+    expect(await cmdAgents(["stop", "planner"], r.deps)).toBe(0);
+    r.made.at(-1)!.exit(0);
+    await settle();
+    removed(r);
+    pass(61_000);
+    expect(await runtimeGone(d, "planner")).toBe(false);
   });
 });
 
@@ -122,7 +213,6 @@ describe("issue 2886: the bell for a real den-claude record", () => {
     const r = await rig();
     await stopped(r);
     fs.rmSync(r.claude);
-    expect(await resume(r)).toBe("refused");
     const rec = readRecord(
       resolveAgentsDeps(r.deps).stateDir(),
       "planner",
