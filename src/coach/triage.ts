@@ -25,7 +25,7 @@ export interface TriageDeps {
   writesLeft: () => number;
   running: () => Promise<boolean>;
   list: (repo: string) => Promise<TriageIssue[] | null>;
-  blocked: (repo: string) => Promise<TriageBlock | null>;
+  blocked: (repo: string) => Promise<TriageBlock | "github_failed" | null>;
   tell: (text: string) => Promise<unknown>;
 }
 

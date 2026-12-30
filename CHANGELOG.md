@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- An agent can ask to turn the Coach's daily report triage on with `setting_change` (`agents.coach.triage`); it always waits for your Allow (issue 801).
 - The Coach can hand open reports filed from Den to the Den agent once a day to triage: it comments on each and labels it `triaged`, and closes nothing (issue 801). Off unless `agents.coach.triage: true` is set in `user.yml`; it writes under `agents.issue_writes`.
 - Settings has a Shared edge row, and `edge.server` (`auto` or `off`) can be set with `config` and `setting_change`, so turning off the shared edge server needs no hand edit (issue 2744). A change an agent asks for always waits for your Allow.
 - The Coach's Improve button now also covers findings on repeated messages, long waits for an answer, repeated asks, asks an agent could decide itself, and requests passed on as its own (issue 2757). Each adds a short instruction to the agent's persona, which you can edit before you press Apply. Undo puts it back. On a phone, a finding's buttons stay on one line; "Start <agent>" reads "Start" there.
