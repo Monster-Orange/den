@@ -2,7 +2,9 @@ import type * as http from "http";
 import {
   copyToLinkedHub,
   currentHubPane,
+  linkedHubAdmin,
   refreshHubPersonas,
+  refreshHubSkills,
   type CopyCode,
 } from "../hub-link/hub-persona-pane.js";
 import { recordAction } from "../logs-audit/audit.js";
@@ -23,6 +25,7 @@ import { reconcileAgentPersonas } from "./persona-reconcile.js";
 import { personas } from "./personas-cli.js";
 import { agentsConfig } from "./rows-cli.js";
 import { offeredSkills } from "./skills-at-launch.js";
+import { hubSkillWaits } from "./hub-skill-waits.js";
 
 function skillsOffered(
   req: http.IncomingMessage,
@@ -39,6 +42,22 @@ function skillsOffered(
   sendJson(res, {
     ok: true,
     ...offeredSkills(d, agentsConfig(d), persona, ws, q.get("runtime") ?? ""),
+  });
+}
+
+async function skillsWaiting(
+  res: http.ServerResponse,
+  d: AgentsResolved,
+): Promise<void> {
+  const got = await refreshHubSkills();
+  const reached = got?.state !== "unreachable";
+  const rows = hubSkillWaits(d.stateDir());
+  const onHub = reached && rows.some((w) => w.kind === "hub");
+  sendJson(res, {
+    ok: true,
+    reached,
+    rows,
+    admin: onHub && (await linkedHubAdmin()),
   });
 }
 
@@ -143,7 +162,8 @@ export async function hubPersonaRoute(
   const copied = COPY_TO_HUB_PATH.exec(pathname);
   const planning = pathname === "/api/hub/personas/copy-all";
   const offers = pathname === "/api/hub/skills/offered";
-  const reads = planning || offers || pathname === "/api/hub/personas";
+  const waits = pathname === "/api/hub/skills/waiting";
+  const reads = planning || offers || waits || pathname === "/api/hub/personas";
   const copying = pathname === "/api/hub/personas/copy-all/run";
   if (!copied && !reads && !copying && pathname !== "/api/hub/personas/read")
     return false;
@@ -163,6 +183,7 @@ export async function hubPersonaRoute(
       const plan = await planPersonaCopyAll(deps());
       sendJson(res, plan, plan.ok ? 200 : STATUS[plan.code as CopyCode]);
     } else if (offers) skillsOffered(req, res, deps());
+    else if (waits) await skillsWaiting(res, deps());
     else if (copying) await copyAll(req, res, deps());
     else if (copied)
       await copy(req, res, decodeURIComponent(copied[1]), deps());
