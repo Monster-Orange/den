@@ -28,6 +28,7 @@ import { typeIntoAgent } from "../../../src/outbox/send.js";
 import { sharedOutbox } from "../../../src/outbox/shared.js";
 import {
   clearDraft,
+  draftPending,
   noteInput,
 } from "../../../src/shared/agents/draft-input.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
@@ -172,8 +173,9 @@ async function idleAgent(screen: string, transcript = done) {
     }
   };
   const written = () => Buffer.concat(r.made[0].writes).toString();
+  const copies = () => got.join("").split(MARK).length - 1;
   const overSocket = () => got.join("").includes(MARK);
-  return { r, d, sid, run, written, overSocket, file };
+  return { r, d, sid, run, written, overSocket, copies, file };
 }
 
 describe("issue 3458: words in the box don't hold a notice sent over the socket", () => {
@@ -250,8 +252,13 @@ describe("issue 3458: words in the box don't hold a notice sent over the socket"
     expect([t.overSocket(), t.written()]).toEqual([false, ""]);
   });
 
+  it("delivers once during a running turn, and nothing is typed", async () => {
+    const t = await idleAgent(WORDS, ask);
+    await t.run();
+    expect([t.copies(), t.written()]).toEqual([1, ""]);
+  });
+
   it.each([
-    ["a turn running", WORDS, ask],
     ["a permission dialog", DIALOG, done],
   ])("still holds for %s", async (_name, screen, transcript) => {
     const t = await idleAgent(screen, transcript);
@@ -259,20 +266,19 @@ describe("issue 3458: words in the box don't hold a notice sent over the socket"
     expect([t.overSocket(), t.written()]).toEqual([false, ""]);
   });
 
-  it("still holds for words Den saw the person type", async () => {
+  it("delivers once past words Den saw the person type, which stay", async () => {
     const t = await idleAgent(WORDS);
     noteInput(t.sid, Buffer.from("half a thought"));
     await t.run();
-    expect(busyReasonOf("planner")).toBe("draft");
-    expect([t.overSocket(), t.written()]).toEqual([false, ""]);
+    expect([t.copies(), t.written(), draftPending(t.sid)]).toEqual([1, "", true]);
     clearDraft(t.sid);
   });
 
-  it("still holds when the turn can't be read", async () => {
+  it("delivers once when the turn can't be read", async () => {
     const t = await idleAgent(WORDS);
     fs.rmSync(t.file);
     fs.mkdirSync(t.file);
     await t.run();
-    expect([t.overSocket(), t.written()]).toEqual([false, ""]);
+    expect([t.copies(), t.written()]).toEqual([1, ""]);
   }, 90_000);
 });
