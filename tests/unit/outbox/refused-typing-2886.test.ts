@@ -67,6 +67,44 @@ describe("issue 2886: a message the typing route refuses", () => {
   });
 });
 
+describe("issue 2886: a bell hook that throws", () => {
+  const throwing = (keepSettledMs?: number) => {
+    let saved: OutboxState = {};
+    const outbox = createOutbox({
+      store: {
+        load: () => structuredClone(saved),
+        save: (x) => void (saved = structuredClone(x)),
+      },
+      now: () => clock,
+      ...(keepSettledMs === undefined ? {} : { keepSettledMs }),
+      onRefused: () => {
+        throw new Error("hub.url");
+      },
+      routes: [
+        typingRoute({
+          state: async () => "idle",
+          hasDraft: () => false,
+          type: async () => true,
+        }),
+      ],
+    });
+    outbox.send("s8", "hello", { kind: "person" });
+    return outbox;
+  };
+
+  it("leaves a handed over message handed over", async () => {
+    const outbox = throwing();
+    await expect(outbox.tick("s8")).resolves.toBeUndefined();
+    expect(outbox.status("s8")[0]!.state).toBe("sent-not-confirmed");
+  });
+
+  it("still lets the settled message be pruned", async () => {
+    const outbox = throwing(0);
+    await outbox.tick("s8").catch(() => undefined);
+    expect(outbox.status("s8")).toEqual([]);
+  });
+});
+
 describe("issue 2886: the bell for a refused message", () => {
   const waiting = (createdAt: number) =>
     [{ id: "m1", createdAt }] as unknown as OutboxMsg[];

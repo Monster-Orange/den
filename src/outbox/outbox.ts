@@ -685,12 +685,20 @@ export const createOutbox = (opts: OutboxOptions) => {
     }
   };
 
+  const tellRefused = (agent: string): void => {
+    try {
+      opts.onRefused?.(agent, book.status(agent).filter((m) => m.state === "waiting" && m.detail === REFUSED));
+    } catch {
+      return;
+    }
+  };
+
   const tick = (agent: string): Promise<void> => {
     const going = running.get(agent);
     if (going) return going;
     const p = run(agent)
       .then(() => shareDetail(c, agent))
-      .then(() => opts.onRefused?.(agent, book.status(agent).filter((m) => m.state === "waiting" && m.detail === REFUSED)))
+      .then(() => tellRefused(agent))
       .then(() => auditCopies(c, agent, opts.watchCopiesMs ?? DEFAULT_WATCH_COPIES_MS))
       .then(() => keep.prune(agent))
       .finally(() => void running.delete(agent));

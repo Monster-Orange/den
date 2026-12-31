@@ -24,7 +24,9 @@ export const startOutbox = (
       store: notificationDeps().store,
       recOf: (id) => readRecord(d.stateDir(), id),
       now: Date.now(),
-      afterMs: (readHubConfig()?.deliveryHeldNoteSeconds ?? 60) * 1000,
+      afterMs: waiting.length
+        ? (readHubConfig()?.deliveryHeldNoteSeconds ?? 60) * 1000
+        : 0,
     }),
   );
   startPlainOutbox(resolve, home);
