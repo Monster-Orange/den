@@ -524,6 +524,17 @@ export function inputLineBlank(
   return inputLineWords(output, rt, true) === "";
 }
 
+export function emptyPromptShown(
+  output: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  return (
+    typingCheck(output, rt) === "ok" &&
+    dialogKindOnScreen(output, rt) === null &&
+    inputLineBlank(output, rt)
+  );
+}
+
 const RULE_LINE = /^[ \t]*[╭┌]?[─━═]{3}/u;
 const LINE_MAX = 120;
 
