@@ -63,6 +63,12 @@ export interface AgentRecord {
   sessionTmp?: string;
   interruptedAt?: string;
   restartFailed?: { at: string; why: string; relaunchTried?: boolean };
+  relaunchOwed?: {
+    at: string;
+    auto?: boolean;
+    tries?: number;
+    sweeps?: number;
+  };
   unaskedExit?: { at: string; session: string; code: number; back?: boolean };
   trustAsked?: string;
   trustDeclined?: string;

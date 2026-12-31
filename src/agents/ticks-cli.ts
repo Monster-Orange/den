@@ -66,6 +66,7 @@ import {
   type OverrideScope,
 } from "../shared/agents/rotate-settings.js";
 import { autoRelaunchHeld, noteStartSize } from "./rotation-guard.js";
+import { finishOwedRelaunch, sweepRelaunch } from "./owed-relaunch.js";
 import { UNASKED_EXIT_WINDOW_MINUTES_DEFAULT } from "../shared/den-config.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
 import { NotificationStore } from "../notifications/notifications.js";
@@ -168,6 +169,14 @@ function markStandingTrigger(
   if (due) markDue(files, due, rec.resumeToken, now);
 }
 
+const relaunchedEvent = (rec: AgentRecord, r: Relaunched): RotationEvent => ({
+  kind: "relaunched",
+  agent: rec.id,
+  workspace: rec.workspace,
+  why: r.why,
+  ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
+});
+
 async function relaunchLostRestart(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -194,13 +203,7 @@ async function relaunchLostRestart(
     );
     throw e;
   }
-  return {
-    kind: "relaunched",
-    agent: rec.id,
-    workspace: rec.workspace,
-    why: r.why,
-    ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
-  };
+  return relaunchedEvent(rec, r);
 }
 
 export async function rotationTick(
@@ -243,10 +246,14 @@ export async function rotationTick(
       const pol = policyOf(rec);
       if (!pol) continue;
       if (!s || s.exited) {
-        const back = await relaunchLostRestart(d, rec, pol, now);
+        const r = await finishOwedRelaunch(d, rec);
+        const back = r
+          ? relaunchedEvent(rec, r)
+          : await relaunchLostRestart(d, rec, pol, now);
         if (back) events.push(back);
         continue;
       }
+      if (rec.stoppedAt && !rec.relaunchOwed) continue;
       if (await endFinishedWorker(d, rec, s, pol, running, now, o)) {
         events.push({ kind: "ended", ...who });
         continue;
@@ -265,8 +272,9 @@ export async function rotationTick(
       const rot = rotationInfo(d.stateDir(), rec, pol);
       if (!rot?.due) continue;
       const wanted = rot.relaunchWanted === true;
-      if (!wanted && (pol.onDue !== "auto" || rot.fellBack)) continue;
-      if (!wanted && heldByGap(d, rec, pol, now)) continue;
+      const owed = rec.relaunchOwed !== undefined;
+      if (!wanted && !owed && (pol.onDue !== "auto" || rot.fellBack)) continue;
+      if (!wanted && !owed && heldByGap(d, rec, pol, now)) continue;
       if ((await agentTurnBusy(d, rec, s)) !== false) continue;
       const left = await leftRunningOf(d, rec, s);
       let mustAsk = false;
@@ -282,15 +290,9 @@ export async function rotationTick(
         mustAsk = noteLeftRunning(files, left);
       }
       if (readHandoff(files).status === "ok") {
-        const r = await relaunchAgent(d, rec.id, rec.workspace, {
-          auto: true,
-        });
-        events.push({
-          kind: "relaunched",
-          ...who,
-          why: r.why,
-          ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
-        });
+        const r = await sweepRelaunch(d, rec.id, rec.workspace);
+        if (!r) continue;
+        events.push(relaunchedEvent(rec, r));
         if (wanted) tellRelaunched(d, rec);
         continue;
       }
