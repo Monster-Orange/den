@@ -28,6 +28,10 @@ describe("issue 2886: the screen after a permission dialog is closed", () => {
     expect(emptyPromptShown(screens[name], rt())).toBe(false);
   });
 
+  it("never reads so on a mark with no input box around it", () => {
+    expect(emptyPromptShown("> ", rt())).toBe(false);
+  });
+
   it("never reads so without a screen", () => {
     expect(emptyPromptShown("", rt())).toBe(false);
   });

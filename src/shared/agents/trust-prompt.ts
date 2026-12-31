@@ -528,7 +528,12 @@ export function emptyPromptShown(
   output: string,
   rt: TypingScreen | undefined,
 ): boolean {
+  const ip = rt?.inputPrompt;
+  const screen = screenText(output);
+  const box = ip ? lastMatch(screen, ip.match) : null;
   return (
+    !!box &&
+    ruledBoxAt(screen, box) >= 0 &&
     typingCheck(output, rt) === "ok" &&
     dialogKindOnScreen(output, rt) === null &&
     inputLineBlank(output, rt)
