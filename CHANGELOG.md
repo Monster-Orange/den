@@ -21,6 +21,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- While an agent works and Den reaches it over its socket, a later Hub message no longer waits for the one before it to be seen (issue 2886).
 - A pin no longer makes Den ask before an agent's change; pins only order lists (issue 3131). A watch still asks, and its card can now allow the change and stop watching.
 - A message to an agent that Den can reach over its socket is no longer held for words in its input box, a running turn or a screen Den can't read; an open permission or trust dialog still holds it (issue 2886).
 
