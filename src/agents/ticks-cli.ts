@@ -66,6 +66,7 @@ import {
   type OverrideScope,
 } from "../shared/agents/rotate-settings.js";
 import { autoRelaunchHeld, noteStartSize } from "./rotation-guard.js";
+import { finishOwedRelaunch, sweepRelaunch } from "./owed-relaunch.js";
 import { UNASKED_EXIT_WINDOW_MINUTES_DEFAULT } from "../shared/den-config.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
 import { NotificationStore } from "../notifications/notifications.js";
@@ -168,47 +169,13 @@ function markStandingTrigger(
   if (due) markDue(files, due, rec.resumeToken, now);
 }
 
-const RELAUNCH_OWED_TRIES = 3;
-
-async function finishOwedRelaunch(
-  d: AgentsResolved,
-  rec: AgentRecord,
-): Promise<RotationEvent | undefined> {
-  const owed = agentRecord(d, rec.id, rec.workspace).relaunchOwed;
-  if (!owed || rec.endedAt || !rotationOf(d, rec)?.ready) return;
-  let r: Relaunched;
-  try {
-    r = await relaunchAgent(d, rec.id, rec.workspace, {
-      ...(owed.auto ? { auto: true } : {}),
-    });
-  } catch (e) {
-    const tries = (owed.tries ?? 0) + 1;
-    if (tries >= RELAUNCH_OWED_TRIES)
-      notBackAfterRestart(
-        d,
-        rec.id,
-        rec.workspace,
-        `relaunch from its handoff failed: ${(e as Error).message}`,
-        { relaunchTried: true },
-      );
-    else {
-      const now = agentRecord(d, rec.id, rec.workspace);
-      if (now.relaunchOwed)
-        writeRecord(d.stateDir(), {
-          ...now,
-          relaunchOwed: { ...now.relaunchOwed, tries },
-        });
-    }
-    throw e;
-  }
-  return {
-    kind: "relaunched",
-    agent: rec.id,
-    workspace: rec.workspace,
-    why: r.why,
-    ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
-  };
-}
+const relaunchedEvent = (rec: AgentRecord, r: Relaunched): RotationEvent => ({
+  kind: "relaunched",
+  agent: rec.id,
+  workspace: rec.workspace,
+  why: r.why,
+  ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
+});
 
 async function relaunchLostRestart(
   d: AgentsResolved,
@@ -236,13 +203,7 @@ async function relaunchLostRestart(
     );
     throw e;
   }
-  return {
-    kind: "relaunched",
-    agent: rec.id,
-    workspace: rec.workspace,
-    why: r.why,
-    ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
-  };
+  return relaunchedEvent(rec, r);
 }
 
 export async function rotationTick(
@@ -285,9 +246,10 @@ export async function rotationTick(
       const pol = policyOf(rec);
       if (!pol) continue;
       if (!s || s.exited) {
-        const back =
-          (await finishOwedRelaunch(d, rec)) ??
-          (await relaunchLostRestart(d, rec, pol, now));
+        const r = await finishOwedRelaunch(d, rec);
+        const back = r
+          ? relaunchedEvent(rec, r)
+          : await relaunchLostRestart(d, rec, pol, now);
         if (back) events.push(back);
         continue;
       }
@@ -328,15 +290,9 @@ export async function rotationTick(
         mustAsk = noteLeftRunning(files, left);
       }
       if (readHandoff(files).status === "ok") {
-        const r = await relaunchAgent(d, rec.id, rec.workspace, {
-          auto: rec.relaunchOwed ? rec.relaunchOwed.auto === true : true,
-        });
-        events.push({
-          kind: "relaunched",
-          ...who,
-          why: r.why,
-          ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
-        });
+        const r = await sweepRelaunch(d, rec.id, rec.workspace);
+        if (!r) continue;
+        events.push(relaunchedEvent(rec, r));
         if (wanted) tellRelaunched(d, rec);
         continue;
       }

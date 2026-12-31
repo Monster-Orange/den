@@ -15,6 +15,8 @@ import {
   stopAgent,
   type AgentsResolved,
 } from "../../../src/agents/agent-ops.js";
+import { runAgentStop } from "../../../src/agents/agent-stop-cli.js";
+import { SLOW_STOP_SWEEPS } from "../../../src/agents/owed-relaunch.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
 import { GOOD_HANDOFF } from "./helpers/handoff.js";
@@ -68,6 +70,42 @@ const noProgram = (d: AgentsResolved): AgentsResolved => ({
 async function endSlowly(r: Rig): Promise<void> {
   r.made[0].exit(143);
   await settle();
+}
+
+function bells(r: Rig): number {
+  const f = path.join(r.stateDir, "notifications.json");
+  if (!fs.existsSync(f)) return 0;
+  const { items } = JSON.parse(fs.readFileSync(f, "utf-8")) as {
+    items: { subject: string; msg?: { key: string } }[];
+  };
+  return items.filter(
+    (n) => n.subject === `agent:${ID}` && n.msg?.key === "bell.m.restartFailed",
+  ).length;
+}
+
+async function secondDueAgent(r: Rig, id: string): Promise<void> {
+  expect(
+    await cmdAgents(
+      ["start", "-w", "north", "--persona", ID, "--id", id],
+      r.deps,
+    ),
+  ).toBe(0);
+  const dir = path.join(r.stateDir, "agent-files", id);
+  const now = readRecord(r.stateDir, id)!;
+  const c = await connectHost(sessionPaths(r.stateDir).socket);
+  c.write(now.session.id, Buffer.from("build the export\r"));
+  await settle();
+  c.close();
+  const token = readRecord(r.stateDir, id)!.resumeToken!;
+  const after = readRotation(dir)!.after;
+  for (let i = 0; i < 3; i++)
+    noteCompaction(dir, { session_id: token, trigger: "auto" }, after);
+  fs.writeFileSync(path.join(dir, "handoff.md"), GOOD_HANDOFF);
+  const said = path.join(r.dir, "cc", "projects", "p");
+  fs.copyFileSync(
+    path.join(said, `${rec(r).resumeToken}.jsonl`),
+    path.join(said, `${token}.jsonl`),
+  );
 }
 
 describe("a relaunch whose agent is slow to stop", () => {
@@ -214,4 +252,75 @@ describe("a relaunch whose agent is slow to stop", () => {
     expect(rec(r).relaunchOwed).toBeUndefined();
     expect(await rotationTick(d, later(240_000))).toEqual([]);
   });
+
+  it("is dropped by an approved agent_stop while the session is still ending", async () => {
+    const r = await rig();
+    const t1 = await dueAgent(r);
+    const d = resolveAgentsDeps(r.deps);
+    await rotationTick(d, T0);
+    await runAgentStop(d, {
+      agents: [{ agent: ID, project: "north", reason: "done" }],
+      remove: false,
+    } as Parameters<typeof runAgentStop>[1]);
+    await endSlowly(r);
+    expect(await rotationTick(d, later(60_000))).toEqual([]);
+    expect(rec(r).resumeToken).toBe(t1);
+  });
+
+  it("is not begun for a second agent a person stops while the sweep waits on the first", async () => {
+    const r = await rig();
+    await dueAgent(r);
+    r.deps.stopWaitMs = 1000;
+    const second = "zz-second";
+    await secondDueAgent(r, second);
+    const two = () => readRecord(r.stateDir, second)!;
+    const token = two().resumeToken;
+    const d = resolveAgentsDeps(r.deps);
+    const sweep = rotationTick(d, T0);
+    await new Promise((done) => setTimeout(done, 300));
+    expect(rec(r).stoppedAt).toBeDefined();
+    expect(two().stoppedAt).toBeUndefined();
+    await stopAgent(d, second, "north", { wait: false });
+    await sweep;
+    expect(two().relaunchOwed).toBeUndefined();
+    r.made[1].exit(143);
+    await settle();
+    expect(
+      (await rotationTick(d, later(15_000))).filter((e) => e.agent === second),
+    ).toEqual([]);
+    expect(two().resumeToken).toBe(token);
+  });
+
+  it("rings the bell once when the session never ends", async () => {
+    const r = await rig();
+    await dueAgent(r);
+    r.deps.stopWaitMs = 10;
+    const d = resolveAgentsDeps(r.deps);
+    for (let n = 1; n < SLOW_STOP_SWEEPS; n++) await rotationTick(d, later(n));
+    expect(bells(r)).toBe(0);
+    for (let n = 0; n < 4; n++) await rotationTick(d, later(100 + n));
+    expect(bells(r)).toBe(1);
+  });
+
+  it.each([
+    [
+      "is no longer valid",
+      (f: string) => fs.writeFileSync(f, "# Handoff\nhalf"),
+    ],
+    ["is gone", (f: string) => fs.rmSync(f)],
+  ])(
+    "rings the bell once when the handoff %s by the time it ends",
+    async (_name, spoil) => {
+      const r = await rig();
+      await dueAgent(r);
+      const d = resolveAgentsDeps(r.deps);
+      await rotationTick(d, T0);
+      spoil(path.join(files(r), "handoff.md"));
+      await endSlowly(r);
+      for (let n = 1; n < 4; n++) await rotationTick(d, later(n * 15_000));
+      expect(bells(r)).toBe(1);
+      expect(rec(r).restartFailed).toMatchObject({ relaunchTried: true });
+      expect(rec(r).relaunchOwed).toBeUndefined();
+    },
+  );
 });

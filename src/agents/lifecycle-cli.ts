@@ -126,14 +126,14 @@ export async function stopAgent(
           if (!(e instanceof HostError && e.code === "exited")) throw e;
           live = false;
         }
-      const { swapping: _was, relaunchOwed: _owed, ...kept } = rec;
+      const { swapping: _was, relaunchOwed: owed, ...kept } = rec;
       const next = {
         ...kept,
         stoppedAt: new Date().toISOString(),
         ...(opts.swap ? { swapping: true } : {}),
         ...(opts.relaunch
           ? {
-              relaunchOwed: {
+              relaunchOwed: owed ?? {
                 at: new Date().toISOString(),
                 ...(opts.relaunch.auto ? { auto: true } : {}),
               },
