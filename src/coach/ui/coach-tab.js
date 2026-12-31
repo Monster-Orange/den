@@ -34,7 +34,7 @@ function fmtNum(n, opts) {
   }
 }
 
-const day = (iso) => fmtDate(iso, "date");
+const day = (iso, zone) => fmtDate(iso, "date", zone);
 
 export const COLUMNS = [
   { key: "agent" },
@@ -772,13 +772,16 @@ export async function mountCoachTab(root) {
   view.perDay = saved?.coach_counts === "per_day";
   await import("/islands/query.js");
   const { mountCoach } = await import("/islands/coach.js");
+  const tabs = await import("/kit/tabs.js");
   mountCoach(body, {
+    tabs,
     t,
     lang: lang() ?? "en",
     when,
     day,
     clock: (iso) => fmtDate(iso, "time"),
     load: () => sh().api("GET", "/api/coach/page"),
+    measures: () => sh().api("GET", "/api/coach/measures"),
     refresh: load,
     run: () => runNow(null),
     turnOn,

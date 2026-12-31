@@ -233,16 +233,21 @@ export async function coachBreakdown(
       transcripts: 0,
     };
     agents.push(row);
-    if (!inWindow.length) {
+    const src = pick(rec.runtime);
+    if (!inWindow.length && !src?.agentSessions) {
       row.why = "no conversation in the window";
       return;
     }
-    const src = pick(rec.runtime);
     if (!src) {
       row.why = `no usage source reads ${rec.runtime}`;
       return;
     }
-    const files = [
+    const joined = await src.agentSessions?.(rec, {
+      records,
+      stateDir: o.stateDir,
+      env: o.env,
+    });
+    const files = joined?.files ?? [
       ...new Set(
         [...new Set(inWindow.map((c) => c.id))].flatMap((id) =>
           src.agentFiles(id, o.env),
@@ -253,7 +258,7 @@ export async function coachBreakdown(
       await mapLimited(files, MINE_AT_ONCE, (f) => src.mine(f, { since }))
     ).filter((s) => s.calls > 0 || s.prompts > 0);
     if (!stats.length) {
-      row.why = "no conversation in the window";
+      row.why = joined?.why ?? "no conversation in the window";
       return;
     }
     const agentRotations = (rec.rotations ?? []).filter(
@@ -265,6 +270,8 @@ export async function coachBreakdown(
       rotations: agentRotations,
     };
     row.transcripts = stats.length;
+    if (joined)
+      row.conversations.inWindow = row.conversations.total = stats.length;
     row.transcriptBytes = files.reduce((n, f) => n + sizeOf(f), 0);
     const rot = readRotation(agentFilesDir(o.stateDir, rec.id));
     if (rot && rot.conversation && rot.conversation === rec.resumeToken)

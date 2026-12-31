@@ -43,15 +43,61 @@ const login = (r: Rig, name: string) => {
 };
 const hash = (r: Rig) => loginAccount(r.deps.env!)!;
 
-const idle = (r: Rig, stop = "stop_sequence", id = "be-dev") => {
-  const rec = readRecord(r.stateDir, id)!;
+const transcriptOf = (r: Rig, id = "be-dev") => {
   const dir = path.join(r.dir, "claude-config", "projects", "p");
   fs.mkdirSync(dir, { recursive: true });
+  return path.join(dir, `${readRecord(r.stateDir, id)!.resumeToken}.jsonl`);
+};
+const turn = (stop: string) =>
+  JSON.stringify({ type: "assistant", message: { stop_reason: stop } }) + "\n";
+
+const said = new WeakMap<Rig, string>();
+
+const listsItsSession = (r: Rig, id: string) => {
+  const dir = path.join(r.dir, "claude-config", "sessions");
+  fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
-    path.join(dir, `${rec.resumeToken}.jsonl`),
-    JSON.stringify({ type: "assistant", message: { stop_reason: stop } }) +
-      "\n",
+    path.join(dir, `${process.pid}.json`),
+    JSON.stringify({
+      pid: process.pid,
+      sessionId: readRecord(r.stateDir, id)!.resumeToken,
+    }),
   );
+};
+
+const idle = (r: Rig, stop = "stop_sequence", id = "be-dev") => {
+  listsItsSession(r, id);
+  fs.writeFileSync(transcriptOf(r, id), (said.get(r) ?? "") + turn(stop));
+};
+
+const recordsWhatIsTyped = (r: Rig) => {
+  const keep = (pty: Rig["made"][number]) => {
+    const put = pty.write.bind(pty);
+    let box = "";
+    pty.write = (b: Buffer) => {
+      put(b);
+      const typed = b.toString();
+      box += typed.replaceAll("\x1b[200~", "").replaceAll("\x1b[201~", "");
+      if (!typed.endsWith("\r") || typed.endsWith("\x1b\r")) return;
+      const content = box.replace(/\r$/, "");
+      box = "";
+      if (!content) return;
+      const line =
+        JSON.stringify({
+          type: "user",
+          timestamp: new Date().toISOString(),
+          message: { role: "user", content },
+        }) + "\n";
+      said.set(r, (said.get(r) ?? "") + line);
+      fs.appendFileSync(transcriptOf(r), line + turn("end_turn"));
+    };
+  };
+  r.made.forEach(keep);
+  const push = r.made.push.bind(r.made);
+  r.made.push = (...ptys) => {
+    ptys.forEach(keep);
+    return push(...ptys);
+  };
 };
 
 const exitsOnKill = (pty: Rig["made"][number]) => {
@@ -169,6 +215,7 @@ describe("issue 2592: an allowed account pair restarts a held agent", () => {
   it("a message already waiting still arrives, once", async () => {
     const r = await rig();
     const { d, pair } = await held(r);
+    recordsWhatIsTyped(r);
     const outbox = sharedOutbox(d);
     outbox.send("be-dev", "waiting-before-the-restart", { kind: "den" });
     await outbox.tick("be-dev");
@@ -198,6 +245,45 @@ describe("issue 2592: an allowed account pair restarts a held agent", () => {
     await outbox.tick("be-dev");
     expect(typedIn()).toBe(1);
     expect(carried()).toBe(1);
+  }, 60_000);
+
+  it("a message the record never shows fails as could-not-confirm, and the carry-on still arrives, once", async () => {
+    const r = await rig();
+    const { d, pair } = await held(r);
+    const outbox = sharedOutbox(d);
+    const lost = outbox.send("be-dev", "never-recorded", { kind: "den" });
+    await outbox.tick("be-dev");
+    await tick(d, control(pair));
+    const times = (words: string) =>
+      r.made
+        .map((p) => p.writes.join(""))
+        .join("")
+        .split(words).length - 1;
+    const waitIsOver = () => {
+      const file = path.join(r.stateDir, "outbox.json");
+      const all = JSON.parse(fs.readFileSync(file, "utf-8")) as Record<
+        string,
+        { state: string; handedAt?: number }[]
+      >;
+      for (const m of all["be-dev"]!)
+        if (m.state === "handed" && m.handedAt) m.handedAt -= 130_000;
+      fs.writeFileSync(file, JSON.stringify(all));
+    };
+    const row = () => outbox.status("be-dev").find((m) => m.id === lost)!;
+    for (let i = 0; i < 30 && times("the Claude login moved") === 0; i++) {
+      idle(r, "end_turn");
+      r.made.at(-1)!.emit(`${CLEAR}> `);
+      await new Promise((done) => setTimeout(done, 500));
+      if (i % 3 === 2) waitIsOver();
+      await outbox.tick("be-dev");
+    }
+    await outbox.tick("be-dev");
+    expect(row()).toMatchObject({
+      state: "failed",
+      reason: "could-not-confirm",
+    });
+    expect(row().handovers).toBeLessThanOrEqual(4);
+    expect(times("the Claude login moved")).toBe(1);
   }, 60_000);
 
   it("once per account switch, also after a restart of Den", async () => {

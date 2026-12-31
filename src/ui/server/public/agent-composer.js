@@ -3,7 +3,8 @@ import { focusWhenFree } from "/kit/dialog.js";
 
 export const MAX_SHARED = 5;
 
-export function makeComposer({ t, name, send, onClose, holds = false }) {
+export function makeComposer({
+  placeholder, t, name, send, onClose, holds = false }) {
   const el = document.createElement("form");
   el.className = "agc";
   el.noValidate = true;
@@ -47,7 +48,7 @@ export function makeComposer({ t, name, send, onClose, holds = false }) {
   ta.className = "agc-in";
   ta.rows = 3;
   ta.setAttribute("aria-label", label);
-  ta.placeholder = label;
+  ta.placeholder = placeholder ?? label;
   const hint = document.createElement("p");
   hint.className = "agc-hint";
   hint.textContent = t("agc.hint");
