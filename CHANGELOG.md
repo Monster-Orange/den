@@ -6,6 +6,8 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.133] - unreleased
 
+This release includes 0.4.132, which was not published.
+
 ### Added
 
 - Coach has a second view, Measures, beside Findings (issue 797). Week by week, for all agents, one project or one agent, it shows tokens and the cache hit rate, and time spent waiting on a person, on the test queue, or idle. A number with no record says "No data yet". It is counted on this machine at each Coach run.
@@ -26,6 +28,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- An agent that takes more than 5 seconds to stop during its own relaunch is no longer left stopped until a person starts it: Den relaunches it from its handoff once its session has ended (issue 3595).
 - Bell lines for undelivered messages, held agents and app feeds now show in Spanish and Japanese, not only English (issue 2886).
 - A message to a Claude agent that Den can't confirm now ends as failed, "could not confirm", instead of staying "sent, not confirmed" (issue 2886).
 - Messages waiting for a stopped agent whose runtime Den can't find on this machine now fail with that reason and ring the bell, instead of waiting without end (issue 2886).
