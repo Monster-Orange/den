@@ -26,7 +26,9 @@ export interface DeliveryAgents {
     text: string,
     sender?: Sender,
     deliveryId?: string,
+    o?: { once: string; onSpent: () => void },
   ): Promise<boolean>;
+  holds?(agent: string, once: string): Promise<boolean>;
   route?(agent: string): string | undefined;
   turnEnded?(
     agent: string,
@@ -82,6 +84,7 @@ export const ACK_WORDS = {
   cannot_resume: "can't be resumed: Den can't find its runtime on this machine",
   stopped: "the agent stopped before it finished",
   noAnswer: "typed in; no answer yet",
+  notConfirmed: "couldn't confirm that it reached the agent",
 } as const;
 
 export interface DeliveryLoopDeps {

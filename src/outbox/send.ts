@@ -12,6 +12,7 @@ type Opts = {
   sender?: Sender;
   onceId?: string;
   expiresAt?: number;
+  onSpent?: () => void;
 };
 type Typing = (
   d: AgentsResolved,
@@ -22,7 +23,9 @@ type Typing = (
 type Queue = {
   send(agent: string, text: string, sender: Sender, o?: SendOpts): string;
   tick(agent: string): Promise<void>;
-  status(agent: string): { id: string; state: string; route?: string }[];
+  status(
+    agent: string,
+  ): { id: string; state: string; route?: string; handovers?: number }[];
 };
 
 const routes = new Map<string, string>();
@@ -57,10 +60,12 @@ export const throughOutbox =
     const msg = queue.send(id, text, opts?.sender ?? { kind: "den" }, {
       ...(opts?.onceId === undefined ? {} : { id: opts.onceId }),
       ...(opts?.expiresAt === undefined ? {} : { expiresAt: opts.expiresAt }),
+      ...(opts?.onSpent ? { keepSpent: true } : {}),
     });
     await queue.tick(id);
     const sent = queue.status(id).find((m) => m.id === msg);
     noteRoute(id, sent?.route);
+    if (sent?.state === "failed" && sent.handovers) opts?.onSpent?.();
     return sent?.state !== "failed";
   };
 

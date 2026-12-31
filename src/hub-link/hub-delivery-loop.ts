@@ -358,12 +358,8 @@ export class DeliveryLoop {
     }
     for (const [agent, list] of Object.entries(h.queue ?? {}))
       for (const r of Array.isArray(list) ? list : []) {
-        const x = r as {
-          id?: unknown;
-          unclaimed?: unknown;
-          instance?: unknown;
-        };
-        if (typeof x?.id === "string") this.age.mark(x.id, agent, x.instance);
+        const x = r as Partial<Record<"id" | "unclaimed" | "instance", unknown>>;
+        if (typeof x?.id === "string") this.age.restore(x.id, agent, x);
         if (x?.unclaimed === true && typeof x.id === "string")
           this.unclaimed.add(x.id);
       }
@@ -385,7 +381,7 @@ export class DeliveryLoop {
 
   private persist(): void {
     const queue: Record<string, unknown[]> = {};
-    for (const [a, q] of this.queue)
+    for (const [a, q] of this.age.withTyping(this.queue, this.superseded))
       if (q.length)
         queue[a] = q.map((dv) => {
           const why = this.heldReason.get(dv.id);
@@ -887,14 +883,7 @@ export class DeliveryLoop {
     q = await this.unclaimed.claim(q);
     if (!q.length) return void this.heldCode.delete(agent);
     const all = q.map((dv) => typedText(dv, now, o!));
-    let n = q.length;
-    const cap = this.d.pasteMaxChars?.() ?? 0;
-    if (cap > 0) {
-      let total = 0;
-      n = 0;
-      while (n < q.length && (n === 0 || total + all[n].length <= cap))
-        total += all[n++].length;
-    }
+    const n = this.age.batchSize(q, all, this.d.pasteMaxChars?.() ?? 0);
     const batch = q.slice(0, n);
     const texts = all.slice(0, n);
     const relayed = batch.some((dv) => dv.id.startsWith(EMBED_PREFIX));
@@ -905,20 +894,26 @@ export class DeliveryLoop {
             `${batch.length} ${relayed ? "messages" : "Hub comments"}:`,
             ...texts,
           ].join("\n\n---\n\n");
+    await this.age.regroup(this.d.agents, agent, batch, this.queue.get(agent) ?? []);
+    this.persist();
     const keep = (this.queue.get(agent) ?? []).filter(
       (dv) => !batch.includes(dv),
     );
     if (keep.length) this.queue.set(agent, keep);
     else this.queue.delete(agent);
     this.typing.add(agent);
-    let typed = false;
+    let typed: boolean | "spent" = false;
     try {
       typed = await this.age.type(this.d.agents, agent, batch, cleanBody(text));
     } finally {
       this.typing.delete(agent);
-      if (!typed)
+      if (!typed) {
+        this.age.release(batch);
         this.queue.set(agent, [...batch, ...(this.queue.get(agent) ?? [])]);
+      }
+      this.age.typingOver(agent);
     }
+    if (typed === "spent") return this.spent(batch);
     if (!typed) {
       const [, code] = await this.whyHeld(agent);
       await this.ackHeld(batch, code, false);
@@ -953,6 +948,15 @@ export class DeliveryLoop {
       } catch {
         /* empty */
       }
+    }
+  }
+
+  private async spent(batch: Delivery[]): Promise<void> {
+    for (const dv of batch) {
+      this.age.forget(dv.id);
+      this.heldReason.delete(dv.id);
+      this.note(dv.id, "failed", dv);
+      await this.ack(dv.id, "failed", { reason: ACK_WORDS.notConfirmed });
     }
   }
 

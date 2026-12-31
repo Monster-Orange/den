@@ -34,6 +34,7 @@ import {
   type GoneWhy,
   type HeldCode,
 } from "./hub-delivery-loop.js";
+import { holdsIn, onceFor } from "./hub-once.js";
 import type { DeliveryAgents } from "./hub-delivery-types.js";
 import {
   listRecords,
@@ -493,18 +494,36 @@ function streamLimits(
   };
 }
 
+type Outcome = Parameters<DeliveryAgents["type"]>[4];
+
 export const typeFor =
   (
     ops: Pick<typeof import("../agents/agent-ops.js"), "typeIntoAgent">,
     d: Parameters<typeof ops.typeIntoAgent>[0],
   ) =>
-  (id: string, text: string, sender?: Sender, deliveryId?: string) =>
+  (
+    id: string,
+    text: string,
+    sender?: Sender,
+    deliveryId?: string,
+    o?: Outcome,
+  ) =>
     ops.typeIntoAgent(d, id, text, {
       onDraft: "refuse",
-      ...(deliveryId ? { deliveryId } : {}),
+      ...(deliveryId
+        ? { deliveryId, onceId: onceFor(o?.once ?? deliveryId) }
+        : {}),
+      ...(o ? { onSpent: o.onSpent } : {}),
       ...(lastOpts?.log ? { log: lastOpts.log } : {}),
       ...(sender ? { sender } : {}),
     });
+
+export const typingFor = (ops: typeof AgentOps, d: AgentsResolved) => ({
+  type: typeFor(ops, d),
+  holds: holdsIn(async () =>
+    (await import("../outbox/shared.js")).sharedOutbox(d),
+  ),
+});
 
 export const statesFor = (
   d: Parameters<typeof deliveryState>[0],
@@ -577,7 +596,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     agents: {
       ...statesFor(d, () => o.waiting()),
-      type: typeFor(ops, d),
+      ...typingFor(ops, d),
       awaitingSeen: (id) => awaitingSeen(d, id),
       route: lastRoute,
       turnEnded: async (id, said, since) => recordedTurn(id, said, since),

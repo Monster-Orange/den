@@ -150,7 +150,7 @@ const brokenTracker = (now: () => number, brokenMs: number): Broken => {
   };
 };
 
-export type SendOpts = { id?: string; expiresAt?: number };
+export type SendOpts = { id?: string; expiresAt?: number; keepSpent?: boolean };
 
 const messageBook = (opts: OutboxOptions, now: () => number) => {
   const newId = opts.newId ?? (() => crypto.randomUUID());
@@ -183,7 +183,7 @@ const messageBook = (opts: OutboxOptions, now: () => number) => {
     const state = opts.store.load();
     if (o.id !== undefined) {
       const same = state[agent]?.find((m) => m.id === o.id);
-      if (same && same.state !== "failed") return same.id;
+      if (same && (same.state !== "failed" || (o.keepSpent && same.handovers > 0))) return same.id;
       if (same) state[agent] = state[agent]!.filter((m) => m !== same);
     }
     const id = o.id ?? newId();
