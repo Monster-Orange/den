@@ -30,6 +30,7 @@ config and manifest changes a distribution must make to move to it under
 - A message to a Claude agent that Den can't confirm now ends as failed, "could not confirm", instead of staying "sent, not confirmed" (issue 2886).
 - Messages waiting for a stopped agent whose runtime Den can't find on this machine now fail with that reason and ring the bell, instead of waiting without end (issue 2886).
 - A message Den typed into a Claude agent's input box is now sent. On a terminal shorter than 60 rows, an old screen could stay under the box in Den's reading, so Den never pressed Enter (issue 2886).
+- On a phone, the keys under a request are off until the terminal can take them, so a tap is no longer lost (issue 302).
 - A Hub message no longer reaches an agent twice when Den stops in the middle of delivering it (issue 2886).
 - A file watch no longer misses a file written at the moment of the ask (issue 2195).
 - Messages held for a permission dialog now arrive after the dialog is closed, and Den recognises the folder trust screen of Claude Code 2.1.358 (issue 2886).

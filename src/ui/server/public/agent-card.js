@@ -1,5 +1,5 @@
 import { t } from "/agents-core.js";
-import { refit } from "/agents-term.js";
+import { keysReady, refit } from "/agents-term.js";
 import { cardLines } from "/card-lines.js";
 import { termKeySeq } from "/term-input.js";
 import { isStopped } from "/agents-rows.js";
@@ -72,8 +72,13 @@ function keyRow(p) {
       p.inputAt = performance.now();
       p.typeIn?.(seq);
     });
+    b.disabled = true;
     row.append(b);
   }
+  p.cardKeys = () => {
+    if (keysReady(p)) for (const b of row.children) b.disabled = false;
+  };
+  p.cardKeys();
   return row;
 }
 
