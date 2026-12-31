@@ -96,6 +96,11 @@ export async function handedUnseen(
   );
 }
 
+export const seenFor = (d: AgentsResolved) => ({
+  awaitingSeen: (id: string) => awaitingSeen(d, id),
+  unseen: (id: string) => handedUnseen(d, id),
+});
+
 const through = throughOutbox(
   rawTypeIntoAgent as Typing,
   () => socketRouteEnabled(readUserConfig),
