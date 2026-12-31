@@ -148,6 +148,13 @@ async function menuOf(p: Page, id: string): Promise<string[]> {
   return items;
 }
 
+function withoutSigninIds(log: string): string {
+  const said = log.matchAll(
+    /signin-request (?:start|end) ([A-Za-z0-9_-]{16,}):/g,
+  );
+  return [...said].reduce((text, [, id]) => text.split(id!).join(""), log);
+}
+
 describe("stopped agents on the Agents page (AG-14, D37)", () => {
   it("are listed one line each: a hollow dot, the name, a chip, when; Resume and ⋯", async () => {
     if (skip()) return;
@@ -958,8 +965,16 @@ describe("Remove all stopped (AG-14.1b)", () => {
 
   it("asked for no admin password", () => {
     if (skip()) return;
-    expect(s!.log()).not.toMatch(/sudo/i);
+    expect(withoutSigninIds(s!.log())).not.toMatch(/sudo/i);
     expect(fs.existsSync(s!.ran)).toBe(false);
+  });
+
+  it("still sees sudo in a log once the random sign-in ids are out", () => {
+    const id = "-1S3k6MlSUdogi8j";
+    const log = `signin-request start ${id}: opened\nsignin-request end ${id}: approved\n`;
+    expect(withoutSigninIds(log)).not.toMatch(/sudo/i);
+    for (const line of ["sudo rm -rf /tmp/x", "SUDO_ASKPASS=/tmp/ask"])
+      expect(withoutSigninIds(`${log}${line}\n`)).toMatch(/sudo/i);
   });
 });
 

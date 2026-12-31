@@ -116,6 +116,7 @@ export interface Waiting {
   text: string;
   what: string;
   at: number;
+  askedAt?: number;
   mark: string | null;
   workspace: string;
   byHook: boolean;
