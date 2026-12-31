@@ -99,6 +99,19 @@ describe.each([
   });
 });
 
+describe("a frame that scrolls past the terminal's height after the erase", () => {
+  const scrolled =
+    history +
+    frame(ROWS, "old", ROWS - 4) +
+    `\r\n${lines("more", 50)}${E}[Htop-mark${E}[K`;
+
+  it.each(SIZES)("keeps to the terminal's own rows, %i KB", (kb) => {
+    const rows = screenText(tail(scrolled, kb)).split("\n");
+    expect(rows).toHaveLength(ROWS);
+    expect(rows[0]).toBe("top-mark");
+  });
+});
+
 describe("a recording that never says how tall the screen is", () => {
   const asked = `${history}Do you want to proceed?\r\n❯ 1. Yes\r\n  2. No`;
 
