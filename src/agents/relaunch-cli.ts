@@ -48,12 +48,12 @@ import {
 import {
   restartAgent,
   lockAgent,
-  stopAgent,
   keptChoices,
   resumeAgent,
   agentJob,
   type Resumed,
 } from "./lifecycle-cli.js";
+import { stopForRelaunch } from "./relaunch-stop.js";
 import * as fs from "fs";
 import * as path from "path";
 import { SKILL_PACK_CACHE } from "../projects/skill-packs/build.js";
@@ -568,16 +568,8 @@ export async function relaunchAgent(
     const s = sessionOf(await hostSessions(d), refuseRetired(d, rec));
     if (s && !s.exited) {
       await notQuarantined(d, rec.runtime, rec.workspace);
-      const stopped = await stopAgent(d, rec.id, ws, {
-        swap: true,
-        ...(rot?.due ? { relaunch: { auto: o.auto === true } } : {}),
-      });
-      if (stopped.stillStopping)
-        throw refused(
-          rot?.due
-            ? `agent ${rec.id} is still stopping; Den relaunches it once it has stopped`
-            : `agent ${rec.id} is still stopping; try again`,
-        );
+      const due = Boolean(rot?.due);
+      await stopForRelaunch(d, rec, { due, auto: o.auto === true });
     }
     const now = new Date().toISOString();
     const reason: RelaunchReason = rot?.due ?? manual?.reason ?? "manual";
