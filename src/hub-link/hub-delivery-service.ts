@@ -518,10 +518,7 @@ export const typeFor =
       ...(sender ? { sender } : {}),
     });
 
-export const typingFor = (
-  ops: typeof import("../agents/agent-ops.js"),
-  d: Parameters<typeof ops.typeIntoAgent>[0],
-): Pick<DeliveryAgents, "type" | "holds"> => ({
+export const typingFor = (ops: typeof AgentOps, d: AgentsResolved) => ({
   type: typeFor(ops, d),
   holds: holdsIn(async () =>
     (await import("../outbox/shared.js")).sharedOutbox(d),
