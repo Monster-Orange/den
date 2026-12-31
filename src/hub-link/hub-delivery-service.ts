@@ -22,6 +22,7 @@ import {
   type Delivery,
   type DeliveryOwner,
 } from "./hub-delivery.js";
+import { seenDeliveriesFile } from "../outbox/hub-queue.js";
 import { runtimeGone } from "../agents/runtime-gone.js";
 import { goneBell, goneKeepMs } from "./hub-delivery-gone.js";
 import { handedUnseen } from "../outbox/send.js";
@@ -638,7 +639,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     ownerWanted: () => ownerWanted(),
     ackHeld: () => deliveryAckHeld(),
     seen: new SeenDeliveries(
-      path.join(getStateDir(), "hub", "deliveries-seen.json"),
+      seenDeliveriesFile(getStateDir()),
       5000,
       {
         onBad: (aside, held, code) =>

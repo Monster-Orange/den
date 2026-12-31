@@ -3,6 +3,7 @@ import {
   cannotResumeRuntime,
   isCannotResumeWords,
 } from "../shared/agents/cannot-resume.js";
+import { hubMessages } from "./hub-queue.js";
 import { fileStore, outboxFiles } from "./outbox-file-store.js";
 import type { OutboxMsg, OutboxState } from "./outbox.js";
 
@@ -79,5 +80,10 @@ export const rowMessages = (
   stateDir: string,
 ): ((agent: string) => RowMessages | undefined) => {
   const state = stateAt(outboxFiles(stateDir).messages);
-  return (agent) => messagesOf(state[agent] ?? []);
+  const hub = hubMessages(stateDir);
+  return (agent) => {
+    const list = state[agent] ?? [];
+    const typed = new Set(list.flatMap((m) => m.id.split("|")));
+    return messagesOf([...list, ...hub(agent).filter((m) => !typed.has(m.id))]);
+  };
 };
