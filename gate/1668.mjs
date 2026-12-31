@@ -209,6 +209,35 @@ async function timedList(d2) {
   };
 }
 
+async function serverInfo(d2) {
+  const start = Date.now();
+  const p = await d2
+    .fetch("/api/server-info", { method: "GET" })
+    .catch(() => ({ status: null }));
+  return { start, ms: Date.now() - start, status: p.status };
+}
+
+export async function coldCase(d2, sleep) {
+  const signIn = await serverInfo(d2);
+  if (signIn.status !== 200)
+    return { error: `the check could not sign in (status ${signIn.status})` };
+  const list = timedList(d2);
+  await sleep(PROBE_AFTER_MS);
+  const probe = await serverInfo(d2);
+  const cold = await list;
+  return {
+    cold,
+    signInMs: signIn.ms,
+    coldMs: cold.ms,
+    coldStatus: cold.status,
+    coldProbe: {
+      ms: probe.ms,
+      status: probe.status,
+      inFlight: cold.end > probe.start,
+    },
+  };
+}
+
 function helperRows(body) {
   const rows = Array.isArray(body?.sessions) ? body.sessions : [];
   return new Set(
@@ -274,20 +303,10 @@ export async function run(ctx, s) {
   const d2 = D2S[0];
   const r = { seed: s.seed, seedMs: s.seedMs };
   if (s.seed?.status !== 0) return r;
-  const info = async () => {
-    const pt = Date.now();
-    const p = await d2
-      .fetch("/api/server-info", { method: "GET" })
-      .catch(() => ({ status: null }));
-    return { start: pt, ms: Date.now() - pt, status: p.status };
-  };
-  const coldList = timedList(d2);
-  await ctx.sleep(PROBE_AFTER_MS);
-  const cp = await info();
-  const cold = await coldList;
-  r.coldMs = cold.ms;
-  r.coldStatus = cold.status;
-  r.coldProbe = { ms: cp.ms, status: cp.status, inFlight: cold.end > cp.start };
+  const info = () => serverInfo(d2);
+  const { cold, ...coldTimes } = await coldCase(d2, ctx.sleep);
+  Object.assign(r, coldTimes);
+  if (coldTimes.error) return r;
   const look = (body) => {
     const all = Array.isArray(body?.sessions) ? body.sessions : [];
     const seen = all.filter((x) => String(x?.agent ?? "").startsWith(PREFIX));
