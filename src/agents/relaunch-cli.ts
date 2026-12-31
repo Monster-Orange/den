@@ -48,12 +48,12 @@ import {
 import {
   restartAgent,
   lockAgent,
+  stopAgent,
   keptChoices,
   resumeAgent,
   agentJob,
   type Resumed,
 } from "./lifecycle-cli.js";
-import { stopForRelaunch } from "./relaunch-stop.js";
 import * as fs from "fs";
 import * as path from "path";
 import { SKILL_PACK_CACHE } from "../projects/skill-packs/build.js";
@@ -75,7 +75,7 @@ import type { SessionInfo } from "../sessions/types.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
 import { agentRecord, recordedInProject } from "./import-create-cli.js";
 import { syncCatalog, rotationOf } from "./personas-cli.js";
-import { checkHandoff } from "../shared/agents/handoff.js";
+import { checkHandoff, relaunchStop } from "../shared/agents/handoff.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import {
   removeAndForget,
@@ -568,8 +568,9 @@ export async function relaunchAgent(
     const s = sessionOf(await hostSessions(d), refuseRetired(d, rec));
     if (s && !s.exited) {
       await notQuarantined(d, rec.runtime, rec.workspace);
-      const due = Boolean(rot?.due);
-      await stopForRelaunch(d, rec, { due, auto: o.auto === true });
+      const stop = relaunchStop(rec.id, Boolean(rot?.due), o.auto);
+      if ((await stopAgent(d, rec.id, ws, stop.how)).stillStopping)
+        throw refused(stop.late);
     }
     const now = new Date().toISOString();
     const reason: RelaunchReason = rot?.due ?? manual?.reason ?? "manual";
