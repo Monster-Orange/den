@@ -6,23 +6,14 @@ import {
   strategyIds,
   type StrategyEntry,
 } from "../strategies/registry.js";
-import { mineTranscript, type TranscriptStats } from "./transcript.js";
-import { mineAsks, type AskStats } from "../../coach/asks.js";
+import { mineTranscript } from "./transcript.js";
+import { mineAsks } from "../../coach/asks.js";
+import { codexSource } from "./codex.js";
+import type { UsageSource } from "./source-type.js";
+
+export type { UsageSource } from "./source-type.js";
 
 export const USAGE_KIND = "usage";
-
-export interface UsageSource {
-  id: string;
-  runtimes: readonly string[];
-  root(env?: NodeJS.ProcessEnv): string;
-  agentFiles(resumeToken: string, env?: NodeJS.ProcessEnv): string[];
-  files(since: number, env?: NodeJS.ProcessEnv): string[];
-  mine(file: string, opts?: { since?: number }): Promise<TranscriptStats>;
-  asks?(
-    file: string,
-    opts?: { since?: number; maxWords?: number },
-  ): Promise<AskStats>;
-}
 
 const TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
@@ -113,3 +104,4 @@ export function sourceFor(runtime: string): UsageSource | undefined {
 }
 
 registerUsageSource(claudeCodeSource);
+registerUsageSource(codexSource);

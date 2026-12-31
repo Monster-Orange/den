@@ -6,6 +6,7 @@ import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
 import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
 import { agentLinks, focusKey, multiClass, safeLink } from "/bell-links.js";
 import { coachDot, coachNotesHtml } from "/bell-coach.js";
+import { MESSAGE_FAILED, messageSubHtml } from "/bell-message.js";
 import { allowWhat, heldWhat, localVars } from "/bell-words.js";
 
 const POLL_MS = 5000;
@@ -100,6 +101,7 @@ function rowHtml(n, fold) {
   const peek = link ? peekTarget(n) : null;
   const text = noteText(n);
   const sub = noteSub(n);
+  const subHtml = n.msg?.key === MESSAGE_FAILED ? messageSubHtml(n, { tr, esc }) : sub ? `<span class="den-bell-sub">${esc(sub)}</span>` : "";
   const long = n.msg?.key === "bell.m.asked" && text.length > LONG;
   const sw = switchOf(n.kind);
   const alert = !n.read && n.msg?.key === "bell.m.vschedFail";
@@ -107,7 +109,7 @@ function rowHtml(n, fold) {
     `<div class="den-bell-row${n.read ? " read" : ""}${fold?.rep ? " rep" : ""}${link ? " opens" : ""}${multiClass(n)}" data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}"${alert ? ' role="alert"' : ""}>` +
     `<span class="den-dot ${n.read ? "off" : n.kind === "waiting" || alert ? "warn" : "ok"}" aria-hidden="true"></span>` +
     (link
-      ? `<a href="${esc(link)}" data-bell="open"${peek ? ` data-peek="${esc(peek.agent)}"` : ""}${long ? ' class="den-bell-tw"' : ""}>${long ? `<span class="den-bell-t long">${esc(text)}</span>` : esc(text)}${sub ? `<span class="den-bell-sub">${esc(sub)}</span>` : ""}</a>`
+      ? `<a href="${esc(link)}" data-bell="open"${peek ? ` data-peek="${esc(peek.agent)}"` : ""}${long ? ' class="den-bell-tw"' : ""}>${long ? `<span class="den-bell-t long">${esc(text)}</span>` : esc(text)}${subHtml}</a>`
       : `<span class="den-bell-t${long ? " long" : ""}">${esc(text)}</span>`) +
     (peek
       ? `<a href="${esc(link)}" class="den-bell-page" data-bell="page">${esc(tr(peek.workspace === "den-server" ? "bell.server" : "bell.openInAgents"))}</a>`

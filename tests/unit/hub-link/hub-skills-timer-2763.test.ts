@@ -10,9 +10,11 @@ const HUB_URL = "https://hub.example.test";
 let mockLink: { url: string } | null = { url: HUB_URL };
 let mockToken: string | null = "t";
 let mockOn = true;
+let mockMode = "auto";
 jest.mock("../../../src/hub-link/hub-loop.js", () => ({
   ...jest.requireActual<object>("../../../src/hub-link/hub-loop.js"),
   skillsFromHubOn: () => mockOn,
+  newTextVersionsMode: () => mockMode,
 }));
 jest.mock("../../../src/hub-link/hub.js", () => ({
   ...jest.requireActual<object>("../../../src/hub-link/hub.js"),
@@ -80,6 +82,16 @@ describe("2763: the delivery timer's read of company skills", () => {
     mockOn = true;
     await refreshHubSkills();
     expect(kept()).toEqual(["review"]);
+  });
+
+  it("with Ask me first it keeps the version in use", async () => {
+    mockMode = "ask";
+    row.version = 2;
+    await refreshHubSkills();
+    expect(offeredHubSkills(stateDir).map((s) => s.version)).toEqual([1]);
+    mockMode = "auto";
+    await refreshHubSkills();
+    expect(offeredHubSkills(stateDir).map((s) => s.version)).toEqual([2]);
   });
 
   it("drops it once the Hub is unlinked", async () => {

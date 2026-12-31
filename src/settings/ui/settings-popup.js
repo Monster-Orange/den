@@ -571,9 +571,12 @@ document.addEventListener("dn:action", async (e) => {
 
 async function refreshRow(id) {
   const { ctx } = await ready();
-  const r = shell()
-    .settings()
-    .find((x) => [x.id, `${x.id}|`, `${x.id}.`].some((k) => id.startsWith(k)));
+  const all = shell().settings();
+  const r =
+    all.find((x) => x.id === id.split("|")[0]) ??
+    all.find((x) =>
+      [x.id, `${x.id}|`, `${x.id}.`].some((k) => id.startsWith(k)),
+    );
   if (!r || !shellOf(r)) return null;
   const rows = await kitRowOf(r, ctx);
   const readOnly = await viewerReadOnly();
@@ -581,10 +584,16 @@ async function refreshRow(id) {
     .flat()
     .find((x) => x?.id === id);
   if (next?.refresh) return next;
+  if (next?.settle) return loadingRow(id) ? next : null;
   drawn.set(r.id, rows);
   void redrawPane();
   return null;
 }
+
+const loadingRow = (id) =>
+  nav
+    ?.dialog?.()
+    ?.querySelector(`[data-dn-row="action"][data-entry="${CSS.escape(id)}"]`);
 
 const redrawPane = latestRun(() => redrawNow());
 

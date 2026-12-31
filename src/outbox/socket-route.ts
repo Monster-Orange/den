@@ -1,16 +1,18 @@
 import * as net from "node:net";
-import type { HandOver, Route } from "./outbox.js";
+import type { HandOver, Route, Lost } from "./outbox.js";
 import type { SessionSocket } from "./session-files.js";
 
 export type SocketDeps = {
   locate(agent: string): SessionSocket | null;
-  hasId(agent: string, id: string): Promise<boolean>;
+  hasId(agent: string, id: string): Promise<boolean | null>;
   copies?(agent: string, id: string): Promise<number>;
   countText?(agent: string, text: string, afterMs: number): Promise<number>;
   queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   queuedText?(agent: string, text: string, sinceMs: number): Promise<number>;
   held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
   takenBack?(agent: string, id: string): Promise<boolean>;
+  lost?(agent: string, sinceMs: number): Promise<Lost>;
+  launch?(agent: string): string;
   running(agent: string): Promise<boolean>;
   idle?(agent: string): Promise<boolean>;
   settleMs?: number;
@@ -57,7 +59,7 @@ export const socketRoute = (deps: SocketDeps): Route => ({
     const ok = await writeLines(session.path, lines, deps.settleMs ?? 300, deps.timeoutMs ?? 3000);
     return ok ? { ok: true } : { ok: false, reason: "socket-unreachable" };
   },
-  async seen(agent: string, id: string): Promise<boolean> {
+  async seen(agent: string, id: string): Promise<boolean | null> {
     return deps.hasId(agent, id);
   },
   ...(deps.countText
@@ -72,6 +74,8 @@ export const socketRoute = (deps: SocketDeps): Route => ({
           !(await deps.idle?.(agent)) && (await deps.queuedText!(agent, text, sinceMs)) > 0,
       }
     : {}),
+  ...(deps.launch ? { launch: (agent: string) => deps.launch!(agent) } : {}),
+  ...(deps.lost ? { lost: (agent: string, sinceMs: number) => deps.lost!(agent, sinceMs) } : {}),
   ...(deps.takenBack ? { takenBack: (agent: string, id: string) => deps.takenBack!(agent, id) } : {}),
   ...(deps.held ? { held: (agent: string, id: string, sinceMs?: number) => deps.held!(agent, id, sinceMs) } : {}),
   ...(deps.queued ? { queued: (agent: string, id: string, sinceMs?: number) => deps.queued!(agent, id, sinceMs) } : {}),

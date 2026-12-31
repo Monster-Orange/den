@@ -306,7 +306,7 @@ export async function agentInputState(
   id: string,
   waiting: ReadonlySet<string> = new Set(),
   quietMs = 3000,
-  o: { overSocket?: boolean } = {},
+  o: { overSocket?: boolean; handOver?: boolean } = {},
 ): Promise<"missing" | "stopped" | "busy" | "idle"> {
   const rec = readRecord(d.stateDir(), id);
   if (!rec || isServerScope(rec.workspace)) return "missing";
@@ -348,7 +348,11 @@ export async function inputState(
   rec: AgentRecord,
   waiting: ReadonlySet<string>,
   quietMs: number,
-  o: { promptCheck?: boolean; overSocket?: boolean } = {},
+  o: {
+    promptCheck?: boolean;
+    overSocket?: boolean;
+    handOver?: boolean;
+  } = {},
 ): Promise<"missing" | "stopped" | "busy" | "idle"> {
   const id = rec.id;
   try {
@@ -377,6 +381,17 @@ export async function inputState(
       clearDraft(sid);
       draftHeld.delete(id);
       return "stopped";
+    }
+    if (o.overSocket && o.handOver !== false) {
+      draftHeld.delete(id);
+      if (screen === "dialog") return busy(id, "dialog");
+      if (waiting.has(id)) return busy(id, "waiting");
+      if (o.handOver) return idle(id);
+      const turn = await agentTurnBusy(d, rec);
+      if (turn === true) return busy(id, "turn");
+      if (turn === null && !(await outputQuiet(d, rec.session.id, quietMs)))
+        return busy(id, "recent_output");
+      return idle(id);
     }
     if (o.promptCheck !== false) {
       if (draftPending(sid) && inputLineBlank(out, getRuntime(rec.runtime)))

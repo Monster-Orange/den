@@ -1,4 +1,5 @@
 import { personasPane } from "/persona-pane.js";
+import { hubSkillWaitsRow } from "/settings/ui/settings-ui-hub-skill-waits.js";
 import { L, distRow, seg } from "./settings-common.js";
 import { AGENT_LIMIT_ROWS } from "./settings-rows-agent-limits.js";
 import { SIGNIN_ROWS } from "./settings-rows-signin.js";
@@ -741,7 +742,7 @@ export const AGENT_ROWS = [
     category: "hub",
     label: "Skills from Hub",
     description:
-      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is given only once your company's Owner or Admin has approved it on Hub. Off, Den fetches none and gives none.",
+      "On, the default once you link a Hub: Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version with code reaches agents once an Owner or Admin approves its code on Hub. Off, Den fetches none and gives none.",
     keywords: ["hub", "skills", "company", "agents"],
     scope: "user",
     keys: ["hub_skills"],
@@ -752,19 +753,34 @@ export const AGENT_ROWS = [
   {
     id: "agents.hub_new_text_versions",
     category: "hub",
-    label: "New text versions",
+    label: "New versions",
     description:
-      "What Den does with a newer approved version of a shared persona's text. Use them when they're approved: an agent takes it at its next start. Ask me first: Den holds the agent on the version it has until you allow the new one. A version that asks for more permission always waits for you. __DEN_CLI__ config hub.new_text_versions=auto",
-    keywords: ["hub", "persona", "text", "versions", "update", "approve"],
+      "What Den does with a newer approved version of a shared persona or skill. Use them when they're approved: an agent takes it at its next start. Ask me first: agents keep the version they have until you allow the new one, text or code. __DEN_CLI__ config hub.new_text_versions=auto",
+    keywords: ["hub", "persona", "skill", "text", "versions", "update", "approve"],
     scope: "user",
     keys: ["hub_new_text_versions"],
-    control: seg([
-      { value: "auto", label: "Use them when they're approved" },
+    control: seg(() => [
+      {
+        value: "auto",
+        label: "Use them when they're approved",
+        tags: [L("set.ui.default", "Default")],
+      },
       { value: "ask", label: "Ask me first" },
     ]),
     read: (ctx) => ctx.data.hub_new_text_versions ?? "auto",
     write: (v, ctx) =>
       ctx.post({ hub_new_text_versions: v === "ask" ? "ask" : null }),
+  },
+  {
+    id: "agents.hub_skill_waits",
+    category: "hub",
+    label: "Skill versions waiting",
+    description:
+      "Skill versions from Hub that wait for your Allow, or for approval on Hub.",
+    keywords: ["hub", "skills", "versions", "waiting", "allow", "approve"],
+    scope: "user",
+    control: { type: "custom", render: hubSkillWaitsRow },
+    read: () => null,
   },
   {
     id: "agents.hub_delivery_max_queue_days",

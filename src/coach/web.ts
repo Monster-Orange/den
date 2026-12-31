@@ -43,6 +43,9 @@ import {
 } from "./findings.js";
 import { improvedOf } from "./improved.js";
 import { runCoach } from "./run.js";
+import { githubWatcher } from "../github/github-watch-service.js";
+import { coachReleases } from "./measures/release-repos.js";
+import { IDLE_MINUTES, readMeasures } from "./measures/rollup.js";
 import { coachPageOf } from "./coach-routes.js";
 import {
   nextRunAt,
@@ -358,6 +361,7 @@ function routeDeps(look: Lookups): CoachRouteDeps {
             stateDir: getStateDir(),
             settings: coachSettingsNow(),
             ...(progress ? { progress } : {}),
+            releases: coachReleases(() => !githubWatcher().paused()),
           }),
         (report) => {
           const open = openFindings(getStateDir(), report.findings ?? []).map(
@@ -396,6 +400,7 @@ function routeDeps(look: Lookups): CoachRouteDeps {
     running: look.coachAgentRunning,
     told: coachToldLog(getStateDir),
     landed: lineLanded,
+    measures: () => readMeasures(getStateDir()),
     nextAt: () =>
       nextRunAt(Date.now(), coachSettingsNow().run_at ?? DEFAULT_RUN_AT),
     turnOn: () => {
@@ -470,6 +475,7 @@ export function createCoachWeb(host: CoachWebHost) {
         return {
           enabled: c?.enabled !== false,
           run_at: c?.run_at ?? DEFAULT_RUN_AT,
+          idle_minutes: c?.idle_minutes ?? IDLE_MINUTES,
         };
       } catch {
         return null;

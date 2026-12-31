@@ -16,3 +16,7 @@ tests/unit/agents/trust-prompt-capture.test.ts.
 - `5-input-prompt-named.raw`: the input prompt of a Claude Code 2.1.353 started
   with `--name`, which prints the name in the box's top line. Raw terminal
   bytes, not a `tmux` capture; the folder and the plan were replaced.
+- `6-old-frame-under-box.raw`: the last 40 KB of a Claude Code 2.1.358
+  recording on a 40-row terminal, an older frame left below the input box and
+  a message typed at the end (issue 2886). Raw terminal bytes; the temp folder
+  and the session id were replaced.
