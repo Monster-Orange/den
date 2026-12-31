@@ -98,6 +98,7 @@ export type OutboxOptions = {
   watchCopiesMs?: number;
   heldGraceMs?: number;
   onFailed?: (agent: string, msg: OutboxMsg) => void;
+  onRefused?: (agent: string, waiting: OutboxMsg[]) => void;
   incarnation?: (agent: string) => string | undefined;
   receiverState?: (agent: string) => string | undefined;
 };
@@ -233,7 +234,7 @@ const attempt = async (
 const noteBlocked = async (c: Ctx, agent: string, id: string, route: Route): Promise<void> => {
   const why = (await route.blocked?.(agent)) ?? undefined;
   const msg = c.book.read(agent, id);
-  if (!msg || msg.detail === why) return;
+  if (!msg || msg.detail === why || (why === undefined && msg.detail === REFUSED)) return;
   c.book.patch(agent, id, (m) => {
     if (why === undefined) delete m.detail;
     else m.detail = why;
@@ -246,7 +247,7 @@ const noteBlockedBy = async (c: Ctx, agent: string, id: string): Promise<void> =
     if ((await r.blocked(agent)) !== undefined) return noteBlocked(c, agent, id, r);
   }
   const msg = c.book.read(agent, id);
-  if (msg?.detail !== undefined) c.book.patch(agent, id, (m) => void delete m.detail);
+  if (msg?.detail !== undefined && msg.detail !== REFUSED) c.book.patch(agent, id, (m) => void delete m.detail);
 };
 
 const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean): Promise<void> => {
@@ -297,7 +298,10 @@ const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean):
       delete m.route;
       delete m.handedAt;
     });
-    if (res.later) return;
+    if (res.later) {
+      if (res.reason === "typing-refused") book.patch(agent, id, (m) => void (m.detail = REFUSED));
+      return;
+    }
     if (!res.keepRoute) broken.mark(agent, route.id, res.reason);
     lastReason = res.reason;
   }
@@ -685,6 +689,7 @@ export const createOutbox = (opts: OutboxOptions) => {
     if (going) return going;
     const p = run(agent)
       .then(() => shareDetail(c, agent))
+      .then(() => opts.onRefused?.(agent, book.status(agent).filter((m) => m.state === "waiting" && m.detail === REFUSED)))
       .then(() => auditCopies(c, agent, opts.watchCopiesMs ?? DEFAULT_WATCH_COPIES_MS))
       .then(() => keep.prune(agent))
       .finally(() => void running.delete(agent));

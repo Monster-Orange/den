@@ -63,3 +63,41 @@ export function failedBell(
     link: agentPagePath(rec.workspace, agent),
   });
 }
+
+const rang = new Map<string, number>();
+
+export function waitingBell(
+  agent: string,
+  waiting: OutboxMsg[],
+  o: {
+    store: Pick<NotificationStore, "add" | "withdraw">;
+    recOf: (id: string) => AgentRecord | null;
+    now: number;
+    afterMs: number;
+  },
+): void {
+  const subject = `record:message-waiting:${agent}`;
+  const n = waiting.length;
+  if (!n) {
+    rang.delete(agent);
+    o.store.withdraw(subject, "service");
+    return;
+  }
+  const waited = o.now - Math.min(...waiting.map((m) => m.createdAt));
+  const last = rang.get(agent);
+  if (waited < o.afterMs || (last !== undefined && o.now - last < 60_000))
+    return;
+  const rec = o.recOf(agent);
+  if (!rec) return;
+  rang.set(agent, o.now);
+  const name = rec.displayName || rec.persona || agent;
+  const m = Math.max(1, Math.round(waited / 60_000));
+  o.store.add({
+    kind: "service",
+    subject,
+    scope: `workspace/${rec.workspace}`,
+    text: `${name}: ${n} message${n === 1 ? " waits" : "s wait"} for ${m} min. Waiting: the agent isn't at its prompt`,
+    msg: { key: "bell.m.notAtPrompt", vars: { name, n, m } },
+    link: agentPagePath(rec.workspace, agent),
+  });
+}

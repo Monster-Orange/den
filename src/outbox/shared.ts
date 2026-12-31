@@ -39,6 +39,13 @@ export const onOutboxFailed = (hook: FailedHook): void => {
   failedHook = hook;
 };
 
+type RefusedHook = (d: AgentsResolved, agent: string, waiting: OutboxMsg[]) => void;
+let refusedHook: RefusedHook | undefined;
+
+export const onOutboxRefused = (hook: RefusedHook): void => {
+  refusedHook = hook;
+};
+
 const build = (d: AgentsResolved, home: string) => {
   const files = outboxFiles(d.stateDir());
   const store = fileStore(files.messages);
@@ -118,6 +125,7 @@ const build = (d: AgentsResolved, home: string) => {
       })(agent, msg);
       failedHook?.(d, agent, msg);
     },
+    onRefused: (agent, waiting) => refusedHook?.(d, agent, waiting),
     incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
     receiverState: (agent) => lastState.get(agent),
     routes: outboxRoutes({

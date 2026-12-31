@@ -31,6 +31,7 @@ config and manifest changes a distribution must make to move to it under
 - A Hub message no longer reaches an agent twice when Den stops in the middle of delivering it (issue 2886).
 - A file watch no longer misses a file written at the moment of the ask (issue 2195).
 - Messages held for a permission dialog now arrive after the dialog is closed, and Den recognises the folder trust screen of Claude Code 2.1.358 (issue 2886).
+- A message that Den tries to type and can't send now records why and rings the bell, instead of waiting without a word (issue 2886).
 
 ## [0.4.132] - unreleased
 
