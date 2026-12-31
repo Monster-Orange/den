@@ -26,6 +26,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Bell lines for undelivered messages, held agents and app feeds now show in Spanish and Japanese, not only English (issue 2886).
 - A message to a Claude agent that Den can't confirm now ends as failed, "could not confirm", instead of staying "sent, not confirmed" (issue 2886).
 - Messages waiting for a stopped agent whose runtime Den can't find on this machine now fail with that reason and ring the bell, instead of waiting without end (issue 2886).
 - A message Den typed into a Claude agent's input box is now sent. On a terminal shorter than 60 rows, an old screen could stay under the box in Den's reading, so Den never pressed Enter (issue 2886).
