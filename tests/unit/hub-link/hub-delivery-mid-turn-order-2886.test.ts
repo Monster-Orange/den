@@ -40,7 +40,7 @@ function rig(turn: Turn, fate: (n: string, handover: number) => boolean) {
         available: async () => true,
         restarted: async () => false,
         handOver: async (_a: string, id: string, text: string) => {
-          const n = /notice number (\d)/.exec(text)![1]!;
+          const n = /n=(\d)/.exec(text)![1]!;
           handovers.set(n, (handovers.get(n) ?? 0) + 1);
           if (fate(n, handovers.get(n)!)) {
             got.push(n);
@@ -92,7 +92,7 @@ function rig(turn: Turn, fate: (n: string, handover: number) => boolean) {
         agent: "ag-1",
         project: "web",
         origin: "Den GitHub watch",
-        text: `notice number ${n} is ready`,
+        text: `n=${n}`,
         at: now,
       }),
     );
