@@ -69,7 +69,11 @@ const CONVERSATION = {
 
 type Waiting = { why: string; what?: string } | null;
 
-async function open(engine: Engine, state: { waiting: Waiting }) {
+async function open(
+  engine: Engine,
+  state: { waiting: Waiting },
+  prepare: (p: Page) => Promise<void> = async () => {},
+) {
   const ctx = await browsers.get(engine)!.newContext({
     viewport: { width: 390, height: 664 },
     hasTouch: true,
@@ -102,6 +106,7 @@ async function open(engine: Engine, state: { waiting: Waiting }) {
   );
   const framed = (text: string) =>
     new Promise<void>((done) => waiting.set(text, done));
+  await prepare(p);
   await p.goto(`${s.base}/agents`);
   await p.locator(`#agl [data-id="${sid}"]`).tap();
   await p.locator(`[data-id="${sid}"] form textarea`).waitFor();
@@ -234,6 +239,48 @@ describe.each(ENGINES)("issue 302: a request above the box: %s", (engine) => {
     state.waiting = null;
     await c.waitFor({ state: "detached" });
     expect(await p.locator(`${pane()} [data-agcard="keys"]`).count()).toBe(0);
+  }, 90_000);
+
+  it("keeps the card's keys off until the terminal can take them, so no tap is lost", async () => {
+    if (!browsers.size) return;
+    const state = { waiting: { why: "permission", what: "Bash" } as Waiting };
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    let arrived = () => {};
+    const two = new Promise<void>((done) => (arrived = done));
+    const { p } = await open(engine, state, async (page) => {
+      await page.routeWebSocket(/\/io(\?|$)/, async (ws) => {
+        await held;
+        const server = ws.connectToServer();
+        ws.onMessage((m) => {
+          if (m.toString() === "2") arrived();
+          server.send(m);
+        });
+      });
+    });
+    contexts.push(p);
+    const keys = p.locator(`${pane()} [data-agcard="keys"] button`);
+    const off = () =>
+      keys.evaluateAll((all) =>
+        all.map((b) => (b as HTMLButtonElement).disabled),
+      );
+    try {
+      await card(p, "terminal").locator('[data-agcard="answer"]').tap();
+      await p
+        .locator(`${pane()} [data-agcard="keys"] [data-key="1"]`)
+        .waitFor();
+      await p.locator(`${pane()} [data-term] textarea`).waitFor({
+        state: "attached",
+      });
+      expect(await off()).toEqual(Array(7).fill(true));
+    } finally {
+      release();
+    }
+    const key = p.locator(`${pane()} [data-agcard="keys"] [data-key="2"]`);
+    await key.and(p.locator(":enabled")).waitFor();
+    expect(await off()).toEqual(Array(7).fill(false));
+    await key.tap();
+    await two;
   }, 90_000);
 
   it("ends a cut question with an ellipsis, never as if it were whole", async () => {
@@ -461,8 +508,9 @@ describe.each(ENGINES)("issue 302: the mock's look: %s", (engine) => {
         inTerminal: !!e.closest("[data-term]"),
         aboveBox:
           e.getBoundingClientRect().bottom <=
-          e.parentElement!.querySelector("form textarea")!.getBoundingClientRect()
-            .top,
+          e
+            .parentElement!.querySelector("form textarea")!
+            .getBoundingClientRect().top,
         mono: getComputedStyle(e).fontFamily.includes("mono"),
       })),
     ).toEqual({ inTerminal: false, aboveBox: true, mono: false });

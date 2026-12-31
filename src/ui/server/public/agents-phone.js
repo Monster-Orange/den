@@ -1,7 +1,7 @@
 import { esc, rowOf, st, t } from "/agents-core.js";
 import { TERM_KEYS, termKeySeq } from "/term-input.js";
 import { TWO_SCREENS, twoScreens, watchKeyboard } from "/phone-screen.js";
-import { refit } from "/agents-term.js";
+import { keysReady, refit } from "/agents-term.js";
 import { paintPhoneBar } from "/phone-bar.js";
 import { paintReading } from "/agent-read.js";
 import { paintCard } from "/agent-card.js";
@@ -87,13 +87,6 @@ document.addEventListener("click", (e) => {
   if (b) phoneBack(b.closest(".pane")?.dataset.id);
 });
 watchKeyboard();
-
-const keysReady = (p) =>
-  (p.keysReady ||= !!(
-    p.replayed &&
-    p.typeIn &&
-    p.sock?.readyState === WebSocket.OPEN
-  ));
 
 export function toggleTermKeys(p) {
   if (!p.keys && !keysReady(p)) {
