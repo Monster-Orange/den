@@ -26,8 +26,12 @@ export function plainTerminalText(s: string): string {
   );
 }
 
+const CLEARS =
+  // eslint-disable-next-line no-control-regex
+  /\x1b\[[23]J|\x1bc|\x1b\[H(?:\x1b\[2K\x1b\[1B){9,}(?:\x1b\[2K)?\x1b\[H/g;
+
 // eslint-disable-next-line no-control-regex
-const CLEARS = /\x1b\[[23]J|\x1bc/g;
+const ERASED_ROW = /\x1b\[2K/g;
 
 const AFTER_MAX = 120;
 
@@ -121,6 +125,9 @@ export function screenText(
   let faint = false;
   let last = -1;
   for (const m of raw.matchAll(CLEARS)) last = m.index + m[0].length;
+  let height = SCREEN_ROWS;
+  for (const m of output.matchAll(CLEARS))
+    height = m[0].match(ERASED_ROW)?.length ?? height;
   if (last >= 0) raw = raw.slice(last);
   const lines: string[][] = [[]];
   let row = 0;
@@ -171,7 +178,7 @@ export function screenText(
             break;
           case "H":
           case "f":
-            row = Math.max(0, lines.length - SCREEN_ROWS) + n - 1;
+            row = Math.max(0, lines.length - height) + n - 1;
             col = (nums[1] > 0 ? nums[1] : 1) - 1;
             break;
           case "m":
@@ -204,7 +211,7 @@ export function screenText(
         i = chars[j] === "\x1b" ? j + 1 : j;
         continue;
       }
-      i++;
+      i += next === "(" || next === ")" ? 2 : 1;
       continue;
     }
     if (ch === "\n") {
@@ -224,7 +231,7 @@ export function screenText(
   }
   const out = lines.map((l) => l.join("").replace(/\s+$/u, ""));
   while (out.length && !out[out.length - 1]) out.pop();
-  return out.slice(-SCREEN_ROWS).join("\n");
+  return out.slice(-height).join("\n");
 }
 
 export interface TypingScreen {

@@ -44,6 +44,8 @@
       "src/ui/server/outbox-bell.ts"
     ],
     "tests/unit/server/agent-held-302.browser.test.ts": [
+      "src/page-frame/ui/allow-choice.js",
+      "src/page-kit/ui/dialog-den.js",
       "src/ui/server/public/agent-card.js",
       "src/ui/server/public/agents-phone.js",
       "src/page-frame/ui/shell.js"
@@ -2130,6 +2132,7 @@
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-reads-card-link-3424.browser.test.ts",
@@ -4681,6 +4684,7 @@
       "run": [
         "tests/unit/agents/agent-input-state.test.ts",
         "tests/unit/agents/input-box-3168.test.ts",
+        "tests/unit/agents/old-frame-2886.test.ts",
         "tests/unit/agents/question-screen-3182.test.ts",
         "tests/unit/agents/screen-rules.test.ts",
         "tests/unit/agents/trust-prompt-capture.test.ts"
@@ -6037,7 +6041,9 @@
     },
     {
       "when": [
+        "src/page-frame/ui/allow-choice.js",
         "src/page-frame/ui/shell.js",
+        "src/page-kit/ui/dialog-den.js",
         "src/ui/server/public/agent-card.js",
         "src/ui/server/public/agents-phone.js"
       ],
