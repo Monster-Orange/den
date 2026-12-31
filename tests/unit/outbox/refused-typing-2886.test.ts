@@ -129,4 +129,39 @@ describe("issue 2886: the bell for a refused message", () => {
     bell(store, []);
     expect(keys(store)).toEqual([]);
   });
+
+  it("stays silent while the agent works or is stopped", () => {
+    const store = new NotificationStore(dir, () => new Date(clock));
+    const ring = (quiet: boolean) =>
+      waitingBell("s9", waiting(clock - 61_000), {
+        store,
+        recOf: () =>
+          ({ id: "s9", workspace: "north" }) as unknown as AgentRecord,
+        now: clock,
+        afterMs: 60_000,
+        quiet,
+      });
+    ring(true);
+    expect(keys(store)).toEqual([]);
+    ring(false);
+    expect(keys(store)).toEqual([
+      ["bell.m.notAtPrompt", "record:message-waiting:s9"],
+    ]);
+  });
+
+  it("looks for a bell to remove once, not on every tick", () => {
+    let removals = 0;
+    const store = {
+      add: () => null,
+      withdraw: () => (removals++, false),
+    };
+    for (let i = 0; i < 3; i++)
+      waitingBell("s10", [], {
+        store,
+        recOf: () => null,
+        now: clock,
+        afterMs: 0,
+      });
+    expect(removals).toBe(1);
+  });
 });

@@ -65,6 +65,7 @@ export function failedBell(
 }
 
 const rang = new Map<string, number>();
+const cleared = new Set<string>();
 
 export function waitingBell(
   agent: string,
@@ -74,15 +75,18 @@ export function waitingBell(
     recOf: (id: string) => AgentRecord | null;
     now: number;
     afterMs: number;
+    quiet?: boolean;
   },
 ): void {
   const subject = `record:message-waiting:${agent}`;
   const n = waiting.length;
   if (!n) {
-    rang.delete(agent);
-    o.store.withdraw(subject, "service");
+    if (rang.delete(agent) || !cleared.has(agent))
+      o.store.withdraw(subject, "service");
+    cleared.add(agent);
     return;
   }
+  if (o.quiet) return;
   const waited = o.now - Math.min(...waiting.map((m) => m.createdAt));
   const last = rang.get(agent);
   if (waited < o.afterMs || (last !== undefined && o.now - last < 60_000))
