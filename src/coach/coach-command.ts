@@ -1,3 +1,4 @@
+import { coachReleases } from "./measures/release-repos.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import type { CoachReport } from "./breakdown.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
@@ -142,6 +143,7 @@ export async function cmdCoach(
         stateDir,
         settings,
         now: (deps.now ?? Date.now)(),
+        ...(deps.records ? {} : { releases: coachReleases(() => true) }),
         ...(deps.records ? { records: deps.records } : {}),
         ...(deps.source ? { source: deps.source } : {}),
         ...(deps.rotateAfter ? { rotateAfter: deps.rotateAfter } : {}),

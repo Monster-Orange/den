@@ -80,7 +80,7 @@ import {
   type AgentRow,
 } from "../agents/agent-ops.js";
 import { standingOf } from "../agents/standing-row.js";
-import { marksOf, rowFacts } from "../agents/rows-facts.js";
+import { marksOf, rowFacts, type RowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
 import { answerReplay, claudePane } from "./replay-end.js";
@@ -363,7 +363,7 @@ function tellViewers(id: string): void {
   for (const v of set) if (v.open) v.send(frame);
 }
 
-export interface ListedSession extends BlockedRow {
+export interface ListedSession extends BlockedRow, Pick<RowFacts, "messages"> {
   id: string;
   place?: number;
   name: string;
