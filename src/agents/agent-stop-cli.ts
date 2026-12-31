@@ -212,7 +212,7 @@ export async function runAgentStop(
 
   const finish = async (e: AgentStopEntry): Promise<void> => {
     const rec = agentRecord(d, e.agent, e.project);
-    if (!rec.stoppedAt) {
+    if (!rec.stoppedAt || rec.relaunchOwed) {
       const s = await stopAgent(d, e.agent, e.project, { wait: true });
       if (s.stillStopping) {
         failed.push({

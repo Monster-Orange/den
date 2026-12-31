@@ -1,3 +1,4 @@
+import { rowMessages, type RowMessages } from "../outbox/row.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { readRotateFile } from "../shared/agents/rotate-settings.js";
 import { savedWork } from "./saved-work.js";
@@ -15,6 +16,7 @@ export interface RowFacts {
   ends?: true;
   loses?: string[];
   ended?: { why: "pr_done"; prs: string[] };
+  messages?: RowMessages;
 }
 
 export function marksOf(stateDir: string) {
@@ -30,6 +32,8 @@ export function rowFacts(
 ): RowFacts {
   const running = row.state === "running";
   const out: RowFacts = {};
+  const messages = rowMessages(stateDir)(rec.id);
+  if (messages) out.messages = messages;
   if (rec.endedBy && rec.endedBy.stoppedAt === rec.stoppedAt)
     out.ended = { why: rec.endedBy.why, prs: rec.endedBy.prs };
   if (!running) {

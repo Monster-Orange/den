@@ -115,6 +115,8 @@ export async function agentUsage(
     env?: NodeJS.ProcessEnv;
     source?: (runtime: string) => UsageSource | undefined;
     prState?: PrStateCheck;
+    stateDir?: string;
+    records?: readonly AgentRecord[];
   } = {},
 ): Promise<AgentUsageRow[]> {
   const pick = opts.source ?? sourceFor;
@@ -137,7 +139,12 @@ export async function agentUsage(
       });
       continue;
     }
-    if (!rec.resumeToken) {
+    const joined = await src.agentSessions?.(rec, {
+      records: opts.records ?? records,
+      stateDir: opts.stateDir,
+      env: opts.env,
+    });
+    if (!joined && !rec.resumeToken) {
       rows.push({
         ...base,
         why: "no conversation id to join on",
@@ -146,12 +153,13 @@ export async function agentUsage(
       });
       continue;
     }
-    const files = src.agentFiles(rec.resumeToken, opts.env);
+    const files =
+      joined?.files ?? src.agentFiles(rec.resumeToken ?? "", opts.env);
     const stats = await Promise.all(files.map((f) => src.mine(f)));
     if (!stats.length) {
       rows.push({
         ...base,
-        why: "no transcript found",
+        why: joined?.why ?? "no transcript found",
         transcripts: 0,
         attributed: false,
       });

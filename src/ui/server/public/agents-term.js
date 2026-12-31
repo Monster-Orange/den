@@ -256,10 +256,18 @@ function connect(p) {
   return (st.viewsReady ?? Promise.resolve()).then(() => p.conn?.connect());
 }
 
+export const keysReady = (p) =>
+  (p.keysReady ||= !!(
+    p.replayed &&
+    p.typeIn &&
+    p.sock?.readyState === WebSocket.OPEN
+  ));
+
 function paneText(p, msg) {
   if (msg?.type === "caught-up") {
     p.replayed = true;
     p.askedKeys?.();
+    p.cardKeys?.();
   }
   if (msg?.type === "size") {
     if (Number.isInteger(msg.cols) && Number.isInteger(msg.rows)) {

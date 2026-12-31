@@ -148,6 +148,13 @@ async function menuOf(p: Page, id: string): Promise<string[]> {
   return items;
 }
 
+function withoutSigninIds(log: string): string {
+  const said = log.matchAll(
+    /signin-request (?:start|end) ([A-Za-z0-9_-]{16,}):/g,
+  );
+  return [...said].reduce((text, [, id]) => text.split(id!).join(""), log);
+}
+
 describe("stopped agents on the Agents page (AG-14, D37)", () => {
   it("are listed one line each: a hollow dot, the name, a chip, when; Resume and ⋯", async () => {
     if (skip()) return;
@@ -765,7 +772,11 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
         timeout: 20_000,
       });
       await shown(p);
-      await btn(p, "scout").tap();
+      const openFromMenu = async () => {
+        await row(p, "scout").locator('[data-act="row-more"]').tap();
+        await p.getByRole("menuitem", { name: "Details" }).tap();
+      };
+      await openFromMenu();
       await det(p).waitFor();
       expect(await det(p).getAttribute("class")).toContain("den-sheet");
       const box = (await det(p).boundingBox())!;
@@ -777,7 +788,7 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       await p.locator(".den-svp-scrim").tap({ position: { x: 10, y: 10 } });
       await det(p).waitFor({ state: "detached" });
       for (let i = 0; i < 6; i++) {
-        await btn(p, "scout").tap();
+        await openFromMenu();
         await det(p).waitFor();
         await p.locator(".den-svp-scrim").tap({ position: { x: 10, y: 10 } });
         await det(p).waitFor({ state: "detached" });
@@ -954,8 +965,16 @@ describe("Remove all stopped (AG-14.1b)", () => {
 
   it("asked for no admin password", () => {
     if (skip()) return;
-    expect(s!.log()).not.toMatch(/sudo/i);
+    expect(withoutSigninIds(s!.log())).not.toMatch(/sudo/i);
     expect(fs.existsSync(s!.ran)).toBe(false);
+  });
+
+  it("still sees sudo in a log once the random sign-in ids are out", () => {
+    const id = "-1S3k6MlSUdogi8j";
+    const log = `signin-request start ${id}: opened\nsignin-request end ${id}: approved\n`;
+    expect(withoutSigninIds(log)).not.toMatch(/sudo/i);
+    for (const line of ["sudo rm -rf /tmp/x", "SUDO_ASKPASS=/tmp/ask"])
+      expect(withoutSigninIds(`${log}${line}\n`)).toMatch(/sudo/i);
   });
 });
 

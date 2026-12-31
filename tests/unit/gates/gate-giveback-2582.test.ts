@@ -13,7 +13,9 @@ import { GateNotices } from "../../../src/gate/gate-notices.js";
 import type { Delivery } from "../../../src/hub-link/hub-delivery.js";
 
 const tmps: string[] = [];
+const OWN_PID = Object.getOwnPropertyDescriptor(process, "pid")!;
 afterEach(() => {
+  Object.defineProperty(process, "pid", OWN_PID);
   for (const d of tmps.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
 });
@@ -28,6 +30,7 @@ const REC = {
 } as unknown as NonNullable<ReturnType<GroupOps["record"]>>;
 
 function rig(o: { idle?: boolean; lead?: string } = {}) {
+  Object.defineProperty(process, "pid", { ...OWN_PID, value: PGID - 1 });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-gate2582-"));
   tmps.push(dir);
   const box = { now: T0, idle: o.idle ?? true };

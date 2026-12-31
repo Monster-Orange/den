@@ -7,6 +7,7 @@ export const clauses = [
 export const timeoutMs = 180000;
 const ID = "gate-249-bound";
 const SERVER = "server";
+const HUB_CALL = "/hubmcp hub_whoami {}";
 
 async function rows(ctx) {
   const r = await ctx.api("/api/sessions").catch(() => ({}));
@@ -34,6 +35,7 @@ export async function run(ctx, s) {
   const r = { ...s };
   const a = ctx.agent(ID);
   await a.exit();
+  a.line(HUB_CALL);
   r.boundMs = await ctx.until(
     async () =>
       (await rowOf(ctx, ID))?.hubBound === true &&
