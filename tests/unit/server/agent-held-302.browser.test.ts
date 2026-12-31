@@ -196,7 +196,12 @@ describe.each(ENGINES)("issue 302: a held request: %s", (engine) => {
     "shows a styled pop-up that decides with its choices module %s",
     async (how) => {
       if (!browsers.size) return;
-      const ctx = await browsers.get(engine)!.newContext();
+      const ctx = await browsers.get(engine)!.newContext({
+        viewport: { width: 390, height: 664 },
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: "reduce",
+      });
       await seeWhatsNew(ctx, s.base);
       let asked = 0;
       await ctx.route(/\/page-frame\/ui\/allow-choice\.js/, async (r) => {
@@ -204,7 +209,9 @@ describe.each(ENGINES)("issue 302: a held request: %s", (engine) => {
         if (how === "failing") await r.abort();
       });
       const page = await ctx.newPage();
-      await signInPage(page, s.stateDir, s.base, "/agents");
+      await signInPage(page, s.stateDir, s.base, "/");
+      const linked = page.locator('link[href="/persona-ui.css"]');
+      expect(await linked.count()).toBe(0);
       const popup = page.locator("#den-ap-dlg");
       for (const [verb, state] of [
         ["deny", "denied"],
@@ -216,13 +223,17 @@ describe.each(ENGINES)("issue 302: a held request: %s", (engine) => {
           window.dispatchEvent(new Event("den:approvals-poll")),
         );
         await popup.waitFor({ state: "visible", timeout: 30_000 });
-        expect(
-          await popup.locator("#den-ap-what").evaluate((el) => {
-            const look = getComputedStyle(el);
-            return [look.fontWeight, look.fontSize];
-          }),
-        ).toEqual(["600", "14.5px"]);
-        await popup.locator(`#den-ap-${verb}`).click();
+        const look = await popup.evaluate((el) => {
+          const of = (id: string) => getComputedStyle(el.querySelector(id)!);
+          return [
+            of("#den-ap-what").fontWeight,
+            of("#den-ap-what").fontSize,
+            of("#den-ap-allow").order,
+            of("#den-ap-deny").order,
+          ];
+        });
+        expect(look).toEqual(["600", "14.5px", "1", "3"]);
+        await popup.locator(`#den-ap-${verb}`).tap();
         await popup.waitFor({ state: "hidden", timeout: 30_000 });
         expect(await stateOf("maker", id)).toBe(state);
       }
