@@ -56,6 +56,27 @@ describe("issue 2886: a permission dialog closed with no hook and no key Den see
     expect(held(a)).toBe(true);
   });
 
+  it("gives a second request its own wait before reading the screen", async () => {
+    const screen = { empty: false as boolean | null };
+    const a = await marked(screen);
+    clock += 60_000;
+    await a.check();
+    screen.empty = true;
+    await a.event("s8", "north", {
+      event: "waiting",
+      why: "permission",
+      text: "Claude needs your permission to use Write",
+      what: "Write",
+      hooked: true,
+    });
+    clock += SETTLE_MS - 1;
+    await a.check();
+    expect(held(a)).toBe(true);
+    clock += 1;
+    await a.check();
+    expect(held(a)).toBe(false);
+  });
+
   it("still holds while the dialog may not be drawn yet", async () => {
     const a = await marked({ empty: true });
     clock += SETTLE_MS - 1;

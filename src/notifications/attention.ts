@@ -358,6 +358,7 @@ export class Attention {
       text,
       what,
       at: cur?.at ?? this.now(),
+      ...(ev.why === "permission" ? { askedAt: this.now() } : {}),
       mark,
       workspace,
       byHook: hooked,
@@ -669,7 +670,7 @@ export class Attention {
 
   private async dialogGone(agent: string, w: Waiting): Promise<boolean> {
     if (w.why !== "permission" || !w.byHook || w.byStatus) return false;
-    if (this.now() - w.at < SETTLE_MS) return false;
+    if (this.now() - (w.askedAt ?? w.at) < SETTLE_MS) return false;
     const empty = await this.d.promptEmpty?.(agent).catch(() => null);
     return empty === true && this.waiting.get(agent) === w;
   }
