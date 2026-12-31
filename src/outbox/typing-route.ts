@@ -24,7 +24,7 @@ export type TypingDeps = {
     text: string,
     incarnation?: string,
     deliveryId?: string,
-  ): Promise<boolean | "not-ready">;
+  ): Promise<boolean | "not-ready" | "gave-up">;
   resumable?(agent: string): boolean | Promise<boolean>;
   cannotResume?(
     agent: string,
@@ -71,6 +71,7 @@ export const typingRoute = (deps: TypingDeps): Route => ({
     if (await deps.waitingOnPerson?.(agent)) return { ok: false, reason: WAITING_ON_PERSON, later: true };
     if (state === "busy") return { ok: false, reason: "agent-busy", later: true };
     const typed = await deps.type(agent, text, incarnation, id);
+    if (typed === "gave-up") return { ok: false, reason: "could-not-confirm", keepRoute: true, final: true };
     return typed === true ? { ok: true } : { ok: false, reason: "typing-refused", later: true };
   },
   async seen(agent: string, id: string): Promise<boolean | null> {

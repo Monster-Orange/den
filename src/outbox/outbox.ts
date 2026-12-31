@@ -60,7 +60,7 @@ export type OutboxStore = {
 
 export type HandOver =
   | { ok: true }
-  | { ok: false; reason: string; later?: true; keepRoute?: true };
+  | { ok: false; reason: string; later?: true; keepRoute?: true; final?: true };
 
 export type Route = {
   id: string;
@@ -292,6 +292,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string, behind: boolean):
       if (sent?.state === "handed") await lostFor(c, agent, sent, route);
       return;
     }
+    if (res.final) return book.fail(agent, id, "could-not-confirm");
     book.patch(agent, id, (m) => {
       m.state = "waiting";
       m.handovers = 0;

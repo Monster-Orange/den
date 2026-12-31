@@ -40,12 +40,16 @@ export const typingDeps = (d: AgentsResolved): TypingDeps => ({
     const screen = rec ? await agentScreenText(d, rec) : "";
     return rec ? waitingOnPersonKind(rec.runtime, screen) : null;
   },
-  type: (agent, text, recordId, deliveryId) =>
-    typeIntoAgent(d, agent, text, {
+  type: async (agent, text, recordId, deliveryId) => {
+    let gaveUp = false;
+    const typed = await typeIntoAgent(d, agent, text, {
       onDraft: "refuse",
+      onGaveUp: () => void (gaveUp = true),
       ...(recordId ? { recordId } : {}),
       ...(deliveryId ? { deliveryId } : {}),
-    }),
+    });
+    return gaveUp ? "gave-up" : typed;
+  },
   resumable: async (agent) => {
     const rec = readRecord(d.stateDir(), agent);
     return rec
