@@ -218,16 +218,12 @@ async function serverInfo(d2) {
 }
 
 export async function coldCase(d2, sleep) {
-  const signIn = await serverInfo(d2);
-  if (signIn.status !== 200)
-    return { error: `the check could not sign in (status ${signIn.status})` };
   const list = timedList(d2);
   await sleep(PROBE_AFTER_MS);
   const probe = await serverInfo(d2);
   const cold = await list;
   return {
     cold,
-    signInMs: signIn.ms,
     coldMs: cold.ms,
     coldStatus: cold.status,
     coldProbe: {
@@ -287,6 +283,12 @@ export async function setup(ctx) {
   }
   s.home = found.home;
   s.dir = path.dirname(tplFile);
+  const signIn = await serverInfo(d2);
+  s.signInMs = signIn.ms;
+  if (signIn.status !== 200) {
+    s.error = `the check could not sign in (status ${signIn.status})`;
+    return s;
+  }
   const t = Date.now();
   try {
     seed(fs, path, crypto, s.home, s.dir, s.made);
@@ -301,12 +303,11 @@ export async function setup(ctx) {
 export async function run(ctx, s) {
   if (s.error) return { error: s.error };
   const d2 = D2S[0];
-  const r = { seed: s.seed, seedMs: s.seedMs };
+  const r = { seed: s.seed, seedMs: s.seedMs, signInMs: s.signInMs };
   if (s.seed?.status !== 0) return r;
   const info = () => serverInfo(d2);
   const { cold, ...coldTimes } = await coldCase(d2, ctx.sleep);
   Object.assign(r, coldTimes);
-  if (coldTimes.error) return r;
   const look = (body) => {
     const all = Array.isArray(body?.sessions) ? body.sessions : [];
     const seen = all.filter((x) => String(x?.agent ?? "").startsWith(PREFIX));
