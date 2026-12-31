@@ -36,6 +36,32 @@
     "tests/unit/no-untimed-sync-spawn.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-row-messages.browser.test.ts": [
+      "src/ui/server/public/agents-row-messages.js",
+      "src/ui/server/public/bell-message.js",
+      "src/outbox/row.ts",
+      "src/outbox/bell.ts",
+      "src/ui/server/outbox-bell.ts"
+    ],
+    "tests/unit/server/agent-held-302.browser.test.ts": [
+      "src/ui/server/public/agent-card.js",
+      "src/ui/server/public/agents-phone.js",
+      "src/page-frame/ui/shell.js"
+    ],
+    "tests/unit/server/agent-card-302.browser.test.ts": [
+      "src/ui/server/public/agent-card.js",
+      "src/ui/server/public/agents-phone.js"
+    ],
+    "tests/unit/server/stop-watching-3131.browser.test.ts": [
+      "src/page-frame/ui/allow-choice.js",
+      "src/approvals/stop-watch.ts",
+      "src/approvals/card-extras.ts"
+    ],
+    "tests/unit/server/coach-measures-797.browser.test.ts": [
+      "src/ui/islands/coach/measures.tsx",
+      "src/ui/islands/coach/index.tsx",
+      "src/coach/measures/rollup.ts"
+    ],
     "tests/unit/server/agent-read-302.browser.test.ts": [
       "src/ui/server/public/agent-read.js",
       "src/ui/server/public/safe-markdown.js",
@@ -1712,6 +1738,7 @@
       "when": [
         "src/gate/ui/gate-chip.js",
         "src/ui/server/public/agent-bands.js",
+        "src/ui/server/public/agent-card.js",
         "src/ui/server/public/agent-groups.js",
         "src/ui/server/public/agent-helpers.js",
         "src/ui/server/public/agent-hub-work.js",
@@ -1733,6 +1760,7 @@
         "src/ui/server/public/agents-phone.js",
         "src/ui/server/public/agents-pins.js",
         "src/ui/server/public/agents-remove-all.js",
+        "src/ui/server/public/agents-row-messages.js",
         "src/ui/server/public/agents-rows.js",
         "src/ui/server/public/agents-skills.css",
         "src/ui/server/public/agents-skills.js",
@@ -1756,7 +1784,9 @@
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -1794,6 +1824,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -2118,6 +2149,7 @@
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
@@ -2205,6 +2237,7 @@
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
@@ -2294,6 +2327,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -2493,7 +2527,9 @@
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -2531,6 +2567,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -2704,7 +2741,9 @@
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -2744,6 +2783,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -2769,6 +2809,7 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/bell.browser.test.ts",
         "tests/unit/server/bring-in.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-undo-reads.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
@@ -2887,6 +2928,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/term-touch-302.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
@@ -2925,7 +2967,9 @@
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-pairs-2592.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -2963,6 +3007,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -2986,6 +3031,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -3109,6 +3155,7 @@
         "src/shared/health/rollup-rule.js",
         "src/ui/server/public/bell-coach.js",
         "src/ui/server/public/bell-links.js",
+        "src/ui/server/public/bell-message.js",
         "src/ui/server/public/bell-row-acts.js",
         "src/ui/server/public/bell-words.js",
         "src/ui/server/public/bell.js",
@@ -3205,7 +3252,9 @@
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -3245,6 +3294,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -3274,6 +3324,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -3410,6 +3461,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/term-touch-302.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
@@ -3594,7 +3646,9 @@
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -3634,6 +3688,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -3664,6 +3719,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -3802,6 +3858,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/term-touch-302.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
@@ -3869,6 +3926,7 @@
         "tests/unit/server/agents-hub-work.browser.test.ts",
         "tests/unit/server/agents-layout.browser.test.ts",
         "tests/unit/server/agents-narrow-rows-2927.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/bell-needs-you.browser.test.ts",
         "tests/unit/server/bell-row.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
@@ -4118,6 +4176,7 @@
         "tests/unit/scripts/review-ok.test.ts",
         "tests/unit/server/agent-conversation-302.test.ts",
         "tests/unit/server/dont-ask-again-3131.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/test-infra/release-promote.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts",
         "tests/unit/version-sync.test.ts"
@@ -4235,7 +4294,9 @@
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
+        "tests/unit/server/agent-card-302.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
+        "tests/unit/server/agent-held-302.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
         "tests/unit/server/agent-pins-server.browser.test.ts",
@@ -4275,6 +4336,7 @@
         "tests/unit/server/agents-remove-dial-2224.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
+        "tests/unit/server/agents-row-messages.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
         "tests/unit/server/agents-signin.browser.test.ts",
         "tests/unit/server/agents-states-773.browser.test.ts",
@@ -4305,6 +4367,7 @@
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-improve-dialog-2757.browser.test.ts",
         "tests/unit/server/coach-improve-title-2757.browser.test.ts",
+        "tests/unit/server/coach-measures-797.browser.test.ts",
         "tests/unit/server/coach-menu-v4a.browser.test.ts",
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
@@ -4443,6 +4506,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stop-watching-3131.browser.test.ts",
         "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/term-touch-302.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
@@ -5959,8 +6023,25 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/ui/server/public/agent-card.js",
+        "src/ui/server/public/agents-phone.js"
+      ],
+      "run": ["tests/unit/server/agent-card-302.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/ui/server/agent-link-routes.ts"],
       "run": ["tests/unit/server/agent-deep-link.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/agent-card.js",
+        "src/ui/server/public/agents-phone.js"
+      ],
+      "run": ["tests/unit/server/agent-held-302.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -6352,6 +6433,17 @@
     },
     {
       "when": [
+        "src/outbox/bell.ts",
+        "src/outbox/row.ts",
+        "src/ui/server/outbox-bell.ts",
+        "src/ui/server/public/agents-row-messages.js",
+        "src/ui/server/public/bell-message.js"
+      ],
+      "run": ["tests/unit/server/agents-row-messages.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/projects/environment-manager/scope.ts",
         "src/projects/workspace-routes.ts"
       ],
@@ -6570,6 +6662,7 @@
         "src/notifications/attention.ts",
         "src/notifications/bell-post.ts",
         "src/notifications/bell-prefs.ts",
+        "src/outbox/bell.ts",
         "src/sessions/bell.ts"
       ],
       "run": ["tests/unit/server/bell.browser.test.ts"],
@@ -6649,6 +6742,15 @@
         "src/ui/islands/coach/index.tsx"
       ],
       "run": ["tests/unit/server/coach-improve-title-2757.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/measures/rollup.ts",
+        "src/ui/islands/coach/index.tsx",
+        "src/ui/islands/coach/measures.tsx"
+      ],
+      "run": ["tests/unit/server/coach-measures-797.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -8087,6 +8189,15 @@
         "src/sign-in/login-waits.ts"
       ],
       "run": ["tests/unit/server/stop-ends-wait.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/approvals/card-extras.ts",
+        "src/approvals/stop-watch.ts",
+        "src/page-frame/ui/allow-choice.js"
+      ],
+      "run": ["tests/unit/server/stop-watching-3131.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

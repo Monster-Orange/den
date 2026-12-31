@@ -1,7 +1,7 @@
 import { toolsStale } from "/agent-groups.js";
 import { helperBarButtonHtml } from "/agent-helpers.js";
 import { SERVER_WS, esc, restartKey, rowOf, st, t } from "/agents-core.js";
-import { compactingHtml, compactingTag, cwdText, hubBoundTag, instructionsTag, isStopped, linkTag, mcpStaleTag, modeTagHtml, paneName, projName, reasonCode, rotActionsHtml, rotMessage, rotationOf, rotationWhy, sessionExtra, signInTag, stateText, stateTone, stopReason, stoppedTip, subagentTag, tileHtml, whereTag, wsLinkHtml } from "/agents-rows.js";
+import { compactingHtml, compactingTag, cwdText, hubBoundTag, instructionsTag, isStopped, linkTag, mcpStaleTag, modeTagHtml, paneName, projName, reasonCode, rotActionsHtml, rotMessage, rotationOf, rotationWhy, sessionExtra, signInTag, stateTone, stopReason, stoppedTip, subagentTag, tileHtml, whereTag, wsLinkHtml } from "/agents-rows.js";
 import { fullButtonHtml } from "/agents-full-window.js";
 import { reconnectHtml } from "/agents-term.js";
 import { shownLayout } from "/agents-url.js";
@@ -62,6 +62,22 @@ function draftWaitingTag(p) {
   return `<span class="tagx" role="status" data-draft-waiting="${n}" title="${esc(t("ag.draftWaitingTip"))}">${esc(t("ag.draftWaiting", { n }))}</span>`;
 }
 
+function phoneStatus(r, ws) {
+  if (r?.kind !== "agent") return "";
+  const attn = isStopped(r)
+    ? "stopped"
+    : r.waiting && r.waitingWhy !== "input"
+      ? "needs"
+      : (r.attn ?? "idle");
+  return (
+    `<span class="phs" data-ph-status data-state-line data-attn="${esc(attn)}" data-ws="${esc(ws)}">` +
+    `<i class="phdot" aria-hidden="true"></i>` +
+    `<span data-ph-word>${esc(t(`ag.read.status.${attn}`))}</span>` +
+    `<span data-ph-lost>${esc(t("ag.read.notConnected"))}</span>` +
+    `<span> · ${esc(ws)}</span></span>`
+  );
+}
+
 function paintBar(p) {
   const r = rowOf(p.id);
   const bar = p.el.querySelector(".bar2");
@@ -78,8 +94,9 @@ function paintBar(p) {
   const where =
     (ws ? `<span class="wsn">${wsLinkHtml(ws)}</span>` : "") +
     (rest
-      ? `<span class="rt">${ws ? " · " : ""}<span class="rtx">${esc(rest)}</span><span class="phst" data-state-line> · ${esc(stateText(r.state))}</span></span>`
-      : "");
+      ? `<span class="rt">${ws ? " · " : ""}<span class="rtx">${esc(rest)}</span></span>`
+      : "") +
+    phoneStatus(r, ws);
   const tone = r ? stateTone(r) : p.exited ? "off" : "pending";
   const stop =
     r?.kind === "agent" && (r.state === "running" || r.state === "stopping")

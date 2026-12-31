@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import type { Browser, Page } from "playwright";
+import type { Browser, Page, Route } from "playwright";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import {
@@ -241,6 +241,16 @@ describe.each(
       reason: "runtime",
     });
     await p.locator(`${pane()} [data-agread="why"]:not(:empty)`).waitFor();
+    const said = await p.evaluate(
+      (runtime) =>
+        (
+          window as unknown as { denMessages: { en: Record<string, string> } }
+        ).denMessages.en["ag.read.cant"].replace("{runtime}", runtime),
+      "Claude Code",
+    );
+    expect(await p.locator(`${pane()} [data-agread="why"]`).textContent()).toBe(
+      said,
+    );
     const f = await facts(p);
     expect([f.read, f.term]).toEqual([false, true]);
     expect(await p.locator(`${pane()} [data-read]`).count()).toBe(0);
@@ -407,4 +417,129 @@ describe.each(ENGINES)("issue 302: who sent each message: %s", (engine) => {
     ]);
     expect(said).toEqual(["lost-own"]);
   }, 60_000);
+});
+
+describe.each(ENGINES)(
+  "issue 302: the phone's edges and header: %s",
+  (engine) => {
+    let p: Page;
+    beforeAll(async () => {
+      if (!browsers.size) return;
+      p = await openAgent(engine, 390, 664, {
+        supported: false,
+        reason: "runtime",
+      });
+      await p.locator(`${pane()} [data-agread="why"]:not(:empty)`).waitFor();
+    }, 60_000);
+    afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
+
+    it("keeps the message box one line on a terminal Den can't read", async () => {
+      if (!browsers.size) return;
+      const high = await p
+        .locator(`${pane()} form textarea`)
+        .evaluate((e) => e.getBoundingClientRect().height);
+      expect(high).toBeLessThanOrEqual(56);
+    }, 60_000);
+
+    it("keeps controls off the screen's edges and shows one status dot and no colour rule", async () => {
+      if (!browsers.size) return;
+      const f = await p.evaluate((sel) => {
+        const el = document.querySelector(sel)!;
+        const box = (q: string) => el.querySelector(q)!.getBoundingClientRect();
+        const bar = el.querySelector("[data-pane-bar]")!;
+        return {
+          input: box("form textarea").left >= 8,
+          send:
+            window.innerWidth - box('form button[type="submit"]').right >= 8,
+          more: (() => {
+            const glyph = document.createRange();
+            glyph.selectNodeContents(el.querySelector('[data-act="more"]')!);
+            return window.innerWidth - glyph.getBoundingClientRect().right >= 8;
+          })(),
+          dots: [...bar.querySelectorAll("*")].filter((d) => {
+            const r = d.getBoundingClientRect();
+            return (
+              r.width > 0 &&
+              r.width <= 12 &&
+              r.width === r.height &&
+              getComputedStyle(d).borderRadius === "50%"
+            );
+          }).length,
+          rule: getComputedStyle(bar).borderBottomWidth,
+        };
+      }, pane());
+      expect(f).toEqual({
+        input: true,
+        send: true,
+        more: true,
+        dots: 1,
+        rule: "1px",
+      });
+    }, 60_000);
+  },
+);
+
+describe.each(ENGINES)("issue 302: connection lost: %s", (engine) => {
+  let p: Page;
+  const posts: string[] = [];
+  beforeAll(async () => {
+    if (!browsers.size) return;
+    p = await openAgent(engine, 390, 664, PAGE_OF);
+    await p.context().route(/\/agents\/scout\/say/, (r) => {
+      posts.push("say");
+      return r.fulfill({ json: { ok: true } });
+    });
+    await p.locator(`${pane()}[data-reading] [data-agread="said"]`).waitFor();
+  }, 60_000);
+  afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
+
+  it("keeps the words on screen and in the box, and turns Send off until Den answers", async () => {
+    if (!browsers.size) return;
+    const send = p.locator(`${pane()} form button[type="submit"]`);
+    const box = p.locator(`${pane()} form textarea`);
+    const lost = p.locator(`${pane()} [data-agread="lost"]`);
+    await box.fill("still-here");
+    const down = (r: Route) => r.abort();
+    await p.context().route(/\/agents\/scout\/conversation/, down);
+    await lost.waitFor();
+    expect(await send.isDisabled()).toBe(true);
+    expect(await box.inputValue()).toBe("still-here");
+    expect(
+      await p.locator(`${pane()} [data-agread="said"]`).count(),
+    ).toBeGreaterThan(0);
+    await box.press("Meta+Enter");
+    await box.press("Control+Enter");
+    expect(posts).toEqual([]);
+    await p.context().unroute(/\/agents\/scout\/conversation/, down);
+    await lost.waitFor({ state: "detached" });
+    expect(await send.isDisabled()).toBe(false);
+    expect(await box.inputValue()).toBe("still-here");
+  }, 90_000);
+});
+
+describe.each(ENGINES)("issue 302: a folded line that is cut: %s", (engine) => {
+  let p: Page;
+  const hub = (id: string, text: string) => ({
+    id,
+    kind: "incoming",
+    text,
+    from: { kind: "hub" },
+  });
+  afterAll(() => closeBrowserSuite({ contexts: [p?.context()] }));
+
+  it("ends in an ellipsis only when words were left out", async () => {
+    if (!browsers.size) return;
+    p = await openAgent(engine, 390, 664, {
+      supported: true,
+      older: null,
+      items: [hub("0.0", "word ".repeat(30)), hub("10.0", "x".repeat(80))],
+    });
+    const line = (id: string) =>
+      p.locator(`${pane()} details[data-id="${id}"] summary`);
+    await line("10.0").waitFor();
+    const cut = (await line("0.0").textContent())!;
+    const whole = (await line("10.0").textContent())!;
+    expect(cut.endsWith("\u2026")).toBe(true);
+    expect(whole.endsWith("x".repeat(80))).toBe(true);
+  }, 90_000);
 });

@@ -147,10 +147,11 @@ async function agents(
   const p = parseArgs(where, args, { "--workspace": true, "--json": false });
   noExtra(where, p);
   const ws = workspaceFlag(where, p);
-  const recs = listRecords(d.stateDir()).filter(
-    (r) => !ws || r.workspace === ws,
-  );
+  const all = listRecords(d.stateDir());
+  const recs = all.filter((r) => !ws || r.workspace === ws);
   const rows = await agentUsage(recs, {
+    records: all,
+    stateDir: d.stateDir(),
     env: d.env,
     prState: d.prState,
   });
@@ -256,9 +257,10 @@ async function report(
   const since = now.getTime() - days * 86_400_000;
   const stats: TranscriptStats[] = [];
   for (const src of usageSources())
-    for (const f of src.files(since, d.env))
+    for (const f of src.files(since, d.env, d.stateDir()))
       stats.push(await src.mine(f, { since }));
   const rows = await agentUsage(listRecords(d.stateDir()), {
+    stateDir: d.stateDir(),
     env: d.env,
     prState: d.prState,
   });

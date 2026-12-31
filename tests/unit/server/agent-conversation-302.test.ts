@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
+import { conversationsFile } from "../../../src/shared/agents/records.js";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
@@ -35,6 +36,8 @@ type Item = {
   from?: { kind: string; name?: string };
 };
 type View = {
+  freshAt?: number;
+  handoff?: boolean;
   pending?: { id: string; state: string; reason?: string; text: string }[];
   supported: boolean;
   reason?: string;
@@ -55,11 +58,22 @@ const said = (...content: object[]) => ({
 });
 const text = (t: string) => ({ type: "text", text: t });
 
-async function api(records: object[] | null, queued: object[] = []) {
+async function api(
+  records: object[] | null,
+  queued: object[] = [],
+  why = "start",
+) {
   const r = await rig();
   const home = path.join(r.dir, "home");
   r.deps.env = { ...r.deps.env, HOME: home };
   seedScout(r.stateDir, r.wsDir("north"), home, {});
+  fs.mkdirSync(path.join(r.stateDir, "agent-files", "scout"), {
+    recursive: true,
+  });
+  fs.writeFileSync(
+    conversationsFile(r.stateDir, "scout"),
+    JSON.stringify([{ id: TOKEN, from: "2026-11-01T09:00:00.000Z", why }]),
+  );
   fs.writeFileSync(
     path.join(r.stateDir, "outbox.json"),
     JSON.stringify({ scout: queued }),
@@ -152,6 +166,21 @@ describe("issue 302: an agent's conversation as text", () => {
         redacted: true,
       },
     ]);
+  });
+
+  it("says when the conversation began, only after a fresh start", async () => {
+    const at = Date.parse("2026-11-01T09:00:00.000Z");
+    for (const [why, expected] of [
+      ["start", undefined],
+      ["bring-in", undefined],
+      ["fresh", at],
+      ["rotation", at],
+    ] as const) {
+      const get = await api([user("go")], [], why);
+      const view = (await get(ROUTE)).json;
+      expect(view.freshAt).toBe(expected);
+      expect(view.handoff).toBe(why === "rotation" ? true : undefined);
+    }
   });
 
   it("hides secrets in every kind of item before it leaves the server", async () => {

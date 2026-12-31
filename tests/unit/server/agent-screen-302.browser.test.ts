@@ -179,11 +179,9 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       const said = await p
         .locator(`[data-id="${sid}"] [data-pane-bar] > b`)
         .innerText();
-      expect(
-        await p
-          .locator(`[data-id="${sid}"] form textarea`)
-          .getAttribute("placeholder"),
-      ).toContain(said);
+      const message = p.locator(`[data-id="${sid}"] form textarea`);
+      expect(await message.getAttribute("aria-label")).toContain(said);
+      expect(await message.getAttribute("placeholder")).toBe("Message");
       const buttons = await p
         .locator(`[data-id="${sid}"] [data-pane-bar] button[data-act]`)
         .evaluateAll((els) =>
@@ -424,16 +422,15 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       expect(more!.right).toBeGreaterThanOrEqual(width - 4);
       const box = await at("form textarea");
       const send = await at("form button");
-      expect(box!.left).toBeLessThanOrEqual(3);
-      expect(send!.right).toBeGreaterThanOrEqual(width - 3);
-      for (const sel of [
-        '[data-act="back"]',
-        '[data-act="more"]',
-        "form button",
-      ]) {
+      expect(Math.abs(box!.left - 12)).toBeLessThanOrEqual(1);
+      expect(Math.abs(width - send!.right - 8)).toBeLessThanOrEqual(1);
+      for (const sel of ['[data-act="back"]', '[data-act="more"]']) {
         const r = await at(sel);
         expect(r!.bottom - r!.top).toBeLessThanOrEqual(36);
       }
+      const high = send!.bottom - send!.top;
+      expect(Math.abs(high - 44)).toBeLessThanOrEqual(1);
+      expect(Math.abs(high - (box!.bottom - box!.top))).toBeLessThanOrEqual(1);
     });
 
     it("with the keyboard up, the box and the last lines stay in view", async () => {
