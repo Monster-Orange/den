@@ -17,7 +17,12 @@ afterEach(() => {
 
 type Turn = "busy" | "idle";
 
-function rig(turn: Turn, fate: (n: string, handover: number) => boolean) {
+function rig(
+  start: Turn,
+  fate: (n: string, handover: number) => boolean,
+  route: "socket" | "typing" = "socket",
+) {
+  let turn = start;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mid-turn-2886-"));
   dirs.push(dir);
   let now = Date.parse("2026-12-30T12:00:00Z");
@@ -33,9 +38,9 @@ function rig(turn: Turn, fate: (n: string, handover: number) => boolean) {
     now: () => now,
     routes: [
       {
-        id: "socket",
-        canConfirm: true,
-        together: true,
+        id: route,
+        canConfirm: route === "socket",
+        together: route === "socket",
         ready: async () => true,
         available: async () => true,
         restarted: async () => false,
@@ -69,8 +74,8 @@ function rig(turn: Turn, fate: (n: string, handover: number) => boolean) {
     agents: {
       state: async () => "idle",
       turnState: async () => turn,
-      type: (_a: string, text: string) =>
-        type(d, "ag-1", text, { sender: { kind: "hub" } }),
+      type: async (_a: string, text: string) =>
+        (await type(d, "ag-1", text, { sender: { kind: "hub" } })) === true,
       awaitingSeen: (id: string) => awaitingSeen(d, id, async () => box),
       turnEnded: async () => false,
     },
@@ -98,7 +103,9 @@ function rig(turn: Turn, fate: (n: string, handover: number) => boolean) {
     );
     await pass(2);
   };
-  return { got, send, pass };
+  const ends = () => void (turn = "idle");
+  const begins = () => void (turn = "busy");
+  return { got, send, pass, ends, begins };
 }
 
 describe.each(["busy", "idle"] as const)(
@@ -129,6 +136,64 @@ describe("issue 2886: a later message and a seen one, mid-turn", () => {
     const r = rig("busy", () => true);
     await r.send(1);
     await r.send(2);
+    expect(r.got).toEqual(["1", "2"]);
+  });
+});
+
+describe("issue 2886: a turn that ends while the first is still lost", () => {
+  it("keeps the later one waiting for it", async () => {
+    const r = rig("busy", (n, k) => n !== "1" || k > 1);
+    await r.send(1);
+    await r.send(2);
+    r.ends();
+    await r.pass(10);
+    expect(r.got).toEqual([]);
+    await r.pass(600);
+    expect(r.got).toEqual(["1", "2"]);
+  });
+});
+
+describe("issue 2886: an agent on the typing route", () => {
+  it("still finishes its turn and gets the next one", async () => {
+    const r = rig("busy", () => true, "typing");
+    await r.send(1);
+    r.ends();
+    await r.send(2);
+    await r.pass(600);
+    expect(r.got).toEqual(["1", "2"]);
+  });
+});
+
+describe("issue 2886: the second message sent after the turn ended", () => {
+  it("waits behind a lost first", async () => {
+    const r = rig("busy", (n, k) => n !== "1" || k > 1);
+    await r.send(1);
+    await r.pass(8);
+    r.ends();
+    await r.send(2);
+    expect(r.got).toEqual([]);
+    await r.pass(600);
+    expect(r.got).toEqual(["1", "2"]);
+  });
+
+  it("goes at once after a seen first", async () => {
+    const r = rig("busy", () => true);
+    await r.send(1);
+    await r.pass(8);
+    r.ends();
+    await r.send(2);
+    expect(r.got).toEqual(["1", "2"]);
+  });
+
+  it("waits behind a first lost while idle, across another turn", async () => {
+    const r = rig("idle", (n, k) => n !== "1" || k > 1);
+    await r.send(1);
+    r.begins();
+    await r.pass(5);
+    r.ends();
+    await r.send(2);
+    expect(r.got).toEqual([]);
+    await r.pass(600);
     expect(r.got).toEqual(["1", "2"]);
   });
 });

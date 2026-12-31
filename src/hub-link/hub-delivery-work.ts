@@ -234,10 +234,11 @@ export class QueueAge {
   }
 
   async turnOver(
-    d: { agents: Pick<DeliveryAgents, "turnEnded"> },
+    d: { agents: Pick<DeliveryAgents, "turnEnded" | "awaitingSeen"> },
     agent: string,
     act: { sawBusy: boolean; said?: string[]; typedAt: number },
   ): Promise<boolean> {
+    if (await d.agents.awaitingSeen?.(agent)) return false;
     if (act.sawBusy || this.now() - act.typedAt >= NO_START_MS) return true;
     const read = d.agents.turnEnded?.(agent, act.said ?? [], act.typedAt);
     return (await read) === true;
