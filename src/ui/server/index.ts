@@ -25,7 +25,7 @@ import {
 } from "../../coach/coach-apply-routes.js";
 import { coachSettingsNow, createCoachWeb } from "../../coach/web.js";
 import { resolveAgentsDeps } from "../../agents/deps-cli.js";
-import { startOutbox } from "../../outbox/shared.js";
+import { startOutbox } from "./outbox-bell.js";
 import { healWorkspacesAtStart } from "./heal-at-start.js";
 import {
   healthCacheTtlMs,

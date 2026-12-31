@@ -461,6 +461,24 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      .agr .meta.agmsg,
+      .agmsg {
+        white-space: normal;
+        overflow: visible;
+        overflow-wrap: anywhere;
+      }
+      .agr .meta.agmsg.fail,
+      .agmsg.fail {
+        color: var(--warn);
+      }
+      .agst1 > .agcallout > .agmsg {
+        flex-basis: 100%;
+        font: 11.5px var(--mono);
+        color: var(--faint);
+      }
+      .agst1 > .agcallout > .agmsg.fail {
+        color: var(--warn);
+      }
       /* AG-14: a stopped agent's row. Its why is the row's .meta line; its
          actions are the mock's .btn.sm (den-btn sm), starting under the name
          (the row's 12px padding, its 2px border, the 8px dot with its 5px

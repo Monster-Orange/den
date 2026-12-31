@@ -36,6 +36,7 @@ import {
   t,
 } from "/agents-core.js";
 import { hubWorkHtml } from "/agent-hub-work.js";
+import { messageLines, messagesHtml } from "/agents-row-messages.js";
 import { viewWorkspaces, visibleIds } from "/agents-url.js";
 import { formatTime, timeHtml } from "/kit/time.js";
 import { modeLabel, overrideTips, ownModeLabel } from "/persona-ui.js";
@@ -436,6 +437,9 @@ function stoppedBodyHtml(r, wsTag) {
     `</button>` +
     `<span class="agacts"><span class="stchip" data-chip title="${esc(chip)}">${esc(chip)}</span>${at ? `<span class="when" data-when>${at}</span>` : ""}${first}${more}</span>` +
     (callout ? `<div class="agcallout">${callout}</div>` : "") +
+    (messageLines(r).length
+      ? `<div class="agcallout" data-msg-callout>${messagesHtml(r, { stopped: true })}</div>`
+      : "") +
     (compactingHtml(r)
       ? `<div class="agcallout">${compactingHtml(r)}</div>`
       : "") +
@@ -639,7 +643,7 @@ function runningHtml(r) {
     `<button type="button" class="agr" data-id="${esc(r.id)}" data-kind="${esc(r.kind)}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${pcAttr(r.workspace)}` +
     ` aria-pressed="${open}"${open && r.id === st.cur ? ' aria-current="true"' : ""}${r.attachable ? "" : ' aria-disabled="true"'}` +
     ` data-attn="${attn}"${tip.attrs}${tip.title ? ` title="${esc(tip.title)}"` : ""}` +
-    ` aria-label="${esc(t("ag.openName", { id: `${r.workspace} / ${displayName(r)}` }) + ` · ${t(`ag.chip.${attn}`)}` + (said ? ` · ${said}` : ""))}">` +
+    ` aria-label="${esc(t("ag.openName", { id: `${r.workspace} / ${displayName(r)}` }) + ` · ${t(`ag.chip.${attn}`)}` + [said, ...messageLines(r).map((l) => l.text)].filter(Boolean).map((s) => ` · ${s}`).join(""))}">` +
     gripHtml(r) +
     markHtml(attn) +
     `<span class="nm" data-name>${tileHtml(r.kind === "agent" ? displayName(r) : r.label)}${nm}</span>${right}` +
@@ -648,6 +652,7 @@ function runningHtml(r) {
       : meta || ptag
         ? `<span class="meta" data-meta>${ptag}${meta}</span>`
         : "") +
+    messagesHtml(r) +
     tags +
     (attn ? `<span class="agchev" data-chev aria-hidden="true">›</span>` : "") +
     `</button>`;

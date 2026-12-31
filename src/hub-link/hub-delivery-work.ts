@@ -27,6 +27,72 @@ export function hubWorkOf(
   };
 }
 
+export interface Active {
+  ids: string[];
+  artifact?: string;
+  url?: string;
+  sawBusy: boolean;
+  said?: string[];
+  typedAt: number;
+  lastBeat: number;
+  sent?: Record<string, Sent>;
+}
+
+interface Sent {
+  at: number;
+  artifact?: string;
+  url?: string;
+}
+
+export function turnWith(
+  open: Active | undefined,
+  batch: Delivery[],
+  said: string[],
+  now: number,
+): Active {
+  const artifact = batch[0].thread.artifact;
+  const url = batch[0].thread.url || undefined;
+  const sent = { ...open?.sent };
+  for (const dv of batch) sent[dv.id] = { at: now, artifact, url };
+  return {
+    ids: [...(open?.ids ?? []), ...batch.map((dv) => dv.id)],
+    artifact,
+    url,
+    sent,
+    sawBusy: open?.sawBusy ?? false,
+    said: [...(open?.said ?? []), ...said],
+    typedAt: open?.typedAt ?? now,
+    lastBeat: open?.lastBeat ?? now,
+  };
+}
+
+export function restoredTurn(a: Partial<Active>, now: number): Active {
+  return {
+    ids: (a.ids ?? []).filter((x): x is string => typeof x === "string"),
+    ...(typeof a.artifact === "string" ? { artifact: a.artifact } : {}),
+    ...(typeof a.url === "string" ? { url: a.url } : {}),
+    sawBusy: a.sawBusy === true,
+    ...(Array.isArray(a.said) ? { said: a.said.map(String) } : {}),
+    ...(a.sent ? { sent: a.sent } : {}),
+    typedAt: typeof a.typedAt === "number" ? a.typedAt : now,
+    lastBeat: now,
+  };
+}
+
+export function takeLate(act: Active, now: number, maxMs: number) {
+  const at = (id: string) => act.sent?.[id]?.at ?? act.typedAt;
+  const ids = act.ids.filter((id) => now - at(id) >= maxMs);
+  if (!ids.length) return null;
+  act.ids = act.ids.filter((id) => !ids.includes(id));
+  const first = act.sent?.[ids[0]] ?? act;
+  return {
+    ids,
+    minutes: Math.round((now - at(ids[0])) / 60_000),
+    artifact: first.artifact,
+    url: first.url,
+  };
+}
+
 const NO_START_MS = 2 * 60_000;
 
 export class QueueAge {
@@ -86,10 +152,11 @@ export class QueueAge {
   }
 
   async turnOver(
-    d: { agents: Pick<DeliveryAgents, "turnEnded"> },
+    d: { agents: Pick<DeliveryAgents, "turnEnded" | "awaitingSeen"> },
     agent: string,
     act: { sawBusy: boolean; said?: string[]; typedAt: number },
   ): Promise<boolean> {
+    if (await d.agents.awaitingSeen?.(agent)) return false;
     if (act.sawBusy || this.now() - act.typedAt >= NO_START_MS) return true;
     const read = d.agents.turnEnded?.(agent, act.said ?? [], act.typedAt);
     return (await read) === true;

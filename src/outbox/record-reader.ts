@@ -65,7 +65,19 @@ export const recordCountId = (file: string, id: string): number => {
 
 export const recordHasId = (file: string, id: string): boolean => recordCountId(file, id) > 0;
 
+export const recordSeenId = (file: string | null, id: string): boolean | null => {
+  if (file === null) return false;
+  return tail(file) === null ? null : recordHasId(file, id);
+};
+
 const HANDOVER_SLACK_MS = 5000;
+
+export const recordStartsAfter = (file: string, sinceMs: number): boolean => {
+  const text = tail(file);
+  if (text === null || fs.statSync(file).size <= TAIL_BYTES) return false;
+  const first = /"timestamp":"([^"]+)"/.exec(text)?.[1];
+  return first === undefined || Date.parse(first) > sinceMs - HANDOVER_SLACK_MS;
+};
 
 const beforeHandover = (timestamp: unknown, sinceMs: number): boolean =>
   typeof timestamp === "string" && Date.parse(timestamp) < sinceMs - HANDOVER_SLACK_MS;

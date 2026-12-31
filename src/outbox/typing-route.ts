@@ -1,9 +1,21 @@
-import type { HandOver, Route } from "./outbox.js";
+import type { HandOver, Route, Lost } from "./outbox.js";
 import type { WaitingKind } from "./waiting-on-person.js";
 
 export const WAITING_ON_PERSON = "agent-waiting-on-person";
 
+export type TypingRecord = {
+  looks(agent: string): boolean;
+  hasId(agent: string, id: string): Promise<boolean | null>;
+  queued?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
+  restarted?(agent: string, sinceMs: number): Promise<boolean>;
+  held?(agent: string, id: string, sinceMs?: number): Promise<boolean>;
+  takenBack?(agent: string, id: string): Promise<boolean>;
+  lost?(agent: string, sinceMs: number): Promise<Lost>;
+  launch?(agent: string): string;
+};
+
 export type TypingDeps = {
+  record?: TypingRecord;
   state(agent: string): Promise<"missing" | "stopped" | "busy" | "idle">;
   hasDraft(agent: string): boolean;
   waitingOnPerson?(agent: string): Promise<WaitingKind | null>;
@@ -19,6 +31,16 @@ export type TypingDeps = {
   ): string | undefined | Promise<string | undefined>;
   incarnation?(agent: string): string | undefined;
 };
+
+const recordChecks = (record: TypingRecord): Partial<Route> => ({
+  looks: (agent: string) => record.looks(agent),
+  ...(record.queued ? { queued: (agent: string, id: string, sinceMs?: number) => record.queued!(agent, id, sinceMs) } : {}),
+  ...(record.held ? { held: (agent: string, id: string, sinceMs?: number) => record.held!(agent, id, sinceMs) } : {}),
+  ...(record.restarted ? { restarted: (agent: string, sinceMs: number) => record.restarted!(agent, sinceMs) } : {}),
+  ...(record.launch ? { launch: (agent: string) => record.launch!(agent) } : {}),
+  ...(record.lost ? { lost: (agent: string, sinceMs: number) => record.lost!(agent, sinceMs) } : {}),
+  ...(record.takenBack ? { takenBack: (agent: string, id: string) => record.takenBack!(agent, id) } : {}),
+});
 
 const notResumable = (cannot: string | undefined): HandOver =>
   cannot
@@ -51,7 +73,8 @@ export const typingRoute = (deps: TypingDeps): Route => ({
     const typed = await deps.type(agent, text, incarnation, id);
     return typed === true ? { ok: true } : { ok: false, reason: "typing-refused", later: true };
   },
-  async seen(): Promise<boolean> {
-    return false;
+  async seen(agent: string, id: string): Promise<boolean | null> {
+    return deps.record?.looks(agent) ? deps.record.hasId(agent, id) : false;
   },
+  ...(deps.record ? recordChecks(deps.record) : {}),
 });

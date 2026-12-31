@@ -11,3 +11,5 @@ export const cannotResumeWords = (name?: string): string =>
 
 export const isCannotResumeWords = (v: string | undefined): v is string =>
   !!v?.startsWith(START);
+
+export const cannotResumeRuntime = (words: string): string => words.slice(START.length).replace(/ on this machine$/, "");
