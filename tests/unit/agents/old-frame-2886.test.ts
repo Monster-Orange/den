@@ -130,3 +130,23 @@ describe("an older, taller frame under the input box (issue 2886, case 6)", () =
     expect(await send(ASKED)).toEqual({ sent: false, enters: 0 });
   });
 });
+
+describe("the screen saved from the real agent (issue 2886, case 6)", () => {
+  const real = fs.readFileSync(
+    "tests/fixtures/claude-code-screens/6-old-frame-under-box.raw",
+  );
+  const words =
+    "Run the check `node slow-check.mjs 60` in the shell, in the foreground, and wait for it to finish. It is in your working folder: run exactly that command and nothing else. Then say done.\n  section8-busy=60";
+  const typedAt = real.indexOf(words.slice(0, 38), real.length - 2000);
+  const before = real.subarray(0, typedAt).toString("utf-8");
+  const after = real.toString("utf-8");
+
+  it("reads an empty box before the typing", () => {
+    expect(typingCheck(before, rt)).toBe("ok");
+    expect(inputLineBlank(before, rt)).toBe(true);
+  });
+
+  it("sees the typed words at the end of the box", () => {
+    expect(typedCheck(after, rt, words, 31)).toBe("ok");
+  });
+});
