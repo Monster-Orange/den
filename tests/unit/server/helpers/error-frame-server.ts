@@ -33,7 +33,7 @@ export interface FrameServer {
   start(): Promise<void>;
 }
 
-async function freePort(): Promise<number> {
+export async function freePort(): Promise<number> {
   const s = net.createServer();
   await new Promise<void>((r) => s.listen(0, "localhost", r));
   const p = (s.address() as AddressInfo).port;
@@ -51,6 +51,7 @@ export async function startFrameServer(
     prefix?: string;
     denConfig?: string;
     shims?: Record<string, string>;
+    pickPort?: () => Promise<number>;
   } = {},
 ): Promise<FrameServer> {
   const tmp = fs.realpathSync(
@@ -93,7 +94,8 @@ export async function startFrameServer(
     );
   const home = path.join(tmp, "home");
   fs.mkdirSync(home, { recursive: true });
-  const port = await freePort();
+  const pickPort = opts.pickPort ?? freePort;
+  let port = await pickPort();
   const env: NodeJS.ProcessEnv = {
     HOME: home,
     PATH: `${shim}:${process.env.PATH ?? "/usr/bin:/bin"}`,
@@ -151,26 +153,44 @@ export async function startFrameServer(
       r.end();
     });
 
-  const start = async (): Promise<void> => {
-    proc = spawnServer(
+  const launch = async (): Promise<string | null> => {
+    const from = out.length;
+    let ended = "";
+    const p = spawnServer(
       path.join(ENGINE, "node_modules", ".bin", "tsx"),
       [path.join(ENGINE, "src", "ui", "server", "index.ts")],
       { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] },
     );
-    proc.stdout!.on("data", (d: Buffer) => (out += d.toString()));
-    proc.stderr!.on("data", (d: Buffer) => (out += d.toString()));
+    proc = p;
+    p.stdout!.on("data", (d: Buffer) => (out += d.toString()));
+    p.stderr!.on("data", (d: Buffer) => (out += d.toString()));
+    p.once("close", (code, signal) => {
+      ended = `it exited (${signal ?? `exit code ${code}`})`;
+    });
     const deadline = Date.now() + 25_000;
-    for (;;) {
+    while (!ended && Date.now() <= deadline) {
       try {
-        if ((await req("GET", "/api/server-info")).status === 200) {
+        const up = (await req("GET", "/api/server-info")).status === 200;
+        if (up && !ended) {
           boxOwnPort(port);
-          return;
+          return null;
         }
       } catch {
         /* empty */
       }
-      if (Date.now() > deadline) throw new Error("server did not start");
       await new Promise((r) => setTimeout(r, 200));
+    }
+    return `server did not start on port ${port}: ${ended || "it never answered"}\n${out.slice(from)}`;
+  };
+
+  const start = async (tries = 1): Promise<void> => {
+    for (let left = tries; ; left--) {
+      const why = await launch();
+      if (why === null) return;
+      await stop();
+      if (left <= 1 || !why.includes("is already in use")) throw new Error(why);
+      port = await pickPort();
+      env.PORT = String(port);
     }
   };
 
@@ -181,7 +201,12 @@ export async function startFrameServer(
     await stopServer(p);
   };
 
-  await start();
+  try {
+    await start(3);
+  } catch (e) {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    throw e;
+  }
   return {
     port,
     base: `http://localhost:${port}`,
@@ -198,7 +223,7 @@ export async function startFrameServer(
       fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\n");
     },
     stop,
-    start,
+    start: () => start(),
   };
 }
 
