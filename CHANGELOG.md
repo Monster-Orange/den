@@ -26,6 +26,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Messages held for a permission dialog now arrive after the dialog is closed, and Den recognises the folder trust screen of Claude Code 2.1.358 (issue 2886).
 - A message to a Claude agent that Den can't confirm now ends as failed, "could not confirm", instead of staying "sent, not confirmed" (issue 2886).
 - Messages waiting for a stopped agent whose runtime Den can't find on this machine now fail with that reason and ring the bell, instead of waiting without end (issue 2886).
 - A Hub message no longer reaches an agent twice when Den stops in the middle of delivering it (issue 2886).
