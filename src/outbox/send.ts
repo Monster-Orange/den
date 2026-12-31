@@ -69,10 +69,23 @@ export const throughOutbox =
     return sent?.state !== "failed";
   };
 
+const shared = async (d: AgentsResolved) =>
+  (await import("./shared.js")).sharedOutbox(d);
+
+export async function awaitingSeen(
+  d: AgentsResolved,
+  agent: string,
+  outbox: typeof shared = shared,
+): Promise<boolean> {
+  return (await outbox(d))
+    .status(agent)
+    .some((m) => m.state === "waiting" || m.state === "handed");
+}
+
 const through = throughOutbox(
   rawTypeIntoAgent as Typing,
   () => socketRouteEnabled(readUserConfig),
-  async (d) => (await import("./shared.js")).sharedOutbox(d),
+  shared,
 );
 
 export function typeIntoAgent(
