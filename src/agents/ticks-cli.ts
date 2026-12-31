@@ -168,6 +168,48 @@ function markStandingTrigger(
   if (due) markDue(files, due, rec.resumeToken, now);
 }
 
+const RELAUNCH_OWED_TRIES = 3;
+
+async function finishOwedRelaunch(
+  d: AgentsResolved,
+  rec: AgentRecord,
+): Promise<RotationEvent | undefined> {
+  const owed = agentRecord(d, rec.id, rec.workspace).relaunchOwed;
+  if (!owed || rec.endedAt || !rotationOf(d, rec)?.ready) return;
+  let r: Relaunched;
+  try {
+    r = await relaunchAgent(d, rec.id, rec.workspace, {
+      ...(owed.auto ? { auto: true } : {}),
+    });
+  } catch (e) {
+    const tries = (owed.tries ?? 0) + 1;
+    if (tries >= RELAUNCH_OWED_TRIES)
+      notBackAfterRestart(
+        d,
+        rec.id,
+        rec.workspace,
+        `relaunch from its handoff failed: ${(e as Error).message}`,
+        { relaunchTried: true },
+      );
+    else {
+      const now = agentRecord(d, rec.id, rec.workspace);
+      if (now.relaunchOwed)
+        writeRecord(d.stateDir(), {
+          ...now,
+          relaunchOwed: { ...now.relaunchOwed, tries },
+        });
+    }
+    throw e;
+  }
+  return {
+    kind: "relaunched",
+    agent: rec.id,
+    workspace: rec.workspace,
+    why: r.why,
+    ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
+  };
+}
+
 async function relaunchLostRestart(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -243,10 +285,13 @@ export async function rotationTick(
       const pol = policyOf(rec);
       if (!pol) continue;
       if (!s || s.exited) {
-        const back = await relaunchLostRestart(d, rec, pol, now);
+        const back =
+          (await finishOwedRelaunch(d, rec)) ??
+          (await relaunchLostRestart(d, rec, pol, now));
         if (back) events.push(back);
         continue;
       }
+      if (rec.stoppedAt && !rec.relaunchOwed) continue;
       if (await endFinishedWorker(d, rec, s, pol, running, now, o)) {
         events.push({ kind: "ended", ...who });
         continue;
@@ -265,8 +310,9 @@ export async function rotationTick(
       const rot = rotationInfo(d.stateDir(), rec, pol);
       if (!rot?.due) continue;
       const wanted = rot.relaunchWanted === true;
-      if (!wanted && (pol.onDue !== "auto" || rot.fellBack)) continue;
-      if (!wanted && heldByGap(d, rec, pol, now)) continue;
+      const owed = rec.relaunchOwed !== undefined;
+      if (!wanted && !owed && (pol.onDue !== "auto" || rot.fellBack)) continue;
+      if (!wanted && !owed && heldByGap(d, rec, pol, now)) continue;
       if ((await agentTurnBusy(d, rec, s)) !== false) continue;
       const left = await leftRunningOf(d, rec, s);
       let mustAsk = false;
@@ -283,7 +329,7 @@ export async function rotationTick(
       }
       if (readHandoff(files).status === "ok") {
         const r = await relaunchAgent(d, rec.id, rec.workspace, {
-          auto: true,
+          auto: rec.relaunchOwed ? rec.relaunchOwed.auto === true : true,
         });
         events.push({
           kind: "relaunched",

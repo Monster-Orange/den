@@ -105,6 +105,7 @@ export async function stopAgent(
     wait?: boolean;
     only?: string;
     swap?: boolean;
+    relaunch?: { auto?: boolean };
   } = {},
 ): Promise<Stopped> {
   return lockAgent(d, id, async () => {
@@ -125,11 +126,19 @@ export async function stopAgent(
           if (!(e instanceof HostError && e.code === "exited")) throw e;
           live = false;
         }
-      const { swapping: _was, ...kept } = rec;
+      const { swapping: _was, relaunchOwed: _owed, ...kept } = rec;
       const next = {
         ...kept,
         stoppedAt: new Date().toISOString(),
         ...(opts.swap ? { swapping: true } : {}),
+        ...(opts.relaunch
+          ? {
+              relaunchOwed: {
+                at: new Date().toISOString(),
+                ...(opts.relaunch.auto ? { auto: true } : {}),
+              },
+            }
+          : {}),
       };
       writeRecord(d.stateDir(), next);
       let stillStopping = false;
@@ -1014,7 +1023,7 @@ export function notBackAfterRestart(
 ): void {
   const rec = readRecord(d.stateDir(), id);
   if (!rec) return;
-  const { stoppedAt: _s, swapping: _w, ...rest } = rec;
+  const { stoppedAt: _s, swapping: _w, relaunchOwed: _o, ...rest } = rec;
   writeRecord(d.stateDir(), {
     ...rest,
     restartFailed: {

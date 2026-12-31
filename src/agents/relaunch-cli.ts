@@ -568,9 +568,16 @@ export async function relaunchAgent(
     const s = sessionOf(await hostSessions(d), refuseRetired(d, rec));
     if (s && !s.exited) {
       await notQuarantined(d, rec.runtime, rec.workspace);
-      const stopped = await stopAgent(d, rec.id, ws, { swap: true });
+      const stopped = await stopAgent(d, rec.id, ws, {
+        swap: true,
+        ...(rot?.due ? { relaunch: { auto: o.auto === true } } : {}),
+      });
       if (stopped.stillStopping)
-        throw refused(`agent ${rec.id} is still stopping; try again`);
+        throw refused(
+          rot?.due
+            ? `agent ${rec.id} is still stopping; Den relaunches it once it has stopped`
+            : `agent ${rec.id} is still stopping; try again`,
+        );
     }
     const now = new Date().toISOString();
     const reason: RelaunchReason = rot?.due ?? manual?.reason ?? "manual";
