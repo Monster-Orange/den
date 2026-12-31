@@ -266,7 +266,9 @@ describe.each(ENGINES)("issue 302: a request above the box: %s", (engine) => {
       );
     try {
       await card(p, "terminal").locator('[data-agcard="answer"]').tap();
-      await keys.first().waitFor();
+      await p
+        .locator(`${pane()} [data-agcard="keys"] [data-key="1"]`)
+        .waitFor();
       await p.locator(`${pane()} [data-term] textarea`).waitFor({
         state: "attached",
       });
