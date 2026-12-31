@@ -603,7 +603,7 @@ export class DeliveryLoop {
       this.unclaimed.delete(dv.id);
       this.note(dv.id, "refused", dv, why);
     }
-    const n = this.gone.add(items, why, this.now());
+    const n = this.gone.add(items, why, this.now(), this.d.agents.instance?.(agent));
     this.persist();
     this.d.gone?.(agent, n, why);
     await this.gone.tell(items);

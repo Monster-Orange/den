@@ -12,6 +12,7 @@ import {
   outboxFiles,
 } from "../../../src/outbox/outbox-file-store.js";
 import type { OutboxMsg } from "../../../src/outbox/outbox.js";
+import { heldAt } from "../../../src/outbox/hub-queue.js";
 import { rowMessages } from "../../../src/outbox/row.js";
 import { listedSessions } from "../../../src/sessions/session-routes.js";
 import { runtimeName } from "../../../src/shared/agents/cannot-resume.js";
@@ -58,7 +59,7 @@ const comment = (id: string) => ({
   created_at: "2026-11-12T18:00:00Z",
 });
 
-async function held() {
+async function held(now: () => number = Date.now) {
   const w = { state: "stopped" as AgentState, lost: false };
   const loop = new DeliveryLoop({
     hub: {
@@ -71,9 +72,11 @@ async function held() {
     agents: {
       state: async () => w.state,
       cannotResume: () => w.lost,
+      instance: () => `${readRecord(dir, AGENT)?.recordId}|den`,
       type: async () => true,
     },
     owner: () => ({ ownerId: "u_me" }),
+    now,
     seen: new SeenDeliveries(path.join(dir, "hub", "deliveries-seen.json")),
   });
   for (const id of ["d1", "d2", "d3"]) await loop.take(comment(id));
@@ -82,8 +85,18 @@ async function held() {
       w.lost = true;
       await loop.pump();
     },
+    remove: async () => {
+      w.state = "missing";
+      await loop.pump();
+    },
   };
 }
+
+const newAgentSameName = () => {
+  const file = path.join(dir, "agents", `${AGENT}.json`);
+  const rec = JSON.parse(fs.readFileSync(file, "utf-8")) as object;
+  fs.writeFileSync(file, JSON.stringify({ ...rec, recordId: "r2" }));
+};
 
 const sent = (over: Partial<OutboxMsg>): void =>
   fileStore(outboxFiles(dir).messages).save({
@@ -142,5 +155,38 @@ describe("the Hub queue's messages on the agent's row (issue 2886)", () => {
     const at = Date.now() + 1000;
     sent({ id: "later", state: "delivered", createdAt: at, settledAt: at });
     expect(row()).toBeUndefined();
+  });
+
+  it("parses the Hub queue's file once until it changes", async () => {
+    const hub = await held();
+    const file = path.join(dir, "hub", "deliveries-seen.json");
+    const first = heldAt(file);
+    expect(heldAt(file)).toBe(first);
+    await hub.giveUp();
+    expect(heldAt(file)).not.toBe(first);
+    expect(heldAt(file).gone).toHaveLength(3);
+  });
+
+  it("does not bring a failure back after the outbox forgets what cleared it", async () => {
+    const eightDaysAgo = Date.now() - 8 * 86_400_000;
+    await (await held(() => eightDaysAgo)).giveUp();
+    expect(row()).toBeUndefined();
+  });
+
+  it("shows a new agent none of the failures of one before it", async () => {
+    await (await held()).giveUp();
+    newAgentSameName();
+    expect(row()).toBeUndefined();
+  });
+
+  it("shows nothing for messages given up because the agent was removed", async () => {
+    await (await held()).remove();
+    expect(row()).toBeUndefined();
+  });
+
+  it("says waiting while the Hub queue still tries a message the outbox failed", async () => {
+    await held();
+    sent({ state: "failed", reason: "expired", settledAt: Date.now() });
+    expect(row()).toEqual({ waiting: 3 });
   });
 });

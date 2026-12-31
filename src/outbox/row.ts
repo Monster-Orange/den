@@ -1,4 +1,3 @@
-import * as fs from "node:fs";
 import {
   cannotResumeRuntime,
   isCannotResumeWords,
@@ -6,6 +5,7 @@ import {
 import { hubMessages } from "./hub-queue.js";
 import { fileStore, outboxFiles } from "./outbox-file-store.js";
 import type { OutboxMsg, OutboxState } from "./outbox.js";
+import { readWhenChanged } from "./stamped-read.js";
 
 export const CHOSEN_REASONS: ReadonlySet<string> = new Set([
   "taken-back",
@@ -63,18 +63,10 @@ export const messagesOf = (list: OutboxMsg[]): RowMessages | undefined => {
   return Object.keys(out).length ? out : undefined;
 };
 
-const loaded = new Map<string, { stamp: string; state: OutboxState }>();
-
-const stateAt = (file: string): OutboxState => {
-  const at = fs.statSync(file, { throwIfNoEntry: false });
-  if (!at) return {};
-  const stamp = `${at.ino}:${at.mtimeMs}:${at.size}`;
-  const had = loaded.get(file);
-  if (had?.stamp === stamp) return had.state;
-  const state = fileStore(file).load();
-  loaded.set(file, { stamp, state });
-  return state;
-};
+const stateAt = readWhenChanged<OutboxState>(
+  (file) => fileStore(file).load(),
+  {},
+);
 
 export const rowMessages = (
   stateDir: string,
@@ -83,7 +75,15 @@ export const rowMessages = (
   const hub = hubMessages(stateDir);
   return (agent) => {
     const list = state[agent] ?? [];
-    const typed = new Set(list.flatMap((m) => m.id.split("|")));
-    return messagesOf([...list, ...hub(agent).filter((m) => !typed.has(m.id))]);
+    const queued = hub(agent);
+    const trying = new Set(
+      queued.filter((m) => m.state === "waiting").map((m) => m.id),
+    );
+    const kept = list.filter(
+      (m) =>
+        m.state !== "failed" || !m.id.split("|").every((id) => trying.has(id)),
+    );
+    const typed = new Set(kept.flatMap((m) => m.id.split("|")));
+    return messagesOf([...kept, ...queued.filter((m) => !typed.has(m.id))]);
   };
 };

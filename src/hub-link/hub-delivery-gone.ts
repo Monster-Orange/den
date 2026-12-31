@@ -39,6 +39,7 @@ interface Gone {
   why: GoneWhy;
   at: number;
   told: boolean;
+  instance?: string;
 }
 
 export const heldWhy = new WeakMap<Delivery, string>();
@@ -89,8 +90,15 @@ export class GoneList {
     return state === "stopped" && cannotResume ? "cannot_resume" : null;
   }
 
-  add(dvs: Delivery[], why: GoneWhy, at: number): number {
-    for (const dv of dvs) this.items.push({ dv, why, at, told: false });
+  add(
+    dvs: Delivery[],
+    why: GoneWhy,
+    at: number,
+    instance?: string | null,
+  ): number {
+    const born = instance ? { instance } : {};
+    for (const dv of dvs)
+      this.items.push({ dv, why, at, told: false, ...born });
     const agent = dvs[0]?.agent;
     return this.items.filter((g) => g.dv.agent === agent && g.why === why)
       .length;
@@ -126,18 +134,24 @@ export class GoneList {
   }
 
   raw(): Record<string, unknown>[] {
-    return this.items.map(({ dv, why, at, told }) => ({
+    return this.items.map(({ dv, why, at, told, instance }) => ({
       ...deliveryRaw(dv),
       why,
       at,
       told,
+      ...(instance ? { instance } : {}),
     }));
   }
 
   restore(saved: unknown, parse: (r: unknown) => Delivery | null): void {
     for (const r of Array.isArray(saved) ? saved : []) {
       const dv = parse(r);
-      const g = r as { why?: unknown; at?: unknown; told?: unknown };
+      const g = r as {
+        why?: unknown;
+        at?: unknown;
+        told?: unknown;
+        instance?: unknown;
+      };
       if (!dv || typeof g.at !== "number") continue;
       if (!Object.hasOwn(ACK_WORDS, String(g.why))) continue;
       this.items.push({
@@ -145,6 +159,7 @@ export class GoneList {
         why: g.why as GoneWhy,
         at: g.at,
         told: g.told === true,
+        ...(typeof g.instance === "string" ? { instance: g.instance } : {}),
       });
     }
   }
