@@ -13,6 +13,8 @@ import { endedOnNo } from "./trust-answer.js";
 import {
   lookUntil,
   underAsPressed,
+  pressedThenChanged,
+  resumes,
   keepTyped,
   holdsOurs,
   settledScreen,
@@ -24,11 +26,16 @@ import {
   takePressedThrough,
   settleOwnText,
   takeBackTyped,
-  UNSENT_MS,
   sameBox,
   SEEN_MS,
 } from "./typed-box-cli.js";
-import { freshCheck, heldBeforeText, pressTyped } from "./last-look-cli.js";
+import {
+  freshCheck,
+  heldBeforeText,
+  pressOrGiveUp,
+  giveUpTyped,
+  type PlainTyping,
+} from "./last-look-cli.js";
 import {
   promptOnScreen,
   type TypingCheck,
@@ -150,6 +157,7 @@ export async function sendFirstInstruction(
     maxMs?: number;
     onDialog?: () => void;
     onNotAtPrompt?: () => void;
+    onGaveUp?: () => void;
     held?: () => boolean;
     deliveryId?: string;
     lenient?: boolean;
@@ -168,8 +176,7 @@ export async function sendFirstInstruction(
     const forget = () => keepTyped(dir, sessionId, undefined);
     let left = recallTyped(dir, sessionId);
     let retyped = 0;
-    let resume =
-      !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
+    let resume = resumes(left, text);
     const look = (s: string): TypingCheck =>
       resume
         ? lax(typedCheck(s, rt, text, left?.footer))
@@ -190,6 +197,8 @@ export async function sendFirstInstruction(
       forget();
       return true;
     }
+    if (pressedThenChanged(said, rt, left, text))
+      return await giveUpTyped(c, sessionId, rt, dir, o);
     if (!left && onlyOurs(said, text))
       left = { text, at: Date.now(), footer: 0 };
     if (!resume && left) {
@@ -250,23 +259,18 @@ export async function sendFirstInstruction(
       o.onNotAtPrompt?.();
       return false;
     }
-    if (
-      await pressTyped(c, sessionId, {
-        rt,
-        runtime,
-        text,
-        now,
-        enter: b.enter,
-        o,
-        forget,
-        footer,
-        mine,
-        dir,
-      })
-    )
-      return true;
-    o.onNotAtPrompt?.();
-    return false;
+    return await pressOrGiveUp(c, sessionId, {
+      rt,
+      runtime,
+      text,
+      now,
+      enter: b.enter,
+      o,
+      forget,
+      footer,
+      mine,
+      dir,
+    });
   } catch {
     return false;
   } finally {
@@ -306,7 +310,7 @@ export async function agentInputState(
   id: string,
   waiting: ReadonlySet<string> = new Set(),
   quietMs = 3000,
-  o: { overSocket?: boolean } = {},
+  o: { overSocket?: boolean; handOver?: boolean } = {},
 ): Promise<"missing" | "stopped" | "busy" | "idle"> {
   const rec = readRecord(d.stateDir(), id);
   if (!rec || isServerScope(rec.workspace)) return "missing";
@@ -348,7 +352,11 @@ export async function inputState(
   rec: AgentRecord,
   waiting: ReadonlySet<string>,
   quietMs: number,
-  o: { promptCheck?: boolean; overSocket?: boolean } = {},
+  o: {
+    promptCheck?: boolean;
+    overSocket?: boolean;
+    handOver?: boolean;
+  } = {},
 ): Promise<"missing" | "stopped" | "busy" | "idle"> {
   const id = rec.id;
   try {
@@ -377,6 +385,17 @@ export async function inputState(
       clearDraft(sid);
       draftHeld.delete(id);
       return "stopped";
+    }
+    if (o.overSocket && o.handOver !== false) {
+      draftHeld.delete(id);
+      if (screen === "dialog") return busy(id, "dialog");
+      if (waiting.has(id)) return busy(id, "waiting");
+      if (o.handOver) return idle(id);
+      const turn = await agentTurnBusy(d, rec);
+      if (turn === true) return busy(id, "turn");
+      if (turn === null && !(await outputQuiet(d, rec.session.id, quietMs)))
+        return busy(id, "recent_output");
+      return idle(id);
     }
     if (o.promptCheck !== false) {
       if (draftPending(sid) && inputLineBlank(out, getRuntime(rec.runtime)))
@@ -627,7 +646,7 @@ export function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts?: { onDraft?: "wait" | "refuse"; recordId?: string },
+  opts?: PlainTyping,
 ): Promise<boolean>;
 export function typeIntoAgent(
   d: AgentsResolved,
@@ -644,10 +663,8 @@ export async function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts?: {
+  opts?: PlainTyping & {
     ready?: () => Promise<boolean>;
-    onDraft?: "wait" | "refuse";
-    recordId?: string;
     log?: (line: string) => void;
     deliveryId?: string;
   },
@@ -681,6 +698,7 @@ export async function typeIntoAgent(
         maxMs: 10_000,
         lenient,
         held: () => (heldByDraft = draftPending(sid)) || replaced(),
+        ...(opts?.onGaveUp ? { onGaveUp: opts.onGaveUp } : {}),
         ...(opts?.deliveryId ? { deliveryId: opts.deliveryId } : {}),
       });
       if (!heldByDraft) {

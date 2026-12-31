@@ -56,7 +56,7 @@ export interface Settled {
   late?: true;
 }
 
-const MSG_KEY = /^bell\.m\.[A-Za-z]{1,24}$/;
+const MSG_KEY = /^bell\.m\.[A-Za-z]{1,24}(\.[a-z_]{1,32})?$/;
 
 function cleanMsg(m: NoteMsg | undefined): NoteMsg | undefined {
   if (!m || !MSG_KEY.test(m.key)) return undefined;

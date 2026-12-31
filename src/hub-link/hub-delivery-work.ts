@@ -27,12 +27,79 @@ export function hubWorkOf(
   };
 }
 
+export interface Active {
+  ids: string[];
+  artifact?: string;
+  url?: string;
+  sawBusy: boolean;
+  said?: string[];
+  typedAt: number;
+  lastBeat: number;
+  sent?: Record<string, Sent>;
+}
+
+interface Sent {
+  at: number;
+  artifact?: string;
+  url?: string;
+}
+
+export function turnWith(
+  open: Active | undefined,
+  batch: Delivery[],
+  said: string[],
+  now: number,
+): Active {
+  const artifact = batch[0].thread.artifact;
+  const url = batch[0].thread.url || undefined;
+  const sent = { ...open?.sent };
+  for (const dv of batch) sent[dv.id] = { at: now, artifact, url };
+  return {
+    ids: [...(open?.ids ?? []), ...batch.map((dv) => dv.id)],
+    artifact,
+    url,
+    sent,
+    sawBusy: open?.sawBusy ?? false,
+    said: [...(open?.said ?? []), ...said],
+    typedAt: open?.typedAt ?? now,
+    lastBeat: open?.lastBeat ?? now,
+  };
+}
+
+export function restoredTurn(a: Partial<Active>, now: number): Active {
+  return {
+    ids: (a.ids ?? []).filter((x): x is string => typeof x === "string"),
+    ...(typeof a.artifact === "string" ? { artifact: a.artifact } : {}),
+    ...(typeof a.url === "string" ? { url: a.url } : {}),
+    sawBusy: a.sawBusy === true,
+    ...(Array.isArray(a.said) ? { said: a.said.map(String) } : {}),
+    ...(a.sent ? { sent: a.sent } : {}),
+    typedAt: typeof a.typedAt === "number" ? a.typedAt : now,
+    lastBeat: now,
+  };
+}
+
+export function takeLate(act: Active, now: number, maxMs: number) {
+  const at = (id: string) => act.sent?.[id]?.at ?? act.typedAt;
+  const ids = act.ids.filter((id) => now - at(id) >= maxMs);
+  if (!ids.length) return null;
+  act.ids = act.ids.filter((id) => !ids.includes(id));
+  const first = act.sent?.[ids[0]] ?? act;
+  return {
+    ids,
+    minutes: Math.round((now - at(ids[0])) / 60_000),
+    artifact: first.artifact,
+    url: first.url,
+  };
+}
+
 const NO_START_MS = 2 * 60_000;
 
 export class QueueAge {
   private at = new Map<string, number>();
   private born = new Map<string, string>();
   private routes = new Map<string, string>();
+  private batches = new Map<string, string>();
 
   constructor(
     private readonly now: () => number,
@@ -50,33 +117,114 @@ export class QueueAge {
   forget(id: string): void {
     this.at.delete(id);
     this.born.delete(id);
+    this.batches.delete(id);
   }
 
-  saved(id: string): { instance?: string } {
+  saved(id: string): { instance?: string; batch?: string } {
     const born = this.born.get(id);
-    return born === undefined ? {} : { instance: born };
+    const batch = this.batches.get(id);
+    return {
+      ...(born === undefined ? {} : { instance: born }),
+      ...(batch === undefined ? {} : { batch }),
+    };
+  }
+
+  restore(
+    id: string,
+    agent: string,
+    was: { instance?: unknown; batch?: unknown },
+  ): void {
+    this.mark(id, agent, was.instance);
+    if (typeof was.batch === "string") this.batches.set(id, was.batch);
+  }
+
+  async regroup(
+    agents: Pick<DeliveryAgents, "holds">,
+    agent: string,
+    batch: Delivery[],
+    queue: Delivery[],
+  ): Promise<void> {
+    const key = this.batchKey(batch);
+    const out = queue.filter(
+      (dv) => !batch.includes(dv) && this.batches.get(dv.id) === key,
+    );
+    if (out.length && !(await agents.holds?.(agent, key))) this.release(out);
+    this.keepTogether(batch);
+  }
+
+  private keepTogether(items: Delivery[]): void {
+    const key = this.batchKey(items);
+    for (const dv of items) this.batches.set(dv.id, key);
+  }
+
+  private batchKey(items: Delivery[]): string {
+    return (
+      this.batches.get(items[0].id) ?? items.map((dv) => dv.id).join("|")
+    );
+  }
+
+  release(items: Delivery[]): void {
+    for (const dv of items) this.batches.delete(dv.id);
+  }
+
+  batchSize(queue: Delivery[], texts: string[], cap: number): number {
+    const first = this.batches.get(queue[0].id);
+    if (first !== undefined) {
+      const n = queue.findIndex((dv) => this.batches.get(dv.id) !== first);
+      return n < 0 ? queue.length : n;
+    }
+    const saved = queue.findIndex((dv) => this.batches.has(dv.id));
+    const end = saved < 0 ? queue.length : saved;
+    if (!(cap > 0)) return end;
+    let n = 0;
+    let total = 0;
+    while (n < end && (n === 0 || total + texts[n].length <= cap))
+      total += texts[n++].length;
+    return n;
   }
 
   private typingNow = new Set<string>();
+  private inHand = new Map<string, Delivery[]>();
+
+  typingOver(agent: string): void {
+    this.inHand.delete(agent);
+  }
+
+  withTyping(
+    queue: ReadonlyMap<string, Delivery[]>,
+    dropped: ReadonlySet<string>,
+  ): Map<string, Delivery[]> {
+    const all = new Map(queue);
+    for (const [agent, items] of this.inHand)
+      all.set(agent, [
+        ...items.filter((dv) => !dropped.has(dv.id)),
+        ...(queue.get(agent) ?? []),
+      ]);
+    return all;
+  }
 
   async type(
     agents: Pick<DeliveryAgents, "type" | "route">,
     agent: string,
     items: Delivery[],
     text: string,
-  ): Promise<boolean> {
+  ): Promise<boolean | "spent"> {
     if (this.replaced(agent, items)) return false;
+    this.inHand.set(agent, items);
     for (const dv of items) this.typingNow.add(dv.id);
     try {
       const sender: Sender = items.some((dv) => !dv.id.startsWith(EMBED_PREFIX))
         ? { kind: "hub" }
         : { kind: "den" };
+      let spent = false;
       const typed = await agents.type(
         agent,
         text,
         sender,
         items.map((dv) => dv.id).join("|"),
+        { once: this.batchKey(items), onSpent: () => (spent = true) },
       );
+      if (spent) return "spent";
       const route = typed ? agents.route?.(agent) : undefined;
       if (route) for (const dv of items) this.routes.set(dv.id, route);
       return typed;
@@ -86,10 +234,11 @@ export class QueueAge {
   }
 
   async turnOver(
-    d: { agents: Pick<DeliveryAgents, "turnEnded"> },
+    d: { agents: Pick<DeliveryAgents, "turnEnded" | "awaitingSeen"> },
     agent: string,
     act: { sawBusy: boolean; said?: string[]; typedAt: number },
   ): Promise<boolean> {
+    if (await d.agents.awaitingSeen?.(agent)) return false;
     if (act.sawBusy || this.now() - act.typedAt >= NO_START_MS) return true;
     const read = d.agents.turnEnded?.(agent, act.said ?? [], act.typedAt);
     return (await read) === true;

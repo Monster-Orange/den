@@ -68,10 +68,19 @@ function call(
   });
 }
 
-const setConfig = (extra: string[]) =>
+const notDueSoon = `${String((new Date().getHours() + 12) % 24).padStart(2, "0")}:00`;
+
+const setConfig = (coach: string[] = []) =>
   fs.writeFileSync(
     path.join(root, "config", "den.yml"),
-    ["environments: [local]", ...extra, ""].join("\n"),
+    [
+      "environments: [local]",
+      "agents:",
+      "  coach:",
+      `    run_at: "${notDueSoon}"`,
+      ...coach.map((line) => `    ${line}`),
+      "",
+    ].join("\n"),
   );
 
 beforeAll(async () => {
@@ -82,7 +91,7 @@ beforeAll(async () => {
   fs.mkdirSync(path.join(root, "config"), { recursive: true });
   fs.mkdirSync(home, { recursive: true });
   fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
-  setConfig([]);
+  setConfig();
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const k of [...AGENT_KEYS, "DEN_HOME", "DEN_TEST_INSTALL"])
     delete env[k];
@@ -132,19 +141,14 @@ describe("the Coach's routes on a real server", () => {
   });
 
   it("a person's Run now while the Coach is off is refused, saying how to turn it on", async () => {
-    setConfig(["agents:", "  coach:", "    enabled: false"]);
+    setConfig(["enabled: false"]);
     const r = await call("POST", "/api/coach/run", person.headers);
     expect(r.status).toBe(409);
     expect(r.json).toMatchObject({ ok: false, code: "coach_off" });
   });
 
   it("turned on, a person's Run now saves a report that GET returns", async () => {
-    setConfig([
-      "agents:",
-      "  coach:",
-      "    enabled: true",
-      "    window_days: 3",
-    ]);
+    setConfig(["enabled: true", "window_days: 3"]);
     const r = await call("POST", "/api/coach/run", person.headers);
     expect(r.status).toBe(200);
     const report = r.json.report as {
