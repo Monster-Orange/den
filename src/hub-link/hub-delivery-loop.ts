@@ -818,7 +818,9 @@ export class DeliveryLoop {
           act.lastBeat = now;
           for (const id of act.ids) await this.ack(id, "working");
         }
-        if (s !== "idle" || (await this.d.agents.awaitingSeen?.(agent))) return;
+        if (s !== "idle") return;
+        const { awaitingSeen, unseen } = this.d.agents;
+        if ((await awaitingSeen?.(agent)) && !(await unseen?.(agent))) return;
       } else if (
         turn === "idle" &&
         (await this.age.turnOver(this.d, agent, act))
