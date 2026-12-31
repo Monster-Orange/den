@@ -14,11 +14,11 @@ jest.setTimeout(120_000);
 // eslint-disable-next-line no-control-regex
 const PASTE_MARKS = /\x1b\[20[01]~/g;
 // eslint-disable-next-line no-control-regex
-const CONTROL = /[\x00-\x1f]/;
+const CONTROL = /[\x00-\x09\x0b-\x1f]/;
 
 const RULE = "─".repeat(60);
 const frame = (above: string, words: string) =>
-  `\x1b[2J\x1b[H${above}${RULE}\r\n❯ ${words}\r\n${RULE}\r\n  ⏸ manual mode on`;
+  `\x1b[?2004h\x1b[2J\x1b[H${above}${RULE}\r\n❯ ${words.replaceAll("\n", "\r\n  ")}\r\n${RULE}\r\n  ⏸ manual mode on`;
 const BLOCKED = "UserPromptSubmit operation blocked by hook\r\n\r\n";
 const FIRST = "Run the check node slow-check.mjs 60 and then say done";
 const NEXT = "Tell me the name of the current branch please";
@@ -238,6 +238,32 @@ describe("Claude puts a refused prompt back in the box (issue 2886)", () => {
       expect(a.bodies).toEqual([FIRST]);
     },
   );
+
+  const QUOTED =
+    "[den:m1] Reply to this comment:\n> the button is too small\nPlease fix it today.";
+
+  it.each([
+    ["added words in front of", (box: string) => `no, ${box}`],
+    ["changed the first line of", (box: string) => box.replace("Reply", "No")],
+    ["added words behind", (box: string) => `${box} not`],
+  ])("gives up on a quoted message a person %s", async (_how, change) => {
+    const a = claude(() => true);
+    let gaveUp = 0;
+    await send(a, QUOTED, () => gaveUp++);
+    const theirs = change(a.box());
+    a.set(theirs);
+    expect(await send(a, QUOTED, () => gaveUp++)).toBe(false);
+    expect([a.enters(), gaveUp]).toEqual([1, 1]);
+    expect(a.box()).toBe(theirs);
+  });
+
+  it("sends a quoted message once when the first Enter is ignored", async () => {
+    let asked = 0;
+    const a = claude(() => (asked++ < 1 ? "ignore" : false));
+    expect(await send(a, QUOTED)).toBe(false);
+    expect(await send(a, QUOTED)).toBe(true);
+    expect([a.enters(), a.taken]).toEqual([2, [QUOTED]]);
+  });
 
   it("ends the message as could-not-confirm and types the next one", async () => {
     const a = claude((t) => t === FIRST);

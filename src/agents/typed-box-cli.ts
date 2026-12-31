@@ -129,8 +129,10 @@ export function boxChanged(
   rt: TypingScreen | undefined,
   left: Unsent,
 ): boolean {
-  if (!inputLineWords(screen, rt, true) || boxIsExactly(screen, left.text))
-    return false;
+  if (boxIsExactly(screen, left.text)) return false;
+  const whole = wholeBox(screen);
+  const under = !!whole && !!squeezed(whole) && whole !== boxText(screen);
+  if (!inputLineWords(screen, rt, true) && !under) return false;
   return !samePaste(screen, left);
 }
 
@@ -147,8 +149,17 @@ function samePaste(screen: string, left: Unsent): boolean {
 
 const squeezed = (s: string): string => s.replace(/\s+/gu, "");
 
+const BOX_TOP = /(?:^|\n)[ \t]*[─━╭][^\n]*\n[ \t]*(?:│[ \t]*)?[>❯]/gu;
+
+function wholeBox(output: string): string | null {
+  const screen = screenText(output);
+  const top = [...screen.matchAll(BOX_TOP)].pop();
+  if (!top) return boxText(output);
+  return screen.slice(top.index + top[0].length).split(BOX_END)[0]!;
+}
+
 export function boxIsExactly(screen: string, text: string): boolean {
-  const box = boxText(screen);
+  const box = wholeBox(screen);
   return box !== null && squeezed(box) === squeezed(text);
 }
 
