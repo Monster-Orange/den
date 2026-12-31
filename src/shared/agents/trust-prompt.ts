@@ -26,10 +26,11 @@ export function plainTerminalText(s: string): string {
   );
 }
 
-// eslint-disable-next-line no-control-regex
 const CLEARS =
+  // eslint-disable-next-line no-control-regex
   /\x1b\[[23]J|\x1bc|\x1b\[H(?:\x1b\[2K\x1b\[1B){9,}(?:\x1b\[2K)?\x1b\[H/g;
 
+// eslint-disable-next-line no-control-regex
 const ERASED_ROW = /\x1b\[2K/g;
 
 const AFTER_MAX = 120;
