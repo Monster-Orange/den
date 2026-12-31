@@ -103,6 +103,7 @@ export type OutboxOptions = {
   receiverState?: (agent: string) => string | undefined;
 };
 
+const REFUSED = "not_at_prompt";
 const MAX_HANDOVERS = 2;
 const MAX_ENDED_HANDOVERS = 4;
 const UNREADABLE_WAITS = 15;

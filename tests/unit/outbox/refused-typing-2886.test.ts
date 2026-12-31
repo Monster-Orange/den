@@ -13,7 +13,7 @@ import { typingRoute } from "../../../src/outbox/typing-route.js";
 import type { AgentRecord } from "../../../src/shared/agents/records.js";
 
 let dir = "";
-let clock = 1_000_000;
+const clock = 1_000_000;
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "r2886-"));
 });
