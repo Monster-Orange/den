@@ -4681,6 +4681,7 @@
       "run": [
         "tests/unit/agents/agent-input-state.test.ts",
         "tests/unit/agents/input-box-3168.test.ts",
+        "tests/unit/agents/old-frame-2886.test.ts",
         "tests/unit/agents/question-screen-3182.test.ts",
         "tests/unit/agents/screen-rules.test.ts",
         "tests/unit/agents/trust-prompt-capture.test.ts"

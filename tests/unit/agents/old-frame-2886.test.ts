@@ -20,7 +20,7 @@ const TEXT =
 const rt = getRuntime("den-claude")!;
 
 const lines = (from: string, n: number) =>
-  Array.from({ length: n }, (_, i) => `${from} line ${i}`).join("\r\n");
+  Array.from({ length: n }, (_, i) => `${from}-line-${i}`).join("\r\n");
 const box = (words: string) => `${RULE}\r\n❯ ${words}\r\n${RULE}\r\n`;
 const eraseAll = `${E}[H` + `${E}[2K${E}[1B`.repeat(ROWS) + `${E}[H`;
 
@@ -95,7 +95,7 @@ describe.each([
   it.each(SIZES)("reads only the newest frame, %i KB", (kb) => {
     expect(inputLineBlank(tail(empty, kb), rt)).toBe(true);
     expect(typedCheck(tail(empty + typing(""), kb), rt, TEXT, 31)).toBe("ok");
-    expect(screenText(tail(empty, kb))).not.toContain("old line");
+    expect(screenText(tail(empty, kb))).not.toContain("old-line");
   });
 });
 
