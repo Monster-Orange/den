@@ -4622,8 +4622,10 @@
         "tests/unit/test-infra/gate-143-runner.test.ts",
         "tests/unit/test-infra/gate-1631-fold-runner.test.ts",
         "tests/unit/test-infra/gate-1668-clauses.test.ts",
+        "tests/unit/test-infra/gate-1668-sign-in.test.ts",
         "tests/unit/test-infra/gate-2276-clauses.test.ts",
         "tests/unit/test-infra/gate-2451.test.ts",
+        "tests/unit/test-infra/gate-249-hub-call.test.ts",
         "tests/unit/test-infra/gate-252-runner.test.ts",
         "tests/unit/test-infra/gate-2567-clauses.test.ts",
         "tests/unit/test-infra/gate-2978-actor.test.ts",
@@ -5268,7 +5270,10 @@
     },
     {
       "when": ["gate/1668.mjs"],
-      "run": ["tests/unit/test-infra/gate-1668-clauses.test.ts"],
+      "run": [
+        "tests/unit/test-infra/gate-1668-clauses.test.ts",
+        "tests/unit/test-infra/gate-1668-sign-in.test.ts"
+      ],
       "why": "tests that load gate/1668.mjs"
     },
     {
@@ -5293,6 +5298,11 @@
       "when": ["gate/2474.mjs"],
       "run": ["tests/unit/test-infra/gate-persona-copy-2474.test.ts"],
       "why": "tests that load gate/2474.mjs"
+    },
+    {
+      "when": ["gate/249.mjs"],
+      "run": ["tests/unit/test-infra/gate-249-hub-call.test.ts"],
+      "why": "tests that load gate/249.mjs"
     },
     {
       "when": ["gate/252.mjs"],
