@@ -3,6 +3,7 @@ import { rotationOf } from "./personas-cli.js";
 import { relaunchAgent, type Relaunched } from "./relaunch-cli.js";
 import { lockAgent, notBackAfterRestart } from "./lifecycle-cli.js";
 import { NotificationStore } from "../notifications/notifications.js";
+import { agentPagePath } from "../shared/agent-links.js";
 import {
   readRecord,
   writeRecord,
@@ -49,7 +50,7 @@ function noteSlowStop(d: AgentsResolved, id: string): void {
       scope: `workspace/${rec.workspace}`,
       text: `${name} didn't come back after a restart: ${why}`,
       msg: { key: "bell.m.restartFailed", vars: { name, why } },
-      link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,
+      link: agentPagePath(rec.workspace, id),
     });
   } catch {
     return;
