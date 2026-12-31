@@ -4,6 +4,7 @@ import type { HostClient } from "../sessions/client.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
   inputLineEmpty,
+  inputLineWords,
   screenText,
   typedCheck,
   typingCheck,
@@ -13,6 +14,7 @@ import {
 
 export const UNSENT_MS = 10 * 60_000;
 export const SEEN_MS = 3000;
+export const MAX_PRESSES = 4;
 const LANDED_MS = 2000;
 const LOOK_MS = 100;
 const LOOK_STEPS = [70, 130, 90, 170, 110, 60, 150];
@@ -121,6 +123,58 @@ export function underPrompt(output: string): number {
 export function boxAsPressed(output: string): string {
   return alnum(boxText(output) ?? "");
 }
+
+export function boxChanged(
+  screen: string,
+  rt: TypingScreen | undefined,
+  left: Unsent,
+): boolean {
+  if (boxIsExactly(screen, left.text)) return false;
+  const whole = wholeBox(screen);
+  const under = !!whole && !!squeezed(whole) && whole !== boxText(screen);
+  if (!inputLineWords(screen, rt, true) && !under) return false;
+  return !samePaste(screen, left);
+}
+
+export const boxShown = (screen: string): string =>
+  squeezed(boxText(screen) ?? "");
+
+function samePaste(screen: string, left: Unsent): boolean {
+  return (
+    !!left.seen &&
+    PASTED_ONLY.test(boxText(screen) ?? "") &&
+    boxShown(screen) === left.pressedShown
+  );
+}
+
+const squeezed = (s: string): string => s.replace(/\s+/gu, "");
+
+const BOX_TOP = /(?:^|\n)[ \t]*[─━╭][^\n]*\n[ \t]*(?:│[ \t]*)?[>❯]/gu;
+
+function wholeBox(output: string): string | null {
+  const screen = screenText(output);
+  const top = [...screen.matchAll(BOX_TOP)].pop();
+  if (!top) return boxText(output);
+  return screen.slice(top.index + top[0].length).split(BOX_END)[0]!;
+}
+
+export function boxIsExactly(screen: string, text: string): boolean {
+  const box = wholeBox(screen);
+  return box !== null && squeezed(box) === squeezed(text);
+}
+
+export const resumes = (left: Unsent | undefined, text: string): boolean =>
+  !!left &&
+  left.text === text &&
+  (!!left.presses || Date.now() - left.at < UNSENT_MS);
+
+export const pressedThenChanged = (
+  screen: string,
+  rt: TypingScreen | undefined,
+  left: Unsent | undefined,
+  text: string,
+): boolean =>
+  left?.text === text && !!left.presses && boxChanged(screen, rt, left);
 
 export function underAsPressed(output: string): string {
   const screen = screenText(output);
@@ -241,6 +295,8 @@ export interface Unsent {
   pressedUnder?: string;
   echoed?: number;
   retyped?: number;
+  presses?: number;
+  pressedShown?: string;
   deliveryId?: string;
 }
 
@@ -363,6 +419,7 @@ export async function settleOwnText(
     holdsOurs(said, left) &&
     notAnEcho &&
     !left.covered &&
+    !(left.presses && !boxIsExactly(said, left.text)) &&
     nothingNewUnder &&
     !o.held?.()
   ) {
@@ -408,6 +465,7 @@ export async function takeBackTyped(
   const enterCouldBePressedAgain =
     left.seen && underAsPressed(now) !== left.pressedUnder;
   if (!holdsOurs(now, left) || enterCouldBePressedAgain) return;
+  if (left.presses && !boxIsExactly(now, left.text)) return;
   const after = await eraseTyped(c, sessionId, rt, left, o.held);
   if (tookItLate(after, rt, left, left.text)) return;
   if (inputLineEmpty(after, rt)) o.forget();
