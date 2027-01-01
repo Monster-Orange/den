@@ -3,6 +3,7 @@ import * as path from "path";
 import type { HostClient } from "../sessions/client.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
+  inputLineBlank,
   inputLineEmpty,
   inputLineWords,
   screenText,
@@ -99,7 +100,7 @@ async function eraseTyped(
   let now = await screenOf(c, sessionId);
   let misses = 0;
   for (let i = 0; i < ERASE_MAX && misses < ERASE_MISSES; i++) {
-    if (inputLineEmpty(now, rt) || typingCheck(now, rt) === "dialog") break;
+    if (inputLineBlank(now, rt) || typingCheck(now, rt) === "dialog") break;
     if (held?.() || !restIsOurs(now, left)) break;
     const before = boxText(now);
     c.write(sessionId, Buffer.from(ERASE_LINE, "utf-8"));
@@ -307,7 +308,7 @@ function mayStillBeThere(
 ): boolean {
   if (Date.now() - left.at >= UNSENT_MS) return false;
   if (!left.covered && !left.seen) return true;
-  return !!rt?.inputPrompt && !inputLineEmpty(said, rt);
+  return !!rt?.inputPrompt && !inputLineBlank(said, rt);
 }
 
 export const unsent = new Map<string, Unsent>();
@@ -424,7 +425,7 @@ export async function settleOwnText(
     !o.held?.()
   ) {
     const empty = await eraseTyped(c, sessionId, rt, left, o.held);
-    if (!inputLineEmpty(empty, rt)) return null;
+    if (!inputLineBlank(empty, rt)) return null;
     o.forget();
     return { said: empty, check: typingCheck(empty, rt) };
   }
@@ -468,5 +469,5 @@ export async function takeBackTyped(
   if (left.presses && !boxIsExactly(now, left.text)) return;
   const after = await eraseTyped(c, sessionId, rt, left, o.held);
   if (tookItLate(after, rt, left, left.text)) return;
-  if (inputLineEmpty(after, rt)) o.forget();
+  if (inputLineBlank(after, rt)) o.forget();
 }
