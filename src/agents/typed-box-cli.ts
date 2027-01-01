@@ -34,6 +34,7 @@ const ERASE_WAIT_MS = 1000;
 const OURS_MIN = 8;
 const PASTED_ONLY = /^[\s│|]*\[Pasted text [^\]\n]*\][\s│|]*$/u;
 const NEW_BELOW = 20;
+const TRY_SUGGESTION = /^[\s│|]*Try\s*"[^\n]*"[\s│|]*$/u;
 
 const alnum = (s: string): string => s.replace(/[^\p{L}\p{N}]/gu, "");
 
@@ -164,8 +165,8 @@ const squeezed = (s: string): string => s.replace(/\s+/gu, "");
 
 const BOX_TOP = /(?:^|\n)[ \t]*[─━╭][^\n]*\n[ \t]*(?:│[ \t]*)?[>❯]/gu;
 
-function wholeBox(output: string): string | null {
-  const screen = screenText(output);
+function wholeBox(output: string, skipHint = false): string | null {
+  const screen = screenText(output, { skipHint });
   const top = [...screen.matchAll(BOX_TOP)].pop();
   if (!top) return boxText(output);
   return screen.slice(top.index + top[0].length).split(BOX_END)[0]!;
@@ -313,6 +314,7 @@ export interface Unsent {
   pressedShown?: string;
   deliveryId?: string;
   writeId?: string;
+  sent?: boolean;
   quiet?: boolean;
   theirs?: boolean;
   joined?: boolean;
@@ -368,7 +370,7 @@ export async function recallOwn(
   const info = await infoOf(c, sessionId);
   const proven = provenBy(left, info?.writeId);
   const typedSince = Date.parse(info?.inputAt ?? "") >= left.at;
-  if (left.writeId && !proven.quiet && !typedSince) {
+  if (left.writeId && !left.sent && !proven.quiet && !typedSince) {
     keepTyped(stateDir, sessionId, undefined);
     return undefined;
   }
@@ -391,8 +393,8 @@ export function boxIsOurs(
 
 function boxHasMore(screen: string, left: Unsent): boolean {
   const framed = [...screenText(screen).matchAll(BOX_TOP)].length > 0;
-  const box = framed ? wholeBox(screen) : null;
-  if (box === null) return false;
+  const box = framed ? wholeBox(screen, true) : null;
+  if (box === null || TRY_SUGGESTION.test(box)) return false;
   if (/\[Pasted /.test(box)) return !PASTED_ONLY.test(box);
   const bare = (s: string) => squeezed(s.replace(/[│|]/gu, ""));
   return !bare(left.text).includes(bare(box));
@@ -449,6 +451,7 @@ export async function writeTyped(
   const writeId = randomUUID();
   keepTyped(stateDir, sessionId, { ...left, writeId });
   c.write(sessionId, Buffer.from(body, "utf-8"), { writeId });
+  keepTyped(stateDir, sessionId, { ...left, writeId, sent: true });
 }
 
 function mayStillBeThere(

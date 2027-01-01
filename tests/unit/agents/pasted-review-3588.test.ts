@@ -280,6 +280,8 @@ describe("issue 3588: review findings", () => {
     const t = await claude();
     t.s.stalled = true;
     expect(await t.send(MANY)).toBe(false);
+    const { sent: _unsaved, ...left } = t.record();
+    t.keep(left);
     t.restart();
     t.catchUp();
     for (let i = 0; i < 3 && !t.submitted.length; i++) await t.send(MANY);
