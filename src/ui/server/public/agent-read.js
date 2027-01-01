@@ -426,6 +426,7 @@ function tick(p) {
 
 export function paintReading(r, p) {
   if (!p.read) start(p);
+  p.read.back = () => setLost(p, false);
   p.read.runtime = r.runtimeLabel || r.runtime;
   p.read.agent = r.agent;
   const url = urlOf(r);

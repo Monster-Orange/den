@@ -254,6 +254,7 @@ function connect(p) {
       p.following = false;
       p.decided = false;
       p.claimLater = false;
+      p.read?.back();
       refit(p);
     },
     onText: (msg) => paneText(p, msg),

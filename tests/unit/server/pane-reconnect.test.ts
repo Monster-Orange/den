@@ -203,3 +203,31 @@ describe("0.4.46: a pane reconnects on its own", () => {
     });
   });
 });
+
+describe("issue 3620: Den answers again", () => {
+  it("retries each pane that gave up once, spread out, and no refused or live one", async () => {
+    const { retryGivenUp, RETRY_GAP_MS } =
+      await import("../../../src/ui/server/public/pane-reconnect.js");
+    const did: string[] = [];
+    const pane = (id: string, kind: string) => ({
+      id,
+      recon: { kind },
+      conn: { retry: () => did.push(id) },
+    });
+    const due: number[] = [];
+    retryGivenUp(
+      [
+        pane("gave-up-1", "tripped"),
+        pane("refused", "refused"),
+        pane("live", "live"),
+        pane("retrying", "retrying"),
+        pane("gave-up-2", "tripped"),
+        { id: "never-loaded", termLoad: "failed" },
+      ],
+      (p: { id: string }) => did.push(p.id),
+      (f: () => void, ms: number) => (due.push(ms), f(), 0 as never),
+    );
+    expect(did).toEqual(["gave-up-1", "gave-up-2", "never-loaded"]);
+    expect(due).toEqual([0, RETRY_GAP_MS, 2 * RETRY_GAP_MS]);
+  });
+});

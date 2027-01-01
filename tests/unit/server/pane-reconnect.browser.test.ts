@@ -12,6 +12,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 let s: AgentsPageServer | null = null;
 let host: HostClient | null = null;
@@ -79,9 +80,11 @@ const skip = () => !browser;
 const pty = () => s!.made.at(-1)!;
 const PANE = () => `.pane[data-id="${sid}"]`;
 
-async function page(): Promise<Page> {
+async function page(width = 1280, deaf = false): Promise<Page> {
   const ctx = await browser!.newContext({
-    viewport: { width: 1280, height: 860 },
+    viewport: { width, height: 860 },
+    hasTouch: width < 600,
+    isMobile: width < 600,
     reducedMotion: "reduce",
   });
   await ctx.addInitScript((v) => {
@@ -102,12 +105,21 @@ async function page(): Promise<Page> {
       get: () => (w.__hidden ? "hidden" : "visible"),
     });
   }, latest);
+  if (deaf)
+    await ctx.addInitScript(() =>
+      window.addEventListener("den:server", (e) =>
+        e.stopImmediatePropagation(),
+      ),
+    );
   await signIn(ctx, s!.stateDir, s!.base);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(`${s!.base}/agents?open=${sid}&layout=tabs`);
   await p
-    .waitForSelector("#agl:not([aria-busy]) .agr", { timeout: 20_000 })
+    .waitForSelector("#agl:not([aria-busy]) [data-id]", {
+      state: width < 600 ? "attached" : "visible",
+      timeout: 20_000,
+    })
     .catch(async (e) => {
       throw new Error(
         `${e.message}\nERR: ${errors.join(" | ")}\nPAGE: ${(await p.textContent("main").catch(() => ""))?.slice(0, 600)}\nLOG: ${s!.log().slice(-800)}`,
@@ -120,9 +132,10 @@ async function page(): Promise<Page> {
 async function live(p: Page, text: string, timeout = 20_000): Promise<void> {
   await p.waitForFunction(
     ([sel, t]) =>
-      (
-        document.querySelector(`${sel} .xterm-rows`)?.textContent ?? ""
-      ).includes(t),
+      [...document.querySelectorAll(`[data-term="screen"], ${sel} [data-term]`)]
+        .map((e) => (e as HTMLElement).innerText)
+        .join("")
+        .includes(t),
     [PANE(), text] as const,
     { timeout },
   );
@@ -175,7 +188,7 @@ describe("0.4.46: a pane reconnects on its own", () => {
   it("a server that stays down trips the cap; back up, Reconnect brings it live", async () => {
     if (skip()) return;
     panes(3);
-    const p = await page();
+    const p = await page(1280, true);
     await s!.webDown();
     try {
       await p.waitForFunction(
@@ -243,6 +256,80 @@ describe("0.4.46: a pane reconnects on its own", () => {
       expect(code).not.toContain("new WebSocket(");
     }
   });
+
+  it.each([1280, 390])(
+    "issue 3620: a pane that gave up connects by itself once Den answers again (%ipx)",
+    async (width) => {
+      if (skip()) return;
+      panes(3);
+      s!.seed({
+        id: "scout",
+        persona: "builder",
+        runtime: "den-claude",
+        workspace: "north",
+        session: { backend: "den-pty", id: sid },
+        sessionName: "acme-north:shell",
+      });
+      const p = await page(width);
+      const focused = () =>
+        p.evaluate(() => document.activeElement?.tagName ?? "");
+      await s!.webDown();
+      try {
+        await p
+          .locator(`${PANE()} [data-act="reconnect"]`)
+          .waitFor({ state: "attached", timeout: 20_000 });
+        await p.waitForFunction(
+          () => document.body.classList.contains("den-server-down"),
+          undefined,
+          { timeout: 30_000 },
+        );
+      } finally {
+        await s!.webUp();
+      }
+      const before = await focused();
+      pty().emit(`back at ${width}\r\n`);
+      await live(p, `back at ${width}`, 45_000);
+      expect((await bar(p)).button).toBe(false);
+      expect(await focused()).toBe(before);
+      await p.context().close();
+    },
+    120_000,
+  );
+
+  it("issue 3620: keys typed on a phone while Den is away reach the terminal when it returns", async () => {
+    if (skip()) return;
+    panes(1000);
+    s!.seed({
+      id: "scout",
+      persona: "builder",
+      runtime: "den-claude",
+      workspace: "north",
+      session: { backend: "den-pty", id: sid },
+      sessionName: "acme-north:shell",
+    });
+    const p = await page(390);
+    const rule = "─".repeat(40);
+    pty().emit(
+      `\x1b[2J\x1b[H${rule}\r\n❯ \r\n${rule}\r\n  ? for shortcuts\x1b[2;3H`,
+    );
+    await p.click(`${PANE()} [data-term]`);
+    await s!.webDown();
+    const from = pty().writes.length;
+    try {
+      await p
+        .locator(`${PANE()} [data-agread="lost"]`)
+        .waitFor({ state: "visible", timeout: 20_000 });
+      await p.keyboard.type("held-words");
+    } finally {
+      await s!.webUp();
+    }
+    await until("the held keys to reach the terminal", async () =>
+      Buffer.concat(pty().writes.slice(from))
+        .toString("latin1")
+        .includes("held-words"),
+    );
+    await p.context().close();
+  }, 120_000);
 
   it("no page errors", () => {
     expect(errors).toEqual([]);
