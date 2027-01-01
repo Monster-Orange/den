@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.134] - unreleased
 
+### Changed
+
+- While an agent works and Den reaches it over its socket, a later Hub message no longer waits for the one before it to be seen (issue 2886).
+
 ### Fixed
 
 - Den now sends a long message it pasted into a Claude agent's input box when an earlier message ending the same way is still on the screen. It used to take its own paste out again (issue 3603).
