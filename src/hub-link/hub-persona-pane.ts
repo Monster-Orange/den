@@ -12,13 +12,14 @@ import {
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { clearHubSkills } from "../shared/agents/hub-skills-store.js";
-import { skillsFromHubOn } from "./hub-loop.js";
+import { newTextVersionsMode, skillsFromHubOn } from "./hub-loop.js";
 import {
   hubCall,
   HubCallError,
   readHubConfig,
   readHubToken,
   type HubConfig,
+  hubWhoami,
 } from "./hub.js";
 import { readHubBinding } from "./hub-binding.js";
 import {
@@ -28,7 +29,7 @@ import {
 } from "./hub-personas.js";
 import { noteUnapproved } from "./hub-persona-notes.js";
 import { reportPersonaUse, type LinkedHub } from "./hub-persona-use.js";
-import { syncHubSkills } from "./hub-skills.js";
+import { syncHubSkills, type HubSkillsSync } from "./hub-skills.js";
 
 export interface HubPanePersona {
   version: number;
@@ -138,9 +139,21 @@ export async function refreshHubPersonas(): Promise<void> {
   const got = await onLinkedHub(syncAndReport, { disconnected: "clear" });
   if (got) noteUnapproved(getStateDir(), got);
 }
-export async function refreshHubSkills(): Promise<void> {
-  if (!skillsFromHubOn(readUserConfig())) return clearHubSkills(getStateDir());
-  await onLinkedHub(syncHubSkills);
+export async function refreshHubSkills(): Promise<HubSkillsSync | undefined> {
+  const user = readUserConfig();
+  if (!skillsFromHubOn(user)) {
+    clearHubSkills(getStateDir());
+    return undefined;
+  }
+  const askFirst = newTextVersionsMode(user) === "ask";
+  return onLinkedHub((dir, hub) => syncHubSkills(dir, hub, { askFirst }));
+}
+
+export async function linkedHubAdmin(): Promise<boolean> {
+  const role = await onLinkedHub(async (_dir, hub) =>
+    hub ? (await hubWhoami(hub.url, hub.token)).role : undefined,
+  ).catch(() => undefined);
+  return role === "owner" || role === "admin";
 }
 
 export interface CopySource {

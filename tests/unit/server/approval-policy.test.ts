@@ -8,7 +8,6 @@ import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   HELD_WRITE_RISK,
   isCriticalWrite,
-  pinsAsWatched,
   policyFor,
   readPolicySetting,
   writeTargets,
@@ -96,7 +95,6 @@ const queue = createApprovalQueue(actions, () => stateDir);
 
 let install: unknown = undefined;
 const projects: Record<string, unknown> = {};
-const pins: string[] = [];
 const notified: { id: string; project?: string; from: string }[] = [];
 
 let server: http.Server;
@@ -149,7 +147,6 @@ beforeAll(async () => {
               ? readPolicySetting(projects[project], `${project}.approvals`)
               : undefined,
             targets: writeTargets(action, asked?.args ?? {}, project),
-            pins: pinsAsWatched(pins),
           }),
         notify: (a, project, from) => {
           notified.push({ id: a.id, project, from });
@@ -190,7 +187,6 @@ const reset = async () => {
   for (const a of queue.pending()) await queue.decide(a.id, "deny", "s1");
   install = undefined;
   for (const k of Object.keys(projects)) delete projects[k];
-  pins.length = 0;
   modes.length = 0;
   clones.length = 0;
   personas.length = 0;
@@ -391,18 +387,23 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
     expect(modes).toEqual([]);
   });
 
-  it("a write on a repo or service the person pinned (their favorite) asks", async () => {
+  it("a pin doesn't ask: only a watch does", () => {
+    expect(
+      policyFor("repo_clone", {
+        install: { policy: "auto" },
+        targets: writeTargets("repo_clone", { source: "o/r" }, "north"),
+        pins: ["repo:r"],
+      } as Parameters<typeof policyFor>[1]),
+    ).toEqual({ kind: "auto", from: "approvals.policy" });
+  });
+
+  it("a write on a watched repo asks", async () => {
     await reset();
-    install = { policy: "auto" };
-    pins.push("r");
+    install = { policy: "auto", watch: ["r"] };
     const r = await ask({ action: "repo_clone", args: { source: "o/r" } });
     expect([r.body.state, r.body.askedBecause]).toEqual([
       "pending",
-      "favorited repo:r",
-    ]);
-    expect(pinsAsWatched(["api", "api/web"])).toEqual([
-      "repo:api",
-      "service:api/web",
+      "watched repo:r",
     ]);
     expect(
       writeTargets("service_try", { service: "api/web" }, "north"),
@@ -493,7 +494,7 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
     ).toEqual({ kind: "notify", from: "approvals.writes.agent_import" });
   });
 
-  it("pr_close runs at once under the defaults; on a watched or pinned repo it waits", async () => {
+  it("pr_close runs at once under the defaults; on a watched repo it waits", async () => {
     await reset();
     const r = await ask({
       action: "pr_close",
@@ -504,7 +505,6 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
     for (const set of [
       () => (install = { watch: ["repo:api"] }),
       () => (install = { watch: ["repo:acme/api"] }),
-      () => pins.push("api"),
     ]) {
       await reset();
       set();
@@ -516,6 +516,15 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
       expect(w.body.askedBecause).toMatch(/^(watched|favorited) repo:/);
       expect(prs).toEqual([]);
     }
+  });
+
+  it("pr_close on a pinned repo doesn't wait", () => {
+    expect(
+      policyFor("pr_close", {
+        targets: writeTargets("pr_close", { repo: "acme/api" }, "north"),
+        pins: ["repo:api"],
+      } as Parameters<typeof policyFor>[1]),
+    ).toEqual({ kind: "auto", from: "pr_close's own kind" });
   });
 
   it("pr_close (closing a stale or superseded PR after a Hub note): auto unless watched", () => {

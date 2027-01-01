@@ -14,10 +14,12 @@ import { ENV_NAME_RE, isCredentialShaped } from "../secrets/secret-env.js";
 import { allScrubEnv, withSessionPath } from "../shared/agents/runtimes.js";
 import {
   ensureHost,
+  hostStart,
   connectHost,
   HostError,
   noHost,
   type HostClient,
+  type HostStart,
 } from "./client.js";
 import {
   ACTOR_TOKEN_ENV,
@@ -132,7 +134,7 @@ export function hostJob(
   }
 }
 
-function spawnHost(stateDir: string): void {
+function spawnHost(stateDir: string): HostStart {
   const cmd = cliEntrypoint();
   const logDir = path.join(stateDir, "logs", product().cli);
   fs.mkdirSync(logDir, { recursive: true });
@@ -147,6 +149,7 @@ function spawnHost(stateDir: string): void {
       env,
     });
     child.unref();
+    return hostStart(child);
   } finally {
     fs.closeSync(fd);
   }

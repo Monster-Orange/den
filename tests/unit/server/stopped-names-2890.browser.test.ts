@@ -42,12 +42,20 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
 });
 
-async function open(width: number, scheme: "light" | "dark"): Promise<Page> {
+const SAME_YEAR = new Date("2026-11-20T10:00:00.000Z");
+const NEXT_YEAR = new Date("2027-01-02T10:00:00.000Z");
+
+async function open(
+  width: number,
+  scheme: "light" | "dark",
+  now = SAME_YEAR,
+): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width, height: 800 },
     colorScheme: scheme,
   });
   const p = await ctx.newPage();
+  await p.clock.setFixedTime(now);
   await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
   await p.route("**/api/sessions*", async (r) => {
     const res = await r.fetch();
@@ -129,6 +137,7 @@ const measure = (p: Page, name: string) =>
       chipText: chip.textContent,
       sideways: list.scrollWidth > list.clientWidth + 1,
       whenShown: when.length,
+      whenText: when.map((e) => e.textContent).join(" "),
       whenBeside:
         when.length === 1 &&
         Math.abs(when[0]!.getBoundingClientRect().top - first.top - 3) < 20,
@@ -148,33 +157,37 @@ const measure = (p: Page, name: string) =>
   }, name);
 
 describe("issue 2890: a stopped agent's name is never cut", () => {
-  for (const scheme of ["light", "dark"] as const)
-    for (const width of [1280, 390, 320])
-      it(`${scheme} at ${width}px: each name and mark shows inside the list; one bar covers each row`, async () => {
-        if (skip()) return;
-        const p = await open(width, scheme);
-        try {
-          for (const name of NAMES) {
-            const m = await measure(p, name);
-            expect(m.text).toContain(name);
-            expect({ name, over: m.textRight > 1 }).toEqual({
-              name,
-              over: false,
-            });
-            expect(m.textLeft).toBeLessThanOrEqual(1);
-            expect(m.actsInside).toBe(true);
-            expect(m.overName).toBe(false);
-            expect(m.chipShown).toBe(true);
-            expect(m.sideways).toBe(false);
-            expect(m.barWidth).toBe("4px");
-            expect(m.barColour).not.toBe("rgba(0, 0, 0, 0)");
-            expect(m.barHeight).toBe(m.rowHeight);
-            expect(m.barCoversButtons).toBe(true);
-          }
-        } finally {
-          await p.context().close();
+  for (const [scheme, width, now] of (["light", "dark"] as const).flatMap(
+    (scheme) =>
+      [1280, 390, 320].flatMap((width) =>
+        [SAME_YEAR, NEXT_YEAR].map((now) => [scheme, width, now] as const),
+      ),
+  ))
+    it(`${scheme} at ${width}px in ${now.getUTCFullYear()}: each name and mark shows inside the list; one bar covers each row`, async () => {
+      if (skip()) return;
+      const p = await open(width, scheme, now);
+      try {
+        for (const name of NAMES) {
+          const m = await measure(p, name);
+          expect(m.text).toContain(name);
+          expect({ name, over: m.textRight > 1 }).toEqual({
+            name,
+            over: false,
+          });
+          expect(m.textLeft).toBeLessThanOrEqual(1);
+          expect(m.actsInside).toBe(true);
+          expect(m.overName).toBe(false);
+          expect(m.chipShown).toBe(true);
+          expect(m.sideways).toBe(false);
+          expect(m.barWidth).toBe("4px");
+          expect(m.barColour).not.toBe("rgba(0, 0, 0, 0)");
+          expect(m.barHeight).toBe(m.rowHeight);
+          expect(m.barCoversButtons).toBe(true);
         }
-      });
+      } finally {
+        await p.context().close();
+      }
+    });
 
   it("at 1280px a short tagged name stays on one line; long names take two; the buttons end at the same edge", async () => {
     if (skip()) return;
@@ -186,6 +199,25 @@ describe("issue 2890: a stopped agent's name is never cut", () => {
       for (const name of [LONG, VLONG, INT, RDY]) {
         const m = await measure(p, name);
         expect(m.below).toBe(true);
+        edges.add(m.actsRight);
+      }
+      expect([...edges].length).toBe(1);
+    } finally {
+      await p.context().close();
+    }
+  });
+
+  it("a date from last year shows its year; the name stays whole and the buttons end at the same edge", async () => {
+    if (skip()) return;
+    const p = await open(1280, "light", NEXT_YEAR);
+    try {
+      const edges = new Set<number>();
+      for (const name of [SHORT, LONG, VLONG, INT, RDY]) {
+        const m = await measure(p, name);
+        expect(m.text).toContain(name);
+        expect(m.whenShown).toBe(1);
+        expect(m.whenText).toContain("2026");
+        expect(m.overName).toBe(false);
         edges.add(m.actsRight);
       }
       expect([...edges].length).toBe(1);

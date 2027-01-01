@@ -86,3 +86,15 @@ export function checkHandoff(text: string): HandoffResult {
     );
   return { ok: problems.length === 0, problems, warnings };
 }
+
+export function relaunchStop(id: string, due: boolean, auto?: boolean) {
+  return {
+    how: {
+      swap: true,
+      ...(due ? { relaunch: { auto: auto === true } } : {}),
+    },
+    late: due
+      ? `agent ${id} is still stopping; Den relaunches it once it has stopped`
+      : `agent ${id} is still stopping; try again`,
+  };
+}

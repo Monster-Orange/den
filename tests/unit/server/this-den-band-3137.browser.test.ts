@@ -59,13 +59,15 @@ async function run(ws: string, id: string): Promise<void> {
 
 const DEN_AGENT = "Acme agent";
 
-async function open(path: string): Promise<Page> {
+async function open(path: string, now?: string): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1280, height: 900 },
     reducedMotion: "reduce",
+    ...(now ? { timezoneId: "UTC" } : {}),
   });
   await seeWhatsNew(ctx, s!.base);
   const p = await ctx.newPage();
+  if (now) await p.clock.setFixedTime(new Date(now));
   await p.route("**/api/coach/worth", (r) =>
     r.fulfill({
       contentType: "application/json",
@@ -163,7 +165,7 @@ describe("3137 Agents list: This Den band is first in every view", () => {
 
   it("the Coach's bell note stands outside Needs you, with an Open Coach button", async () => {
     if (!browser) return;
-    const ranAt = new Date(Date.now() - 1000).toISOString();
+    const ranAt = "2026-12-31T23:59:59.000Z";
     new NotificationStore(s!.stateDir).add({
       kind: "finished",
       subject: "record:coach:worth",
@@ -181,7 +183,7 @@ describe("3137 Agents list: This Den band is first in every view", () => {
       },
       link: "/server-agent?tab=coach",
     });
-    const p = await open("/agents");
+    const p = await open("/agents", "2026-12-31T23:59:59.900Z");
     await p.locator("#den-bell").click();
     await p.waitForSelector("[data-coach-note]");
     expect(await p.$('[data-sec="needs"] [data-coach-note]')).toBeNull();
@@ -204,6 +206,14 @@ describe("3137 Agents list: This Den band is first in every view", () => {
       title.y + title.height - 1,
     );
     await p.context().close();
+    const next = await open("/agents", "2027-01-01T00:00:01.000Z");
+    await next.locator("#den-bell").click();
+    await next.waitForSelector("[data-coach-note]");
+    const after = next.locator("[data-coach-note] a[data-bell=open] time");
+    expect(await after.getAttribute("datetime")).toBe(ranAt);
+    expect(await after.getAttribute("data-today")).toBe("false");
+    expect(await after.innerText()).toContain("2026");
+    await next.context().close();
   }, 60_000);
 
   it("Clear read takes a read Coach note away", async () => {
