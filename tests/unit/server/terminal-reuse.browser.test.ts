@@ -55,6 +55,18 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
     }, latest);
     await nameResizeLoops(ctx, (line) => errors.push(`${name}: ${line}`));
     const p = await ctx.newPage();
+    const faults: string[] = [];
+    netFaults.set(p, faults);
+    p.on("requestfailed", (q) =>
+      faults.push(`${q.method()} ${q.url()}: ${q.failure()?.errorText}`),
+    );
+    p.on("response", (q) => {
+      if (q.status() >= 400)
+        faults.push(`${q.request().method()} ${q.url()}: ${q.status()}`);
+    });
+    p.on("console", (m) => {
+      if (m.type() === "error") faults.push(`console: ${m.text()}`);
+    });
     p.on("pageerror", (e) => {
       if (leaving.has(p) && refusedOwnFetch(e.message)) return;
       errors.push(`${name}: ${e.message}`);
@@ -74,11 +86,23 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
     );
 
   const leaving = new Set<Page>();
+  const netFaults = new Map<Page, string[]>();
   const refusedOwnFetch = (msg: string) =>
     msg.endsWith(" due to access control checks.") &&
     msg.includes(`/${new URL(s!.base).host}/`);
 
   async function railTerminal(p: Page) {
+    try {
+      await clickRailTerminal(p);
+    } catch (err) {
+      console.error(
+        `${name}: no terminal at ${p.url()}; failed requests and errors:\n${netFaults.get(p)?.join("\n") || "none"}`,
+      );
+      throw err;
+    }
+  }
+
+  async function clickRailTerminal(p: Page) {
     leaving.add(p);
     await p.locator('#den-rail [data-nav="terminal"]').click();
     await p.waitForURL(/terminal=1/).catch(() => {});

@@ -17,7 +17,9 @@ import { lastUsedProject } from "/terminals-list.js";
 async function openPane(id, { front = true } = {}) {
   markOpened(id);
   if (st.panes.has(id)) {
-    st.panes.get(id).term?.focus();
+    const open = st.panes.get(id);
+    if (open.termLoad === "failed") await startTerm(open);
+    else open.term?.focus();
     return;
   }
   if (front) st.cur = id;
@@ -36,6 +38,7 @@ async function openPane(id, { front = true } = {}) {
     id,
     el,
     term: null,
+    termLoad: null,
     fit: null,
     sock: null,
     closed: false,
@@ -49,15 +52,33 @@ async function openPane(id, { front = true } = {}) {
   writeUrl();
   paintList();
   el.setAttribute("aria-label", rowOf(id)?.label ?? id);
+  await startTerm(p);
+}
+
+function setTermLoad(p, state) {
+  if (p.closed || p.termLoad === state) return;
+  p.termLoad = state;
+  paintBar(p);
+}
+
+async function retryTerm(p, { focus = true } = {}) {
+  if (p.termLoad !== "failed") return;
+  await startTerm(p);
+  if (focus) focusTerm(p.id);
+}
+
+async function startTerm(p) {
+  const el = p.el;
+  if (p.termLoad === "failed") setTermLoad(p, "retrying");
   let lib;
   try {
-    lib = await loadXterm();
-  } catch (err) {
-    if (!p.closed) closePane(id, { quiet: true });
-    window.denShell?.errorToast?.(err);
+    lib = await loadXterm(() => setTermLoad(p, "retrying"));
+  } catch {
+    setTermLoad(p, "failed");
     return;
   }
   if (p.closed) return;
+  setTermLoad(p, null);
   const term = new lib.Terminal({
     fontFamily: cssVar("--mono") ?? "monospace",
     fontSize: 12,
@@ -285,8 +306,9 @@ async function bringShell(id) {
     paintLayout();
     paintList();
     writeUrl();
+    await retryTerm(st.panes.get(id));
   } else await openPane(id);
   focusTerm(id);
 }
 
-export { attachable, bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal };
+export { attachable, bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal, retryTerm };
