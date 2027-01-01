@@ -230,7 +230,7 @@ describe("0.4.40: Hub comments on the agent's card", () => {
 });
 
 const TOKEN = "hubi_TESTONLY_702";
-const BODY = "ward-702-comment";
+const BODY = "hub-comment-702";
 const hub = fakeDeliveryHub();
 let connected: AgentsPageServer | null = null;
 let tokenDir = "";
