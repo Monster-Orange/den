@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.134] - unreleased
 
+### Fixed
+
+- Den now sends a long message it pasted into a Claude agent's input box when an earlier message ending the same way is still on the screen. It used to take its own paste out again (issue 3603).
+
 ## [0.4.133] - 2026-12-31
 
 This release includes 0.4.132, which was not published.
