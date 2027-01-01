@@ -370,11 +370,11 @@ export async function ensureHost(o: EnsureHostOptions): Promise<HostClient> {
       if (!noHost(e)) throw e;
       if (failed)
         throw new Error(
-          `the session host stopped while starting (${failed})${see}`,
+          `the terminal host stopped while starting (${failed})${see}`,
         );
       if (Date.now() - started > waitMs)
         throw new Error(
-          `the session host did not start within ${waitMs / 1000}s${see}`,
+          `the terminal host did not start within ${waitMs / 1000}s${see}`,
         );
     }
   }

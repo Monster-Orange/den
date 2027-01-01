@@ -83,7 +83,7 @@ describe("issue 3606: a session host that is slow to start", () => {
         },
       }),
     );
-    expect(await said).toBe("the session host did not start within 60s");
+    expect(await said).toBe("the terminal host did not start within 60s");
   });
 
   it("a host process that dies is reported at once, with its exit code and the log", async () => {
@@ -97,7 +97,7 @@ describe("issue 3606: a session host that is slow to start", () => {
       }),
     );
     expect(said).toBe(
-      "the session host stopped while starting (exit code 3): see /x/sessions-host.log",
+      "the terminal host stopped while starting (exit code 3): see /x/sessions-host.log",
     );
     expect(Date.now() - t0).toBeLessThan(10_000);
   });
@@ -109,7 +109,7 @@ describe("issue 3606: a session host that is slow to start", () => {
         spawnHost: () => hostStart(spawn(path.join(dir, "no-such-program"))),
       }),
     );
-    expect(said).toMatch(/^the session host stopped while starting \(.*ENOENT/);
+    expect(said).toMatch(/^the terminal host stopped while starting \(.*ENOENT/);
   });
 
   it("a host that ends with code 0, because another one is starting, is not an error", async () => {
@@ -131,6 +131,6 @@ describe("issue 3606: a session host that is slow to start", () => {
         spawnHost: () => void setTimeout(() => (skipped = 16_000), 200),
       }),
     );
-    expect(await said).toBe("the session host did not start within 15s");
+    expect(await said).toBe("the terminal host did not start within 15s");
   });
 });
