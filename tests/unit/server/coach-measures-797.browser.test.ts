@@ -93,13 +93,21 @@ const PAGE = {
   unseenWorth: [],
 };
 
-async function open(path: string, width = 1440, zone?: string) {
+const MEASURES_AT = "2026-12-29T12:00:00.000Z";
+
+async function open(
+  path: string,
+  width = 1440,
+  zone?: string,
+  now = MEASURES_AT,
+) {
   const ctx = await browser!.newContext({
     timezoneId: zone,
     viewport: { width, height: 900 },
     reducedMotion: "reduce",
   });
   const p = await ctx.newPage();
+  await p.clock.setFixedTime(new Date(now));
   p.on("pageerror", (e) => errors.push(e.message));
   await p.route("**/api/coach/page", (r: Route) => r.fulfill({ json: PAGE }));
   await p.route("**/api/coach/measures", (r: Route) =>
@@ -112,6 +120,7 @@ async function open(path: string, width = 1440, zone?: string) {
   return { p, value, query };
 }
 
+const NEXT_YEAR = "2027-01-02T12:00:00.000Z";
 const VIEW = "/server-agent?tab=coach&view=measures";
 
 describe("issue 797: the Measures view", () => {
@@ -132,6 +141,15 @@ describe("issue 797: the Measures view", () => {
     await p.waitForSelector("[data-measures]");
     const range = await p.locator("[data-week-range]").textContent();
     expect(range!.match(/\d+/g)).toEqual(["20", "26"]);
+    await p.context().close();
+  });
+
+  it("names the same days with their year once the next year has begun", async () => {
+    if (!browser) return;
+    const { p } = await open(VIEW, 1440, "Pacific/Kiritimati", NEXT_YEAR);
+    await p.waitForSelector("[data-measures]");
+    const range = await p.locator("[data-week-range]").textContent();
+    expect(range!.match(/\d+/g)).toEqual(["20", "2026", "26", "2026"]);
     await p.context().close();
   });
 

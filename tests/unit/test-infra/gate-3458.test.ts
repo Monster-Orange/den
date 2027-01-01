@@ -107,11 +107,19 @@ describe("gate/3458: each clause passes on a sound Den and fails on its planted 
     expect(rows[1].detail).toContain("1 refused, fixture_scope");
   });
 
+  it("finds the refusal when Den trims its audit file in the middle of the check", () => {
+    const rows = bed("audit-trimmed").rows;
+    expect(rows.map((r) => r.ok)).toEqual([true, null, true]);
+    expect(rows[1].skip).toBe("needs-person-terminal");
+    expect(rows[1].detail).toContain("1 refused, fixture_scope");
+  });
+
   it.each([
     "keys-dropped",
     "other-refusal",
     "refused-before",
     "other-agent-refused",
+    "audit-trimmed-unrefused",
   ])(
     "still fails the draft clause when no key arrives for another reason: %s",
     (fault) => {

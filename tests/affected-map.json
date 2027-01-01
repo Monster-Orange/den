@@ -227,6 +227,10 @@
       "packages/den-ui/src/dialog.js",
       "src/reports/ui/report-inject.js"
     ],
+    "tests/unit/cli/end-process-3601.test.ts": [
+      "src/startup/cli/end-process.ts",
+      "src/startup/cli-main.ts"
+    ],
     "tests/unit/cli/up-guard-armed-2777.test.ts": [
       "src/startup/cli/services-cli.ts",
       "src/startup/cli/up-exit-guard.ts"
@@ -5567,6 +5571,11 @@
     {
       "when": ["src/edge/runtime.ts"],
       "run": ["tests/unit/cli/edge-up-one-inspect.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/startup/cli-main.ts", "src/startup/cli/end-process.ts"],
+      "run": ["tests/unit/cli/end-process-3601.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
