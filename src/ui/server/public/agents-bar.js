@@ -3,7 +3,7 @@ import { helperBarButtonHtml } from "/agent-helpers.js";
 import { SERVER_WS, esc, restartKey, rowOf, st, t } from "/agents-core.js";
 import { compactingHtml, compactingTag, cwdText, hubBoundTag, instructionsTag, isStopped, linkTag, mcpStaleTag, modeTagHtml, paneName, projName, reasonCode, rotActionsHtml, rotMessage, rotationOf, rotationWhy, sessionExtra, signInTag, stateTone, stopReason, stoppedTip, subagentTag, tileHtml, whereTag, wsLinkHtml } from "/agents-rows.js";
 import { fullButtonHtml } from "/agents-full-window.js";
-import { reconnectHtml } from "/agents-term.js";
+import { reconnectHtml, termLoadHtml } from "/agents-term.js";
 import { shownLayout } from "/agents-url.js";
 import { barText, jobCount, restartAllHtml } from "/updates/ui/restart-result.js";
 import { projectColour } from "/workspace-picker.js";
@@ -119,7 +119,7 @@ function paintBar(p) {
       : "";
   const reconnect = reconnectHtml(p);
   const attach =
-    !p.lost && !p.exited && !(r && isStopped(r))
+    !p.termLoad && !p.lost && !p.exited && !(r && isStopped(r))
       ? `<button type="button" class="den-btn sm" data-act="attach" aria-label="${esc(t("ag.up.attachName", { id: name }))}" title="${esc(t("ag.up.attachTip"))}">${esc(t("ag.up.attach"))}</button>`
       : "";
   const more =
@@ -160,6 +160,7 @@ function paintBar(p) {
     (r?.kind === "agent" && compactingHtml(r, t, { withStop: false })
       ? `<span class="agctx" data-compacting-bar>${compactingHtml(r, t, { withStop: false })}</span>`
       : "") +
+    termLoadHtml(p) +
     `<span class="x">${r?.kind === "agent" ? helperBarButtonHtml(r) : ""}${reconnect}${attach}${stop}${newShell}${closeShell}${resume}${more}<span class="agfull-report">${window.denShell?.reportButton?.() ?? ""}</span>${fullButtonHtml()}<button type="button" class="den-btn sm" data-act="close" aria-label="${esc(t("ag.detachName", { id: name }))}" title="${esc(t("ag.detach"))}">×</button></span>`;
   if (p.barHtml !== html) {
     const had = bar.contains(document.activeElement)

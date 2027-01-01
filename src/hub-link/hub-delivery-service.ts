@@ -56,7 +56,7 @@ import { readUserConfig } from "../shared/den-config.js";
 import { embedSettings } from "../apps/embed-settings.js";
 import { deliveryMaxQueueDays, HUB_QUEUE_DAYS } from "./hub-loop.js";
 import { recordTurnEnded } from "../outbox/record-reader.js";
-import { awaitingSeen, lastRoute } from "../outbox/send.js";
+import { lastRoute, seenFor } from "../outbox/send.js";
 import { transcriptFile } from "../shared/agents/den-claude.js";
 import { fixtureTestInstall } from "../test-installs/fixture-projects.js";
 
@@ -597,7 +597,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     agents: {
       ...statesFor(d, () => o.waiting()),
       ...typingFor(ops, d),
-      awaitingSeen: (id) => awaitingSeen(d, id),
+      ...seenFor(d),
       route: lastRoute,
       turnEnded: async (id, said, since) => recordedTurn(id, said, since),
       ...heldOps(ops),

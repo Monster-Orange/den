@@ -1244,6 +1244,14 @@
         flex: 0 1 auto;
         max-width: 100%;
       }
+      .pane .bar2 .agload {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        min-width: 0;
+      }
       .pane .bar2 .x [hidden] {
         display: none;
       }
@@ -1848,6 +1856,18 @@
         }
         body[data-phone-agent] .pane .bar2 > .x {
           grid-column: 5;
+        }
+        body[data-phone-agent] .pane .bar2 > .agload {
+          grid-column: 1 / -1;
+          grid-row: 3;
+          padding-inline: 10px 6px;
+          justify-content: space-between;
+        }
+        body[data-phone-agent] .pane .bar2 > .agload .den-btn {
+          min-height: 44px;
+        }
+        body[data-phone-agent] .pane[data-reading] .bar2 > .agload {
+          display: none;
         }
         body[data-phone-agent] .pane > .agto {
           display: none;

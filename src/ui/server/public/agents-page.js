@@ -82,7 +82,7 @@ import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
 import { detailsItem, phoneHooks, rememberList, toggleTermKeys } from "/agents-phone.js";
 import { twoScreens } from "/phone-screen.js";
 import { VIEWS_KEY, claimSize, connect, holdDial, keepInTab, refit, remeasure } from "/agents-term.js";
-import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal } from "/agents-panes.js";
+import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal, retryTerm } from "/agents-panes.js";
 export { deepLinkOf, layoutFromUrl, openFromUrl };
 
 
@@ -2210,7 +2210,8 @@ function wireDocument() {
   document.fonts?.addEventListener?.("loadingdone", remeasureAll);
   window.addEventListener("den:server-back", () => {
     for (const p of st.panes.values())
-      if (p.lost && p.conn) p.conn.retry();
+      if (p.termLoad === "failed") void retryTerm(p, { focus: false });
+      else if (p.lost && p.conn) p.conn.retry();
       else if (!p.sock) p.conn ? p.conn.nudge() : void connect(p);
     void refresh();
   });
@@ -2948,7 +2949,8 @@ export async function mountAgentsPage(root) {
     } else if (b.dataset.act === "resume") {
       const r = rowOf(id);
       if (r) void restartRow(r, "resume", b);
-    } else if (b.dataset.act === "reconnect")
+    } else if (b.dataset.act === "retry-term") void retryTerm(p);
+    else if (b.dataset.act === "reconnect")
       p.conn ? p.conn.retry() : void connect(p);
     else if (b.dataset.act === "attach")
       pickFiles((files) => void attachFiles(p.el, files, dropOpts(p)));

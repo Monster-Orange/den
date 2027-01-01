@@ -17,6 +17,8 @@ export interface SessionInfo {
   bellAt?: string;
   status?: { state: StatusState; id?: string; at: string };
   inputAt?: string;
+  writeId?: string;
+  lineAt?: string;
   sentAt?: string;
   cwd?: string;
   exitedAt?: string;
