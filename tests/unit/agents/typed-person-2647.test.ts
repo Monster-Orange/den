@@ -93,6 +93,10 @@ async function claude(
     send: (t: string) => typeIntoAgent(d, "planner", t),
     refuse: (t: string) =>
       typeIntoAgent(d, "planner", t, { onDraft: "refuse" }),
+    empty: () => {
+      s.box = "";
+      draw();
+    },
     takeBack: (t: string) => takeBackUnsent(d, sid, rec.runtime, t),
     catchUp: () => {
       s.stalled = false;
@@ -152,11 +156,15 @@ describe("a person's typing and Den's own leftovers (issue 2647)", () => {
     t.done();
     expect(t.submitted).toEqual([SECOND]);
   }, 90_000);
-  it("the box shows a collapsed paste: Den's unseen notice is taken out before a different one", async () => {
+  it("the box shows a collapsed paste Den never saw appear: it stays, and the next notice arrives once the box empties (issue 3588)", async () => {
     const t = await claude({ collapse: true });
     t.s.stalled = true;
     expect(await t.send(FIRST)).toBe(false);
     t.catchUp();
+    const held = t.s.box;
+    expect(await t.send(SECOND)).toBe(false);
+    expect([t.s.erases, t.submitted, t.s.box === held]).toEqual([0, [], true]);
+    t.empty();
     for (let i = 0; i < 3 && !t.submitted.length; i++) await t.send(SECOND);
     t.done();
     expect(t.submitted).toEqual([SECOND]);
