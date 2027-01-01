@@ -74,6 +74,11 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "widens",
     why: "an agent out of the sandbox can write Den's own files (issue 1328); back in only narrows",
   },
+  agent_read_allow: {
+    personal: "keep",
+    risk: "widens",
+    why: "an agent reads a folder or file outside its project (issue 3379)",
+  },
   project_mcp_add: {
     personal: "keep",
     risk: "critical",
@@ -110,6 +115,11 @@ export const HELD_WRITE_RISK: Readonly<
     personal: "keep",
     risk: "critical",
     why: "gives a teammate's Hub persona its own mode and commands: only the person allows that (issue 2344)",
+  },
+  hub_skill_allow: {
+    personal: "keep",
+    risk: "critical",
+    why: "gives agents a new version of a Hub skill, code included: only the person allows that (issue 2788)",
   },
   persona_copy_all: {
     personal: "keep",
@@ -175,6 +185,16 @@ export const HELD_WRITE_RISK: Readonly<
     why: "puts agents from before the agent sandbox into it: it narrows what they may do",
   },
   service_try: { risk: "routine", why: "starts a service locally" },
+  db_rollback_rehearse: {
+    personal: "keep",
+    risk: "critical",
+    why: "builds and runs a project's images against a copy of its data",
+  },
+  image_rollback_keep: {
+    personal: "keep",
+    risk: "critical",
+    why: "tags an image and may remove an older rollback tag",
+  },
   verify_run: {
     personal: "keep",
     risk: "critical",
@@ -486,10 +506,6 @@ export function watchedTarget(
   return undefined;
 }
 
-export function pinsAsWatched(pins: readonly string[]): string[] {
-  return pins.map((p) => (p.includes("/") ? `service:${p}` : `repo:${p}`));
-}
-
 const STRICT: Record<PolicyKind, number> = { auto: 0, notify: 1, ask: 2 };
 const stricter = (a: PolicyKind, b: PolicyKind): PolicyKind =>
   STRICT[a] >= STRICT[b] ? a : b;
@@ -502,7 +518,6 @@ export function policyFor(
     install?: PolicySetting;
     project?: PolicySetting;
     targets?: readonly string[];
-    pins?: readonly string[];
     mode?: InstallMode;
     setting?: { category: SettingCategory };
   },
@@ -520,8 +535,6 @@ export function policyFor(
     ...(o.install?.watch ?? []),
   ]);
   if (watched) return { kind: "ask", from: `watched ${watched}` };
-  const pinned = watchedTarget(targets, o.pins ?? []);
-  if (pinned) return { kind: "ask", from: `favorited ${pinned}` };
   if (o.setting) {
     const c = settingChoice(o.setting.category, mode, o.install?.settings);
     return c.choice === "auto"

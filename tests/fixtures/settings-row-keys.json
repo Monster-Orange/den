@@ -107,6 +107,18 @@
       "coach.run_at"
     ]
   },
+  "agents.coach_idle_minutes": {
+    "scope": "user",
+    "keys": [
+      "coach.idle_minutes"
+    ]
+  },
+  "agents.coach_triage": {
+    "scope": "user",
+    "keys": [
+      "coach.triage"
+    ]
+  },
   "agents.coach_counts": {
     "scope": "user",
     "keys": [
@@ -235,6 +247,10 @@
     "keys": [
       "hub_new_text_versions"
     ]
+  },
+  "agents.hub_skill_waits": {
+    "keys": [],
+    "scope": "user"
   },
   "agents.hub_skills": {
     "scope": "user",
@@ -1312,10 +1328,20 @@
       "server_agent_self_update"
     ]
   },
+  "server.server_agent": {
+    "scope": "user",
+    "keys": []
+  },
   "server.server_log_max": {
     "scope": "user",
     "keys": [
       "server_log.max_mb"
+    ]
+  },
+  "server.edge_server": {
+    "scope": "user",
+    "keys": [
+      "edge_server"
     ]
   },
   "server.edge_publish_addresses": {
@@ -1440,6 +1466,10 @@
     ]
   },
   "workspace.active": {
+    "scope": "workspace",
+    "keys": []
+  },
+  "workspace.agent_reads": {
     "scope": "workspace",
     "keys": []
   },

@@ -134,6 +134,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/changelog",
     "/api/coach",
     "/api/coach/page",
+    "/api/coach/measures",
     "/api/coach/worth",
     "/api/sudo-password/status",
     "/api/sudo-password/vault-status",
@@ -173,6 +174,10 @@ export const ROUTES: readonly RouteEntry[] = [
   R(
     "/api/workspaces/:ws/agents/:id/file",
     "AG-DROP-2: a file in an agent's project, cwd or uploads, as a download (audited)",
+  ),
+  R(
+    "/api/workspaces/:ws/agents/:id/conversation",
+    "issue 302: an agent's conversation as text, secrets hidden; an agent reads its own only, as with its terminal",
   ),
   R(
     "/api/workspaces/:ws/agents/:id/helpers",
@@ -627,6 +632,15 @@ export const ROUTES: readonly RouteEntry[] = [
     ["POST", "DELETE"],
     "/api/workspaces/:ws/mcp-servers/:name",
     "issue 352: a person changes one's url or bearer reference, or removes it; a person's only (an agent asks with project_mcp_update or project_mcp_remove)",
+  ),
+  R(
+    "/api/workspaces/:ws/agent-reads",
+    "issue 3379: what each agent may also read",
+  ),
+  M(
+    ["POST"],
+    "/api/workspaces/:ws/agent-reads",
+    "issue 3379: a person adds or removes a folder an agent may read; a person's only",
   ),
   R(
     "/api/workspaces/:ws/agent-modes",

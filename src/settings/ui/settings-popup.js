@@ -57,6 +57,15 @@ function here() {
   return { pane: q.get("settings"), project: q.get("project") };
 }
 
+function takeSearch() {
+  const u = new URL(location.href);
+  const typed = u.searchParams.get("q");
+  if (!typed || !u.searchParams.has("settings")) return "";
+  u.searchParams.delete("q");
+  history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+  return typed;
+}
+
 function shown(r) {
   return typeof r.account !== "string";
 }
@@ -562,9 +571,12 @@ document.addEventListener("dn:action", async (e) => {
 
 async function refreshRow(id) {
   const { ctx } = await ready();
-  const r = shell()
-    .settings()
-    .find((x) => [x.id, `${x.id}|`, `${x.id}.`].some((k) => id.startsWith(k)));
+  const all = shell().settings();
+  const r =
+    all.find((x) => x.id === id.split("|")[0]) ??
+    all.find((x) =>
+      [x.id, `${x.id}|`, `${x.id}.`].some((k) => id.startsWith(k)),
+    );
   if (!r || !shellOf(r)) return null;
   const rows = await kitRowOf(r, ctx);
   const readOnly = await viewerReadOnly();
@@ -572,10 +584,16 @@ async function refreshRow(id) {
     .flat()
     .find((x) => x?.id === id);
   if (next?.refresh) return next;
+  if (next?.settle) return loadingRow(id) ? next : null;
   drawn.set(r.id, rows);
   void redrawPane();
   return null;
 }
+
+const loadingRow = (id) =>
+  nav
+    ?.dialog?.()
+    ?.querySelector(`[data-dn-row="action"][data-entry="${CSS.escape(id)}"]`);
 
 const redrawPane = latestRun(() => redrawNow());
 
@@ -758,7 +776,10 @@ function rowNamed(rows, head, tail) {
 export async function openSettings(pane, opener, o = {}) {
   const { ctx } = await ready();
   let project = o.project !== undefined ? o.project : here().project;
-  const [head, tail] = String(pane ?? "").split("|");
+  const reads = /^project-agents\.reads\.(.+)$/.exec(String(pane ?? ""));
+  const [head, tail] = reads
+    ? ["workspace.agent_reads", reads[1]]
+    : String(pane ?? "").split("|");
   const { row, key } = rowNamed(shell().settings(), head, tail);
   if (row) pane = row.category;
   const entry = key ? `${row.id}|${key}` : row?.id;
@@ -776,9 +797,14 @@ export async function openSettings(pane, opener, o = {}) {
   }
   const want =
     paneFor(level === "den" ? paneIdOf(pane, "den") : pane, level) || "general";
-  return settingsNav().open(want, {
+  const typed = takeSearch();
+  await settingsNav().open(typed ? null : want, {
     opener: opener ?? null,
     ctx: level === "project" ? { project } : {},
     entry,
   });
+  const box = typed && settingsNav().dialog()?.querySelector(".dn-q");
+  if (!box) return;
+  box.value = typed;
+  box.dispatchEvent(new Event("input", { bubbles: true }));
 }

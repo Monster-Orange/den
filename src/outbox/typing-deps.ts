@@ -1,7 +1,12 @@
 import type { AgentsResolved } from "../agents/deps-cli.js";
 import { agentHasDraft, agentInputState, serverAgentInputState, typeIntoAgent } from "../agents/input-cli.js";
 import { resumeRefusal } from "../agents/rows-cli.js";
+import { runtimeGone } from "../agents/runtime-gone.js";
 import { sessionOf } from "../agents/start-cli.js";
+import {
+  cannotResumeWords,
+  runtimeName,
+} from "../shared/agents/cannot-resume.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { readRecord } from "../shared/agents/records.js";
 import { SERVER_AGENT_ID } from "../shared/agents/server-agent.js";
@@ -35,15 +40,27 @@ export const typingDeps = (d: AgentsResolved): TypingDeps => ({
     const screen = rec ? await agentScreenText(d, rec) : "";
     return rec ? waitingOnPersonKind(rec.runtime, screen) : null;
   },
-  type: (agent, text, recordId, deliveryId) =>
-    typeIntoAgent(d, agent, text, {
+  type: async (agent, text, recordId, deliveryId) => {
+    let gaveUp = false;
+    const typed = await typeIntoAgent(d, agent, text, {
       onDraft: "refuse",
+      onGaveUp: () => void (gaveUp = true),
       ...(recordId ? { recordId } : {}),
       ...(deliveryId ? { deliveryId } : {}),
-    }),
-  resumable: (agent) => {
+    });
+    return gaveUp ? "gave-up" : typed;
+  },
+  resumable: async (agent) => {
     const rec = readRecord(d.stateDir(), agent);
-    return rec ? resumeRefusal(rec) === null : false;
+    return rec
+      ? !(await runtimeGone(d, agent)) && resumeRefusal(rec) === null
+      : false;
+  },
+  cannotResume: async (agent) => {
+    const rec = readRecord(d.stateDir(), agent);
+    return rec && (await runtimeGone(d, agent))
+      ? cannotResumeWords(runtimeName(rec))
+      : undefined;
   },
   incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
 });

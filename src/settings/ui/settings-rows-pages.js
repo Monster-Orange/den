@@ -35,6 +35,7 @@ import {
   renderHubProject,
   renderProjectColour,
   renderProjectMcp,
+  AGENT_READS_ROW,
   renderProjectMode,
   renderProjectName,
   renderProjectOrder,
@@ -751,6 +752,7 @@ export const PAGE_ROWS = [
         approvals_critical: String(v ?? "").trim() || null,
       }),
   },
+  AGENT_READS_ROW,
   {
     id: "workspace.mcp_servers",
     category: "project-agents",
@@ -911,8 +913,8 @@ export const PAGE_ROWS = [
     category: "defaults",
     label: "Watched",
     description:
-      "An agent's write on any of these asks you first, whatever its kind; so does one on a repo or service you pinned. Comma-separated: project:<name>, repo:<name>, service:<repo>/<name>, persona:<id>, agent:<id>, or a bare name.",
-    keywords: ["watch", "watched", "favorite", "pinned", "approval", "ask"],
+      "An agent's write on any of these asks you first, whatever its kind. Comma-separated: project:<name>, repo:<name>, service:<repo>/<name>, persona:<id>, agent:<id>, or a bare name.",
+    keywords: ["watch", "watched", "favorite", "approval", "ask"],
     scope: "user",
     keys: ["approvals_watch"],
     control: { type: "text" },

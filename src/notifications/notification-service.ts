@@ -147,6 +147,23 @@ async function endedAgents(
   return out;
 }
 
+async function screenOf(rec: AgentRecord): Promise<string | false | null> {
+  try {
+    const { webDeps } = await import("../agents/agent-routes.js");
+    const c = await webDeps().connectExisting();
+    if (!c) return null;
+    try {
+      const s = (await c.list()).find((x) => x.ref.id === rec.session.id);
+      if (!s || s.exited) return false;
+      return (await c.scrollback(rec.session.id, 16 * 1024)).toString("utf-8");
+    } finally {
+      c.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
 async function dialogOpen(agent: string): Promise<boolean | null> {
   const rec = readRecord(getStateDir(), agent);
   if (!rec) return false;
@@ -156,23 +173,21 @@ async function dialogOpen(agent: string): Promise<boolean | null> {
   ]);
   const p = getRuntime(rec.runtime)?.permissionPrompt;
   if (!p) return true;
-  try {
-    const { webDeps } = await import("../agents/agent-routes.js");
-    const c = await webDeps().connectExisting();
-    if (!c) return null;
-    try {
-      const s = (await c.list()).find((x) => x.ref.id === rec.session.id);
-      if (!s || s.exited) return false;
-      const out = (await c.scrollback(rec.session.id, 16 * 1024)).toString(
-        "utf-8",
-      );
-      return promptOnScreen(out, p);
-    } finally {
-      c.close();
-    }
-  } catch {
-    return null;
-  }
+  const out = await screenOf(rec);
+  return typeof out === "string" ? promptOnScreen(out, p) : out;
+}
+
+async function promptEmpty(agent: string): Promise<boolean | null> {
+  const rec = readRecord(getStateDir(), agent);
+  if (!rec) return null;
+  const [{ getRuntime }, { emptyPromptShown }] = await Promise.all([
+    import("../shared/agents/runtimes.js"),
+    import("../shared/agents/trust-prompt.js"),
+  ]);
+  const out = await screenOf(rec);
+  return typeof out === "string"
+    ? emptyPromptShown(out, getRuntime(rec.runtime))
+    : null;
 }
 
 const HOOKED_RUNTIMES = new Set(["den-claude"]);
@@ -349,6 +364,7 @@ export function notificationDeps(): {
   seen: ReturnType<typeof seenMarks>;
   doneAgents: (person: string) => DoneAgent[];
   seenDone: (person: string) => DoneAgent[];
+  waitingPartial: () => boolean;
 } {
   store ??= new NotificationStore(getStateDir());
   attention ??= new Attention({
@@ -364,6 +380,7 @@ export function notificationDeps(): {
     ended: endedAgents,
     alert: (n) => void alertFeed().needs(n),
     dialogOpen,
+    promptEmpty,
     leadOf: async (id, ws) => pickLead(await leadCandidates(), ws, id),
     tellLead,
     turnEnded: (id, at) =>
@@ -426,6 +443,7 @@ export function notificationDeps(): {
       }
     },
     seen: seenMarks(getStateDir()),
+    waitingPartial: () => !attention!.refilled(),
     doneAgents: (person) =>
       doneAgents(
         listRecords(getStateDir()),
@@ -519,6 +537,19 @@ export async function reconcileKeptWaits(): Promise<void> {
   } catch {
     /* empty */
   }
+}
+
+export async function refilledAfter(
+  gate: Promise<void>,
+  ms = 1500,
+): Promise<void> {
+  await gate;
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([
+    reconcileKeptWaits(),
+    new Promise<void>((done) => (timer = setTimeout(done, ms))),
+  ]);
+  clearTimeout(timer);
 }
 
 export function attentionWaiting(): Map<string, string> {

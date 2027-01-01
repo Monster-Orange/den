@@ -12,8 +12,15 @@ import {
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { clearHubSkills } from "../shared/agents/hub-skills-store.js";
-import { skillsFromHubOn } from "./hub-loop.js";
-import { hubCall, HubCallError, readHubConfig, readHubToken } from "./hub.js";
+import { newTextVersionsMode, skillsFromHubOn } from "./hub-loop.js";
+import {
+  hubCall,
+  HubCallError,
+  readHubConfig,
+  readHubToken,
+  type HubConfig,
+  hubWhoami,
+} from "./hub.js";
 import { readHubBinding } from "./hub-binding.js";
 import {
   PERSONAS_PATH,
@@ -22,7 +29,7 @@ import {
 } from "./hub-personas.js";
 import { noteUnapproved } from "./hub-persona-notes.js";
 import { reportPersonaUse, type LinkedHub } from "./hub-persona-use.js";
-import { syncHubSkills } from "./hub-skills.js";
+import { syncHubSkills, type HubSkillsSync } from "./hub-skills.js";
 
 export interface HubPanePersona {
   version: number;
@@ -78,12 +85,14 @@ export function hubPane(
   };
 }
 
+const takenOut = (c: HubConfig) => !c.tokenRef && !c.tokenSource;
+
 export function currentHubPane(
   stateDir: string,
   cfg?: TextVersionCfg,
 ): HubPane {
   const hub = readHubConfig();
-  if (!hub) return hubPane(stateDir, null);
+  if (!hub || takenOut(hub)) return hubPane(stateDir, null);
   const company = readHubBinding(stateDir)?.company;
   return hubPane(
     stateDir,
@@ -104,9 +113,11 @@ export async function linkedHub(): Promise<{
 
 async function onLinkedHub<T>(
   sync: (stateDir: string, hub: LinkedHub | null) => Promise<T>,
+  opts: { disconnected?: "clear" } = {},
 ): Promise<T | undefined> {
   const at = await linkedHub();
-  if (!at && readHubConfig()) return undefined;
+  const cfg = at ? null : readHubConfig();
+  if (cfg && !(opts.disconnected && takenOut(cfg))) return undefined;
   const company = readHubBinding(getStateDir())?.company;
   return sync(
     getStateDir(),
@@ -125,12 +136,24 @@ export async function syncAndReport(
 }
 
 export async function refreshHubPersonas(): Promise<void> {
-  const got = await onLinkedHub(syncAndReport);
+  const got = await onLinkedHub(syncAndReport, { disconnected: "clear" });
   if (got) noteUnapproved(getStateDir(), got);
 }
-export async function refreshHubSkills(): Promise<void> {
-  if (!skillsFromHubOn(readUserConfig())) return clearHubSkills(getStateDir());
-  await onLinkedHub(syncHubSkills);
+export async function refreshHubSkills(): Promise<HubSkillsSync | undefined> {
+  const user = readUserConfig();
+  if (!skillsFromHubOn(user)) {
+    clearHubSkills(getStateDir());
+    return undefined;
+  }
+  const askFirst = newTextVersionsMode(user) === "ask";
+  return onLinkedHub((dir, hub) => syncHubSkills(dir, hub, { askFirst }));
+}
+
+export async function linkedHubAdmin(): Promise<boolean> {
+  const role = await onLinkedHub(async (_dir, hub) =>
+    hub ? (await hubWhoami(hub.url, hub.token)).role : undefined,
+  ).catch(() => undefined);
+  return role === "owner" || role === "admin";
 }
 
 export interface CopySource {

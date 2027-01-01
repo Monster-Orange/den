@@ -39,6 +39,7 @@ import {
   withEnvMask,
   withoutEnvGuard,
   sandboxRefusalHooks,
+  withReadHooks,
   type GateRouteArgs,
 } from "./guardrails.js";
 import { ENV_HOLD_FILE, envHoldScript } from "./env-hold.js";
@@ -645,12 +646,17 @@ function common(input: LaunchInput): {
         })
       : null,
   );
-  const allHooks = input.attention
+  const watched = input.attention
     ? mergeHooks(
         hooks,
         subagentHooks(input.attention.base, input.attention.call),
       )
     : hooks;
+  const allHooks = withReadHooks(
+    watched,
+    input.worktreeRepos,
+    input.readGrants,
+  );
   const den = input.denToolsAllowed ? denToolRules(input.mcp.name) : null;
   const hubAllow =
     input.mcp.hub?.allowTools === true
@@ -1034,6 +1040,7 @@ export const denClaude: Runtime = {
     }
     return out.join(",");
   },
+  conversationFile: (rec, env) => transcriptFile(rec.resumeToken, env),
   helperTranscript(rec, id, opts = {}) {
     for (const c of conversationsOf(rec)) {
       const file = transcriptFile(c.token, opts.env);
@@ -1054,7 +1061,7 @@ export const denClaude: Runtime = {
   },
   trustPrompt: {
     match:
-      /(Do you trust the files in this folder\?|Is this a project you created or one you trust\?)[\s\S]*?(?:1\.\s*Yes|Yes, I trust this folder)/i,
+      /(Do you trust the files in this folder\?|Is this a project you created or one you trust\?|Trust this folder\?)[\s\S]*?(?:1\.\s*Yes|Yes, I trust this folder)/i,
     accept: "\r",
     cursor: "\u276f",
     yes: /^\s*(?:1\.\s*)?Yes\b/,

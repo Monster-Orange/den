@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
@@ -20,6 +21,7 @@ export type HubSkillFrom =
 
 export interface HubSkill {
   pack: string;
+  packId?: string;
   name: string;
   version: number;
   draft: boolean;
@@ -32,12 +34,16 @@ export interface HubSkill {
   also?: HubSkillFrom[];
   files: HubSkillFile[];
   key: string;
+  blocked?: true;
 }
 
 export interface HubSkills {
   skills: HubSkill[];
   onlyPersonas: string[];
   etag?: string;
+  packIds?: true;
+  waiting?: HubSkill[];
+  known?: string[];
 }
 
 export const hubSkillId = (s: Pick<HubSkill, "pack" | "name">) =>
@@ -77,7 +83,91 @@ export function readHubSkills(stateDir: string): HubSkills {
 export const offeredHubSkills = (stateDir: string): HubSkill[] =>
   readHubSkills(stateDir).skills;
 
+const packsFile = (stateDir: string) =>
+  path.join(dirOf(stateDir), "packs.json");
+
+function readPackNames(stateDir: string): Map<string, string[]> {
+  try {
+    const v = JSON.parse(
+      fs.readFileSync(packsFile(stateDir), "utf-8"),
+    ) as object;
+    return new Map(Object.entries(v).filter(([, ids]) => Array.isArray(ids)));
+  } catch {
+    return new Map();
+  }
+}
+
+function keepPackNames(stateDir: string, skills: HubSkill[]): void {
+  const names = readPackNames(stateDir);
+  let added = false;
+  for (const { pack, packId } of skills) {
+    const ids = names.get(pack) ?? [];
+    if (!packId || ids.includes(packId)) continue;
+    names.set(pack, [...ids, packId]);
+    added = true;
+  }
+  if (added)
+    writeFileAtomic(
+      packsFile(stateDir),
+      `${JSON.stringify(Object.fromEntries(names))}\n`,
+    );
+}
+
+export function hubSkillsOffIn(
+  stateDir: string,
+  offered?: HubSkill[],
+): (off: readonly string[]) => string[] {
+  let read: { names: Map<string, string[]>; skills: HubSkill[] } | undefined;
+  return (off) => {
+    const { names, skills } = (read ??= {
+      names: readPackNames(stateDir),
+      skills: offered ?? offeredHubSkills(stateDir),
+    });
+    const now = off.flatMap((id) => {
+      const [pack, name] = id.split(":");
+      const ids = names.get(pack);
+      if (!ids && skills.some((s) => hubSkillId(s) === id)) return [id];
+      const same = skills.filter(
+        (s) => s.name === name && (!ids || !s.packId || ids.includes(s.packId)),
+      );
+      return same.length ? same.map(hubSkillId) : [id];
+    });
+    return [...new Set(now)];
+  };
+}
+
+export const hubSkillGrant = (s: HubSkill) =>
+  createHash("sha256")
+    .update(
+      JSON.stringify([
+        hubSkillId(s),
+        s.version,
+        s.codeHash,
+        s.files.map((f) => [f.path, f.sha256]).sort(),
+      ]),
+    )
+    .digest("hex");
+
+export function allowHubSkill(
+  stateDir: string,
+  id: string,
+  grant: string,
+): boolean {
+  const kept = readHubSkills(stateDir);
+  const next = kept.waiting?.find(
+    (s) => hubSkillId(s) === id && hubSkillGrant(s) === grant,
+  );
+  if (!next || next.blocked) return false;
+  writeHubSkills(stateDir, {
+    ...kept,
+    skills: [...kept.skills.filter((s) => hubSkillId(s) !== id), next],
+    waiting: kept.waiting!.filter((s) => s !== next),
+  });
+  return true;
+}
+
 export function writeHubSkills(stateDir: string, kept: HubSkills): void {
+  keepPackNames(stateDir, kept.skills);
   writeFileAtomic(offersFile(stateDir), `${JSON.stringify(kept)}\n`);
 }
 

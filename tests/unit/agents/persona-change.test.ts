@@ -324,6 +324,45 @@ describe("agents persona (CLI)", () => {
     expect((await change).rec.persona).toBe("reviewer");
   });
 
+  it("issue 3394: after a pack is renamed, saving the same skills off is no change", async () => {
+    const r = await rig();
+    await planner(r, ENDED);
+    const d = resolveAgentsDeps(r.deps);
+    const { writeRecord } =
+      await import("../../../src/shared/agents/records.js");
+    const { writeHubSkills } =
+      await import("../../../src/shared/agents/hub-skills-store.js");
+    for (const pack of ["first", "second"])
+      writeHubSkills(r.stateDir, {
+        onlyPersonas: [],
+        skills: [
+          {
+            pack,
+            packId: "p1",
+            name: "tidy",
+            version: 1,
+            draft: false,
+            description: "",
+            hasCode: false,
+            codeHash: null,
+            from: [{ kind: "company" }],
+            files: [],
+            key: "k",
+          },
+        ],
+      });
+    writeRecord(r.stateDir, {
+      ...readRecord(r.stateDir, "release-plan")!,
+      skillsOff: ["first:tidy"],
+    });
+    await expect(
+      changePersona(d, "release-plan", "north", {
+        persona: "planner",
+        skillsOff: ["second:tidy"],
+      }),
+    ).rejects.toMatchObject({ usage: true });
+  });
+
   it("a wait that runs out clears the mark; nothing changed", async () => {
     const r = await rig();
     await planner(r, WORKING);

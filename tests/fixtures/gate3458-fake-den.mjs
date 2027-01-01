@@ -3,7 +3,6 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 const REFUSED = {
-  ts: "2026-12-29T02:48:42.818Z",
   actor: "user",
   principal: "fixture:person",
   verb: "fixture-scope",
@@ -11,20 +10,28 @@ const REFUSED = {
   outcome: "refused",
   reason: "fixture_scope",
 };
+const TRIMMED = ["audit-trimmed", "audit-trimmed-unrefused"];
 const NO_KEYS = [
   "keys-dropped",
   "terminal-refused",
   "other-refusal",
   "refused-before",
   "other-agent-refused",
+  ...TRIMMED,
 ];
 
 export function fakeDen(fault = null) {
   const sockets = [];
-  const audit = fault === "refused-before" ? [REFUSED] : [];
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate3458-"));
   const transcript = path.join(dir, "t.jsonl");
   let clock = 1_800_000_000_000;
+  const audited = (row) => ({ ts: new Date(clock).toISOString(), ...row });
+  const audit = fault === "refused-before" ? [audited(REFUSED)] : [];
+  if (TRIMMED.includes(fault)) {
+    for (let i = 0; i < 399; i++)
+      audit.push(audited({ ...REFUSED, detail: "/api/web/waiting" }));
+    audit.push(audited(REFUSED));
+  }
   const log = [];
   const note = (k, v) => log.push({ t: new Date(clock).toISOString(), k, v });
   const config = path.join(dir, "mcp.json");
@@ -177,11 +184,15 @@ export function fakeDen(fault = null) {
           url: () => "ws://127.0.0.1:4000/api/sessions/16f0d015/io",
           isClosed: () => true,
         });
-      if (fault === "terminal-refused") audit.push(REFUSED);
+      if (TRIMMED.includes(fault)) audit.splice(0, 200);
+      if (fault === "terminal-refused" || fault === "audit-trimmed")
+        audit.push(audited(REFUSED));
       if (fault === "other-agent-refused")
-        audit.push({ ...REFUSED, detail: "WS /api/sessions/aa11bb22/io" });
+        audit.push(
+          audited({ ...REFUSED, detail: "WS /api/sessions/aa11bb22/io" }),
+        );
       if (fault === "other-refusal")
-        audit.push({ ...REFUSED, detail: "/api/settings" });
+        audit.push(audited({ ...REFUSED, detail: "/api/settings" }));
     },
     page: null,
     newPage: () => ({

@@ -1,6 +1,11 @@
 import * as fs from "fs";
-import { execFile, spawnSync } from "child_process";
-import { lookup, lookupTimeouts, LookupTimeoutError } from "../shared/proc-lookup.js";
+import { spawnSync } from "child_process";
+import {
+  lookup,
+  lookupTimeouts,
+  LookupTimeoutError,
+} from "../shared/proc-lookup.js";
+import { execOffLoop, type ExecFailure } from "./off-loop-exec.js";
 
 export const DARWIN_LSOF = "/usr/sbin/lsof";
 export const DARWIN_PS = "/bin/ps";
@@ -306,19 +311,15 @@ export async function runAsync(
   timeouts: readonly number[] = lookupTimeouts(),
 ): Promise<string> {
   for (const timeout of timeouts) {
-    const r = await new Promise<{ out: string; timedOut: boolean }>((res) => {
-      execFile(cmd, args, { encoding: "utf8", timeout }, (err, stdout) => {
-        const e = err as (NodeJS.ErrnoException & { killed?: boolean }) | null;
-        res({
-          out: e ? "" : stdout,
-          timedOut: !!e && (e.killed === true || e.code === "ETIMEDOUT"),
-        });
-      });
-    });
-    if (!r.timedOut) return r.out;
+    const { stdout, failure } = await execOffLoop(cmd, args, timeout);
+    if (!failure) return stdout;
+    if (!timedOut(failure)) return "";
   }
   return "";
 }
+
+const timedOut = (f: ExecFailure): boolean =>
+  f.killed === true || f.code === "ETIMEDOUT";
 
 export async function runAsyncStrict(
   cmd: string,
@@ -326,20 +327,11 @@ export async function runAsyncStrict(
   timeouts: readonly number[] = lookupTimeouts(),
 ): Promise<string> {
   for (const timeout of timeouts) {
-    const r = await new Promise<
-      { out: string } | { timedOut: true } | { error: Error }
-    >((res) => {
-      execFile(cmd, args, { encoding: "utf8", timeout }, (err, stdout) => {
-        if (!err) return res({ out: stdout });
-        const { killed, code } = err as { killed?: boolean; code?: unknown };
-        if (killed === true || code === "ETIMEDOUT")
-          return res({ timedOut: true });
-        if (typeof code === "number") return res({ out: stdout ?? "" });
-        res({ error: err });
-      });
-    });
-    if ("out" in r) return r.out;
-    if ("error" in r) throw r.error;
+    const { stdout, failure } = await execOffLoop(cmd, args, timeout);
+    if (!failure) return stdout;
+    if (timedOut(failure)) continue;
+    if (typeof failure.code === "number") return stdout;
+    throw Object.assign(new Error(failure.message), { code: failure.code });
   }
   throw new LookupTimeoutError(cmd);
 }

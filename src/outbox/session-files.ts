@@ -74,3 +74,73 @@ export const locateSessionById = (
     return null;
   }
 };
+
+export const sessionStartedAt = (
+  home: string,
+  sessionId: string,
+  env: NodeJS.ProcessEnv = {},
+): number => {
+  if (!sessionId) return 0;
+  const dir = sessionsDir(home, env);
+  let latest = 0;
+  try {
+    for (const f of fs.readdirSync(dir)) {
+      if (!/^\d+\.json$/.test(f)) continue;
+      try {
+        const info = JSON.parse(readText(path.join(dir, f))) as {
+          sessionId?: unknown;
+          startedAt?: unknown;
+        };
+        if (info.sessionId === sessionId && typeof info.startedAt === "number")
+          latest = Math.max(latest, info.startedAt);
+      } catch {
+        continue;
+      }
+    }
+  } catch {
+    return 0;
+  }
+  return latest;
+};
+
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+};
+
+export type Listing = { pid: number; startedAt?: number };
+
+type Listed = { pid?: unknown; sessionId?: unknown; startedAt?: unknown };
+
+const readListed = (file: string): Listed | null => {
+  try {
+    return JSON.parse(readText(file)) as Listed;
+  } catch {
+    return null;
+  }
+};
+
+export const sessionListing = (home: string, sessionId: string, env: NodeJS.ProcessEnv = {}): Listing | null => {
+  if (!sessionId) return null;
+  const dir = sessionsDir(home, env);
+  try {
+    for (const f of fs.readdirSync(dir)) {
+      if (!/^\d+\.json$/.test(f)) continue;
+      const info = readListed(path.join(dir, f));
+      if (info?.sessionId !== sessionId || typeof info.pid !== "number" || !alive(info.pid)) continue;
+      return { pid: info.pid, ...(typeof info.startedAt === "number" ? { startedAt: info.startedAt } : {}) };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+};
+
+export const listsAnother = (home: string, was: Listing, sessionId: string, env: NodeJS.ProcessEnv = {}): boolean => {
+  const info = readListed(path.join(sessionsDir(home, env), `${was.pid}.json`));
+  return typeof info?.sessionId === "string" && info.sessionId !== sessionId && info.startedAt === was.startedAt && alive(was.pid);
+};

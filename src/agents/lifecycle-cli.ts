@@ -5,6 +5,7 @@ import {
   readRecord,
   listRecords,
 } from "../shared/agents/records.js";
+import { hubSkillsOffIn } from "../shared/agents/hub-skills-store.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentsResolved,
@@ -104,6 +105,7 @@ export async function stopAgent(
     wait?: boolean;
     only?: string;
     swap?: boolean;
+    relaunch?: { auto?: boolean };
   } = {},
 ): Promise<Stopped> {
   return lockAgent(d, id, async () => {
@@ -124,11 +126,19 @@ export async function stopAgent(
           if (!(e instanceof HostError && e.code === "exited")) throw e;
           live = false;
         }
-      const { swapping: _was, ...kept } = rec;
+      const { swapping: _was, relaunchOwed: owed, ...kept } = rec;
       const next = {
         ...kept,
         stoppedAt: new Date().toISOString(),
         ...(opts.swap ? { swapping: true } : {}),
+        ...(opts.relaunch
+          ? {
+              relaunchOwed: owed ?? {
+                at: new Date().toISOString(),
+                ...(opts.relaunch.auto ? { auto: true } : {}),
+              },
+            }
+          : {}),
       };
       writeRecord(d.stateDir(), next);
       let stillStopping = false;
@@ -782,8 +792,13 @@ export function personaChangeRefusal(rec: AgentRecord): string | null {
 const sameSkills = (a: string[] = [], b: string[] = []) =>
   a.length === b.length && a.every((x) => b.includes(x));
 
-const skillsOffChanges = (rec: AgentRecord, req: PersonaRequest) =>
-  req.skillsOff !== undefined && !sameSkills(rec.skillsOff, req.skillsOff);
+const skillsOffChanges = (
+  stateDir: string,
+  rec: AgentRecord,
+  req: PersonaRequest,
+) =>
+  req.skillsOff !== undefined &&
+  !sameSkills(hubSkillsOffIn(stateDir)(rec.skillsOff ?? []), req.skillsOff);
 
 export async function changePersona(
   d: AgentsResolved,
@@ -802,7 +817,7 @@ export async function changePersona(
   if (
     req.persona === rec.persona &&
     req.model === undefined &&
-    !skillsOffChanges(rec, req)
+    !skillsOffChanges(d.stateDir(), rec, req)
   )
     throw usage(`${where}: agent ${rec.id} is already ${rec.persona}`);
   const why = personaChangeRefusal(rec);
@@ -1008,7 +1023,7 @@ export function notBackAfterRestart(
 ): void {
   const rec = readRecord(d.stateDir(), id);
   if (!rec) return;
-  const { stoppedAt: _s, swapping: _w, ...rest } = rec;
+  const { stoppedAt: _s, swapping: _w, relaunchOwed: _o, ...rest } = rec;
   writeRecord(d.stateDir(), {
     ...rest,
     restartFailed: {

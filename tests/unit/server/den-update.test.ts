@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import { readWebPort } from "../../../src/edge/config";
 import { spawn } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
@@ -83,6 +84,7 @@ function rig(
     },
     restart: () => void restarts++,
     port: 7000,
+    webPort: () => 4000,
     pid: 1111,
     waitMs: 180_000,
     ...over,
@@ -128,6 +130,7 @@ describe("updateDen (SRV-1b)", () => {
       root,
       npm: ["npm", "install", "--no-audit", "--no-fund"],
       restart: ["den", "web", "restart", "--no-open", "--port", "7000"],
+      webState: path.join(stateDir, "web.json"),
     });
     expect(
       plan.backups.map((b: { path: string }) => path.basename(b.path)),
@@ -142,6 +145,35 @@ describe("updateDen (SRV-1b)", () => {
       from: "1.0.0",
       to: "1.1.0",
     });
+  });
+
+  it("with a leased port the rollback restart takes the lease's port (issue 3405)", async () => {
+    const r = rig({ webPort: () => 7000 });
+    await updateDen("latest", r.deps);
+    const plan = JSON.parse(
+      fs.readFileSync(path.join(updateDir(stateDir), "plan.json"), "utf8"),
+    );
+    expect(plan.restart).toEqual(["den", "web", "restart", "--no-open"]);
+    expect(plan.restartEnv).toEqual({ PORT: "" });
+  });
+
+  it("with no lease yet, Den's own port is still left to restart to find (issue 3405)", async () => {
+    const r = rig({ webPort: undefined, port: readWebPort() });
+    await updateDen("latest", r.deps);
+    const plan = JSON.parse(
+      fs.readFileSync(path.join(updateDir(stateDir), "plan.json"), "utf8"),
+    );
+    expect(plan.restart).toEqual(["den", "web", "restart", "--no-open"]);
+  });
+
+  it("a port chosen by hand, not the leased one, is kept (issue 3405)", async () => {
+    const r = rig({ webPort: () => 4911 });
+    await updateDen("latest", r.deps);
+    const plan = JSON.parse(
+      fs.readFileSync(path.join(updateDir(stateDir), "plan.json"), "utf8"),
+    );
+    expect(plan.restart).toContain("7000");
+    expect(plan.restartEnv).toEqual({});
   });
 
   it("a test install's flag rides only on the rollback's restart (issue 832)", async () => {

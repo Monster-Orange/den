@@ -1,24 +1,55 @@
 import { esc, rowOf, st, t } from "/agents-core.js";
 import { TERM_KEYS, termKeySeq } from "/term-input.js";
 import { TWO_SCREENS, twoScreens, watchKeyboard } from "/phone-screen.js";
-import { refit } from "/agents-term.js";
+import { keysReady, refit } from "/agents-term.js";
 import { paintPhoneBar } from "/phone-bar.js";
+import { paintReading } from "/agent-read.js";
+import { paintCard } from "/agent-card.js";
 import { PAGE } from "/agents-url.js";
 
-export const phoneHooks = { composer: null };
+export const phoneHooks = { composer: null, resume: null, details: null };
+
+function askedHere(a) {
+  return (
+    document.body.hasAttribute("data-phone-agent") &&
+    a.agent === rowOf(st.cur)?.agent
+  );
+}
+
+export function detailsItem(r, opener) {
+  if (!twoScreens()) return [];
+  const row = st.root.querySelector(`#agl .agr[data-id="${CSS.escape(r.id)}"]`);
+  return [
+    {
+      label: t("ag.det.menu"),
+      onSelect: () => phoneHooks.details(r, row?.offsetParent ? row : opener),
+    },
+  ];
+}
 
 export function paintPhoneScreen() {
   const two = twoScreens();
   const open = two && st.open.some((id) => rowOf(id)?.kind === "agent");
   const agent = open && !st.phoneList;
   const list = two && !agent;
+  const entered = agent && !document.body.hasAttribute("data-phone-agent");
   document.body.toggleAttribute("data-phone-agent", agent);
+  window.denShell?.approvalHold?.(askedHere);
+  if (entered) window.dispatchEvent(new Event("den:approvals-poll"));
   document.body.toggleAttribute("data-phone-list", list);
   paintPhoneBar(list && PAGE !== "terminal");
   if (!two) return;
   for (const id of st.open) {
     const r = rowOf(id);
-    if (r?.kind === "agent" && st.panes.get(id)) phoneHooks.composer?.(r);
+    const p = st.panes.get(id);
+    if (r?.kind !== "agent" || !p) continue;
+    phoneHooks.composer?.(r);
+    paintReading(r, p);
+    paintCard(r, p, phoneHooks.resume);
+    p.read.onTick = () => {
+      const now = rowOf(id);
+      if (now) paintCard(now, p, phoneHooks.resume);
+    };
   }
 }
 
@@ -56,13 +87,6 @@ document.addEventListener("click", (e) => {
   if (b) phoneBack(b.closest(".pane")?.dataset.id);
 });
 watchKeyboard();
-
-const keysReady = (p) =>
-  (p.keysReady ||= !!(
-    p.replayed &&
-    p.typeIn &&
-    p.sock?.readyState === WebSocket.OPEN
-  ));
 
 export function toggleTermKeys(p) {
   if (!p.keys && !keysReady(p)) {

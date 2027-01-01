@@ -43,6 +43,16 @@ export function typingHeld(
   return out;
 }
 
+export function withApprovals(
+  why: ReadonlyMap<string, string>,
+  approvalActors: Iterable<string>,
+): Map<string, string> {
+  const out = new Map<string, string>(why);
+  for (const actor of approvalActors)
+    if (actor.startsWith("agent:")) out.set(actor.slice(6), "approval");
+  return out;
+}
+
 export function deliveryHeld(
   why: ReadonlyMap<string, string>,
   paused: Iterable<string> = [],
@@ -65,6 +75,7 @@ export interface AttentionDeps {
     agents: readonly string[],
   ) => Promise<ReadonlyMap<string, "stopped" | "exited">>;
   dialogOpen?: (agent: string) => Promise<boolean | null>;
+  promptEmpty?: (agent: string) => Promise<boolean | null>;
   leadOf?: (agent: string, workspace: string) => Promise<string | null>;
   tellLead?: (lead: string, text: string) => Promise<boolean>;
   tell?: (agent: string, text: string) => Promise<boolean>;
@@ -128,6 +139,10 @@ export class Attention {
     } catch {
       /* empty */
     }
+  }
+
+  refilled(): boolean {
+    return !this.orphansLeft;
   }
 
   waitingNow(): Map<string, WaitingWhy> {
@@ -343,6 +358,7 @@ export class Attention {
       text,
       what,
       at: cur?.at ?? this.now(),
+      ...(ev.why === "permission" ? { askedAt: this.now() } : {}),
       mark,
       workspace,
       byHook: hooked,
@@ -652,11 +668,19 @@ export class Attention {
     }
   }
 
+  private async dialogGone(agent: string, w: Waiting): Promise<boolean> {
+    if (w.why !== "permission" || !w.byHook || w.byStatus) return false;
+    if (this.now() - (w.askedAt ?? w.at) < SETTLE_MS) return false;
+    const empty = await this.d.promptEmpty?.(agent).catch(() => null);
+    return empty === true && this.waiting.get(agent) === w;
+  }
+
   async check(): Promise<void> {
     await this.reconcile();
     await this.sweepEnded();
     this.sweepDismissed();
     for (const [agent, w] of [...this.waiting]) {
+      if (await this.dialogGone(agent, w)) this.clear(agent);
       if (w.byHook || w.byStatus || openAsk(w)) continue;
       const m = await this.d.outputMark(agent);
       if (m === null || m === w.mark) continue;

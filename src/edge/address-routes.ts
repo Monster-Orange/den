@@ -1,5 +1,6 @@
 import type * as http from "http";
 import { identityBody } from "../sign-in/den-identity.js";
+import { adoptedAnswer } from "./adopted-guard.js";
 import type { AddressState, PortState } from "./address-check.js";
 
 export interface EdgeNow {
@@ -140,7 +141,12 @@ export async function handleAddressRoutes(
         ...(publishSet ? { publishSet } : {}),
       });
     } catch (e) {
-      d.sendJson(res, { ok: false, error: (e as Error).message }, 500);
+      const adopted = adoptedAnswer(e);
+      d.sendJson(
+        res,
+        adopted ?? { ok: false, error: (e as Error).message },
+        adopted ? 409 : 500,
+      );
     }
     return true;
   }

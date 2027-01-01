@@ -71,6 +71,12 @@ describe("release.yml: the release notes start at the previous stable version (i
       ["v0.4.9", "v0.4.99", "den-ui/v0.9.0", "v0.5.0"],
       "v0.4.99",
     ],
+    [
+      "a dev tag of the previous version never counts",
+      "v0.4.130",
+      ["v0.4.129", "v0.4.129-dev.4"],
+      "v0.4.129",
+    ],
   ])("%s", (_, tag, published, start) => {
     const got = release(tag, published);
     expect([got.status, got.start]).toEqual([0, start]);

@@ -10,7 +10,6 @@ import {
   writeRecord,
   removeRecord,
   purgeRemoved,
-  restoreRecord,
 } from "../shared/agents/records.js";
 import type { Persona } from "../shared/agents/personas.js";
 import { type Runtime, getRuntime } from "../shared/agents/runtimes.js";
@@ -76,8 +75,12 @@ import type { SessionInfo } from "../sessions/types.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
 import { agentRecord, recordedInProject } from "./import-create-cli.js";
 import { syncCatalog, rotationOf } from "./personas-cli.js";
-import { checkHandoff } from "../shared/agents/handoff.js";
+import { checkHandoff, relaunchStop } from "../shared/agents/handoff.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
+import {
+  removeAndForget,
+  restoreAndKeep,
+} from "../shared/agents/server-agent-started.js";
 import { personTimeZone } from "../shared/time-zone.js";
 import { revokeAgentTokens } from "../sign-in/actor-token.js";
 import { removeSessionTmp } from "../shared/agents/sandbox.js";
@@ -565,9 +568,9 @@ export async function relaunchAgent(
     const s = sessionOf(await hostSessions(d), refuseRetired(d, rec));
     if (s && !s.exited) {
       await notQuarantined(d, rec.runtime, rec.workspace);
-      const stopped = await stopAgent(d, rec.id, ws, { swap: true });
-      if (stopped.stillStopping)
-        throw refused(`agent ${rec.id} is still stopping; try again`);
+      const stop = relaunchStop(rec.id, Boolean(rot?.due), o.auto);
+      if ((await stopAgent(d, rec.id, ws, stop.how)).stillStopping)
+        throw refused(stop.late);
     }
     const now = new Date().toISOString();
     const reason: RelaunchReason = rot?.due ?? manual?.reason ?? "manual";
@@ -683,7 +686,7 @@ export async function removeRecords(
       if (c && s?.exited) await c.forget(s.ref.id).catch(() => undefined);
       removeSessionTmp(rec.sessionTmp, d.sessionTmpBase);
       d.forgetSandbox(rec.id);
-      const moved = removeRecord(d.stateDir(), rec.id);
+      const moved = removeAndForget(d.stateDir(), rec.id);
       await d
         .hubAgentUnbind(rec.id)
         .catch((e) => noteHubUnbindFailed(d.stateDir(), rec.id, e));
@@ -721,7 +724,7 @@ export function restoreAgents(
   d: AgentsResolved,
   ids: readonly string[],
 ): string[] {
-  return ids.filter((id) => restoreRecord(d.stateDir(), id));
+  return ids.filter((id) => restoreAndKeep(d.stateDir(), id));
 }
 
 export async function pruneStopped(

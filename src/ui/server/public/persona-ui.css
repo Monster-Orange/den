@@ -671,3 +671,55 @@ p#den-ap-why[data-why="always"]::before {
   font-size: var(--fs-xs, 12px);
   overflow-wrap: anywhere;
 }
+.pe-copylist {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+}
+.pe-copylist li {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+.pe-copyfail {
+  color: var(--warn);
+}
+.dn-k-action[data-entry="agents.personas"] > .dn-k-act {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.den-tst:has([data-toast-btn="persona-see"]) .den-tst-msg {
+  flex-basis: 8em;
+}
+.den-ap-mine #den-ap-why,
+.den-ap-mine #den-ap-what,
+.den-ap-mine #den-ap-who,
+.den-ap-skill #den-ap-review,
+.den-ap-skill #den-ap-covers,
+.den-ap-skill #den-ap-next {
+  display: none;
+}
+.den-ap-dlg .den-ap-det.den-ap-plain {
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 13px/1.4 var(--sans);
+  white-space: normal;
+}
+.den-ap-plain p {
+  margin: 0 0 8px;
+}
+.den-ap-plain code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--sunken);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.den-ap-plain .den-ap-here {
+  color: var(--muted);
+  font-size: var(--fs-s);
+  margin: 0;
+}

@@ -1,6 +1,7 @@
 import { attnSub, bandsOf, byNeed, needsCount } from "/agent-bands.js";
 import {
   neverStarted,
+  offersStart,
   splitThisDen,
   thisDenHtml,
 } from "/agent-this-den.js";
@@ -463,7 +464,11 @@ function stoppedGroupHtml(rows) {
 function emptyHtml(never) {
   const any = st.data.sessions.some((s) => s.kind === "agent" && !s.server);
   const ws = pickedWorkspace() ? viewWorkspaces()[0] : st.data.workspaces?.[0];
-  const line = never
+  const off = !any && offersStart(st.thisDen) && !neverStarted(st.thisDen);
+  const picked = off && pickedWorkspace() && ws;
+  const line = picked
+    ? t("ag.none.picked", { ws: typeof ws === "string" ? ws : ws.name })
+    : never || off
     ? t("ag.none.projects")
     : any
     ? t("ag.none.scope", { scope: st.scopeLabel })

@@ -76,6 +76,10 @@
   padding: 1px 4px;
   border-radius: 3px;
 }
+.cl-note a,
+.cl-items a {
+  color: var(--accent-text, var(--accent));
+}
 .cl-divider {
   border: none;
   border-top: 1px solid var(--border);

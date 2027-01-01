@@ -23,21 +23,37 @@ function say(state, extra = {}) {
   });
 }
 
-function info() {
+function real(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
+const ours = (root) =>
+  typeof root !== "string" || real(root) === real(plan.root);
+
+function movedPort() {
+  try {
+    const s = JSON.parse(fs.readFileSync(plan.webState, "utf8"));
+    return Number.isInteger(s.port) && ours(s.root) ? s.port : plan.port;
+  } catch {
+    return plan.port;
+  }
+}
+
+function infoOn(port) {
   return new Promise((resolve) => {
     const req = http.get(
-      {
-        host: "127.0.0.1",
-        port: plan.port,
-        path: "/api/server-info",
-        timeout: 3000,
-      },
+      { host: "127.0.0.1", port, path: "/api/server-info", timeout: 3000 },
       (res) => {
         let b = "";
         res.on("data", (c) => (b += c));
         res.on("end", () => {
           try {
-            resolve(res.statusCode === 200 ? JSON.parse(b) : null);
+            const i = res.statusCode === 200 ? JSON.parse(b) : null;
+            resolve(i && ours(i.root) ? i : null);
           } catch {
             resolve(null);
           }
@@ -49,6 +65,14 @@ function info() {
   });
 }
 
+async function info() {
+  const moved = movedPort();
+  return (
+    (moved === plan.port ? null : await infoOn(moved)) ??
+    (await infoOn(plan.port))
+  );
+}
+
 async function upOn(version, notPid, deadline) {
   let last = null;
   while (Date.now() < deadline) {
@@ -58,6 +82,11 @@ async function upOn(version, notPid, deadline) {
     await sleep(plan.pollMs ?? 1000);
   }
   return { ok: false, last };
+}
+
+function onPort(argv) {
+  const at = argv.lastIndexOf("--port");
+  return at < 0 ? argv : argv.toSpliced(at + 1, 1, String(movedPort()));
 }
 
 function run(argv, extraEnv = {}) {
@@ -110,7 +139,7 @@ writeJson(plan.restartMarker.path, {
   at: new Date().toISOString(),
 });
 const before = (await info())?.pid ?? 0;
-run(plan.restart, plan.restartEnv ?? {});
+run(onPort(plan.restart), plan.restartEnv ?? {});
 const back = await upOn(plan.from, before, Date.now() + plan.waitMs);
 const serving = back.ok ? back.i : await info();
 const rolled = serving?.version === plan.from;

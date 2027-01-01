@@ -3,6 +3,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { adoptedMark } from "./adopted-guard.js";
 import { sh } from "./exec.js";
 import { EDGE_LIVE_DIR, EDGE_ROOT_LABEL, edgeNames } from "./render.js";
 import type { EdgeConfig } from "./types.js";
@@ -170,7 +171,8 @@ export type SyncResult =
   | "old-edge"
   | "not-ours"
   | "failed"
-  | "unmanaged";
+  | "unmanaged"
+  | "adopted";
 
 const sayStderr = (l: string) => void process.stderr.write(l + "\n");
 
@@ -192,10 +194,11 @@ export function syncLiveRoutes(
   lockWaitMs = LOCK_WAIT_MS,
   readAt: { at: number; sig: string } = { at: 0, sig: "" },
   requireLabel = false,
-): "synced" | "not-running" | "old-edge" | "not-ours" {
+): "synced" | "not-running" | "old-edge" | "not-ours" | "adopted" {
   return withSyncLock(
     stateDir,
     () => {
+      if (adoptedMark(stateDir)) return "adopted";
       const found = exec(
         "docker",
         [
@@ -345,6 +348,7 @@ export function safeSyncRoutes(
       readAt,
       o.requireLabel,
     );
+    if (r === "adopted") return r;
     recordOutcome(stateDir, r, "", readAt.at || Infinity);
     recordSignature(stateDir, readAt.sig);
     return r;
@@ -404,6 +408,10 @@ export function copiedSignature(stateDir: string): string | null {
   } catch {
     return null;
   }
+}
+
+export function forgetCopied(stateDir: string): void {
+  fs.rmSync(sigFile(stateDir), { force: true });
 }
 
 function recordSignature(stateDir: string, sig: string): void {

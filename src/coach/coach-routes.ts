@@ -1,3 +1,4 @@
+import { stillWaiting, type CoachToldLog } from "./told.js";
 import type * as http from "http";
 import type { CoachReport } from "./breakdown.js";
 import type {
@@ -12,12 +13,15 @@ import { buildCoachPage } from "./page.js";
 import type { CoachPage } from "./page-shape.js";
 import { coachRunTracker, type RunTracker } from "./run-state.js";
 import { COACH_PERSON_ONLY } from "./person-only.js";
+import type { Measures } from "./measures/types.js";
+import { weekOf } from "./measures/week.js";
 
 export const COACH_ROUTES = [
   "/api/coach",
   "/api/coach/run",
   "/api/coach/worth",
   "/api/coach/page",
+  "/api/coach/measures",
   "/api/coach/seen",
   "/api/coach/turn-on",
   "/api/coach/dismiss",
@@ -37,7 +41,8 @@ export interface CoachAuditEntry {
 }
 
 export interface CoachRouteDeps {
-  told?: { read(): Record<string, string> };
+  landed?: (line: string) => boolean;
+  told?: Pick<CoachToldLog, "read" | "waiting" | "arrived">;
   running?: (agent: string) => Promise<boolean>;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
   notAPerson: (req: http.IncomingMessage) => boolean;
@@ -60,6 +65,7 @@ export interface CoachRouteDeps {
   seen?: { read: () => string[]; mark: (ids: readonly string[]) => void };
   nextAt?: () => number | null;
   turnOn?: () => void;
+  measures?: () => Measures | null;
 }
 
 export function coachPageOf(
@@ -78,6 +84,9 @@ export function coachPageOf(
     nextAt: d.nextAt?.() ?? null,
     ...(stopped ? { stopped } : {}),
     ...(d.told ? { told: d.told.read() } : {}),
+    ...(d.told
+      ? { waiting: stillWaiting(d.told, d.landed ?? (() => false)) }
+      : {}),
   });
 }
 
@@ -92,6 +101,24 @@ async function stoppedAgents(d: CoachRouteDeps): Promise<Set<string>> {
     }),
   );
   return out;
+}
+
+function measuresRoute(
+  res: http.ServerResponse,
+  method: string,
+  d: CoachRouteDeps,
+): true {
+  if (method !== "GET" && method !== "HEAD") {
+    res.setHeader?.("Allow", "GET, HEAD");
+    d.sendJson(res, { ok: false, error: "use GET" }, 405);
+    return true;
+  }
+  d.sendJson(res, {
+    ok: true,
+    thisWeek: weekOf(Date.now()),
+    weeks: d.measures?.()?.weeks ?? {},
+  });
+  return true;
 }
 
 export async function handleCoachRoute(
@@ -158,6 +185,7 @@ export async function handleCoachRoute(
     d.sendJson(res, coachPageOf(d, await stoppedAgents(d)));
     return true;
   }
+  if (pathname === "/api/coach/measures") return measuresRoute(res, method, d);
   if (pathname === "/api/coach/seen") return markSeenRoute(req, res, method, d);
   if (pathname === "/api/coach/turn-on") return turnOn(req, res, method, d);
   if (pathname === "/api/coach/dismiss") return dismiss(req, res, method, d);

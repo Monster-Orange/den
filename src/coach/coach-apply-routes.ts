@@ -1,5 +1,7 @@
+import type { ReadOffer } from "./hidden-paths.js";
+import { AGENT_READ_ALLOW_ACTION } from "../agents/read-allow-held.js";
 import type * as http from "http";
-import type { ApplyLink, ApplyState } from "./applies.js";
+import type { ApplyLink, ReadAsk, ApplyState } from "./applies.js";
 import {
   coachApplyFor,
   coachRelies,
@@ -8,6 +10,8 @@ import {
 } from "./findings.js";
 import { measureOf } from "./improved.js";
 import type { ApplyUndo, CoachUndo } from "./undo.js";
+import type { AskedFolder, ReadsUndone } from "./undo-reads.js";
+import { realPath } from "../agents/read-grants.js";
 import type { CoachToldLog } from "./told.js";
 
 export const COACH_APPLY_ROUTES = [
@@ -36,6 +40,11 @@ function coachAskFor(
       polling: { n: e.polls_per_day },
       denials: { n: e.denials_per_day },
       ask_r12: { n: e.asks, pct: e.ask_r12_pass_pct },
+      ask_wait: { n: e.ask_wait_min },
+      msg_repeat: { n: e.sends_repeated },
+      repeat_ask: { n: e.judged_yes },
+      trivial_ask: { n: e.judged_yes },
+      relay: { n: e.judged_yes },
     }[f.kind as "subagent_opus"] ?? {};
   const vars: Record<string, string | number> = { agent: f.agent };
   for (const [k, v] of Object.entries({ ...given, line }))
@@ -77,6 +86,8 @@ export interface CoachApplyDeps {
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
   undo: CoachUndo;
   unlink: (id: string) => void;
+  takeBackReads?: (id: string, link: ApplyLink) => Promise<ReadsUndone>;
+  askedFor?: (approval: string, folder: AskedFolder) => void;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
   notAPerson: (req: http.IncomingMessage) => boolean;
   readBody: (req: http.IncomingMessage) => Promise<string>;
@@ -91,6 +102,7 @@ export interface CoachApplyDeps {
   ) => void;
   openFindings: () => CoachFinding[];
   linkOf: (id: string) => ApplyLink | null;
+  readOffers?: (f: CoachFinding) => ReadOffer[];
   stateOf: (approval: string) => ApplyState;
   ask: (
     req: http.IncomingMessage,
@@ -104,10 +116,12 @@ export interface CoachApplyDeps {
     at: string,
     was?: number,
     undo?: ApplyUndo,
+    reads?: ReadAsk[],
   ) => void;
   personaOf?: PersonaOf;
   running: (agent: string) => Promise<boolean>;
   tell: (agent: string, text: string) => unknown;
+  hold?: (agent: string, text: string) => Promise<string | null>;
   told?: CoachToldLog;
   projectExists?: (ws: string) => boolean;
   now?: () => number;
@@ -164,13 +178,15 @@ export async function handleCoachApplyRoute(
     body = null;
   }
   const b = body as Record<string, unknown> | null;
-  const extras = verb === "coach-apply" ? ["id", "allow", "add"] : ["id"];
+  const extras =
+    verb === "coach-apply" ? ["id", "allow", "add", "reads"] : ["id"];
   if (
     !b ||
     typeof b !== "object" ||
     Array.isArray(b) ||
     Object.keys(b).some((k) => !extras.includes(k)) ||
     !(b.allow === undefined || isStrings(b.allow)) ||
+    !(b.reads === undefined || isStrings(b.reads)) ||
     !(
       b.add === undefined ||
       (typeof b.add === "string" && b.add.length <= MAX_EDIT)
@@ -198,7 +214,14 @@ export async function handleCoachApplyRoute(
     allow,
     b.add as string | undefined,
   );
-  if (!apply) {
+  const wanted = (b.reads as string[] | undefined) ?? [];
+  const offered = wanted.length && f.agent ? (d.readOffers?.(f) ?? []) : [];
+  const reads = offered.filter((o) => wanted.includes(o.path));
+  if (reads.length !== new Set(wanted).size) {
+    answer(400, "bad_body", "Name only places this finding offers.");
+    return true;
+  }
+  if (!apply && !reads.length) {
     answer(404, "no_apply", "This finding has no change to apply.");
     return true;
   }
@@ -213,7 +236,9 @@ export async function handleCoachApplyRoute(
   }
   asking.add(id);
   try {
-    return await applyNow(req, res, f, apply, session, d, allow);
+    return apply
+      ? await applyNow(req, res, f, apply, session, d, allow, reads)
+      : await readsOnly(req, res, f, d, reads);
   } finally {
     asking.delete(id);
   }
@@ -227,6 +252,7 @@ async function applyNow(
   session: string,
   d: CoachApplyDeps,
   ticked: readonly string[],
+  reads: readonly ReadOffer[],
 ): Promise<boolean> {
   const id = f.id;
   const persona = String(apply.args.id);
@@ -260,13 +286,20 @@ async function applyNow(
   const rules = (f.refused ?? [])
     .map((x) => x.rule)
     .filter((x): x is string => !!x && ticked.includes(x));
-  d.link(
-    id,
-    approval,
-    at,
-    measureOf(f),
-    d.undo.finish(start, f.agent, rules, relies),
-  );
+  const undo = d.undo.finish(start, f.agent, rules, relies);
+  let asked: ReadAsk[] = [];
+  try {
+    asked = await askReads(req, f, d, reads);
+  } finally {
+    d.link(
+      id,
+      approval,
+      at,
+      measureOf(f),
+      undo,
+      ...(asked.length ? [asked] : []),
+    );
+  }
   d.audit(req, {
     verb: "coach-apply",
     detail: `Coach finding ${id}: applied [${approval}]`,
@@ -275,20 +308,81 @@ async function applyNow(
   return true;
 }
 
-function unapply(
+async function askReads(
+  req: http.IncomingMessage,
+  f: CoachFinding,
+  d: CoachApplyDeps,
+  reads: readonly ReadOffer[],
+): Promise<ReadAsk[]> {
+  const asked: ReadAsk[] = [];
+  const coach = coachAskFor(f, f.agent!, d.lineOf?.(f.kind));
+  for (const o of reads) {
+    const r = await d.ask(
+      req,
+      {
+        action: AGENT_READ_ALLOW_ACTION,
+        args: {
+          agent: f.agent!,
+          project: f.workspace,
+          path: o.path,
+          ...(o.file ? { file: true } : {}),
+        },
+        note: `Coach: let ${f.agent} read ${o.shown}`,
+      },
+      { coach },
+    );
+    if (typeof r.body.id !== "string") continue;
+    asked.push({ approval: r.body.id, path: o.shown });
+    d.askedFor?.(r.body.id, {
+      full: realPath(o.path),
+      agent: f.agent!,
+      workspace: f.workspace!,
+    });
+  }
+  return asked;
+}
+
+async function readsOnly(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  f: CoachFinding,
+  d: CoachApplyDeps,
+  reads: readonly ReadOffer[],
+): Promise<boolean> {
+  const asked = await askReads(req, f, d, reads);
+  if (!asked.length) {
+    d.sendJson(res, { ok: false, code: "apply_failed" }, 409);
+    return true;
+  }
+  const at = new Date((d.now ?? Date.now)()).toISOString();
+  d.link(f.id, asked[0]!.approval, at, measureOf(f), undefined, asked);
+  d.audit(req, {
+    verb: "coach-apply",
+    detail: `Coach finding ${f.id}: asked to read [${asked.map((a) => a.approval).join(", ")}]`,
+  });
+  d.sendJson(res, {
+    ok: true,
+    approval: asked[0]!.approval,
+    state: "waiting",
+    at,
+  });
+  return true;
+}
+
+async function unapply(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   id: string,
   d: CoachApplyDeps,
-): boolean {
+): Promise<boolean> {
   const link = d.linkOf(id);
   const fail = (status: number, code: string, error: string) => {
     d.sendJson(res, { ok: false, code, error }, status);
     return true;
   };
-  if (!link?.undo)
+  if (!link || (!link.undo && !link.reads?.length))
     return fail(404, "no_undo", "That finding has nothing to undo.");
-  if (!d.undo.run(link.undo, id)) {
+  if (link.undo && !d.undo.run(link.undo, id)) {
     if (!d.undo.lost?.(link.undo, id))
       return fail(
         409,
@@ -309,11 +403,14 @@ function unapply(
     return true;
   }
   d.unlink(id);
+  const reads = link.reads?.length
+    ? await d.takeBackReads?.(id, link)
+    : undefined;
   d.audit(req, {
     verb: "coach-unapply",
     detail: `Coach finding ${id}: undone [${link.approval}]`,
   });
-  d.sendJson(res, { ok: true });
+  d.sendJson(res, { ok: true, ...(reads ? { reads } : {}) });
   return true;
 }
 
@@ -323,26 +420,26 @@ async function tellAgent(
   f: CoachFinding,
   d: CoachApplyDeps,
 ): Promise<boolean> {
-  if (!(await d.running(f.agent))) {
-    d.sendJson(
-      res,
-      { ok: false, code: "not_running", error: `${f.agent} isn't running.` },
-      409,
-    );
+  const running = await d.running(f.agent);
+  const refuse = (code: string, error: string, more: object = {}) => {
+    d.sendJson(res, { ok: false, code, error, ...more }, 409);
     return true;
-  }
+  };
   const at = d.told?.read()[f.id];
-  if (at) {
-    d.sendJson(
-      res,
-      {
-        ok: false,
-        code: "already_told",
-        at,
-        error: `${f.agent} already has this.`,
-      },
-      409,
-    );
+  if (at) return refuse("already_told", `${f.agent} already has this.`, { at });
+  if (!running) {
+    d.told?.mark(f.id, new Date(d.now?.() ?? Date.now()).toISOString());
+    const line = await d.hold?.(f.agent, tellText(f))?.catch(() => null);
+    if (!line) {
+      d.told?.unmark(f.id);
+      return refuse("not_running", `${f.agent} isn't running.`);
+    }
+    d.told?.wait(f.id, line);
+    d.audit(req, {
+      verb: "coach-tell",
+      detail: `Coach finding ${f.id}: kept for ${f.agent}'s next start`,
+    });
+    d.sendJson(res, { ok: true, held: true }, 202);
     return true;
   }
   d.told?.mark(f.id, new Date(d.now?.() ?? Date.now()).toISOString());

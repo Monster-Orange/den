@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { loadPty } from "../../../src/sessions/pty.js";
@@ -19,6 +20,7 @@ const SHOTS = process.env.DEN_START_SHOTS;
 const PTY = loadPty().available;
 const errors: string[] = [];
 let latest = "";
+let tmp = "";
 
 const PROTOTYPE = {
   dialogW: 638,
@@ -46,8 +48,12 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-start-"));
+  const token = path.join(tmp, "hub-token");
+  fs.writeFileSync(token, "made-up-token\n", { mode: 0o600 });
   s = await startAgentsPageServer({
-    userYml: "hub:\n  url: http://127.0.0.1:9\n",
+    root: tmp,
+    userYml: `hub:\n  url: http://127.0.0.1:9\n  token: file:${token}\n`,
   });
   latest =
     (
@@ -63,6 +69,7 @@ afterAll(async () => {
     browsers: [browser],
     servers: [s],
   });
+  if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
 const skip = () => !browser;
