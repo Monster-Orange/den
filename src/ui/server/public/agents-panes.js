@@ -61,10 +61,10 @@ function setTermLoad(p, state) {
   paintBar(p);
 }
 
-async function retryTerm(p) {
+async function retryTerm(p, { focus = true } = {}) {
   if (p.termLoad !== "failed") return;
   await startTerm(p);
-  focusTerm(p.id);
+  if (focus) focusTerm(p.id);
 }
 
 async function startTerm(p) {

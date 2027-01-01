@@ -2210,7 +2210,8 @@ function wireDocument() {
   document.fonts?.addEventListener?.("loadingdone", remeasureAll);
   window.addEventListener("den:server-back", () => {
     for (const p of st.panes.values())
-      if (p.lost && p.conn) p.conn.retry();
+      if (p.termLoad === "failed") void retryTerm(p, { focus: false });
+      else if (p.lost && p.conn) p.conn.retry();
       else if (!p.sock) p.conn ? p.conn.nudge() : void connect(p);
     void refresh();
   });

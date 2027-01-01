@@ -232,7 +232,7 @@ function holdDial(p) {
 }
 
 function connect(p) {
-  if (p.closed || p.leaving) return;
+  if (p.closed || p.leaving || !p.term) return;
   p.conn ??= termPane({
     id: p.id,
     view: () => paneView(p.id),

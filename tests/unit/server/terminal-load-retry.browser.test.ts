@@ -150,6 +150,35 @@ describe.each(["chromium", "webkit"] as const)(
       await ctx.close();
     }, 90_000);
 
+    it("when Den comes back, a terminal that could not load opens by itself, with its earlier output", async () => {
+      if (!browser) return;
+      const { ctx, p, asked } = await open("xterm.mjs", 3);
+      const denIsBack = () =>
+        p.evaluate(() => {
+          window.dispatchEvent(new CustomEvent("den:server-back", { detail: {} }));
+        });
+      const before = s!.made.length;
+      await p.locator('#den-rail [data-nav="terminal"]').click();
+      const pane = p.locator(PANE);
+      (await newTerminal(before)).emit("said-before-it-opened\r\n");
+      await loadLine(pane, "retrying").waitFor({ timeout: 20_000 });
+      await denIsBack();
+      await loadLine(pane, "failed").waitFor({ timeout: 20_000 });
+      expect(asked).toHaveLength(3);
+
+      await denIsBack();
+      await pane
+        .locator("[data-term]")
+        .getByText("said-before-it-opened")
+        .waitFor({ timeout: 20_000 });
+      await showsOutputOf(pane, s!.made.at(before)!, "shell-is-here");
+      expect(asked).toHaveLength(4);
+      expect(await pane.count()).toBe(1);
+      expect(s!.made.length).toBe(before + 1);
+      s!.made.at(-1)!.exit(0);
+      await ctx.close();
+    }, 90_000);
+
     it.each(["light", "dark"] as const)(
       "on a phone (%s), an agent's terminal says it could not connect, and Retry can be tapped",
       async (colorScheme) => {
