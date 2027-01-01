@@ -79,7 +79,7 @@ export {
 import { MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
-import { phoneHooks, rememberList, toggleTermKeys } from "/agents-phone.js";
+import { detailsItem, phoneHooks, rememberList, toggleTermKeys } from "/agents-phone.js";
 import { twoScreens } from "/phone-screen.js";
 import { VIEWS_KEY, claimSize, connect, holdDial, keepInTab, refit, remeasure } from "/agents-term.js";
 import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal } from "/agents-panes.js";
@@ -2389,6 +2389,8 @@ function openSkillPackMenu(anchor, r, own) {
 }
 
 phoneHooks.composer = (r) => void ensureComposer(r);
+phoneHooks.resume = (r, button) => void restartRow(r, "resume", button);
+phoneHooks.details = (r, opener) => void openDetails(r, opener);
 
 function phoneMenuItems(r, b) {
   const p = st.panes.get(r.id);
@@ -2437,6 +2439,7 @@ function runningMenuItems(r, b) {
 
 function stoppedMenuItems(r, opener) {
   return [
+    ...detailsItem(r, opener),
     ...pinItems(r),
     ...(r.resumable
       ? [
@@ -2856,7 +2859,7 @@ export async function mountAgentsPage(root) {
         ?.closest("[data-agent]")
         ?.querySelector(".agr");
     if (!b) return;
-    if (b.hasAttribute("data-details")) {
+    if (b.hasAttribute("data-details") && !twoScreens()) {
       const r = visibleRows().find((x) => x.id === b.dataset.id);
       if (r) void openDetails(r, b);
       return;
@@ -3138,7 +3141,7 @@ async function openLinkedAgent(agent, ws) {
     );
     return;
   }
-  if (isStopped(r)) {
+  if (isStopped(r) && !twoScreens()) {
     const row = st.root.querySelector(
       `#agl .agr[data-id="${CSS.escape(r.id)}"]`,
     );
@@ -3151,7 +3154,7 @@ async function openLinkedAgent(agent, ws) {
     await openDetails(r, row);
     return;
   }
-  if (r.attachable === false) return;
+  if (r.attachable === false && !isStopped(r)) return;
   await pick(r.id, false);
   if (deep?.context) openComposer(r, deep.context);
 }
@@ -3164,6 +3167,7 @@ function ensureComposer(r) {
     const c = makeComposer({
       t,
       name,
+      ...(twoScreens() ? { placeholder: t("agc.placeholder") } : {}),
       holds: true,
       send: async ({ text: said, button }) => {
         const out = await window.denShell.busyAction(

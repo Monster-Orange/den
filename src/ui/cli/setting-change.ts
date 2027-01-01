@@ -120,8 +120,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "github.watch_retell_tries",
   "agents_list.host_timeout_seconds",
   "agents_list.refresh_timeout_seconds",
-  "agents.coach.enabled",
-  "agents.coach.run_at",
+  ...coach.COACH_VALUE_KEYS,
   ...AGENTS_USER_LIMIT_KEYS.map((k) => `agents.${k}`),
   "agents.shell_path_timeout_seconds",
   "agents.draft_hold_max_minutes",
@@ -382,6 +381,7 @@ const WIDENS_AT: readonly [
   [PUBLISH_ADDRESSES_KEY, widensPublishAddresses, ["personal", "strict"]],
   ["agents.issue_writes_public", ON, PS],
   ["agents.accept_den_asks", ON, PS],
+  ["agents.coach.triage", (v) => v !== false && v !== null, PS],
   [
     "gate.browser_requires_container",
     (v, before) => {

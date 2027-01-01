@@ -93,9 +93,11 @@ function whyLine(dlg, a, t) {
 export function paintChoice(dlg, a, t, decide) {
   dlg.querySelector("#den-ap-covers")?.remove();
   dlg.querySelector("#den-ap-next")?.remove();
+  dlg.querySelector("#den-ap-watch")?.remove();
   whyLine(dlg, a, t);
+  if ((a.choices ?? []).includes("stop_watching"))
+    return watchChoice(dlg, a, t, decide);
   if (!(a.choices ?? []).includes("dont_ask")) return;
-  const allow = dlg.querySelector("#den-ap-allow");
   const project = a.dontAskAt?.project;
   const covers = line(dlg, "den-ap-covers", "");
   covers.append(
@@ -110,13 +112,69 @@ export function paintChoice(dlg, a, t, decide) {
   if (project) covers.dataset.own = project;
   if (a.dontAskAt?.category) covers.dataset.group = a.dontAskAt.category;
   dlg.querySelector("#den-ap-why")?.after(covers);
-  const next = document.createElement("button");
-  next.type = "button";
-  next.id = "den-ap-next";
-  next.className = dlg.querySelector("#den-ap-deny").className;
-  next.textContent = t("ap.dontAsk");
-  next.addEventListener("click", () => decide("allow", { dont_ask: true }));
-  allow.before(next);
+  choiceButton(dlg, "den-ap-next", t("ap.dontAsk"), () =>
+    decide("allow", { dont_ask: true }),
+  );
+}
+
+const nameOf = (item) => item.replace(/^[a-z]+:/, "");
+const listWhere = ({ from, project }, t) =>
+  from.length > 1
+    ? t("ap.stopWatch.both", { project })
+    : from[0] === "project"
+      ? t("ap.dontAsk.in", { project })
+      : t("ap.dontAsk.every");
+
+function choiceButton(dlg, id, text, press) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.id = id;
+  b.className = dlg.querySelector("#den-ap-deny").className;
+  b.textContent = text;
+  b.addEventListener("click", press);
+  dlg.querySelector("#den-ap-allow").before(b);
+}
+
+function watchChoice(dlg, a, t, decide) {
+  const at = a.stopWatchAt;
+  const item = nameOf(at.item);
+  const covers = line(dlg, "den-ap-covers", "");
+  covers.append(
+    bold(t("ap.stopWatch.coversHead")),
+    ` ${t("ap.stopWatch.covers", { item, where: listWhere(at, t) })}`,
+  );
+  if (at.still) covers.append(` ${t("ap.stopWatch.still")}`);
+  covers.dataset.watch = at.item;
+  dlg.querySelector("#den-ap-why")?.after(covers);
+  choiceButton(dlg, "den-ap-watch", t("ap.stopWatch", { item }), () =>
+    decide("allow", { stop_watching: true }),
+  );
+}
+
+function watchSaid({ stopWatch: w, result }, t, what) {
+  const item = nameOf(w.item);
+  const head = (
+    result?.ok !== false ? doneWords(result, t, what) : what
+  ).replace(/[.。]$/, "");
+  const said = showToast({
+    id: "stop-watch",
+    kind: w.ok ? "ok" : "error",
+    ms: w.ok && !w.still ? 10_000 : 0,
+    text: w.ok
+      ? [
+          t("ap.stopWatch.done", { what: head, item }),
+          ...(w.still ? [t("ap.stopWatch.still")] : []),
+        ].join(" ")
+      : t("ap.stopWatch.failed", { what: head, item, error: w.error }),
+  });
+  const link = document.createElement("a");
+  link.href =
+    w.from.length === 1 && w.from[0] === "project"
+      ? settingsHref("approvals_watch", w.project)
+      : settingsHref("approvals_watch");
+  link.setAttribute("data-settings-row", "approvals_watch");
+  link.textContent = t("ap.why.changeWatch");
+  said.el.append(link);
 }
 
 function doneWords(res, t, what) {
@@ -135,6 +193,7 @@ function doneWords(res, t, what) {
 }
 
 export function said(reply, a, t, what, toast) {
+  if (reply.stopWatch) return watchSaid(reply, t, what);
   if (!reply.dontAsk) return toast(doneWords(reply.result, t, what));
   const { kind, ok, error, project } = reply.dontAsk;
   const group = groupOf(a, t);
@@ -164,4 +223,22 @@ export function said(reply, a, t, what, toast) {
     ? t("ap.dontAsk.linkIn", { project, kind: label })
     : t("ap.dontAsk.link", { kind: label });
   said.el.append(link);
+}
+
+export function signin(b, t, showBanner) {
+  showBanner("approvals", {
+    title: t("ap.signin.title"),
+    text: t("ap.signin"),
+    action: {
+      label: t("ap.signin.btn"),
+      run: function () {
+        location.assign(
+          "/signin?again=1&next=" +
+            encodeURIComponent(
+              location.pathname + location.search + location.hash,
+            ),
+        );
+      },
+    },
+  });
 }

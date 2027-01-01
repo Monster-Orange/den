@@ -493,6 +493,7 @@ export async function startSession(
   delete rec.exitCode;
   delete rec.interruptedAt;
   delete rec.restartFailed;
+  delete rec.relaunchOwed;
   delete rec.trustAsked;
   delete rec.trustDeclined;
   delete rec.startedIn;

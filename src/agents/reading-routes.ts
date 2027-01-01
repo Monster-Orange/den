@@ -3,6 +3,7 @@ import {
   readConversationPage,
   type ConversationPage,
 } from "../shared/agents/conversation-view.js";
+import { readConversations } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
   agentHelpers,
@@ -33,26 +34,42 @@ export function readingRoute(
 
 type Unsupported = { supported: false; reason: "runtime" | "no_record" };
 
-function readFor(
+type Began = { freshAt?: number; handoff?: true };
+
+function began(stateDir: string, rec: ReturnType<typeof agentRecord>): Began {
+  const now = readConversations(stateDir, rec).at(-1);
+  if (now?.why !== "fresh" && now?.why !== "rotation") return {};
+  return {
+    freshAt: Date.parse(now.from),
+    ...(now.why === "rotation" ? { handoff: true } : {}),
+  };
+}
+
+async function readFor(
   d: AgentsResolved,
   id: string,
   ws: string,
   q: URLSearchParams,
-): ({ supported: true } & ConversationPage) | Unsupported {
+): Promise<({ supported: true } & ConversationPage & Began) | Unsupported> {
   const rec = agentRecord(d, id, ws);
   const rt = getRuntime(rec.runtime);
   if (!rt?.conversationFile) return { supported: false, reason: "runtime" };
   const file = rt.conversationFile(rec, d.env);
   if (!file) return { supported: false, reason: "no_record" };
   const before = q.get("before");
+  const { outboxFiles } = await import("../outbox/shared.js");
+  const { fileStore } = await import("../outbox/outbox-file-store.js");
+  const queue = fileStore(outboxFiles(d.stateDir()).messages).load()[rec.id];
   try {
     return {
       supported: true,
+      ...began(d.stateDir(), rec),
       ...readConversationPage(file, {
         ...(before !== null && /^\d+$/.test(before)
           ? { before: Number(before) }
           : {}),
         limit: Number(q.get("limit") ?? "") || undefined,
+        queue,
       }),
     };
   } catch {
@@ -75,7 +92,11 @@ async function conversationRoute(
       throw new AgentError(`project "${ws}" does not exist`, { status: 404 });
     const id = safeDecode(match[2]);
     const q = new URL(req.url ?? "/", "http://localhost").searchParams;
-    sendJson(res, { agent: id, workspace: ws, ...readFor(d, id, ws, q) });
+    sendJson(res, {
+      agent: id,
+      workspace: ws,
+      ...(await readFor(d, id, ws, q)),
+    });
   } catch (e) {
     sendError(res, e, ws);
   }
