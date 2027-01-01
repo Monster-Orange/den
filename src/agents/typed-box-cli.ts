@@ -4,7 +4,6 @@ import type { HostClient } from "../sessions/client.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
   inputLineBlank,
-  inputLineEmpty,
   inputLineWords,
   screenText,
   typedCheck,
@@ -254,7 +253,7 @@ export function tookItLate(
   return (
     left?.text === text &&
     left.pressed !== undefined &&
-    inputLineEmpty(screen, rt) &&
+    inputLineBlank(screen, rt) &&
     echoes(screen, text) > (left.echoed ?? 0)
   );
 }
@@ -390,7 +389,7 @@ export function ownTextShown(
 ): boolean {
   return (
     Date.now() - left.at < UNSENT_MS &&
-    !inputLineEmpty(screen, rt) &&
+    !inputLineBlank(screen, rt) &&
     typedCheck(screen, rt, left.text, left.footer) === "ok"
   );
 }
