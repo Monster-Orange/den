@@ -799,7 +799,9 @@
     ],
     "tests/unit/server/agents-hub-work.browser.test.ts": [
       "src/sessions/session-routes.ts",
-      "src/hub-link/hub-delivery-service.ts"
+      "src/hub-link/hub-delivery-service.ts",
+      "src/hub-link/hub-delivery.ts",
+      "src/hub-link/hub-comments-bell.ts"
     ],
     "tests/unit/server/agents-pane-retry.browser.test.ts": [
       "src/updates/asset-stamp.ts"
@@ -2149,6 +2151,7 @@
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
+        "tests/unit/server/agents-hub-work.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-tab.browser.test.ts",
@@ -6332,7 +6335,9 @@
     },
     {
       "when": [
+        "src/hub-link/hub-comments-bell.ts",
         "src/hub-link/hub-delivery-service.ts",
+        "src/hub-link/hub-delivery.ts",
         "src/sessions/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-hub-work.browser.test.ts"],
