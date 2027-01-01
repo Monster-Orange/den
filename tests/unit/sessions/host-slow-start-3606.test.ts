@@ -18,6 +18,7 @@ import {
 } from "../../../src/sessions/client.js";
 import { PROTOCOL_VERSION } from "../../../src/sessions/protocol.js";
 
+const FAKE_PID = 4242;
 let dir: string;
 let socket: string;
 let server: net.Server | undefined;
@@ -33,7 +34,7 @@ function listen(): void {
           v: PROTOCOL_VERSION,
           id,
           ok: true,
-          pid: 1,
+          pid: FAKE_PID,
           startedAt: new Date().toISOString(),
         }) + "\n",
       );
@@ -80,6 +81,7 @@ describe("issue 3606: a session host that is slow to start", () => {
       },
     });
     c.close();
+    expect(c.hostPid).toBe(FAKE_PID);
   });
 
   it("a host that is alive but never listens is given up after 60 s", async () => {
@@ -130,6 +132,7 @@ describe("issue 3606: a session host that is slow to start", () => {
       },
     });
     c.close();
+    expect(c.hostPid).toBe(FAKE_PID);
   });
 
   it("without a process to watch, the wait stays 15 s", async () => {
