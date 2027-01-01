@@ -4,7 +4,7 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.133] - unreleased
+## [0.4.133] - 2026-12-31
 
 This release includes 0.4.132, which was not published.
 
@@ -42,7 +42,7 @@ This release includes 0.4.132, which was not published.
 - Messages held for a permission dialog now arrive after the dialog is closed, and Den recognises the folder trust screen of Claude Code 2.1.358 (issue 2886).
 - A message that Den tries to type and can't send now records why and rings the bell, instead of waiting without a word (issue 2886).
 
-## [0.4.132] - unreleased
+## [0.4.132] - 2026-12-31
 
 ### Added
 
