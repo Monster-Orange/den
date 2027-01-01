@@ -153,17 +153,25 @@ const saysText = (line: string, o: Line, text: string): boolean => {
 export const recordHoldsText = (file: string, text: string, afterMs: number): boolean => {
   const needle = text.trim();
   if (!needle) return false;
+  let queued = false;
   for (const line of (tail(file) ?? "").split("\n")) {
-    if (!line.startsWith("{") || !line.includes('"user"')) continue;
+    if (!line.startsWith("{") || !/"(user|queued_command|queue-operation)"/.test(line)) continue;
     try {
-      const o = JSON.parse(line) as Line;
+      const o = JSON.parse(line) as Line & { operation?: unknown; content?: unknown };
       const at = typeof o.timestamp === "string" ? Date.parse(o.timestamp) : Number.NaN;
-      if (o.type === "user" && at >= afterMs && (inboundText(line) ?? "").includes(needle)) return true;
+      if (!(at >= afterMs)) continue;
+      if (o.type === "queue-operation") {
+        if (o.operation === "popAll") queued = false;
+        else if (o.operation === "enqueue" && typeof o.content === "string") queued ||= o.content.includes(needle);
+        continue;
+      }
+      const said = o.type === "user" || o.attachment?.type === "queued_command";
+      if (said && (inboundText(line) ?? "").includes(needle)) return true;
     } catch {
       continue;
     }
   }
-  return false;
+  return queued;
 };
 
 export const recordCountText = (file: string, text: string, afterMs: number): number => {

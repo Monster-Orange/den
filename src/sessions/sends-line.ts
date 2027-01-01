@@ -30,4 +30,5 @@ export function stampInput(
   info.inputAt = new Date().toISOString();
   info.writeId = typeof writeId === "string" ? writeId : "";
   if (personSent(bytes, person)) info.sentAt = info.inputAt;
+  if (!info.writeId && sendsLine(bytes)) info.lineAt = info.inputAt;
 }

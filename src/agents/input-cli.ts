@@ -27,6 +27,7 @@ import {
   onlyOurs,
   holdsOthersPaste,
   sentByPerson,
+  personSentIt,
   boxIsOurs,
   recallOwn,
   writeTyped,
@@ -169,6 +170,7 @@ export async function sendFirstInstruction(
     held?: () => boolean;
     deliveryId?: string;
     lenient?: boolean;
+    personSent?: (c: HostClient) => Promise<boolean | "hold">;
   } = {},
 ): Promise<boolean> {
   const lax = (c: TypingCheck): TypingCheck =>
@@ -191,6 +193,8 @@ export async function sendFirstInstruction(
         : freshCheck(s, rt, left ? text : "", o.lenient);
     const seen = await settledScreen(c, sessionId, { quiet, max }, look);
     if (!seen) return false;
+    const taken = await o.personSent?.(c);
+    if (taken) return taken === true;
     let { said, check } = seen;
     if (resume && check === "not_at_prompt") {
       resume = false;
@@ -263,7 +267,7 @@ export async function sendFirstInstruction(
       o.onDialog?.();
       return false;
     }
-    const theirs = await holdsOthersPaste(c, dir, sessionId, now, resume);
+    const theirs = await holdsOthersPaste(c, dir, sessionId, now, resume, rt);
     if (typed !== "ok" || theirs) {
       o.onNotAtPrompt?.();
       return false;
@@ -702,6 +706,7 @@ export async function typeIntoAgent(
         quietMs: 1500,
         maxMs: 10_000,
         lenient,
+        personSent: (c) => personSentIt(c, d.stateDir(), sid, text, rec),
         held: () => (heldByDraft = draftPending(sid)) || replaced(),
         ...(opts?.onGaveUp ? { onGaveUp: opts.onGaveUp } : {}),
         ...(opts?.deliveryId ? { deliveryId: opts.deliveryId } : {}),

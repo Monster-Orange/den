@@ -387,11 +387,17 @@ export function boxIsOurs(
   const left = recallTyped(stateDir, sessionId);
   if (!left) return false;
   const proven = provenBy(left, lastWrite);
-  if (othersPaste(screen, proven) || boxHasMore(screen, proven)) return false;
+  if (othersPaste(screen, proven) || boxHasMore(screen, proven, rt))
+    return false;
   return holdsOurs(screen, proven) || ownTextShown(left, screen, rt);
 }
 
-function boxHasMore(screen: string, left: Unsent): boolean {
+function boxHasMore(
+  screen: string,
+  left: Unsent,
+  rt: TypingScreen | undefined,
+): boolean {
+  if (!rt?.inputPrompt) return false;
   const framed = [...screenText(screen).matchAll(BOX_TOP)].length > 0;
   const box = framed ? wholeBox(screen, true) : null;
   if (box === null || TRY_SUGGESTION.test(box)) return false;
@@ -400,18 +406,38 @@ function boxHasMore(screen: string, left: Unsent): boolean {
   return !bare(left.text).includes(bare(box));
 }
 
+const SENT_SETTLE_MS = 15_000;
+
+export async function personSentIt(
+  c: HostClient,
+  stateDir: string,
+  sessionId: string,
+  text: string,
+  rec: Transcribed,
+): Promise<boolean | "hold"> {
+  if (sentByPerson(stateDir, sessionId, text, rec)) return true;
+  const left = recallTyped(stateDir, sessionId);
+  if (left?.text !== text || !left.joined) return false;
+  const at = Date.parse((await infoOf(c, sessionId))?.lineAt ?? "");
+  if (!(at > left.at)) return false;
+  return !transcriptOf(rec) || Date.now() - at < SENT_SETTLE_MS
+    ? "hold"
+    : false;
+}
+
 export async function holdsOthersPaste(
   c: HostClient,
   stateDir: string,
   sessionId: string,
   screen: string,
   resume: boolean,
+  rt: TypingScreen | undefined,
 ): Promise<boolean> {
   const left = await recallOwn(c, stateDir, sessionId);
   if (!left) return false;
   const known = (await infoOf(c, sessionId))?.writeId !== undefined;
   if ((resume || known) && othersPaste(screen, left)) return true;
-  if (!boxHasMore(screen, left)) return false;
+  if (!boxHasMore(screen, left, rt)) return false;
   if (behindDens(screen, left))
     keepTyped(stateDir, sessionId, { ...left, quiet: false, joined: true });
   return true;
@@ -424,18 +450,23 @@ function behindDens(screen: string, left: Unsent): boolean {
   return Number(more[1] ?? 0) === left.text.trimEnd().split("\n").length - 1;
 }
 
+type Transcribed = { resumeToken?: string; claudeConfigDir?: string };
+
+const transcriptOf = (rec: Transcribed) =>
+  transcriptFile(rec.resumeToken, {
+    ...process.env,
+    ...(rec.claudeConfigDir ? { CLAUDE_CONFIG_DIR: rec.claudeConfigDir } : {}),
+  });
+
 export function sentByPerson(
   stateDir: string,
   sessionId: string,
   text: string,
-  rec: { resumeToken?: string; claudeConfigDir?: string },
+  rec: Transcribed,
 ): boolean {
   const left = recallTyped(stateDir, sessionId);
   if (left?.text !== text || !left.joined) return false;
-  const file = transcriptFile(rec.resumeToken, {
-    ...process.env,
-    ...(rec.claudeConfigDir ? { CLAUDE_CONFIG_DIR: rec.claudeConfigDir } : {}),
-  });
+  const file = transcriptOf(rec);
   if (!file || !recordHoldsText(file, text, left.at)) return false;
   keepTyped(stateDir, sessionId, undefined);
   return true;
@@ -586,6 +617,8 @@ export async function settleOwnText(
     return { said: empty, check: typingCheck(empty, rt) };
   }
   if (showsForeign(said, rt, left)) o.keep?.({ ...o.left, theirs: true });
+  else if (boxHasMore(said, left, rt) && behindDens(said, left))
+    o.keep?.({ ...o.left, joined: true });
   if (check !== "ok") return found;
   if (ownTextShown(left, said, rt) || mayStillBeThere(left, said, rt))
     return { ...found, check: "not_at_prompt" };

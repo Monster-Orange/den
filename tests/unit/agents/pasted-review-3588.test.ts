@@ -118,6 +118,19 @@ async function claude() {
       await settle();
     },
     host,
+    record_queued: (prompt: string) => {
+      const dir = path.join(process.env.CLAUDE_CONFIG_DIR!, "projects", "p");
+      fs.mkdirSync(dir, { recursive: true });
+      const line = {
+        type: "attachment",
+        timestamp: new Date().toISOString(),
+        attachment: { type: "queued_command", prompt },
+      };
+      fs.appendFileSync(
+        path.join(dir, `${rec.resumeToken}.jsonl`),
+        `${JSON.stringify(line)}\n`,
+      );
+    },
     record_said: (content: string) => {
       const dir = path.join(process.env.CLAUDE_CONFIG_DIR!, "projects", "p");
       fs.mkdirSync(dir, { recursive: true });
@@ -274,6 +287,73 @@ describe("issue 3588: review findings", () => {
     for (let i = 0; i < 3 && !t.submitted.length; i++) await t.send(MANY);
     t.done();
     expect(t.submitted).toEqual([MANY]);
+  }, 90_000);
+
+  const SHORT = "Den: GitHub watch gw-1111 finished: 3 passed, 0 failed.";
+  const LONG =
+    " please also look at the other branch first and then tell me what you think about the plan for tomorrow morning before";
+  const times = (t: { submitted: string[] }, m: string) =>
+    t.submitted.filter((x) => x.includes(m)).length;
+
+  async function behind(msg: string, words: string) {
+    dirs.push(fs.mkdtempSync(path.join(os.tmpdir(), "c3588-")));
+    process.env.CLAUDE_CONFIG_DIR = dirs[dirs.length - 1];
+    const t = await claude();
+    if (msg === MANY) t.s.folded = MANY;
+    t.s.stalled = true;
+    expect(await t.send(msg)).toBe(false);
+    await t.personTypes(words);
+    t.catchUp();
+    expect(await t.send(msg)).toBe(false);
+    return t;
+  }
+
+  it.each([
+    ["short", SHORT, LONG],
+    ["folded", MANY, WORDS],
+  ])(
+    "the person sends a %s box during Den's next try: delivered once",
+    async (_n, msg, words) => {
+      const t = await behind(msg, words);
+      const trying = t.send(msg);
+      await wait(300);
+      await t.personTypes("\r");
+      t.record_said(`${msg}${words}`);
+      expect(await trying).toBe(true);
+      await wait(600);
+      t.done();
+      expect(times(t, msg)).toBe(1);
+    },
+    90_000,
+  );
+
+  it.each([
+    ["short", SHORT, LONG],
+    ["folded", MANY, WORDS],
+  ])(
+    "the person's Enter on a %s box was queued mid-turn: delivered once",
+    async (_n, msg, words) => {
+      const t = await behind(msg, words);
+      await t.personTypes("\r");
+      await wait(300);
+      t.record_queued(`${msg}${words}`);
+      expect(await t.send(msg)).toBe(true);
+      await wait(600);
+      t.done();
+      expect(times(t, msg)).toBe(1);
+    },
+    90_000,
+  );
+
+  it("a short message with long words behind it, sent by the person: delivered once", async () => {
+    const t = await behind(SHORT, LONG);
+    await t.personTypes("\r");
+    await wait(300);
+    t.record_said(`${SHORT}${LONG}`);
+    expect(await t.send(SHORT)).toBe(true);
+    await wait(600);
+    t.done();
+    expect(times(t, SHORT)).toBe(1);
   }, 90_000);
 
   it("a stop after the keys and before anything else is saved: sent exactly once", async () => {
