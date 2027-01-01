@@ -106,19 +106,13 @@ async function page(): Promise<Page> {
     viewport: { width: 1280, height: 860 },
     reducedMotion: "reduce",
   });
-  const version = (
-    (await (await fetch(`${s!.base}/api/changelog`)).json()) as {
-      version: string;
-    }[]
-  )[0]!.version;
+  const [latest] = (await (await fetch(`${s!.base}/api/changelog`)).json()) as {
+    version: string;
+  }[];
   await ctx.addInitScript((v) => {
-    try {
-      for (const k of ["den-changelog-seen", "acme-changelog-seen"])
-        localStorage.setItem(k, v);
-    } catch {
-      /* empty */
-    }
-  }, version);
+    for (const k of ["den-changelog-seen", "acme-changelog-seen"])
+      localStorage.setItem(k, v);
+  }, latest!.version);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   await signInPage(p, s!.stateDir, s!.base, "/");
