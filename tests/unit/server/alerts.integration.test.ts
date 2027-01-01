@@ -7,6 +7,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 import { startPushStub } from "./helpers/push-stub.js";
+import { signedIn } from "./helpers/signed-in.js";
 
 let s: AgentsPageServer;
 let token = "";
@@ -366,6 +367,94 @@ describe("issue 172: alerts on the real server", () => {
       expect(await devices()).toEqual([]);
     } finally {
       stub.answer = 201;
+      await call("POST", "/api/alerts/unsubscribe", {
+        endpoint: stub.subscription.endpoint,
+      });
+      await stub.close();
+    }
+  }, 60_000);
+
+  it("issue 172: a write on what the person watches, or calls critical, alerts desktop and phone; the same write unwatched runs with no alert", async () => {
+    const stub = await startPushStub();
+    const me = await signedIn(s.stateDir, s.base);
+    const ask = (name: string) =>
+      call(
+        "POST",
+        "/api/approvals",
+        { action: "workspace_create", args: { name } },
+        "agent",
+      );
+    const deny = async (id: unknown) => {
+      const r = await fetch(`${s.base}/api/approvals/${String(id)}/decide`, {
+        method: "POST",
+        headers: {
+          ...me.headers,
+          "x-den-approve-key": me.approveKey,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ decision: "deny" }),
+      });
+      expect(r.status).toBe(200);
+    };
+    const alertsAfter = async (seq: number) =>
+      (await call("GET", `/api/alerts?after=${seq}`)).json.alerts as A[];
+    const seqNow = async () =>
+      (await call("GET", "/api/alerts")).json.seq as number;
+    const pushed = async (n: number) => {
+      for (let i = 0; i < 100 && stub.received.length < n; i++)
+        await new Promise((r) => setTimeout(r, 100));
+      return stub.received.length;
+    };
+    const needsAllow = [
+      [
+        "allow",
+        "planner needs your Allow",
+        "/agents?project=north&agent=planner",
+      ],
+    ];
+    const shown = (alerts: A[]) => alerts.map((a) => [a.why, a.body, a.link]);
+    try {
+      expect(
+        (
+          await call("POST", "/api/alerts/subscribe", {
+            subscription: stub.subscription,
+          })
+        ).status,
+      ).toBe(200);
+
+      expect(await s.settings({ approvals_watch: ["project:eastward"] })).toBe(
+        200,
+      );
+      let seq = await seqNow();
+      const watched = await ask("eastward");
+      expect([watched.status, watched.json.state]).toEqual([202, "pending"]);
+      expect(shown(await alertsAfter(seq))).toEqual(needsAllow);
+      expect(await pushed(1)).toBe(1);
+      expect(JSON.parse(stub.received[0].text!)).toMatchObject({
+        title: "planner needs your Allow",
+        link: "/agents?project=north&agent=planner",
+      });
+      await deny(watched.json.id);
+
+      expect(await s.settings({ approvals_watch: null })).toBe(200);
+      seq = await seqNow();
+      const unwatched = await ask("eastward");
+      expect([unwatched.status, unwatched.json.state]).toEqual([202, "done"]);
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(await alertsAfter(seq)).toEqual([]);
+      expect(stub.received).toHaveLength(1);
+
+      expect(
+        await s.settings({ approvals_critical: ["workspace_create"] }),
+      ).toBe(200);
+      seq = await seqNow();
+      const critical = await ask("westward");
+      expect([critical.status, critical.json.state]).toEqual([202, "pending"]);
+      expect(shown(await alertsAfter(seq))).toEqual(needsAllow);
+      expect(await pushed(2)).toBe(2);
+      await deny(critical.json.id);
+    } finally {
+      await s.settings({ approvals_watch: null, approvals_critical: null });
       await call("POST", "/api/alerts/unsubscribe", {
         endpoint: stub.subscription.endpoint,
       });
