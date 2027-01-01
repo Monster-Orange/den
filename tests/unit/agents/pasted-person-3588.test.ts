@@ -222,36 +222,21 @@ describe("issue 3588: Den still knows its own folded paste", () => {
 
   it("Den stops after its record and before its keys: the message arrives once", async () => {
     const t = await claude();
-    t.keep({ text: MANY, at: Date.now(), footer: 0, sending: true });
+    t.keep({ text: MANY, at: Date.now(), footer: 0, writeId: "never-sent" });
     t.restart();
     await sentOnceWithin60s(t);
   }, 90_000);
 
-  it("Den stops after its keys and before the stamp: the paste waits and is not typed again", async () => {
+  it("the host keeps the last write's id until someone else writes", async () => {
     const t = await claude();
-    t.s.stalled = true;
-    expect(await t.send(MANY)).toBe(false);
-    const { wroteAt: _lost, ...left } = t.record();
-    t.keep({ ...left, sending: true });
-    t.restart();
-    t.catchUp();
-    for (let i = 0; i < 3; i++) await t.send(MANY);
+    const lastWrite = async () =>
+      (await t.host.list()).find((x) => x.ref.id === sid)!.writeId;
+    t.host.write(sid, Buffer.from("a"), { writeId: "w1" });
+    const own = await lastWrite();
+    t.host.write(sid, Buffer.from("b"));
+    const after = await lastWrite();
     t.done();
-    expect([t.submitted, t.s.erases, t.s.box === MANY]).toEqual([[], 0, true]);
-  }, 90_000);
-
-  it("the host answers a write with that write's own stamp, not a later one", async () => {
-    const t = await claude();
-    const first = await t.host.write(sid, Buffer.from("a"));
-    await new Promise((r) => setTimeout(r, 20));
-    const second = await t.host.write(sid, Buffer.from("b"));
-    const now = (await t.host.list()).find((x) => x.ref.id === sid)!.inputAt;
-    t.done();
-    expect([typeof first, first === second, second === now]).toEqual([
-      "string",
-      false,
-      true,
-    ]);
+    expect([own, after]).toEqual(["w1", ""]);
   }, 60_000);
 });
 

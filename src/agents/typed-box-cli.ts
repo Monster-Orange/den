@@ -1,7 +1,10 @@
 import * as fs from "fs";
 import * as path from "path";
+import { randomUUID } from "crypto";
 import type { HostClient } from "../sessions/client.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { recordHoldsText } from "../outbox/record-reader.js";
+import { transcriptFile } from "../shared/agents/den-claude.js";
 import {
   boxShowsPasteOf,
   inputLineBlank,
@@ -309,10 +312,18 @@ export interface Unsent {
   presses?: number;
   pressedShown?: string;
   deliveryId?: string;
-  sending?: boolean;
-  wroteAt?: string;
+  writeId?: string;
   quiet?: boolean;
   theirs?: boolean;
+  joined?: boolean;
+}
+
+const PART = 24;
+
+function holdsPartOf(screen: string, text: string): boolean {
+  const box = alnum(wholeBox(screen) ?? "");
+  const den = alnum(text);
+  return box.includes(den.slice(0, PART)) || box.includes(den.slice(-PART));
 }
 
 function showsForeign(
@@ -322,7 +333,8 @@ function showsForeign(
 ): boolean {
   const box = boxText(screen) ?? "";
   if (left.seen || left.quiet || inputLineBlank(screen, rt)) return false;
-  if (!/\[Pasted /.test(box)) return !holdsOurs(screen, left);
+  if (!/\[Pasted /.test(box))
+    return !holdsOurs(screen, left) && !holdsPartOf(screen, left.text);
   return (
     PASTED_ONLY.test(box) && !boxShowsPasteOf(screenText(screen), left.text)
   );
@@ -330,24 +342,21 @@ function showsForeign(
 
 export const provenBy = (
   left: Unsent,
-  inputAt: string | undefined,
+  lastWrite: string | undefined,
 ): Unsent => ({
   ...left,
-  quiet: !!left.wroteAt && left.wroteAt === inputAt,
+  quiet: !!left.writeId && left.writeId === lastWrite,
 });
 
-const inputAtOf = async (
-  c: HostClient,
-  sessionId: string,
-): Promise<string | undefined> =>
-  (await c.list()).find((x) => x.ref.id === sessionId)?.inputAt;
+const infoOf = async (c: HostClient, sessionId: string) =>
+  (await c.list()).find((x) => x.ref.id === sessionId);
 
 const checked = async (
   c: HostClient,
   sessionId: string,
   left: Unsent,
 ): Promise<Unsent> =>
-  left.wroteAt ? provenBy(left, await inputAtOf(c, sessionId)) : left;
+  left.writeId ? provenBy(left, (await infoOf(c, sessionId))?.writeId) : left;
 
 export async function recallOwn(
   c: HostClient,
@@ -356,12 +365,14 @@ export async function recallOwn(
 ): Promise<Unsent | undefined> {
   const left = recallTyped(stateDir, sessionId);
   if (!left) return undefined;
-  const inputAt = await inputAtOf(c, sessionId);
-  if (left.sending && !(Date.parse(inputAt ?? "") >= left.at)) {
+  const info = await infoOf(c, sessionId);
+  const proven = provenBy(left, info?.writeId);
+  const typedSince = Date.parse(info?.inputAt ?? "") >= left.at;
+  if (left.writeId && !proven.quiet && !typedSince) {
     keepTyped(stateDir, sessionId, undefined);
     return undefined;
   }
-  return provenBy(left, inputAt);
+  return proven;
 }
 
 export function boxIsOurs(
@@ -369,14 +380,63 @@ export function boxIsOurs(
   sessionId: string,
   screen: string,
   rt: TypingScreen | undefined,
-  inputAt: string | undefined,
+  lastWrite: string | undefined,
 ): boolean {
   const left = recallTyped(stateDir, sessionId);
-  return (
-    !!left &&
-    (holdsOurs(screen, provenBy(left, inputAt)) ||
-      ownTextShown(left, screen, rt))
-  );
+  if (!left) return false;
+  const proven = provenBy(left, lastWrite);
+  if (othersPaste(screen, proven) || boxHasMore(screen, proven)) return false;
+  return holdsOurs(screen, proven) || ownTextShown(left, screen, rt);
+}
+
+function boxHasMore(screen: string, left: Unsent): boolean {
+  const framed = [...screenText(screen).matchAll(BOX_TOP)].length > 0;
+  const box = framed ? wholeBox(screen) : null;
+  if (box === null) return false;
+  if (/\[Pasted /.test(box)) return !PASTED_ONLY.test(box);
+  const bare = (s: string) => squeezed(s.replace(/[│|]/gu, ""));
+  return !bare(left.text).includes(bare(box));
+}
+
+export async function holdsOthersPaste(
+  c: HostClient,
+  stateDir: string,
+  sessionId: string,
+  screen: string,
+  resume: boolean,
+): Promise<boolean> {
+  const left = await recallOwn(c, stateDir, sessionId);
+  if (!left) return false;
+  const known = (await infoOf(c, sessionId))?.writeId !== undefined;
+  if ((resume || known) && othersPaste(screen, left)) return true;
+  if (!boxHasMore(screen, left)) return false;
+  if (behindDens(screen, left))
+    keepTyped(stateDir, sessionId, { ...left, quiet: false, joined: true });
+  return true;
+}
+
+function behindDens(screen: string, left: Unsent): boolean {
+  const box = wholeBox(screen) ?? "";
+  const more = /\[Pasted text #\d+(?: \+(\d+) lines)?\]/.exec(box);
+  if (!more) return holdsPartOf(screen, left.text);
+  return Number(more[1] ?? 0) === left.text.trimEnd().split("\n").length - 1;
+}
+
+export function sentByPerson(
+  stateDir: string,
+  sessionId: string,
+  text: string,
+  rec: { resumeToken?: string; claudeConfigDir?: string },
+): boolean {
+  const left = recallTyped(stateDir, sessionId);
+  if (left?.text !== text || !left.joined) return false;
+  const file = transcriptFile(rec.resumeToken, {
+    ...process.env,
+    ...(rec.claudeConfigDir ? { CLAUDE_CONFIG_DIR: rec.claudeConfigDir } : {}),
+  });
+  if (!file || !recordHoldsText(file, text, left.at)) return false;
+  keepTyped(stateDir, sessionId, undefined);
+  return true;
 }
 
 export async function writeTyped(
@@ -386,9 +446,9 @@ export async function writeTyped(
   body: string,
   left: Unsent,
 ): Promise<void> {
-  keepTyped(stateDir, sessionId, { ...left, sending: true });
-  const wroteAt = await c.write(sessionId, Buffer.from(body, "utf-8"));
-  keepTyped(stateDir, sessionId, { ...left, wroteAt });
+  const writeId = randomUUID();
+  keepTyped(stateDir, sessionId, { ...left, writeId });
+  c.write(sessionId, Buffer.from(body, "utf-8"), { writeId });
 }
 
 function mayStillBeThere(
@@ -396,7 +456,8 @@ function mayStillBeThere(
   said: string,
   rt: TypingScreen | undefined,
 ): boolean {
-  if (left.theirs || Date.now() - left.at >= UNSENT_MS) return false;
+  if (left.theirs || left.joined || Date.now() - left.at >= UNSENT_MS)
+    return false;
   if (!left.covered && !left.seen) return true;
   return !!rt?.inputPrompt && !inputLineBlank(said, rt);
 }

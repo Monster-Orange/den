@@ -1,5 +1,5 @@
 import { randomBytes } from "crypto";
-import { personSent } from "./sends-line.js";
+import { stampInput } from "./sends-line.js";
 import { BellScanner } from "./bell.js";
 import * as fs from "fs";
 import * as net from "net";
@@ -509,8 +509,7 @@ export class SessionHost {
           const bytes = Buffer.from(req.data, "base64");
           s.pty.write(bytes);
           if (!terminalReply(bytes)) {
-            s.info.inputAt = new Date().toISOString();
-            if (personSent(bytes, req.person)) s.info.sentAt = s.info.inputAt;
+            stampInput(s.info, bytes, req.person, req.writeId);
           }
           if (
             !s.info.prompted &&
@@ -520,7 +519,7 @@ export class SessionHost {
             this.persist(s);
           }
         }
-        return { inputAt: s.info.inputAt };
+        return {};
       }
       case "resize": {
         const s = this.session(req.ref);

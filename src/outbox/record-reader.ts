@@ -150,6 +150,22 @@ const saysText = (line: string, o: Line, text: string): boolean => {
   return o.type === "attachment" && a?.type === "queued_command" && a.origin?.kind === "peer" && inboundText(line) === text;
 };
 
+export const recordHoldsText = (file: string, text: string, afterMs: number): boolean => {
+  const needle = text.trim();
+  if (!needle) return false;
+  for (const line of (tail(file) ?? "").split("\n")) {
+    if (!line.startsWith("{") || !line.includes('"user"')) continue;
+    try {
+      const o = JSON.parse(line) as Line;
+      const at = typeof o.timestamp === "string" ? Date.parse(o.timestamp) : Number.NaN;
+      if (o.type === "user" && at >= afterMs && (inboundText(line) ?? "").includes(needle)) return true;
+    } catch {
+      continue;
+    }
+  }
+  return false;
+};
+
 export const recordCountText = (file: string, text: string, afterMs: number): number => {
   if (!text) return 0;
   const tailText = tail(file);

@@ -1,3 +1,5 @@
+import type { SessionInfo } from "./types.js";
+
 export function sendsLine(data: Buffer): boolean {
   const typed = data
     .toString("latin1")
@@ -18,3 +20,14 @@ export function typedAs(data: Buffer): [sent: boolean, moved: boolean] {
 
 export const personSent = (data: Buffer, person: unknown): boolean =>
   person === true && sendsLine(data);
+
+export function stampInput(
+  info: SessionInfo,
+  bytes: Buffer,
+  person: unknown,
+  writeId: unknown,
+): void {
+  info.inputAt = new Date().toISOString();
+  info.writeId = typeof writeId === "string" ? writeId : "";
+  if (personSent(bytes, person)) info.sentAt = info.inputAt;
+}

@@ -25,7 +25,8 @@ import {
   screenOf,
   tookItLate,
   onlyOurs,
-  othersPaste,
+  holdsOthersPaste,
+  sentByPerson,
   boxIsOurs,
   recallOwn,
   writeTyped,
@@ -262,8 +263,8 @@ export async function sendFirstInstruction(
       o.onDialog?.();
       return false;
     }
-    const held = resume ? await recallOwn(c, dir, sessionId) : undefined;
-    if (typed !== "ok" || (held && othersPaste(now, held))) {
+    const theirs = await holdsOthersPaste(c, dir, sessionId, now, resume);
+    if (typed !== "ok" || theirs) {
       o.onNotAtPrompt?.();
       return false;
     }
@@ -381,7 +382,7 @@ export async function inputState(
       const s = sessionOf(await c.list(), rec);
       live = Boolean(s && !s.exited);
       if (s) sid = s.ref.id;
-      typedAt = s?.inputAt;
+      typedAt = s?.writeId;
       if (live && s) {
         readAt = Date.now();
         out = (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8");
@@ -689,6 +690,7 @@ export async function typeIntoAgent(
       }
       if (opts?.deliveryId && takePressedThrough(sid, opts.deliveryId))
         return true;
+      if (sentByPerson(d.stateDir(), sid, text, rec)) return true;
       let heldByDraft = false;
       const replaced = () => readRecord(d.stateDir(), id)?.recordId !== born;
       const lenient = promptFallback(id);
