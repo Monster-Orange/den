@@ -12,6 +12,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { until } from "../helpers/find.js";
 
 let s: AgentsPageServer | null = null;
 let host: HostClient | null = null;
@@ -290,6 +291,41 @@ describe("0.4.46: a pane reconnects on its own", () => {
     },
     120_000,
   );
+
+  it("issue 3620: keys typed on a phone while Den is away reach the terminal when it returns", async () => {
+    if (skip()) return;
+    panes(1000);
+    s!.seed({
+      id: "scout",
+      persona: "builder",
+      runtime: "den-claude",
+      workspace: "north",
+      session: { backend: "den-pty", id: sid },
+      sessionName: "acme-north:shell",
+    });
+    const p = await page(390);
+    const rule = "─".repeat(40);
+    pty().emit(
+      `\x1b[2J\x1b[H${rule}\r\n❯ \r\n${rule}\r\n  ? for shortcuts\x1b[2;3H`,
+    );
+    await p.click(`${PANE()} .term`);
+    await s!.webDown();
+    const from = pty().writes.length;
+    try {
+      await p
+        .locator(`${PANE()} [data-agread="lost"]`)
+        .waitFor({ state: "visible", timeout: 20_000 });
+      await p.keyboard.type("held-words");
+    } finally {
+      await s!.webUp();
+    }
+    await until("the held keys to reach the terminal", async () =>
+      Buffer.concat(pty().writes.slice(from))
+        .toString("latin1")
+        .includes("held-words"),
+    );
+    await p.context().close();
+  }, 120_000);
 
   it("no page errors", () => {
     expect(errors).toEqual([]);
