@@ -28,6 +28,7 @@ This release includes 0.4.132, which was not published.
 
 ### Fixed
 
+- On a busy machine, the first agent start no longer fails because the terminal host needs more than 15 seconds to start: Den waits up to 60 seconds while the host's process is alive, and says at once when it has died (issue 3606).
 - Most `den` commands that fail now end by themselves after their error message. They could stay open without end (issue 3601).
 - An agent that takes more than 5 seconds to stop during its own relaunch is no longer left stopped until a person starts it: Den relaunches it from its handoff once its session has ended (issue 3595).
 - Bell lines for undelivered messages, held agents and app feeds now show in Spanish and Japanese, not only English (issue 2886).
