@@ -14,6 +14,7 @@ config and manifest changes a distribution must make to move to it under
 
 - Den now sends a long message it pasted into a Claude agent's input box when an earlier message ending the same way is still on the screen. It used to take its own paste out again (issue 3603).
 - Den no longer clears or sends text a person pasted or typed into a Claude agent's input box. Its message waits and goes once the box is empty, with no bell for the first 10 idle minutes. After a restart, Den still sends its own paste, once, when nothing was typed since (issue 3588).
+- A terminal opens by itself when one load of its code fails. Den tries again twice within 5 seconds, then says it could not connect and shows Retry. Before, the pane closed without a word and only another click opened it (issue 128).
 
 ## [0.4.133] - 2026-12-31
 
