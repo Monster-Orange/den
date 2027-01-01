@@ -1,5 +1,6 @@
 
 import { focusWhenFree } from "/kit/dialog.js";
+import { failedLine } from "/say-error.js";
 
 export const MAX_SHARED = 5;
 
@@ -107,8 +108,7 @@ export function makeComposer({
       paintChips();
       say(t("agc.sent", { name }), "ok");
     } catch (err) {
-      const why = err?.message || String(err);
-      say(err?.whole ? why : t("agc.failed", { e: why }), "err");
+      say(failedLine(err, t), "err");
     } finally {
       busy = false;
       sendBtn.disabled = false;

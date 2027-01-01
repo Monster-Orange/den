@@ -11,3 +11,8 @@ export function sayError(err, name, t) {
   }
   return err;
 }
+
+export function failedLine(err, t) {
+  const why = err?.message || String(err);
+  return err?.whole ? why : t("agc.failed", { e: why });
+}
