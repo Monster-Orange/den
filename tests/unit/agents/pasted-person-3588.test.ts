@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
+  agentInputState,
   resolveAgentsDeps,
   typeIntoAgent,
 } from "../../../src/agents/agent-ops.js";
@@ -17,6 +18,7 @@ import {
 } from "../../../src/shared/agents/draft-input.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import "../../../src/shared/agents/runtimes.js";
+import { bellHeldForWords } from "../../../src/agents/busy-reason.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
 
 let sid = "";
@@ -107,6 +109,12 @@ async function claude() {
       await settle();
     },
     host,
+    state: () => agentInputState(d, "planner", new Set(), 0),
+    empty: async () => {
+      s.box = "";
+      read();
+      await settle();
+    },
     restart: () => unsent.clear(),
     record: () => recallTyped(r.stateDir, sid)!,
     keep: (left: Unsent) => keepTyped(r.stateDir, sid, left),
@@ -244,5 +252,31 @@ describe("issue 3588: Den still knows its own folded paste", () => {
       false,
       true,
     ]);
+  }, 60_000);
+});
+
+describe("issue 3588: no bell while a person's words hold a message", () => {
+  const MIN = 60_000;
+
+  it("stays quiet for ten minutes of idle, then not", async () => {
+    const t = await claude();
+    await t.personPastes(false);
+    t.catchUp();
+    expect(await t.state()).toBe("busy");
+    t.done();
+    const now = Date.now();
+    expect(bellHeldForWords("planner", now + 9 * MIN)).toBe(true);
+    expect(bellHeldForWords("planner", now + 11 * MIN)).toBe(false);
+  }, 60_000);
+
+  it("is not held once the box is empty", async () => {
+    const t = await claude();
+    await t.personPastes(false);
+    t.catchUp();
+    await t.state();
+    await t.empty();
+    await t.state();
+    t.done();
+    expect(bellHeldForWords("planner", Date.now())).toBe(false);
   }, 60_000);
 });

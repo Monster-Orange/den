@@ -4,8 +4,13 @@ import {
   idle,
   promptFallback,
   promptMissedLong,
+  noteBoxWords,
 } from "./busy-reason.js";
-export { busyReasonOf, promptFallback } from "./busy-reason.js";
+export {
+  bellHeldForWords,
+  busyReasonOf,
+  promptFallback,
+} from "./busy-reason.js";
 export { agentDialogKind, agentScreenShowsDialog } from "./screen-dialog.js";
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
@@ -419,17 +424,13 @@ export async function inputState(
       return busy(id, "recent_output");
     const rt = getRuntime(rec.runtime);
     const ours = boxIsOurs(d.stateDir(), sid, out, rt, typedAt);
+    const words = noteBoxWords(id, !ours && inputLineWords(out, rt, true));
     if (screen !== "ok" && o.promptCheck !== false && !ours) {
       notAtPrompt.add(id);
       if (promptMissedLong(id) && turn === false) return fallBackToIdle(id);
       return busy(id, "not_at_prompt");
     }
-    if (
-      o.promptCheck !== false &&
-      !ours &&
-      inputLineWords(out, getRuntime(rec.runtime), true) &&
-      !(o.overSocket && turn === false)
-    ) {
+    if (o.promptCheck !== false && words && !(o.overSocket && turn === false)) {
       notAtPrompt.add(id);
       return busy(id, "not_at_prompt");
     }

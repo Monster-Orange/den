@@ -262,6 +262,7 @@ export {
   personDialogOnScreen,
   agentScreenCheck,
   heldNotAtPrompt,
+  bellHeldForWords,
   busyReasonOf,
   heldForDraft,
   draftWaiting,
