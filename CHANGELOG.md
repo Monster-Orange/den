@@ -28,7 +28,6 @@ This release includes 0.4.132, which was not published.
 
 ### Fixed
 
-- Most `den` commands that fail now end by themselves after their error message. They could stay open without end (issue 3601).
 - An agent that takes more than 5 seconds to stop during its own relaunch is no longer left stopped until a person starts it: Den relaunches it from its handoff once its session has ended (issue 3595).
 - Bell lines for undelivered messages, held agents and app feeds now show in Spanish and Japanese, not only English (issue 2886).
 - A message to a Claude agent that Den can't confirm now ends as failed, "could not confirm", instead of staying "sent, not confirmed" (issue 2886).
