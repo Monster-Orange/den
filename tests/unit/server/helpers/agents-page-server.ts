@@ -80,6 +80,7 @@ export async function startAgentsPageServer(
     realPty?: boolean;
     gateDir?: string;
     requestLog?: boolean;
+    preload?: string;
   } = {},
 ): Promise<AgentsPageServer> {
   const tmp = fs.realpathSync(
@@ -306,6 +307,9 @@ export async function startAgentsPageServer(
           DEN_TEST_REQUEST_LOG: requestLog,
           NODE_OPTIONS: `--import ${pathToFileURL(path.join(__dirname, "request-log-preload.mjs")).href}`,
         }
+      : {}),
+    ...(opts.preload
+      ? { NODE_OPTIONS: `--import ${pathToFileURL(opts.preload).href}` }
       : {}),
   };
   const startWeb = (pickPort?: () => Promise<number>) =>

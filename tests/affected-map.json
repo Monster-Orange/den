@@ -1181,6 +1181,11 @@
     "tests/unit/server/settings-edge-up.browser.test.ts": [
       "src/edge/edge-up-routes.ts"
     ],
+    "tests/unit/server/web-url-allow-869.browser.test.ts": [
+      "src/edge/web-url-held.ts",
+      "src/edge/web-url-routes.ts",
+      "src/mcp/approval-tools.ts"
+    ],
     "tests/unit/server/settings-hub-github.browser.test.ts": [
       "src/hub-link/hub-github.ts",
       "src/hub-link/hub-proxy-routes.ts"
@@ -2256,6 +2261,7 @@
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
+        "tests/unit/server/web-url-allow-869.browser.test.ts",
         "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
@@ -2956,6 +2962,7 @@
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
+        "tests/unit/server/web-url-allow-869.browser.test.ts",
         "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
@@ -3496,6 +3503,7 @@
         "tests/unit/server/verify-page.browser.test.ts",
         "tests/unit/server/verify-schedules.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
+        "tests/unit/server/web-url-allow-869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
         "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
@@ -3894,6 +3902,7 @@
         "tests/unit/server/verify-page.browser.test.ts",
         "tests/unit/server/verify-schedules.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
+        "tests/unit/server/web-url-allow-869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
         "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
@@ -4544,6 +4553,7 @@
         "tests/unit/server/verify-page.browser.test.ts",
         "tests/unit/server/verify-schedules.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
+        "tests/unit/server/web-url-allow-869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
         "tests/unit/server/whats-new-links-3515.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
@@ -8398,6 +8408,15 @@
     {
       "when": ["src/logs-audit/web-log-file.ts"],
       "run": ["tests/unit/server/web-log-1344.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/edge/web-url-held.ts",
+        "src/edge/web-url-routes.ts",
+        "src/mcp/approval-tools.ts"
+      ],
+      "run": ["tests/unit/server/web-url-allow-869.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
