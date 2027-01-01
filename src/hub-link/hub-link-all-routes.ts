@@ -1,9 +1,9 @@
 import type * as http from "http";
+import type { HubProjectChoice, HubProjectLink } from "./hub-project-link.js";
 import type {
-  HubProjectChoice,
-  HubProjectLink,
-} from "./hub-project-link.js";
-import type { NotificationStore } from "../notifications/notifications.js";
+  Notification,
+  NotificationStore,
+} from "../notifications/notifications.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { agentPrincipalOf, auditActorOf } from "../sign-in/request-guard.js";
 
@@ -236,19 +236,32 @@ export function pickNote(n: number) {
   };
 }
 
-export function pickDone(
-  store: Pick<NotificationStore, "list" | "add" | "withdraw">,
+const isPick = (x: { subject: string; kind: string }) =>
+  x.subject === PICK_SUBJECT && x.kind === "decision";
+
+type PickStore = Pick<NotificationStore, "list" | "add" | "remove">;
+
+const pickCount = (item: Notification) => {
+  const n = Number(item.msg?.vars?.n);
+  return Number.isFinite(n) ? n : 0;
+};
+
+export function pickShown(
+  store: PickStore,
   n: number,
+  link = HUB_PICK_LINK,
 ): void {
-  const item = store
-    .list()
-    .find(
-      (x) => !x.read && x.subject === PICK_SUBJECT && x.kind === "decision",
-    );
-  if (!item) return;
-  const was = Number(item.msg?.vars?.n);
-  const left = (Number.isFinite(was) ? was : 0) - n;
-  if (left > 0)
-    store.add({ ...pickNote(left), link: item.link || HUB_PICK_LINK });
-  else store.withdraw(PICK_SUBJECT, "decision");
+  const item = store.list().find(isPick);
+  store.remove(isPick);
+  if (n > 0)
+    store.add({
+      ...pickNote(n),
+      link,
+      read: item ? item.read && n <= pickCount(item) : false,
+    });
+}
+
+export function pickDone(store: PickStore, n: number): void {
+  const item = store.list().find(isPick);
+  if (item) pickShown(store, pickCount(item) - n, item.link || HUB_PICK_LINK);
 }

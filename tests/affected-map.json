@@ -1181,6 +1181,13 @@
     "tests/unit/server/settings-edge-up.browser.test.ts": [
       "src/edge/edge-up-routes.ts"
     ],
+    "tests/unit/server/hub-project-names-167.browser.test.ts": [
+      "src/hub-link/hub-link-all-routes.ts",
+      "src/hub-link/hub-connect-review.ts",
+      "src/hub-link/hub-rename-routes.ts",
+      "src/hub-link/hub-project-names.ts",
+      "src/settings/ui/settings-ui-projects.js"
+    ],
     "tests/unit/server/settings-hub-github.browser.test.ts": [
       "src/hub-link/hub-github.ts",
       "src/hub-link/hub-proxy-routes.ts"
@@ -2181,6 +2188,7 @@
         "tests/unit/server/graph-health-cards.browser.test.ts",
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
+        "tests/unit/server/hub-project-names-167.browser.test.ts",
         "tests/unit/server/hub-skill-waits-2788.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -2848,6 +2856,7 @@
         "tests/unit/server/graph-health-cards.browser.test.ts",
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
+        "tests/unit/server/hub-project-names-167.browser.test.ts",
         "tests/unit/server/hub-skill-waits-2788.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -3373,6 +3382,7 @@
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
+        "tests/unit/server/hub-project-names-167.browser.test.ts",
         "tests/unit/server/hub-skill-waits-2788.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -3769,6 +3779,7 @@
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
+        "tests/unit/server/hub-project-names-167.browser.test.ts",
         "tests/unit/server/hub-skill-waits-2788.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -3953,6 +3964,7 @@
         "tests/unit/server/coach-phone-row-2757.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
+        "tests/unit/server/hub-project-names-167.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
@@ -4418,6 +4430,7 @@
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
+        "tests/unit/server/hub-project-names-167.browser.test.ts",
         "tests/unit/server/hub-skill-waits-2788.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -7132,6 +7145,17 @@
     {
       "when": ["src/sessions/host-refresh.ts"],
       "run": ["tests/unit/server/host-refresh-web.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/hub-link/hub-connect-review.ts",
+        "src/hub-link/hub-link-all-routes.ts",
+        "src/hub-link/hub-project-names.ts",
+        "src/hub-link/hub-rename-routes.ts",
+        "src/settings/ui/settings-ui-projects.js"
+      ],
+      "run": ["tests/unit/server/hub-project-names-167.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

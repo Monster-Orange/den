@@ -1,9 +1,6 @@
 import type * as http from "http";
 import type { HubCreate } from "./hub-project-create.js";
-import type {
-  HubProjectChoice,
-  HubProjectLink,
-} from "./hub-project-link.js";
+import type { HubProjectChoice, HubProjectLink } from "./hub-project-link.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { hubMatchOf } from "./hub-link-all-routes.js";
 import { agentPrincipalOf, auditActorOf } from "../sign-in/request-guard.js";
@@ -437,9 +434,7 @@ export async function defaultReviewAfter(): Promise<
       import("./hub-link-all-routes.js"),
     ]);
     const store = notificationDeps().store;
-    if (r.review)
-      store.add({ ...la.pickNote(r.review), link: HUB_REVIEW_LINK });
-    else store.withdraw("record:hub-pick", "decision");
+    la.pickShown(store, r.review, HUB_REVIEW_LINK);
   }
   return r;
 }

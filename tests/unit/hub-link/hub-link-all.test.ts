@@ -214,7 +214,7 @@ describe("the pick in the bell", () => {
     const path = await import("path");
     const { NotificationStore } =
       await import("../../../src/notifications/notifications.js");
-    const { pickNote, pickDone, HUB_PICK_LINK } =
+    const { pickNote, pickDone, pickShown, HUB_PICK_LINK } =
       await import("../../../src/hub-link/hub-link-all-routes.js");
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-pick-"));
     try {
@@ -244,6 +244,25 @@ describe("the pick in the bell", () => {
         link: "/settings#agents.hub",
         msg: { vars: { n: 2 } },
       });
+      store.markRead({ all: true });
+      pickDone(store, 1);
+      expect(pick()).toHaveLength(1);
+      expect(pick()[0]).toMatchObject({
+        read: true,
+        msg: { key: "bell.m.pick", vars: { n: 1 } },
+      });
+      pickDone(store, 1);
+      expect(pick()).toEqual([]);
+
+      pickShown(store, 2, HUB_PICK_LINK);
+      store.markRead({ all: true });
+      pickShown(store, 2, HUB_PICK_LINK);
+      expect(pick().map((n) => n.read)).toEqual([true]);
+      pickShown(store, 3, HUB_PICK_LINK);
+      expect(pick().map((n) => [n.read, n.msg?.vars.n])).toEqual([[false, 3]]);
+      store.markRead({ all: true });
+      pickShown(store, 0);
+      expect(pick()).toEqual([]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
