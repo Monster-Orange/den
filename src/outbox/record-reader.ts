@@ -150,6 +150,30 @@ const saysText = (line: string, o: Line, text: string): boolean => {
   return o.type === "attachment" && a?.type === "queued_command" && a.origin?.kind === "peer" && inboundText(line) === text;
 };
 
+export const recordHoldsText = (file: string, text: string, afterMs: number): boolean => {
+  const needle = text.trim();
+  if (!needle) return false;
+  let queued = false;
+  for (const line of (tail(file) ?? "").split("\n")) {
+    if (!line.startsWith("{") || !/"(user|queued_command|queue-operation)"/.test(line)) continue;
+    try {
+      const o = JSON.parse(line) as Line & { operation?: unknown; content?: unknown };
+      const at = typeof o.timestamp === "string" ? Date.parse(o.timestamp) : Number.NaN;
+      if (!(at >= afterMs)) continue;
+      if (o.type === "queue-operation") {
+        if (o.operation === "popAll") queued = false;
+        else if (o.operation === "enqueue" && typeof o.content === "string") queued ||= o.content.includes(needle);
+        continue;
+      }
+      const said = o.type === "user" || o.attachment?.type === "queued_command";
+      if (said && (inboundText(line) ?? "").includes(needle)) return true;
+    } catch {
+      continue;
+    }
+  }
+  return queued;
+};
+
 export const recordCountText = (file: string, text: string, afterMs: number): number => {
   if (!text) return 0;
   const tailText = tail(file);
