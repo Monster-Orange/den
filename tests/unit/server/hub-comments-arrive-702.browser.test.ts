@@ -14,10 +14,12 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { catalogOf } from "./helpers/en-catalog.js";
+import { until } from "../helpers/find.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const TOKEN = "hubi_TESTONLY_702";
+const BODY = "ward-702-comment";
 const hub = {
   url: "",
   server: null as http.Server | null,
@@ -111,25 +113,19 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-async function until(f: () => boolean, ms = 90_000): Promise<void> {
-  const end = Date.now() + ms;
-  while (!f()) {
-    if (Date.now() > end) throw new Error("timed out");
-    await new Promise((r) => setTimeout(r, 100));
-  }
-}
-
-async function said(): Promise<void> {
-  const end = Date.now() + 90_000;
-  for (;;) {
-    const r = await asPerson(s!.stateDir, () =>
-      fetch(`${s!.base}/api/notifications`, { headers: denAuth(s!.stateDir) }),
-    );
-    if ((await r.text()).includes("bell.m.hubCommentsRejected")) return;
-    if (Date.now() > end) throw new Error("the bell was never told");
-    await new Promise((done) => setTimeout(done, 500));
-  }
-}
+const said = () =>
+  until(
+    "Den to raise the bell notice",
+    async () => {
+      const r = await asPerson(s!.stateDir, () =>
+        fetch(`${s!.base}/api/notifications`, {
+          headers: denAuth(s!.stateDir),
+        }),
+      );
+      return (await r.text()).includes("bell.m.hubCommentsRejected");
+    },
+    { timeout: 90_000, every: 500 },
+  );
 
 async function page(): Promise<Page> {
   const ctx = await browser!.newContext({
@@ -143,17 +139,16 @@ async function page(): Promise<Page> {
   return p;
 }
 
-const line = (p: Page, lang: string) =>
-  p.locator("#den-bell-pop .den-bell-row", {
-    hasText: catalogOf(lang)
-      ["bell.m.hubCommentsRejected"]!.replace("__DEN_TITLE__", "")
-      .split("(")[0]!
-      .trim(),
+const line = (p: Page, lang: string) => {
+  const said = catalogOf(lang)["bell.m.hubCommentsRejected"]!;
+  return p.locator('#den-bell-pop [data-kind="service"]', {
+    hasText: said.replace("__DEN_TITLE__", "").replace(/\s*[(（].*$/, ""),
   });
+};
 
 async function openBell(p: Page): Promise<void> {
   await p.click("#den-bell");
-  await p.locator("#den-bell-pop .den-bell-hd").waitFor();
+  await p.locator('#den-bell-pop [data-bell="all"]').waitFor();
   await p.locator('#den-bell-pop [data-bell="updates"]').click();
 }
 
@@ -182,7 +177,9 @@ describe("issue 702: a Hub comment on an install that only this machine reaches"
     await openBell(p);
     await line(p, "en").waitFor({ timeout: 90_000 });
     hub.refusing = false;
-    await until(() => hub.streams.length > 0);
+    await until("Den to open the stream", async () => hub.streams.length > 0, {
+      timeout: 90_000,
+    });
     const started = await asPerson(s!.stateDir, () =>
       fetch(`${s!.base}/api/workspaces/north/agents`, {
         method: "POST",
@@ -213,13 +210,15 @@ describe("issue 702: a Hub comment on an install that only this machine reaches"
         kind: "person",
         verified: "hub_session",
       },
-      body: "Make the heading shorter.",
+      body: BODY,
       created_at: "2026-11-13T09:00:00Z",
     };
     for (const r of hub.streams)
       r.write(`id: ${d.id}\nevent: delivery\ndata: ${JSON.stringify(d)}\n\n`);
-    await until(() =>
-      Buffer.concat(pty.writes).toString().includes("Make the heading"),
+    await until(
+      "the comment to be typed",
+      async () => Buffer.concat(pty.writes).toString().includes(BODY),
+      { timeout: 90_000 },
     );
     await line(p, "en").waitFor({ state: "detached", timeout: 90_000 });
     await p.context().close();
