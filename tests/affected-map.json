@@ -4680,6 +4680,7 @@
     {
       "when": ["tests/fixtures/agent-screens/**"],
       "run": [
+        "tests/unit/agents/pasted-other-runtimes-3588.test.ts",
         "tests/unit/agents/question-screen-3182.test.ts",
         "tests/unit/agents/screen-rules.test.ts"
       ],
