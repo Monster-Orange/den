@@ -116,7 +116,7 @@ async function page(width = 1280, deaf = false): Promise<Page> {
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(`${s!.base}/agents?open=${sid}&layout=tabs`);
   await p
-    .waitForSelector("#agl:not([aria-busy]) .agr", {
+    .waitForSelector("#agl:not([aria-busy]) [data-id]", {
       state: width < 600 ? "attached" : "visible",
       timeout: 20_000,
     })
@@ -132,7 +132,7 @@ async function page(width = 1280, deaf = false): Promise<Page> {
 async function live(p: Page, text: string, timeout = 20_000): Promise<void> {
   await p.waitForFunction(
     ([sel, t]) =>
-      [...document.querySelectorAll(`[data-term="screen"], ${sel} .xterm-rows`)]
+      [...document.querySelectorAll(`[data-term="screen"], ${sel} [data-term]`)]
         .map((e) => (e as HTMLElement).innerText)
         .join("")
         .includes(t),
