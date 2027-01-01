@@ -520,7 +520,7 @@ export class SessionHost {
             this.persist(s);
           }
         }
-        return {};
+        return { inputAt: s.info.inputAt };
       }
       case "resize": {
         const s = this.session(req.ref);

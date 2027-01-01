@@ -3,6 +3,7 @@ import * as path from "path";
 import type { HostClient } from "../sessions/client.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
+  boxShowsPasteOf,
   inputLineBlank,
   inputLineWords,
   screenText,
@@ -45,9 +46,19 @@ export function onlyOurs(output: string, text: string): boolean {
   return box.length >= OURS_MIN && alnum(text).startsWith(box);
 }
 
+export function othersPaste(output: string, left: Unsent): boolean {
+  return (
+    !left.seen &&
+    PASTED_ONLY.test(boxText(output) ?? "") &&
+    !pastedOnly(output, left)
+  );
+}
+
 function pastedOnly(output: string, left: Unsent): boolean {
   if (!PASTED_ONLY.test(boxText(output) ?? "")) return false;
-  return !left.seen || boxAsPressed(output) === left.pressedBox;
+  if (!left.seen)
+    return !!left.quiet && boxShowsPasteOf(screenText(output), left.text);
+  return boxAsPressed(output) === left.pressedBox;
 }
 
 export function holdsOurs(output: string, left: Unsent): boolean {
@@ -202,7 +213,8 @@ export function frameComplete(
     if (x[0] === "") re.lastIndex++;
   }
   if (!m) return true;
-  if (!/(?:^|\n)[ \t]*[─━╭][^\n]*$/u.test(screen.slice(0, m.index))) return true;
+  if (!/(?:^|\n)[ \t]*[─━╭][^\n]*$/u.test(screen.slice(0, m.index)))
+    return true;
   return BOX_END.test(screen.slice(m.index + m[0].length));
 }
 
@@ -298,6 +310,86 @@ export interface Unsent {
   presses?: number;
   pressedShown?: string;
   deliveryId?: string;
+  sending?: boolean;
+  wroteAt?: string;
+  quiet?: boolean;
+  theirs?: boolean;
+}
+
+function showsForeign(
+  screen: string,
+  rt: TypingScreen | undefined,
+  left: Unsent,
+): boolean {
+  const box = boxText(screen) ?? "";
+  if (left.seen || left.quiet || inputLineBlank(screen, rt)) return false;
+  if (!/\[Pasted /.test(box)) return !holdsOurs(screen, left);
+  return (
+    PASTED_ONLY.test(box) && !boxShowsPasteOf(screenText(screen), left.text)
+  );
+}
+
+export const provenBy = (
+  left: Unsent,
+  inputAt: string | undefined,
+): Unsent => ({
+  ...left,
+  quiet: !!left.wroteAt && left.wroteAt === inputAt,
+});
+
+const inputAtOf = async (
+  c: HostClient,
+  sessionId: string,
+): Promise<string | undefined> =>
+  (await c.list()).find((x) => x.ref.id === sessionId)?.inputAt;
+
+const checked = async (
+  c: HostClient,
+  sessionId: string,
+  left: Unsent,
+): Promise<Unsent> =>
+  left.wroteAt ? provenBy(left, await inputAtOf(c, sessionId)) : left;
+
+export async function recallOwn(
+  c: HostClient,
+  stateDir: string,
+  sessionId: string,
+): Promise<Unsent | undefined> {
+  const left = recallTyped(stateDir, sessionId);
+  if (!left) return undefined;
+  const inputAt = await inputAtOf(c, sessionId);
+  if (left.sending && !(Date.parse(inputAt ?? "") >= left.at)) {
+    keepTyped(stateDir, sessionId, undefined);
+    return undefined;
+  }
+  return provenBy(left, inputAt);
+}
+
+export function boxIsOurs(
+  stateDir: string,
+  sessionId: string,
+  screen: string,
+  rt: TypingScreen | undefined,
+  inputAt: string | undefined,
+): boolean {
+  const left = recallTyped(stateDir, sessionId);
+  return (
+    !!left &&
+    (holdsOurs(screen, provenBy(left, inputAt)) ||
+      ownTextShown(left, screen, rt))
+  );
+}
+
+export async function writeTyped(
+  c: HostClient,
+  stateDir: string,
+  sessionId: string,
+  body: string,
+  left: Unsent,
+): Promise<void> {
+  keepTyped(stateDir, sessionId, { ...left, sending: true });
+  const wroteAt = await c.write(sessionId, Buffer.from(body, "utf-8"));
+  keepTyped(stateDir, sessionId, { ...left, wroteAt });
 }
 
 function mayStillBeThere(
@@ -305,7 +397,7 @@ function mayStillBeThere(
   said: string,
   rt: TypingScreen | undefined,
 ): boolean {
-  if (Date.now() - left.at >= UNSENT_MS) return false;
+  if (left.theirs || Date.now() - left.at >= UNSENT_MS) return false;
   if (!left.covered && !left.seen) return true;
   return !!rt?.inputPrompt && !inputLineBlank(said, rt);
 }
@@ -403,11 +495,13 @@ export async function settleOwnText(
     said: string;
     check: TypingCheck;
     forget: () => void;
+    keep?: (left: Unsent) => void;
     held?: () => boolean;
     mayRetype?: () => Promise<boolean>;
   },
 ): Promise<{ said: string; check: TypingCheck; retyped?: number } | null> {
-  const { left, said, check } = o;
+  const { said, check } = o;
+  const left = await checked(c, sessionId, o.left);
   const found = { said, check };
   const nothingNewUnder =
     left.pressed === undefined || underPrompt(said) <= left.pressed + NEW_BELOW;
@@ -428,14 +522,13 @@ export async function settleOwnText(
     o.forget();
     return { said: empty, check: typingCheck(empty, rt) };
   }
+  if (showsForeign(said, rt, left)) o.keep?.({ ...o.left, theirs: true });
   if (check !== "ok") return found;
   if (ownTextShown(left, said, rt) || mayStillBeThere(left, said, rt))
     return { ...found, check: "not_at_prompt" };
   let now = found;
   if (left.seen) {
-    const back = await anyLook(c, sessionId, (x) =>
-      ownTextShown(left, x, rt),
-    );
+    const back = await anyLook(c, sessionId, (x) => ownTextShown(left, x, rt));
     if (back) return { said: back, check: "not_at_prompt" };
     const again = await lookUntil(c, sessionId, FRAME_MS, (x) =>
       frameComplete(x, rt),
@@ -459,8 +552,8 @@ export async function takeBackTyped(
   rt: TypingScreen | undefined,
   o: { left: Unsent; forget: () => void; held?: () => boolean },
 ): Promise<void> {
-  const { left } = o;
-  if (left.covered) return;
+  if (o.left.covered) return;
+  const left = await checked(c, sessionId, o.left);
   const now = await lookUntil(c, sessionId, SEEN_MS, (x) => holdsOurs(x, left));
   const enterCouldBePressedAgain =
     left.seen && underAsPressed(now) !== left.pressedUnder;

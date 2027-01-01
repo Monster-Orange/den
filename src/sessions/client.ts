@@ -259,12 +259,19 @@ export class HostClient extends EventEmitter {
     };
   }
 
-  write(id: string, bytes: Uint8Array, o: { person?: true } = {}): void {
-    this.send("write", {
+  write(
+    id: string,
+    bytes: Uint8Array,
+    o: { person?: true } = {},
+  ): Promise<string | undefined> {
+    return this.request("write", {
       ref: id,
       data: Buffer.from(bytes).toString("base64"),
       ...(o.person ? { person: true } : {}),
-    });
+    }).then(
+      (r) => (typeof r.inputAt === "string" ? r.inputAt : undefined),
+      () => undefined,
+    );
   }
 
   resize(id: string, cols: number, rows: number): void {

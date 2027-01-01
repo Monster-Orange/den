@@ -5,7 +5,12 @@ import {
   typeIntoAgent,
 } from "../../../src/agents/agent-ops.js";
 import { takeBackUnsent } from "../../../src/agents/input-cli.js";
-import { unsent } from "../../../src/agents/typed-box-cli.js";
+import {
+  keepTyped,
+  recallTyped,
+  unsent,
+  type Unsent,
+} from "../../../src/agents/typed-box-cli.js";
 import {
   clearDraft,
   noteInput,
@@ -28,6 +33,10 @@ const SECOND = notice("gw-2222");
 const PASTE = Array.from(
   { length: 12 },
   (_, i) => `step ${i + 1}: a line a person is still working on`,
+).join("\n");
+const MANY = Array.from(
+  { length: 12 },
+  (_, i) => `Den notice line ${i + 1} of a message with several lines`,
 ).join("\n");
 const bracketed = (s: string) => `\x1b[200~${s}\x1b[201~`;
 
@@ -56,7 +65,7 @@ async function claude() {
       s.box.length > 200 ? `[Pasted text #1 +${more} lines]` : s.box;
     const lines = shown.match(new RegExp(`.{1,${WIDTH}}`, "g")) ?? [""];
     pty.emit(
-      `\x1b[2J\x1b[H⏺ working ${s.frame++}\r\n${"─".repeat(40)}\r\n❯ ${lines.join("\r\n  ")}\r\n${"─".repeat(40)}`,
+      `\x1b[?2004h\x1b[2J\x1b[H⏺ working ${s.frame++}\r\n${"─".repeat(40)}\r\n❯ ${lines.join("\r\n  ")}\r\n${"─".repeat(40)}`,
     );
   };
   const read = () => {
@@ -70,7 +79,11 @@ async function claude() {
           submitted.push(s.box);
           s.box = "";
         }
-      } else s.box += k.replace("\x1b[200~", "").replace("\x1b[201~", "");
+      } else
+        s.box += k
+          .replace("\x1b[200~", "")
+          .replace("\x1b[201~", "")
+          .replace(/\r\n?/g, "\n");
     }
     draw();
   };
@@ -79,6 +92,7 @@ async function claude() {
   };
   draw();
   await settle();
+  const host = (await d.connectExisting())!;
   const spin = setInterval(() => !s.stalled && read(), 120);
   return {
     s,
@@ -86,18 +100,26 @@ async function claude() {
     send: (t: string) => typeIntoAgent(d, "planner", t),
     refuse: (t: string) =>
       typeIntoAgent(d, "planner", t, { onDraft: "refuse" }),
-    personPastes: (seenByDraftCheck: boolean) => {
-      if (seenByDraftCheck) noteInput(sid, Buffer.from(bracketed(PASTE)));
-      s.box += PASTE;
-      read();
+    personPastes: async (seenByDraftCheck: boolean) => {
+      const keys = Buffer.from(bracketed(PASTE));
+      if (seenByDraftCheck) noteInput(sid, keys);
+      host.write(sid, keys);
+      await settle();
     },
+    host,
+    restart: () => unsent.clear(),
+    record: () => recallTyped(r.stateDir, sid)!,
+    keep: (left: Unsent) => keepTyped(r.stateDir, sid, left),
     loseDensBytes: () => unread.splice(0),
     takeBack: (t: string) => takeBackUnsent(d, sid, rec.runtime, t),
     catchUp: () => {
       s.stalled = false;
       read();
     },
-    done: () => clearInterval(spin),
+    done: () => {
+      clearInterval(spin);
+      host.close();
+    },
   };
 }
 
@@ -116,7 +138,8 @@ describe("issue 3588: a person's pasted text is neither cleared nor sent", () =>
     "a person pastes several lines, Den's draft check %s it, then a message arrives",
     async (_how, seen) => {
       const t = await claude();
-      t.personPastes(seen);
+      await t.personPastes(seen);
+      t.catchUp();
       expect(await t.refuse(FIRST)).toBe(false);
       t.done();
       expect(untouched(t)).toEqual(KEPT);
@@ -124,34 +147,102 @@ describe("issue 3588: a person's pasted text is neither cleared nor sent", () =>
     60_000,
   );
 
-  async function denPasteLost() {
+  async function denPasteLost(msg: string) {
     const t = await claude();
     t.s.stalled = true;
-    expect(await t.send(FIRST)).toBe(false);
+    expect(await t.send(msg)).toBe(false);
     t.loseDensBytes();
-    t.personPastes(false);
+    await t.personPastes(false);
     t.catchUp();
     return t;
   }
 
-  it("Den's own paste never appeared: the next message leaves the person's paste", async () => {
-    const t = await denPasteLost();
-    for (let i = 0; i < 3; i++) await t.send(SECOND);
+  describe.each([
+    ["a one-line message", FIRST],
+    ["a message with as many lines as the paste", MANY],
+  ])("Den's own paste of %s never appeared", (_what, msg) => {
+    it.each([
+      ["the next message", SECOND, false],
+      ["the same message tried again", msg, false],
+      ["the same message after a Den restart", msg, true],
+    ])(
+      "%s leaves the person's paste",
+      async (_how, next, restart) => {
+        const t = await denPasteLost(msg);
+        if (restart) t.restart();
+        for (let i = 0; i < 3; i++) await t.send(next);
+        t.done();
+        expect(untouched(t)).toEqual(KEPT);
+      },
+      90_000,
+    );
+
+    it("taking the message back leaves the person's paste", async () => {
+      const t = await denPasteLost(msg);
+      await t.takeBack(msg);
+      t.done();
+      expect(untouched(t)).toEqual(KEPT);
+    }, 60_000);
+  });
+});
+
+describe("issue 3588: Den still knows its own folded paste", () => {
+  async function sentOnceWithin60s(t: Awaited<ReturnType<typeof claude>>) {
+    const from = Date.now();
+    for (let i = 0; i < 3 && !t.submitted.length; i++) await t.send(MANY);
     t.done();
-    expect(untouched(t)).toEqual(KEPT);
+    expect([t.submitted, t.s.erases]).toEqual([[MANY], 0]);
+    expect(Date.now() - from).toBeLessThan(60_000);
+  }
+
+  it("a Den restart after it saw its paste: sent exactly once", async () => {
+    const t = await claude();
+    t.s.ignoreEnter = 1;
+    expect(await t.send(MANY)).toBe(false);
+    t.restart();
+    await sentOnceWithin60s(t);
   }, 90_000);
 
-  it("the same message tried again leaves the person's paste", async () => {
-    const t = await denPasteLost();
-    for (let i = 0; i < 3; i++) await t.send(FIRST);
-    t.done();
-    expect(untouched(t)).toEqual(KEPT);
+  it("a Den restart before it saw its paste, nothing typed since: sent exactly once", async () => {
+    const t = await claude();
+    t.s.stalled = true;
+    expect(await t.send(MANY)).toBe(false);
+    t.restart();
+    t.catchUp();
+    await sentOnceWithin60s(t);
   }, 90_000);
 
-  it("taking the message back leaves the person's paste", async () => {
-    const t = await denPasteLost();
-    await t.takeBack(FIRST);
+  it("Den stops after its record and before its keys: the message arrives once", async () => {
+    const t = await claude();
+    t.keep({ text: MANY, at: Date.now(), footer: 0, sending: true });
+    t.restart();
+    await sentOnceWithin60s(t);
+  }, 90_000);
+
+  it("Den stops after its keys and before the stamp: the paste waits and is not typed again", async () => {
+    const t = await claude();
+    t.s.stalled = true;
+    expect(await t.send(MANY)).toBe(false);
+    const { wroteAt: _lost, ...left } = t.record();
+    t.keep({ ...left, sending: true });
+    t.restart();
+    t.catchUp();
+    for (let i = 0; i < 3; i++) await t.send(MANY);
     t.done();
-    expect(untouched(t)).toEqual(KEPT);
+    expect([t.submitted, t.s.erases, t.s.box === MANY]).toEqual([[], 0, true]);
+  }, 90_000);
+
+  it("the host answers a write with that write's own stamp, not a later one", async () => {
+    const t = await claude();
+    const first = await t.host.write(sid, Buffer.from("a"));
+    await new Promise((r) => setTimeout(r, 20));
+    const second = await t.host.write(sid, Buffer.from("b"));
+    const now = (await t.host.list()).find((x) => x.ref.id === sid)!.inputAt;
+    t.done();
+    expect([typeof first, first === second, second === now]).toEqual([
+      "string",
+      false,
+      true,
+    ]);
   }, 60_000);
 });

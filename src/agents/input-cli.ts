@@ -16,12 +16,14 @@ import {
   pressedThenChanged,
   resumes,
   keepTyped,
-  holdsOurs,
   settledScreen,
   screenOf,
   tookItLate,
   onlyOurs,
-  ownTextShown,
+  othersPaste,
+  boxIsOurs,
+  recallOwn,
+  writeTyped,
   recallTyped,
   takePressedThrough,
   settleOwnText,
@@ -174,7 +176,7 @@ export async function sendFirstInstruction(
     const rt = getRuntime(runtime);
     const dir = d.stateDir();
     const forget = () => keepTyped(dir, sessionId, undefined);
-    let left = recallTyped(dir, sessionId);
+    let left = await recallOwn(c, dir, sessionId);
     let retyped = 0;
     let resume = resumes(left, text);
     const look = (s: string): TypingCheck =>
@@ -207,6 +209,7 @@ export async function sendFirstInstruction(
         said,
         check,
         forget,
+        keep: (x) => keepTyped(dir, sessionId, x),
         held: o.held,
         mayRetype: retypeGate(d, sessionId, left, (r) => agentTurnBusy(d, r)),
       });
@@ -236,8 +239,7 @@ export async function sendFirstInstruction(
     if (!resume) {
       if (heldBeforeText(await screenOf(c, sessionId), look, rt, o))
         return false;
-      c.write(sessionId, Buffer.from(b.body, "utf-8"));
-      keepTyped(dir, sessionId, {
+      await writeTyped(c, dir, sessionId, b.body, {
         text,
         at: Date.now(),
         footer,
@@ -255,7 +257,8 @@ export async function sendFirstInstruction(
       o.onDialog?.();
       return false;
     }
-    if (typed !== "ok") {
+    const held = resume ? await recallOwn(c, dir, sessionId) : undefined;
+    if (typed !== "ok" || (held && othersPaste(now, held))) {
       o.onNotAtPrompt?.();
       return false;
     }
@@ -368,10 +371,12 @@ export async function inputState(
     let out = "";
     let sid = rec.session.id;
     let readAt = 0;
+    let typedAt: string | undefined;
     try {
       const s = sessionOf(await c.list(), rec);
       live = Boolean(s && !s.exited);
       if (s) sid = s.ref.id;
+      typedAt = s?.inputAt;
       if (live && s) {
         readAt = Date.now();
         out = (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8");
@@ -412,11 +417,8 @@ export async function inputState(
     if (turn === true) return busy(id, "turn");
     if (turn === null && !(await outputQuiet(d, rec.session.id, quietMs)))
       return busy(id, "recent_output");
-    const left = recallTyped(d.stateDir(), sid);
-    const ours =
-      !!left &&
-      (holdsOurs(out, left) ||
-        ownTextShown(left, out, getRuntime(rec.runtime)));
+    const rt = getRuntime(rec.runtime);
+    const ours = boxIsOurs(d.stateDir(), sid, out, rt, typedAt);
     if (screen !== "ok" && o.promptCheck !== false && !ours) {
       notAtPrompt.add(id);
       if (promptMissedLong(id) && turn === false) return fallBackToIdle(id);
