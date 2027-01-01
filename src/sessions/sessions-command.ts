@@ -3,7 +3,10 @@ import { stopSession } from "./stop.js";
 import { spawn } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import { readAgentsConfig, readSessionsConfig } from "../shared/den-config.js";
+import {
+  readAgentsConfig,
+  readSessionsConfig,
+} from "../shared/den-config.js";
 import { cliEntrypoint } from "../shared/engine.js";
 import { getDistRoot, getInvokeCwd, getStateDir } from "../shared/paths.js";
 import { product } from "../shared/product.js";
@@ -206,6 +209,7 @@ export async function loadWorkspaces(d: SessionsDeps): Promise<void> {
       await import("../projects/environment-manager/workspaces.js");
 }
 
+
 export interface FlagSpec {
   [flag: string]: boolean | "repeat";
 }
@@ -274,6 +278,7 @@ export function workspaceFlag(where: string, p: Parsed): string | undefined {
   return name;
 }
 
+
 export function state(s: SessionInfo): string {
   if (!s.exited) return "running";
   return s.exitCode === undefined ? "exited" : `exited (${s.exitCode})`;
@@ -302,6 +307,7 @@ export function contractInfo(s: SessionInfo): SessionInfo {
     ...(s.launchd ? { launchd: s.launchd } : {}),
   };
 }
+
 
 export function plainSessionEnv(
   caller: NodeJS.ProcessEnv,
