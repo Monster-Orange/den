@@ -236,6 +236,7 @@ export async function run(ctx, s) {
   r.turn2 = await answer(ctx, a, s.id, r.id2);
   await ctx.until(async () => {
     r.probe2 = await restartProbe(ctx, s.id);
+    r.probe2First ??= r.probe2;
     return r.probe2.code === "job_running";
   }, SEEN_MS);
   await ctx.sleep(SETTLE_MS);
@@ -312,7 +313,8 @@ export function expect(res) {
     row2 = {
       clause: clauses[1],
       ok:
-        r.turn1?.overMs != null &&
+        r.turn1?.busyMs != null &&
+        r.turn1.overMs != null &&
         r.turnStarted === true &&
         !!r.id2 &&
         r.typedWhileBusy === false &&
@@ -323,7 +325,7 @@ export function expect(res) {
         r.probe2?.status === 409 &&
         r.probe2.code === "job_running" &&
         r.sameSession2 === true,
-      detail: `the first comment's turn ${JSON.stringify(r.turn1 ?? null)}; turn started ${r.turnStarted}; comment ${r.id2}: typed while mid-turn ${r.typedWhileBusy}; Den's held reason ${JSON.stringify(r.reason)} (${r.reasonMs} ms); a restart asked mid-turn ${JSON.stringify(r.probeMid ?? null)}; typed after the turn ended ${r.typed2Ms} ms, ${r.typed2Times} time(s); its turn ${JSON.stringify(r.turn2 ?? null)}; a restart asked then ${JSON.stringify(r.probe2 ?? null)}; same session ${r.sameSession2}`,
+      detail: `the first comment's turn ${JSON.stringify(r.turn1 ?? null)}; turn started ${r.turnStarted}; comment ${r.id2}: typed while mid-turn ${r.typedWhileBusy}; Den's held reason ${JSON.stringify(r.reason)} (${r.reasonMs} ms); a restart asked mid-turn ${JSON.stringify(r.probeMid ?? null)}; typed after the turn ended ${r.typed2Ms} ms, ${r.typed2Times} time(s); its turn ${JSON.stringify(r.turn2 ?? null)}; a restart asked then ${JSON.stringify(r.probe2 ?? null)}, at first ${JSON.stringify(r.probe2First ?? null)}; same session ${r.sameSession2}`,
     };
   }
   return [row1, row2, row3];

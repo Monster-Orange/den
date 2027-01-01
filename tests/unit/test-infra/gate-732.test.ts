@@ -46,6 +46,8 @@ describe("gate/732: each clause passes on a sound Den and fails on its planted f
     "typed-twice",
     "held-after-turn",
     "first-turn-never-over",
+    "first-turn-not-seen",
+    "first-turn-shown-open",
     "refused-mid-turn",
     "restarts-mid-turn",
     "restarts-after-turn",

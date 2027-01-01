@@ -1,5 +1,7 @@
 const BUSY = "the agent is busy with a turn";
 
+const KEEPS_OPEN = ["first-turn-never-over", "first-turn-shown-open"];
+
 export function fakeDen(fault = null) {
   const id = { session: "s-1" };
   let clock = 1_800_000_000_000;
@@ -19,17 +21,18 @@ export function fakeDen(fault = null) {
     keys.push({ at: clock, text, enter: true });
     if (fault === "typed-twice" && dv.n === 2)
       keys.push({ at: clock, text, enter: true });
+    if (fault === "first-turn-not-seen" && dv.n === 1) return;
     active = { ids: [dv.id], sawBusy: false };
   };
   const pump = () => {
     if (active && turn) active.sawBusy = true;
-    if (active?.sawBusy && !turn && fault !== "first-turn-never-over")
-      active = null;
+    if (active?.sawBusy && !turn && !KEEPS_OPEN.includes(fault)) active = null;
     if (asked && !turn) {
       asked = false;
       if (fault === "restarts-after-turn") id.session = "s-2";
     }
-    if (!waiting.length || active) return;
+    if (!waiting.length || (active && fault !== "first-turn-shown-open"))
+      return;
     const dv = waiting[0];
     if (fault === "never-typed" && dv.n === 1) return;
     if (fault === "held-after-turn" && dv.n === 2) return;
