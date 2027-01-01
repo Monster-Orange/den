@@ -281,7 +281,7 @@ describe("issue 167: project names, unclear matches and the pick bell", () => {
     );
     down = true;
     await inEach(async (p, lang) => {
-      const start = said(lang, "pname.offline").split("{n}")[0]!;
+      const [start = ""] = said(lang, "pname.offline").split("{n}");
       expect(start).not.toBe("");
       await until(
         "the unreachable line",
@@ -319,7 +319,7 @@ describe("issue 167: project names, unclear matches and the pick bell", () => {
       await p.context().close();
     }
     expect(JSON.stringify(plans)).toContain("Polaris");
-    expect(linkOf("north")?.name).toBe("North Star");
+    expect(linkOf("north")?.name).toBe(NORTH.name);
     await inEach(async (q, lang) => {
       await openName(q);
       await statusSays(q, said(lang, "pname.pending", { to: "Polaris" }));
