@@ -188,6 +188,42 @@ describe("issue 646: after Connect, nothing links before the press (the approved
     expect(await reviewCount(f.d)).toEqual({ review: 2 });
   });
 
+  it("issue 649: `default` links to Hub's own `default` only when the person confirms that row", async () => {
+    const hubDefault = {
+      id: "proj_default1",
+      slug: "default",
+      name: "Default",
+    };
+    const f = fake({
+      projects: () => ["default", "north"],
+      choices: async (ws) => ({
+        suggestions:
+          ws === "default"
+            ? [{ ...hubDefault, why: "name" as const }]
+            : [{ ...P.web, why: "repo" as const }],
+        projects: [hubDefault, P.web],
+      }),
+    });
+    expect(await reviewCount(f.d)).toEqual({ review: 2 });
+    const row = (await reviewRows(f.d)).rows[0];
+    expect(row).toMatchObject({
+      project: "default",
+      linked: null,
+      proposal: { kind: "link", hub: hubDefault, why: "name" },
+    });
+    expect(f.links.size).toBe(0);
+
+    await applyReview(f.d, [{ project: "north", hub: P.web.id }], "person");
+    expect([...f.links.keys()]).toEqual(["north"]);
+
+    await applyReview(
+      f.d,
+      [{ project: "default", hub: hubDefault.id }],
+      "person",
+    );
+    expect(f.links.get("default")).toEqual(hubDefault);
+  });
+
   it("issue 1334: Connect's review never offers an empty project, nor counts it", async () => {
     const f = fake({
       projects: () => ["default", "north", "south"],
