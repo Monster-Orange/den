@@ -278,7 +278,11 @@ describe("0.4.46: a pane reconnects on its own", () => {
         await p
           .locator(`${PANE()} [data-act="reconnect"]`)
           .waitFor({ state: "attached", timeout: 20_000 });
-        await p.locator("body.den-server-down").waitFor({ timeout: 30_000 });
+        await p.waitForFunction(
+          () => document.body.classList.contains("den-server-down"),
+          undefined,
+          { timeout: 30_000 },
+        );
       } finally {
         await s!.webUp();
       }
@@ -308,7 +312,7 @@ describe("0.4.46: a pane reconnects on its own", () => {
     pty().emit(
       `\x1b[2J\x1b[H${rule}\r\n❯ \r\n${rule}\r\n  ? for shortcuts\x1b[2;3H`,
     );
-    await p.click(`${PANE()} .term`);
+    await p.click(`${PANE()} [data-term]`);
     await s!.webDown();
     const from = pty().writes.length;
     try {
