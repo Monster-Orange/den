@@ -342,6 +342,16 @@ export function hostStart(child: ChildProcess): HostStart {
   return { alive: () => alive, failed: () => why };
 }
 
+export class HostStartError extends Error {
+  constructor(
+    message: string,
+    readonly why: { died: string } | { waitedMs: number },
+  ) {
+    super(message);
+    this.name = "HostStartError";
+  }
+}
+
 export interface EnsureHostOptions {
   socket: string;
   spawnHost: () => HostStart | void;
@@ -369,12 +379,14 @@ export async function ensureHost(o: EnsureHostOptions): Promise<HostClient> {
     } catch (e) {
       if (!noHost(e)) throw e;
       if (failed)
-        throw new Error(
+        throw new HostStartError(
           `the terminal host stopped while starting (${failed})${see}`,
+          { died: failed },
         );
       if (Date.now() - started > waitMs)
-        throw new Error(
+        throw new HostStartError(
           `the terminal host did not start within ${waitMs / 1000}s${see}`,
+          { waitedMs: waitMs },
         );
     }
   }

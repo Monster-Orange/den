@@ -11,7 +11,11 @@ import * as fs from "fs";
 import * as net from "net";
 import * as os from "os";
 import * as path from "path";
-import { ensureHost, hostStart } from "../../../src/sessions/client.js";
+import {
+  ensureHost,
+  HostStartError,
+  hostStart,
+} from "../../../src/sessions/client.js";
 import { PROTOCOL_VERSION } from "../../../src/sessions/protocol.js";
 
 let dir: string;
@@ -38,10 +42,15 @@ function listen(): void {
   server.listen(socket);
 }
 
-const message = (p: Promise<unknown>) =>
+const refusal = (p: Promise<unknown>) =>
   p.then(
-    () => "started",
-    (e: Error) => e.message,
+    () => {
+      throw new Error("it started");
+    },
+    (e: unknown) => {
+      expect(e).toBeInstanceOf(HostStartError);
+      return e as HostStartError;
+    },
   );
 
 beforeEach(() => {
@@ -74,7 +83,7 @@ describe("issue 3606: a session host that is slow to start", () => {
   });
 
   it("a host that is alive but never listens is given up after 60 s", async () => {
-    const said = message(
+    const said = refusal(
       ensureHost({
         socket,
         spawnHost: () => {
@@ -83,12 +92,12 @@ describe("issue 3606: a session host that is slow to start", () => {
         },
       }),
     );
-    expect(await said).toBe("the terminal host did not start within 60s");
+    expect((await said).why).toEqual({ waitedMs: 60_000 });
   });
 
   it("a host process that dies is reported at once, with its exit code and the log", async () => {
     const t0 = Date.now();
-    const said = await message(
+    const said = await refusal(
       ensureHost({
         socket,
         logHint: "/x/sessions-host.log",
@@ -96,20 +105,19 @@ describe("issue 3606: a session host that is slow to start", () => {
           hostStart(spawn(process.execPath, ["-e", "process.exit(3)"])),
       }),
     );
-    expect(said).toBe(
-      "the terminal host stopped while starting (exit code 3): see /x/sessions-host.log",
-    );
+    expect(said.why).toEqual({ died: expect.stringMatching(/\b3$/) });
+    expect(said.message).toContain("/x/sessions-host.log");
     expect(Date.now() - t0).toBeLessThan(10_000);
   });
 
   it("a host process that can't be started at all is reported at once", async () => {
-    const said = await message(
+    const said = await refusal(
       ensureHost({
         socket,
         spawnHost: () => hostStart(spawn(path.join(dir, "no-such-program"))),
       }),
     );
-    expect(said).toMatch(/^the terminal host stopped while starting \(.*ENOENT/);
+    expect(said.why).toEqual({ died: expect.stringContaining("ENOENT") });
   });
 
   it("a host that ends with code 0, because another one is starting, is not an error", async () => {
@@ -125,12 +133,12 @@ describe("issue 3606: a session host that is slow to start", () => {
   });
 
   it("without a process to watch, the wait stays 15 s", async () => {
-    const said = message(
+    const said = refusal(
       ensureHost({
         socket,
         spawnHost: () => void setTimeout(() => (skipped = 16_000), 200),
       }),
     );
-    expect(await said).toBe("the terminal host did not start within 15s");
+    expect((await said).why).toEqual({ waitedMs: 15_000 });
   });
 });
