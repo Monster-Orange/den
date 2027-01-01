@@ -67,6 +67,7 @@ import {
   projectNamedFirst,
 } from "../projects/target-workspace.js";
 import { DenCliServiceStatus } from "./cli/service-status-cli.js";
+import { endProcess } from "./cli/end-process.js";
 
 useNotificationConfig(() => readUserConfig().notifications);
 
@@ -226,7 +227,7 @@ class DenCLI extends DenCliServiceStatus {
         console.error(chalk.red(`\n❌ Error: ${(error as Error).message}`));
         printSandboxHint(error);
         await (await import("../logs-audit/config-audit.js")).flushAuditSends();
-        process.exit(1);
+        endProcess(1);
       }
       return;
     }
@@ -634,7 +635,7 @@ class DenCLI extends DenCliServiceStatus {
         default:
           console.log(chalk.red(`Unknown command: ${command}`));
           console.log(chalk.gray("Run with --help for usage information"));
-          process.exit(1);
+          endProcess(1);
       }
     } catch (error) {
       recordFailure({
@@ -644,7 +645,7 @@ class DenCLI extends DenCliServiceStatus {
       });
       console.error(chalk.red(`\n❌ Error: ${(error as Error).message}`));
       printSandboxHint(error);
-      process.exit(1);
+      endProcess(1);
     }
   }
 }
@@ -652,7 +653,7 @@ class DenCLI extends DenCliServiceStatus {
 const cli = new DenCLI();
 cli.run().catch((error) => {
   console.error(chalk.red(`\n❌ Fatal error: ${error.message}`));
-  process.exit(1);
+  endProcess(1);
 });
 
 function printSandboxHint(error: unknown): void {
