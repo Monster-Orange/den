@@ -136,3 +136,24 @@ export function paneReconnect({
     },
   };
 }
+
+export const RETRY_GAP_MS = 150;
+
+export function retryGivenUp(
+  panes,
+  retryTerm,
+  setTimer = (f, ms) => setTimeout(f, ms),
+) {
+  let at = 0;
+  for (const p of panes) {
+    const again =
+      p.termLoad === "failed"
+        ? () => void retryTerm(p, { focus: false })
+        : p.recon?.kind === "tripped" && p.conn
+          ? () => p.conn.retry()
+          : null;
+    if (!again) continue;
+    setTimer(again, at);
+    at += RETRY_GAP_MS;
+  }
+}

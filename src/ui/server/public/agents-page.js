@@ -28,7 +28,7 @@ import { belongsOn, newTerminalChoices } from "/terminals-list.js";
 import { startFailTail, startFailText } from "/pty-refusal.js";
 import { askConfirm, dialogHtml, holdOpen, mountDialog } from "/page-kit/ui/dialog-den.js";
 import { removeAllStopped } from "/agents-remove-all.js";
-import { reconnectOptions } from "/pane-reconnect.js";
+import { reconnectOptions, retryGivenUp } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
 import { listOrderable, pinnable } from "/agent-order.js";
@@ -2214,6 +2214,9 @@ function wireDocument() {
       else if (p.lost && p.conn) p.conn.retry();
       else if (!p.sock) p.conn ? p.conn.nudge() : void connect(p);
     void refresh();
+  });
+  window.addEventListener("den:server", (e) => {
+    if (e.detail?.up) retryGivenUp(st.panes.values(), retryTerm);
   });
   window.addEventListener("den:project-colours", (e) => {
     const d = e.detail;
