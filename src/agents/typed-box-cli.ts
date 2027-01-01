@@ -56,8 +56,7 @@ export function othersPaste(output: string, left: Unsent): boolean {
 
 function pastedOnly(output: string, left: Unsent): boolean {
   if (!PASTED_ONLY.test(boxText(output) ?? "")) return false;
-  if (!left.seen)
-    return !!left.quiet && boxShowsPasteOf(screenText(output), left.text);
+  if (!left.seen) return !!left.quiet;
   return boxAsPressed(output) === left.pressedBox;
 }
 
