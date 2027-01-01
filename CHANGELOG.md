@@ -4,6 +4,43 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.133] - unreleased
+
+This release includes 0.4.132, which was not published.
+
+### Added
+
+- Coach has a second view, Measures, beside Findings (issue 797). Week by week, for all agents, one project or one agent, it shows tokens and the cache hit rate, and time spent waiting on a person, on the test queue, or idle. A number with no record says "No data yet". It is counted on this machine at each Coach run.
+- Coach's Measures also shows releases per week and the time from first commit to release, read from published GitHub releases (issue 797). How long without work counts as idle is a setting, `agents.coach.idle_minutes`.
+- Settings › Agents has a "Triage new reports daily" row, off by default, and an agent can ask to turn it on with `setting_change` (`agents.coach.triage`); that always waits for your Allow (issue 801).
+- Coach and `den usage` now also read Codex agents' sessions (issue 111). If two Codex agents shared a folder at the same time, the session counts for neither.
+- Settings › This Den › Hub lists skill versions that wait (issue 2788). Under "Ask me first", a new version of a Hub skill, code Hub approved included, waits until you press Allow. A version whose code isn't approved on Hub yet, or that has a file the approval doesn't cover, waits with no Allow, and agents now keep the version they have instead of getting none, unless Hub recalls that older version or stops offering the skill. A recalled version can't be allowed.
+- On a phone, an agent opens as its conversation: answers as formatted text, tool steps folded, with a button for the terminal (issue 302). An agent Den can't read stays on its terminal and says why.
+- In that view only your own words are in a bubble, and the last one says whether it arrived; a failed one has Send again (issue 302). Messages from another agent, Den or Hub fold to one line that says who sent them.
+- On a phone, a request that waits for you sits above the message box: Allow or Deny for one Den holds, and "Answer in the terminal" with a row of keys for one only the terminal can answer (issue 302).
+- On a phone, a stopped agent opens as its conversation with Resume above the message box, a conversation after a fresh start says so, and Details is in the agent's "⋯" menu (issue 302).
+- An agent's row now says when messages to it are waiting, failed or not confirmed, and a message from you or Hub that needs you to do something rings the bell (issue 2886).
+
+### Changed
+
+- A pin no longer makes Den ask before an agent's change; pins only order lists (issue 3131). A watch still asks, and its card can now allow the change and stop watching.
+- A message to an agent that Den can reach over its socket is no longer held for words in its input box, a running turn or a screen Den can't read; an open permission or trust dialog still holds it (issue 2886).
+
+### Fixed
+
+- Most `den` commands that fail now end by themselves after their error message. They could stay open without end (issue 3601).
+- An agent that takes more than 5 seconds to stop during its own relaunch is no longer left stopped until a person starts it: Den relaunches it from its handoff once its session has ended (issue 3595).
+- Bell lines for undelivered messages, held agents and app feeds now show in Spanish and Japanese, not only English (issue 2886).
+- A message to a Claude agent that Den can't confirm now ends as failed, "could not confirm", instead of staying "sent, not confirmed" (issue 2886).
+- Messages waiting for a stopped agent whose runtime Den can't find on this machine now fail with that reason and ring the bell, instead of waiting without end (issue 2886).
+- When Claude refuses a typed message and puts it back in its box, Den now presses Enter at most four times, takes its own text out and marks the message "could not confirm" (issue 2886).
+- A message Den typed into a Claude agent's input box is now sent. On a terminal shorter than 60 rows, an old screen could stay under the box in Den's reading, so Den never pressed Enter (issue 2886).
+- On a phone, the keys under a request are off until the terminal can take them, so a tap is no longer lost (issue 302).
+- A Hub message no longer reaches an agent twice when Den stops in the middle of delivering it (issue 2886).
+- A file watch no longer misses a file written at the moment of the ask (issue 2195).
+- Messages held for a permission dialog now arrive after the dialog is closed, and Den recognises the folder trust screen of Claude Code 2.1.358 (issue 2886).
+- A message that Den tries to type and can't send now records why and rings the bell, instead of waiting without a word (issue 2886).
+
 ## [0.4.132] - unreleased
 
 ### Added

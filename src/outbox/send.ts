@@ -12,6 +12,7 @@ type Opts = {
   sender?: Sender;
   onceId?: string;
   expiresAt?: number;
+  onSpent?: () => void;
 };
 type Typing = (
   d: AgentsResolved,
@@ -22,7 +23,9 @@ type Typing = (
 type Queue = {
   send(agent: string, text: string, sender: Sender, o?: SendOpts): string;
   tick(agent: string): Promise<void>;
-  status(agent: string): { id: string; state: string; route?: string }[];
+  status(
+    agent: string,
+  ): { id: string; state: string; route?: string; handovers?: number }[];
 };
 
 const routes = new Map<string, string>();
@@ -57,17 +60,32 @@ export const throughOutbox =
     const msg = queue.send(id, text, opts?.sender ?? { kind: "den" }, {
       ...(opts?.onceId === undefined ? {} : { id: opts.onceId }),
       ...(opts?.expiresAt === undefined ? {} : { expiresAt: opts.expiresAt }),
+      ...(opts?.onSpent ? { keepSpent: true } : {}),
     });
     await queue.tick(id);
     const sent = queue.status(id).find((m) => m.id === msg);
     noteRoute(id, sent?.route);
+    if (sent?.state === "failed" && sent.handovers) opts?.onSpent?.();
     return sent?.state !== "failed";
   };
+
+const shared = async (d: AgentsResolved) =>
+  (await import("./shared.js")).sharedOutbox(d);
+
+export async function awaitingSeen(
+  d: AgentsResolved,
+  agent: string,
+  outbox: typeof shared = shared,
+): Promise<boolean> {
+  return (await outbox(d))
+    .status(agent)
+    .some((m) => m.state === "waiting" || m.state === "handed");
+}
 
 const through = throughOutbox(
   rawTypeIntoAgent as Typing,
   () => socketRouteEnabled(readUserConfig),
-  async (d) => (await import("./shared.js")).sharedOutbox(d),
+  shared,
 );
 
 export function typeIntoAgent(

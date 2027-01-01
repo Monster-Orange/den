@@ -1061,7 +1061,7 @@ export const denClaude: Runtime = {
   },
   trustPrompt: {
     match:
-      /(Do you trust the files in this folder\?|Is this a project you created or one you trust\?)[\s\S]*?(?:1\.\s*Yes|Yes, I trust this folder)/i,
+      /(Do you trust the files in this folder\?|Is this a project you created or one you trust\?|Trust this folder\?)[\s\S]*?(?:1\.\s*Yes|Yes, I trust this folder)/i,
     accept: "\r",
     cursor: "\u276f",
     yes: /^\s*(?:1\.\s*)?Yes\b/,

@@ -1,5 +1,5 @@
 import * as os from "node:os";
-import { deliveryState } from "../outbox/reach.js";
+import { deliveryState, turnState } from "../outbox/reach.js";
 import {
   agentLinks,
   agentPagePath,
@@ -22,6 +22,8 @@ import {
   type Delivery,
   type DeliveryOwner,
 } from "./hub-delivery.js";
+import { seenDeliveriesFile } from "../outbox/hub-queue.js";
+import { runtimeGone } from "../agents/runtime-gone.js";
 import { goneBell, goneKeepMs } from "./hub-delivery-gone.js";
 import { appendJournal } from "./hub-delivery-journal.js";
 import { hubCommentsBell } from "./hub-comments-bell.js";
@@ -32,6 +34,8 @@ import {
   type GoneWhy,
   type HeldCode,
 } from "./hub-delivery-loop.js";
+import { holdsIn, onceFor } from "./hub-once.js";
+import type { DeliveryAgents } from "./hub-delivery-types.js";
 import {
   listRecords,
   readRecord,
@@ -52,7 +56,7 @@ import { readUserConfig } from "../shared/den-config.js";
 import { embedSettings } from "../apps/embed-settings.js";
 import { deliveryMaxQueueDays, HUB_QUEUE_DAYS } from "./hub-loop.js";
 import { recordTurnEnded } from "../outbox/record-reader.js";
-import { lastRoute } from "../outbox/send.js";
+import { awaitingSeen, lastRoute } from "../outbox/send.js";
 import { transcriptFile } from "../shared/agents/den-claude.js";
 import { fixtureTestInstall } from "../test-installs/fixture-projects.js";
 
@@ -449,10 +453,22 @@ export function heldBell(
     .catch(() => undefined);
 }
 
-function ringGone(agent: string, n: number, why: GoneWhy) {
-  void import("../notifications/notification-service.js")
-    .then(({ notificationDeps }) =>
-      goneBell(agent, n, why, { store: notificationDeps().store }),
+function ringGone(
+  d: AgentsResolved,
+  agent: string,
+  n: number,
+  why: GoneWhy,
+) {
+  void Promise.all([
+    import("../notifications/notification-service.js"),
+    import("../agents/personas-cli.js"),
+  ])
+    .then(([{ notificationDeps }, { runtimeSetting }]) =>
+      goneBell(agent, n, why, {
+        store: notificationDeps().store,
+        projectSet: (rec) =>
+          runtimeSetting(d, rec.runtime, rec.workspace)?.source === "workspace",
+      }),
     )
     .catch(() => undefined);
 }
@@ -478,18 +494,44 @@ function streamLimits(
   };
 }
 
+type Outcome = Parameters<DeliveryAgents["type"]>[4];
+
 export const typeFor =
   (
     ops: Pick<typeof import("../agents/agent-ops.js"), "typeIntoAgent">,
     d: Parameters<typeof ops.typeIntoAgent>[0],
   ) =>
-  (id: string, text: string, sender?: Sender, deliveryId?: string) =>
+  (
+    id: string,
+    text: string,
+    sender?: Sender,
+    deliveryId?: string,
+    o?: Outcome,
+  ) =>
     ops.typeIntoAgent(d, id, text, {
       onDraft: "refuse",
-      ...(deliveryId ? { deliveryId } : {}),
+      ...(deliveryId
+        ? { deliveryId, onceId: onceFor(o?.once ?? deliveryId) }
+        : {}),
+      ...(o ? { onSpent: o.onSpent } : {}),
       ...(lastOpts?.log ? { log: lastOpts.log } : {}),
       ...(sender ? { sender } : {}),
     });
+
+export const typingFor = (ops: typeof AgentOps, d: AgentsResolved) => ({
+  type: typeFor(ops, d),
+  holds: holdsIn(async () =>
+    (await import("../outbox/shared.js")).sharedOutbox(d),
+  ),
+});
+
+export const statesFor = (
+  d: Parameters<typeof deliveryState>[0],
+  waiting: () => ReadonlySet<string>,
+): Required<Pick<DeliveryAgents, "state" | "turnState">> => ({
+  state: (id) => deliveryState(d, id, waiting()),
+  turnState: (id) => turnState(d, id, waiting()),
+});
 
 export function heldItemsFor(
   ops: typeof import("../agents/agent-ops.js"),
@@ -509,6 +551,14 @@ export function journalDelivery(e: Parameters<typeof appendJournal>[1]): void {
   if (e.outcome === "received" && !e.id.startsWith(LOCAL_PREFIX))
     inboxOutdateAll();
   appendJournal(path.join(getStateDir(), "hub", "deliveries.jsonl"), e);
+}
+
+function answeredBell(agent: string): void {
+  void import("../notifications/notification-service.js")
+    .then(({ notificationDeps }) =>
+      notificationDeps().attention.answered(agent),
+    )
+    .catch(() => undefined);
 }
 
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
@@ -545,13 +595,15 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       },
     },
     agents: {
-      state: (id) => deliveryState(d, id, o.waiting()),
-      type: typeFor(ops, d),
+      ...statesFor(d, () => o.waiting()),
+      ...typingFor(ops, d),
+      awaitingSeen: (id) => awaitingSeen(d, id),
       route: lastRoute,
       turnEnded: async (id, said, since) => recordedTurn(id, said, since),
       ...heldOps(ops),
       instance: agentInstance,
       owns: ownsAgent,
+      cannotResume: (id) => runtimeGone(d, id),
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
       agentLink: agentDenLink,
       hubTools: (id) => {
@@ -560,15 +612,9 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       },
     },
     testInstall: fixtureTestInstall,
-    gone: ringGone,
+    gone: (agent, n, why) => ringGone(d, agent, n, why),
     goneKeepMs,
-    answered: (agent) => {
-      void import("../notifications/notification-service.js")
-        .then(({ notificationDeps }) =>
-          notificationDeps().attention.answered(agent),
-        )
-        .catch(() => undefined);
-    },
+    answered: answeredBell,
     approved: (dv) => {
       void Promise.all([
         import("../notifications/notification-service.js"),
@@ -611,7 +657,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     ownerWanted: () => ownerWanted(),
     ackHeld: () => deliveryAckHeld(),
     seen: new SeenDeliveries(
-      path.join(getStateDir(), "hub", "deliveries-seen.json"),
+      seenDeliveriesFile(getStateDir()),
       5000,
       {
         onBad: (aside, held, code) =>

@@ -9,11 +9,15 @@ import {
 } from "../shared/agents/trust-prompt.js";
 import type { HostClient } from "../sessions/client.js";
 import {
+  MAX_PRESSES,
   boxAsPressed,
+  boxChanged,
+  boxShown,
   echoes,
   keepTyped,
   pressEnter,
   recallTyped,
+  takeBackTyped,
   sameBox,
   screenOf,
   underAsPressed,
@@ -46,25 +50,54 @@ export function heldBeforeText(
   return true;
 }
 
+export async function giveUpTyped(
+  c: HostClient,
+  sessionId: string,
+  rt: TypingScreen | undefined,
+  dir: string,
+  o: { held?: () => boolean; onGaveUp?: () => void },
+): Promise<false> {
+  const left = recallTyped(dir, sessionId);
+  const forget = () => keepTyped(dir, sessionId, undefined);
+  if (left)
+    await takeBackTyped(c, sessionId, rt, { left, forget, held: o.held });
+  forget();
+  o.onGaveUp?.();
+  return false;
+}
+
+export type PlainTyping = {
+  onDraft?: "wait" | "refuse";
+  recordId?: string;
+  onGaveUp?: () => void;
+};
+
 type PressCtx = {
   rt: ReturnType<typeof getRuntime>;
   runtime: string;
   text: string;
   now: string;
   enter: Parameters<typeof pressEnter>[2];
-  o: { held?: () => boolean; lenient?: boolean };
+  o: {
+    held?: () => boolean;
+    lenient?: boolean;
+    onGaveUp?: () => void;
+    onNotAtPrompt?: () => void;
+  };
   forget: () => void;
   footer: number;
   mine: ReturnType<typeof recallTyped>;
   dir: string;
 };
 
-export async function pressTyped(
+async function pressTyped(
   c: HostClient,
   sessionId: string,
   x: PressCtx,
-): Promise<boolean> {
+): Promise<boolean | "spent"> {
   const { rt, runtime, text, now, dir } = x;
+  const presses = x.mine?.presses ?? 0;
+  if (presses >= MAX_PRESSES) return "spent";
   const before = underPrompt(now);
   const last = await screenOf(c, sessionId);
   const at = typedCheck(last, rt, text, x.footer);
@@ -74,16 +107,19 @@ export async function pressTyped(
     if (x.mine) keepTyped(dir, sessionId, { ...x.mine, seen: true });
     return false;
   }
-  if (x.mine)
-    keepTyped(dir, sessionId, {
-      ...x.mine,
-      seen: true,
-      pressed: before,
-      pressedBox: boxAsPressed(now),
-      pressedUnder: underAsPressed(now),
-      echoed: echoes(now, text),
-    });
+  if (presses && x.mine && boxChanged(last, rt, x.mine)) return "spent";
+  const kept = x.mine && {
+    ...x.mine,
+    seen: true,
+    pressedShown: x.mine.pressedShown ?? boxShown(now),
+    pressed: before,
+    pressedBox: boxAsPressed(now),
+    pressedUnder: underAsPressed(now),
+    echoed: echoes(now, text),
+  };
+  if (kept) keepTyped(dir, sessionId, kept);
   if (x.o.held?.()) return false;
+  if (kept) keepTyped(dir, sessionId, { ...kept, presses: presses + 1 });
   const gone = (y: string) =>
     !rt?.inputPrompt ||
     typingCheck(y, getRuntime(runtime)) === "dialog" ||
@@ -92,5 +128,16 @@ export async function pressTyped(
     x.forget();
     return true;
   }
-  return false;
+  return presses + 1 >= MAX_PRESSES ? "spent" : false;
+}
+
+export async function pressOrGiveUp(
+  c: HostClient,
+  sessionId: string,
+  x: PressCtx,
+): Promise<boolean> {
+  const pressed = await pressTyped(c, sessionId, x);
+  if (pressed === "spent") return giveUpTyped(c, sessionId, x.rt, x.dir, x.o);
+  if (!pressed) x.o.onNotAtPrompt?.();
+  return pressed;
 }

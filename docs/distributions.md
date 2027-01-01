@@ -460,15 +460,15 @@ agent's held write into one of two groups.
   `POST /api/settings` (`approvals_policy`, `approvals_watch`,
   `approvals_critical`) and `POST /api/workspaces/settings` (the same
   keys, with `workspace`) refuse an agent's claim with 403.
-- **Watched and favorites ask (0.4.65).** A routine write asks when it is
-  on something in a `watch` list (the project's or the install's) or on
-  a repo or service the person pinned to the rail (`shell.pins`, their
-  favorites). An item is `project:<name>`, `repo:<name>`,
+- **Watched asks (0.4.65).** A routine write asks when it is on
+  something in a `watch` list (the project's or the install's). Pinning a
+  repo or service only orders lists; it never makes a write ask. The card
+  offers to stop watching what it matched, which only a person can press.
+  An item is `project:<name>`, `repo:<name>`,
   `service:<repo>/<name>`, `persona:<id>`, `agent:<id>`, or a bare name
   (any of them). What a write is on: its project, and the repo,
   service, persona or agent its arguments name. The answer to the agent
-  says why it waits (`askedBecause: "watched repo:api"`, `"favorited
-service:api/web"`).
+  says why it waits (`askedBecause: "watched repo:api"`).
 - **A project's own critical list (0.4.65).** `critical` names kinds of
   write that always ask in that project (or, in `user.yml`, everywhere).
   No `writes` entry lowers them.

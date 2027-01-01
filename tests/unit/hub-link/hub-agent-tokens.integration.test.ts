@@ -21,6 +21,7 @@ import {
   agentHubTokenDir,
   listAgentHubTokens,
 } from "../../../src/hub-link/hub-agent-tokens.js";
+import { setInboxSource } from "../../../src/hub-link/hub-inbox-answers.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   hubUpstream,
@@ -212,7 +213,11 @@ async function den(
         params: { name, arguments: {} },
       }),
     });
-  return { r, d, agentId, agentToken, call };
+  const inbox = () =>
+    fetch(`${base}/hub/api/inbox`, {
+      headers: { authorization: `Bearer ${agentToken}` },
+    });
+  return { r, d, agentId, agentToken, call, inbox };
 }
 
 describe("issue 1222: an agent removed while its Hub token is asked for", () => {
@@ -322,6 +327,29 @@ describe("issue 249: agents call Hub with their own bound token", () => {
       ),
     ).toContain(boundToken);
     expect(agentToken).not.toBe(boundToken);
+  });
+
+  it("an inbox read Den answers itself asks for no token; the agent's next Hub call goes out bound", async () => {
+    const hub = await fakeHub();
+    const { agentId, call, inbox } = await den(hub.url);
+    setInboxSource({
+      answer: () => ({ yours: 0, threads: [] }),
+      outdate: () => {},
+      outdateAll: () => {},
+    });
+    try {
+      const read = await inbox();
+      expect(read.status).toBe(200);
+      expect(await read.json()).toEqual({ yours: 0, threads: [] });
+      expect(hub.seen).toEqual([]);
+      expect((await call("hub_whoami")).status).toBe(200);
+    } finally {
+      setInboxSource(null);
+    }
+    const [[boundToken, { agent }]] = [...hub.bound.entries()];
+    expect(agent).toBe(agentId);
+    const mcp = hub.seen.filter((x) => x.url === "/mcp");
+    expect(mcp.map((x) => x.auth)).toEqual([`Bearer ${boundToken}`]);
   });
 
   it("removing the agent revokes its token on Hub and forgets it here", async () => {
