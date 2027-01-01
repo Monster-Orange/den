@@ -31,6 +31,7 @@ import { removeAllStopped } from "/agents-remove-all.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
+import { sayError } from "/say-error.js";
 import { listOrderable, pinnable } from "/agent-order.js";
 import { wireDrag } from "/agents-drag.js";
 import { moveDir, moveOrder, orderItems, pinItems, pinRow } from "/agents-order-actions.js";
@@ -3172,6 +3173,7 @@ function ensureComposer(r) {
       ...(twoScreens() ? { placeholder: t("agc.placeholder") } : {}),
       holds: true,
       send: async ({ text: said, button }) => {
+        let failed = null;
         const out = await window.denShell.busyAction(
           "send-message",
           (headers) =>
@@ -3180,7 +3182,10 @@ function ensureComposer(r) {
               `/api/workspaces/${encodeURIComponent(r.workspace)}/agents/${encodeURIComponent(r.agent)}/say`,
               { text: said },
               { headers },
-            ),
+            ).catch((e) => {
+              failed = sayError(e, name, t);
+              throw failed;
+            }),
           {
             button,
             vars: { name },
@@ -3189,7 +3194,7 @@ function ensureComposer(r) {
             toastFast: false,
           },
         );
-        if (!out) throw new Error(t("agc.kept"));
+        if (!out) throw failed?.whole ? failed : new Error(t("agc.kept"));
         p.term?.scrollToBottom();
       },
       ...(twoScreens()

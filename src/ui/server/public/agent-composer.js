@@ -107,7 +107,8 @@ export function makeComposer({
       paintChips();
       say(t("agc.sent", { name }), "ok");
     } catch (err) {
-      say(t("agc.failed", { e: err?.message || String(err) }), "err");
+      const why = err?.message || String(err);
+      say(err?.whole ? why : t("agc.failed", { e: why }), "err");
     } finally {
       busy = false;
       sendBtn.disabled = false;

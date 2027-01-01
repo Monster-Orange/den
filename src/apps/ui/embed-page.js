@@ -1,4 +1,5 @@
 import { makeComposer } from "/agent-composer.js";
+import { sayError } from "/say-error.js";
 
 let cfg = {};
 try {
@@ -174,7 +175,9 @@ async function send({ button, ...body }) {
   const j = await readJson(r);
   if (!r.ok) {
     post({ type: "den:error", code: j.code || "failed", message: j.error });
-    throw new Error(j.error || `${r.status}`);
+    const failed = new Error(j.error || `${r.status}`);
+    failed.code = j.code;
+    throw sayError(failed, agent.name || agent.id, t);
   }
   post({ type: "den:sent" });
 }

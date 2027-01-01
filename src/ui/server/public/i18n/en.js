@@ -3271,6 +3271,8 @@
     "agc.sending": "Sending…",
     "agc.sent": "Sent to {name}.",
     "agc.failed": "Not sent: {e}",
+    "say.notSubmitted": "{name} is running, but Den couldn't confirm your message was sent. It may still be in its input box: check its terminal before you send it again.",
+    "say.notTyped": "{name} is running, but your message wasn't typed into it. Send it again once its input box is empty.",
     "agc.stopped": "{name} is stopped. Resume it, then open the link again.",
     "emb.open": "Open in __DEN_TITLE__",
     "emb.waiting": "Waiting for the page around this pane.",

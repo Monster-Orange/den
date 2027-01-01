@@ -2541,6 +2541,8 @@
     "agc.sending": "Enviando…",
     "agc.sent": "Enviado a {name}.",
     "agc.failed": "No se envió: {e}",
+    "say.notSubmitted": "{name} está en marcha, pero Den no pudo confirmar que tu mensaje se enviara. Puede que siga en su cuadro de entrada: mira su terminal antes de volver a enviarlo.",
+    "say.notTyped": "{name} está en marcha, pero tu mensaje no se escribió. Vuelve a enviarlo cuando su cuadro de entrada esté vacío.",
     "agc.stopped":
       "{name} está detenido. Reanúdalo y vuelve a abrir el enlace.",
     "emb.open": "Abrir en __DEN_TITLE__",

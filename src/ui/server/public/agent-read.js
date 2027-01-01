@@ -2,6 +2,7 @@ import { t } from "/agents-core.js";
 import { formatTime } from "/kit/time.js";
 import { refit } from "/agents-term.js";
 import { safeMarkdown } from "/safe-markdown.js";
+import { sayError } from "/say-error.js";
 
 const EVERY_MS = 3000;
 const AT_END_PX = 40;
@@ -136,12 +137,16 @@ function againButton(view, m) {
     await window.denShell.busyAction(
       "send-message",
       (headers) =>
-        window.denShell.api(
-          "POST",
-          url.replace(/conversation$/, "say"),
-          { text: m.text },
-          { headers },
-        ),
+        window.denShell
+          .api(
+            "POST",
+            url.replace(/conversation$/, "say"),
+            { text: m.text },
+            { headers },
+          )
+          .catch((e) => {
+            throw sayError(e, agent, t);
+          }),
       { button: b, vars: { name: agent }, toastFast: false },
     );
   });
