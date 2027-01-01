@@ -81,15 +81,12 @@ beforeAll(async () => {
     userYml: `hub:\n  url: ${url}\n  token: file:${path.join(tmp, "token")}\n`,
   });
   const repo = path.join(s.tmp, "repos", "notes");
-  execFileSync("git", ["init", "-q", repo]);
-  execFileSync("git", [
-    "-C",
-    repo,
-    "remote",
-    "add",
-    "origin",
-    `git@github.com:${ORG}/notes.git`,
-  ]);
+  execFileSync("git", ["init", "-q", repo], { timeout: 30_000 });
+  execFileSync(
+    "git",
+    ["-C", repo, "remote", "add", "origin", `git@github.com:${ORG}/notes.git`],
+    { timeout: 30_000 },
+  );
 }, 90_000);
 
 afterAll(async () => {
