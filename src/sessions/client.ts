@@ -1,3 +1,4 @@
+import type { ChildProcess } from "child_process";
 import { EventEmitter } from "events";
 import * as net from "net";
 import {
@@ -327,12 +328,43 @@ export function connectHost(socket: string): Promise<HostClient> {
   });
 }
 
+export interface HostStart {
+  alive(): boolean;
+  failed(): string | null;
+}
+
+export function hostStart(child: ChildProcess): HostStart {
+  let alive = true;
+  let why: string | null = null;
+  child.once("error", (e) => {
+    alive = false;
+    why = e.message;
+  });
+  child.once("exit", (code, signal) => {
+    alive = false;
+    if (code !== 0) why = signal ? `signal ${signal}` : `exit code ${code}`;
+  });
+  return { alive: () => alive, failed: () => why };
+}
+
+export class HostStartError extends Error {
+  constructor(
+    message: string,
+    readonly why: { died: string } | { waitedMs: number },
+  ) {
+    super(message);
+    this.name = "HostStartError";
+  }
+}
+
 export interface EnsureHostOptions {
   socket: string;
-  spawnHost: () => void;
-  timeoutMs?: number;
+  spawnHost: () => HostStart | void;
   logHint?: string;
 }
+
+const START_WAIT_MS = 15_000;
+const ALIVE_WAIT_MS = 60_000;
 
 export async function ensureHost(o: EnsureHostOptions): Promise<HostClient> {
   try {
@@ -340,18 +372,26 @@ export async function ensureHost(o: EnsureHostOptions): Promise<HostClient> {
   } catch (e) {
     if (!noHost(e)) throw e;
   }
-  o.spawnHost();
-  const deadline = Date.now() + (o.timeoutMs ?? 15_000);
+  const see = o.logHint ? `: see ${o.logHint}` : "";
+  const started = Date.now();
+  const start = o.spawnHost();
   for (;;) {
     await new Promise((r) => setTimeout(r, 50));
+    const failed = start?.failed();
+    const waitMs = start?.alive() ? ALIVE_WAIT_MS : START_WAIT_MS;
     try {
       return await connectHost(o.socket);
     } catch (e) {
       if (!noHost(e)) throw e;
-      if (Date.now() > deadline)
-        throw new Error(
-          `the session host did not start within ${Math.round((o.timeoutMs ?? 15_000) / 1000)}s` +
-            (o.logHint ? `: see ${o.logHint}` : ""),
+      if (failed)
+        throw new HostStartError(
+          `the terminal host stopped while starting (${failed})${see}`,
+          { died: failed },
+        );
+      if (Date.now() - started > waitMs)
+        throw new HostStartError(
+          `the terminal host did not start within ${waitMs / 1000}s${see}`,
+          { waitedMs: waitMs },
         );
     }
   }

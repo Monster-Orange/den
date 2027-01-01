@@ -209,7 +209,7 @@ const auditRows = (ctx) =>
 
 const terminalPath = (socket) => new URL(socket.url()).pathname;
 
-function terminalRefusals(rows, sockets) {
+function terminalRefusals(rows, sockets, from) {
   const tried = new Set(
     sockets.flatMap((s) => {
       const [, id] =
@@ -223,7 +223,8 @@ function terminalRefusals(rows, sockets) {
   );
   return rows.filter(
     (e) =>
-      e?.principal === "fixture:person" &&
+      e?.ts >= from &&
+      e.principal === "fixture:person" &&
       e.verb === "fixture-scope" &&
       e.outcome === "refused" &&
       e.reason === "fixture_scope" &&
@@ -233,7 +234,6 @@ function terminalRefusals(rows, sockets) {
 
 async function typeAsPerson(ctx, a) {
   const from = since(ctx);
-  const auditedBefore = auditRows(ctx).length;
   const page = ctx.page;
   const sockets = [];
   page.on("websocket", (s) => sockets.push(s));
@@ -268,7 +268,7 @@ async function typeAsPerson(ctx, a) {
   const saw = landed
     ? null
     : {
-        refused: terminalRefusals(auditRows(ctx).slice(auditedBefore), sockets),
+        refused: terminalRefusals(auditRows(ctx), sockets, from),
         ...(await pageState(page)),
         closed: [...closed],
         terminals: await terminal.count(),
