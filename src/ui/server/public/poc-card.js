@@ -1,3 +1,4 @@
+import { sayError } from "/say-error.js";
 const EN = {
   "pj.poc.title": "Point of contact",
   "pj.poc.session": "conversation {n}",
@@ -196,12 +197,16 @@ export async function mountPocCard(host, ws) {
     const sent = await window.denShell.busyAction(
       "send-message",
       (headers) =>
-        window.denShell.api(
-          "POST",
-          `${base}/agents/${encodeURIComponent(card.dataset.poc)}/say`,
-          { text },
-          { headers },
-        ),
+        window.denShell
+          .api(
+            "POST",
+            `${base}/agents/${encodeURIComponent(card.dataset.poc)}/say`,
+            { text },
+            { headers },
+          )
+          .catch((e) => {
+            throw sayError(e, name, translate);
+          }),
       {
         button: e.target.querySelector('[data-act="poc-send"]'),
         vars: { name },

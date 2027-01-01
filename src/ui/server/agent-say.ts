@@ -6,6 +6,7 @@ import {
   typeIntoAgent,
   type AgentsResolved,
 } from "../../agents/agent-ops.js";
+import { onlyOurs, recallTyped } from "../../agents/typed-box-cli.js";
 import type { AgentRecord } from "../../shared/agents/records.js";
 import { readUserConfig } from "../../shared/den-config.js";
 import { embedSettings } from "../../apps/embed-settings.js";
@@ -75,6 +76,70 @@ export async function sayBody(
   return { text, pages };
 }
 
+interface SessionNow {
+  running: boolean;
+  writeId?: string;
+  inputAt?: string;
+  shown?: boolean;
+}
+
+async function sessionNow(
+  d: AgentsResolved,
+  rec: AgentRecord,
+  text: string,
+): Promise<SessionNow | null> {
+  try {
+    const c = await d.connectExisting();
+    if (!c) return { running: false };
+    try {
+      const id = rec.session.id;
+      const s = (await c.list()).find((x) => x.ref.id === id);
+      if (!s || s.exited) return { running: false };
+      const screen = (await c.scrollback(id, 64 * 1024)).toString("utf-8");
+      return {
+        running: true,
+        writeId: s.writeId,
+        inputAt: s.inputAt,
+        shown: onlyOurs(screen, text),
+      };
+    } finally {
+      c.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
+async function notSent(
+  d: AgentsResolved,
+  rec: AgentRecord,
+  text: string,
+  before: SessionNow | null,
+): Promise<AgentError> {
+  const after = await sessionNow(d, rec, text);
+  if (after && !after.running)
+    return new AgentError(`${rec.id} is not running. Resume it first.`, {
+      status: 409,
+      code: "not_running",
+    });
+  const untouched =
+    before &&
+    after &&
+    after.writeId === before.writeId &&
+    after.inputAt === before.inputAt &&
+    !after.shown &&
+    !recallTyped(d.stateDir(), rec.session.id)?.text.includes(text);
+  return untouched
+    ? new AgentError(
+        `${rec.id} is running, but your message wasn't typed into it. Send it again once its input box is empty.`,
+        { status: 409, code: "not_typed" },
+      )
+    : new AgentError(
+        `${rec.id} is running, but Den couldn't confirm your message was sent. It may still be in its input box: check its terminal before you send it again.`,
+        { status: 409, code: "not_submitted" },
+      );
+}
+
 export async function typeMessage(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -98,13 +163,10 @@ export async function typeMessage(
       { status: 409, code: "dialog_open" },
     );
   if ((await dialogKind(d, rec.id)) !== null) throw waitingOnYou();
+  const before = await sessionNow(d, rec, text);
   const sent = await send(d, rec.id, text, { sender: { kind: "person" } });
   if (!sent && (await dialogKind(d, rec.id)) !== null) throw waitingOnYou();
-  if (!sent)
-    throw new AgentError(`${rec.id} is not running. Resume it first.`, {
-      status: 409,
-      code: "not_running",
-    });
+  if (!sent) throw await notSent(d, rec, text, before);
   said(rec.id);
 }
 

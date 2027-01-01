@@ -70,6 +70,7 @@ export const UI_MODULES: readonly string[] = [
   "/phone-screen.js",
   "/term-drop.js",
   "/agent-composer.js",
+  "/say-error.js",
   "/i18n/ja.js",
   "/i18n/es.js",
   "/i18n/en.js",
