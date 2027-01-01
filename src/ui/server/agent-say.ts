@@ -79,6 +79,7 @@ export async function sayBody(
 interface SessionNow {
   running: boolean;
   writeId?: string;
+  inputAt?: string;
   shown?: boolean;
 }
 
@@ -98,6 +99,7 @@ async function sessionNow(
       return {
         running: true,
         writeId: s.writeId,
+        inputAt: s.inputAt,
         shown: onlyOurs(screen, text),
       };
     } finally {
@@ -124,6 +126,7 @@ async function notSent(
     before &&
     after &&
     after.writeId === before.writeId &&
+    after.inputAt === before.inputAt &&
     !after.shown &&
     !recallTyped(d.stateDir(), rec.session.id)?.text.includes(text);
   return untouched

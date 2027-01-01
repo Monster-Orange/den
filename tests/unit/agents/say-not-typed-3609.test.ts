@@ -39,11 +39,11 @@ async function running(screen: string) {
   return r;
 }
 
-const say = (r: Rig) => {
+const say = (r: Rig, send: typeof typeIntoAgent = real) => {
   const rec = JSON.parse(
     fs.readFileSync(path.join(r.stateDir, "agents", "planner.json"), "utf-8"),
   ) as AgentRecord;
-  return typeMessage(resolveAgentsDeps(r.deps), rec, TEXT, real);
+  return typeMessage(resolveAgentsDeps(r.deps), rec, TEXT, send);
 };
 
 const typed = (r: Rig) =>
@@ -68,6 +68,36 @@ describe("issue 3609: a message that can't be typed into a running agent", () =>
       code: "not_submitted",
     });
     expect(typed(r)).toBeGreaterThan(0);
+  }, 30_000);
+
+  it("typed and Enter pressed with no write id, then reported unsent: not_submitted", async () => {
+    const r = await running(READY);
+    const d = resolveAgentsDeps(r.deps);
+    const sid = (
+      JSON.parse(
+        fs.readFileSync(
+          path.join(r.stateDir, "agents", "planner.json"),
+          "utf-8",
+        ),
+      ) as AgentRecord
+    ).session.id;
+    const press = async (bytes: string) => {
+      const c = await d.connectExisting();
+      c!.write(sid, Buffer.from(bytes));
+      await c!.list();
+      c!.close();
+    };
+    await press("\r");
+    const pty = r.made[0];
+    pty.write = (b: Buffer) => void pty.writes.push(b);
+    await settle();
+    await expect(
+      say(r, (async () => {
+        await press(`${TEXT}\r`);
+        return false;
+      }) as unknown as typeof typeIntoAgent),
+    ).rejects.toMatchObject({ status: 409, code: "not_submitted" });
+    expect(typed(r)).toBe(1);
   }, 30_000);
 
   it("the session has really ended: still not_running", async () => {
