@@ -43,9 +43,10 @@ async function mount(width: number, names: Names | null): Promise<Page> {
     const url = new URL(r.request().url());
     const kit = kitAsset(url.pathname);
     if (kit) return r.fulfill(kit);
-    const script = /^\/page-frame\/ui\/(shell|page-token)\.js$/.exec(
-      url.pathname,
-    );
+    const script =
+      /^\/page-frame\/ui\/(shell|page-token|toast-place)\.js$/.exec(
+        url.pathname,
+      );
     if (url.pathname === "/i18n/en.js")
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
