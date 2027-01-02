@@ -803,6 +803,8 @@ export async function openSettings(pane, opener, o = {}) {
     ctx: level === "project" ? { project } : {},
     entry,
   });
+  if (new URLSearchParams(location.search).has("persona"))
+    void (await import("/persona-pane.js")).openLinked();
   const box = typed && settingsNav().dialog()?.querySelector(".dn-q");
   if (!box) return;
   box.value = typed;
