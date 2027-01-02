@@ -64,6 +64,7 @@ import { openInMessage } from "../shared/agents/open-check.js";
 import { resumeRefusal, agentsConfig, helperSettings } from "./rows-cli.js";
 import {
   countAgain,
+  keepConversation,
   newestHandoff,
   resumeHandoffPrompt,
   launchRotation,
@@ -507,6 +508,7 @@ export async function resumeAgent(
         } catch {
           /* empty */
         }
+      if (from) keepConversation(input.filesDir);
       return {
         rec: r.next,
         info: r.info,
