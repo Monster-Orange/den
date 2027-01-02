@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as yaml from "yaml";
 import {
+  FORK_CAN_EDIT,
   MANAGED_FILES,
   backfill,
   managedText,
@@ -275,7 +276,7 @@ describe("issue 2433: a public repo with its own runner", () => {
   it("the pull request Den opens says it too", async () => {
     const f = fake({ "o/r": {} });
     await syncRepo("o/r", f.deps);
-    expect(f.opened[0].body).toContain("A fork can edit them");
+    expect(f.opened[0].body).toContain(FORK_CAN_EDIT);
   });
 });
 

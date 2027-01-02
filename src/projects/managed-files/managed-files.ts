@@ -122,7 +122,9 @@ export const RUNNER_VARIABLE = "CI_RUNNER";
 const RUNNER_EXAMPLE = `JSON, e.g. ["self-hosted","linux"], quotes included`;
 export const NO_RUNNER = `private, and ${RUNNER_VARIABLE} is not set: on GitHub's machines these workflows would cost money. Set the repository variable ${RUNNER_VARIABLE} to your runner's labels as ${RUNNER_EXAMPLE}`;
 export const BAD_RUNNER = `${RUNNER_VARIABLE} can't be read, so these workflows fail on every pull request. It must be ${RUNNER_EXAMPLE}`;
-export const PUBLIC_RUNNER = `public, and ${RUNNER_VARIABLE} is set: a fork's pull request can edit the workflow and pick that runner. Keep your own runners out of public repos, or require approval for every outside contributor's workflow runs`;
+export const FORK_CAN_EDIT =
+  "a fork's pull request can edit the workflow and pick your runner. Keep your own runners out of public repos, or require approval for every outside contributor's workflow runs";
+export const PUBLIC_RUNNER = `public, and ${RUNNER_VARIABLE} is set: ${FORK_CAN_EDIT}`;
 
 export type RunnerState = "set" | "unset" | "bad" | "unread";
 
@@ -264,7 +266,7 @@ function prBody(files: string[]): string {
   return [
     "Den manages these files in every project repo so a merged pull request closes the issues its text names, whatever its base branch, and every pull request names its issue.",
     "",
-    `They run on the machine the repository variable \`${RUNNER_VARIABLE}\` names. The value is ${RUNNER_EXAMPLE}. When it is not set, they run on ubuntu-latest, and so does a pull request from a fork that leaves these files as they are. A fork can edit them: keep your own runners out of public repos, or require approval for outside contributors' workflow runs.`,
+    `They run on the machine the repository variable \`${RUNNER_VARIABLE}\` names. The value is ${RUNNER_EXAMPLE}. When it is not set, they run on ubuntu-latest, and so does a pull request from a fork that leaves these files as they are. Still, ${FORK_CAN_EDIT}.`,
     "",
     ...files.map((f) => `- \`${f}\``),
     "",
