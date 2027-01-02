@@ -356,7 +356,9 @@ export function kitPage(html: string): string {
   const links =
     KIT_PAGE_CSS.map((href) => `<link rel="stylesheet" href="${href}" />`).join(
       "",
-    ) + '<script src="/page-frame/ui/page-token.js"></script>';
+    ) +
+    '<script src="/page-frame/ui/page-token.js"></script>' +
+    '<script src="/page-frame/ui/toast-place.js"></script>';
   return html
     .replace("</head>", () => `${links}</head>`)
     .replace(

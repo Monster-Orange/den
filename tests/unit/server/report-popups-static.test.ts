@@ -44,6 +44,12 @@ const OWN: {
     why: "the notice stack in the top layer; it is not a pop-up and builds none",
   },
   {
+    file: "src/page-frame/ui/toast-place.js",
+    anchor: "el.showPopover",
+    mark: null,
+    why: "puts a short message in the top layer over an open window; it is not a pop-up and builds none",
+  },
+  {
     file: "packages/den-ui/src/suggestions-menu.js",
     anchor: "p.el.",
     mark: null,
