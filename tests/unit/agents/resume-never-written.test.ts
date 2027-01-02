@@ -283,19 +283,19 @@ describe("issue 658, clause 1: a relaunch that never began, then Resume", () => 
 
 describe("issue 3644: a Resume that used the handoff leaves nothing queued", () => {
   it.each([
-    "a due rotation",
-    "a relaunch a person asked for",
-    "a merged pull request",
+    ["a due rotation", "compactions"],
+    ["a relaunch a person asked for", "asked"],
+    ["a merged pull request", "merged"],
   ])(
     "after %s: not due, no relaunch wanted, and the next rotation still comes due",
-    async (how) => {
+    async (_name, cause) => {
       const r = await base();
       r.deps.exitWatchMs = 300;
       await started(r);
-      if (how === "a due rotation") rotated(r);
+      if (cause === "compactions") rotated(r);
       else fs.writeFileSync(handoffMd(r), GOOD_HANDOFF);
       await stop(r);
-      if (how === "a merged pull request") {
+      if (cause === "merged") {
         setRotateValue(r.stateDir, "install", undefined, "on_pr_merged", true);
         setPoc(r.stateDir, "north", ID);
         writeRecord(r.stateDir, { ...rec(r), outcome: { prMerged: true } });
@@ -303,8 +303,7 @@ describe("issue 3644: a Resume that used the handoff leaves nothing queued", () 
           due: "pr-merged",
         });
       }
-      if (how === "a relaunch a person asked for")
-        await relaunchAnsweredNo(r, "--from-handoff");
+      if (cause === "asked") await relaunchAnsweredNo(r, "--from-handoff");
       else await relaunchAnsweredNo(r);
       expect(await agents(r, "resume", ID)).toBe(0);
       expect(lastArg(r)).toContain(GOOD_HANDOFF);
