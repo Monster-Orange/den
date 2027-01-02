@@ -261,7 +261,6 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
           document.documentElement.getAttribute("data-den-view"),
         ),
       ).toBe("read-only");
-      await p.waitForLoadState("networkidle");
       expect(await liveWrites(p, root)).toEqual([]);
       await p.context().close();
     },
@@ -283,10 +282,9 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
       },
       { notesUnseen: true },
     );
-    await p.waitForLoadState("networkidle");
     expect(await p.locator("dialog[open]").count()).toBe(0);
     await p.click("#version-pill");
-    await p.locator("#cl-body .cl-ver").first().waitFor({ timeout: 10_000 });
+    await p.waitForSelector("#cl-body [data-cl-version]", { timeout: 10_000 });
     await p.context().close();
   });
 

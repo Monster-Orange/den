@@ -4,7 +4,11 @@ import * as path from "path";
 import type { Browser, Page, Route } from "playwright";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { byRole } from "../helpers/find.js";
+import { en } from "../../../packages/den-ui/src/strings-en.js";
 
+const LOADING = en["kit.dn.loading"];
+const NONE = en["kit.whatsnew.none"];
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
 const ORIGIN = "http://kit.test";
 const ENGINES = ["chromium", "webkit"] as const;
@@ -114,11 +118,11 @@ for (const engine of ENGINES)
       const p = await page(engine);
       await load(p);
       await p.click("#version-pill");
-      expect(await body(p)).toBe("Loading…");
+      expect(await body(p)).toBe(LOADING);
       await arrive(p, NOTES);
-      await p.locator("#cl-body .cl-ver").waitFor({ timeout: 5_000 });
-      expect(await body(p)).toContain("A fix");
-      expect(await body(p)).not.toContain("Loading…");
+      await byRole(p, "heading", "v1.2.0").waitFor({ timeout: 5_000 });
+      expect(await body(p)).toContain(NOTES[0].sections.Fixed[0].text);
+      expect(await body(p)).not.toContain(LOADING);
       expect(await p.locator("#cl-more").isVisible()).toBe(true);
       await p.context().close();
     });
@@ -128,9 +132,9 @@ for (const engine of ENGINES)
       const p = await page(engine);
       await load(p);
       await p.click("#version-pill");
-      expect(await body(p)).not.toContain("No entries found.");
+      expect(await body(p)).not.toContain(NONE);
       await arrive(p, []);
-      await p.getByText("No entries found.").waitFor({ timeout: 5_000 });
+      await p.getByText(NONE).waitFor({ timeout: 5_000 });
       await p.context().close();
     });
 
@@ -139,9 +143,9 @@ for (const engine of ENGINES)
       const p = await page(engine);
       await load(p);
       await p.click("#version-pill");
-      expect(await body(p)).toBe("Loading…");
+      expect(await body(p)).toBe(LOADING);
       await p.evaluate(() => (window as unknown as W).fail());
-      await p.getByText("No entries found.").waitFor({ timeout: 5_000 });
+      await p.getByText(NONE).waitFor({ timeout: 5_000 });
       await p.context().close();
     });
 
@@ -149,11 +153,11 @@ for (const engine of ENGINES)
       if (skip()) return;
       const p = await page(engine);
       await p.click("#version-pill");
-      expect(await body(p)).toBe("Loading…");
+      expect(await body(p)).toBe(LOADING);
       await load(p);
       expect(await p.evaluate(() => (window as unknown as W).asked)).toBe(1);
       await arrive(p, NOTES);
-      await p.locator("#cl-body .cl-ver").waitFor({ timeout: 5_000 });
+      await byRole(p, "heading", "v1.2.0").waitFor({ timeout: 5_000 });
       await p.context().close();
     });
   });
