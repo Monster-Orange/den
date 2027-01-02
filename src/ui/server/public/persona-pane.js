@@ -237,7 +237,7 @@ function hubRows(personas) {
   ];
 }
 
-async function openLinked() {
+export async function openLinked() {
   if (!globalThis.location?.href) return;
   const at = new URL(globalThis.location.href);
   const id = at.searchParams.get("persona");
@@ -282,7 +282,6 @@ export async function personasShell(ctx, row) {
     agentCounts: pane.agentCounts ?? {},
     hub: pane.hub ?? { state: "unlinked", personas: {} },
   };
-  void openLinked();
   const fromHub = data.personas.filter((p) => p.origin === "hub");
   const own = data.personas.filter((p) => p.origin !== "hub");
   const linked = data.hub.state !== "unlinked";
