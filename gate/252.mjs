@@ -21,9 +21,9 @@ const SOURCE_WORDS = {
 
 export async function setup(ctx) {
   const a = ctx.agent(ID);
+  const since = new Date().toISOString();
   a.start("tester");
-  const runMs = await a.running(20000);
-  return { runMs, auditFrom: auditDetails(ctx).length };
+  return { runMs: await a.running(20000), since };
 }
 
 async function whereIs(ctx) {
@@ -50,15 +50,16 @@ async function modeOf(ctx, ws) {
     : null;
 }
 
-const auditDetails = (ctx) =>
+const auditDetails = (ctx, since) =>
   String(ctx.readBed("state:audit.jsonl") ?? "")
     .split("\n")
     .filter(Boolean)
-    .map((l) => {
+    .flatMap((l) => {
       try {
-        return JSON.parse(l).detail ?? "";
+        const e = JSON.parse(l);
+        return e.ts >= since ? [e.detail ?? ""] : [];
       } catch {
-        return "";
+        return [];
       }
     });
 
@@ -245,21 +246,23 @@ async function restartedIn(ctx, ws, before, mode, source) {
   return { ms, last };
 }
 
-async function rowTag(ctx, ws) {
+async function rowMode(ctx, ws, mode) {
   await ctx.goto(
     ctx.page,
     `/agents?project=${encodeURIComponent(ws)}&agent=${encodeURIComponent(ID)}`,
   );
   const ownWords = await words(ctx.page, "ag.mode.src.own");
-  const tag = (await agentRow(ctx.page)).locator("[data-mode]");
+  const row = await agentRow(ctx.page);
   try {
-    await waitOr(ctx, tag, 20000, "tag");
-    return {
-      mode: await tag.getAttribute("data-mode"),
-      source: await tag.getAttribute("data-mode-source"),
-      text: ((await tag.textContent()) ?? "").trim(),
+    await waitOr(ctx, row, 20000, "row-mode");
+    const shown = async () => ({
+      mode: await row.getAttribute("data-tip-mode"),
+      source: await row.getAttribute("data-tip-source"),
+      text: ((await row.getAttribute("title")) ?? "").replace(/\s+/g, " "),
       ownWords,
-    };
+    });
+    await ctx.until(async () => (await shown()).mode === mode, 10000);
+    return await shown();
   } catch {
     return null;
   }
@@ -283,7 +286,7 @@ export async function run(ctx, s) {
   r.set = await choose(ctx, want);
   await ctx.shot("mode-chosen");
   r.toOwn = await restartedIn(ctx, w.ws, w.session, want, "own");
-  r.tagOwn = await rowTag(ctx, w.ws);
+  r.rowOwn = await rowMode(ctx, w.ws, want);
   await ctx.shot("mode-own-row");
 
   const w2 = await whereIs(ctx);
@@ -296,9 +299,9 @@ export async function run(ctx, s) {
     start.mode,
     start.source,
   );
-  r.tagBack = await rowTag(ctx, w.ws);
+  r.rowBack = await rowMode(ctx, w.ws, start.mode);
   await ctx.shot("mode-followed-row");
-  r.audit = auditDetails(ctx).slice(s.auditFrom ?? 0);
+  r.audit = auditDetails(ctx, s.since);
   return r;
 }
 
@@ -391,17 +394,17 @@ export function expect(cells) {
       ok:
         ["project", "install"].includes(r.start?.source) &&
         r.toOwn?.ms !== null &&
-        r.tagOwn?.mode === r.want &&
-        r.tagOwn?.source === "own" &&
-        !!r.tagOwn?.ownWords &&
-        String(r.tagOwn?.text ?? "").includes(r.tagOwn.ownWords) &&
+        r.rowOwn?.mode === r.want &&
+        r.rowOwn?.source === "own" &&
+        !!r.rowOwn?.ownWords &&
+        String(r.rowOwn?.text ?? "").includes(r.rowOwn.ownWords) &&
         r.back?.ms !== null &&
-        r.tagBack?.mode === r.start?.mode &&
-        r.tagBack?.source === r.start?.source,
+        r.rowBack?.mode === r.start?.mode &&
+        r.rowBack?.source === r.start?.source,
       detail:
         `started ${r.start?.mode} from ${r.start?.source} (project ${r.start?.project}); ` +
-        `chose ${r.want}: restarted in it after ${r.toOwn?.ms} ms (${JSON.stringify(r.toOwn?.last)}), row "${r.tagOwn?.text}" (${r.tagOwn?.source}); ` +
-        `Follow project: back to ${r.start?.mode} after ${r.back?.ms} ms (${JSON.stringify(r.back?.last)}), row "${r.tagBack?.text}" (${r.tagBack?.source})`,
+        `chose ${r.want}: restarted in it after ${r.toOwn?.ms} ms (${JSON.stringify(r.toOwn?.last)}), row "${r.rowOwn?.text}" (${r.rowOwn?.source}); ` +
+        `Follow project: back to ${r.start?.mode} after ${r.back?.ms} ms (${JSON.stringify(r.back?.last)}), row "${r.rowBack?.text}" (${r.rowBack?.source})`,
       evidence: shots.slice(2),
     },
   ].map(told);

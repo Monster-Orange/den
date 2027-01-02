@@ -37,27 +37,29 @@ export function fakeBed({ den = "good" } = {}) {
     own: den === "startsOwn" ? "auto" : null,
     running: "auto",
     audit:
-      den === "oldAudit"
+      den === "oldAudit" || den === "trimmedAudit"
         ? [
             `restarted ${ID} in ${WS} at idle to take mode edits, from its own setting, by Den itself`,
             `restarted ${ID} in ${WS} at idle to take mode auto, from the Den-wide default, by Den itself`,
-          ]
+          ].map((detail) => ({ ts: "2026-01-01T00:00:00.000Z", detail }))
         : [],
     pendingIdle: 0,
     quiet: 0,
   };
+  const audit = (detail) =>
+    st.audit.push({ ts: new Date().toISOString(), detail });
   const want = () => st.own ?? "auto";
   const source = () => (st.own ? "own" : "install");
   let menuOpen = "closed";
   let said = null;
   let onPost = null;
-  let tagShown = null;
+  let rowShown = null;
   let busyOn = null;
   let watching = null;
 
   function setMode(m) {
     st.own = m;
-    st.audit.push(`set ${ID}'s mode to ${m ?? "its project's"} in ${WS}`);
+    audit(`set ${ID}'s mode to ${m ?? "its project's"} in ${WS}`);
     said = m
       ? t("ag.mode.setS", { id: ID, m: t(`pm.name.${m}`) })
       : t("ag.mode.followS", { id: ID, m: t("pm.name.auto") });
@@ -79,8 +81,10 @@ export function fakeBed({ den = "good" } = {}) {
     if (++st.quiet < 2) return;
     st.running = want();
     st.session++;
+    if (den === "trimmedAudit")
+      st.audit = st.audit.filter((e) => !e.ts.startsWith("2026-01-01"));
     if (den !== "noAudit" && den !== "oldAudit")
-      st.audit.push(
+      audit(
         `restarted ${ID} in ${WS} at idle to take mode ${want()}, from ${SOURCE[source()]}, by Den itself`,
       );
   }
@@ -143,20 +147,15 @@ export function fakeBed({ den = "good" } = {}) {
           async click() {
             if (!found()) fail(String(o.name));
           },
-          locator() {
-            const tag = {
-              first: () => tag,
-              async waitFor() {
-                if (!found() || !tagShown) fail("[data-mode]");
-              },
-              async getAttribute(a) {
-                return a === "data-mode" ? tagShown.mode : tagShown.source;
-              },
-              async textContent() {
-                return tagShown.text;
-              },
-            };
-            return tag;
+          async getAttribute(a) {
+            if (!found() || !rowShown) fail(a);
+            return (
+              {
+                "data-tip-mode": rowShown.mode,
+                "data-tip-source": rowShown.source,
+                title: rowShown.text,
+              }[a] ?? null
+            );
           },
         };
         return row;
@@ -228,7 +227,7 @@ export function fakeBed({ den = "good" } = {}) {
         return den === "noOpenWords" && arg[0] === "ag.openName"
           ? arg[0]
           : t(arg[0], arg[1]);
-      if (typeof arg === "string") return tagShown;
+      if (typeof arg === "string") return rowShown;
       if (String(fn).includes("disconnect"))
         return busyOn === "more" && watching === t("ag.more", { id: ID });
       watching = Array.isArray(arg) ? arg[0] : null;
@@ -243,10 +242,15 @@ export function fakeBed({ den = "good" } = {}) {
     async goto() {
       said = null;
       menuOpen = "closed";
-      const m = st.running;
-      tagShown = {
+      if (den === "noRowMode") {
+        rowShown = {};
+        return;
+      }
+      const at = st.own ? "own" : "back";
+      const m = den === `${at}RowMode` ? "all" : st.running;
+      rowShown = {
         mode: m,
-        source: source(),
+        source: den === `${at}RowSource` ? "persona" : source(),
         text: `mode: ${m[0].toUpperCase()}${m.slice(1)}, from ${st.own && den !== "noOwnWords" ? t("ag.mode.src.own") : "the Den-wide default"}`,
       };
     },
@@ -303,7 +307,7 @@ export function fakeBed({ den = "good" } = {}) {
     },
     readBed(rel) {
       return rel === "state:audit.jsonl"
-        ? st.audit.map((detail) => JSON.stringify({ detail })).join("\n") + "\n"
+        ? st.audit.map((e) => JSON.stringify(e)).join("\n") + "\n"
         : null;
     },
     agent() {
