@@ -43,6 +43,17 @@ export type OpenPrResult =
   | { ok: true; number: number; url: string }
   | { ok: false; error: string; refused?: true };
 
+export interface UpdatePrAsk {
+  repo: string;
+  branch: string;
+  title: string;
+  files: { path: string; text: string }[];
+}
+
+export type UpdatePrResult =
+  | { ok: true }
+  | { ok: false; error: string; refused?: true };
+
 export const REFUSED_NO_IDENTITY = "no agents' git identity";
 
 export interface ManagedDeps {
@@ -50,6 +61,7 @@ export interface ManagedDeps {
   mayCall: () => boolean;
   noteAnswer: (r: GhResponse) => void;
   openPr: (a: OpenPrAsk) => Promise<OpenPrResult>;
+  updatePr?: (a: UpdatePrAsk) => Promise<UpdatePrResult>;
   now: () => number;
   canCommit?: () => boolean;
 }
@@ -67,11 +79,16 @@ export interface RepoCheck {
   queueBranch: string | null;
   pushedAt: string | null;
   openPr: number | null;
+  openPrBranch: string | null;
+  runner: RunnerState;
+  isPrivate: boolean;
   problems: Problem[];
 }
 
 export type RepoCode =
   | "opened"
+  | "updated"
+  | "no-runner"
   | "current"
   | "open-pr"
   | "pending-train"
@@ -101,6 +118,65 @@ async function call(d: ManagedDeps, path: string): Promise<GhResponse> {
 const asObj = (x: unknown): Record<string, unknown> =>
   x && typeof x === "object" ? (x as Record<string, unknown>) : {};
 
+export const RUNNER_VARIABLE = "CI_RUNNER";
+const RUNNER_EXAMPLE = `JSON, e.g. ["self-hosted","linux"], quotes included`;
+export const NO_RUNNER = `private, and ${RUNNER_VARIABLE} is not set: on GitHub's machines these workflows would cost money. Set the repository variable ${RUNNER_VARIABLE} to your runner's labels as ${RUNNER_EXAMPLE}`;
+export const BAD_RUNNER = `${RUNNER_VARIABLE} can't be read, so these workflows fail on every pull request. It must be ${RUNNER_EXAMPLE}`;
+export const FORK_CAN_EDIT =
+  "a fork's pull request can edit the workflow and pick your runner. Keep your own runners out of public repos, or require approval for every outside contributor's workflow runs";
+export const PUBLIC_RUNNER = `public, and ${RUNNER_VARIABLE} is set: ${FORK_CAN_EDIT}`;
+
+export type RunnerState = "set" | "unset" | "bad" | "unread";
+
+const RUNS_ON = /^([ \t]*runs-on:)[ \t]*(.*)$/gm;
+const withoutRunner = (text: string) => text.replace(RUNS_ON, "$1");
+const FORK_TO_GITHUB =
+  /^\$\{\{ github\.event\.pull_request\.head\.repo\.full_name == github\.repository && (?:(?!\|\||\}\}).)+ \|\| 'ubuntu-latest' \}\}$/;
+const keepsForksOff = (text: string) =>
+  [...text.matchAll(RUNS_ON)].every((m) => FORK_TO_GITHUB.test(m[2].trim()));
+
+const sameButRunner = (text: string, managed: string) =>
+  text === managed ||
+  (keepsForksOff(text) && withoutRunner(text) === withoutRunner(managed));
+
+const isLabel = (v: unknown) => typeof v === "string" && v.trim() !== "";
+const isRunner = (v: unknown) =>
+  isLabel(v) || (Array.isArray(v) && v.length > 0 && v.every(isLabel));
+
+function runnerState(value: unknown): RunnerState {
+  if (!isLabel(value)) return "unset";
+  try {
+    return isRunner(JSON.parse(String(value))) ? "set" : "bad";
+  } catch {
+    return "bad";
+  }
+}
+
+async function readRunner(d: ManagedDeps, repo: string): Promise<RunnerState> {
+  const own = await call(
+    d,
+    `repos/${repo}/actions/variables/${RUNNER_VARIABLE}`,
+  );
+  if (own.status === 200) return runnerState(asObj(own.body).value);
+  if (own.status !== 404) return "unread";
+  const org = await call(
+    d,
+    `repos/${repo}/actions/organization-variables?per_page=100`,
+  );
+  if (org.status === 404) return "unset";
+  if (org.status !== 200) return "unread";
+  const list = asObj(org.body).variables;
+  const found = (Array.isArray(list) ? list : []).find(
+    (v) => asObj(v).name === RUNNER_VARIABLE,
+  );
+  return runnerState(asObj(found).value);
+}
+
+export function runnerBlock(c: RepoCheck): string | null {
+  if (c.runner === "bad") return BAD_RUNNER;
+  return c.isPrivate && c.runner === "unset" ? NO_RUNNER : null;
+}
+
 async function fileState(
   d: ManagedDeps,
   repo: string,
@@ -118,7 +194,9 @@ async function fileState(
     b.encoding === "base64"
       ? Buffer.from(String(b.content ?? ""), "base64").toString("utf-8")
       : null;
-  return text === managedText(f.source) ? "ok" : "old";
+  return text !== null && sameButRunner(text, managedText(f.source))
+    ? "ok"
+    : "old";
 }
 
 async function satisfied(
@@ -162,21 +240,33 @@ export async function checkRepo(
   const mine = prs.find((p) =>
     String(asObj(asObj(p).head).ref ?? "").startsWith(MANAGED_BRANCH),
   );
+  const head = asObj(asObj(mine).head);
+  const isPrivate = ib.private === true;
+  const runner = await readRunner(d, repo);
+  if (isPrivate && problems.length > 0 && runner === "unread")
+    throw new Error(`can't read ${RUNNER_VARIABLE}`);
   return {
     repo,
     defaultBranch,
     queueBranch,
     pushedAt: typeof ib.pushed_at === "string" ? ib.pushed_at : null,
     openPr: mine ? Number(asObj(mine).number) : null,
+    openPrBranch:
+      asObj(head.repo).full_name === repo ? String(head.ref) : null,
+    runner,
+    isPrivate,
     problems,
   };
 }
 
+const UPDATE_TITLE = "Update Den's managed workflows to the current copy";
 const TITLE = "Add Den's managed workflows: close issues on merge, name the issue";
 
 function prBody(files: string[]): string {
   return [
     "Den manages these files in every project repo so a merged pull request closes the issues its text names, whatever its base branch, and every pull request names its issue.",
+    "",
+    `They run on the machine the repository variable \`${RUNNER_VARIABLE}\` names. The value is ${RUNNER_EXAMPLE}. When it is not set, they run on ubuntu-latest, and so does a pull request from a fork that leaves these files as they are. Still, ${FORK_CAN_EDIT}.`,
     "",
     ...files.map((f) => `- \`${f}\``),
     "",
@@ -184,6 +274,26 @@ function prBody(files: string[]): string {
     "",
     "no-issue: Den-managed workflow files",
   ].join("\n");
+}
+
+async function updateOpenPr(
+  c: RepoCheck,
+  pr: number,
+  d: ManagedDeps,
+): Promise<RepoRow> {
+  const { repo, openPrBranch: branch } = c;
+  const same: RepoRow = { repo, code: "open-pr", pr };
+  if (!branch || !d.updatePr) return same;
+  const files: UpdatePrAsk["files"] = [];
+  for (const f of MANAGED_FILES)
+    if ((await fileState(d, repo, branch, f)) === "old")
+      files.push({ path: f.path, text: managedText(f.source) });
+  if (files.length === 0) return same;
+  const r = await d.updatePr({ repo, branch, title: UPDATE_TITLE, files });
+  if (r.ok) return { repo, code: "updated", pr };
+  return r.refused
+    ? { repo, code: "refused", error: REFUSED_NO_IDENTITY }
+    : { repo, code: "error", error: r.error };
 }
 
 export async function syncRepo(
@@ -206,7 +316,22 @@ export async function syncRepo(
       return { repo, code: "idle" };
   }
   if (c.problems.length === 0) return { repo, code: "current" };
-  if (c.openPr !== null) return { repo, code: "open-pr", pr: c.openPr };
+  const block = runnerBlock(c);
+  if (block)
+    return {
+      repo,
+      code: "no-runner",
+      error: block,
+      ...(c.openPr !== null ? { pr: c.openPr } : {}),
+    };
+  if (c.openPr !== null) {
+    try {
+      return await updateOpenPr(c, c.openPr, d);
+    } catch (e) {
+      if (e instanceof Paused) return { repo, code: "paused" };
+      return { repo, code: "error", error: String((e as Error).message) };
+    }
+  }
   const base = c.queueBranch ?? c.defaultBranch;
   const todo = c.problems.filter((p) => p.branch === base);
   if (todo.length === 0) return { repo, code: "pending-train", base };

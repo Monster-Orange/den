@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
+import { managedText } from "../../../src/projects/managed-files/managed-files";
 
 const ROOT = process.cwd();
 const WORKFLOWS = path.join(ROOT, ".github", "workflows");
@@ -575,6 +576,26 @@ describe("CI's self-hosted runner guard", () => {
     }
     expect(tried).toBeGreaterThan(0);
   });
+
+  it.each(["close-on-merge.yml", "pr-issue-ref.yml"])(
+    "managed %s: the unedited file sends the repo's own pull request to CI_RUNNER and a fork's to ubuntu-latest (issue 2433)",
+    (file) => {
+      const w = yaml.parse(managedText(file)) as Workflow;
+      for (const job of Object.values(w.jobs)) {
+        const on = (github: Record<string, unknown>, runner?: string) =>
+          evaluate(String(job["runs-on"]), {
+            vars: runner === undefined ? {} : { CI_RUNNER: runner },
+            github,
+          });
+        expect(on(prEvent(REPO), BOX_LABELS)).toEqual(SELF_HOSTED);
+        expect(on(prEvent(REPO), '"my-box"')).toBe("my-box");
+        for (const unset of [undefined, ""])
+          expect(on(prEvent(REPO), unset)).toBe("ubuntu-latest");
+        for (const github of FOREIGN)
+          expect(on(github, BOX_LABELS)).toBe("ubuntu-latest");
+      }
+    },
+  );
 
   it("the scan fails a job that can reach the box without the guard", () => {
     const unguarded =

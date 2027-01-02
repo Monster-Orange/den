@@ -32,15 +32,16 @@ export function managedFilesDoctor(
     lines.push(`⚠ managed files: ${detail}`);
   }
   for (const [name, p] of Object.entries(f?.projects ?? {})) {
+    const notes = [...(p.status === "ok" ? [] : p.lines), ...(p.info ?? [])];
     checks.push({
       id: `managed-files:${name}`,
       status: p.status,
       detail: p.detail,
-      notes: p.status === "ok" ? undefined : p.lines,
+      notes: notes.length ? notes : undefined,
     } as OnboardCheck);
     lines.push(
       `${p.status === "ok" ? "✓" : "⚠"} ${name}: managed files ${p.detail}`,
-      ...(p.status === "ok" ? [] : p.lines.map((l) => `    ${l}`)),
+      ...notes.map((l) => `    ${l}`),
     );
   }
   for (const r of failedRepos(stateDir))
