@@ -154,8 +154,10 @@ for (const engine of ENGINES)
       const p = await page(engine);
       await p.click("#version-pill");
       expect(await body(p)).toBe(LOADING);
+      const asked = () => p.evaluate(() => (window as unknown as W).asked);
+      expect(await asked()).toBe(1);
       await load(p);
-      expect(await p.evaluate(() => (window as unknown as W).asked)).toBe(1);
+      expect(await asked()).toBe(1);
       await arrive(p, NOTES);
       await byRole(p, "heading", "v1.2.0").waitFor({ timeout: 5_000 });
       await p.context().close();
