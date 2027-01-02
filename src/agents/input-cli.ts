@@ -14,7 +14,7 @@ export {
 export { agentDialogKind, agentScreenShowsDialog } from "./screen-dialog.js";
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
-import { endedOnNo } from "./trust-answer.js";
+import { endedOnNo, trustMenuShown } from "./trust-answer.js";
 import {
   lookUntil,
   underAsPressed,
@@ -475,6 +475,7 @@ export interface TrustEvent {
 }
 
 const trustLooked = new Set<string>();
+const pastTrust = new Set<string>();
 
 export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
   const out: TrustEvent[] = [];
@@ -517,11 +518,15 @@ export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
             rt.conversationExists && rec.resumeToken
               ? rt.conversationExists(rec.resumeToken, d.env)
               : false;
-          if (written && !rec.trustAsked) continue;
+          if (written && !rec.trustAsked && pastTrust.has(s.ref.id)) continue;
           const screen = (await c.scrollback(s.ref.id, 16 * 1024)).toString(
             "utf-8",
           );
-          const on = trustPromptIn(screen, tp);
+          const on = written
+            ? trustMenuShown(screen, rt)
+            : trustPromptIn(screen, tp);
+          if (written && !on && typingCheck(screen, rt) === "ok")
+            pastTrust.add(s.ref.id);
           if (on && !rec.trustAsked) {
             patch(rec.id, (r) => ({
               ...r,
