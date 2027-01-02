@@ -389,6 +389,10 @@
       "src/hub-link/hub-skills.ts",
       "src/ui/server/public/card-lines.js"
     ],
+    "tests/unit/server/persona-link-on-top-3647.browser.test.ts": [
+      "src/ui/server/public/persona-pane.js",
+      "src/settings/ui/settings-popup.js"
+    ],
     "tests/unit/server/persona-pane-2344.browser.test.ts": [
       "src/ui/server/public/persona-pane.js",
       "src/ui/server/public/persona-ui.js",
@@ -7397,6 +7401,14 @@
         "src/ui/server/public/persona-ui.css"
       ],
       "run": ["tests/unit/server/persona-copy-all-2474.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/settings-popup.js",
+        "src/ui/server/public/persona-pane.js"
+      ],
+      "run": ["tests/unit/server/persona-link-on-top-3647.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

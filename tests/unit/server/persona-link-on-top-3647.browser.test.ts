@@ -59,8 +59,17 @@ describe("3647: a link to one persona", () => {
       });
       const p = await ctx.newPage();
       await signInPage(p, s!.stateDir, s!.base);
+      const listed = ["/api/personas", "/api/hub/personas"].map((url) =>
+        p.waitForResponse((r) => new URL(r.url()).pathname === url, {
+          timeout: 30_000,
+        }),
+      );
       await p.route("**/settings/ui/settings-widgets.css*", async (r) => {
-        await new Promise((done) => setTimeout(done, 2_000));
+        await Promise.all(listed);
+        await p.evaluate(async () => {
+          for (let i = 0; i < 3; i++)
+            await (await fetch("/api/personas/linked")).text();
+        });
         await r.continue();
       });
       await p.goto(`${s!.base}/settings?persona=linked#agents.personas`);
