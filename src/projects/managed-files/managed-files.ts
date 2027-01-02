@@ -43,6 +43,17 @@ export type OpenPrResult =
   | { ok: true; number: number; url: string }
   | { ok: false; error: string; refused?: true };
 
+export interface UpdatePrAsk {
+  repo: string;
+  branch: string;
+  title: string;
+  files: { path: string; text: string }[];
+}
+
+export type UpdatePrResult =
+  | { ok: true }
+  | { ok: false; error: string; refused?: true };
+
 export const REFUSED_NO_IDENTITY = "no agents' git identity";
 
 export interface ManagedDeps {
@@ -50,6 +61,7 @@ export interface ManagedDeps {
   mayCall: () => boolean;
   noteAnswer: (r: GhResponse) => void;
   openPr: (a: OpenPrAsk) => Promise<OpenPrResult>;
+  updatePr?: (a: UpdatePrAsk) => Promise<UpdatePrResult>;
   now: () => number;
   canCommit?: () => boolean;
 }
@@ -67,11 +79,15 @@ export interface RepoCheck {
   queueBranch: string | null;
   pushedAt: string | null;
   openPr: number | null;
+  openPrBranch: string | null;
+  needsRunner: boolean;
   problems: Problem[];
 }
 
 export type RepoCode =
   | "opened"
+  | "updated"
+  | "no-runner"
   | "current"
   | "open-pr"
   | "pending-train"
@@ -101,6 +117,40 @@ async function call(d: ManagedDeps, path: string): Promise<GhResponse> {
 const asObj = (x: unknown): Record<string, unknown> =>
   x && typeof x === "object" ? (x as Record<string, unknown>) : {};
 
+export const RUNNER_VARIABLE = "CI_RUNNER";
+export const NO_RUNNER = `private, and ${RUNNER_VARIABLE} is not set: on GitHub's machines these workflows would cost money. Set the repository variable ${RUNNER_VARIABLE} to your runner's labels`;
+
+const RUNS_ON = /^([ \t]*runs-on:)[ \t]*(.*)$/gm;
+const withoutRunner = (text: string) => text.replace(RUNS_ON, "$1");
+const fixedToGithub = (text: string) =>
+  [...text.matchAll(RUNS_ON)].some((m) => /^["']?ubuntu-latest\b/.test(m[2]));
+
+const sameButRunner = (text: string, managed: string) =>
+  text === managed ||
+  (!fixedToGithub(text) && withoutRunner(text) === withoutRunner(managed));
+
+const isSet = (v: unknown) => typeof v === "string" && v.trim() !== "";
+
+async function hasRunner(d: ManagedDeps, repo: string): Promise<boolean> {
+  const own = await call(
+    d,
+    `repos/${repo}/actions/variables/${RUNNER_VARIABLE}`,
+  );
+  if (own.status === 200) return isSet(asObj(own.body).value);
+  if (own.status !== 404)
+    throw new Error(`HTTP ${own.status} reading ${RUNNER_VARIABLE}`);
+  const org = await call(
+    d,
+    `repos/${repo}/actions/organization-variables?per_page=100`,
+  );
+  if (org.status !== 200 && org.status !== 404)
+    throw new Error(`HTTP ${org.status} reading ${RUNNER_VARIABLE}`);
+  const list = asObj(org.body).variables;
+  return (Array.isArray(list) ? list : []).some(
+    (v) => asObj(v).name === RUNNER_VARIABLE && isSet(asObj(v).value),
+  );
+}
+
 async function fileState(
   d: ManagedDeps,
   repo: string,
@@ -118,7 +168,9 @@ async function fileState(
     b.encoding === "base64"
       ? Buffer.from(String(b.content ?? ""), "base64").toString("utf-8")
       : null;
-  return text === managedText(f.source) ? "ok" : "old";
+  return text !== null && sameButRunner(text, managedText(f.source))
+    ? "ok"
+    : "old";
 }
 
 async function satisfied(
@@ -162,21 +214,29 @@ export async function checkRepo(
   const mine = prs.find((p) =>
     String(asObj(asObj(p).head).ref ?? "").startsWith(MANAGED_BRANCH),
   );
+  const head = asObj(asObj(mine).head);
   return {
     repo,
     defaultBranch,
     queueBranch,
     pushedAt: typeof ib.pushed_at === "string" ? ib.pushed_at : null,
     openPr: mine ? Number(asObj(mine).number) : null,
+    openPrBranch:
+      asObj(head.repo).full_name === repo ? String(head.ref) : null,
+    needsRunner:
+      ib.private === true && problems.length > 0 && !(await hasRunner(d, repo)),
     problems,
   };
 }
 
+const UPDATE_TITLE = "Update Den's managed workflows to the current copy";
 const TITLE = "Add Den's managed workflows: close issues on merge, name the issue";
 
 function prBody(files: string[]): string {
   return [
     "Den manages these files in every project repo so a merged pull request closes the issues its text names, whatever its base branch, and every pull request names its issue.",
+    "",
+    `They run on the machine the repository variable \`${RUNNER_VARIABLE}\` names. When it is not set, and for a pull request from a fork, they run on ubuntu-latest.`,
     "",
     ...files.map((f) => `- \`${f}\``),
     "",
@@ -184,6 +244,26 @@ function prBody(files: string[]): string {
     "",
     "no-issue: Den-managed workflow files",
   ].join("\n");
+}
+
+async function updateOpenPr(
+  c: RepoCheck,
+  pr: number,
+  d: ManagedDeps,
+): Promise<RepoRow> {
+  const { repo, openPrBranch: branch } = c;
+  const same: RepoRow = { repo, code: "open-pr", pr };
+  if (!branch || !d.updatePr) return same;
+  const files: UpdatePrAsk["files"] = [];
+  for (const f of MANAGED_FILES)
+    if ((await fileState(d, repo, branch, f)) === "old")
+      files.push({ path: f.path, text: managedText(f.source) });
+  if (files.length === 0) return same;
+  const r = await d.updatePr({ repo, branch, title: UPDATE_TITLE, files });
+  if (r.ok) return { repo, code: "updated", pr };
+  return r.refused
+    ? { repo, code: "refused", error: REFUSED_NO_IDENTITY }
+    : { repo, code: "error", error: r.error };
 }
 
 export async function syncRepo(
@@ -206,7 +286,21 @@ export async function syncRepo(
       return { repo, code: "idle" };
   }
   if (c.problems.length === 0) return { repo, code: "current" };
-  if (c.openPr !== null) return { repo, code: "open-pr", pr: c.openPr };
+  if (c.needsRunner)
+    return {
+      repo,
+      code: "no-runner",
+      error: NO_RUNNER,
+      ...(c.openPr !== null ? { pr: c.openPr } : {}),
+    };
+  if (c.openPr !== null) {
+    try {
+      return await updateOpenPr(c, c.openPr, d);
+    } catch (e) {
+      if (e instanceof Paused) return { repo, code: "paused" };
+      return { repo, code: "error", error: String((e as Error).message) };
+    }
+  }
   const base = c.queueBranch ?? c.defaultBranch;
   const todo = c.problems.filter((p) => p.branch === base);
   if (todo.length === 0) return { repo, code: "pending-train", base };

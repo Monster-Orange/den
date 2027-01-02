@@ -1,5 +1,6 @@
 import type { OnboardCheck } from "../../doctor/doctor-onboard.js";
 import {
+  NO_RUNNER,
   checkRepo,
   staleFixes,
   type ManagedDeps,
@@ -45,7 +46,7 @@ export function rowOf(
   const lines = [
     ...off.map(
       (c) =>
-        `${c.repo}: ${c.problems.map((p) => `${p.path.split("/").pop()} ${p.state} on ${p.branch}`).join(", ")}${c.openPr ? ` (PR ${c.openPr} open)` : ""}`,
+        `${c.repo}: ${c.problems.map((p) => `${p.path.split("/").pop()} ${p.state} on ${p.branch}`).join(", ")}${c.openPr ? ` (PR ${c.openPr} open)` : ""}${c.needsRunner ? ` (${NO_RUNNER})` : ""}`,
     ),
     ...g.stale.map(
       (s) => `${s.repo}: PR ${s.pr} merged, issue ${s.issue} still open`,
@@ -80,7 +81,7 @@ export function ringFindings(
 ): number {
   let rung = 0;
   for (const c of g.checks)
-    if (c.problems.length > 0 && ring(`managed-files:${c.repo}`)) rung++;
+    if (c.problems.length > 0 && !c.needsRunner && ring(`managed-files:${c.repo}`)) rung++;
   for (const s of g.stale) if (ring(`stale-fix:${s.repo}#${s.issue}`)) rung++;
   return rung;
 }

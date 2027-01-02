@@ -4,7 +4,7 @@ import * as path from "path";
 
 const SCRIPT = path.resolve(__dirname, "../../../scripts/pr-issue-ref.mjs");
 
-const run = (body: string | null, head = "w/1-x") =>
+const run = (body: string | null, head = "w/1-x", labels?: string) =>
   spawnSync("node", [SCRIPT], {
     timeout: 90_000,
     killSignal: "SIGKILL",
@@ -13,6 +13,7 @@ const run = (body: string | null, head = "w/1-x") =>
       PATH: process.env.PATH,
       PR_BODY: body ?? "",
       PR_HEAD_REF: head,
+      ...(labels === undefined ? {} : { PR_LABELS: labels }),
     },
   });
 
@@ -24,6 +25,8 @@ describe("a pull request names its issue", () => {
     "Resolves: #5",
     "Fixes Monster-Orange/den#12",
     "no-issue: a typo in a comment",
+    "Part of #12",
+    "part of Monster-Orange/den#12",
   ])("passes %j", (body) => {
     expect(run(body).status).toBe(0);
   });
@@ -50,5 +53,12 @@ describe("a pull request names its issue", () => {
 
   it("keeps a work branch under rel/ checked", () => {
     expect(run("", "rel/0.4.98-popups").status).toBe(1);
+  });
+
+  it("passes with the no-issue label, and only that label", () => {
+    expect(run("", "w/1-x", '["bug","no-issue"]').status).toBe(0);
+    expect(run("", "w/1-x", '["bug"]').status).toBe(1);
+    expect(run("", "w/1-x", "").status).toBe(1);
+    expect(run("", "w/1-x", "not json").status).toBe(1);
   });
 });

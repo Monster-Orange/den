@@ -30,6 +30,8 @@ import {
   type ManagedDeps,
   type OpenPrAsk,
   type OpenPrResult,
+  type UpdatePrAsk,
+  type UpdatePrResult,
 } from "./managed-files.js";
 
 export const MANAGED_PAUSE_MS = 30_000;
@@ -76,70 +78,124 @@ export function agentsWho(): AgentsWho | null {
   return signingKey ? { ...who, signingKey } : null;
 }
 
+async function pushFiles(
+  dir: string,
+  agents: AgentsWho,
+  a: {
+    from: string;
+    to: string;
+    title: string;
+    files: { path: string; text: string }[];
+  },
+): Promise<string | null> {
+  const opts = { who: agents };
+  const git = pinGit(dir, opts);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-managed-"));
+  const work = path.join(tmp, "w");
+  try {
+    const fetched = await git([
+      "fetch",
+      "origin",
+      `+refs/heads/${a.from}:refs/remotes/origin/${a.from}`,
+    ]);
+    if (fetched.code !== 0) return `fetch: ${fetched.out.slice(0, 200)}`;
+    const wt = await git([
+      "worktree",
+      "add",
+      "--detach",
+      work,
+      `origin/${a.from}`,
+    ]);
+    if (wt.code !== 0) return `worktree: ${wt.out.slice(0, 200)}`;
+    const inWork = pinGit(work, opts);
+    for (const f of a.files) {
+      fs.mkdirSync(path.dirname(path.join(work, f.path)), { recursive: true });
+      fs.writeFileSync(path.join(work, f.path), f.text);
+    }
+    for (const step of [
+      ["add", "--", ...a.files.map((f) => f.path)],
+      ["commit", "-m", a.title],
+      ["push", "origin", `HEAD:refs/heads/${a.to}`],
+    ]) {
+      const r = await inWork(step);
+      if (r.code !== 0) return `${step[0]}: ${r.out.slice(0, 200)}`;
+    }
+    return null;
+  } finally {
+    await git(["worktree", "remove", "--force", work]);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+type DirOf = (repo: string) => string | null;
+type Who = () => AgentsWho | null;
+type Refusal = { ok: false; error: string; refused?: true };
+
+function cloneAndWho(
+  repo: string,
+  dirOf: DirOf,
+  who: Who,
+): { ok: true; dir: string; agents: AgentsWho } | Refusal {
+  const dir = dirOf(repo);
+  if (!dir) return { ok: false, error: `no local clone of ${repo}` };
+  const agents = who();
+  return agents
+    ? { ok: true, dir, agents }
+    : { ok: false, error: REFUSED_NO_IDENTITY, refused: true };
+}
+
 export function openPrViaClone(
-  dirOf: (repo: string) => string | null,
+  dirOf: DirOf,
   gh: typeof runGh = runGh,
-  who: () => AgentsWho | null = agentsWho,
+  who: Who = agentsWho,
 ): ManagedDeps["openPr"] {
   return async (a: OpenPrAsk): Promise<OpenPrResult> => {
-    const dir = dirOf(a.repo);
-    if (!dir) return { ok: false, error: `no local clone of ${a.repo}` };
-    const agents = who();
-    if (!agents)
-      return { ok: false, error: REFUSED_NO_IDENTITY, refused: true };
-    const opts = { who: agents };
-    const git = pinGit(dir, opts);
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-managed-"));
-    const work = path.join(tmp, "w");
+    const c = cloneAndWho(a.repo, dirOf, who);
+    if (!c.ok) return c;
     const branch = `${a.branch}-${Date.now()}`;
     const fail = (error: string): OpenPrResult => ({ ok: false, error });
-    try {
-      const fetched = await git(["fetch", "origin", a.base]);
-      if (fetched.code !== 0) return fail(`fetch: ${fetched.out.slice(0, 200)}`);
-      const wt = await git([
-        "worktree",
-        "add",
-        "--detach",
-        work,
-        `origin/${a.base}`,
-      ]);
-      if (wt.code !== 0) return fail(`worktree: ${wt.out.slice(0, 200)}`);
-      const inWork = pinGit(work, opts);
-      for (const f of a.files) {
-        fs.mkdirSync(path.dirname(path.join(work, f.path)), { recursive: true });
-        fs.writeFileSync(path.join(work, f.path), f.text);
-      }
-      for (const step of [
-        ["add", "--", ...a.files.map((f) => f.path)],
-        ["commit", "-m", a.title],
-        ["push", "origin", `HEAD:refs/heads/${branch}`],
-      ]) {
-        const r = await inWork(step);
-        if (r.code !== 0)
-          return fail(`${step[0]}: ${r.out.slice(0, 200)}`);
-      }
-      const pr = await gh([
-        "pr",
-        "create",
-        "--repo",
-        a.repo,
-        "--base",
-        a.base,
-        "--head",
-        branch,
-        "--title",
-        a.title,
-        "--body",
-        a.body,
-      ]);
-      if (pr.code !== 0) return fail(`pr create: ${pr.stderr.slice(0, 200)}`);
-      const url = pr.stdout.trim().split("\n").pop() ?? "";
-      const n = /\/pull\/(\d+)/.exec(url);
-      return n ? { ok: true, number: Number(n[1]), url } : fail("no PR url");
-    } finally {
-      await git(["worktree", "remove", "--force", work]);
-      fs.rmSync(tmp, { recursive: true, force: true });
-    }
+    const bad = await pushFiles(c.dir, c.agents, {
+      from: a.base,
+      to: branch,
+      title: a.title,
+      files: a.files,
+    });
+    if (bad) return fail(bad);
+    const pr = await gh([
+      "pr",
+      "create",
+      "--repo",
+      a.repo,
+      "--base",
+      a.base,
+      "--head",
+      branch,
+      "--title",
+      a.title,
+      "--body",
+      a.body,
+    ]);
+    if (pr.code !== 0) return fail(`pr create: ${pr.stderr.slice(0, 200)}`);
+    const url = pr.stdout.trim().split("\n").pop() ?? "";
+    const n = /\/pull\/(\d+)/.exec(url);
+    return n ? { ok: true, number: Number(n[1]), url } : fail("no PR url");
+  };
+}
+
+export function updatePrViaClone(
+  dirOf: DirOf,
+  who: Who = agentsWho,
+): NonNullable<ManagedDeps["updatePr"]> {
+  return async (a: UpdatePrAsk): Promise<UpdatePrResult> => {
+    const c = cloneAndWho(a.repo, dirOf, who);
+    if (!c.ok) return c;
+    const bad = await pushFiles(c.dir, c.agents, {
+      from: a.branch,
+      to: a.branch,
+      title: a.title,
+      files: a.files,
+    });
+    return bad ? { ok: false, error: bad } : { ok: true };
   };
 }
 
@@ -149,11 +205,14 @@ export function managedDeps(o: {
   dirs?: ProjectRepo[];
 }): ManagedDeps {
   const dirs = o.dirs ?? projectRepoList();
+  const dirOf = (repo: string) =>
+    dirs.find((d) => d.repo === repo)?.dir ?? null;
   return {
     get: ghGet(runGh),
     mayCall: o.mayCall,
     noteAnswer: o.noteAnswer,
-    openPr: openPrViaClone((repo) => dirs.find((d) => d.repo === repo)?.dir ?? null),
+    openPr: openPrViaClone(dirOf),
+    updatePr: updatePrViaClone(dirOf),
     now: Date.now,
     canCommit: () => agentsWho() !== null,
   };
@@ -232,7 +291,8 @@ export async function joinTick(d: {
     if (row.code === "error") {
       state.failed[repo] = at;
       log(`managed files: ${repo}: ${row.error ?? "failed"}`);
-    } else if (row.code === "idle") state.failed[repo] = at;
+    } else if (row.code === "idle" || row.code === "no-runner")
+      state.failed[repo] = at;
     else {
       state.done[repo] = hash;
       delete state.failed[repo];
