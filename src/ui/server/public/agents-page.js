@@ -3084,12 +3084,7 @@ export async function mountAgentsPage(root) {
       return;
     }
   }
-  if (
-    openedOnPurpose &&
-    q0.get("open") &&
-    wanted.length === 1 &&
-    !st.picked
-  )
+  if (openedOnPurpose && wanted.length === 1 && !st.picked)
     await switchToProjectOf(rowOf(wanted[0]));
   const panesBox = st.root.querySelector("#agr");
   if (wanted.length) panesBox?.setAttribute("aria-busy", "true");

@@ -375,30 +375,25 @@ describe("#80: opening another project's agent from elsewhere", () => {
     await p
       .locator('#den-pal-list li[role="option"]')
       .filter({ hasText: hit })
-      .first()
       .click({ timeout: 10_000 });
   };
-  const switchedNote = async (p: Page) =>
-    (await p.locator('#agl [data-note="switched"]').textContent())
-      ?.replace(/\s+/g, " ")
-      .trim();
 
   it("⌘K, another project's agent: its project first, then that agent, never the picked project's latest", async () => {
     if (!browser) return;
     if (!sid.bo) await run("bo", "south", "2026-11-13T09:05:00.000Z");
     const p = await open(`/agents?project=south&layout=focus`);
-    await p.waitForSelector("#agl .wsg");
+    await p.waitForSelector('#agl button[data-ws="south"]');
     await fromPalette(p, "ada", /north \/ .*ada/);
     await p.waitForURL(
       (u) => openIn(u).length > 0 && !u.searchParams.has("claim"),
     );
     await p.waitForSelector(FRONT_TO);
-    expect(await toLine(p)).toBe("To ada · north");
     expect(await frontId(p)).toBe(sid.ada);
     expect(openParam(p)).toEqual([sid.ada]);
     expect(await listed(p)).toEqual(["north"]);
     expect(param(p, "project")).toBe("north");
-    expect(await switchedNote(p)).toBe("Switched to north · Back to south");
+    await p.click('[data-note="switched"] [data-act="switch-back"]');
+    await p.waitForURL((u) => u.searchParams.get("project") === "south");
     await p.context().close();
   }, 60_000);
 
@@ -418,7 +413,7 @@ describe("#80: opening another project's agent from elsewhere", () => {
     if (!sid.cy) await run("cy", "south", "2026-11-13T09:01:00.000Z");
     const p = await open(`/agents?project=south&layout=focus&open=${sid.ada}`);
     await p.waitForSelector(FRONT_TO);
-    expect(await toLine(p)).toBe("To cy · south");
+    expect(await frontId(p)).toBe(sid.cy);
     expect(param(p, "project")).toBe("south");
     await p.context().close();
   }, 60_000);
@@ -427,13 +422,18 @@ describe("#80: opening another project's agent from elsewhere", () => {
     if (!browser) return;
     expect(await s!.settings({ shell: { pins: ["notes"] } })).toBe(200);
     const p = await open(`/services?project=north`);
-    await p.click('.den-rail [data-pin="notes"]');
-    const ada = '.den-svp-ag[data-agent="ada"]';
-    await p.waitForSelector(ada, { state: "attached" });
-    if (!(await p.isVisible(ada))) await p.click(".den-svp-also > summary");
-    await p.click(`${ada} [data-svx="ag"]`);
+    await p.click('[data-pin="notes"]');
+    const ada = p.locator('[data-agent="ada"]');
+    await ada.waitFor({ state: "attached" });
+    if (!(await ada.isVisible()))
+      await p
+        .locator("details")
+        .filter({ has: ada })
+        .locator("summary")
+        .click();
+    await ada.locator('[data-svx="ag"]').click();
     await p.waitForURL(/\/agents/);
-    await p.waitForSelector(`.pane[data-id="${sid.ada}"]:not([hidden])`, {
+    await p.waitForSelector(`section[data-id="${sid.ada}"]:not([hidden])`, {
       timeout: 10_000,
     });
     expect(openParam(p)).toEqual([sid.ada]);

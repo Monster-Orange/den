@@ -2383,6 +2383,7 @@
       "run": [
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/agents-project-view.browser.test.ts",
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/ask-terminal-1813.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
