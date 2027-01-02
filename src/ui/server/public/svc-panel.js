@@ -160,7 +160,7 @@ function agRow(a) {
     `<span class="den-svp-as">${a.waiting ? `<span class="den-wbdg">${esc(t("ag.waiting"))}</span>` : esc(a.state || "")}</span>` +
     (off && a.resumable !== false
       ? `<button type="button" class="den-btn sm" data-svx="agstart" data-ws="${esc(a.workspace)}" data-id="${esc(a.agent || a.id)}" aria-label="${esc(t("svp.startAg", { s: agentName(a) }))}">${esc(t("svp.start"))}</button>`
-      : `<button type="button" class="den-btn sm" data-svx="ag" data-id="${esc(a.agent || a.id)}" aria-label="${esc(t("svp.openAg", { s: agentName(a) }))}">${esc(t("svp.open"))}</button>`) +
+      : `<button type="button" class="den-btn sm" data-svx="ag" data-id="${esc(a.id)}" aria-label="${esc(t("svp.openAg", { s: agentName(a) }))}">${esc(t("svp.open"))}</button>`) +
     `</div>`
   );
 }
@@ -527,7 +527,8 @@ function act(k, btn) {
   else if (k === "restart") exec(s, "restart");
   else if (k === "logs") logs(s);
   else if (k === "tests") runTests(s);
-  else if (k === "ag") go(`/agents?open=${encodeURIComponent(btn.dataset.id)}`);
+  else if (k === "ag")
+    go(`/agents?open=${encodeURIComponent(btn.dataset.id)}&claim=1`);
   else if (k === "agstart") {
     const release = window.denShell?.holdDots
       ? window.denShell.holdDots(btn)

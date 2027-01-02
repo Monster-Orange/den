@@ -789,7 +789,7 @@ function paletteItems() {
         label: t("tm.pal", { ws: x.workspace, name: tn }),
         dot: x.state === "running" ? "" : "off",
         keywords: [x.workspace, tn, x.folder ?? "", "terminal", "terminals"],
-        ...page(`/terminals?open=${encodeURIComponent(x.id)}`),
+        ...page(`/terminals?open=${encodeURIComponent(x.id)}&claim=1`),
       });
       continue;
     }
@@ -811,7 +811,7 @@ function paletteItems() {
         "agents",
         "terminal",
       ],
-      ...page(`/agents?open=${encodeURIComponent(x.id)}`),
+      ...page(`/agents?open=${encodeURIComponent(x.id)}&claim=1`),
     });
   }
   const byWs = new Map();
