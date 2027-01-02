@@ -4,8 +4,13 @@ import {
   idle,
   promptFallback,
   promptMissedLong,
+  noteBoxWords,
 } from "./busy-reason.js";
-export { busyReasonOf, promptFallback } from "./busy-reason.js";
+export {
+  bellHeldForWords,
+  busyReasonOf,
+  promptFallback,
+} from "./busy-reason.js";
 export { agentDialogKind, agentScreenShowsDialog } from "./screen-dialog.js";
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
@@ -16,12 +21,16 @@ import {
   pressedThenChanged,
   resumes,
   keepTyped,
-  holdsOurs,
   settledScreen,
   screenOf,
   tookItLate,
   onlyOurs,
-  ownTextShown,
+  holdsOthersPaste,
+  sentByPerson,
+  personSentIt,
+  boxIsOurs,
+  recallOwn,
+  writeTyped,
   recallTyped,
   takePressedThrough,
   settleOwnText,
@@ -161,6 +170,7 @@ export async function sendFirstInstruction(
     held?: () => boolean;
     deliveryId?: string;
     lenient?: boolean;
+    personSent?: (c: HostClient) => Promise<boolean | "hold">;
   } = {},
 ): Promise<boolean> {
   const lax = (c: TypingCheck): TypingCheck =>
@@ -174,7 +184,7 @@ export async function sendFirstInstruction(
     const rt = getRuntime(runtime);
     const dir = d.stateDir();
     const forget = () => keepTyped(dir, sessionId, undefined);
-    let left = recallTyped(dir, sessionId);
+    let left = await recallOwn(c, dir, sessionId);
     let retyped = 0;
     let resume = resumes(left, text);
     const look = (s: string): TypingCheck =>
@@ -183,6 +193,8 @@ export async function sendFirstInstruction(
         : freshCheck(s, rt, left ? text : "", o.lenient);
     const seen = await settledScreen(c, sessionId, { quiet, max }, look);
     if (!seen) return false;
+    const taken = await o.personSent?.(c);
+    if (taken) return taken === true;
     let { said, check } = seen;
     if (resume && check === "not_at_prompt") {
       resume = false;
@@ -207,6 +219,7 @@ export async function sendFirstInstruction(
         said,
         check,
         forget,
+        keep: (x) => keepTyped(dir, sessionId, x),
         held: o.held,
         mayRetype: retypeGate(d, sessionId, left, (r) => agentTurnBusy(d, r)),
       });
@@ -236,8 +249,7 @@ export async function sendFirstInstruction(
     if (!resume) {
       if (heldBeforeText(await screenOf(c, sessionId), look, rt, o))
         return false;
-      c.write(sessionId, Buffer.from(b.body, "utf-8"));
-      keepTyped(dir, sessionId, {
+      await writeTyped(c, dir, sessionId, b.body, {
         text,
         at: Date.now(),
         footer,
@@ -255,7 +267,8 @@ export async function sendFirstInstruction(
       o.onDialog?.();
       return false;
     }
-    if (typed !== "ok") {
+    const theirs = await holdsOthersPaste(c, dir, sessionId, now, resume, rt);
+    if (typed !== "ok" || theirs) {
       o.onNotAtPrompt?.();
       return false;
     }
@@ -368,10 +381,12 @@ export async function inputState(
     let out = "";
     let sid = rec.session.id;
     let readAt = 0;
+    let typedAt: string | undefined;
     try {
       const s = sessionOf(await c.list(), rec);
       live = Boolean(s && !s.exited);
       if (s) sid = s.ref.id;
+      typedAt = s?.writeId;
       if (live && s) {
         readAt = Date.now();
         out = (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8");
@@ -412,22 +427,15 @@ export async function inputState(
     if (turn === true) return busy(id, "turn");
     if (turn === null && !(await outputQuiet(d, rec.session.id, quietMs)))
       return busy(id, "recent_output");
-    const left = recallTyped(d.stateDir(), sid);
-    const ours =
-      !!left &&
-      (holdsOurs(out, left) ||
-        ownTextShown(left, out, getRuntime(rec.runtime)));
+    const rt = getRuntime(rec.runtime);
+    const ours = boxIsOurs(d.stateDir(), sid, out, rt, typedAt);
+    const words = noteBoxWords(id, !ours && inputLineWords(out, rt, true));
     if (screen !== "ok" && o.promptCheck !== false && !ours) {
       notAtPrompt.add(id);
       if (promptMissedLong(id) && turn === false) return fallBackToIdle(id);
       return busy(id, "not_at_prompt");
     }
-    if (
-      o.promptCheck !== false &&
-      !ours &&
-      inputLineWords(out, getRuntime(rec.runtime), true) &&
-      !(o.overSocket && turn === false)
-    ) {
+    if (o.promptCheck !== false && words && !(o.overSocket && turn === false)) {
       notAtPrompt.add(id);
       return busy(id, "not_at_prompt");
     }
@@ -686,6 +694,7 @@ export async function typeIntoAgent(
       }
       if (opts?.deliveryId && takePressedThrough(sid, opts.deliveryId))
         return true;
+      if (sentByPerson(d.stateDir(), sid, text, rec)) return true;
       let heldByDraft = false;
       const replaced = () => readRecord(d.stateDir(), id)?.recordId !== born;
       const lenient = promptFallback(id);
@@ -697,6 +706,7 @@ export async function typeIntoAgent(
         quietMs: 1500,
         maxMs: 10_000,
         lenient,
+        personSent: (c) => personSentIt(c, d.stateDir(), sid, text, rec),
         held: () => (heldByDraft = draftPending(sid)) || replaced(),
         ...(opts?.onGaveUp ? { onGaveUp: opts.onGaveUp } : {}),
         ...(opts?.deliveryId ? { deliveryId: opts.deliveryId } : {}),

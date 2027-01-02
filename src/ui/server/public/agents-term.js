@@ -1,5 +1,6 @@
 import { paintBar } from "/agents-bar.js";
 import { CLI, agentPath, esc, rowOf, st, t } from "/agents-core.js";
+import { paneName } from "/agents-rows.js";
 import { FOLLOW_FOR_MS, forgetPty, refresh } from "/agents-data.js";
 import { csrf, cssVar, focusTerm } from "/agents-layout.js";
 import { brokenUrl, editorUrl, findPaths, isMac, isWebUrl, linkModifier, webLinkWait } from "/term-input.js";
@@ -186,6 +187,15 @@ function remeasure(p) {
   refit(p);
 }
 
+function termLoadHtml(p) {
+  if (!p.termLoad) return "";
+  const r = rowOf(p.id);
+  const name = r ? paneName(r) : p.label || p.id;
+  if (p.termLoad === "retrying")
+    return `<span class="agload" data-term-load="${esc(p.termLoad)}"><span class="ag-recon" role="status">${esc(t("peek.connecting", { name }))}</span></span>`;
+  return `<span class="agload" data-term-load="${esc(p.termLoad)}"><span class="ag-recon" role="status">${esc(t("peek.noConnect", { name }))}</span><button type="button" class="den-btn sm" data-act="retry-term">${esc(t("peek.retry"))}</button></span>`;
+}
+
 function reconnectHtml(p) {
   const s = p.recon;
   const btn = `<button type="button" class="den-btn sm" data-act="reconnect">${esc(t("ag.reconnect"))}</button>`;
@@ -222,7 +232,7 @@ function holdDial(p) {
 }
 
 function connect(p) {
-  if (p.closed || p.leaving) return;
+  if (p.closed || p.leaving || !p.term) return;
   p.conn ??= termPane({
     id: p.id,
     view: () => paneView(p.id),
@@ -550,4 +560,4 @@ function pathAnchor(p, e) {
   return a;
 }
 
-export { EDITOR_NAMES, MAX_ASK, MIN_COLS, MIN_ROWS, PANE_WORDS, PERSON_INPUT_MS, SOFT_NEWLINE_DEFAULT, VIEWS_KEY, claimSize, connect, copyPath, downloadPath, follow, followPty, holdDial, keepInTab, linkHint, markSize, newViewId, openPath, openWeb, outOfStep, paintFollow, paneShown, paneText, paneView, pathAnchor, pathLinks, personTyped, loadWebLinks, providePathLinks, reconnectHtml, refit, remeasure, send, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb };
+export { EDITOR_NAMES, MAX_ASK, MIN_COLS, MIN_ROWS, PANE_WORDS, PERSON_INPUT_MS, SOFT_NEWLINE_DEFAULT, VIEWS_KEY, claimSize, connect, copyPath, downloadPath, follow, followPty, holdDial, keepInTab, linkHint, markSize, newViewId, openPath, openWeb, outOfStep, paintFollow, paneShown, paneText, paneView, pathAnchor, pathLinks, personTyped, loadWebLinks, providePathLinks, reconnectHtml, refit, remeasure, termLoadHtml, send, sendSize, softNewlineOf, dropPendingWeb, takePendingWeb };

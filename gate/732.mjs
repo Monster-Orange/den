@@ -13,6 +13,8 @@ const JOB_S = 270;
 const SEEN_MS = 20000;
 const TYPED_MS = 30000;
 const HOLD_MS = 15000;
+const TURN_MS = 20000;
+const SETTLE_MS = 3000;
 const BUSY = "the agent is busy with a turn";
 const PROMPT = "\\u001b[2J\\u001b[H> ";
 
@@ -45,6 +47,14 @@ function heldReason(ctx, id) {
   return q.map((r) => r?.held_reason).find((x) => typeof x === "string") ?? "";
 }
 
+function openTurn(ctx, id) {
+  const f = parse(ctx.readBed("state:hub/deliveries-seen.json"));
+  return f?.held?.active?.[id] ?? null;
+}
+
+const times = (text, mark) =>
+  typeof text === "string" ? text.split(mark).length - 1 : null;
+
 function sessionOf(ctx, id) {
   return parse(ctx.readBed(`state:agents/${id}.json`))?.session?.id ?? null;
 }
@@ -75,6 +85,7 @@ async function restartProbe(ctx, id) {
     status: r?.status ?? null,
     code: b.code ?? null,
     job: b.job ?? null,
+    pending: b.pending ?? null,
   };
 }
 
@@ -103,6 +114,28 @@ async function endTurn(ctx, a, id, text) {
     last_assistant_message: text,
   });
   a.print(PROMPT);
+}
+
+async function startTurn(ctx, a, id, text) {
+  const ok = await append(ctx, a, id, {
+    type: "user",
+    timestamp: new Date().toISOString(),
+    message: { role: "user", content: text },
+  });
+  a.print("✻ Working…");
+  return ok;
+}
+
+async function answer(ctx, a, id, comment) {
+  const mine = () => {
+    const open = openTurn(ctx, id);
+    return open?.ids?.includes(comment) ? open : null;
+  };
+  const started = await startTurn(ctx, a, id, "read the comment");
+  const busyMs = await ctx.until(() => mine()?.sawBusy === true, TURN_MS);
+  await endTurn(ctx, a, id, "Read the comment.");
+  const overMs = await ctx.until(() => !mine(), TURN_MS);
+  return { started, busyMs, overMs };
 }
 
 async function post(ctx, s, token, text) {
@@ -177,13 +210,9 @@ export async function run(ctx, s) {
   r.delivery1 = r.id1 ? await ctx.hub.delivery(r.id1).catch(() => null) : null;
 
   if (!r.transcript) return r;
+  r.turn1 = await answer(ctx, a, s.id, r.id1);
   await ctx.sleep(2000);
-  r.turnStarted = await append(ctx, a, s.id, {
-    type: "user",
-    timestamp: new Date().toISOString(),
-    message: { role: "user", content: "check the log again" },
-  });
-  a.print("✻ Working…");
+  r.turnStarted = await startTurn(ctx, a, s.id, "check the log again");
   await ctx.sleep(1500);
   const t2 = `g732busy-${Date.now()}`;
   const since2 = Date.now();
@@ -198,12 +227,21 @@ export async function run(ctx, s) {
   const left = HOLD_MS - (Date.now() - since2);
   if (left > 0) await ctx.sleep(left);
   r.typedWhileBusy = ((await typedOf(a, since2)) ?? "").includes(t2);
-  r.probe2 = await restartProbe(ctx, s.id);
+  r.probeMid = await restartProbe(ctx, s.id);
   await endTurn(ctx, a, s.id, "Checked it.");
   r.typed2Ms = await ctx.until(
     async () => ((await typedOf(a, since2)) ?? "").includes(t2),
     TYPED_MS,
   );
+  r.turn2 = await answer(ctx, a, s.id, r.id2);
+  await ctx.until(async () => {
+    r.probe2 = await restartProbe(ctx, s.id);
+    r.probe2First ??= r.probe2;
+    return r.probe2.code === "job_running";
+  }, SEEN_MS);
+  await ctx.sleep(SETTLE_MS);
+  r.typed2Times = times(await typedOf(a, since2), t2);
+  r.sameSession2 = !!r.session && sessionOf(ctx, s.id) === r.session;
   ctx.log?.(`732: ${JSON.stringify(r)}`);
   return r;
 }
@@ -268,17 +306,27 @@ export function expect(res) {
       detail:
         "the stub wrote no conversation file, so no turn could be started",
     };
-  else
+  else {
+    const asked =
+      r.probeMid?.code === "job_running" ||
+      (r.probeMid?.status === 202 && r.probeMid.pending === true);
     row2 = {
       clause: clauses[1],
       ok:
+        r.turn1?.busyMs != null &&
+        r.turn1.overMs != null &&
         r.turnStarted === true &&
         !!r.id2 &&
         r.typedWhileBusy === false &&
         r.reason === BUSY &&
         r.typed2Ms != null &&
-        r.probe2?.code === "job_running",
-      detail: `turn started ${r.turnStarted}; comment ${r.id2}: typed while mid-turn ${r.typedWhileBusy}; Den's held reason ${JSON.stringify(r.reason)} (${r.reasonMs} ms); job still seen ${r.probe2?.code}; typed after the turn ended ${r.typed2Ms} ms`,
+        r.typed2Times === 1 &&
+        asked &&
+        r.probe2?.status === 409 &&
+        r.probe2.code === "job_running" &&
+        r.sameSession2 === true,
+      detail: `the first comment's turn ${JSON.stringify(r.turn1 ?? null)}; turn started ${r.turnStarted}; comment ${r.id2}: typed while mid-turn ${r.typedWhileBusy}; Den's held reason ${JSON.stringify(r.reason)} (${r.reasonMs} ms); a restart asked mid-turn ${JSON.stringify(r.probeMid ?? null)}; typed after the turn ended ${r.typed2Ms} ms, ${r.typed2Times} time(s); its turn ${JSON.stringify(r.turn2 ?? null)}; a restart asked then ${JSON.stringify(r.probe2 ?? null)}, at first ${JSON.stringify(r.probe2First ?? null)}; same session ${r.sameSession2}`,
     };
+  }
   return [row1, row2, row3];
 }
