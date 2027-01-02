@@ -15,6 +15,7 @@ import {
   askPerson,
   RESTART_NEXT,
   UPDATE_NEXT,
+  selfUpdatesNote,
   updateWaitingScoped,
   projectMcpProject,
 } from "./approval-ask.js";
@@ -176,7 +177,7 @@ export const APPROVAL_TOOLS: DenTool[] = [
     name: "den_update",
     title: "Update Den",
     description:
-      "Update this Den to another version from npm (`latest` by default, or one like 0.4.44), then restart on it. Den saves the pin, installs, runs the new version's doctor (Den's line when it is back says what it found, and so do the doctor results in release_status, or in status with Releases off), and restarts; if the new version isn't up in time it rolls back by itself and tells you why. Only for a Den installed from npm in the distribution; a Den run from a checkout is updated with git. When Den is up again it types \"Server is back on <version> (pid …)\" to you: end your turn after this call. With server_agent.self_update: auto your own ask runs at once; with ask (the default) it is held for the person. A project's agent's ask is always held for a person's Allow." + // words-ok: SRV-1's own line
+      "Update this Den to another version from npm (`latest` by default, or one like 0.4.44), then restart on it. Den saves the pin, installs, runs the new version's doctor (Den's line when it is back says what it found, and so do the doctor results in release_status, or in status with Releases off), and restarts; if the new version isn't up in time it rolls back by itself and tells you why. Only for a Den installed from npm in the distribution; a Den run from a checkout is updated with git. When Den is up again it types \"Server is back on <version> (pid …)\" to you: end your turn after this call. With server_agent.self_update: auto your own ask runs at once; with ask (the default) it is held for the person. A project's agent's ask is held for a person's Allow, except for `latest` on an install that updates itself: Den says so, and nothing is held." + // words-ok: SRV-1's own line
       HELD,
     action: true,
     shape: {
@@ -203,6 +204,8 @@ export const APPROVAL_TOOLS: DenTool[] = [
         `Den stopped answering after the ask: if it was allowed, Den is updating and restarting. ${UPDATE_NEXT}`,
         ctx.scope ? updateWaitingScoped : undefined,
       );
+      const own = selfUpdatesNote(r);
+      if (own) return own;
       return typeof r === "string"
         ? r
         : { ...(r as object), next: UPDATE_NEXT };

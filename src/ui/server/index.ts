@@ -1479,6 +1479,12 @@ import {
   tellEveryoneBack,
   writeRestartMarker,
 } from "../../updates/server-restart.js";
+import {
+  pinNeedsNoBell,
+  readUpdateAllowWaitMs,
+  selfUpdates,
+} from "../../updates/self-update.js";
+import { updateProblem } from "../../updates/den-update.js";
 import type { Approval, ApprovalQueue } from "../../approvals/approvals.js";
 import { serverHeldEnds } from "../../approvals/decision-notice.js";
 import { processPathRules } from "../../projects/onboard-reads.js";
@@ -4385,6 +4391,7 @@ function approvalDeps(): ApprovalDeps {
     restartDen: heldRestart(PORT, serverLog),
     installPersonal: isPersonalInstall,
     denVersion: () => engineVersion() ?? null,
+    selfUpdates: installSelfUpdates,
     holdForPerson: (action, card, agent) => holdForPerson(action, card, agent),
     updateDen: async (version, reason, asked, o) => {
       const u = await import("../../updates/den-update.js");
@@ -5090,6 +5097,7 @@ async function pinBellNotice(
     const store = notificationDeps().store;
     const subject = "record:den-pin";
     store.withdraw(subject, "service");
+    if (pinNeedsNoBell(step, installSelfUpdates())) return;
     store.add({
       kind: "service",
       subject,
@@ -5108,6 +5116,13 @@ function projectPolicy(ws: string) {
   return Object.hasOwn(all, ws)
     ? readPolicySetting(all[ws].approvals, `workspaces.${ws}.approvals`)
     : undefined;
+}
+function installSelfUpdates(): boolean {
+  return selfUpdates({
+    config: readServerAgentConfig,
+    problem: () =>
+      updateProblem(getDistRoot(), getEngineRoot(), ENGINE_PACKAGE),
+  });
 }
 function selfUpdateAuto(): boolean {
   try {
@@ -10633,11 +10648,12 @@ function startUpdateCheck(): void {
   let updating = false;
   const agentWaitWhy = async (
     pastPerson: boolean,
+    pastAllow = false,
   ): Promise<UpdateWait | null> => {
     const w = attentionWaiting().get(SERVER_AGENT_ID);
     const onPerson = w === "permission" || w === "asked";
     if (onPerson && !pastPerson) return w;
-    if (approvals?.queue.pending().length) return "approval";
+    if (!pastAllow && approvals?.queue.pending().length) return "approval";
     if (onPerson) return null;
     const ops = await import("../../agents/agent-ops.js");
     const { webDeps } = await import("../../agents/agent-routes.js");
@@ -10647,6 +10663,7 @@ function startUpdateCheck(): void {
   };
   const updateWaitWhy = async (
     pastPerson = false,
+    pastAllow = false,
   ): Promise<UpdateWait | null> => {
     if (updating) return "updating";
     const u = await import("../../updates/den-update.js");
@@ -10657,7 +10674,7 @@ function startUpdateCheck(): void {
       Date.now() - Date.parse(last.at) < 60 * 60_000
     )
       return "updating";
-    return agentWaitWhy(pastPerson);
+    return agentWaitWhy(pastPerson, pastAllow);
   };
   const tick = async (): Promise<void> => {
     if (busy) return;
@@ -10695,6 +10712,8 @@ function startUpdateCheck(): void {
         idle: async () => (await updateWaitWhy()) === null,
         waitWhy: () => updateWaitWhy(),
         waitPast: () => updateWaitWhy(true),
+        waitPastAllow: (pastPerson) => updateWaitWhy(pastPerson, true),
+        allowWaitMs: readUpdateAllowWaitMs,
         security: (version) =>
           u.npmViewSecurity(
             u.npmCommand(),
@@ -10826,7 +10845,7 @@ function startUpdateCheck(): void {
               /* empty */
             }
             await holdRestart({
-              waitWhy: () => agentWaitWhy(!!opts?.security),
+              waitWhy: () => agentWaitWhy(!!opts?.security, !!opts?.pastAllow),
               maxMs,
               keepAlive,
               log: (line) => {

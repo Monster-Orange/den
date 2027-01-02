@@ -199,6 +199,14 @@ export const RESTART_NEXT =
 export const updateWaitingScoped = (id: string): string =>
   `Held for a person's Allow: Den is not updated until a person Allows it in Den's browser (the Allow dialog, and Needs you in the bell) (request ${id}). Carry on with other work: Den types their decision to you when they answer, so don't poll (approval_check reads it). Once it is allowed, Den updates, restarts and tells you when it is back.`;
 
+export function selfUpdatesNote(r: unknown): { note: string } | null {
+  const a = (r as { result?: { selfUpdates?: unknown; note?: unknown } } | null)
+    ?.result;
+  return a?.selfUpdates === true && typeof a.note === "string"
+    ? { note: a.note }
+    : null;
+}
+
 export const UPDATE_NEXT =
   'End your turn now. When Den is back it types "Server is back on <version> (pid …)" to you. On the new version Den commits and pushes the new pin (package.json, package-lock.json) itself; commit it yourself only when server_agent.pin_commit is off. If Den says it rolled back, commit nothing and tell your person why.'; // words-ok: SRV-1's own line, for the agent
 

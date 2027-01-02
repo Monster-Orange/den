@@ -53,6 +53,7 @@ import {
   uiRestartWaitSeconds,
 } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
+import { slotHolders } from "./worker-end.js";
 import { noteCapsHeld } from "../notifications/cap-bell.js";
 import { product } from "../shared/product.js";
 import { recordAction } from "../logs-audit/audit.js";
@@ -280,6 +281,7 @@ async function refreshAndReport(
       return holds.map((h) => h.agent);
     },
     waitMs: waitS * 1000,
+    slotHolders: (ids) => slotHolders(d.env, ids),
     cutNote: note ? HOST_RESTART_NOTE : null,
     resume: (id, n) => resumeAfterHostRestart(d, id, n, sendNotice),
     reregister: reregisterLoginItems,

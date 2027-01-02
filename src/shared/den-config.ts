@@ -1084,6 +1084,7 @@ export interface ServerAgentConfig {
   security_update_skips_questions?: boolean;
   security_update_skips_busy?: boolean;
   update_restart_wait_seconds?: number;
+  update_allow_wait_minutes?: number;
 }
 
 export interface ResolvedServerAgentConfig extends RoleInfo {

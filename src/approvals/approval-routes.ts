@@ -60,6 +60,7 @@ export type HeldCheck =
       category?: SettingCategory;
       ownMode?: { agent: string; mode: string }[];
       choices?: string[];
+      answered?: Record<string, unknown>;
     }
   | { ok: false; error: string };
 
@@ -372,6 +373,20 @@ export async function askHeld(
       principalOf(req),
     );
     return refused(400, "invalid_args", checked.error);
+  }
+  if (agent && checked.answered) {
+    recordAction(
+      auditActorOf(req),
+      {
+        verb: "approval-ask",
+        detail: `${action}: ${checked.summary}: answered, nothing held`,
+      },
+      principalOf(req),
+    );
+    return {
+      status: 200,
+      body: { ok: true, state: "done", result: checked.answered },
+    };
   }
   const stored = { ...checked.args };
   for (const k of checked.choices ?? []) delete stored[k];

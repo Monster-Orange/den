@@ -6,6 +6,7 @@ import type { PinStep } from "./pin-commit.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import type { UpdateTick } from "./update-check-state.js";
 import { UPDATE_WAIT_CHECKS_DEFAULT } from "../shared/den-config.js";
+import { allowWait } from "./self-update.js";
 
 export {
   firstCheckDelay,
@@ -276,6 +277,9 @@ export interface UpdateCheckDeps {
   waitWhy?(): Promise<UpdateWait | null>;
   waitWhat?(): WaitDetail | null;
   waitPast?(): Promise<UpdateWait | null>;
+  waitPastAllow?(pastPerson: boolean): Promise<UpdateWait | null>;
+  allowWaitMs?(): number;
+  now?(): number;
   security?(version: string): Promise<boolean | null>;
   securitySkipsQuestions?(): boolean;
   securitySkipsBusy?(): boolean;
@@ -297,7 +301,7 @@ export interface UpdateCheckDeps {
   update(
     version: string,
     reason: string,
-    opts?: { security: boolean },
+    opts?: { security: boolean; pastAllow?: true },
   ): Promise<{
     ok: boolean;
     error?: string;
@@ -391,6 +395,10 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
   let personPasses = 0;
   let noted = true;
   let turnRead = false;
+  const allows = allowWait(
+    () => d.allowWaitMs?.() ?? Infinity,
+    () => (d.now ?? Date.now)(),
+  );
   const waitWhy = async (): Promise<UpdateWait | null> => {
     turnRead = false;
     if (!d.waitWhy) return (await d.idle().catch(() => false)) ? null : "busy";
@@ -576,6 +584,8 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
       }
       let wait = await waitWhy();
       let past: "asked" | "permission" | null = null;
+      let crossed: "asked" | "permission" | null = null;
+      let pastAllow = false;
       if (
         (wait === "asked" || wait === "permission") &&
         d.waitPast &&
@@ -585,7 +595,16 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
         const was = wait;
         wait = await waitPast(d.waitPast);
         if (!wait) past = was;
+        else if (wait === "approval") crossed = was;
       }
+      if (wait === "approval") {
+        if (d.waitPastAllow && allows.over(want)) {
+          const read = d.waitPastAllow;
+          wait = await waitPast(() => read(crossed !== null));
+          pastAllow = wait !== "approval";
+          if (pastAllow) past = crossed;
+        }
+      } else if (wait !== "asked" && wait !== "permission") allows.reset();
       let pastTurn = false;
       if (wait === "busy" && turnRead && skipsBusy() && (await marked(want))) {
         wait = null;
@@ -638,9 +657,16 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
         d.log?.(
           `update check: Den ${want} is a security release: it updates while ${WAIT_TEXT.busy}; the restart waits for the turn to end`,
         );
+      if (pastAllow)
+        d.log?.(
+          `update check: Den ${want} doesn't wait longer for a pending Allow (server_agent.update_allow_wait_minutes); the request is kept`,
+        );
       const security = !!past || pastTurn;
       const r = await d
-        .update(want, reason, { security })
+        .update(want, reason, {
+          security,
+          ...(pastAllow ? { pastAllow: true as const } : {}),
+        })
         .catch((e: unknown) => ({
           ok: false,
           error: e instanceof Error ? e.message : String(e),
