@@ -212,6 +212,101 @@ describe("issue 3231: after a No, Den leaves the agent down", () => {
   }, 30_000);
 });
 
+describe("issue 3640: an agent resumed with an old conversation", () => {
+  const RULE = "\u2500".repeat(60);
+  const BOX = `${RULE}\r\n\u276f \r\n${RULE}\r\n  ? for shortcuts\r\n`;
+  const QUOTE =
+    "\x1b[2J\x1b[H\u23fa Claude Code asks:\r\n\r\n" +
+    "  Do you trust the files in this folder?\r\n" +
+    "  \u276f 1. Yes, proceed\r\n    2. No, exit\r\n\r\n" +
+    BOX;
+
+  async function resumed(r: Rig, screen: string) {
+    const { p, d } = await asking(r);
+    p.emit(`\x1b[2J\x1b[H${BOX}`);
+    const dir = path.join(r.dir, "claude-config", "projects", "-work-north");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, `${rec(r).resumeToken}.jsonl`), "{}\n");
+    r.deps.stopWaitMs = 3_000;
+    const kill = p.kill.bind(p);
+    p.kill = (sig: string) => {
+      kill(sig);
+      setTimeout(() => p.exit(143), 5);
+    };
+    expect(await agents(r, "stop", ID)).toBe(0);
+    await settle(50);
+    expect(await agents(r, "resume", ID)).toBe(0);
+    const p2 = r.made[r.made.length - 1];
+    expect(p2).not.toBe(p);
+    expect(p2.args).toContain("--resume");
+    p2.emit(screen);
+    await settle();
+    return { p: p2, d };
+  }
+
+  it("stopped at the question: its row and the bell say so, until a Yes", async () => {
+    const r = await rig();
+    const { p, d } = await resumed(r, TRUST);
+    expect((await ops.trustTick(d)).map((e) => e.kind)).toEqual(["waiting"]);
+    expect((await jsonRow(r)).trustWait).toBe(true);
+    expect((await listedRow(r)).waitingWhy).toBe("trust");
+    expect(bell(r).map((n) => (n.msg as { key: string }).key)).toEqual([
+      "bell.m.trust",
+    ]);
+    expect(await ops.trustTick(d)).toEqual([]);
+    p.emit(QUOTE);
+    await settle();
+    expect((await ops.trustTick(d)).map((e) => e.kind)).toEqual(["answered"]);
+    expect((await jsonRow(r)).trustWait).toBeUndefined();
+    expect(bell(r)).toHaveLength(0);
+  }, 30_000);
+
+  it.each([
+    ["seen waiting first", true],
+    ["before any look", false],
+  ])(
+    "after a No, %s: its row and the bell say why, and it stays down",
+    async (_name, look) => {
+      const r = await rig();
+      const { p, d } = await resumed(r, TRUST);
+      if (look) await ops.trustTick(d);
+      p.exit(1);
+      await settle();
+      const n = r.made.length;
+      expect(await ops.exitTick(d, new Date(Date.now() + 10_000))).toEqual([]);
+      expect((await ops.trustTick(d)).map((e) => e.kind)).toEqual(["declined"]);
+      expect((await jsonRow(r)).trustDeclined).toBe(true);
+      expect(bell(r).map((x) => (x.msg as { key: string }).key)).toEqual([
+        "bell.m.trustDeclined",
+      ]);
+      expect(r.made.length).toBe(n);
+    },
+    30_000,
+  );
+
+  it("a conversation that only quotes the question isn't waiting, nor declined when it ends", async () => {
+    const r = await rig();
+    const { p, d } = await resumed(r, QUOTE);
+    expect(await ops.trustTick(d)).toEqual([]);
+    expect((await jsonRow(r)).trustWait).toBeUndefined();
+    p.exit(1);
+    await settle();
+    expect(await ops.trustTick(d)).toEqual([]);
+    expect((await jsonRow(r)).trustDeclined).toBeUndefined();
+    expect(bell(r)).toHaveLength(0);
+  }, 30_000);
+
+  it("once it has reached its prompt, its screen isn't read again", async () => {
+    const r = await rig();
+    const { p, d } = await resumed(r, `\x1b[2J\x1b[H${BOX}`);
+    expect(await ops.trustTick(d)).toEqual([]);
+    p.emit(TRUST);
+    await settle();
+    expect(await ops.trustTick(d)).toEqual([]);
+    expect((await jsonRow(r)).trustWait).toBeUndefined();
+  }, 30_000);
+});
+
 describe("issue 659: the words, in en, es and ja", () => {
   const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
   function catalogs(): Record<string, Record<string, string>> {
