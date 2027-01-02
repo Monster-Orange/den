@@ -9,6 +9,8 @@ const cfg = {
   onClose: null,
 };
 let entries = [];
+let settled = false;
+let pending = null;
 let showAll = false;
 let frame = null;
 let waiting = false;
@@ -35,19 +37,29 @@ export function changelogView(list, all) {
 }
 
 export function setEntries(list) {
+  const empty = !entries.length;
   entries = Array.isArray(list) ? list : [];
+  settled = true;
+  if (empty && frame?.dialog.open) renderBody();
 }
 export function getEntries() {
   return entries;
 }
 
-export async function loadWhatsNew() {
+async function load() {
   try {
     setEntries(cfg.changelog ? await cfg.changelog() : []);
   } catch {
     setEntries([]);
   }
   return entries;
+}
+
+export function loadWhatsNew() {
+  pending ??= load().finally(() => {
+    pending = null;
+  });
+  return pending;
 }
 
 export function ensureWhatsNew() {}
@@ -160,7 +172,9 @@ export function renderBody() {
   const body = document.getElementById("cl-body");
   if (!body) return;
   if (!entries.length) {
-    body.innerHTML = `<p class="cl-none">${escT("kit.whatsnew.none")}</p>`;
+    const loading = !settled && cfg.changelog;
+    const key = loading ? "kit.dn.loading" : "kit.whatsnew.none";
+    body.innerHTML = `<p class="cl-none" role="status">${escT(key)}</p>`;
     return;
   }
   const view = changelogView(entries, showAll);
@@ -371,6 +385,7 @@ export function openWhatsNew() {
     return;
   }
   showAll = false;
+  if (!settled && cfg.changelog) void loadWhatsNew();
   if (!frame) makeFrame();
   renderBody();
   const d = frame.dialog;

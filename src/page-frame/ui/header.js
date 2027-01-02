@@ -152,6 +152,15 @@ export function copyToClipboard(text) {
   return copyText(text);
 }
 
+async function inAgentView() {
+  try {
+    const r = await fetch("/api/session", { cache: "no-store" });
+    return !!(await r.json())?.view;
+  } catch {
+    return false;
+  }
+}
+
 export async function initChangelog() {
   if (apiOff()) return;
   ensureWhatsNew();
@@ -180,8 +189,9 @@ export async function initChangelog() {
   }
 
   if (latest?.version && lastSeen !== latest.version) {
+    const look = await inAgentView();
     DenUI.version.unread(true);
-    window.openChangelog();
+    if (!look) window.openChangelog();
   }
 }
 

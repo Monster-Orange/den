@@ -96,11 +96,15 @@ function viewLink(next: string): Promise<string> {
   });
 }
 
-async function open(e: (typeof ENGINES)[number]): Promise<Page> {
+async function open(
+  e: (typeof ENGINES)[number],
+  notesUnseen = false,
+): Promise<Page> {
   const ctx = await browsers[e]!.newContext({
     viewport: { width: 1280, height: 900 },
     reducedMotion: "reduce",
   });
+  if (notesUnseen) return ctx.newPage();
   await seeWhatsNew(ctx, s!.base);
   await ctx.addInitScript(() => {
     document.addEventListener("DOMContentLoaded", () => {
@@ -122,11 +126,12 @@ function viewPage(
   e: (typeof ENGINES)[number],
   next: string,
   { ready, watch, failed }: Load,
+  { notesUnseen = false } = {},
 ): Promise<{ p: Page; trace: string[] }> {
   return retryUnloaded(
     `the ${e} view of ${next}`,
     async () => {
-      const p = await open(e);
+      const p = await open(e, notesUnseen);
       const trace = tracePage(p);
       watch?.(p);
       try {
@@ -256,11 +261,32 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
           document.documentElement.getAttribute("data-den-view"),
         ),
       ).toBe("read-only");
-      await p.waitForLoadState("networkidle");
       expect(await liveWrites(p, root)).toEqual([]);
       await p.context().close();
     },
   );
+
+  it("What's new doesn't open by itself over the page, and the version still opens it (issue 3641)", async () => {
+    if (!browsers[e] || !s) return;
+    const { p } = await viewPage(
+      e,
+      "/agents",
+      {
+        ready: async (p) => {
+          await p.locator('[data-banner="view"]').waitFor({ timeout: 20_000 });
+          await p.locator("#v-pip").waitFor({
+            state: "visible",
+            timeout: 20_000,
+          });
+        },
+      },
+      { notesUnseen: true },
+    );
+    expect(await p.locator("dialog[open]").count()).toBe(0);
+    await p.click("#version-pill");
+    await p.waitForSelector("#cl-body [data-cl-version]", { timeout: 10_000 });
+    await p.context().close();
+  });
 
   it("opens a view the browser failed to load once more, with a new link and page, and nothing else", async () => {
     if (!browsers[e] || !s) return;

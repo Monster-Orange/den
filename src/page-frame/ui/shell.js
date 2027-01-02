@@ -3559,7 +3559,7 @@
   var VIEW_KEEP =
     '[role="tab"],[aria-haspopup],[aria-expanded],[aria-controls],' +
     '[data-nav],[data-visit],[data-den-view-ok],input[type="search"],' +
-    '[role="combobox"],[role="searchbox"]';
+    '[role="combobox"],[role="searchbox"],#version-pill';
   function viewLock(root) {
     if (!VIEW || !root || !root.querySelectorAll) return;
     var all = root.querySelectorAll(
