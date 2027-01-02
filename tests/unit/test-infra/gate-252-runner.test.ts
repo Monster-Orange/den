@@ -93,6 +93,20 @@ describe("gate/252.mjs as the bed runs it", () => {
     expect(r.rows?.[0].ok).toBe(true);
   });
 
+  it.each([
+    ["noRowMode", "the row carries no mode"],
+    ["ownRowMode", "another mode once one is chosen"],
+    ["ownRowSource", "another source once one is chosen"],
+    ["backRowMode", "another mode once it follows the project"],
+    ["backRowSource", "another source once it follows the project"],
+  ])("%s (%s): only the live clause fails", (den) => {
+    expect(oks(runGate(den))).toEqual([true, true, true, false]);
+  });
+
+  it("the audit file is trimmed during the run: the new restart rows still count", () => {
+    expect(oks(runGate("trimmedAudit"))).toEqual([true, true, true, true]);
+  });
+
   it("no session at run time, though setup started it: fails, never skipped", () => {
     const r = runGate("noSession");
     expect(oks(r)).toEqual([false, false, true, false]);
