@@ -2,7 +2,8 @@ import { line, reviewLines, type ReviewLine } from "./review-lines.js";
 import { heldOpAction as op, type HeldOp } from "./held-op.js";
 import type { HubAllowDeps } from "./held-op.js";
 import * as host from "./host-held-actions.js";
-import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
+import { UPDATE_SPEC_RE } from "../updates/den-update.js";
+import { updateAskRules } from "../updates/self-update.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import { isPersonal } from "../shared/agents/sandbox-rollout.js";
 import {
@@ -10,10 +11,7 @@ import {
   runClone,
   type GitRunner,
 } from "../projects/repo-clone.js";
-import {
-  isServerScope,
-  SERVER_AGENT_ID,
-} from "../shared/agents/server-agent.js";
+import { isServerScope } from "../shared/agents/server-agent.js";
 import { readPolicySetting, type PolicySetting } from "./approval-policy.js";
 import { workspaceSlug } from "../projects/workspace-name.js";
 import { createHash } from "crypto";
@@ -79,6 +77,7 @@ export interface HeldActionDeps extends host.HostHeldDeps, HubAllowDeps {
   }>;
   installPersonal?: () => boolean;
   denVersion?: () => string | null;
+  selfUpdates?: () => boolean;
   holdForPerson?: (action: string, card: HeldCheck, agent?: string) => void;
   agentCreate?: {
     check: (args: Record<string, unknown>, who?: HeldAsker) => AgentCreateCheck;
@@ -479,17 +478,9 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         return { ok: false, error: "version: latest, or one like 0.4.44" };
       if (!d.updateDen)
         return { ok: false, error: "this Den can't update itself" };
-      const personOnly =
-        isPersonal(d.installPersonal) &&
-        !(
-          who?.agent === SERVER_AGENT_ID &&
-          isServerScope(who.project) &&
-          (version === "latest" ||
-            stableNotOlder(version, d.denVersion?.() ?? null))
-        );
       return {
         ok: true,
-        ...(personOnly ? { personOnly: true as const } : {}),
+        ...updateAskRules(version, who, d),
         args: { version, reason },
         summary: `update Den to ${version} (${reason})`,
         params: { version, reason },

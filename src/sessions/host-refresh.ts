@@ -120,6 +120,8 @@ export async function stopHost(
   return { pid, ended, live };
 }
 
+export const SLOT_WAIT_MS = 2 * 60 * 60_000;
+
 export interface RefreshDeps {
   connectExisting(): Promise<HostClient | null>;
   connect(): Promise<HostClient>;
@@ -131,6 +133,8 @@ export interface RefreshDeps {
   ended?(ids: readonly string[]): Promise<{ agent: string; why: string }[]>;
   checkMs?: number;
   waitMs: number;
+  slotHolders?(running: string[]): string[];
+  slotWaitMs?: number;
   onWait?(w: { why: string; waitMs: number }): void;
   pollMs?: number;
   resume(id: string, note: string | null): Promise<void>;
@@ -167,6 +171,39 @@ async function reregisterLoginItem(d: RefreshDeps): Promise<void> {
       `terminal host: login item not re-registered: ${(e as Error).message}`,
     );
   }
+}
+
+async function waitForAgents(
+  d: RefreshDeps,
+): Promise<{ running: string[]; busy: string[]; waitedMs: number }> {
+  const started = Date.now();
+  let running = await d.running().catch(() => [] as string[]);
+  let busy = await d.busy(running).catch(() => running);
+  const slotMs = d.waitMs + (d.slotWaitMs ?? SLOT_WAIT_MS);
+  const inSlot = (): string[] => {
+    try {
+      return d.slotHolders?.(running) ?? [];
+    } catch {
+      return [];
+    }
+  };
+  let saidSlot = false;
+  for (;;) {
+    const spent = Date.now() - started;
+    const slot = spent < slotMs ? inSlot() : [];
+    if (!slot.length && !(busy.length && spent < d.waitMs)) break;
+    if (slot.length && spent >= d.waitMs && !saidSlot) {
+      saidSlot = true;
+      d.log(
+        `terminal host: ${slot.join(", ")} runs a test that holds a slot: the restart waits for it, at most ${Math.round(slotMs / 60_000)} min`,
+      );
+    }
+    const until = (spent < d.waitMs ? d.waitMs : slotMs) - spent;
+    await new Promise((r) => setTimeout(r, Math.min(d.pollMs ?? 5000, until)));
+    running = await d.running().catch(() => running);
+    busy = await d.busy(running).catch(() => running);
+  }
+  return { running, busy, waitedMs: Date.now() - started };
 }
 
 export async function refreshSessionHost(
@@ -218,20 +255,8 @@ export async function refreshSessionHost(
     /* empty */
   }
 
-  const started = Date.now();
-  let running = await d.running().catch(() => [] as string[]);
-  let busy = await d.busy(running).catch(() => running);
-  while (busy.length && Date.now() - started < d.waitMs) {
-    await new Promise((r) =>
-      setTimeout(
-        r,
-        Math.min(d.pollMs ?? 5000, d.waitMs - (Date.now() - started)),
-      ),
-    );
-    running = await d.running().catch(() => running);
-    busy = await d.busy(running).catch(() => running);
-  }
-  const waitedMs = Date.now() - started;
+  const waited = await waitForAgents(d);
+  const { busy, waitedMs } = waited;
   if (busy.length)
     d.log(
       `terminal host: agents still mid-turn or running a background job they started after ${Math.round(waitedMs / 1000)} s (sessions.host_restart_wait_seconds): ${busy.join(", ")}; restarting anyway`,
@@ -243,7 +268,7 @@ export async function refreshSessionHost(
     live: [],
   };
   let to = 0;
-  running = [...running];
+  const running = [...waited.running];
   const add = (ids: readonly string[]) => {
     for (const id of ids) if (!running.includes(id)) running.push(id);
   };

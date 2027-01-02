@@ -1479,6 +1479,8 @@ import {
   tellEveryoneBack,
   writeRestartMarker,
 } from "../../updates/server-restart.js";
+import { readUpdateAllowWaitMs } from "../../updates/self-update.js";
+import { installSelfUpdates, pinBellNotice } from "./pin-bell.js";
 import type { Approval, ApprovalQueue } from "../../approvals/approvals.js";
 import { serverHeldEnds } from "../../approvals/decision-notice.js";
 import { processPathRules } from "../../projects/onboard-reads.js";
@@ -4385,6 +4387,7 @@ function approvalDeps(): ApprovalDeps {
     restartDen: heldRestart(PORT, serverLog),
     installPersonal: isPersonalInstall,
     denVersion: () => engineVersion() ?? null,
+    selfUpdates: installSelfUpdates,
     holdForPerson: (action, card, agent) => holdForPerson(action, card, agent),
     updateDen: async (version, reason, asked, o) => {
       const u = await import("../../updates/den-update.js");
@@ -5065,7 +5068,7 @@ function pinCommitHeldOp(): import("../../approvals/held-actions.js").HeldOp {
     },
     run: async (a) => {
       const step = await runPinCommit(String(a.version), false);
-      void pinBellNotice(step);
+      void pinBellNotice(step, typingHeldIds);
       const ok =
         step.did === "pushed" ||
         step.did === "pr" ||
@@ -5076,31 +5079,6 @@ function pinCommitHeldOp(): import("../../approvals/held-actions.js").HeldOp {
         : { ok: false, error: JSON.stringify(step) };
     },
   };
-}
-
-async function pinBellNotice(
-  step: import("../../updates/pin-commit.js").PinStep,
-): Promise<void> {
-  try {
-    const { pinBellMessage, pinAgentLine } = await import("../../updates/pin-commit.js");
-    const line = pinAgentLine(step, product().title);
-    if (line) void tellHeldAsker(SERVER_AGENT_ID, line, typingHeldIds).catch(() => undefined);
-    const m = pinBellMessage(step, product().title);
-    if (!m) return;
-    const store = notificationDeps().store;
-    const subject = "record:den-pin";
-    store.withdraw(subject, "service");
-    store.add({
-      kind: "service",
-      subject,
-      scope: "workspace/den-server",
-      text: m.text,
-      msg: { key: m.key, vars: m.vars },
-      link: m.link,
-    });
-  } catch {
-    /* empty */
-  }
 }
 
 function projectPolicy(ws: string) {
@@ -10633,11 +10611,12 @@ function startUpdateCheck(): void {
   let updating = false;
   const agentWaitWhy = async (
     pastPerson: boolean,
+    pastAllow = false,
   ): Promise<UpdateWait | null> => {
     const w = attentionWaiting().get(SERVER_AGENT_ID);
     const onPerson = w === "permission" || w === "asked";
     if (onPerson && !pastPerson) return w;
-    if (approvals?.queue.pending().length) return "approval";
+    if (!pastAllow && approvals?.queue.pending().length) return "approval";
     if (onPerson) return null;
     const ops = await import("../../agents/agent-ops.js");
     const { webDeps } = await import("../../agents/agent-routes.js");
@@ -10647,6 +10626,7 @@ function startUpdateCheck(): void {
   };
   const updateWaitWhy = async (
     pastPerson = false,
+    pastAllow = false,
   ): Promise<UpdateWait | null> => {
     if (updating) return "updating";
     const u = await import("../../updates/den-update.js");
@@ -10657,7 +10637,7 @@ function startUpdateCheck(): void {
       Date.now() - Date.parse(last.at) < 60 * 60_000
     )
       return "updating";
-    return agentWaitWhy(pastPerson);
+    return agentWaitWhy(pastPerson, pastAllow);
   };
   const tick = async (): Promise<void> => {
     if (busy) return;
@@ -10695,6 +10675,8 @@ function startUpdateCheck(): void {
         idle: async () => (await updateWaitWhy()) === null,
         waitWhy: () => updateWaitWhy(),
         waitPast: () => updateWaitWhy(true),
+        waitPastAllow: (pastPerson) => updateWaitWhy(pastPerson, true),
+        allowWaitMs: readUpdateAllowWaitMs,
         security: (version) =>
           u.npmViewSecurity(
             u.npmCommand(),
@@ -10809,7 +10791,7 @@ function startUpdateCheck(): void {
           }
         },
         pinCommit: (version) => runPinCommit(version, true),
-        pinNotice: (s) => void pinBellNotice(s),
+        pinNotice: (s) => void pinBellNotice(s, typingHeldIds),
         update: async (version, reason, opts) => {
           const ap = approvalDeps();
           const a = ap.actions.den_update;
@@ -10826,7 +10808,7 @@ function startUpdateCheck(): void {
               /* empty */
             }
             await holdRestart({
-              waitWhy: () => agentWaitWhy(!!opts?.security),
+              waitWhy: () => agentWaitWhy(!!opts?.security, !!opts?.pastAllow),
               maxMs,
               keepAlive,
               log: (line) => {

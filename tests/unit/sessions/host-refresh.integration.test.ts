@@ -285,6 +285,43 @@ describe("issue 563: the terminal host after an update", () => {
     expect(r.logs.join("\n")).toMatch(/restarting anyway/);
   }, 60_000);
 
+  it("issue 3629: an agent's running test holds a slot: the restart waits for it past the turn limit, then goes", async () => {
+    const { state, socket } = setup();
+    startHost(state, { den: "1.0.0", code: "c1" });
+    (await connectWithin(socket)).close();
+    let holds = true;
+    let sawHostUp = false;
+    const r = rig(state, socket, () => ({ den: "1.0.1", code: "c2", pty: null }), {
+      busy: async () => [],
+      waitMs: 100,
+      pollMs: 50,
+      slotHolders: (ids) => (holds ? ids : []),
+    });
+    const going = refreshSessionHost(r.deps);
+    await new Promise((res) => setTimeout(res, 600));
+    const c = await connectHost(socket);
+    sawHostUp = c.hostPid > 0;
+    c.close();
+    expect(r.resumed).toEqual([]);
+    holds = false;
+    expect(await going).toMatchObject({ did: "restarted" });
+    expect(sawHostUp).toBe(true);
+  }, 60_000);
+
+  it("issue 3629: a slot that never ends doesn't hold the restart for ever", async () => {
+    const { state, socket } = setup();
+    startHost(state, { den: "1.0.0", code: "c1" });
+    (await connectWithin(socket)).close();
+    const r = rig(state, socket, () => ({ den: "1.0.1", code: "c2", pty: null }), {
+      busy: async () => [],
+      waitMs: 100,
+      slotWaitMs: 200,
+      pollMs: 50,
+      slotHolders: (ids) => ids,
+    });
+    expect(await refreshSessionHost(r.deps)).toMatchObject({ did: "restarted" });
+  }, 60_000);
+
   it("a host too old to say what it runs counts as different, and is restarted", async () => {
     const { state, socket } = setup();
     await oldHost(socket);

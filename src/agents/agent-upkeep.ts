@@ -16,7 +16,7 @@ import {
   migrateAgentLinksPaced,
   modeCheck,
   modeRestartDetail,
-  noteNotBackAfterHostRestart,
+  noteNotBack,
   pruneStopped,
   resumeAfterHostRestart,
   rotationTick,
@@ -53,6 +53,7 @@ import {
   uiRestartWaitSeconds,
 } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
+import { slotHolders } from "./worker-end.js";
 import { noteCapsHeld } from "../notifications/cap-bell.js";
 import { product } from "../shared/product.js";
 import { recordAction } from "../logs-audit/audit.js";
@@ -280,6 +281,7 @@ async function refreshAndReport(
       return holds.map((h) => h.agent);
     },
     waitMs: waitS * 1000,
+    slotHolders: (ids) => slotHolders(d.env, ids),
     cutNote: note ? HOST_RESTART_NOTE : null,
     resume: (id, n) => resumeAfterHostRestart(d, id, n, sendNotice),
     reregister: reregisterLoginItems,
@@ -325,12 +327,7 @@ async function refreshAndReport(
     counts: a.counts,
     agents: a.agents,
   });
-  for (const f of r.failed)
-    try {
-      noteNotBackAfterHostRestart(d, f.agent, f.why);
-    } catch (e) {
-      log(`  ⚠ agent ${f.agent}: ${(e as Error).message}`);
-    }
+  noteNotBack(d, r.failed, log);
   try {
     const { notificationDeps } =
       await import("../notifications/notification-service.js");

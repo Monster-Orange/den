@@ -1,3 +1,4 @@
+import type { UpdateWaitsConfig } from "./update-waits-config.js";
 import {
   DEFAULT_MCP_ACTIONS,
   MCP_ACTIONS,
@@ -1072,18 +1073,15 @@ export function readSecurityAutoTargets(
 
 export { MCP_ACTIONS, DEFAULT_MCP_ACTIONS, type McpAction };
 
-export interface ServerAgentConfig {
+export interface ServerAgentConfig extends UpdateWaitsConfig {
   self_update?: "ask" | "auto";
   folder?: string;
   git?: "pr" | "push";
-  update_wait_seconds?: number;
   prompt_check_seconds?: number;
   update_check_minutes?: number;
-  update_wait_checks?: number;
   pin_commit?: "push" | "pr" | "off";
   security_update_skips_questions?: boolean;
   security_update_skips_busy?: boolean;
-  update_restart_wait_seconds?: number;
 }
 
 export interface ResolvedServerAgentConfig extends RoleInfo {

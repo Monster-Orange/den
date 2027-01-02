@@ -4075,7 +4075,8 @@ agents` and `sessions`, the count the Agents page shows, and Doctor.
   kept, with its agents, and the audit says "host kept: code
   unchanged". Agents mid-turn are waited for, up to
   `sessions.host_restart_wait_seconds` (default 900); then it restarts
-  anyway. The agents that were running resume; open terminals end. An
+  anyway. An agent whose test holds a gate slot is waited for up to two
+  hours more, so the restart doesn't cut the run (issue 3629). The agents that were running resume; open terminals end. An
   agent the restart cut mid-turn gets one line as its next input, "Den
   restarted while you were working; check your last step and carry on."
   (`sessions.host_restart_note`, default true). The bell names the
@@ -4168,9 +4169,13 @@ project may take that name.
 - **It updates Den** (0.4.44, `den_update { version, reason }`, the held
   action `den_update`). Held for the person like `den_restart`, under
   the same `server_agent.self_update`. A project's agent may ask too
-  (0.4.83): its ask is always held for a person's Allow in the browser,
+  (0.4.83): its ask is held for a person's Allow in the browser,
   whatever `server_agent.self_update` or the approval policy says, and
-  the answer tells it so; no agent Allows it. Allowed, Den saves the version it
+  the answer tells it so; no agent Allows it. One exception (issue
+  3629): where Den updates itself (`self_update: auto` on the lead,
+  `team_version: auto` on a follower, update checks on), an ask for
+  `latest` is answered "Den updates itself" and nothing is held. A
+  named version is still held. Allowed, Den saves the version it
   runs now, installs `<version>` exactly from npm in the distribution
   (`npm install --save-exact`), runs `doctor --json`, and restarts.
   `version` is `latest` or an exact version such as `0.4.44` (default
@@ -4281,7 +4286,11 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   has one item, "Den's update to X waits: the server agent is waiting on
   your Allow", linked to that agent. After
   `server_agent.update_wait_checks` passes in a row (default 2) it counts
-  as needing you. The update never goes past a pending Allow.
+  as needing you. A pending Allow holds the update for at most
+  `server_agent.update_allow_wait_minutes` (org config, default 60; 0:
+  not at all), counted from the first check that found one (issue 3629).
+  Then Den updates, and the request is still there after the restart.
+  The server agent's own question, prompt or turn still holds it.
 - **A security release doesn't wait on an open question** (issue 562). A
   release whose package.json has `"den": {"security": true}` is a
   security release. Den reads the mark only from npm's version data for
@@ -4290,8 +4299,9 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   release. With `self_update: auto`, a security release updates while
   the server agent waits on its person's question or permission prompt.
   That conversation resumes after the restart, as on any restart. It
-  still never goes past a pending Allow, and never restarts while a turn
-  is working. The bell then says "Den updated for a security fix while
+  still waits for a pending Allow, up to
+  `server_agent.update_allow_wait_minutes`, and never restarts while a
+  turn is working. The bell then says "Den updated for a security fix while
   the server agent was waiting on you; its question is still open".
   `server_agent.security_update_skips_questions` (org config, default
   `true`): `false` makes a security release wait like any other.
@@ -4335,7 +4345,8 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   unset). A push that fails (offline, rejected) keeps the commit. The next
   update check pushes it again, and the bell says it once. A pushed pin
   is one bell item, "Den updated to X: its pin is committed (sha) and
-  pushed". A follower install never commits a pin. `server_agent.pin_commit`
+  pushed", except on an install that updates itself, where an update that
+  worked puts nothing in the bell (issue 3629). A follower install never commits a pin. `server_agent.pin_commit`
   (org config, or the person's choice in Settings, Server, which wins):
   `push` (the default), `pr` or `off`. `pr` commits the pin
   on its own branch, `den/pin-<version>`, without moving the checkout's

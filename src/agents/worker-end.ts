@@ -250,6 +250,18 @@ function gateActorsNow(env: NodeJS.ProcessEnv): string[] {
     .flatMap((e) => (e.actor ? [e.actor] : []));
 }
 
+export function slotHolders(
+  env: NodeJS.ProcessEnv,
+  ids: readonly string[],
+): string[] {
+  const held = new Set(
+    new GateStore({ dir: gateDir(env) })
+      .peekAll()
+      .flatMap((e) => (e.grantedAt && e.actor ? [e.actor] : [])),
+  );
+  return ids.filter((id) => held.has(`agent:${id}`));
+}
+
 function keepFor(d: AgentsResolved, id: string, why: string[]): boolean {
   const now = readRecord(d.stateDir(), id);
   if (now && (now.keptFor ?? []).join() !== why.join()) {
