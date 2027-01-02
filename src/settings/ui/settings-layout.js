@@ -88,7 +88,7 @@ const PLANS = {
   agents: [
     shown(
       "runtimes",
-      /^agents\.(runtimes(\|[^|]+(\|path)?)?$|keep_running\|on)/,
+      /^agents\.(runtimes(\|[^|]+(\|(path|others))?)?$|keep_running\|on)/,
     ),
     shown("howMany", exact("agents.max_concurrent agents.max_subagents")),
     shown("", /^agents\.account_pairs(\||\.|$)/),

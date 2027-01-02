@@ -117,6 +117,23 @@ describe("settings layout: what shows and what is under More (issue 2672)", () =
     ]);
   });
 
+  it("lists each runtime's other copies right under that runtime (issue 3650)", () => {
+    expect(
+      placed(
+        "agents",
+        "agents.runtimes agents.runtimes|claude agents.runtimes|claude|others agents.runtimes|codex agents.runtimes|codex|path agents.runtimes|codex|others agents.runtimes|claude|token",
+      ),
+    ).toEqual([
+      ["agents.runtimes", false, "set.layout.runtimes"],
+      ["agents.runtimes|claude", false, "set.layout.runtimes"],
+      ["agents.runtimes|claude|others", false, "set.layout.runtimes"],
+      ["agents.runtimes|codex", false, "set.layout.runtimes"],
+      ["agents.runtimes|codex|path", false, "set.layout.runtimes"],
+      ["agents.runtimes|codex|others", false, "set.layout.runtimes"],
+      ["agents.runtimes|claude|token", true, "set.layout.signIn"],
+    ]);
+  });
+
   it.each([
     ["access", "access.waiting|approve|0"],
     ["access", "access.waiting|code|0"],
