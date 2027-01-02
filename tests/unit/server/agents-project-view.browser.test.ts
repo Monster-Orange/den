@@ -134,8 +134,9 @@ const listedT = (p: Page) =>
   p.$$eval("#agl [data-shell][data-ws]", (xs) => [
     ...new Set(xs.map((x) => (x as HTMLElement).dataset.ws)),
   ]);
-const openParam = (p: Page) =>
-  (new URL(p.url()).searchParams.get("open") ?? "").split(",").filter(Boolean);
+const openIn = (u: URL) =>
+  (u.searchParams.get("open") ?? "").split(",").filter(Boolean);
+const openParam = (p: Page) => openIn(new URL(p.url()));
 
 async function quiet(state: () => string, ticks: number): Promise<void> {
   let last = state();
@@ -363,6 +364,79 @@ describe("#80: scope wins", () => {
     expect(await toLine(p)).toContain("bo");
     expect(param(p, "front")).toBe(sid.bo);
     expect(openParam(p)).toEqual([sid.bo, sid.cy]);
+    await p.context().close();
+  }, 60_000);
+});
+
+describe("#80: opening another project's agent from elsewhere", () => {
+  const fromPalette = async (p: Page, typed: string, hit: RegExp) => {
+    await p.click("#den-search");
+    await p.fill("#den-pal-q", typed);
+    await p
+      .locator('#den-pal-list li[role="option"]')
+      .filter({ hasText: hit })
+      .click({ timeout: 10_000 });
+  };
+
+  it("⌘K, another project's agent: its project first, then that agent, never the picked project's latest", async () => {
+    if (!browser) return;
+    if (!sid.bo) await run("bo", "south", "2026-11-13T09:05:00.000Z");
+    const p = await open(`/agents?project=south&layout=focus`);
+    await p.waitForSelector('#agl button[data-ws="south"]');
+    await fromPalette(p, "ada", /north \/ .*ada/);
+    await p.waitForURL(
+      (u) => openIn(u).length > 0 && !u.searchParams.has("claim"),
+    );
+    await p.waitForSelector(FRONT_TO);
+    expect(await frontId(p)).toBe(sid.ada);
+    expect(openParam(p)).toEqual([sid.ada]);
+    expect(await listed(p)).toEqual(["north"]);
+    expect(param(p, "project")).toBe("north");
+    await p.click('[data-note="switched"] [data-act="switch-back"]');
+    await p.waitForURL((u) => u.searchParams.get("project") === "south");
+    await p.context().close();
+  }, 60_000);
+
+  it("⌘K, another project's terminal: its project first, then that terminal", async () => {
+    if (!browser) return;
+    const p = await open(`/terminals?project=south&open=${shells.south}`);
+    await p.waitForSelector(`section[data-id="${shells.south}"]`);
+    await fromPalette(p, "terminal north", /Terminals › north \//);
+    await p.waitForSelector(`section[data-id="${shells.north}"]:not([hidden])`);
+    expect(openParam(p)).toEqual([shells.north]);
+    expect(await listedT(p)).toEqual(["north"]);
+    await p.context().close();
+  }, 60_000);
+
+  it("an address nobody just clicked still keeps the picked project", async () => {
+    if (!browser) return;
+    if (!sid.cy) await run("cy", "south", "2026-11-13T09:01:00.000Z");
+    const p = await open(`/agents?project=south&layout=focus&open=${sid.ada}`);
+    await p.waitForSelector(FRONT_TO);
+    expect(await frontId(p)).toBe(sid.cy);
+    expect(param(p, "project")).toBe("south");
+    await p.context().close();
+  }, 60_000);
+
+  it("a service's panel: Open on an agent opens that agent", async () => {
+    if (!browser) return;
+    expect(await s!.settings({ shell: { pins: ["notes"] } })).toBe(200);
+    const p = await open(`/services?project=north`);
+    await p.click('[data-pin="notes"]');
+    const ada = p.locator('[data-agent="ada"]');
+    await ada.waitFor({ state: "attached" });
+    if (!(await ada.isVisible()))
+      await p
+        .locator("details")
+        .filter({ has: ada })
+        .locator("summary")
+        .click();
+    await ada.locator('[data-svx="ag"]').click();
+    await p.waitForURL(/\/agents/);
+    await p.waitForSelector(`section[data-id="${sid.ada}"]:not([hidden])`, {
+      timeout: 10_000,
+    });
+    expect(openParam(p)).toEqual([sid.ada]);
     await p.context().close();
   }, 60_000);
 });

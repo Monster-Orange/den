@@ -2742,7 +2742,8 @@ export async function mountAgentsPage(root) {
       ? rememberedOpen()
       : openFromUrl(location.search);
   st.viewsReady = loadViews();
-  if (q0.get("claim") === "1") {
+  const openedOnPurpose = q0.get("claim") === "1";
+  if (openedOnPurpose) {
     const id = frontAsked || wanted.at(-1);
     st.deliberate = { id: id || "*", at: Date.now() };
     const u = new URL(location.href);
@@ -3083,6 +3084,8 @@ export async function mountAgentsPage(root) {
       return;
     }
   }
+  if (openedOnPurpose && wanted.length === 1 && !st.picked)
+    await switchToProjectOf(rowOf(wanted[0]));
   const panesBox = st.root.querySelector("#agr");
   if (wanted.length) panesBox?.setAttribute("aria-busy", "true");
   try {
