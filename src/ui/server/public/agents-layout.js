@@ -5,7 +5,21 @@ import { paintPhoneScreen } from "/agents-phone.js";
 import { refit } from "/agents-term.js";
 import { PAGE, shownLayout, viewWorkspaces, visibleIds } from "/agents-url.js";
 
-async function loadXterm() {
+const XTERM_RETRY_MS = [1500, 3000];
+
+async function loadXterm(onRetry = () => {}) {
+  for (const ms of XTERM_RETRY_MS) {
+    try {
+      return await loadXtermOnce();
+    } catch {
+      onRetry();
+      await new Promise((done) => setTimeout(done, ms));
+    }
+  }
+  return loadXtermOnce();
+}
+
+async function loadXtermOnce() {
   if (st.xterm) return st.xterm;
   const again = (u) =>
     st.xtermFails

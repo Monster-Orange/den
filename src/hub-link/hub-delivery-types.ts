@@ -30,6 +30,7 @@ export interface DeliveryAgents {
   ): Promise<boolean>;
   holds?(agent: string, once: string): Promise<boolean>;
   route?(agent: string): string | undefined;
+  unseen?: (agent: string) => Promise<boolean>;
   turnEnded?(
     agent: string,
     said: readonly string[],

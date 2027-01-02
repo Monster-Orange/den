@@ -470,6 +470,21 @@ export function footerLength(output: string): number {
   return last ? alnum(screen.slice(last.index + last[0].length)).length : 0;
 }
 
+const BOX_OPENS = /(?:^|\n)[ \t]*[─━╭][^\n]*\n[ \t]*(?:│[ \t]*)?[>❯]/gu;
+const BOX_CLOSES = /\n[ \t]*[─━╰]/u;
+const PASTE_ALONE = /^[\s│|]*\[Pasted text #\d+(?: \+(\d+) lines)?\][\s│|]*$/u;
+
+export function boxShowsPasteOf(screen: string, text: string): boolean {
+  const top = [...screen.matchAll(BOX_OPENS)].pop();
+  if (!top) return false;
+  const box = screen.slice(top.index + top[0].length).split(BOX_CLOSES)[0]!;
+  const more = PASTE_ALONE.exec(box)?.[1];
+  return (
+    PASTE_ALONE.test(box) &&
+    Number(more ?? 0) === text.trimEnd().split(/\r\n|\r|\n/u).length - 1
+  );
+}
+
 export function typedCheck(
   output: string,
   rt: TypingScreen | undefined,
@@ -481,6 +496,7 @@ export function typedCheck(
   const screen = screenText(output);
   const tail = alnum(text).slice(-24);
   if (!tail) return plain;
+  if (plain === "ok" && boxShowsPasteOf(screen, text)) return "ok";
   const seen = alnum(screen);
   const at = seen.lastIndexOf(tail);
   if (at < 0)

@@ -109,7 +109,7 @@ function rig(
 }
 
 describe.each(["busy", "idle"] as const)(
-  "issue 2886: a later message and a lost one, agent %s",
+  "issue 2886: a later message and a lost one, agent %s, when Den can't tell that the lost one was handed over",
   (turn) => {
     it("waits until the lost one has arrived", async () => {
       const r = rig(turn, (n, k) => n !== "1" || k > 1);

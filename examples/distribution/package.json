@@ -11,6 +11,6 @@
     "acme": "./bin/acme"
   },
   "dependencies": {
-    "@monster-orange/den": "0.4.133"
+    "@monster-orange/den": "0.4.134-dev.5"
   }
 }
