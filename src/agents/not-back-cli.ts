@@ -30,3 +30,16 @@ export function noteNotBackAfterHostRestart(
     /* empty */
   }
 }
+
+export function noteNotBack(
+  d: AgentsResolved,
+  failed: readonly { agent: string; why: string }[],
+  log: (line: string) => void,
+): void {
+  for (const f of failed)
+    try {
+      noteNotBackAfterHostRestart(d, f.agent, f.why);
+    } catch (e) {
+      log(`  ⚠ agent ${f.agent}: ${(e as Error).message}`);
+    }
+}

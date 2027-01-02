@@ -389,27 +389,16 @@ function newer(want: string | null, have: string): want is string {
     : false;
 }
 
-export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
-  const asked = new Set<string>();
-  let lastWhy: string | null = null;
-  let personPasses = 0;
-  let noted = true;
+function onUnlessOff(read: () => boolean | undefined): boolean {
+  try {
+    return read() ?? true;
+  } catch {
+    return false;
+  }
+}
+
+function waitReader(d: UpdateCheckDeps) {
   let turnRead = false;
-  const allows = allowWait(
-    () => d.allowWaitMs?.() ?? Infinity,
-    () => (d.now ?? Date.now)(),
-  );
-  const waitWhy = async (): Promise<UpdateWait | null> => {
-    turnRead = false;
-    if (!d.waitWhy) return (await d.idle().catch(() => false)) ? null : "busy";
-    try {
-      const w = await d.waitWhy();
-      turnRead = w === "busy";
-      return w;
-    } catch {
-      return "busy";
-    }
-  };
   const waitPast = async (
     read: () => Promise<UpdateWait | null>,
   ): Promise<UpdateWait | null> => {
@@ -422,6 +411,25 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
       return "busy";
     }
   };
+  const waitWhy = async (): Promise<UpdateWait | null> => {
+    if (d.waitWhy) return waitPast(() => d.waitWhy!());
+    turnRead = false;
+    return (await d.idle().catch(() => false)) ? null : "busy";
+  };
+  return { waitWhy, waitPast, turnRead: () => turnRead };
+}
+
+export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
+  const asked = new Set<string>();
+  let lastWhy: string | null = null;
+  let personPasses = 0;
+  let noted = true;
+  const allows = allowWait(
+    () => d.allowWaitMs?.() ?? Infinity,
+    () => (d.now ?? Date.now)(),
+  );
+  const turns = waitReader(d);
+  const { waitWhy, waitPast } = turns;
   const notWaiting = () => {
     lastWhy = null;
     personPasses = 0;
@@ -440,20 +448,8 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
     marks.set(v, m);
     return m;
   };
-  const skipsQuestions = (): boolean => {
-    try {
-      return d.securitySkipsQuestions?.() ?? true;
-    } catch {
-      return false;
-    }
-  };
-  const skipsBusy = (): boolean => {
-    try {
-      return d.securitySkipsBusy?.() ?? true;
-    } catch {
-      return false;
-    }
-  };
+  const skipsQuestions = () => onUnlessOff(() => d.securitySkipsQuestions?.());
+  const skipsBusy = () => onUnlessOff(() => d.securitySkipsBusy?.());
   let pinUncommitted = 0;
   let pinNoted: string | null = null;
   let pinElsewhere: string | null = null;
@@ -606,7 +602,12 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
         }
       } else if (wait !== "asked" && wait !== "permission") allows.reset();
       let pastTurn = false;
-      if (wait === "busy" && turnRead && skipsBusy() && (await marked(want))) {
+      if (
+        wait === "busy" &&
+        turns.turnRead() &&
+        skipsBusy() &&
+        (await marked(want))
+      ) {
         wait = null;
         pastTurn = true;
       }

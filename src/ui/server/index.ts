@@ -1479,12 +1479,8 @@ import {
   tellEveryoneBack,
   writeRestartMarker,
 } from "../../updates/server-restart.js";
-import {
-  pinNeedsNoBell,
-  readUpdateAllowWaitMs,
-  selfUpdates,
-} from "../../updates/self-update.js";
-import { updateProblem } from "../../updates/den-update.js";
+import { readUpdateAllowWaitMs } from "../../updates/self-update.js";
+import { installSelfUpdates, pinBellNotice } from "./pin-bell.js";
 import type { Approval, ApprovalQueue } from "../../approvals/approvals.js";
 import { serverHeldEnds } from "../../approvals/decision-notice.js";
 import { processPathRules } from "../../projects/onboard-reads.js";
@@ -5072,7 +5068,7 @@ function pinCommitHeldOp(): import("../../approvals/held-actions.js").HeldOp {
     },
     run: async (a) => {
       const step = await runPinCommit(String(a.version), false);
-      void pinBellNotice(step);
+      void pinBellNotice(step, typingHeldIds);
       const ok =
         step.did === "pushed" ||
         step.did === "pr" ||
@@ -5085,44 +5081,11 @@ function pinCommitHeldOp(): import("../../approvals/held-actions.js").HeldOp {
   };
 }
 
-async function pinBellNotice(
-  step: import("../../updates/pin-commit.js").PinStep,
-): Promise<void> {
-  try {
-    const { pinBellMessage, pinAgentLine } = await import("../../updates/pin-commit.js");
-    const line = pinAgentLine(step, product().title);
-    if (line) void tellHeldAsker(SERVER_AGENT_ID, line, typingHeldIds).catch(() => undefined);
-    const m = pinBellMessage(step, product().title);
-    if (!m) return;
-    const store = notificationDeps().store;
-    const subject = "record:den-pin";
-    store.withdraw(subject, "service");
-    if (pinNeedsNoBell(step, installSelfUpdates())) return;
-    store.add({
-      kind: "service",
-      subject,
-      scope: "workspace/den-server",
-      text: m.text,
-      msg: { key: m.key, vars: m.vars },
-      link: m.link,
-    });
-  } catch {
-    /* empty */
-  }
-}
-
 function projectPolicy(ws: string) {
   const all = readWorkspacesFile().workspaces ?? {};
   return Object.hasOwn(all, ws)
     ? readPolicySetting(all[ws].approvals, `workspaces.${ws}.approvals`)
     : undefined;
-}
-function installSelfUpdates(): boolean {
-  return selfUpdates({
-    config: readServerAgentConfig,
-    problem: () =>
-      updateProblem(getDistRoot(), getEngineRoot(), ENGINE_PACKAGE),
-  });
 }
 function selfUpdateAuto(): boolean {
   try {
@@ -10828,7 +10791,7 @@ function startUpdateCheck(): void {
           }
         },
         pinCommit: (version) => runPinCommit(version, true),
-        pinNotice: (s) => void pinBellNotice(s),
+        pinNotice: (s) => void pinBellNotice(s, typingHeldIds),
         update: async (version, reason, opts) => {
           const ap = approvalDeps();
           const a = ap.actions.den_update;

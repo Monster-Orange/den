@@ -3,6 +3,8 @@ import {
   SERVER_AGENT_ID,
   isServerScope,
 } from "../shared/agents/server-agent.js";
+import { isPersonal } from "../shared/agents/sandbox-rollout.js";
+import { stableNotOlder } from "./den-update.js";
 import type { TeamVersion } from "./maintainer.js";
 import type { PinStep } from "./pin-commit.js";
 
@@ -65,6 +67,31 @@ export function projectAsksForLatest(
     !!who?.agent &&
     !(who.agent === SERVER_AGENT_ID && isServerScope(who.project))
   );
+}
+
+export function updateAskRules(
+  version: string,
+  who: { agent?: string; project?: string } | undefined,
+  d: {
+    installPersonal?: () => boolean;
+    denVersion?: () => string | null;
+    selfUpdates?: () => boolean;
+  },
+): { personOnly?: true; answered?: Record<string, unknown> } {
+  const personOnly =
+    isPersonal(d.installPersonal) &&
+    !(
+      who?.agent === SERVER_AGENT_ID &&
+      isServerScope(who.project) &&
+      (version === "latest" ||
+        stableNotOlder(version, d.denVersion?.() ?? null))
+    );
+  return {
+    ...(personOnly ? { personOnly: true as const } : {}),
+    ...(projectAsksForLatest(version, who) && d.selfUpdates?.()
+      ? { answered: { ok: true, selfUpdates: true, note: SELF_UPDATES_NOTE } }
+      : {}),
+  };
 }
 
 export function pinNeedsNoBell(step: PinStep, updatesItself: boolean): boolean {

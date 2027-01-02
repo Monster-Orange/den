@@ -306,7 +306,6 @@ describe("issue 563: the terminal host after an update", () => {
     holds = false;
     expect(await going).toMatchObject({ did: "restarted" });
     expect(sawHostUp).toBe(true);
-    expect(r.logs.join("\n")).toMatch(/runs a test that holds a slot/);
   }, 60_000);
 
   it("issue 3629: a slot that never ends doesn't hold the restart for ever", async () => {

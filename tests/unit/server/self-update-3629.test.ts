@@ -15,6 +15,7 @@ import { slotHolders } from "../../../src/agents/worker-end.js";
 import {
   pinNeedsNoBell,
   readUpdateAllowWaitMs,
+  SELF_UPDATES_NOTE,
   selfUpdates,
 } from "../../../src/updates/self-update.js";
 import {
@@ -192,7 +193,7 @@ describe("issue 3629: a project agent's den_update", () => {
       expect(r.held).toBe(0);
       expect(r.ran).toEqual([]);
       expect(r.status).toBe(200);
-      expect(selfUpdatesNote(r.body)?.note).toMatch(/Den updates itself/);
+      expect(selfUpdatesNote(r.body)?.note).toBe(SELF_UPDATES_NOTE);
     }
   });
 

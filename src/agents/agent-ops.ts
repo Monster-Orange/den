@@ -314,4 +314,4 @@ export type {
   WorkspaceAgent,
   WorkspaceAgentsDone,
 } from "./workspace-agents.js";
-export { noteNotBackAfterHostRestart } from "./not-back-cli.js";
+export { noteNotBack, noteNotBackAfterHostRestart } from "./not-back-cli.js";

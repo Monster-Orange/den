@@ -16,7 +16,7 @@ import {
   migrateAgentLinksPaced,
   modeCheck,
   modeRestartDetail,
-  noteNotBackAfterHostRestart,
+  noteNotBack,
   pruneStopped,
   resumeAfterHostRestart,
   rotationTick,
@@ -327,12 +327,7 @@ async function refreshAndReport(
     counts: a.counts,
     agents: a.agents,
   });
-  for (const f of r.failed)
-    try {
-      noteNotBackAfterHostRestart(d, f.agent, f.why);
-    } catch (e) {
-      log(`  ⚠ agent ${f.agent}: ${(e as Error).message}`);
-    }
+  noteNotBack(d, r.failed, log);
   try {
     const { notificationDeps } =
       await import("../notifications/notification-service.js");
