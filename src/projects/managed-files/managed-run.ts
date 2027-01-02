@@ -350,6 +350,7 @@ export async function dailyTick(d: {
       status: row.check.status,
       detail: row.check.detail,
       lines: row.lines,
+      info: row.info,
     };
     for (const c of g.checks) if (c.problems.length) off.add(c.repo);
     for (const s of g.stale) stale.add(`${s.repo}#${s.issue}`);

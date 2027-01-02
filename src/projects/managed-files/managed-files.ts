@@ -80,7 +80,8 @@ export interface RepoCheck {
   pushedAt: string | null;
   openPr: number | null;
   openPrBranch: string | null;
-  needsRunner: boolean;
+  runner: RunnerState;
+  isPrivate: boolean;
   problems: Problem[];
 }
 
@@ -118,37 +119,60 @@ const asObj = (x: unknown): Record<string, unknown> =>
   x && typeof x === "object" ? (x as Record<string, unknown>) : {};
 
 export const RUNNER_VARIABLE = "CI_RUNNER";
-export const NO_RUNNER = `private, and ${RUNNER_VARIABLE} is not set: on GitHub's machines these workflows would cost money. Set the repository variable ${RUNNER_VARIABLE} to your runner's labels`;
+const RUNNER_EXAMPLE = `JSON, e.g. ["self-hosted","linux"], quotes included`;
+export const NO_RUNNER = `private, and ${RUNNER_VARIABLE} is not set: on GitHub's machines these workflows would cost money. Set the repository variable ${RUNNER_VARIABLE} to your runner's labels as ${RUNNER_EXAMPLE}`;
+export const BAD_RUNNER = `${RUNNER_VARIABLE} can't be read, so these workflows fail on every pull request. It must be ${RUNNER_EXAMPLE}`;
+export const PUBLIC_RUNNER = `public, and ${RUNNER_VARIABLE} is set: a fork's pull request can edit the workflow and pick that runner. Keep your own runners out of public repos, or require approval for every outside contributor's workflow runs`;
+
+export type RunnerState = "set" | "unset" | "bad" | "unread";
 
 const RUNS_ON = /^([ \t]*runs-on:)[ \t]*(.*)$/gm;
 const withoutRunner = (text: string) => text.replace(RUNS_ON, "$1");
-const fixedToGithub = (text: string) =>
-  [...text.matchAll(RUNS_ON)].some((m) => /^["']?ubuntu-latest\b/.test(m[2]));
+const FORK_TO_GITHUB =
+  /^\$\{\{ github\.event\.pull_request\.head\.repo\.full_name == github\.repository && (?:(?!\|\||\}\}).)+ \|\| 'ubuntu-latest' \}\}$/;
+const keepsForksOff = (text: string) =>
+  [...text.matchAll(RUNS_ON)].every((m) => FORK_TO_GITHUB.test(m[2].trim()));
 
 const sameButRunner = (text: string, managed: string) =>
   text === managed ||
-  (!fixedToGithub(text) && withoutRunner(text) === withoutRunner(managed));
+  (keepsForksOff(text) && withoutRunner(text) === withoutRunner(managed));
 
-const isSet = (v: unknown) => typeof v === "string" && v.trim() !== "";
+const isLabel = (v: unknown) => typeof v === "string" && v.trim() !== "";
+const isRunner = (v: unknown) =>
+  isLabel(v) || (Array.isArray(v) && v.length > 0 && v.every(isLabel));
 
-async function hasRunner(d: ManagedDeps, repo: string): Promise<boolean> {
+function runnerState(value: unknown): RunnerState {
+  if (!isLabel(value)) return "unset";
+  try {
+    return isRunner(JSON.parse(String(value))) ? "set" : "bad";
+  } catch {
+    return "bad";
+  }
+}
+
+async function readRunner(d: ManagedDeps, repo: string): Promise<RunnerState> {
   const own = await call(
     d,
     `repos/${repo}/actions/variables/${RUNNER_VARIABLE}`,
   );
-  if (own.status === 200) return isSet(asObj(own.body).value);
-  if (own.status !== 404)
-    throw new Error(`HTTP ${own.status} reading ${RUNNER_VARIABLE}`);
+  if (own.status === 200) return runnerState(asObj(own.body).value);
+  if (own.status !== 404) return "unread";
   const org = await call(
     d,
     `repos/${repo}/actions/organization-variables?per_page=100`,
   );
-  if (org.status !== 200 && org.status !== 404)
-    throw new Error(`HTTP ${org.status} reading ${RUNNER_VARIABLE}`);
+  if (org.status === 404) return "unset";
+  if (org.status !== 200) return "unread";
   const list = asObj(org.body).variables;
-  return (Array.isArray(list) ? list : []).some(
-    (v) => asObj(v).name === RUNNER_VARIABLE && isSet(asObj(v).value),
+  const found = (Array.isArray(list) ? list : []).find(
+    (v) => asObj(v).name === RUNNER_VARIABLE,
   );
+  return runnerState(asObj(found).value);
+}
+
+export function runnerBlock(c: RepoCheck): string | null {
+  if (c.runner === "bad") return BAD_RUNNER;
+  return c.isPrivate && c.runner === "unset" ? NO_RUNNER : null;
 }
 
 async function fileState(
@@ -215,6 +239,10 @@ export async function checkRepo(
     String(asObj(asObj(p).head).ref ?? "").startsWith(MANAGED_BRANCH),
   );
   const head = asObj(asObj(mine).head);
+  const isPrivate = ib.private === true;
+  const runner = await readRunner(d, repo);
+  if (isPrivate && problems.length > 0 && runner === "unread")
+    throw new Error(`can't read ${RUNNER_VARIABLE}`);
   return {
     repo,
     defaultBranch,
@@ -223,8 +251,8 @@ export async function checkRepo(
     openPr: mine ? Number(asObj(mine).number) : null,
     openPrBranch:
       asObj(head.repo).full_name === repo ? String(head.ref) : null,
-    needsRunner:
-      ib.private === true && problems.length > 0 && !(await hasRunner(d, repo)),
+    runner,
+    isPrivate,
     problems,
   };
 }
@@ -236,7 +264,7 @@ function prBody(files: string[]): string {
   return [
     "Den manages these files in every project repo so a merged pull request closes the issues its text names, whatever its base branch, and every pull request names its issue.",
     "",
-    `They run on the machine the repository variable \`${RUNNER_VARIABLE}\` names. When it is not set, and for a pull request from a fork, they run on ubuntu-latest.`,
+    `They run on the machine the repository variable \`${RUNNER_VARIABLE}\` names. The value is ${RUNNER_EXAMPLE}. When it is not set, they run on ubuntu-latest, and so does a pull request from a fork that leaves these files as they are. A fork can edit them: keep your own runners out of public repos, or require approval for outside contributors' workflow runs.`,
     "",
     ...files.map((f) => `- \`${f}\``),
     "",
@@ -286,11 +314,12 @@ export async function syncRepo(
       return { repo, code: "idle" };
   }
   if (c.problems.length === 0) return { repo, code: "current" };
-  if (c.needsRunner)
+  const block = runnerBlock(c);
+  if (block)
     return {
       repo,
       code: "no-runner",
-      error: NO_RUNNER,
+      error: block,
       ...(c.openPr !== null ? { pr: c.openPr } : {}),
     };
   if (c.openPr !== null) {

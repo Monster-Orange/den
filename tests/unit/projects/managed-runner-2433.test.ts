@@ -17,7 +17,9 @@ import {
   managedDoctorRow,
   ringFindings,
 } from "../../../src/projects/managed-files/managed-checks";
+import { managedFilesDoctor } from "../../../src/projects/managed-files/managed-doctor";
 import {
+  dailyTick,
   joinTick,
   updatePrViaClone,
 } from "../../../src/projects/managed-files/managed-run";
@@ -215,12 +217,91 @@ describe("issue 2433: a private repo gets no workflow that costs money", () => {
   });
 });
 
-describe("issue 2433: a repo's own runner is kept", () => {
-  it("a copy that differs only in its runner is current", async () => {
-    const f = fake({
-      "o/p": { private: true, files: { main: both("[self-hosted, box]") } },
+describe("issue 2433: a CI_RUNNER that is not JSON is said, not used", () => {
+  const BAD = ["self-hosted", "[self-hosted, linux]", "[]", '[""]', "{}", "7"];
+
+  it.each(BAD)("%s: no pull request, and the row says how to write it", async (runner) => {
+    for (const isPrivate of [true, false]) {
+      const f = fake({ "o/p": { private: isPrivate, runner } });
+      const r = await syncRepo("o/p", f.deps);
+      expect(r.code).toBe("no-runner");
+      expect(r.error).toContain('["self-hosted","linux"]');
+      expect(f.opened).toEqual([]);
+    }
+  });
+
+  it("Doctor warns of it in a repo that already has the files", async () => {
+    const f = fake({ "o/p": { private: true, runner: "self-hosted", files: { main: both() } } });
+    const row = await managedDoctorRow("proj", ["o/p"], f.deps);
+    expect(row.check.status).toBe("warn");
+    expect(row.lines.join("\n")).toContain('["self-hosted","linux"]');
+  });
+
+  it("the unset line gives the same example", async () => {
+    const f = fake({ "o/p": { private: true } });
+    expect((await syncRepo("o/p", f.deps)).error).toContain('["self-hosted","linux"]');
+  });
+});
+
+describe("issue 2433: a public repo with its own runner", () => {
+  const files = { main: both() };
+  const lines = async (r: Repo) => {
+    const stateDir = makeTemp("mf-2433d-");
+    await dailyTick({
+      stateDir,
+      projects: () => ({ proj: ["o/r"] }),
+      deps: fake({ "o/r": r }).deps,
+      bell: () => ({ add: () => null }) as never,
+      now: () => NOW,
     });
+    const doctor = managedFilesDoctor(stateDir, { who: () => null, repos: () => [] });
+    const said = doctor.lines.join("\n");
+    expect(said).toContain("✓ proj");
+    expect((doctor.checks[0].notes ?? []).some((n) => /fork/.test(n))).toBe(/fork/.test(said));
+    return said;
+  };
+
+  it("Doctor says a fork can edit the workflow and pick that runner", async () => {
+    expect(await lines({ files, runner: '"box"' })).toMatch(/o\/r: public.*fork/);
+    expect(await lines({ files, orgRunner: '"box"' })).toMatch(/o\/r: public.*fork/);
+  });
+
+  it("no line for a private repo, an unset variable or one Den can't read", async () => {
+    expect(await lines({ files, private: true, runner: '"box"' })).not.toMatch(/fork/);
+    expect(await lines({ files })).not.toMatch(/fork/);
+    expect(await lines({ files, variablesStatus: 403 })).not.toMatch(/fork/);
+  });
+
+  it("the pull request Den opens says it too", async () => {
+    const f = fake({ "o/r": {} });
+    await syncRepo("o/r", f.deps);
+    expect(f.opened[0].body).toContain("A fork can edit them");
+  });
+});
+
+describe("issue 2433: a repo's own runner is kept", () => {
+  const OWN = "github.event.pull_request.head.repo.full_name == github.repository";
+
+  it.each([
+    `\${{ ${OWN} && 'my-box' || 'ubuntu-latest' }}`,
+    `\${{ ${OWN} && fromJSON('["self-hosted","box"]') || 'ubuntu-latest' }}`,
+  ])("a copy with its own runner that sends a fork to GitHub is current: %s", async (on) => {
+    const f = fake({ "o/p": { files: { main: both(on) } } });
     expect((await syncRepo("o/p", f.deps)).code).toBe("current");
+  });
+
+  it.each([
+    "[self-hosted, box]",
+    "my-box",
+    "${{ vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-latest' }}",
+    `\${{ ${OWN} && 'my-box' || 'other-box' }}`,
+    `\${{ ${OWN} && 'my-box' || 'other-box' || 'ubuntu-latest' }}`,
+    `\${{ (${OWN} && 'x') == false && 'my-box' || 'ubuntu-latest' }}`,
+    `\${{ 'my-box' || ${OWN} && 'x' || 'ubuntu-latest' }}`,
+    `my-box # \${{ ${OWN} && 'my-box' || 'ubuntu-latest' }}`,
+  ])("a copy whose runner a fork would reach is old: %s", async (on) => {
+    const f = fake({ "o/pub": { files: { main: both(on) } } });
+    expect((await syncRepo("o/pub", f.deps)).code).toBe("opened");
   });
 
   it("the old copy, fixed to ubuntu-latest, is replaced", async () => {
@@ -238,7 +319,7 @@ describe("issue 2433: a repo's own runner is kept", () => {
   });
 
   it("any other difference is still an old copy", async () => {
-    const files = both("[self-hosted, box]");
+    const files = both(`\${{ ${OWN} && 'my-box' || 'ubuntu-latest' }}`);
     files[CLOSE] += "# more\n";
     const f = fake({ "o/pub": { files: { main: files } } });
     expect((await syncRepo("o/pub", f.deps)).code).toBe("opened");

@@ -578,7 +578,7 @@ describe("CI's self-hosted runner guard", () => {
   });
 
   it.each(["close-on-merge.yml", "pr-issue-ref.yml"])(
-    "managed %s: a repo's own pull request takes CI_RUNNER; a fork's never does (issue 2433)",
+    "managed %s: the unedited file sends the repo's own pull request to CI_RUNNER and a fork's to ubuntu-latest (issue 2433)",
     (file) => {
       const w = yaml.parse(managedText(file)) as Workflow;
       for (const job of Object.values(w.jobs)) {

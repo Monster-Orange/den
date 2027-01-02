@@ -24,7 +24,12 @@ export interface ManagedCountsFile {
   stale: number;
   projects: Record<
     string,
-    { status: "ok" | "warn" | "fail"; detail: string; lines: string[] }
+    {
+      status: "ok" | "warn" | "fail";
+      detail: string;
+      lines: string[];
+      info?: string[];
+    }
   >;
 }
 
