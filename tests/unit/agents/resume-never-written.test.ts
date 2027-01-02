@@ -9,8 +9,10 @@ import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import {
   noteCompaction,
   readRotation,
+  rotationInfo,
 } from "../../../src/shared/agents/rotation.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
+import { setPoc } from "../../../src/shared/agents/standing.js";
 import * as ops from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
@@ -121,8 +123,8 @@ function rotated(r: Rig): void {
   fs.writeFileSync(handoffMd(r), GOOD_HANDOFF);
 }
 
-async function relaunchAnsweredNo(r: Rig): Promise<string> {
-  expect(await agents(r, "relaunch", ID)).toBe(0);
+async function relaunchAnsweredNo(r: Rig, ...o: string[]): Promise<string> {
+  expect(await agents(r, "relaunch", ID, ...o)).toBe(0);
   const p = last(r);
   p.emit(TRUST);
   await typeInto(r, "2");
@@ -277,6 +279,44 @@ describe("issue 658, clause 1: a relaunch that never began, then Resume", () => 
     expect(code).toBe(0);
     expect(last(r).args.slice(0, 2)).toEqual(["--session-id", t1]);
   }, 30_000);
+});
+
+describe("issue 3644: a Resume that used the handoff leaves nothing queued", () => {
+  it.each([
+    ["a due rotation", "compactions"],
+    ["a relaunch a person asked for", "asked"],
+    ["a merged pull request", "merged"],
+  ])(
+    "after %s: not due, no relaunch wanted, and the next rotation still comes due",
+    async (_name, cause) => {
+      const r = await base();
+      r.deps.exitWatchMs = 300;
+      await started(r);
+      if (cause === "compactions") rotated(r);
+      else fs.writeFileSync(handoffMd(r), GOOD_HANDOFF);
+      await stop(r);
+      if (cause === "merged") {
+        setRotateValue(r.stateDir, "install", undefined, "on_pr_merged", true);
+        setPoc(r.stateDir, "north", ID);
+        writeRecord(r.stateDir, { ...rec(r), outcome: { prMerged: true } });
+        expect(rotationInfo(r.stateDir, rec(r))).toMatchObject({
+          due: "pr-merged",
+        });
+      }
+      if (cause === "asked") await relaunchAnsweredNo(r, "--from-handoff");
+      else await relaunchAnsweredNo(r);
+      expect(await agents(r, "resume", ID)).toBe(0);
+      expect(lastArg(r)).toContain(GOOD_HANDOFF);
+      const info = () => rotationInfo(r.stateDir, rec(r));
+      expect(info()).toMatchObject({ compactions: 0, ready: false });
+      expect(info()).not.toHaveProperty("due");
+      expect(info()).not.toHaveProperty("relaunchWanted");
+      expect(fs.existsSync(handoffMd(r))).toBe(false);
+      rotated(r);
+      expect(info()).toMatchObject({ due: "compactions", ready: true });
+    },
+    30_000,
+  );
 });
 
 describe("issue 658, clause 3: nothing on file", () => {
