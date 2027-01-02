@@ -528,7 +528,7 @@ function act(k, btn) {
   else if (k === "logs") logs(s);
   else if (k === "tests") runTests(s);
   else if (k === "ag")
-    go(`/agents?open=${encodeURIComponent(btn.dataset.id)}&claim=1`);
+    go(`/agents?claim=1&open=${encodeURIComponent(btn.dataset.id)}`);
   else if (k === "agstart") {
     const release = window.denShell?.holdDots
       ? window.denShell.holdDots(btn)
